@@ -236,7 +236,7 @@ The dot is non-text UI, so the target is ≥ 3.0 on `bg` **and** on
 
 ### 3.5 Diff tokens (`[diff]`) and role helpers [WP-01]
 
-`diff.add`, `diff.remove`, `diff.change` are **backgrounds** (Comparer,
+`diff.add`, `diff.remove`, `diff.change` are **backgrounds** (Scry,
 Scry, Recast change marks), set in `theme.toml` under `[diff]` (`add`,
 `remove`, `change`). Never a status colour. The `+ − ~` gutter carries
 the meaning without colour.

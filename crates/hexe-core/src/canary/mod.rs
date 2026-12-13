@@ -46,6 +46,7 @@ use thiserror::Error;
 use crate::findings::Side;
 use crate::history::{HistoryId, InsertObserver, ToolSource};
 use crate::matcher::hit::{EvidenceSpan, HitRecord, MatcherId, TransactionId};
+use crate::scanner::ScanId;
 use crate::transmuter::{
     Base64Variant, Chain, HtmlEncodeMode, Transform, UnicodeEscapeMode, UrlEncodeMode,
 };
@@ -66,6 +67,11 @@ pub const BODY_LEN: usize = 10;
 /// The `matcher_id` a canary [`HitRecord`] carries, so its evidence slots into
 /// the shared store-backed spine like any matcher's.
 pub const MATCHER_ID: &str = "builtin.canary";
+
+/// The most scan-owned canaries the engine keeps at once (SC8.c): when the
+/// cap is reached, the oldest scan-owned canary is evicted so a long
+/// engagement's tracers never grow unbounded.
+pub const MAX_SCAN_OWNED_CANARIES: usize = 512;
 
 const BASE62: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -224,6 +230,12 @@ pub struct Canary {
     /// The forms the token may wear (append-only once created, so a form's
     /// index stays stable for hit deduplication).
     pub forms: Vec<MatchForm>,
+    /// When set, this canary is owned by a scan (the SC8.c stored-input
+    /// tracer): it watches only the `raw` form, is hidden from the Canary tab
+    /// ([`CanaryEngine::tab_canaries`]) and is never written to `canary.toml`.
+    /// `None` for an ordinary, user-created canary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<ScanId>,
 }
 
 impl Canary {
@@ -234,12 +246,32 @@ impl Canary {
             label: label.into(),
             active: true,
             forms: preset_forms(),
+            owner: None,
         }
     }
 
     /// Mints a fresh token and wraps it in a default canary.
     pub fn create(label: impl Into<String>) -> Result<Self, CanaryError> {
         Ok(Self::new(CanaryId::generate()?, label))
+    }
+
+    /// A scan-owned canary for the stored-input tracer (SC8.c): active, the
+    /// `raw` form only (a `cnry_` token is byte-identical under the encoding
+    /// forms, so extra forms add nothing), tagged with the owning scan. These
+    /// are hidden from the Canary tab and never persisted to `canary.toml`.
+    pub fn scan_owned(id: CanaryId, owner: ScanId) -> Self {
+        Self {
+            id,
+            label: String::new(),
+            active: true,
+            forms: vec![MatchForm::raw()],
+            owner: Some(owner),
+        }
+    }
+
+    /// Whether a scan owns this canary (the stored-input tracer planted it).
+    pub fn is_scan_owned(&self) -> bool {
+        self.owner.is_some()
     }
 }
 
@@ -516,9 +548,11 @@ impl CanaryEngine {
         std::sync::Arc::clone(&self.changed)
     }
 
-    /// The hits of **active** canaries recorded after `cursor`, looking at
-    /// most at `limit` recorded hits, for a follower that derives data from
-    /// the hit list (the entity graph). See [`HitPage`].
+    /// The hits of the user's **active** canaries recorded after `cursor`,
+    /// looking at most at `limit` recorded hits, for a follower that derives
+    /// data from the hit list (the entity graph). A scan-owned canary's hits
+    /// are the stored-input tracer's (SC8.c), never the follower's. See
+    /// [`HitPage`].
     pub fn hits_since(&self, cursor: HitCursor, limit: usize) -> HitPage {
         let st = self.read();
         let reset = cursor.epoch != st.epoch;
@@ -531,7 +565,7 @@ impl CanaryEngine {
         let active: HashSet<&CanaryId> = st
             .canaries
             .iter()
-            .filter(|c| c.active)
+            .filter(|c| c.active && !c.is_scan_owned())
             .map(|c| &c.id)
             .collect();
         let hits = st
@@ -603,10 +637,94 @@ impl CanaryEngine {
     /// Adds a canary and rebuilds the automaton. Existing hits are kept; the
     /// caller runs a retroactive sweep to backfill the new canary's.
     pub fn add_canary(&self, canary: Canary) {
+        self.add_canaries(vec![canary]);
+    }
+
+    /// Adds several canaries at once, rebuilding the automaton a single time
+    /// (SC8.c plants a scan-owned canary per probe). Existing hits are kept.
+    /// At most [`MAX_SCAN_OWNED_CANARIES`] scan-owned canaries are kept: past
+    /// the cap the oldest ones (and their hits) are evicted. User canaries
+    /// are never evicted and never count towards the cap.
+    pub fn add_canaries(&self, canaries: Vec<Canary>) {
         let mut st = self.lock();
-        st.canaries.push(canary);
+        st.canaries.extend(canaries);
+        let owned = st.canaries.iter().filter(|c| c.is_scan_owned()).count();
+        let mut excess = owned.saturating_sub(MAX_SCAN_OWNED_CANARIES);
+        let mut evicted: HashSet<CanaryId> = HashSet::new();
+        if excess > 0 {
+            // Insertion order is age order: the first scan-owned ones go.
+            st.canaries.retain(|c| {
+                if excess > 0 && c.is_scan_owned() {
+                    excess -= 1;
+                    evicted.insert(c.id.clone());
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        let dropped_hits =
+            !evicted.is_empty() && st.hits.iter().any(|h| evicted.contains(&h.canary));
+        if dropped_hits {
+            st.hits.retain(|h| !evicted.contains(&h.canary));
+            st.seen.retain(|k| !evicted.contains(&k.canary));
+            st.reindex();
+        }
         st.index = index::CanaryIndex::build(&st.canaries);
         st.builds += 1;
+        drop(st);
+        if dropped_hits {
+            self.changed.notify_one();
+        }
+    }
+
+    /// The canaries shown in the Canary tab (and written to `canary.toml`):
+    /// the user's own, never the scan-owned ones the stored-input tracer
+    /// plants (SC8.c).
+    pub fn tab_canaries(&self) -> Vec<Canary> {
+        self.read()
+            .canaries
+            .iter()
+            .filter(|c| !c.is_scan_owned())
+            .cloned()
+            .collect()
+    }
+
+    /// How many scan-owned canaries are watched (counted apart from the
+    /// tab's, at most [`MAX_SCAN_OWNED_CANARIES`]).
+    pub fn scan_owned_count(&self) -> usize {
+        self.read()
+            .canaries
+            .iter()
+            .filter(|c| c.is_scan_owned())
+            .count()
+    }
+
+    /// The recorded hits of the user's canaries, in the order discovered:
+    /// what the Canary tab lists (a scan-owned canary's hits belong to the
+    /// stored-input tracer, not to the tab).
+    pub fn tab_hits(&self) -> Vec<CanaryHit> {
+        let st = self.read();
+        let owned: HashSet<&CanaryId> = st
+            .canaries
+            .iter()
+            .filter(|c| c.is_scan_owned())
+            .map(|c| &c.id)
+            .collect();
+        st.hits
+            .iter()
+            .filter(|h| !owned.contains(&h.canary))
+            .cloned()
+            .collect()
+    }
+
+    /// Whether `id` is a scan-owned canary, and the scan that owns it.
+    pub fn owner_of(&self, id: &CanaryId) -> Option<ScanId> {
+        self.read()
+            .canaries
+            .iter()
+            .find(|c| &c.id == id)
+            .and_then(|c| c.owner.clone())
     }
 
     /// Removes the canary with `id` (and its hits). Returns false if absent.
@@ -626,6 +744,32 @@ impl CanaryEngine {
         drop(st);
         self.changed.notify_one();
         true
+    }
+
+    /// Removes several canaries (and their hits) at once, rebuilding the
+    /// automaton a single time: a finished tracer watch drops up to 64
+    /// scan-owned canaries on the insert path (SC8.c). Returns how many were
+    /// present; nothing is rebuilt when none was.
+    pub fn remove_canaries(&self, ids: &[CanaryId]) -> usize {
+        if ids.is_empty() {
+            return 0;
+        }
+        let gone: HashSet<&CanaryId> = ids.iter().collect();
+        let mut st = self.lock();
+        let before = st.canaries.len();
+        st.canaries.retain(|c| !gone.contains(&c.id));
+        let removed = before - st.canaries.len();
+        if removed == 0 {
+            return 0;
+        }
+        st.hits.retain(|h| !gone.contains(&h.canary));
+        st.seen.retain(|k| !gone.contains(&k.canary));
+        st.reindex();
+        st.index = index::CanaryIndex::build(&st.canaries);
+        st.builds += 1;
+        drop(st);
+        self.changed.notify_one();
+        removed
     }
 
     /// Toggles a canary active/inactive and rebuilds. An inactive canary leaves
@@ -779,18 +923,48 @@ impl CanaryEngine {
         self.read().hits.len()
     }
 
-    /// The hits recorded on transaction `txn`, in the order discovered: an
-    /// index lookup, not a scan of every hit.
+    /// The hits of the user's canaries recorded on transaction `txn`, in the
+    /// order discovered: an index lookup, not a scan of every hit. A
+    /// scan-owned canary's hits are the stored-input tracer's (SC8.c) and
+    /// are left out, as in [`Self::hits_since`] (QA-2878).
     pub fn hits_for(&self, txn: impl Into<TransactionId>) -> Vec<CanaryHit> {
         let st = self.read();
-        st.by_txn.get(&txn.into()).map_or_else(Vec::new, |at| {
-            at.iter().filter_map(|&i| st.hits.get(i).cloned()).collect()
-        })
+        let Some(at) = st.by_txn.get(&txn.into()) else {
+            return Vec::new();
+        };
+        let owned = st.scan_owned_ids();
+        at.iter()
+            .filter_map(|&i| st.hits.get(i))
+            .filter(|h| !owned.contains(&h.canary))
+            .cloned()
+            .collect()
     }
 
-    /// Whether transaction `txn` has at least one hit (an index lookup).
+    /// Whether transaction `txn` has at least one hit of a user's canary (an
+    /// index lookup; scan-owned hits do not count, QA-2878).
     pub fn has_hits(&self, txn: impl Into<TransactionId>) -> bool {
-        self.read().by_txn.contains_key(&txn.into())
+        let st = self.read();
+        let Some(at) = st.by_txn.get(&txn.into()) else {
+            return false;
+        };
+        let owned = st.scan_owned_ids();
+        at.iter()
+            .filter_map(|&i| st.hits.get(i))
+            .any(|h| !owned.contains(&h.canary))
+    }
+
+    /// Whether a scan-owned canary surfaced in the **response** of `txn`:
+    /// the stored-input tracer's insert-time question (SC8.c), one index
+    /// lookup for a row without hits.
+    pub fn scan_owned_response_hit(&self, txn: impl Into<TransactionId>) -> bool {
+        let st = self.read();
+        let Some(at) = st.by_txn.get(&txn.into()) else {
+            return false;
+        };
+        let owned = st.scan_owned_ids();
+        at.iter()
+            .filter_map(|&i| st.hits.get(i))
+            .any(|h| h.side == Side::Response && owned.contains(&h.canary))
     }
 
     /// The transactions that gained a hit since `cursor` (deduplicated, in
@@ -798,7 +972,8 @@ impl CanaryEngine {
     /// per-row flags polls this (O(new hits)); `reset` is true when hits
     /// were dropped since (a canary removed or the set replaced), and the
     /// consumer should then clear its flags first: the list is then every
-    /// transaction with a hit now.
+    /// transaction with a hit now. Hits of scan-owned canaries are left out
+    /// (QA-2878).
     pub fn txns_hit_since(&self, cursor: HitCursor) -> HitsSince {
         let st = self.read();
         let reset = cursor.epoch != st.epoch;
@@ -807,12 +982,14 @@ impl CanaryEngine {
         } else {
             cursor.next.min(st.hits.len())
         };
+        let owned = st.scan_owned_ids();
         let mut seen = HashSet::new();
         let txns = st
             .hits
             .get(from..)
             .unwrap_or_default()
             .iter()
+            .filter(|h| !owned.contains(&h.canary))
             .map(|h| h.txn)
             .filter(|t| seen.insert(*t))
             .collect();
@@ -848,6 +1025,15 @@ pub struct HitsSince {
 
 impl State {
     /// Rebuilds `by_txn` after `hits` lost entries, and moves the epoch.
+    /// The ids of the scan-owned canaries (the stored-input tracer's).
+    fn scan_owned_ids(&self) -> HashSet<&CanaryId> {
+        self.canaries
+            .iter()
+            .filter(|c| c.is_scan_owned())
+            .map(|c| &c.id)
+            .collect()
+    }
+
     fn reindex(&mut self) {
         self.by_txn.clear();
         for (i, h) in self.hits.iter().enumerate() {

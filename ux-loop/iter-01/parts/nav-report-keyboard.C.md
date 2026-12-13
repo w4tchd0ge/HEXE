@@ -1,6 +1,6 @@
 # Navigation report · keyboard-only · group C
 
-Session `kbC`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Comparer.
+Session `kbC`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Scry.
 Start view = Traffic list right after `harness start` (120x40, no row selected, status `0/20`).
 "Way back" = Traffic list via `ctrl+g t` (2 actions) unless noted; it worked from every surface once overlays were closed with `esc`.
 Raw log: `ux-loop/harness/run/kbC.log`.
@@ -102,10 +102,10 @@ Action count = keys from a fresh launch (one `key` arg = one action).
 | recipe-import | yes | 4 (palette) | palette | yes, `esc` | not rechecked |
 | recipe-hmac-key | yes | ~8 (palette `Add step: HMAC`) | palette | yes | not rechecked |
 | recipe-failed | yes | ~20 | trial-and-error | yes | not rechecked |
-| comparer | yes | 2 (`ctrl+g c`) | guessed | yes (2) | yes |
-| comparer-list-menu | partial | ~22 (2× Send to Comparer, `shift+f10`) | help screen | yes, `esc` | not rechecked |
-| comparer-diff-menu | yes | +3 (`tab tab shift+f10`) | help screen | yes, `esc` | not rechecked |
-| comparer-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
+| scry | yes | 2 (`ctrl+g c`) | guessed | yes (2) | yes |
+| scry-list-menu | partial | ~22 (2× Send to Scry, `shift+f10`) | help screen | yes, `esc` | not rechecked |
+| scry-diff-menu | yes | +3 (`tab tab shift+f10`) | help screen | yes, `esc` | not rechecked |
+| scry-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
 
 Counts: yes 63, partial 9, no 10, n/a 13 (95 ids).
 
@@ -120,8 +120,8 @@ Counts: yes 63, partial 9, no 10, n/a 13 (95 ids).
 - **Ritual**: `j`×6 `alt+i` then `alt+shift+i` (went to Held, wrong) → palette `go to ritual` → `ctrl+g i`; `alt+u`; `alt+right`; `down right`… Oracle; `right down enter text:aaa enter esc alt+right f4`; `shift+f10`; `m j m`; `ctrl+l backspace text:5 enter f4 tab enter` → out-of-scope dialog.
 - **Insertion / Quick Cast**: `j`×6 `ctrl+r alt+shift+r f9 enter`; `down`×6 `enter` (New Cast…); Save `config` + Run; repeat → overwrite. `down`×6 on the second list → from file. Quick Cast menu: `ctrl+home right`×14 `shift+right`×4 `shift+f10`, `Quick Cast…`. No-checks: `tab` through 9 points with `enter`/`esc` each.
 - **Transmuter**: `ctrl+g u`, type JWT, `alt+t alt+t`, `alt+d down×4 enter`, `shift+f10`; palette `Recipe view`, `Add step…`, `Suggest recipe`, `Open/Save as/Edit name/Export/Import`, `Add step: HMAC`, `Add step: Base64 decode`×2.
-- **Comparer**: `ctrl+g t j shift+f10 down×6 enter` (Send to Comparer (response)), again for row 6, `ctrl+g c alt+w`, `shift+f10`, `tab tab shift+f10`.
-- **80x24**: replayed apprentice sheet + lens, Recast + Cast Settings + Group, Ritual results, insertion dropdown + New Cast, Transmuter + recipe view, Comparer; `resize 79 24` for stacked Recast, `resize 62 24` for stacked Comparer.
+- **Scry**: `ctrl+g t j shift+f10 down×6 enter` (Send to Scry (response)), again for row 6, `ctrl+g c alt+w`, `shift+f10`, `tab tab shift+f10`.
+- **80x24**: replayed apprentice sheet + lens, Recast + Cast Settings + Group, Ritual results, insertion dropdown + New Cast, Transmuter + recipe view, Scry; `resize 79 24` for stacked Recast, `resize 62 24` for stacked Scry.
 
 ## 3. Friction log
 
@@ -164,14 +164,14 @@ Target https://5:443                         ^L edit
 
 **F-KC-15** `hidden-affordance` · Recipe view has no key, only the palette; `alt+right` (view switcher elsewhere) does nothing in Transmuter panels. At 120 cols "Add step" focuses an `Operations` pane; the `┏ Add operation · 146` modal only exists at 80 cols.
 
-**F-KC-16** `focus-unclear` · Ritual template says `Template · 6 §` but no `§` markers are visible in the text; Comparer diffs show no mark on differing lines (`Content-Length: 605` vs `581`), colour only.
+**F-KC-16** `focus-unclear` · Ritual template says `Template · 6 ¤` but no `¤` markers are visible in the text; Scry diffs show no mark on differing lines (`Content-Length: 605` vs `581`), colour only.
 
 **F-KC-17** `inconsistent-binding` · Mode menu says Ritual results `Mark rows · this list has no marks`, yet `m` marks rows A/B there (`Results · 2 marked`).
 
 **F-KC-18** `focus-unclear` · Rail (160 cols): rail cursor invisible; `j` moves into Apprentice and `k` then does nothing; `up` onto a bench item switches to Recast and hands focus to the editor, so no bench menu. In Mark rows, `up` did not move the bench cursor (`space` unmarked the same item).
 
-**F-KC-19** `layout-break` · At 79 cols the stacked Recast drops the open Cast Settings pane; at 80 cols the Ritual progress bar and the Request header's `auto length` disappear; Comparer toolbar loses `Removed Added`.
+**F-KC-19** `layout-break` · At 79 cols the stacked Recast drops the open Cast Settings pane; at 80 cols the Ritual progress bar and the Request header's `auto length` disappear; Scry toolbar loses `Removed Added`.
 
-**F-KC-20** `inconsistent-binding` · Lens shell text still uses classic names: Comparer items `Proxy #6 · response`, Ritual dialog `The requests stay in Proxy › HTTP history`. Switch-project dialog names proxy `127.0.0.1:46377` while the context line said `127.0.0.1:9004`.
+**F-KC-20** `inconsistent-binding` · Lens shell text still uses classic names: Scry items `Proxy #6 · response`, Ritual dialog `The requests stay in Proxy › HTTP history`. Switch-project dialog names proxy `127.0.0.1:46377` while the context line said `127.0.0.1:9004`.
 
 **F-KC-21** `focus-unclear` · Transmuter panel menu (`shift+f10` on Output 1, row 20) draws at the top-left (row 4), far from the panel it acts on.

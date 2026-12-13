@@ -1,25 +1,25 @@
- ◆               │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
-                 │    # Method Path               ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──────────────────────────────── brief  raw  hex ─
-▸ Traffic     20 │    1 GET    /                  ┃› filter                                                                                          ┃
-  Held         0 │    2 GET    /static/app.js     ┃ Here: global > proxy > history > list                                                            ┃
-  Map          0 │    3 GET    /static/site.css   ┃                                                                                                  ┃
-  Findings     – │    4 POST   /login             ┃ History table                                                                                    ┃
-  Signals      0 │    5 GET    /account           ┃   Clear history filters ······································································ x ┃
-  Jobs         0 │    6 GET    /search?q=hexe&sort┃                                                                                                  ┃
-                 │    7 GET    /api/v1/users/42   ┃ History table (mouse)                                                                            ┃
-                 │    8 GET    /api/v1/users/1    ┃   Turn a filter chip on or off ······················································ Click chip ┃
-  Bench          │    9 GET    /api/v1/users/9001 ┃                                                                                                  ┃
-  nothing pinned │   10 GET    /api/v1/orders     ┃ List                                                                                             ┃
-                 │▸● 11 POST   /api/v1/cart       ┃   Search or filter ··········································································· / ┃
-                 │ ● 12 GET    /api/v1/export?fmt=┃                                                                                                  ┃
-                 │   13 GET    /admin             ┃ ── Elsewhere · not active in this pane ──                                                        ┃
-                 │   14 GET    /search?q=%3Cscript┃                                                                                                  ┃
-                 │   15 PUT    /api/v1/users/42   ┃ Interactions                                                                                     ┃
-                 │   16 DELETE /api/v1/users/42   ┃   Clear Oracle filters ······································································· x ┃
-                 │   17 GET    /favicon.ico       ┃                                                                                                  ┃
-                 │   18 GET    /api/v1/orders     ┃ Ritual results                                                                                   ┃
-                 │   19 GET    /account           ┃   Clear results filters ······································································ x ┃
-                 │   20 GET    /search?q=shoes&sor┃                                                                                                  ┃
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx sc┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                            coupon applied twice?
+                 │   #▼ Method Path               ┃› filter                                                                                          ┃──────────────────────────────── brief  raw  hex ─
+▸ Traffic     20 │   20 GET    /search?q=shoes&sor┃ Here: global > proxy > history > list                                                            ┃
+  Held         0 │   19 GET    /account           ┃                                                                                                  ┃
+  Map          0 │   18 GET    /api/v1/orders     ┃ History table                                                                                    ┃
+  Findings     – │   17 GET    /favicon.ico       ┃   Clear history filters ······································································ x ┃
+  Signals      0 │   16 DELETE /api/v1/users/42   ┃                                                                                                  ┃
+  Jobs         0 │   15 PUT    /api/v1/users/42   ┃ History table (mouse)                                                                            ┃
+                 │   14 GET    /search?q=%3Cscript┃   Turn a filter chip on or off ······················································ Click chip ┃
+                 │   13 GET    /admin             ┃                                                                                                  ┃
+  Bench          │ ● 12 GET    /api/v1/export?fmt=┃ List                                                                                             ┃
+  Recast       0 │▸● 11 POST   /api/v1/cart       ┃   Search or filter ··········································································· / ┃
+  Ritual       0 │   10 GET    /api/v1/orders     ┃                                                                                                  ┃
+  Scanner      0 │    9 GET    /api/v1/users/9001 ┃ ── Elsewhere · not active in this pane ──                                                        ┃
+                 │    8 GET    /api/v1/users/1    ┃                                                                                                  ┃
+                 │    7 GET    /api/v1/users/42   ┃ Interactions                                                                                     ┃
+                 │    6 GET    /search?q=hexe&sort┃   Clear Oracle filters ······································································· x ┃
+                 │    5 GET    /account           ┃                                                                                                  ┃
+                 │    4 POST   /login             ┃ Ritual results                                                                                   ┃
+                 │    2 GET    /static/app.js     ┃   Clear results filters ······································································ x ┃
+                 │    1 GET    /                  ┃                                                                                                  ┃
                  │                                ┃ Site map                                                                                         ┃
                  │                                ┃   Clear site map filters ····································································· x ┃
                  │                                ┃                                                                                                  ┃
@@ -41,8 +41,8 @@
                  │                                ┃ Space menu                                                                                       ┃
                  │                                ┃   Search or filter ··········································································· / ┃
                  │                                ┃                                                                                                  ┃
-                 │                                ┃                                                                                                  ┃
-                 │                                ┃                                                                                                  ┃
+                 │                                ┃ Findings menu                                                                                    ┃
+                 │                                ┃   Findings menu: next filter ································································· f ┃
                  │                                ┃                                                                                                  ┃
                  │                                ┃                                                                                                  ┃
                  │                                ┃                                                                                                  ┃
@@ -56,5 +56,5 @@
   Proxy          │                                ┃                                                                                                  ┃
   ● 127.0.0.1    │                                ┃                                                                                                  ┃
     :8080        │                                ┃                                                                                                  ┃
-  Intercept off  │                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+  Intercept off  │ assets hides 1: images, media, ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

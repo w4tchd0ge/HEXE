@@ -18,10 +18,11 @@
 
 use std::collections::BTreeSet;
 
-use crate::action::{Action, Category, ComparerCmd, HistoryAction, ScrollDir};
+use crate::action::{Action, Category, HistoryAction, ScrollDir, ScryCmd};
 use crate::hit::HitTarget;
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
+use crate::line_input::LineInput;
 
 pub use hexe_core::fuzzy::fuzzy_match;
 
@@ -34,11 +35,17 @@ const MAX_QUERY_CHARS: usize = 120;
 /// opened over the tool in `home`: the shared history/table actions take
 /// that tool's category (QA-104); `None` uses each action's own category.
 pub fn row_label_in(action: &Action, home: Option<Category>) -> String {
-    format!(
-        "{}: {}",
-        display_category(action, home).title(),
-        action.title()
-    )
+    let category = display_category(action, home).title();
+    let title = action.title();
+    // A title that already names its category (`Settings: Mouse`) is not
+    // prefixed twice (QA-2713).
+    if title
+        .strip_prefix(category)
+        .is_some_and(|rest| rest.starts_with(": "))
+    {
+        return title.to_string();
+    }
+    format!("{category}: {title}")
 }
 
 /// The category a palette row shows for `action`. QA-104: the history
@@ -76,12 +83,10 @@ fn keywords(action: &Action) -> &'static [&'static str] {
         // Not `practice` (QA-2055): Practice tasks is its own row now.
         Action::ExampleOpen => &["demo shop", "tutorial"],
         Action::ExampleClose => &["demo shop", "leave example"],
-        // H3 UX #8: Comparer is where a diff is made.
-        Action::Comparer(
-            ComparerCmd::Compare(_) | ComparerCmd::NextDiff | ComparerCmd::PrevDiff,
-        )
-        | Action::SendToComparer
-        | Action::SendResponseToComparer => &["diff"],
+        // H3 UX #8: Scry is where a diff is made.
+        Action::Scry(ScryCmd::Compare(_) | ScryCmd::NextDiff | ScryCmd::PrevDiff)
+        | Action::SendToScry
+        | Action::SendResponseToScry => &["diff"],
         // C5 UX #2: the copy says "cast"; habit says "send".
         Action::RecastAutoContentLength => &["fix content-length on send"],
         _ => &[],
@@ -119,7 +124,7 @@ pub enum Outcome {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Palette {
     /// The filter text.
-    pub query: String,
+    pub query: LineInput,
     /// Selected row (index into [`Palette::entries`]).
     pub selected: usize,
     /// Category of the tool the palette was opened over; its actions come
@@ -143,6 +148,30 @@ pub struct Palette {
     /// as…` in the example project): a disabled row is listed but never
     /// runs; Enter or a click says why.
     pub disabled: Vec<(&'static str, &'static str)>,
+    /// PC6 §13.13: titles that name what the action would act on now
+    /// (`Revoke secrets of acme.oast`), by action id, in place of the
+    /// static title. The category prefix stays hexe's.
+    pub titles: Vec<(&'static str, String)>,
+    /// PC3: what the plugin command rows show beside their label (the
+    /// hint, `suggests F5`, the reason a row cannot run). Their actions
+    /// are among [`Palette::runtime`].
+    pub commands: Vec<PaletteCmd>,
+}
+
+/// One plugin command row of the palette (PC3, `plugin-views.md` §12.2),
+/// with what it shows beside its label.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaletteCmd {
+    /// What runs.
+    pub action: Action,
+    /// The hint, cleaned (may be empty): ` · <hint>` while room is left.
+    pub hint: String,
+    /// The suggested key, as hexe labels it, when it is usable and not
+    /// bound: drawn `suggests F5` in the key column, muted.
+    pub suggests: Option<String>,
+    /// Why the row cannot run now (drawn disabled, the reason in the hint
+    /// place; Enter toasts it and the palette stays open).
+    pub disabled: Option<&'static str>,
 }
 
 /// One of the recipe view's `Add step: <operation>` rows.
@@ -228,10 +257,46 @@ impl Palette {
         self
     }
 
+    /// The plugin command rows' extras (PC3).
+    pub fn with_commands(mut self, commands: Vec<PaletteCmd>) -> Self {
+        self.commands = commands;
+        self
+    }
+
+    /// The extras of a plugin command row (PC3).
+    pub fn command(&self, action: &Action) -> Option<&PaletteCmd> {
+        matches!(action, Action::PluginCommand { .. })
+            .then(|| self.commands.iter().find(|c| c.action == *action))
+            .flatten()
+    }
+
+    /// True when command `command` of `plugin` is listed and cannot run
+    /// now (PC3: Enter toasts why and the palette stays open).
+    pub fn command_disabled(&self, plugin: &str, command: &str) -> bool {
+        self.commands.iter().any(|c| {
+            c.disabled.is_some()
+                && matches!(&c.action, Action::PluginCommand { plugin: p, command: id }
+                    if p == plugin && id == command)
+        })
+    }
+
     /// Rows shown disabled with a reason (UX-03-03 #1).
     pub fn with_disabled(mut self, disabled: Vec<(&'static str, &'static str)>) -> Self {
         self.disabled = disabled;
         self
+    }
+
+    /// Titles for now, by action id (see [`Palette::titles`]).
+    pub fn with_titles(mut self, titles: Vec<(&'static str, String)>) -> Self {
+        self.titles = titles;
+        self
+    }
+
+    /// The row label of `action` with its title for now, when it has one.
+    fn titled(&self, action: &Action) -> Option<String> {
+        let id = action.id();
+        let (_, title) = self.titles.iter().find(|(t, _)| *t == id)?;
+        Some(format!("{}: {title}", action.category().title()))
     }
 
     /// Why `action`'s row is disabled, if it is (UX-03-03 #1).
@@ -303,7 +368,9 @@ impl Palette {
             .filter(|(_, (a, _))| !merged.iter().any(|(_, twin)| twin == a))
             .filter(|(_, (a, _))| !is_recipe_add(a) || (self.recipe_adds && !empty))
             .filter_map(|(order, (action, own))| {
-                let label = own.unwrap_or_else(|| row_label_in(&action, self.home));
+                let label = own
+                    .or_else(|| self.titled(&action))
+                    .unwrap_or_else(|| row_label_in(&action, self.home));
                 // A keyword match ranks like a title match but highlights
                 // nothing (the word is not on the row).
                 let (score, matched, tier) = match fuzzy_match(&self.query, &label) {
@@ -382,23 +449,25 @@ impl Palette {
         self.selected = usize::try_from((cur + delta).clamp(0, max)).unwrap_or(0);
     }
 
-    fn set_query(&mut self, query: String) {
-        self.query = query;
-        self.selected = 0;
-    }
-
     fn push_text(&mut self, text: &str) {
-        let mut q = self.query.clone();
         // Controls, bidi overrides and zero-width characters never match a
         // label and would garble the query line (QA J1).
         let shown = |c: &char| !hexe_core::http::display::is_hidden_char(*c);
-        for c in text.chars().filter(shown) {
-            if q.chars().count() >= MAX_QUERY_CHARS {
-                break;
-            }
-            q.push(c);
+        let clean: String = text.chars().filter(shown).collect();
+        self.query.limit(MAX_QUERY_CHARS);
+        self.query.insert(&clean);
+        self.selected = 0;
+    }
+
+    /// An editing key for the query line (the shared one-line input, E8);
+    /// a changed query starts the list at its top again.
+    fn edit_key(&mut self, chord: &crate::keymap::KeyChord) {
+        if let Some(c) = chord.text() {
+            // Typed characters go through the query's own filter.
+            self.push_text(c.encode_utf8(&mut [0; 4]));
+        } else if self.query.key(chord) == Some(true) {
+            self.selected = 0;
         }
-        self.set_query(q);
     }
 
     /// Handles an action while the palette is open; it traps everything.
@@ -420,30 +489,14 @@ impl Palette {
             Action::PageUp => self.move_by(-page),
             Action::PageDown => self.move_by(page),
             Action::Paste(text) => self.push_text(text),
-            Action::Key(chord) => {
-                let typing = !(chord.mods.ctrl || chord.mods.alt || chord.mods.super_);
-                match chord.key {
-                    Key::Char(c) if typing => {
-                        let c = if chord.mods.shift {
-                            c.to_uppercase().next().unwrap_or(c)
-                        } else {
-                            c
-                        };
-                        self.push_text(&c.to_string());
-                    }
-                    Key::Backspace if chord.mods == Mods::NONE => {
-                        let mut q = self.query.clone();
-                        q.pop();
-                        self.set_query(q);
-                    }
-                    Key::Backspace if chord.mods.ctrl || chord.mods.alt => {
-                        self.set_query(String::new());
-                    }
-                    Key::Home => self.selected = 0,
-                    Key::End => self.move_by(isize::MAX / 2),
-                    _ => {}
-                }
-            }
+            Action::SelectAll => self.query.select_all(),
+            Action::Key(chord) => match chord.key {
+                // Home and End move in the list (the query has Ctrl+A,
+                // Ctrl+E and the arrows).
+                Key::Home if chord.mods == Mods::NONE => self.selected = 0,
+                Key::End if chord.mods == Mods::NONE => self.move_by(isize::MAX / 2),
+                _ => self.edit_key(chord),
+            },
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 match at.target {
                     // UX-01-11: a press on a row leaves the selection (and so
@@ -503,6 +556,16 @@ mod tests {
             target: Some(target),
             mods: Mods::NONE,
         }
+    }
+
+    /// QA-2713: a title that names its category is not prefixed again.
+    #[test]
+    fn a_title_naming_its_category_is_not_doubled() {
+        use crate::tools::settings::actions::SettingsCmd;
+        let open = Action::Settings(SettingsCmd::OpenPlugin(0));
+        assert_eq!(row_label_in(&open, None), "Settings: ◇ plugin section");
+        let edit = Action::Settings(SettingsCmd::Edit);
+        assert_eq!(row_label_in(&edit, None), "Settings: Edit setting");
     }
 
     /// QA-104: over the Logger, the shared history filter/MIME/sort actions
@@ -621,7 +684,7 @@ mod tests {
                 Category::Scanner,
                 Category::Target,
                 Category::Transmuter,
-                Category::Comparer,
+                Category::Scry,
                 Category::Logger,
                 Category::Findings,
                 Category::Tools,
@@ -694,7 +757,12 @@ mod tests {
         assert!(
             matches!(
                 entries[0].action,
-                Action::CastRequest | Action::SendToRecast | Action::SendToRitual
+                Action::CastRequest
+                    | Action::SendToRecast
+                    | Action::SendToRitual
+                    // `Scry: send both to the Scry tab`: whole-word too, and
+                    // no longer pushed down by a doubled `Scry: ` (QA-2713).
+                    | Action::ScryOverlay(crate::scry::ScryOverlayCmd::ToTab)
             ),
             "{entries:#?}"
         );

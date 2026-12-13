@@ -4,22 +4,22 @@ expression: "hovered(&mut app, at, &[at.1], true)"
 ---
 before
 truecolor:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 0-1 @surface | 1-7 accent@surface b | 7-27 text_muted@surface | 27-29 key@surface b | 29-36 text@surface | 36-38 border@surface | 38-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-58 text@surface | 58-60 border@surface | 60-63 key@surface b | 63-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface
 16 colours:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 0-1 @surface | 1-7 accent@surface b | 7-27 text_muted@surface | 27-29 key@surface b | 29-36 text@surface | 36-38 border@surface | 38-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-58 text@surface | 58-60 border@surface | 60-63 key@surface b | 63-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface
 no colour:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 1-6 default b | 7-22 default | 27-28 default b | 29-37 default | 38-39 default b | 40-47 default | 48-50 default b | 51-59 default | 60-62 default b | 63-74 default | 75-76 default b | 77-88 default | 89-91 default b | 92-99 default
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 1-29 default | 34-35 default b | 36-44 default | 45-47 default b | 48-54 default | 55-56 default b | 57-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default
 
-hovered at (27, 29)
+hovered at (34, 29)
 truecolor:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 0-1 @surface | 1-7 accent@surface b | 7-27 text_muted@surface | 27-29 key@hover b | 29-35 text@hover | 35-36 @surface | 36-38 border@surface | 38-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-58 text@surface | 58-60 border@surface | 60-63 key@surface b | 63-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@hover b | 36-42 text@hover | 42-43 @surface | 43-45 border@surface | 45-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface
 16 colours:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 0-1 @surface | 1-7 accent@surface b | 7-27 text_muted@surface | 27-29 key@surface bu | 29-36 text@surface u | 36-38 border@surface | 38-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-58 text@surface | 58-60 border@surface | 60-63 key@surface b | 63-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@surface bu | 36-43 text@surface u | 43-45 border@surface | 45-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface
 no colour:
-29|  Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 1-6 default b | 7-22 default | 27-28 default bu | 29-35 default u | 36-37 default | 38-39 default b | 40-47 default | 48-50 default b | 51-59 default | 60-62 default b | 63-74 default | 75-76 default b | 77-88 default | 89-91 default b | 92-99 default
+29|  HTTP history │ Intercept off     / filter · F8 mode · . pivot · ^G go to · ^P palette · Space menu
+    · 1-29 default | 34-35 default bu | 36-42 default u | 43-44 default | 45-47 default b | 48-54 default | 55-56 default b | 57-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default

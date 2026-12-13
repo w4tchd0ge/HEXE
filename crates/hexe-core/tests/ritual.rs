@@ -14,9 +14,9 @@ use hexe_core::net::h1::{self, BodyReader};
 use hexe_core::net::io::{BoxIo, BufConn};
 use hexe_core::net::{Client, ClientConfig, Scheme, Target};
 use hexe_core::ritual::{
-    Attack, AttackConfig, AttackEnd, AttackError, AttackEvent, AttackHandle, AttackProgress,
-    AttackResult, AttackStart, AttackType, GrepExtract, GrepMatch, NumberRange, PayloadSet,
-    PayloadSetConfig, ProcessingRule,
+    Attack, AttackConfig, AttackEnd, AttackError, AttackEvent, AttackHandle, AttackOptions,
+    AttackProgress, AttackResult, AttackStart, AttackType, GrepExtract, GrepMatch, NumberRange,
+    PayloadSet, PayloadSetConfig, ProcessingRule,
 };
 use hexe_core::tools::{AlwaysAllow, Decision, TargetPolicy};
 use tokio::io::AsyncReadExt;
@@ -190,7 +190,7 @@ fn numbers(n: i64) -> Vec<PayloadSetConfig> {
 
 fn config(origin: &Origin, sets: Vec<PayloadSetConfig>) -> AttackConfig {
     let (msg, points) = template(origin.addr.port());
-    let mut c = AttackConfig::new(origin.target(), msg, points, AttackType::Sniper, sets);
+    let mut c = AttackConfig::new(origin.target(), msg, points, AttackType::Single, sets);
     c.options.retries = 0;
     c
 }
@@ -221,8 +221,61 @@ async fn drain(h: &mut AttackHandle) -> (Vec<AttackResult>, AttackEnd, AttackPro
     }
 }
 
+/// B7 (playtest 2026-12): `Content-Length` follows the inserted payload by
+/// default; an attack that switches the fix off sends the length as
+/// written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn sniper_attack_sends_every_payload_and_greps() {
+async fn content_length_follows_the_payload_unless_switched_off() {
+    assert!(AttackOptions::default().update_content_length);
+    for fix in [true, false] {
+        let origin = spawn_origin(Duration::ZERO).await;
+        let msg = HttpMessage::request(
+            format!(
+                "POST / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 6\r\n\r\nq=seed",
+                origin.addr.port()
+            )
+            .into_bytes(),
+        );
+        let start = msg
+            .as_bytes()
+            .windows(4)
+            .position(|w| w == b"seed")
+            .unwrap();
+        let point = InsertionPoint::new(
+            &msg,
+            Span::new(start, start + 4),
+            Context::BodyFormValue,
+            "q",
+            Encoding::UrlForm,
+        )
+        .unwrap();
+        let points = InsertionPoints::new(&msg, vec![point]).unwrap();
+        let sets: Vec<PayloadSetConfig> =
+            vec![PayloadSet::Numbers(NumberRange::new(12_345_678, 12_345_678)).into()];
+        let mut cfg = AttackConfig::new(origin.target(), msg, points, AttackType::Single, sets);
+        cfg.options.retries = 0;
+        cfg.options.reuse_connections = false;
+        if !fix {
+            cfg.options.update_content_length = false;
+        }
+        let mut h = run(cfg, None).await;
+        let (results, end, _) = drain(&mut h).await;
+        assert_eq!(end, AttackEnd::Finished);
+        assert_eq!(results.len(), 1);
+        let seen = String::from_utf8_lossy(&origin.seen.lock().unwrap()[0]).into_owned();
+        if fix {
+            assert!(seen.contains("Content-Length: 10\r\n"), "{seen}");
+            assert!(seen.ends_with("q=12345678"), "{seen}");
+        } else {
+            // As written: six bytes declared, so the origin reads six.
+            assert!(seen.contains("Content-Length: 6\r\n"), "{seen}");
+            assert!(seen.ends_with("q=1234"), "{seen}");
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn single_attack_sends_every_payload_and_greps() {
     let origin = spawn_origin(Duration::ZERO).await;
     let mut cfg = config(&origin, numbers(20));
     cfg.grep_match = vec![GrepMatch::literal("q=7 "), GrepMatch::literal("nothing")];
@@ -355,7 +408,7 @@ async fn cancel_drops_in_flight_requests_promptly() {
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
         msg,
         points,
-        AttackType::Sniper,
+        AttackType::Single,
         numbers(100),
     );
     cfg.options.concurrency = 4;
@@ -396,7 +449,7 @@ async fn dropping_the_handle_cancels() {
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
         msg,
         points,
-        AttackType::Sniper,
+        AttackType::Single,
         numbers(100),
     );
     cfg.options.concurrency = 2;
@@ -672,7 +725,7 @@ async fn network_errors_are_retried_then_reported() {
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
         msg,
         points,
-        AttackType::Sniper,
+        AttackType::Single,
         numbers(2),
     );
     cfg.options.retries = 2;
@@ -842,12 +895,12 @@ async fn invalid_options_and_configs_are_rejected_before_sending() {
         prepare(cfg).await,
         Err(AttackError::InvalidOptions(_))
     ));
-    // Pitchfork with one point needs exactly one set.
+    // Paired with one point needs exactly one set.
     let mut cfg = config(
         &origin,
         vec![PayloadSet::Null(1).into(), PayloadSet::Null(1).into()],
     );
-    cfg.attack_type = AttackType::Pitchfork;
+    cfg.attack_type = AttackType::Paired;
     assert!(matches!(prepare(cfg).await, Err(AttackError::Plan(_))));
     // A bad processing regex names its payload set.
     let sets = vec![PayloadSetConfig {
@@ -915,7 +968,7 @@ fn spoofed_host_config(origin: &Origin, host_header: &str) -> AttackConfig {
     };
     let p = InsertionPoint::new(&msg, span, Context::Custom, "q", Encoding::None).unwrap();
     let points = InsertionPoints::new(&msg, vec![p]).unwrap();
-    let mut c = AttackConfig::new(origin.target(), msg, points, AttackType::Sniper, numbers(2));
+    let mut c = AttackConfig::new(origin.target(), msg, points, AttackType::Single, numbers(2));
     c.options.retries = 0;
     c
 }
@@ -1012,7 +1065,7 @@ async fn payloads_in_host_header_or_absolute_url_never_move_the_connection() {
         origin.target(),
         msg,
         points,
-        AttackType::BatteringRam,
+        AttackType::Mirror,
         vec![PayloadSet::list(&payloads).into()],
     );
     cfg.options.retries = 0;
@@ -1113,7 +1166,7 @@ async fn non_idempotent_requests_are_not_resent_after_a_possible_send() {
             Target::new(Scheme::Http, "127.0.0.1", addr.port()),
             msg,
             points,
-            AttackType::Sniper,
+            AttackType::Single,
             numbers(1),
         );
         cfg.options.retries = 2;
@@ -1146,7 +1199,7 @@ async fn cancel_leaves_no_tasks_or_connections_behind() {
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
         msg,
         points,
-        AttackType::Sniper,
+        AttackType::Single,
         numbers(10_000),
     );
     cfg.options.concurrency = 32;
@@ -1408,7 +1461,7 @@ async fn a_failed_baseline_marks_rows_unknown_and_the_run_continues() {
     let addr = spawn_no_baseline().await;
     let (msg, points) = template(addr.port());
     let target = Target::new(Scheme::Http, "127.0.0.1", addr.port());
-    let mut cfg = AttackConfig::new(target, msg, points, AttackType::Sniper, numbers(5));
+    let mut cfg = AttackConfig::new(target, msg, points, AttackType::Single, numbers(5));
     cfg.options.retries = 0;
     cfg.options.baseline = true;
     let mut h = run(cfg, None).await;

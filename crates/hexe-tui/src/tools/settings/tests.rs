@@ -20,12 +20,20 @@ struct Fake {
     next: Mutex<RequestId>,
     /// Test connection calls (playtest #9), with the config they carried.
     probes: Mutex<Vec<(RequestId, crate::engine::apprentice::DriverConfig)>>,
+    /// The keychain stand-in (PC2): account to secret.
+    secrets: Mutex<std::collections::BTreeMap<String, String>>,
 }
 
 enum Call {
     Save(RequestId, PathBuf, SettingsEdit),
     Reload(RequestId, PathBuf),
     Stat(RequestId, String),
+    /// K4: complete a typed path.
+    Complete(RequestId, String),
+    /// PC2: store or remove a plugin secret (config key, field, value).
+    Secret(RequestId, String, String, Option<String>),
+    /// PC2: read a plugin secret for the reveal.
+    Reveal(RequestId, String, String),
 }
 
 impl Fake {
@@ -55,42 +63,100 @@ impl Fake {
                 return;
             }
             for c in calls {
-                let notice = match c {
-                    Call::Save(request, dir, edit) => EngineNotice::SettingsSaved {
-                        request,
-                        result: crate::config::edit::write(&dir, &edit),
-                    },
-                    Call::Reload(request, dir) => {
-                        let sources = crate::config::Sources::read(&dir).ok();
-                        let result = sources
-                            .as_ref()
-                            .map_or_else(
-                                || Err(crate::config::ConfigError::Builtin("unreadable".into())),
-                                |s| crate::config::from_sources(&dir, s),
-                            )
-                            .map(Arc::new);
-                        EngineNotice::ConfigLoaded {
-                            request,
-                            sources,
-                            result,
-                        }
-                    }
-                    Call::Stat(request, path) => {
-                        let full = crate::engine::scope_file::expand_home(&path);
-                        let kind = match std::fs::metadata(full) {
-                            Ok(m) if m.is_dir() => PathKind::Dir,
-                            Ok(m) if m.is_file() => PathKind::File,
-                            Ok(_) => PathKind::Other,
-                            Err(_) => PathKind::Missing,
-                        };
-                        EngineNotice::PathStat {
-                            request,
-                            path,
-                            kind,
-                        }
-                    }
-                };
+                let notice = self.answer(c);
                 app.notice(notice);
+            }
+        }
+    }
+
+    /// Runs the queued calls `pick` chooses, once, and keeps the others
+    /// queued in order (QA-2707: a reload that lands between two saves).
+    fn run_only(&self, app: &mut App, pick: impl Fn(&Call) -> bool) {
+        let calls: Vec<Call> = std::mem::take(&mut *self.calls.lock().unwrap());
+        let (now, later): (Vec<Call>, Vec<Call>) = calls.into_iter().partition(|c| pick(c));
+        self.calls.lock().unwrap().extend(later);
+        for c in now {
+            let notice = self.answer(c);
+            app.notice(notice);
+        }
+    }
+
+    /// What the engine answers to `c`.
+    fn answer(&self, c: Call) -> EngineNotice {
+        match c {
+            Call::Save(request, dir, edit) => EngineNotice::SettingsSaved {
+                request,
+                result: crate::config::edit::write(&dir, &edit),
+            },
+            Call::Reload(request, dir) => {
+                let sources = crate::config::Sources::read(&dir).ok();
+                let result = sources
+                    .as_ref()
+                    .map_or_else(
+                        || Err(crate::config::ConfigError::Builtin("unreadable".into())),
+                        |s| crate::config::from_sources(&dir, s),
+                    )
+                    .map(Arc::new);
+                EngineNotice::ConfigLoaded {
+                    request,
+                    sources,
+                    result,
+                }
+            }
+            Call::Stat(request, path) => {
+                let full = crate::engine::scope_file::expand_home(&path);
+                let kind = match std::fs::metadata(full) {
+                    Ok(m) if m.is_dir() => PathKind::Dir,
+                    Ok(m) if m.is_file() => PathKind::File,
+                    Ok(_) => PathKind::Other,
+                    Err(_) => PathKind::Missing,
+                };
+                EngineNotice::PathStat {
+                    request,
+                    path,
+                    kind,
+                }
+            }
+            Call::Complete(request, typed) => {
+                let expanded = crate::engine::scope_file::expand_home(&typed);
+                let completion = hexe_core::assets::batch::complete(&typed, &expanded);
+                EngineNotice::Assets {
+                    request,
+                    result: Ok(crate::engine::assets::AssetsReply::Completed { typed, completion }),
+                }
+            }
+            Call::Secret(request, key, field, value) => {
+                let account = crate::engine::plugin_settings::secret_account(&key, &field);
+                let mut held = self.secrets.lock().unwrap();
+                match value {
+                    Some(v) => {
+                        held.insert(account, v);
+                    }
+                    None => {
+                        held.remove(&account);
+                    }
+                }
+                EngineNotice::PluginSecretSaved {
+                    request,
+                    key,
+                    field,
+                    result: Ok(()),
+                }
+            }
+            Call::Reveal(request, key, field) => {
+                let account = crate::engine::plugin_settings::secret_account(&key, &field);
+                let value = self
+                    .secrets
+                    .lock()
+                    .unwrap()
+                    .get(&account)
+                    .map(|v| hexe_core::creds::Secret::new(v.clone()));
+                EngineNotice::PluginSecret {
+                    request,
+                    key,
+                    field,
+                    value,
+                }
             }
         }
     }
@@ -128,9 +194,39 @@ impl SettingsApi for Fake {
         id
     }
 
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        let id = self.id();
+        self.calls.lock().unwrap().push(Call::Complete(id, typed));
+        Some(id)
+    }
+
     fn test_model(&self, cfg: crate::engine::apprentice::DriverConfig) -> Option<RequestId> {
         let id = self.id();
         self.probes.lock().unwrap().push((id, cfg));
+        Some(id)
+    }
+
+    fn set_plugin_secret(
+        &self,
+        key: String,
+        field: String,
+        value: Option<hexe_core::creds::Secret>,
+    ) -> Option<RequestId> {
+        let id = self.id();
+        let value = value.map(|v| v.expose().to_owned());
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Secret(id, key, field, value));
+        Some(id)
+    }
+
+    fn reveal_plugin_secret(&self, key: String, field: String) -> Option<RequestId> {
+        let id = self.id();
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Reveal(id, key, field));
         Some(id)
     }
 }
@@ -589,10 +685,12 @@ fn undo_restores_an_absent_key_by_removal() {
 }
 
 /// §5.4: an unsafe value asks first; Cancel is the default, no letter
-/// confirms, Esc writes nothing; confirming writes.
+/// confirms, Esc writes nothing; confirming writes. Verification is off by
+/// default (playtest B1), so the guard is met on the way back from an
+/// explicit `true`: there the write is a removal that lands on the default.
 #[test]
 fn unsafe_values_ask_first_with_cancel_as_default() {
-    let dir = dir_with(None);
+    let dir = dir_with(Some("[proxy]\nupstream_tls_verify = true\n"));
     let (mut app, fake) = app_on(dir.path(), 80, 24);
     open(&mut app, SectionId::Proxy);
     select(&mut app, "Verify upstream TLS");
@@ -610,14 +708,62 @@ fn unsafe_values_ask_first_with_cancel_as_default() {
         fake.saves().is_empty(),
         "y and Enter (on Cancel) write nothing"
     );
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
     app.keys("space tab enter");
     fake.run(&mut app);
-    assert!(file(dir.path()).contains("upstream_tls_verify = false"));
-    // Back to the safe value never asks.
+    assert!(!file(dir.path()).contains("upstream_tls_verify"));
+    // Turning verification on never asks.
     app.keys("space");
     assert!(app.state.overlay.is_none());
     fake.run(&mut app);
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
+    // Reset lands on the default, which is off: it asks like any other way
+    // there; Esc keeps verifying.
+    app.act(Action::Settings(SettingsCmd::Reset));
+    app.settle();
+    let Some(Overlay::Dialog(d)) = &app.state.overlay else {
+        panic!("reset did not ask: {:?}", app.state.overlay);
+    };
+    assert_eq!(d.title, "Stop verifying upstream certificates?");
+    app.keys("esc");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
+}
+
+/// Playtest B1: with verification off by default, a write that leaves it off
+/// (dropping an explicit `false`) asks nothing, and the row says what off
+/// means.
+#[test]
+fn verification_is_off_by_default_and_leaving_it_off_never_asks() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Proxy);
+    select(&mut app, "Verify upstream TLS");
+    assert!(
+        app.screen().contains("accepts any certificate"),
+        "{}",
+        app.screen()
+    );
+    // Off → on: no question.
+    app.keys("space");
+    assert!(app.state.overlay.is_none());
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
+
+    let dir = dir_with(Some("[proxy]\nupstream_tls_verify = false\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Proxy);
+    select(&mut app, "Verify upstream TLS");
+    app.act(Action::Settings(SettingsCmd::Reset));
+    app.settle();
+    assert!(app.state.overlay.is_none(), "{:?}", app.state.overlay);
+    fake.run(&mut app);
     assert!(!file(dir.path()).contains("upstream_tls_verify"));
+    // Undo puts the explicit `false` back: still off, still no question.
+    app.keys("ctrl+z");
+    assert!(app.state.overlay.is_none(), "{:?}", app.state.overlay);
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("upstream_tls_verify = false"));
 }
 
 #[test]
@@ -1093,6 +1239,7 @@ fn the_five_guards_trip_on_unsafe_values_only() {
 mod api_key;
 mod letters;
 mod model_setup;
+mod plugin;
 mod qa;
 mod wordlists;
 
@@ -1178,4 +1325,111 @@ fn a_click_anywhere_on_a_box_row_flips_it_once() {
         !text.contains("set_title = false"),
         "a double click flips once: {text}"
     );
+}
+
+/// Playtest B8: Settings › Proxy › History hides is a list row with a
+/// default of its own. A new list is written as an array, an empty one as
+/// `[]` (hide nothing, not "back to the default"), the default itself
+/// removes the key, and a class the loader does not know is refused inline.
+#[test]
+fn the_history_hide_list_is_a_settings_row() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 100, 30);
+    open(&mut app, SectionId::Proxy);
+    select(&mut app, "History hides");
+    let row = |app: &App| {
+        app.screen()
+            .lines()
+            .find(|l| l.contains("History hides"))
+            .map(str::to_owned)
+            .unwrap_or_default()
+    };
+    assert!(row(&app).contains("image, media, c"), "{}", app.screen());
+    app.keys("enter ctrl+u");
+    app.type_text("script, css");
+    app.keys("enter");
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("history_hide = [\"script\", \"css\"]"),
+        "{}",
+        file(dir.path())
+    );
+    assert!(
+        app.state.config.as_ref().is_some_and(|c| {
+            c.settings.proxy.history_hide
+                == hexe_core::history::HideSet::of([
+                    hexe_core::history::HideClass::Script,
+                    hexe_core::history::HideClass::Css,
+                ])
+        }),
+        "reloaded: applied without a restart"
+    );
+    // Empty: `[]`, shown as none.
+    app.keys("enter ctrl+u enter");
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("history_hide = []"),
+        "{}",
+        file(dir.path())
+    );
+    assert!(row(&app).contains("none"), "{}", app.screen());
+    // The default again: the key goes.
+    app.keys("enter ctrl+u");
+    app.type_text("image, media, css, font, sourcemap");
+    app.keys("enter");
+    fake.run(&mut app);
+    assert!(
+        !file(dir.path()).contains("history_hide"),
+        "{}",
+        file(dir.path())
+    );
+    // An unknown class is refused before anything is written.
+    app.keys("enter ctrl+u");
+    app.type_text("images");
+    app.tick(200);
+    assert!(app.screen().contains("unknown class"), "{}", app.screen());
+    app.keys("enter");
+    assert!(fake.saves().is_empty(), "refused inline");
+}
+
+/// Playtest B2: `Refuse out of scope` is off by default; it is switched on
+/// by key and off again by mouse, each one write to `[browser]`.
+#[test]
+fn refuse_out_of_scope_is_an_opt_in_by_key_and_mouse() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 100, 30);
+    open(&mut app, SectionId::Browser);
+    select(&mut app, "Refuse out of scope");
+    let row = |app: &App| {
+        app.screen()
+            .lines()
+            .find(|l| l.contains("Refuse out of scope"))
+            .map(str::to_owned)
+            .unwrap_or_default()
+    };
+    assert!(row(&app).contains("[ ] off"), "{}", app.screen());
+    app.keys("space");
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("block_out_of_scope = true"),
+        "{}",
+        file(dir.path())
+    );
+    assert!(
+        app.state
+            .config
+            .as_ref()
+            .is_some_and(|c| c.settings.browser.block_out_of_scope),
+        "applied without a restart"
+    );
+    assert!(row(&app).contains("[x] on"), "{}", app.screen());
+    let (x, y) = app.find_text("Refuse out of scope");
+    app.click(x + 1, y);
+    fake.run(&mut app);
+    assert!(
+        !file(dir.path()).contains("block_out_of_scope = true"),
+        "{}",
+        file(dir.path())
+    );
+    assert!(row(&app).contains("[ ] off"), "{}", app.screen());
 }

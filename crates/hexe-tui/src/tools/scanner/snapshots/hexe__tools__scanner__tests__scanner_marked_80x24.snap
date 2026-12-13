@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/tests.rs
+assertion_line: 582
 expression: app.screen()
 ---
-‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger        ›
-┌ Scan tasks · 2 running ────────┐┏ ▸ Issues (2) · 2 marked · source: all ━━━━━┓
-│  #     Check         Requests  │┃   sev  conf s   × check                    ┃
-│▸     ✓ Path travers… 7         │┃A▸ high   90 A   · Path traversal (Unix)    ┃
-│      ↻ Reflected in… 0         │┃B▸ high   90 A   · Reflected input (unencod…┃
-│      ↻ Host header … 0         │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-│                                │┃                                            ┃
-└────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Issue detail ────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                               No issue selected                              │
-│                            Select a row in Issues                            │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Scanner › Issues │ Intercept off     ^F12 compare · m mark/unmark · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans · 3 tasks                          source: all   2 running 
+─ Scan tasks · 2 running ─────────│━ ▸ Issues (2) · 2 marked ━━━━━━━━━━━━━━━━━━━
+  #     Check           Requests  │   sev  conf s   × check                     
+▸     ✓ Path traversal… 7         │A▸ high   90 A   · Path traversal (Unix)     
+      ↻ Reflected input 0         │B▸ high   90 A   · Reflected input (unencode…
+      ↻ Host header in… 0         │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+                                  │                                             
+─ Issue detail ─────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                No issue selected                               
+                             Select a row in Issues                             
+                                                                                
+                                                                                
+                                                                                
+ 1/3 │ Intercept off          ^F12 compare · ^G go to · ^P palette · Space menu

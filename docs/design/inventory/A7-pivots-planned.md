@@ -7,11 +7,11 @@ Default shell is **lens** (`tui/config/settings.rs:311`). Status: **OK** = code 
 
 - Nodes (`core/graph/node.rs:17`): Request, Host, Service, Endpoint, ParamName, ParamValue, Cookie, Jwt, Cred, Finding, InsertionPoint, Session (12). No node kind for scan issue, canary hit, oracle interaction, job: those surface only as Request via `graph_node`.
 - Edges (`core/graph/edge.rs:52`): ResendOf, ResentAs, ProducedBy, AlsoProduced, OnHost, HasService, RequestTo, AppearedIn, CarriesParam, CarriesCookie, HasValue, DecodesAsJwt, HasFinding, FindingOf, SameSession, HasCredential, AppliesToHost, HasInsertionPoint, OfParam, OnRequest (20).
-- PivotAction (`core/graph/pivot.rs:117`): FilterHistory, FocusNode, OpenRequest, OpenFinding, ShowInTraffic, SendToRecast, SendToRitual, SendToComparer, RevealInsertion, OpenInTransmuter, SendUrlToRecast, FocusService, Orchestrate (13).
+- PivotAction (`core/graph/pivot.rs:117`): FilterHistory, FocusNode, OpenRequest, OpenFinding, ShowInTraffic, SendToRecast, SendToRitual, SendToScry, RevealInsertion, OpenInTransmuter, SendUrlToRecast, FocusService, Orchestrate (13).
 - Derivation `Graph::pivots` `core/graph/derive.rs:1153` (per-kind fns 1170–1650); Map card Next rows `core/graph/card.rs:1091-1125`, run rows `card.rs:1534`.
-- TUI: `graph_node` impls — Proxy `tui/tools/proxy/mod.rs:2443` (row, or param/cookie selection in request editor), Logger `logger/mod.rs:1903`, Recast `recast.rs:1573` (selection only), Target/Map `target/mod.rs:4719` + `target/surface_ops.rs:1143` (host/service/path), Findings `findings/mod.rs:3657`, Scanner `scanner/mod.rs:1537` (task base row / issue txn), Canary `canary/mod.rs:1122` (hit txn), Comparer `comparer/mod.rs:1217` (item origin). **None** for Oracle, Ritual, Jobs, Transmuter, Apprentice, Dashboard.
+- TUI: `graph_node` impls — Proxy `tui/tools/proxy/mod.rs:2443` (row, or param/cookie selection in request editor), Logger `logger/mod.rs:1903`, Recast `recast.rs:1573` (selection only), Target/Map `target/mod.rs:4719` + `target/surface_ops.rs:1143` (host/service/path), Findings `findings/mod.rs:3657`, Scanner `scanner/mod.rs:1537` (task base row / issue txn), Canary `canary/mod.rs:1122` (hit txn), Scry `scry/mod.rs:1217` (item origin). **None** for Oracle, Ritual, Jobs, Transmuter, Apprentice, Dashboard.
 - Menu: `.` = `graph.pivot_open` in `[list]` (km:416) and Space menu (km:1119); context menu `shift+f10`/`menu`/`alt+m` (km:102) or right-click; pivots lead (`tui/menu.rs:1293` `pivot_entries_for`, `:1328` `pivot_entries`, `Menu::prepend` `:729`); first shows `Pivot · loading…` (open follow-up: 3–5 s, U8 note).
-- Dispatch `tui/app.rs:4276` `run_pivot` → nav / `pending_pivots` → `complete_pivot` `app.rs:4393` (Recast/Ritual/Comparer). `OpenRequest` and `RevealInsertion` both just preload Recast (`app.rs:4404`). Card rows run via `target/card_ops.rs:706`.
+- Dispatch `tui/app.rs:4276` `run_pivot` → nav / `pending_pivots` → `complete_pivot` `app.rs:4393` (Recast/Ritual/Scry). `OpenRequest` and `RevealInsertion` both just preload Recast (`app.rs:4404`). Card rows run via `target/card_ops.rs:706`.
 - Send-to never switches tab: toast `… · Alt+Shift+R shows it` → "+1" to view (`recast.switch_to` km:104).
 
 ## 1. Pivot table
@@ -22,7 +22,7 @@ Keys from the source row selected / tab focused. k = keystrokes (chords count 1)
 |---|---|---|---|---|---|
 | 1 | Traffic/Proxy row → Recast tab | `Ctrl+R` (1; +1 view) | right-click row, click `Send to Recast` (2) | `proxy/mod.rs:786-822`, logger `logger/mod.rs:940-960` | OK |
 | 2 | Traffic row → Ritual | `Ctrl+I`/`Alt+I` (1) | right-click, click (2) | same | OK |
-| 3 | Traffic row → Comparer | no global chord (km:125 `[]`); `Space` `d` (2) or `.`/ctx `↓n` `Enter` (~4) | right-click, click (2) | `app.rs:5257`; pivot `derive.rs:1189` | OK (keyless by default) |
+| 3 | Traffic row → Scry | no global chord (km:125 `[]`); `Space` `d` (2) or `.`/ctx `↓n` `Enter` (~4) | right-click, click (2) | `app.rs:5257`; pivot `derive.rs:1189` | OK (keyless by default) |
 | 4 | Selection → Transmuter | `Ctrl+Shift+T`/`Alt+Shift+D` (1) | right-click, click (2) | logger `logger/mod.rs:986`, recast settings `recast/settings.rs:865` | OK |
 | 5 | Traffic row → requests to same host | `.` `↓~4` `Enter` (~6) | right-click, click (2) | `derive.rs:1207` → `ShowLoggerFilter` | OK |
 | 6 | Request (resend) → its original | `.` `↓` `Enter` → Recast or Traffic (~4) | 2 | `derive.rs:1217-1229` | OK |
@@ -56,7 +56,7 @@ Keys from the source row selected / tab focused. k = keystrokes (chords count 1)
 | 34 | Insertion-point node → its request | `.` `Enter` (2) | 2 | `derive.rs:1532-1552` | OK; first row `→ Open in Recast (for insertion points)` = PART (no reveal) |
 | 35 | Cred → hosts it applies to | Target › Credentials row `.` `Enter` (2) | 2 | `derive.rs:1486-1500` | PART: Credentials view has no `graph_node` (only Graph view / Map card) — reachable only from Graph view rows |
 | 36 | Host → credentials (HasCredential) | — | — | host_pivots has no cred row (`derive.rs:1263`) | MISS (Graph view classic drill only) |
-| 37 | Comparer item → Traffic / Recast | default row `Show in Traffic` `Enter` (2); `Ctrl+R` (1) | 2 | `comparer/mod.rs:742`, `:866` | OK |
+| 37 | Scry item → Traffic / Recast | default row `Show in Traffic` `Enter` (2); `Ctrl+R` (1) | 2 | `scry/mod.rs:742`, `:866` | OK |
 | 38 | Ritual result row → Recast | `Ctrl+R` (1) | 2 | `ritual/mod.rs:2087-2104` | OK; no pivot menu (no `graph_node`) |
 | 39 | Jobs output row (ffuf URL) → Recast | via Map card #30 / service URL table; Jobs tab itself none | — | `tools/jobs` has no SendToRecast/graph_node | MISS in Jobs |
 | 40 | Graph view node → neighbour (classic) | `Enter` drill, `Esc` back (1) | click row (1) | `target/graph.rs:158` | OK (classic only; lens replaces with Map) |

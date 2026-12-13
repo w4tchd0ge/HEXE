@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/tools/jobs/tests.rs
 expression: app.screen()
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
-┏ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                  No jobs yet                                 ┃
-┃                  n runs nmap, ffuf or subfinder on a target                  ┃
-┃                   You see the exact command before it runs                   ┃
-┃              Out-of-scope targets ask first · excluded never run             ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Output ──────────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                No job selected                               │
-│                   A job's live output and results show here                  │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Tools › Jobs │ Intercept off           n run · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                     0 jobs 
+━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+                                                                                
+                                                                                
+                                   No jobs yet                                  
+               n runs nmap, ffuf, subfinder or sslscan on a target              
+                    You see the exact command before it runs                    
+               Out-of-scope targets ask first · excluded never run              
+                                                                                
+                                                                                
+─ Output ───────────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No job selected                                
+                    A job's live output and results show here                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 0/0 │ Intercept off       n run · F8 mode · ^G go to · ^P palette · Space menu

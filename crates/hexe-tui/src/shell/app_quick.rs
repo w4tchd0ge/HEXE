@@ -173,6 +173,11 @@ impl AppState {
         }
         menu.left_heading = Some(("Learn".into(), first));
         for (action, name) in qm::go_page_rows() {
+            if action == Action::Settings(crate::tools::settings::actions::SettingsCmd::Show) {
+                // Playtest B4: HEXE's browser, before the app's own pages.
+                let (action, name) = qm::go_browser_row();
+                menu.rows.push(Row::new(action, name, 1));
+            }
             let extensions = action == Action::Shell(ShellCmd::Extensions);
             let mut row = Row::new(action, name, 1);
             if extensions {
@@ -229,37 +234,15 @@ impl AppState {
             }
         }
         if lens {
-            // The bench (L10 order: Recast tabs, Ritual attacks, Scanner
-            // tasks): the rail's model (U5).
+            // The Bench: one row per tool with its item count, the rail's
+            // model. A row opens its tool and creates nothing.
             let first = menu.rows.len();
-            let items = self.bench();
-            for (i, (_, item)) in items.into_iter().take(qm::BENCH_SLOTS).enumerate() {
-                // Q3: a group's heading, then its members indented.
-                if let Some(head) = &item.heading {
-                    menu.rows.push(
-                        Row::new(
-                            Action::RecastGroup(crate::action::GroupCmd::Dialog),
-                            head.clone(),
-                            1,
-                        )
-                        .disabled_if(Some("a group · its items follow".into())),
-                    );
-                }
-                let indent = if item.member { "  " } else { "" };
-                let mark = if item.marked { "+ " } else { "" };
-                let name = format!("{indent}{mark}{}", item.title);
-                let mut row = Row::new(Action::Shell(ShellCmd::Bench(i)), name, 1);
-                if let Some(s) = item.state {
-                    row = row.trail(Trail::Count(s, false));
-                }
+            for (i, (tool, n)) in self.bench().into_iter().take(qm::BENCH_SLOTS).enumerate() {
+                let row = Row::new(Action::Shell(ShellCmd::Bench(i)), tool.title(), 1)
+                    .trail(Self::count(u64::try_from(n).ok()));
                 menu.rows.push(row);
             }
-            let empty = menu.rows.len() == first;
-            menu.inner_heading = Some((
-                "Bench".into(),
-                (!empty).then_some(first),
-                empty.then(|| "nothing pinned".to_owned()),
-            ));
+            menu.inner_heading = Some(("Bench".into(), first));
         }
         menu
     }
@@ -476,7 +459,7 @@ impl AppState {
         for (action, name) in qm::space_app_rows(lens) {
             let mut row = Row::new(action.clone(), name, 3);
             if action == Action::Shell(ShellCmd::BenchShow) {
-                row = row.trail(Self::count(u64::try_from(self.bench().len()).ok()));
+                row = row.trail(Self::count(u64::try_from(self.bench_total()).ok()));
             }
             if action == Action::Shell(ShellCmd::Extensions) {
                 row = row.trail(self.flags_trail());
@@ -543,8 +526,106 @@ impl AppState {
                 }
             }
         }
+        // PC3: the plugins' commands close the App column (`plugin-views.md`
+        // §12.3), after a plugin tab's own group.
+        self.command_group(&mut menu);
         menu.headings = vec!["Go".into(), title, "Find".into(), "App".into()];
         menu
+    }
+
+    /// The Space menu's `◇ Plugins` group (PC3, `plugin-views.md` §12.3):
+    /// the commands of enabled, idle plugins, six rows at most (five and
+    /// `more in the palette` with seven or more). It gives way from the
+    /// bottom when the menu would be taller than the screen less two rows,
+    /// and goes whole below a blank, its heading and one row. Nothing at
+    /// all without a runnable command.
+    fn command_group(&self, menu: &mut qm::Menu) {
+        use crate::tools::plugin_tab::{clean_title, marker};
+        let ready: Vec<_> = self
+            .plugin_commands()
+            .into_iter()
+            .filter(|(_, s)| *s == crate::app::plugin_commands::CmdState::Ready)
+            .map(|(r, _)| r)
+            .collect();
+        if ready.is_empty() {
+            return;
+        }
+        // Lines the App column has now (a group's heading takes two).
+        let app_lines = menu.column(3).count()
+            + 2 * menu
+                .group_headings
+                .iter()
+                .filter(|(c, _, _)| *c == 3)
+                .count();
+        let room = match self.screen {
+            // Edge and column titles take two of the menu's rows.
+            Some(s) => usize::from(s.height.saturating_sub(2))
+                .saturating_sub(2)
+                .saturating_sub(app_lines),
+            None => usize::MAX,
+        };
+        // A blank and the heading, then at least one row.
+        if room < 3 {
+            return;
+        }
+        let rows = (room - 2).min(crate::app::plugin_commands::SPACE_ROWS);
+        let (shown, cue) = if ready.len() > rows {
+            (rows - 1, true)
+        } else {
+            (ready.len(), false)
+        };
+        let column = self.screen.map_or(25, |s| {
+            s.width.min(crate::ui::quick_menu::SPACE_MAX_WIDTH) / 4
+        });
+        let mark = marker(&self.theme);
+        menu.group_headings
+            .push((3, menu.rows.len(), format!("{mark} Plugins")));
+        let titles: Vec<String> = ready
+            .iter()
+            .take(shown)
+            .map(|r| hexe_core::plugin::clean_text(&r.title, 64))
+            .collect();
+        for (r, title) in ready.iter().zip(&titles) {
+            // Two shown rows with one title are told apart by the plugin.
+            let twin = titles.iter().filter(|t| *t == title).count() > 1;
+            let text = if twin {
+                format!(
+                    "{}: {title}",
+                    crate::ui::ellipsize(&clean_title(&r.plugin, 64), 8)
+                )
+            } else {
+                title.clone()
+            };
+            let name = format!(
+                "{mark} {}",
+                crate::ui::ellipsize(&text, column.saturating_sub(4))
+            );
+            menu.rows.push(Row::new(
+                Action::PluginCommand {
+                    plugin: r.plugin.clone(),
+                    command: r.id.clone(),
+                },
+                name,
+                3,
+            ));
+        }
+        if cue {
+            // The row's own cue takes two cells: the long form needs 22.
+            let text = if column < 22 {
+                "more · palette"
+            } else {
+                "more in the palette"
+            };
+            // An empty plugin: the palette on every command.
+            menu.rows.push(Row::new(
+                Action::PluginCommand {
+                    plugin: String::new(),
+                    command: String::new(),
+                },
+                text.to_owned(),
+                3,
+            ));
+        }
     }
 
     /// The Act group's title and the menu its verbs are looked up in: the
@@ -811,7 +892,6 @@ impl AppState {
             }
             ShellCmd::Extensions => self.select_tool(ToolId::Extensions.tab()),
             ShellCmd::Bench(n) => self.open_bench(n),
-            ShellCmd::BenchHeading(n) => self.bench_heading(n),
             ShellCmd::RailToggle => self.rail_toggle(),
             ShellCmd::RailFocus => self.rail_focus(),
             ShellCmd::MarkRows => self.toggle_mark_rows(),
@@ -833,6 +913,9 @@ impl AppState {
             }
             // Only meaningful inside an open quick menu.
             ShellCmd::ColumnNext | ShellCmd::ColumnPrev => {}
+            ShellCmd::FindingsMenu => self.open_findings_menu(),
+            // Only meaningful inside the findings menu.
+            ShellCmd::FindingsFilter => {}
         }
     }
 
@@ -866,24 +949,12 @@ impl AppState {
         self.dirty = true;
     }
 
-    /// Opens bench item `n` (`bench.open.N`): its tool on that tab.
+    /// Opens Bench row `n` (`bench.open.N`): its tool, as it is. Navigation
+    /// only: nothing is created, whatever the tool holds.
     fn open_bench(&mut self, n: usize) {
-        match self.bench().into_iter().nth(n) {
-            Some((tool, item)) => {
-                self.select_tool(tool.tab());
-                self.apply(item.open);
-            }
+        match crate::shell::bench::BENCH.get(n) {
+            Some(tool) => self.select_tool(tool.tab()),
             None => self.toast(format!("No bench item {}", n + 1), ToastLevel::Info),
-        }
-    }
-
-    /// Q3: a click on a bench group's heading shows its item and collapses
-    /// or expands the group (`▼`/`▶`), the same as the collapse key.
-    fn bench_heading(&mut self, n: usize) {
-        let recast = matches!(self.bench().into_iter().nth(n), Some((ToolId::Recast, _)));
-        self.open_bench(n);
-        if recast {
-            self.apply(Action::RecastGroup(crate::action::GroupCmd::Collapse));
         }
     }
 
@@ -1217,20 +1288,6 @@ impl AppState {
                 }
             }
             Action::Shell(ShellCmd::MarkAct) => self.open_marked_menu(),
-            // Q3: a bench row of the rail (its click is this action) shows
-            // that item and marks it (Recast's bench takes marks).
-            Action::Shell(ShellCmd::Bench(i)) => {
-                self.open_bench(*i);
-                let active = self.active;
-                if let Some(m) = self
-                    .tools
-                    .view_mut(active)
-                    .and_then(|t| t.marks_mut())
-                    .filter(|m| m.marks_supported())
-                {
-                    let _ = m.mark(MarkCmd::Toggle);
-                }
-            }
             // A click marks the row it lands on (and moves the cursor there).
             // QA-1720: `route_mouse` only focuses the pane; the tool's own
             // click handling selects the row, so it runs before the toggle

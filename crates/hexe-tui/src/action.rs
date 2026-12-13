@@ -16,10 +16,9 @@ use crate::hit::{HitTarget, PointerAt};
 use crate::keymap::{KeyChord, Mods};
 pub use crate::onboarding::WalkCmd;
 pub use crate::render_view::RenderCmd;
-pub use crate::scry::ScryCmd;
+pub use crate::scry::ScryOverlayCmd;
 pub use crate::tools::canary::actions::CanaryCmd;
 pub use crate::tools::cast_settings::actions::CastSettingsCmd;
-pub use crate::tools::comparer::actions::ComparerCmd;
 pub use crate::tools::extensions::actions::ExtensionsCmd;
 pub use crate::tools::findings::actions::FindingsCmd;
 pub use crate::tools::insertion::actions::InsertionCmd;
@@ -31,6 +30,7 @@ pub use crate::tools::proxy::actions::{HistoryAction, InterceptCmd};
 pub use crate::tools::recast::group_actions::{DialogButton, DialogPress, GroupCmd};
 pub use crate::tools::ritual::actions::RitualCmd;
 pub use crate::tools::scanner::actions::ScannerCmd;
+pub use crate::tools::scry::actions::ScryCmd;
 pub use crate::tools::settings::actions::SettingsCmd;
 use crate::tools::tab::TabId;
 pub use crate::tools::target::actions::TargetCmd;
@@ -97,8 +97,8 @@ pub enum Category {
     Target,
     /// Transmuter: transforms, smart decode, JWT view.
     Transmuter,
-    /// Comparer: word and byte diffs.
-    Comparer,
+    /// Scry: word and byte diffs.
+    Scry,
     /// Logger: every tool's traffic.
     Logger,
     /// Findings: recorded vulnerabilities (V2).
@@ -137,7 +137,7 @@ impl Category {
             Category::Scanner => "Scanner",
             Category::Target => "Target",
             Category::Transmuter => "Transmuter",
-            Category::Comparer => "Comparer",
+            Category::Scry => "Scry",
             Category::Logger => "Logger",
             Category::Findings => "Findings",
             Category::Tools => "Tools",
@@ -283,7 +283,7 @@ pub enum Action {
     /// Turn the next paste into a new Recast tab via smart paste (raw
     /// request or curl command).
     RecastPasteAsTab,
-    /// Toggle the active Recast tab's opt-in `Content-Length` fix on
+    /// Toggle the active Recast tab's `Content-Length` fix (on by default) on
     /// send (C5): applied in the editor, visibly, before the request goes.
     RecastAutoContentLength,
     /// Activate Recast tab `i` (zero-based display index; mouse only).
@@ -365,10 +365,10 @@ pub enum Action {
     /// A Transmuter action (G2: pickers, smart decode, views).
     Transmuter(TransmuterCmd),
     /// Add the editor selection (or the whole message, or the selected
-    /// row's request) to Comparer's items (H3).
-    SendToComparer,
-    /// Add the selected row's response to Comparer's items (H3).
-    SendResponseToComparer,
+    /// row's request) to Scry's items (H3).
+    SendToScry,
+    /// Add the selected row's response to Scry's items (H3).
+    SendResponseToScry,
     /// Pipe to shell (P0.4): send the selection (or the whole message) to
     /// a command's stdin; opens the command prompt, runs nothing by itself.
     PipeToShell,
@@ -391,11 +391,11 @@ pub enum Action {
         /// The hook's id.
         id: String,
     },
-    /// A Comparer action (H3: compare, differences, views, items).
-    Comparer(ComparerCmd),
+    /// A Scry action (H3: compare, differences, views, items).
+    Scry(ScryCmd),
     /// A Scry action: mark / compare with anchor A, or a key of the open
     /// Scry overlay.
-    Scry(ScryCmd),
+    ScryOverlay(ScryOverlayCmd),
     /// A Logger action (G3: pause, clear, source filters).
     Logger(LoggerCmd),
     /// A Findings action (V2/V3: create from anywhere, edit, filter).
@@ -433,6 +433,20 @@ pub enum Action {
         /// The action's id within the view (`[a-z0-9_]{1,32}`).
         action: String,
     },
+    /// Run a plugin's global command (PC3, `plugin-views.md` §12): the one
+    /// action every plugin command is. Carries the plugin and the
+    /// command's id, so it is not bindable as such: a key reaches it
+    /// through the user's `[plugincmd-<key>]` table, and the palette, the
+    /// Space menu, help and Extensions list it as runtime rows. A command
+    /// that is not registered does nothing. An empty `plugin` is the Space
+    /// menu's `more in the palette` row: it opens the palette on the
+    /// plugin commands.
+    PluginCommand {
+        /// The plugin's id.
+        plugin: String,
+        /// The command's id within the plugin (`[a-z0-9_]{1,32}`).
+        command: String,
+    },
     /// Open the active plugin view's actions menu (TV4).
     PluginViewActions,
     /// Reload the plugin that owns the active plugin view (TV4; offered by
@@ -456,6 +470,16 @@ pub enum Action {
     /// A click inside the tag or note dialog (EG5b). Runtime only, not
     /// bindable.
     EntityEditClick(crate::entity_edit::EditClick),
+    /// The "port in use" dialog (playtest C1): `proxy.choose_port` opens
+    /// it; the rest are its mouse paths.
+    PortPrompt(crate::port_prompt::PortCmd),
+    /// A click inside the scan params form (SC5). Runtime only, not
+    /// bindable.
+    ScanParamsClick(crate::scan_params::ParamsClick),
+    /// The release inside a button of the plugin consent dialog (PC6,
+    /// `plugin-views.md` §13.4): `0` Cancel, `1` Enable without these, `2`
+    /// Grant. Runtime only, not bindable.
+    ConsentButton(u8),
 
     /// Toggle proxy interception on/off.
     ToggleIntercept,
@@ -537,6 +561,9 @@ pub enum Action {
     ShrinkSelection,
     /// Select the whole message.
     SelectAll,
+    /// Delete the caret's whole line with its line end; with a selection,
+    /// every line it touches (K3). One undo step.
+    DeleteLine,
     /// Toggle soft line wrap in the message editor.
     ToggleWrap,
     /// Toggle line numbers in the message editor.
@@ -746,7 +773,7 @@ const SELECT_TAB_TITLES: [&str; SELECT_TAB_SLOTS] = [
     "Go to Target (tool 5)",
     "Go to Scanner (tool 6)",
     "Go to Transmuter (tool 7)",
-    "Go to Comparer (tool 8)",
+    "Go to Scry (tool 8)",
     "Go to Logger (tool 9)",
 ];
 
@@ -860,8 +887,8 @@ impl Action {
             VarsShow,
             HooksShow,
             HooksReload,
-            SendToComparer,
-            SendResponseToComparer,
+            SendToScry,
+            SendResponseToScry,
             ToggleIntercept,
             Forward,
             Drop,
@@ -875,6 +902,7 @@ impl Action {
             ExpandSelection,
             ShrinkSelection,
             SelectAll,
+            DeleteLine,
             ToggleWrap,
             ToggleLineNumbers,
             FixContentLength,
@@ -905,8 +933,8 @@ impl Action {
         v.extend(ScannerCmd::all().into_iter().map(Scanner));
         v.extend(TargetCmd::all().into_iter().map(Target));
         v.extend(TransmuterCmd::all().into_iter().map(Transmuter));
-        v.extend(ComparerCmd::all().into_iter().map(Comparer));
         v.extend(ScryCmd::all().into_iter().map(Scry));
+        v.extend(ScryOverlayCmd::all().into_iter().map(ScryOverlay));
         v.extend(LoggerCmd::all().into_iter().map(Logger));
         v.extend(FindingsCmd::all().into_iter().map(Findings));
         v.extend(JobsCmd::all().into_iter().map(Jobs));
@@ -937,7 +965,13 @@ impl Action {
                 .chain(HistoryAction::all().into_iter().map(History))
                 .chain(InterceptCmd::ws_all().into_iter().map(Intercept))
                 // HEXE's managed browser (Q10) sits with the Proxy actions.
-                .chain(BrowserCmd::all().into_iter().map(Browser)),
+                .chain(BrowserCmd::all().into_iter().map(Browser))
+                // The "port in use" dialog (playtest C1) too.
+                .chain(
+                    crate::port_prompt::PortCmd::all()
+                        .into_iter()
+                        .map(PortPrompt),
+                ),
         );
         v
     }
@@ -1062,7 +1096,7 @@ impl Action {
             RecastPasteAsTab => ("recast.paste_as_tab", "Paste as new Recast tab", C::Recast),
             RecastAutoContentLength => (
                 "recast.auto_content_length",
-                "Fix Content-Length on cast (this tab)",
+                "Auto length: fix Content-Length on cast (this tab)",
                 C::Recast,
             ),
             RecastSelectTab(_) => ("mouse.recast_tab", "Select Recast tab", C::Mouse),
@@ -1111,7 +1145,7 @@ impl Action {
             HooksReload => ("hooks.reload", "Reload hooks", C::App),
             HookToggle { .. } => ("hooks.toggle", "Turn a hook on or off", C::App),
             Transmuter(c) => c.meta(),
-            SendToComparer => ("comparer.send_to", "Send to Comparer", C::Message),
+            SendToScry => ("scry.send_to", "Send to Scry", C::Message),
             QuickCast => (
                 "scan.quick_cast",
                 "Quick Cast… (fuzz or scan the selection)",
@@ -1136,13 +1170,9 @@ impl Action {
                 C::Message,
             ),
             CastForm(_) => ("cast.form", "Quick Cast form", C::Message),
-            SendResponseToComparer => (
-                "comparer.send_response_to",
-                "Send response to Comparer",
-                C::Message,
-            ),
-            Comparer(c) => c.meta(),
+            SendResponseToScry => ("scry.send_response_to", "Send response to Scry", C::Message),
             Scry(c) => c.meta(),
+            ScryOverlay(c) => c.meta(),
             Logger(c) => c.meta(),
             Findings(c) => c.meta(),
             Jobs(c) => c.meta(),
@@ -1155,12 +1185,20 @@ impl Action {
             }
             PluginMenuItem { .. } => ("plugin.menu_item", "Plugin action", C::Extensions),
             PluginView { .. } => ("plugin_view.run", "Plugin view action", C::Extensions),
+            PluginCommand { .. } => ("plugin.command", "Plugin command", C::Extensions),
             PluginViewActions => ("plugin_view.actions", "Plugin actions", C::Extensions),
             PluginViewReload => ("plugin_view.reload", "Reload this plugin", C::Extensions),
             PivotOpen => ("graph.pivot_open", "Pivot (next actions)", C::Navigation),
             Pivot(_) => ("graph.pivot", "Pivot", C::Navigation),
             GraphEdit(c) => c.meta(),
+            PortPrompt(c) => c.meta(),
             EntityEditClick(_) => ("graph.edit_dialog", "Tags and note dialog", C::Navigation),
+            ScanParamsClick(_) => ("mouse.scan_params", "Scan parameters form", C::Scanner),
+            ConsentButton(_) => (
+                "mouse.plugin_consent",
+                "Plugin consent button",
+                C::Extensions,
+            ),
             Render(c) => {
                 let (id, title) = c.meta();
                 (id, title, C::Message)
@@ -1227,13 +1265,18 @@ impl Action {
             ExpandSelection => ("editor.expand_selection", "Expand selection", C::Editor),
             ShrinkSelection => ("editor.shrink_selection", "Shrink selection", C::Editor),
             SelectAll => ("editor.select_all", "Select all", C::Editor),
+            DeleteLine => ("editor.delete_line", "Delete line", C::Editor),
             ToggleWrap => ("editor.toggle_wrap", "Toggle line wrap", C::Editor),
             ToggleLineNumbers => (
                 "editor.toggle_line_numbers",
                 "Toggle line numbers",
                 C::Editor,
             ),
-            FixContentLength => ("editor.fix_content_length", "Fix Content-Length", C::Editor),
+            FixContentLength => (
+                "editor.fix_content_length",
+                "Fix Content-Length now",
+                C::Editor,
+            ),
             CopyUrl => ("message.copy_url", "Copy URL", C::Message),
             CopyAsCurl => ("message.copy_curl", "Copy as curl command", C::Message),
             CopyAsHttp => ("message.copy_http", "Copy as HTTP request", C::Message),

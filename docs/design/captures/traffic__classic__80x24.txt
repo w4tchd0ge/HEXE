@@ -1,16 +1,16 @@
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Intercept   HTTP history   WebSockets history
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
-┃ ▸●*11 127.0.0.1:9000 POST   /api/v1/cart       201       193 json   13:41:17 ┃
-┃  ● 12 127.0.0.1:9000 GET    /api/v1/export?fm… 500       264 text   13:41:24 ┃
-┃    13 127.0.0.1:9000 GET    /admin             401       216 html   13:41:31 ┃
-┃    14 127.0.0.1:9000 GET    /search?q=%3Cscri… 200      2852 html   13:41:38 ┃
-┃    15 127.0.0.1:9000 PUT    /api/v1/users/42   200       266 json   13:41:45 ┃
-┃    16 127.0.0.1:9000 DELETE /api/v1/users/42   200       266 json   13:41:52 ┃
-┃    17 127.0.0.1:9000 GET    /favicon.ico       404       182 html   13:41:59 ┃
+┏ ▸ HTTP history · 19 of 20 · hiding images, media, CSS, fonts, source maps ━━━┓
+┃ / filter…              2xx 3xx 4xx 5xx  hide:assets hide:static params scope ┃
+┃    #▼ Host           Method URL                Status Length MIME   UTC      ┃
 ┃    18 127.0.0.1:9000 GET    /api/v1/orders     200      2299 json   13:42:06 ┃
+┃    17 127.0.0.1:9000 GET    /favicon.ico       404       182 html   13:41:59 ┃
+┃    16 127.0.0.1:9000 DELETE /api/v1/users/42   200       266 json   13:41:52 ┃
+┃    15 127.0.0.1:9000 PUT    /api/v1/users/42   200       266 json   13:41:45 ┃
+┃    14 127.0.0.1:9000 GET    /search?q=%3Cscri… 200      2852 html   13:41:38 ┃
+┃    13 127.0.0.1:9000 GET    /admin             401       216 html   13:41:31 ┃
+┃  ● 12 127.0.0.1:9000 GET    /api/v1/export?fm… 500       264 text   13:41:24 ┃
+┃ ▸●*11 127.0.0.1:9000 POST   /api/v1/cart       201       193 json   13:41:17 ┃
 ┗━ * coupon applied twice? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ┌ Request · 245 B ─────────────────────┐┌ Response · 201 ─────── Raw ─ Render ─┐
 │ POST /api/v1/cart HTTP/1.1           ││ HTTP/1.1 201 Created                 │

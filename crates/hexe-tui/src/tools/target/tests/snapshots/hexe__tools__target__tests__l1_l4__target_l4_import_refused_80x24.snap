@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l1_l4.rs
+assertion_line: 135
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Details ─────────────────────────┐
-│ / filter…              scope open closed ││ Hosts       3                    │
-│    ▼ 192.0.2.10  www.example · Linux … 3 ││ Services    6 · 4 open           │
-│      ▶ 22/tcp    open     ssh OpenSSH 9… ││                                  │
-│      ▶ 80/tcp    closed   http Apache h… ││ Select a host or service         │
-│┏ Import scan… ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
-│┃                                                                            ┃│
-│┃  File  …gements/acme-2026/scans/internal-network/full-tcp/killed-run.xml   ┃│
-│┃                                                                            ┃│
-│┃  The scan file ends early · nmap was stopped before it finished? Re-run    ┃│
-│┃  it, or import its -oG file · nothing was imported                         ┃│
-│┃                                                                            ┃│
-│┃  Enter imports · Tab completes · Esc cancels                               ┃│
-│┃                                                                            ┃│
-│┃                          [ Import ]   [ Cancel ]                           ┃│
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › Import scan… │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+                                                                                
+ ┏ Import scan… ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                                            ┃ 
+ ┃  File  …gements/acme-2026/scans/internal-network/full-tcp/killed-run.xml   ┃ 
+ ┃                                                                            ┃ 
+ ┃  The scan file ends early · nmap was stopped before it finished? Re-run    ┃ 
+ ┃  it, or import its -oG file · nothing was imported                         ┃ 
+ ┃                                                                            ┃ 
+ ┃  Enter imports · Tab completes · Esc cancels                               ┃ 
+ ┃                                                                            ┃ 
+ ┃                          [ Import ]   [ Cancel ]                           ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ www.example │ Intercept off

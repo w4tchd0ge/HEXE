@@ -209,6 +209,9 @@ mod tests {
     }
 
     // ---- the note at start, through the real state ----------------------
+    //
+    // ST0.b: classic-only, delete with the classic shell (the note offers
+    // the classic shell back; it goes with it).
 
     use crate::action::Action;
     use crate::app::Overlay;

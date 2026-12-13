@@ -176,6 +176,12 @@ fn every_shipped_example_script_loads_and_registers() {
     }
     assert!(registry.view_refusals().is_empty());
     assert!(registry.operation_refusals().is_empty());
+    // The settings and storage example (PC2) declares its section.
+    assert!(registry.settings_refusals().is_empty());
+    assert!(registry
+        .registered_settings()
+        .iter()
+        .any(|s| s.key == "script-tagger" && s.section.fields.len() == 2));
     // The operation example (TX-T10) is listed.
     assert!(registry
         .operations()

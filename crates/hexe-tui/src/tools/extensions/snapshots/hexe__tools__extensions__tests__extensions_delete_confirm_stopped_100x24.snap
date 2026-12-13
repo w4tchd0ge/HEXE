@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 746
+expression: app.screen()
+---
+‹  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice      
+┌ Extensions (2) ───────────────────────────┐┌ Details ────────────────────────────────────────────┐
+│  ● ENABLED  Dotted                        ││Dashed                                               │
+│▸ ○ DISABLED Dashed                        ││id       a-b                                         │
+│                                           ││version  1.0  api      1.0                           │
+│                                           ││source   native  state    DISABLED                   │
+│                                           ││surfaces none                                        │
+│                    ┏ Delete user data of a-b? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓n · user 3 keys     │
+│                    ┃                                                        ┃                    │
+│                    ┃  Removes the 3 keys (30 B) a-b stored for all your     ┃elete user… ]       │
+│                    ┃  projects. It starts with an empty store. This cannot  ┃                    │
+│                    ┃  be undone.                                            ┃                    │
+│                    ┃             Tab, Enter delete · Esc cancels            ┃                    │
+│                    ┃                                                        ┃                    │
+│                    ┃              [ Delete data ]   [ Cancel ]              ┃                    │
+│                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                    │
+│                                           ││                                                     │
+│                                           ││                                                     │
+│                                           ││                                                     │
+│                                           ││                                                     │
+│                                           ││                                                     │
+│                                           ││                                                     │
+└───────────────────────────────────────────┘└─────────────────────────────────────────────────────┘
+ Extensions │ 127.0.0.1:8080 · Intercept off                                  ◇ a.b: nothing stored

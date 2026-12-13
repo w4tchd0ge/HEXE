@@ -1,9 +1,10 @@
 //! Rendering. Pure functions of [`AppState`]: no I/O, no blocking.
 //!
 //! [`render`] returns the frame's [`HitMap`] so mouse input can be resolved
-//! against exactly what is on screen. Layout, top to bottom: tab bar (one
-//! row; the context line under the lens shell, U2), the active tool, status
-//! bar (one row); modal overlays on top.
+//! against exactly what is on screen. Layout, top to bottom: under the lens
+//! shell the stats bar (one row, `shell::stats_bar`); tab bar (one row; the
+//! context line under the lens shell, U2), the active tool, status bar (one
+//! row); modal overlays on top.
 //! Below [`MIN_WIDTH`]×[`MIN_HEIGHT`] a "terminal too small" notice
 //! replaces everything but overlays.
 //!
@@ -14,14 +15,19 @@
 //! layout change the pointer has not moved since.
 
 pub mod cast_form;
+pub mod consent;
 pub mod entity_edit;
 pub mod escape;
+pub mod findings_menu;
 pub mod help;
+pub mod kit;
 pub mod live;
 pub mod menu;
 pub mod onboarding;
 pub(crate) mod overlay;
+pub mod port_prompt;
 pub mod quick_menu;
+pub mod scan_params;
 mod status_bar;
 mod tab_bar;
 pub mod tutorial;
@@ -81,6 +87,22 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         // Q8: a live tip is a strip above the status line, in the layout
         // (the panes give up its rows, so nothing is covered).
         let strip_rows = if state.tip_up() { live::STRIP_ROWS } else { 0 };
+        let lens = state.theme.shell.is_lens();
+        // The lens shell's stats bar takes row 0; the rail, the context
+        // line and the body move down one row (the classic shell keeps its
+        // rows).
+        let (bar_row, area) = if lens {
+            (
+                Some(Rect { height: 1, ..area }),
+                Rect {
+                    y: area.y.saturating_add(1),
+                    height: area.height.saturating_sub(1),
+                    ..area
+                },
+            )
+        } else {
+            (None, area)
+        };
         let [tabs, body, tip_strip, status] = Layout::vertical([
             Constraint::Length(1),
             Constraint::Fill(1),
@@ -88,7 +110,15 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             Constraint::Length(1),
         ])
         .areas(area);
-        let lens = state.theme.shell.is_lens();
+        if let Some(row) = bar_row {
+            crate::shell::stats_bar::render(
+                &state.stats_bar_model(),
+                row,
+                frame.buffer_mut(),
+                &mut hits,
+                &state.theme,
+            );
+        }
         if !lens {
             tab_bar::render(state, tabs, frame, &mut hits);
         }
@@ -144,7 +174,20 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             } else {
                 body
             };
-            tool.render(state.active, tool_area, frame, &mut hits, &cx);
+            // An empty Bench tool: the shell draws the shared empty state
+            // in the body, in both shells, and the tool's own render is not
+            // called (under the lens row 0 stays the context line's).
+            match state.bench_empty() {
+                Some(d) => crate::shell::bench::render_empty(
+                    d,
+                    &tool.focus_chain(),
+                    body,
+                    frame,
+                    &mut hits,
+                    &cx,
+                ),
+                None => tool.render(state.active, tool_area, frame, &mut hits, &cx),
+            }
             // Q8: a first-visit tour's `region:tool` anchor.
             hits.name(tool_area, crate::tutorial::anchor::Region::Tool);
             // M6: insertion-reveal mode draws over the host editor (the
@@ -292,6 +335,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                     // screen (its words are never cut below 60×16).
                     | Overlay::Terminal(_)
                     | Overlay::Colours(_)
+                    | Overlay::Findings(_)
             );
         if !hide {
             overlay::render(state, overlay, area, frame, &mut hits);
@@ -368,8 +412,24 @@ fn render_insertion(state: &AppState, body: Rect, frame: &mut Frame, hits: &mut 
     // over the pane's bottom edge (QA-1153). A tiny editor with no status row
     // falls back to the last text row.
     let ev = fe.editor.view();
+    if state.theme.shell.is_lens() {
+        insertion_rule_count(view, ev.area, body, &state.theme, frame.buffer_mut());
+    }
+    // SC4: the editor's reserved footer holds the Structural strip on its
+    // first row and, for an editor without a status row, the legend on its
+    // second (text · strip · legend).
+    // SC7: the Inside strip goes under the Structural one (or in its
+    // place), so the order is text · strips · legend.
+    let footer = ev.footer;
+    let n_struct = u16::from(!view.chips().is_empty());
+    let n_inside = u16::from(!view.layered().is_empty());
+    let strips = n_struct + n_inside;
+    let footer_legend = footer
+        .filter(|f| f.height > strips && ev.status.is_none())
+        .map(|f| Rect::new(f.x, f.y.saturating_add(strips), f.width, 1));
     let row = ev
         .status
+        .or(footer_legend)
         .unwrap_or_else(|| {
             let t = ev.text;
             Rect::new(t.x, t.bottom().saturating_sub(1), t.width, t.height.min(1))
@@ -380,7 +440,7 @@ fn render_insertion(state: &AppState, body: Rect, frame: &mut Frame, hits: &mut 
         let bar = state.theme.base().bg(state.theme.surface);
         frame.render_widget(Block::default().style(bar), row);
         frame.render_widget(
-            Paragraph::new(view.legend_line(&state.theme)).style(bar),
+            Paragraph::new(view.legend_line_fit(&state.theme, row.width)).style(bar),
             row,
         );
         // The pane hit under the legend, pushed BEFORE the point hits so a
@@ -396,6 +456,110 @@ fn render_insertion(state: &AppState, body: Rect, frame: &mut Frame, hits: &mut 
     }
     // Point hit regions last, so they beat the legend/pane fill underneath.
     view.record_hits(fe.editor, hits);
+    // SC4: the Structural strip in the row the editor reserved under its
+    // text; its chips are pushed after the text's points (topmost).
+    if let Some(strip) = footer.map(|f| Rect::new(f.x, f.y, f.width, 1).intersection(body)) {
+        view.render_strip(
+            strip,
+            state.structural_compact(),
+            &state.theme,
+            frame.buffer_mut(),
+            hits,
+        );
+    }
+    let inside_row = footer
+        .filter(|f| n_inside > 0 && f.height > n_struct)
+        .map(|f| Rect::new(f.x, f.y.saturating_add(n_struct), f.width, 1).intersection(body));
+    if let Some(row) = inside_row {
+        view.render_inside_strip(
+            row,
+            state.structural_compact(),
+            &state.theme,
+            frame.buffer_mut(),
+            hits,
+        );
+    }
+}
+
+/// Lens shell (insertion-structural.md §3, UX should-fix 4): the host
+/// pane's header rule gains `· INSERTION · N + M points` (value +
+/// structural) right after its title. Written over the rule's own run of
+/// rule glyphs only, so the view switcher on the right is never covered;
+/// when the long form does not fit, the count alone stays (never dropped
+/// while it fits at all).
+fn insertion_rule_count(
+    view: &crate::tools::insertion::InsertionView,
+    area: Rect,
+    body: Rect,
+    theme: &crate::theme::Theme,
+    buf: &mut Buffer,
+) {
+    let Some(y) = area.y.checked_sub(1) else {
+        return;
+    };
+    if y < body.y || area.width < 3 {
+        return;
+    }
+    let symbol = |x: u16| buf.cell((x, y)).map(|c| c.symbol().to_owned());
+    let is_rule = |s: &Option<String>| {
+        matches!(
+            s.as_deref(),
+            Some(crate::shell::RULE | crate::shell::RULE_FOCUS)
+        )
+    };
+    let right = area.right().min(body.right());
+    // The title ends at its trailing space, the first space followed by a
+    // rule glyph after the leading glyph.
+    let mut start = None;
+    let mut x = area.x.saturating_add(2);
+    while x.saturating_add(1) < right {
+        if symbol(x).as_deref() == Some(" ") && is_rule(&symbol(x.saturating_add(1))) {
+            start = Some(x);
+            break;
+        }
+        x = x.saturating_add(1);
+    }
+    let Some(start) = start else {
+        return;
+    };
+    // The free run of rule glyphs after the title (keep one glyph before
+    // whatever follows).
+    let mut end = start.saturating_add(1);
+    while end < right && is_rule(&symbol(end)) {
+        end = end.saturating_add(1);
+    }
+    let room = end.saturating_sub(start).saturating_sub(1);
+    let count = if view.layered().is_empty() {
+        format!(
+            "{} + {} points ",
+            view.points().len(),
+            view.structural().len()
+        )
+    } else {
+        format!(
+            "{} + {} + {} points ",
+            view.points().len(),
+            view.structural().len(),
+            view.layered().len()
+        )
+    };
+    let long = width(" · INSERTION · ").saturating_add(width(&count));
+    let short = width(" · ").saturating_add(width(&count));
+    let spans = if long <= room {
+        vec![
+            ratatui::text::Span::styled(" · ", theme.muted()),
+            ratatui::text::Span::styled("INSERTION", theme.accented().add_modifier(Modifier::BOLD)),
+            ratatui::text::Span::styled(format!(" · {count}"), theme.muted()),
+        ]
+    } else if short <= room {
+        vec![ratatui::text::Span::styled(
+            format!(" · {count}"),
+            theme.muted(),
+        )]
+    } else {
+        return;
+    };
+    buf.set_line(start, y, &Line::from(spans), room);
 }
 
 /// Q1 mode cues over the drawn tool (pure; reads this frame's hit map):
@@ -564,6 +728,48 @@ fn render_too_small(state: &AppState, area: Rect, frame: &mut Frame) {
             .wrap(Wrap { trim: true }),
         body,
     );
+}
+
+/// A count in few cells (playtest E4, the user's answer of 2026-12-13):
+/// exact below 10,000, then `10.0k`–`99.9k`, `100k`–`999k`, `1.0M`–`99.9M`,
+/// `100M`–`999M`, and on through `B` and `T`. The decimal mark is a dot.
+///
+/// **Truncated, never rounded**: 99,999 reads `99.9k` and 999,999 reads
+/// `999k`, so a count never reads higher than it is and never crosses into
+/// the next unit early (no `100.0k`, no `1000k`). From 1,000 T up the
+/// number of `T` is written whole.
+pub(crate) fn compact_count(n: u64) -> String {
+    const UNITS: [(u64, &str); 4] = [
+        (1_000, "k"),
+        (1_000_000, "M"),
+        (1_000_000_000, "B"),
+        (1_000_000_000_000, "T"),
+    ];
+    if n < 10_000 {
+        return n.to_string();
+    }
+    // The largest unit that leaves at least one whole (ten for `k`, whose
+    // range starts at 10,000).
+    let (unit, suffix) = UNITS
+        .iter()
+        .rev()
+        .find(|(u, _)| n >= *u)
+        .copied()
+        .unwrap_or((1_000, "k"));
+    let whole = n / unit;
+    if whole >= 100 {
+        return format!("{whole}{suffix}");
+    }
+    // One decimal, cut off: tenths of the unit that fit in the rest.
+    let tenth = (n % unit) / (unit / 10);
+    format!("{whole}.{tenth}{suffix}")
+}
+
+/// A list position, `12/20`: the row's own number stays exact (it is how
+/// one row is told from the next), the total is a [`compact_count`]
+/// (`12345/23.4k`).
+pub(crate) fn position(at: u64, of: u64) -> String {
+    format!("{at}/{}", compact_count(of))
 }
 
 /// Display width of `s` in cells.

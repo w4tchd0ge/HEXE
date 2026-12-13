@@ -216,8 +216,30 @@ pub fn result_rows(
         .into(),
     ];
     rows.extend(smb_row);
+    // Playtest I3: only on a service whose TLS scan read a certificate.
+    let has_cert =
+        results.is_some_and(|r| r.tls.first().is_some_and(|rec| rec.result.cert.is_some()));
+    if has_cert {
+        rows.push(
+            Submenu::new(
+                HOSTS_FILE,
+                vec![
+                    cmd(TargetCmd::ServicesCopyHostsLine, "Copy hosts-file line").into(),
+                    cmd(
+                        TargetCmd::ServicesCopyHostsCommand,
+                        "Copy command to add it",
+                    )
+                    .into(),
+                ],
+            )
+            .into(),
+        );
+    }
     rows
 }
+
+/// The submenu of the hosts-file copies (playtest I3).
+pub const HOSTS_FILE: &str = "Hosts file";
 
 /// The scope rows of a host or service menu: the Site map's verbs, on
 /// every address of the host. `undo`: something to undo.

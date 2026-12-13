@@ -143,7 +143,7 @@ pub fn trace_theme_at(depth: Depth) -> Theme {
         depth,
         variant: Variant::Dark,
         palette: crate::theme::PaletteId::Graphite,
-        shell: crate::shell::Shell::Classic,
+        shell: crate::shell::Shell::Lens,
         glyphs: crate::shell::glyphs::Glyphs::Unicode,
         accent_note: None,
     }

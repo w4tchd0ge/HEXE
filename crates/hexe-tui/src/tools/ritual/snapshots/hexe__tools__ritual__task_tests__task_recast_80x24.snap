@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
 expression: masked(&app.screen())
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  1 GET /?q=x  2 GET /?q=%2D  +                                                  
  Target http://127.0.0.1:#####                                          ^L edit 
 ┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐

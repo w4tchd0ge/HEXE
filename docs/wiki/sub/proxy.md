@@ -109,7 +109,7 @@ fan-out and batches them into `HistoryStore::insert` — the proxy→store path.
 
 - Capture a browser session into the engagement store for later pivot/search.
 - Pause a specific request (filter via intercept rules), edit it by hand, forward
-  or drop — the Repeater-style loop before sending to [Recast](recast.md).
+  or drop — the edit-and-send loop before sending to [Recast](recast.md).
 - Watch and tamper with live WebSocket traffic frame by frame.
 - Run the Apprentice agent through its own listener (8081), auditably separated
   from operator traffic.

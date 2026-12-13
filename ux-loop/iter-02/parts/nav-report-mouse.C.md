@@ -1,10 +1,10 @@
-# Navigation report: mouse-only, group C (Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Comparer), iter-02
+# Navigation report: mouse-only, group C (Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Scry), iter-02
 
 Session `msC2`. Size is 120x40 unless noted. `start` means the example project (`--example`). No key events were sent. Action counts are the clicks, drags, wheel events and waits after `start`, counted the same way as in iter-01.
 
 Abbreviations used in the paths:
 - **LC** = `click 2 0`, the lens chip (`Traffic ▾`, `Recast ▾`, …) at the left of the context line. It opens the Go-to menu.
-- **GT X** = click the "Go to X" row in that menu: Traffic `10 3`, Map `10 5`, Apprentice `10 9`, Recast `10 11`, Ritual `10 12`, Transmuter `10 13`, Comparer `10 14`. The rows are the same at 80x24.
+- **GT X** = click the "Go to X" row in that menu: Traffic `10 3`, Map `10 5`, Apprentice `10 9`, Recast `10 11`, Ritual `10 12`, Transmuter `10 13`, Scry `10 14`. The rows are the same at 80x24.
 - **PAL** = click `^P palette` in the status-line hints (`99 39` in a lens view).
 - **SEND-R** = `click 20 7 right` on Traffic row #6, then `click 25 9` (Send to Recast). **SEND-I** = the same right-click, then `click 25 10` (Send to Ritual).
 - **NOEX** = `start --no-example`, `click 30 5` (Temporary project), `click 62 23` ([ Keep lens ]).
@@ -75,12 +75,12 @@ Counts (95 ids): **yes 62 · partial 8 · no 15 · n/a 10**.
 | recast-marked-menu | no | Mode › `Mark rows` closes the menu and changes nothing (F-MC-10) | – | – | – |
 | ritual | yes | 2 (4 with a template: SEND-I, LC, GT Ritual) | Go-to menu | yes, 2 | yes |
 | ritual-template | yes | 4 | trial (right-click) | yes, 2 | yes |
-| ritual-positions | yes | 5 ([Auto §]) | visible | yes, 2 | yes |
+| ritual-positions | yes | 5 ([Auto points]) | visible | yes, 2 | yes |
 | ritual-payloads | yes | 6 (`Payloads`) | visible tab | yes, 2 | yes |
 | ritual-oracle-payloads | yes | 11 (6 double-clicks on the Type `›`) | trial-and-error (F-MC-07) | yes; the field leaves Oracle with another double-click | not tried |
 | ritual-options | yes | 6 | visible tab | yes, 2 | yes |
 | ritual-out-of-scope | no | every example target is in scope; scope editing is outside my group | – | – | – |
-| ritual-results | yes | 10 ([Auto §], Payloads, dclick ×2 to Numbers, Options, ▶ Start) | visible | yes, 2 | yes |
+| ritual-results | yes | 10 ([Auto points], Payloads, dclick ×2 to Numbers, Options, ▶ Start) | visible | yes, 2 | yes |
 | ritual-results-menu | yes | 11 (right-click a row) | trial | yes, click outside | not tried |
 | ritual-results-marked | yes | 12 (Mark as A) | menu | yes, 2 | not tried |
 | ritual-quick-cast-results | yes | 10 (insertion path, New Cast…, [ Run ]) | menu | yes, 2 | yes |
@@ -108,10 +108,10 @@ Counts (95 ids): **yes 62 · partial 8 · no 15 · n/a 10**.
 | recipe-import | yes | 5 | trial | yes, [ Cancel ] | not tried |
 | recipe-hmac-key | partial | ~10 (wheel the operations list to HMAC, dclick): inline `Key hex ▾` field, no modal, needs typing | trial | yes | not tried |
 | recipe-failed | no | recipe Input can't be filled by mouse (text-input-required) | – | – | – |
-| comparer | yes | 2 | Go-to menu | yes, 2 | yes |
-| comparer-list-menu | yes | 7 | trial (right-click) | yes, click outside | not tried |
-| comparer-diff-menu | yes | 8 (Words, right-click the diff) | trial | yes, click outside | not tried |
-| comparer-stacked | yes | resize to 70 cols | layout | yes | n/a |
+| scry | yes | 2 | Go-to menu | yes, 2 | yes |
+| scry-list-menu | yes | 7 | trial (right-click) | yes, click outside | not tried |
+| scry-diff-menu | yes | 8 (Words, right-click the diff) | trial | yes, click outside | not tried |
+| scry-stacked | yes | resize to 70 cols | layout | yes | n/a |
 
 ## 2. Path per surface (exact, from a fresh launch)
 
@@ -142,7 +142,7 @@ Counts (95 ids): **yes 62 · partial 8 · no 15 · n/a 10**.
 
 ### Ritual
 1. SEND-I, LC, GT Ritual → `Ritual ▾ 1 GET /search?q=hexe&sort…`, `no positions`.
-2. `click 98 5` [Auto §] → `Template · 6 §`, six positions.
+2. `click 98 5` [Auto points] → `Template · 6 ¤`, six positions.
 3. `click 14 1` Payloads. Type field: single clicks on `‹`/`›`/the label only select the row (`▸Type`). `dclick 30 5` → `Wordlist file`, `dclick 32 5` → `Numbers` → `Case modification` → `Character blocks` → `Null payloads` → `Oracle payloads` (✗ Oracle is off). `dclick 16 5` (`‹`) on Oracle → `Simple list`; on Wordlist file → `Numbers` (forward).
 4. `click 24 1` Options; `click 112 1` ▶ Start → `Results 60`, `29 outliers`.
 5. `click 10 7 right` → row menu; `click 20 20` Mark as A → `Results · 1 marked`, row `A`.
@@ -161,15 +161,15 @@ Counts (95 ids): **yes 62 · partial 8 · no 15 · n/a 10**.
 - **Recipe:** `click 24 0` → `Operations · 146`, `Recipe · 0 steps`, Input `No input yet` (the panels input is not carried over). Single clicks on `Upper case` did nothing; `dclick 5 5` added the step. `click 20 15 right` → step menu. `click 20 25 right` → recipe menu (Add step…, Suggest recipe…, New, Open…, Save, Save as…, Details…, Share…, Import…, Export…). Share… → toast `✓ Share string copied`.
 - **HMAC:** wheel the operations list down past the end, back up 25 → `HMAC  key`; `dclick 5 5` → step `? HMAC fill in`, `Key hex ▾`, `1 to fill in`.
 
-### Comparer
-1. `click 20 7 right`, `click 25 13` (Send to Comparer (response)).
+### Scry
+1. `click 20 7 right`, `click 25 13` (Send to Scry (response)).
 2. `click 20 21 right` (menu opens at row 12 this time), `click 25 25`.
-3. LC, GT Comparer, `click 12 13` (Words) → `◂ 1/8 ▸`.
+3. LC, GT Scry, `click 12 13` (Words) → `◂ 1/8 ▸`.
 4. `click 10 2 right` → `┏ request #6` item menu; `click 20 20 right` → diff menu.
 5. `resize 70 24` → lists stacked above the diffs.
 
 ### 80x24 pass
-Replayed: Apprentice lens + sheet + views; SEND-R, Recast, [ Cast ], Cast Settings, Group…, [ Add ], tab menu; insertion via Space menu › `scan points` (`click 76 23`, `click 26 12`), dropdown, New Cast…, [ Run ]; Ritual tabs; Transmuter recipe + Add step…; Comparer. Everything reached at 120x40 in that list was reachable. Changes are F-MC-05, F-MC-11, F-MC-15 and F-MC-16.
+Replayed: Apprentice lens + sheet + views; SEND-R, Recast, [ Cast ], Cast Settings, Group…, [ Add ], tab menu; insertion via Space menu › `scan points` (`click 76 23`, `click 26 12`), dropdown, New Cast…, [ Run ]; Ritual tabs; Transmuter recipe + Add step…; Scry. Everything reached at 120x40 in that list was reachable. Changes are F-MC-05, F-MC-11, F-MC-15 and F-MC-16.
 
 ## 3. Friction log
 
@@ -229,7 +229,7 @@ Replayed: Apprentice lens + sheet + views; SEND-R, Recast, [ Cast ], Cast Settin
   - Dialog and menu text is truncated with `…` in Delete finished handoffs, the Recast tab menu and Overwrite the saved Cast?.
 - **F-MC-19** `focus-unclear (colour-only)`
   - Snapshot: `4 |  1 GET /search?q=hexe&sort=name&page=1 HTTP/1.1` (full attributes: `search`, `hexe`, `name`, `1` on bg #5f0000)
-  - Ritual positions in the template are a dark-red background only; no `§` characters.
+  - Ritual positions in the template are a dark-red background only; no `¤` characters.
 - **F-MC-20** `hidden-affordance`
   - Snapshot: `┃▸ Upper case ┃` after two single clicks, still `Recipe · 0 steps`
   - Adding an operation from the Operations pane needs a double-click; the pane footer says `Enter add · Esc back`, which gives no mouse hint.

@@ -1,44 +1,39 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 555
 expression: "super::tests::draw_tool(&tool, 120, 40)"
 ---
-┏ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Issues ──────────────────────────────────────────────────┐
-┃  #     Check           Point           Requests  Issues  ┃│                                                          │
-┃▸   1 ✓ Reflected input param.value q   14/40     1 MED   ┃│                                                          │
-┃    2 ✓ Time-based bli… body.json.valu… 22/30     0       ┃│                                                          │
-┃    3 ↻ Host header in… header:Host     9/20      0       ┃│                                                          │
-┃    4 ✗ Reflected i… ↻1 param.value q   0/5       0       ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│             1 issue · its rows are in Traffic            │
-┃                                                          ┃│                       Open them: t                       │
-┃                                                          ┃│          Issue rows are not kept after a restart         │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┃                                                          ┃│                                                          │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────┘
-┌ Ran · #1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│Result         done · 14/40 requests                                                                                  │
-│Request        #14 GET /search?q=<script>                                                                             │
-│Point          param.value q = <script>                                                                               │
-│Check          Reflected input · info                                                                                 │
-│Recipe         none                                                                                                   │
-│Max requests   40                                                                                                     │
-│Calibrate      on  2 control samples                                                                                  │
-│Shared cookies on                                                                                                     │
-│Target         http://127.0.0.1:9000                                                                                  │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
+  #     Check           Point             Requests  Issues  │                                                           
+▸   1 ✓ Reflected input param.value q     14/40     1 MED   │                                                           
+    2 ✓ Time-based bli… body.json.value … 22/30     0       │                                                           
+    3 ↻ Host header in… header:Host       9/20      0       │                                                           
+    4 ✗ Reflected i… ↻1 param.value q     0/5       0       │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │             1 issue · its rows are in Traffic             
+                                                            │                       Open them: t                        
+                                                            │          Issue rows are not kept after a restart          
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Result         done · 14/40 requests                                                                                    
+Request        #14 GET /search?q=<script>                                                                               
+Point          param.value q = <script>                                                                                 
+Check          Reflected input · info                                                                                   
+Recipe         none                                                                                                     
+Max requests   40                                                                                                       
+Calibrate      on  2 control samples                                                                                    
+Shared cookies on                                                                                                       
+Target         http://127.0.0.1:9000

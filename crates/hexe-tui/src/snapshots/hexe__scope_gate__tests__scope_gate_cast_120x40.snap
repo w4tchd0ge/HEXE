@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/scope_gate_tests.rs
-assertion_line: 136
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Intercept   HTTP history   WebSockets history                                                                          
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                    No traffic yet                                                    │
-│                                         Point your browser at 127.0.0.1:8080                                         │
-│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
-│                                               Ctrl+T toggles intercept                                               │
-│                                     Select a row · . pivots to every next action                                     │
-│                                                                                                                      │
-│                    ┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                    │
-│                    ┃                                                                            ┃                    │
-│                    ┃                     Nothing is sent unless you choose.                     ┃                    │
-│                    ┃           Send once casts this request; the next cast asks again.          ┃                    │
-│                    ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃                    │
-│                    ┃                      Y sends once · Esc sends nothing                      ┃                    │
-└────────────────────┃                                                                            ┃────────────────────┘
-┌ Request ───────────┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃────────────────────┐
-│                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                    │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                    No request selected                   ││                   No response selected                   │
-│                Select one in HTTP history                ││                Select one in HTTP history                │
-│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
- Proxy › shop.example is out of scope │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                     ┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+                     ┃                                                                            ┃                     
+                     ┃                     Nothing is sent unless you choose.                     ┃                     
+                     ┃           Send once casts this request; the next cast asks again.          ┃                     
+          Point your ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃                     
+  Get the CA certific┃                      Y sends once · Esc sends nothing                      ┃─────────────────────
+                Ctrl+┃                                                                            ┃                     
+      Select a row · ┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃                     
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › shop.example is out of scope │ Intercept off

@@ -158,6 +158,10 @@ impl fmt::Display for TabKey {
     }
 }
 
+/// Old built-in tab keys and the key each is now (the compare tool's tab
+/// was `comparer` before it was named Scry). Read, never written.
+const LEGACY_KEYS: &[(&str, &str)] = &[("comparer", "scry")];
+
 impl FromStr for TabKey {
     type Err = TabError;
 
@@ -174,6 +178,11 @@ impl FromStr for TabKey {
             };
             return TabKey::plugin(plugin, view);
         }
+        // A built-in's old key reads as its current one.
+        let s = LEGACY_KEYS
+            .iter()
+            .find(|(old, _)| *old == s)
+            .map_or(s, |(_, new)| *new);
         ToolId::ALL
             .iter()
             .find(|id| id.config_id() == s)
@@ -693,6 +702,14 @@ mod tests {
         assert_eq!("plugin:jwt_tools/claims_2".parse::<TabKey>(), Ok(k));
     }
 
+    /// The Scry tab's key was `comparer`: still read, written as `scry`.
+    #[test]
+    fn the_old_comparer_key_reads_as_the_scry_tab() {
+        let k = TabKey::Builtin(ToolId::Scry);
+        assert_eq!("comparer".parse::<TabKey>(), Ok(k.clone()));
+        assert_eq!(k.to_string(), "scry");
+    }
+
     #[test]
     fn plugin_ids_with_dots_and_dashes_round_trip_and_give_a_bare_config_key() {
         // TV3: plugin ids are `vendor.name`; the view id stays `[a-z0-9_]`.
@@ -1021,7 +1038,9 @@ mod app_tests {
 
     #[test]
     fn the_tab_bar_names_plugin_tabs_by_slot_and_skips_the_hole() {
+        // ST0.b: classic-only, delete with the classic shell
         let (mut app, gone, live) = app_with_hole(400);
+        app.classic();
         assert!(app
             .hits()
             .regions()
@@ -1048,7 +1067,9 @@ mod app_tests {
 
     #[test]
     fn an_overflowing_tab_bar_keeps_a_plugin_tab_after_a_hole_visible() {
+        // ST0.b: classic-only, delete with the classic shell
         let (mut app, _gone, live) = app_with_hole(80);
+        app.classic();
         app.act(Action::SelectTab(live));
         assert_eq!(app.state.active, live);
         // The strip counts positions (slot 17 is position 16), so the

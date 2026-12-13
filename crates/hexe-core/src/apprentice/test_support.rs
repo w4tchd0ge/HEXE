@@ -108,6 +108,7 @@ impl ApprenticeTools for MockTools {
                 name: "id".into(),
                 context: "param.value".into(),
                 encoding: "url-form".into(),
+                structural: false,
             }],
         })
     }

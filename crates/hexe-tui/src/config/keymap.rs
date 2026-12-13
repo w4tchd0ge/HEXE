@@ -89,6 +89,10 @@ pub fn layer(defaults: &Keymap, user: &KeymapFile) -> Result<LayeredKeymap, Keym
         keymap = defaults.clone();
         keymap.merge(&filtered)?;
     }
+    // PC3: a command entry on a chord `[global]` already binds never
+    // fires; said at load, on the chord alone (the plugin may not be
+    // loaded yet). The entry stays in the file untouched.
+    warnings.extend(keymap.plugin_command_conflicts());
     Ok(LayeredKeymap { keymap, warnings })
 }
 
@@ -108,7 +112,12 @@ fn valid_entries(user: &KeymapFile, warnings: &mut Vec<String>) -> KeymapFile {
         // loaded, so it is neither an unknown context nor dropped. Its ids
         // are the plugin's (checked when the view registers; one it does
         // not have is listed in Extensions); only its chords are checked.
-        if crate::keymap::plugin::is_table_name(ctx_name) {
+        // PC3: a plugin command table, likewise (its ids are checked when
+        // the plugin registers; one it does not declare is listed in
+        // Extensions).
+        if crate::keymap::plugin::is_table_name(ctx_name)
+            || crate::keymap::plugin_cmd::is_table_name(ctx_name)
+        {
             let table = out.0.entry(ctx_name.clone()).or_default();
             for (id, spec) in entries {
                 let bad: Vec<&String> = spec
@@ -549,7 +558,7 @@ mod tests {
         let user = KeymapFile::parse(
             "[keymap]\nleader = \"ctrl+g\"\nsequence_timeout_ms = 5000\n\
              [global]\n\"app.palette\" = [\"ctrl+shift+p\", \"ctrl+p\", \"leader p\"]\n\
-             \"comparer.send_to\" = \"ctrl+g x\"\n\
+             \"scry.send_to\" = \"ctrl+g x\"\n\
              \"app.help\" = [\"f12\", \"g g\", \"leader ?\"]\n\
              \"app.quit\" = \"ctrl+alt+q\"\n",
         )
@@ -564,9 +573,8 @@ mod tests {
             l.warnings
         );
         assert!(l.warnings.iter().any(|w| w.contains("`[keymap]` table")));
-        assert!(l.warnings.iter().any(|w| w.contains(
-            "`ctrl+g x` for `comparer.send_to` in `[global]` ignored, keeping the default"
-        )));
+        assert!(l.warnings.iter().any(|w| w
+            .contains("`ctrl+g x` for `scry.send_to` in `[global]` ignored, keeping the default")));
         assert!(l
             .warnings
             .iter()
@@ -579,10 +587,7 @@ mod tests {
         assert_eq!(at("ctrl+alt+q"), Some("app.quit"));
         // An all-sequence entry keeps the default (no key); the old leader
         // does nothing.
-        assert!(l
-            .keymap
-            .bindings_for(&Action::SendToComparer, &[])
-            .is_empty());
+        assert!(l.keymap.bindings_for(&Action::SendToScry, &[]).is_empty());
         // (`ctrl+g` is the navigation menu since Q1: the old leader option
         // still binds nothing of its own; `ctrl+k` is unbound.)
         assert_eq!(at("ctrl+k"), None);
@@ -666,5 +671,64 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The compare tool was `[comparer]` / `comparer.*` before it was named
+    /// Scry: a keymap written then binds the Scry actions, with no warning.
+    #[test]
+    fn legacy_comparer_names_bind_scry_silently() {
+        let user = KeymapFile::parse(
+            "[comparer]\n\"comparer.swap\" = \"f9\"\n\"comparer.words\" = \"f10\"\n\
+             [global]\n\"comparer.send_to\" = \"f7\"\n",
+        )
+        .unwrap();
+        let l = layer(&defaults(), &user).unwrap();
+        assert!(l.warnings.is_empty(), "{:?}", l.warnings);
+        let chain = [Context::List, Context::Scry];
+        for (key, id) in [
+            ("f9", "scry.swap"),
+            ("f10", "scry.words"),
+            ("f7", "scry.send_to"),
+        ] {
+            assert_eq!(
+                l.keymap.lookup(&chain, &chord(key)).map(Action::id),
+                Some(id),
+                "{key}"
+            );
+        }
+        // The replaced default (ctrl+shift+w) is gone, as with the new name.
+        assert_ne!(
+            l.keymap
+                .lookup(&chain, &chord("ctrl+shift+w"))
+                .map(Action::id),
+            Some("scry.words")
+        );
+    }
+
+    /// The Scry overlay's table was `[scry]` before the tool took the name:
+    /// the ids only the overlay had still bind it there, with no warning.
+    #[test]
+    fn old_scry_overlay_ids_still_bind_the_overlay() {
+        let user =
+            KeymapFile::parse("[scry]\n\"scry.part\" = \"f9\"\n\"scry.to_comparer\" = \"f10\"\n")
+                .unwrap();
+        let l = layer(&defaults(), &user).unwrap();
+        assert!(l.warnings.is_empty(), "{:?}", l.warnings);
+        let overlay = [Context::ScryOverlay];
+        assert_eq!(
+            l.keymap.lookup(&overlay, &chord("f9")).map(Action::id),
+            Some("scry_overlay.part")
+        );
+        assert_eq!(
+            l.keymap.lookup(&overlay, &chord("f10")).map(Action::id),
+            Some("scry_overlay.to_tab")
+        );
+        // Not a binding of the tool's table (f9 keeps its global meaning).
+        assert_ne!(
+            l.keymap
+                .lookup(&[Context::Scry], &chord("f9"))
+                .map(Action::id),
+            Some("scry_overlay.part")
+        );
     }
 }

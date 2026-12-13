@@ -8,8 +8,8 @@
    ┃  Send to Recast            Ctrl+R ┃ge=1          200   890 █▊   html  0 ms
    ┃  Send to Ritual             Alt+I ┃              200   418 ▉    json  0 ms
    ┃  Send to Transmuter   Alt+Shift+D ┃              403   339 ▋    json  0 ms
-   ┃  Send to Comparer (request)       ┃              404   342 ▋    json  0 ms
-   ┃  Send to Comparer (response)      ┃              200   936 █▉   json  0 ms
+   ┃  Send to Scry (request)           ┃              404   342 ▋    json  0 ms
+   ┃  Send to Scry (response)          ┃              200   936 █▉   json  0 ms
 ▸  ┃  Create finding from this   Alt+F ┃              201   329 ▋    json  0 ms
    ┃  Add as evidence to…              ┃=2026-01-01   500   641 █▎   text  0 ms
    ┃───────────────────────────────────┃              401   743 █▌   html  0 ms

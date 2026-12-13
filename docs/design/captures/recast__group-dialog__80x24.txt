@@ -1,18 +1,18 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
 ━ ▸ Request · 245 B ━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 POST /api/v1/cart HTTP/1.1          │
   2 Host: 127.0.0.1:9000                │
   3 User-Agent: Mozilla/5.0 (X11; Linux │
-    x86_64) Firefox/131.0               │
-  4 Acc┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-  5 Coo┃                                                                ┃
-  6 Con┃▸ Add POST /api/v1/cart to   New group… ▾                       ┃
-  7 Con┃  Name        Group 1                                           ┃
-  8    ┃  Mode        sequence, one connection ▾                        ┃
-  9 {"s┃                                                                ┃
-    LCO┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃uest
-       ┃                                                                ┃
+    x86┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  4 Acc┃                                                                ┃
+  5 Coo┃▸ Add POST /api/v1/cart to   New group… ▾                       ┃
+  6 Con┃  Name        Group 1                                           ┃
+  7 Con┃  Mode        sequence, one connection ▾                        ┃
+  8    ┃                                                                ┃
+  9 {"s┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃uest
+    LCO┃                                                                ┃
        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                         │
                                         │

@@ -169,7 +169,7 @@ async fn every_tab_answers_the_modal_reads_as_before() {
         "Target capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Scanner capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Transmuter capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
-        "Comparer capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
+        "Scry capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Logger capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Findings capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Tools capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
@@ -310,11 +310,14 @@ fn status(app: &App) -> String {
 fn the_app_reads_the_active_tabs_modal() {
     let log: Log = Arc::default();
     let mut app = App::sized(120, 30);
+    // ST0.b: classic-only, delete with the classic shell (the pinned strings
+    // are the classic status line).
+    app.classic();
     let mut m = Moder::new(ToolId::Logger, "Logger", &log);
     m.capture = true;
     m.open = true;
     app.install(Box::new(m));
-    app.install(Box::new(Moder::new(ToolId::Comparer, "Comparer", &log)));
+    app.install(Box::new(Moder::new(ToolId::Scry, "Scry", &log)));
     let mut got = vec![format!(
         "inactive: capturing={} held={:?} status={}",
         app.state.capturing_keys(),
@@ -340,7 +343,7 @@ fn the_app_reads_the_active_tabs_modal() {
         status(&app)
     ));
     let want: [&str; 4] = [
-        "inactive: capturing=false held=[\"Comparer will stop\", \"Logger will stop\"] status= Proxy │ Intercept off   / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette",
+        "inactive: capturing=false held=[\"Scry will stop\", \"Logger will stop\"] status= Proxy │ Intercept off   / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette",
         "active: capturing=true status= Logger › MODER WIDE KEYS",
         "narrow: status= Logger › MODER KEYS",
         "window: capturing=false status= Moder window │ 127.0.0.1:8080 · Intercept off                                                                Esc leave",
@@ -386,14 +389,14 @@ fn dialog_answers_route_to_the_tab_that_asked() {
     app.act(Action::Cancel);
     got.push(format!("not shown: {}", take(&log)));
     // A built-in without dialogs: nothing changes, nothing else hears it.
-    let comparer = state(app.state.tools[ToolId::Comparer.index()].as_ref());
-    app.request(AppRequest::Confirm(Box::new(ask(ToolId::Comparer))));
+    let scry = state(app.state.tools[ToolId::Scry.index()].as_ref());
+    app.request(AppRequest::Confirm(Box::new(ask(ToolId::Scry))));
     let shown = app.state.overlay.is_some();
     app.act(Action::Confirm);
     got.push(format!(
-        "comparer: shown={shown} closed={} same={} log={}",
+        "scry: shown={shown} closed={} same={} log={}",
         app.state.overlay.is_none(),
-        state(app.state.tools[ToolId::Comparer.index()].as_ref()) == comparer,
+        state(app.state.tools[ToolId::Scry.index()].as_ref()) == scry,
         take(&log)
     ));
     // Extensions' answer reaches the built-in slot, never the plugin tab.
@@ -409,7 +412,7 @@ fn dialog_answers_route_to_the_tab_that_asked() {
         "checked: Logger:dialog(true)",
         "extra: Logger:dialog(false)",
         "not shown: Logger:dialog(false)",
-        "comparer: shown=true closed=true same=true log=",
+        "scry: shown=true closed=true same=true log=",
         "extensions: ",
         "menu: Logger:menu",
     ];
@@ -447,6 +450,8 @@ async fn both_accessors_name_the_same_object() {
             "Tools",
             "Oracle",
             "Canary",
+            // PC2: the stored-data delete confirm.
+            "Extensions",
             "Settings",
             "Apprentice",
         ]

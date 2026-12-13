@@ -204,7 +204,8 @@ keyring = { version = "3.6.3", default-features = false, features = ["windows-na
 # of a project directory (geteuid). Already in the tree
 # via tempfile.
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1.1", features = ["fs", "process"] }
+# `param`: the page size for the resident-memory reading (`sys`).
+rustix = { version = "1.1", features = ["fs", "process", "param"] }
 
 [features]
 # Chromium HTML renderer (R5, off by default).
@@ -262,6 +263,19 @@ harness = false
 # World micro-benchmark (docs/arch/entity-graph-ecs.md §5, EG1): same style.
 [[bench]]
 name = "world"
+harness = false
+
+# Piece-store measurement tool (PS1/PS2): storage layouts, piece-size sweep,
+# full scan vs piece scan. Same style; its logic is tested from
+# `tests/piece_store_measure.rs`.
+[[bench]]
+name = "piece_store"
+harness = false
+
+# Real-store measurements of the piece store (PS3, design doc §10.2): the
+# real HistoryStore's migration, search and packing on synthetic files.
+[[bench]]
+name = "real_store"
 harness = false
 
 [lints]

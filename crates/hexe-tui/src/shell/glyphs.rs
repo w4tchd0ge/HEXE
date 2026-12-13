@@ -8,6 +8,7 @@
 //! | `┄` | dashed rule inside one pane (U4) | `-` |
 //! | `▄` | the Map's status bar (reserved, U8) | the worst class in text |
 //! | `▎` | change mark (later merge) | `*` |
+//! | `▁▂▃▄▅▆▇█` | sparkline steps (the stats bar) | sparkline not drawn |
 //!
 //! WP-01 (REDESIGN §2.5, A-539): [`Glyph`] names **every** glyph of the
 //! redesign with its plain pair, and [`Glyphs::glyph`] is the one way to
@@ -26,6 +27,8 @@ pub const BAR_FULL: char = '█';
 pub const BAR_EIGHTHS: [char; 7] = ['▏', '▎', '▍', '▌', '▋', '▊', '▉'];
 /// The plain size bar: one per started cell.
 pub const BAR_PLAIN: char = '#';
+/// Sparkline steps, lowest first (the stats bar's traffic and RAM).
+pub const SPARK: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 /// A minimap cell: two list slices (upper = fg, lower = bg).
 pub const MINIMAP: &str = "▀";
 /// The dashed rule between a stacked request and response (U4).
@@ -243,6 +246,20 @@ glyph_table! {
 }
 
 impl Glyphs {
+    /// A sparkline of `levels` (0 lowest, 7 highest; higher is clamped),
+    /// one cell each; `None` in plain glyphs, where none is drawn.
+    pub fn spark(self, levels: &[u8]) -> Option<String> {
+        match self {
+            Self::Unicode => Some(
+                levels
+                    .iter()
+                    .map(|&l| SPARK[usize::from(l).min(SPARK.len() - 1)])
+                    .collect(),
+            ),
+            Self::Plain => None,
+        }
+    }
+
     /// A bar of `steps` eighths, padded with spaces to `cells` cells (at
     /// most `cells * 8` steps are drawn).
     pub fn bar(self, steps: u32, cells: u16) -> String {
@@ -314,6 +331,15 @@ mod tests {
         assert_eq!(GlyphSetting::Plain.resolve(&env(None, None)), Glyphs::Plain);
         assert_eq!(GlyphSetting::parse("plain"), Some(GlyphSetting::Plain));
         assert_eq!(GlyphSetting::parse("ascii"), None);
+    }
+
+    #[test]
+    fn sparklines_are_eighth_blocks_and_absent_in_plain() {
+        assert_eq!(
+            Glyphs::Unicode.spark(&[0, 1, 3, 7, 9]).as_deref(),
+            Some("▁▂▄██")
+        );
+        assert_eq!(Glyphs::Plain.spark(&[0, 7]), None);
     }
 
     #[test]

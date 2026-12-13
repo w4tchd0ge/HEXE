@@ -95,6 +95,11 @@ pub struct Item {
     /// highlighted, so the reason can be asked for by keyboard too. The
     /// menu stays open, as for every disabled row (interaction.md §8 #6).
     pub says: Option<String>,
+    /// A cue word drawn in `accent` left of the right column of an enabled
+    /// row (`suggested`, a check whose scan hints hold at the point,
+    /// SC8.a). A word, so it reads in 16 colours and without colour; the
+    /// label gives way to it.
+    pub cue: Option<&'static str>,
 }
 
 impl Item {
@@ -114,7 +119,14 @@ impl Item {
             note: None,
             why: None,
             says: None,
+            cue: None,
         }
+    }
+
+    /// Sets the row's cue word ([`Self::cue`]).
+    pub fn cue(mut self, cue: &'static str) -> Self {
+        self.cue = Some(cue);
+        self
     }
 
     /// Sets what activating the disabled row says ([`Self::says`]).
@@ -703,7 +715,7 @@ impl Menu {
     }
 
     /// Inserts `entries` into the root right after its send group (the
-    /// last of Send to Recast / Ritual / Transmuter / Comparer), if the
+    /// last of Send to Recast / Ritual / Transmuter / Scry), if the
     /// root offers Send to Recast: message and row menus gain the
     /// cross-tool Findings rows there (V3). False if nothing was inserted.
     pub fn insert_after_sends(&mut self, entries: Vec<Entry>) -> bool {
@@ -716,8 +728,8 @@ impl Menu {
                 Action::SendToRecast
                     | Action::SendToRitual
                     | Action::SendToTransmuter
-                    | Action::SendToComparer
-                    | Action::SendResponseToComparer
+                    | Action::SendToScry
+                    | Action::SendResponseToScry
             ))
         };
         let offers_recast = root
@@ -765,6 +777,25 @@ impl Menu {
         root.entries.extend(extra);
         root.entries = clean(std::mem::take(&mut root.entries));
         root.selected = None;
+    }
+
+    /// Appends `extra` rows to the end of the root's first submenu whose
+    /// label starts with `prefix` (the insertion dropdown's `Checks for …`
+    /// list, SC3). False, and nothing changes, when there is none.
+    pub fn append_to_submenu(&mut self, prefix: &str, extra: Vec<Entry>) -> bool {
+        let Some(root) = self.levels.first_mut() else {
+            return false;
+        };
+        let found = root.entries.iter_mut().find_map(|e| match e {
+            Entry::Submenu(s) if s.label.starts_with(prefix) => Some(s),
+            _ => None,
+        });
+        let Some(sub) = found else {
+            return false;
+        };
+        sub.entries.extend(extra);
+        sub.entries = clean(std::mem::take(&mut sub.entries));
+        true
     }
 
     /// Makes every disabled root row running `action` explain itself
@@ -1155,6 +1186,16 @@ impl Menu {
                 }
                 Outcome::Open
             }
+            // SC7: an insertion command an enabled root row carries (the
+            // dropdown's Ritual rows) runs as that row would, e.g. from
+            // the palette or a binding while the menu is up.
+            Action::Insertion(_)
+                if self.entries().iter().any(
+                    |e| matches!(e, Entry::Item(i) if i.action == *action && i.disabled.is_none()),
+                ) =>
+            {
+                Outcome::Run(action.clone())
+            }
             _ => Outcome::Open,
         }
     }
@@ -1196,19 +1237,19 @@ pub fn send_entries(blocked: Option<&'static str>) -> Vec<Entry> {
     ]
 }
 
-/// Send to Comparer (request) / (response) for a list row (H3), each
+/// Send to Scry (request) / (response) for a list row (H3), each
 /// enabled unless its reason says why not.
-pub fn comparer_row_entries(
+pub fn scry_row_entries(
     request: Option<&'static str>,
     response: Option<&'static str>,
 ) -> Vec<Entry> {
     vec![
-        Item::new(Action::SendToComparer)
-            .label("Send to Comparer (request)")
+        Item::new(Action::SendToScry)
+            .label("Send to Scry (request)")
             .enabled_if(request.is_none(), request.unwrap_or_default())
             .into(),
-        Item::new(Action::SendResponseToComparer)
-            .label("Send to Comparer (response)")
+        Item::new(Action::SendResponseToScry)
+            .label("Send to Scry (response)")
             .enabled_if(response.is_none(), response.unwrap_or_default())
             .into(),
     ]
@@ -1248,10 +1289,10 @@ pub fn editor_entries(ed: &Editor, message: Option<&'static str>) -> Vec<Entry> 
         .collect();
     let mut out = send_entries(message);
     // The selection verbs (P0.1: Transmuter, Quick Cast, …) take the
-    // selection, else the whole message; Comparer likewise.
+    // selection, else the whole message; Scry likewise.
     out.extend(crate::verbs::entries(&crate::verbs::Subject::of_editor(ed)));
     out.push(
-        Item::new(Action::SendToComparer)
+        Item::new(Action::SendToScry)
             .enabled_if(!ed.message().is_empty(), "empty")
             .into(),
     );
@@ -1272,6 +1313,10 @@ pub fn editor_entries(ed: &Editor, message: Option<&'static str>) -> Vec<Entry> 
             .into(),
         Item::new(Action::SelectAll).into(),
         Item::new(Action::ExpandSelection).into(),
+        // K3: the caret's line, or every line the selection touches.
+        Item::new(Action::DeleteLine)
+            .enabled_if(editable, READ_ONLY)
+            .into(),
         Submenu::new("Convert selection", convert)
             .enabled_if(editable, READ_ONLY)
             .enabled_if(selected, NO_SELECTION)
@@ -1318,7 +1363,7 @@ pub fn pivot_equivalent(p: &hexe_core::graph::PivotAction) -> Option<Action> {
         // `RevealInsertion` opens the request in Recast too (QA-1242).
         P::SendToRecast(_) | P::RevealInsertion(_) => Some(Action::SendToRecast),
         P::SendToRitual(_) => Some(Action::SendToRitual),
-        P::SendToComparer(_) => Some(Action::SendToComparer),
+        P::SendToScry(_) => Some(Action::SendToScry),
         _ => None,
     }
 }
@@ -1329,7 +1374,7 @@ fn shows_in_traffic(a: &Action) -> bool {
     matches!(
         a,
         Action::Findings(crate::tools::findings::actions::FindingsCmd::ShowInTraffic)
-            | Action::Comparer(crate::tools::comparer::actions::ComparerCmd::ShowInTraffic)
+            | Action::Scry(crate::tools::scry::actions::ScryCmd::ShowInTraffic)
             | Action::Canary(crate::tools::canary::actions::CanaryCmd::HitShowInTraffic)
     )
 }
@@ -1347,7 +1392,7 @@ pub fn pivot_entries_for(
     };
     let mut seen: Vec<Action> = offered.to_vec();
     // UA2 (MENU-03): a tool's own Show in Traffic row already shows the
-    // exchange a `→ … in Traffic` pivot would (Findings, Canary, Comparer).
+    // exchange a `→ … in Traffic` pivot would (Findings, Canary, Scry).
     let shows_traffic = offered.iter().any(shows_in_traffic);
     let kept: Vec<hexe_core::graph::Pivot> = pivots
         .iter()

@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/shell/default_tests.rs
 assertion_line: 73
 expression: screen
 ---
- Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
 ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 1 · 2 · 3 · 4   Authorized use                           ┃
 ┃                                                          ┃

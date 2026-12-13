@@ -68,7 +68,7 @@ use {
 
 use args::NoArgs;
 pub use args::{
-    parse_args, random_fill, ArgKind, ArgSpec, ArgValue, Args, ByteFormat, Choice,
+    parse_args, random_fill, ArgKind, ArgSpec, ArgValue, Args, ByteFormat, Choice, Real,
     UnknownArguments, SECRET_MASK, SECRET_PLACEHOLDER, UNKNOWN_ARGUMENTS,
 };
 pub use formats::json_fmt::{JsonError, MAX_JSON_DEPTH};

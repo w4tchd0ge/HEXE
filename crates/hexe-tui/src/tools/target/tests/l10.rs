@@ -929,6 +929,7 @@ fn the_palette_and_the_view_menu_offer_it() {
 
 #[test]
 fn snapshots_the_pick_menu_the_confirm_and_the_progress() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let api = Fake::default();
         let scope = lab_scope();
@@ -944,7 +945,7 @@ fn snapshots_the_pick_menu_the_confirm_and_the_progress() {
         let dialog = dialogs(&reqs)[0].clone();
 
         // The pick menu, as the app opens it.
-        let mut app = app_with(view(&Fake::default(), scope.clone()), w, h);
+        let mut app = classic_app_with(view(&Fake::default(), scope.clone()), w, h);
         app.settle();
         app.request(AppRequest::OpenOverlay(Box::new(
             crate::app::Overlay::Menu(menu),
@@ -997,7 +998,7 @@ fn snapshots_the_pick_menu_the_confirm_and_the_progress() {
             );
         }
         assert_eq!(t.batch.progress().as_deref(), Some("ffuf 3/5"));
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         let screen = app.screen();
         assert!(screen.contains("ffuf 3/5"), "{screen}");

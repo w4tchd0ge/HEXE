@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/shell/stats_bar_tests.rs
+assertion_line: 598
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4                                              14:00 
+ Traffic ▾ proxy ▾   / ┏ Finding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+                       ┃ HIGH  Reflected XSS in q                                                                     ┃─
+                       ┃ active · shop.test/search                                                                    ┃ 
+                       ┃ insertion point query:q                                                                      ┃ 
+                       ┃                                                                                              ┃ 
+                       ┃ What Reflected XSS in q means and why it matters.                                            ┃ 
+                       ┃                                                                                              ┃ 
+                       ┃ Request                                                                                      ┃ 
+                       ┃ GET /search?q=%3Cx%3E HTTP/1.1                                                               ┃ 
+                       ┃ Host: shop.test                                                                              ┃ 
+                       ┃                                                                                              ┃ 
+                       ┃                                                                                              ┃ 
+                       ┃                                                                                              ┃ 
+                       ┃ Response                                                                                     ┃ 
+                       ┃ HTTP/1.1 200 OK                                                                              ┃ 
+                       ┗ ^R to Recast · Esc back ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                         │                                                              
+                     No traffic yet                      │                                                              
+          Point your browser at 127.0.0.1:8080           │                                                              
+  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
+                Ctrl+T toggles intercept                 │                                                              
+      Select a row · . pivots to every next action       │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › Findings │ Intercept off

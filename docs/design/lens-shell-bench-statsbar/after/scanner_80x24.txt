@@ -1,0 +1,24 @@
+ intercept off │ held 0 │ 1.2 Mb/s │ ram 182 MB │ findings 0 │ ◆ acme-shop      
+ Jobs ▾ tools  scans · 0 tasks                                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                Scanner is empty                                
+                                                                                
+  Scans you start from a request (F9, then pick a check) and the issues passive 
+                                  checks find.                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Scan tasks │ Intercept off        x clear · ^G go to · ^P palette · Space menu 

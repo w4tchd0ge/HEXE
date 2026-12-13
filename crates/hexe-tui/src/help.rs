@@ -34,6 +34,7 @@ use crate::hit::HitTarget;
 use crate::keymap::chord::Key;
 use crate::keymap::label::Labeler;
 use crate::keymap::{levels, Context, KeyChord, Mods};
+use crate::line_input::LineInput;
 
 /// Longest filter kept (paste can be huge).
 const MAX_QUERY_CHARS: usize = 120;
@@ -72,6 +73,21 @@ impl KeyText {
             marker: "kitty",
         }
     }
+
+    /// A muted word in the key column where a key would be (`no key`,
+    /// PC3 §12.6): not a chord, drawn `text_muted` with no marker.
+    fn word(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            deliverable: false,
+            marker: "",
+        }
+    }
+
+    /// True for a [`KeyText::word`].
+    pub fn is_word(&self) -> bool {
+        !self.deliverable && self.marker.is_empty()
+    }
 }
 
 /// One row: an action or built-in key with its keys, or a note (no keys).
@@ -84,6 +100,9 @@ pub struct Row {
     /// Chords declared for the action that do something else here:
     /// `Alt+. Ctrl+. (in Recast: Next Recast tab)`.
     pub aside: Option<String>,
+    /// Muted words after the title on the same line (` · suggests F5`,
+    /// PC3 §12.6).
+    pub note: Option<String>,
 }
 
 impl Row {
@@ -92,6 +111,7 @@ impl Row {
             title: text.into(),
             keys: Vec::new(),
             aside: None,
+            note: None,
         }
     }
 
@@ -100,6 +120,7 @@ impl Row {
             title: title.to_owned(),
             keys: keys.iter().map(|k| KeyText::plain(k)).collect(),
             aside: None,
+            note: None,
         }
     }
 
@@ -110,7 +131,7 @@ impl Row {
             s.push(' ');
             s.push_str(&k.label);
         }
-        if let Some(a) = &self.aside {
+        for a in self.aside.iter().chain(self.note.iter()) {
             s.push(' ');
             s.push_str(a);
         }
@@ -197,6 +218,10 @@ pub struct Source<'a> {
     /// The plugin tab under the overlay, if the active tab is one (TV4):
     /// its section leads the overlay.
     pub plugin: Option<PluginHelp>,
+    /// The plugin commands (PC3): the section `Plugin commands`, the last
+    /// above the `Elsewhere` rule (they are global keys); `None` when
+    /// there is nothing to list.
+    pub commands: Option<PluginHelp>,
 }
 
 /// The help section of the plugin tab on screen (`plugin-views.md`
@@ -219,6 +244,10 @@ pub struct PluginHelpRow {
     pub keys: Vec<String>,
     /// A muted word after the keys (`suggested`, `no key · …`).
     pub aside: Option<String>,
+    /// Muted words after the title on the same line (`suggests F5`).
+    pub note: Option<String>,
+    /// No key: the key column reads a muted `no key` (PC3 §12.6).
+    pub no_key: bool,
 }
 
 /// The open project as the header names it.
@@ -327,6 +356,7 @@ fn here_row(
         title: row_title(level, action),
         keys: key_texts(&src.labels, &live),
         aside,
+        note: None,
     })
 }
 
@@ -336,7 +366,9 @@ fn here_row(
 /// intercepted message (C5 UX review #5).
 fn row_title(ctx: Context, action: &Action) -> String {
     match (ctx, action) {
-        (Context::Proxy, Action::FixContentLength) => "Fix Content-Length (intercept)".to_owned(),
+        (Context::Proxy, Action::FixContentLength) => {
+            "Fix Content-Length now (intercept)".to_owned()
+        }
         _ => action.title().to_owned(),
     }
 }
@@ -371,7 +403,7 @@ fn category_rank(c: Category) -> u8 {
         Category::Ritual => 5,
         Category::Target => 6,
         Category::Transmuter => 7,
-        Category::Comparer => 8,
+        Category::Scry => 8,
         Category::Logger => 9,
         Category::Findings => 10,
         Category::Tools => 11,
@@ -418,13 +450,23 @@ fn editor_group(src: &Source, section: Section) -> Group {
 }
 
 /// The history table's mouse-only paths (`proxy-history.md` #18), plus
-/// the Logger's border buttons while it is the tool (`logger.md` §10 #6).
-fn history_group(section: Section, logger: bool) -> Group {
-    let mut rows = vec![
+/// the Logger's border buttons while it is the tool (`logger.md` §10 #6)
+/// and, over the Proxy history and the Logger (`newest_first`), which end
+/// is the newest.
+fn history_group(section: Section, logger: bool, newest_first: bool) -> Group {
+    let mut rows = Vec::new();
+    if newest_first {
+        // Playtest B3: which end is which under the Proxy history's
+        // default order (the `#▼` header says the same).
+        rows.push(Row::note(
+            "Newest first: Move to top is the newest request, Move to bottom the oldest",
+        ));
+    }
+    rows.extend([
         Row::keys("Sort by a column, again to reverse", &["Click header"]),
         Row::keys("Turn a filter chip on or off", &["Click chip"]),
         Row::keys("Jump to the newest items", &["Click N new"]),
-    ];
+    ]);
     if logger {
         rows.push(Row::keys(
             "Pause or resume logging (top border)",
@@ -508,6 +550,7 @@ fn graph_edit_group(src: &Source, section: Section) -> Group {
                 title: action.title().to_owned(),
                 keys: key_texts(&src.labels, &live),
                 aside,
+                note: None,
             }
         })
         .collect();
@@ -644,6 +687,7 @@ pub fn groups(src: &Source) -> Vec<Group> {
                     title: r.title.clone(),
                     keys: r.keys.iter().map(|k| KeyText::plain(k)).collect(),
                     aside: r.aside.clone(),
+                    note: r.note.clone(),
                 })
                 .collect(),
         });
@@ -676,7 +720,12 @@ pub fn groups(src: &Source) -> Vec<Group> {
         here_level(level, &mut out);
     }
     if has(Context::History) {
-        out.push(history_group(Section::Here, has(Context::Logger)));
+        out.push(history_group(
+            Section::Here,
+            has(Context::Logger),
+            // Playtest B3: the Logger (Traffic › all) is newest first too.
+            has(Context::Proxy) || has(Context::Logger),
+        ));
     }
     if has(Context::Logger) {
         out.push(logger_terms_group(Section::Here));
@@ -716,6 +765,32 @@ pub fn groups(src: &Source) -> Vec<Group> {
     out.push(mouse_group());
     out.push(terminal_group(src));
 
+    // PC3: the plugin commands, the last section above the `Elsewhere`
+    // rule (they are `[global]` keys, live in every pane; UX review U4),
+    // keys from the user's `[plugincmd-…]` tables (a command is never
+    // bound by default). One line a row (U5): a muted `no key` in the key
+    // column, the suggestion after the title.
+    if let Some(commands) = &src.commands {
+        out.push(Group {
+            title: commands.heading.clone(),
+            section: Section::Global,
+            rows: commands
+                .rows
+                .iter()
+                .map(|r| Row {
+                    title: r.title.clone(),
+                    keys: if r.no_key {
+                        vec![KeyText::word("no key")]
+                    } else {
+                        r.keys.iter().map(|k| KeyText::plain(k)).collect()
+                    },
+                    aside: r.aside.clone(),
+                    note: r.note.clone(),
+                })
+                .collect(),
+        });
+    }
+
     // Elsewhere: every other context, as declared.
     // The rail exists under the lens shell only (U5).
     let shown_here = |c: &Context| src.lens || *c != Context::Rail;
@@ -734,6 +809,7 @@ pub fn groups(src: &Source) -> Vec<Group> {
                 title: row_title(ctx, a),
                 keys: key_texts(&src.labels, chords),
                 aside: None,
+                note: None,
             })
             .collect();
         if !rows.is_empty() {
@@ -748,7 +824,7 @@ pub fn groups(src: &Source) -> Vec<Group> {
         }
     }
     if !has(Context::History) {
-        out.push(history_group(Section::Elsewhere, false));
+        out.push(history_group(Section::Elsewhere, false, false));
     }
     if !has(Context::Sitemap) {
         out.push(target_group(Section::Elsewhere));
@@ -826,7 +902,7 @@ pub enum Outcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Help {
     /// Filter text.
-    pub query: String,
+    pub query: LineInput,
     /// First body line shown.
     pub scroll: usize,
     /// Largest useful `scroll` for the last frame (body lines less the
@@ -839,7 +915,7 @@ pub struct Help {
 impl Default for Help {
     fn default() -> Self {
         Self {
-            query: String::new(),
+            query: LineInput::capped(MAX_QUERY_CHARS),
             scroll: 0,
             max_scroll: usize::MAX,
             page: 10,
@@ -871,23 +947,24 @@ impl Help {
         isize::try_from(self.page.saturating_sub(1).max(1)).unwrap_or(1)
     }
 
-    fn set_query(&mut self, query: String) {
-        self.query = query;
-        self.scroll = 0;
-    }
-
     fn push_text(&mut self, text: &str) {
-        let mut q = self.query.clone();
         // Controls, bidi overrides and zero-width characters never match a
         // label and would garble the filter line (QA J1).
         let shown = |c: &char| !hexe_core::http::display::is_hidden_char(*c);
-        for c in text.chars().filter(shown) {
-            if q.chars().count() >= MAX_QUERY_CHARS {
-                break;
-            }
-            q.push(c);
+        let clean: String = text.chars().filter(shown).collect();
+        self.query.insert(&clean);
+        self.scroll = 0;
+    }
+
+    /// An editing key for the filter line (the shared one-line input, E8);
+    /// a changed filter scrolls back to the top.
+    fn edit_key(&mut self, chord: &KeyChord) {
+        if let Some(c) = chord.text() {
+            // Typed characters go through the filter's own cleaning.
+            self.push_text(c.encode_utf8(&mut [0; 4]));
+        } else if self.query.key(chord) == Some(true) {
+            self.scroll = 0;
         }
-        self.set_query(q);
     }
 
     /// Handles an action while the overlay is open; it traps everything.
@@ -910,32 +987,19 @@ impl Help {
             Action::ScrollTop => self.scroll = 0,
             Action::ScrollBottom => self.scroll = self.max_scroll,
             Action::Paste(text) => self.push_text(text),
+            Action::SelectAll => self.query.select_all(),
             Action::Key(chord) => {
                 let typing = !(chord.mods.ctrl || chord.mods.alt || chord.mods.super_);
                 match chord.key {
                     // No title has a `?`, so it always closes (as it opens).
                     Key::Char('?') if typing => return Outcome::Close,
-                    Key::Char(c) if typing => {
-                        let c = if chord.mods.shift {
-                            c.to_uppercase().next().unwrap_or(c)
-                        } else {
-                            c
-                        };
-                        self.push_text(&c.to_string());
-                    }
-                    Key::Backspace if chord.mods == Mods::NONE => {
-                        let mut q = self.query.clone();
-                        q.pop();
-                        self.set_query(q);
-                    }
-                    Key::Backspace if chord.mods.ctrl || chord.mods.alt => {
-                        self.set_query(String::new());
-                    }
                     Key::Up if typing => self.scroll_by(-1),
                     Key::Down if typing => self.scroll_by(1),
-                    Key::Home if typing => self.scroll = 0,
-                    Key::End if typing => self.scroll = self.max_scroll,
-                    _ => {}
+                    // Home and End scroll the list (the filter line has
+                    // Ctrl+A, Ctrl+E and the arrows).
+                    Key::Home if chord.mods == Mods::NONE => self.scroll = 0,
+                    Key::End if chord.mods == Mods::NONE => self.scroll = self.max_scroll,
+                    _ => self.edit_key(chord),
                 }
             }
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {

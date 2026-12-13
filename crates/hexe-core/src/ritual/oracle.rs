@@ -3,12 +3,12 @@
 //!
 //! [`PayloadSet::Oracle`](super::PayloadSet::Oracle) is a set
 //! like any other for counting and combining (it yields `count` placeholder
-//! items, so Sniper, Battering ram, Pitchfork and Cluster bomb plan as
+//! items, so Single, Mirror, Paired and Combinations plan as
 //! usual). The runner's producer replaces each placeholder with a payload
 //! minted for that request ([`PayloadMinter::mint`]) *before* processing
 //! rules run, so a prefix such as `http://` still applies. Within one
-//! request a set mints once (Battering ram puts the same payload in every
-//! position); two Oracle sets (Pitchfork, Cluster bomb) mint one each.
+//! request a set mints once (Mirror puts the same payload in every
+//! position); two Oracle sets (Paired, Combinations) mint one each.
 //!
 //! **Never blocks, never floods.** Payload ids are derived locally from the
 //! client key (K1: unguessable, collision-free, no round trip), so minting is

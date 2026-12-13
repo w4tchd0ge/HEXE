@@ -168,6 +168,22 @@ const CONSENT_HINTS: &[Hint] = &[
 ];
 
 /// The tags dialog (EG5b): how a typed tag is added, move on, close.
+/// The scan params form (SC5, `scanner-params.md` §2.4).
+/// The "port in use" dialog (playtest C1). `use` is short so that both
+/// answers fit at 80 columns (`Enter use · Esc keep stopped`; the button
+/// says the rest).
+const PORT_PROMPT_HINTS: &[Hint] = &[
+    Hint::typed(Action::Confirm, "use", "enter"),
+    Hint::new(Action::FocusNext, "next"),
+    Hint::new(Action::Cancel, "keep stopped"),
+];
+
+const SCAN_PARAMS_HINTS: &[Hint] = &[
+    Hint::new(Action::FocusNext, "next field"),
+    Hint::typed(Action::Confirm, "run", "enter"),
+    Hint::new(Action::Cancel, "cancel"),
+];
+
 const ENTITY_TAGS_HINTS: &[Hint] = &[
     // The field reads Enter itself (QA-134 pattern): its live key, else Enter.
     Hint::typed(Action::Confirm, "add", "enter"),
@@ -294,10 +310,14 @@ pub fn pane_title(state: &AppState) -> String {
         Some(Overlay::Quick(q)) => q.kind.title().to_owned(),
         Some(Overlay::GoToId(p)) => p.kind.title().to_owned(),
         Some(Overlay::Tutorial(_)) => "Tutorial".to_owned(),
+        Some(Overlay::ScanParams(_)) => "Scan options".to_owned(),
+        Some(Overlay::PortInUse(_)) => "Port in use".to_owned(),
         Some(Overlay::EntityEdit(d)) => match d.kind {
             crate::entity_edit::EditKind::Tags => "Tags".to_owned(),
             crate::entity_edit::EditKind::Note => "Note".to_owned(),
         },
+        Some(Overlay::Findings(_)) => "Findings".to_owned(),
+        Some(Overlay::Consent(d)) => crate::ui::consent::title(d),
         None => state
             .active_tool()
             .map_or("", |t| t.focused_title())
@@ -337,6 +357,23 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
         } else {
             &[Hint::new(Action::Cancel, "close")]
         };
+        // PC3: on a plugin command row, whose it is and its hint lead
+        // the line (`◇ <plugin> · <hint>`).
+        if let Some(text) = state.space_command_status(q) {
+            v.insert(
+                0,
+                ShownHint {
+                    key: text,
+                    verb: "",
+                    action: Action::Confirm,
+                    pinned: false,
+                    kept: false,
+                    primary: false,
+                    rank: 0,
+                    over_palette: false,
+                },
+            );
+        }
         v.extend(wanted.iter().filter_map(|h| {
             hint_key(&labels, &chain, h).map(|key| ShownHint {
                 key,
@@ -383,10 +420,23 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
         Some(Overlay::Quick(_)) => Vec::new(),
         // A tutorial card draws its own status line (Q6).
         Some(Overlay::Tutorial(_)) => Vec::new(),
+        // The findings menu names its keys on its own bottom edge.
+        Some(Overlay::Findings(_)) => Vec::new(),
         // EG5b: the way out kept at every width.
         Some(Overlay::EntityEdit(d)) => entity_edit_hints(d)
             .iter()
             .map(|h| (h, h.action == Action::Cancel))
+            .collect(),
+        // SC5 §2.4: the params form; the way out kept at every width.
+        Some(Overlay::ScanParams(_)) => SCAN_PARAMS_HINTS
+            .iter()
+            .map(|h| (h, h.action == Action::Cancel))
+            .collect(),
+        // C1: the port dialog; both answers kept at every width (UX
+        // review: at 80x24 only the way out was left).
+        Some(Overlay::PortInUse(_)) => PORT_PROMPT_HINTS
+            .iter()
+            .map(|h| (h, h.action != Action::FocusNext))
             .collect(),
         // `go to id…` (U6): the way out kept at every width.
         Some(Overlay::GoToId(p)) => (match p.kind {
@@ -410,7 +460,13 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
         }
         // The walkthrough says its keys in its own border; the Quick Cast
         // forms say theirs in their own keys line.
-        Some(Overlay::Dialog(_) | Overlay::Walkthrough(_) | Overlay::CastForm(_)) => Vec::new(),
+        // The plugin consent dialog (PC6) has its key line under its buttons.
+        Some(
+            Overlay::Dialog(_)
+            | Overlay::Walkthrough(_)
+            | Overlay::CastForm(_)
+            | Overlay::Consent(_),
+        ) => Vec::new(),
         // A tool modal that names itself (mock 4): its own keys, the way out
         // kept at every width.
         None if tool_window(state).is_some() => tool_window(state)
@@ -829,6 +885,18 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
         spans.push(Span::styled(SEP, muted));
         spans.push(Span::styled(crate::scope_gate::NOT_ENFORCED, muted));
     }
+    // PC3: a plugin command that has run for 250 ms (muted), then 2 s
+    // (warn: `waiting…`). Before the Oracle indicator, which
+    // stays last (its click target is measured from the end).
+    if let Some((text, waiting)) = state.plugin_command_segment().filter(|_| form.oast) {
+        let style = if waiting {
+            Style::default().fg(theme.warn)
+        } else {
+            muted
+        };
+        spans.push(Span::styled(SEP, muted));
+        spans.push(Span::styled(text, style));
+    }
     if let Some(oast) = oast_indicator(state, wide).filter(|_| form.oast) {
         spans.push(Span::styled(SEP, muted));
         spans.extend(oast);
@@ -978,7 +1046,11 @@ fn build(state: &AppState, form: Form) -> Middle {
 /// True if `form` asks for the Oracle indicator and none shows (it
 /// would duplicate the form without it).
 fn indicator_missing(state: &AppState, form: Form) -> bool {
-    form.oast && oast_indicator(state, form.listener).is_none() && state.manual_enforcement
+    form.oast
+        && oast_indicator(state, form.listener).is_none()
+        && state.manual_enforcement
+        // PC3: a running plugin command rides the same form.
+        && state.plugin_command_segment().is_none()
 }
 
 /// `order` without the forms `room` has no space for or that duplicate
@@ -998,7 +1070,18 @@ fn usable(state: &AppState, room: u16, order: &[Form]) -> Vec<Form> {
 /// unseen Oracle hits (K5), or `scope not enforced` (SCOPE-MAN), which
 /// says sends are not checked and must not give way to hints.
 fn outlasts(state: &AppState) -> bool {
-    state.oast_unseen > 0 || !state.manual_enforcement
+    state.oast_unseen > 0
+        || !state.manual_enforcement
+        // PC3: a plugin command running past 250 ms says so.
+        || state.plugin_command_segment().is_some()
+}
+
+/// True when a running plugin command is all that makes the indicator
+/// form outlast the listener: it still gives way before the key hints
+/// (`plugin-views.md` §12.4), where unseen hits and `scope not enforced`
+/// do not.
+fn only_command_outlasts(state: &AppState) -> bool {
+    state.oast_unseen == 0 && state.manual_enforcement && state.plugin_command_segment().is_some()
 }
 
 /// Middle forms while a toast shows, widest first: the listener and the
@@ -1167,7 +1250,13 @@ fn choose_layout(
         // intercept state, `N pending`, an Oracle problem or unseen
         // hits): the first that fits is the barest row.
         let all_pinned = !lens || full == all.iter().filter(|h| h.pinned).count();
-        if (shown >= total && named == project && all_pinned) || (!pane && !form.wide()) {
+        // PC3 §12.4: a running plugin command outlasts the listener but
+        // gives way before the key hints, so the form without it is
+        // weighed too.
+        let gives_way = form.oast && only_command_outlasts(state);
+        if (shown >= total && named == project && all_pinned)
+            || (!pane && !form.wide() && !gives_way)
+        {
             break;
         }
     }
@@ -1278,7 +1367,7 @@ fn render_insertion_bar(
     let chain = state.chain();
 
     // Hints in display order; `repeat` and `mark` give way first when tight.
-    let wants: [(Action, &'static str, bool); 5] = [
+    let mut wants: Vec<(Action, &'static str, bool)> = vec![
         (Action::Insertion(InsertionCmd::Next), "next", false),
         (Action::Insertion(InsertionCmd::Open), "checks", false),
         (Action::Insertion(InsertionCmd::QuickScan), "repeat", true),
@@ -1286,6 +1375,27 @@ fn render_insertion_bar(
         // Esc leaves (global Cancel, routed to leave-mode first).
         (Action::Cancel, "leave", false),
     ];
+    // SC4 §8: the strip's jump, when there is a strip. With no key (the
+    // default) it reads as its palette route, and a click still runs it
+    // (UX should-fix 3).
+    if !view.chips().is_empty() {
+        wants.insert(
+            2,
+            (
+                Action::Insertion(InsertionCmd::Structural),
+                "structural",
+                true,
+            ),
+        );
+    }
+    // SC7 §8: the Inside strip's jump, when there is one.
+    if !view.layered().is_empty() {
+        let at = wants.len().saturating_sub(1);
+        wants.insert(
+            at,
+            (Action::Insertion(InsertionCmd::Inside), "inside", true),
+        );
+    }
     // QA-TX9-T1: a toast (a fire-time refusal, `watch the Scanner tab`)
     // shows in the mode's own bar, which keeps only `leave` beside it.
     // Info toasts (the mode's own opening line) leave the hints alone.
@@ -1295,7 +1405,16 @@ fn render_insertion_bar(
         if toast.is_some() && action != Action::Cancel {
             continue;
         }
-        if let Some(key) = labels.compact_preferring(&action, &chain, None) {
+        let key = labels
+            .compact_preferring(&action, &chain, None)
+            .or_else(|| {
+                matches!(
+                    action,
+                    Action::Insertion(InsertionCmd::Structural | InsertionCmd::Inside)
+                )
+                .then(|| "palette ›".to_owned())
+            });
+        if let Some(key) = key {
             hints.push(InsertionHint {
                 key,
                 verb,
@@ -1321,15 +1440,52 @@ fn render_insertion_bar(
         .bg(theme.accent)
         .fg(theme.accent_fg)
         .add_modifier(Modifier::BOLD);
-    let n = view.points().len();
-    let summary = view.hot_point().map_or_else(String::new, |p| {
-        format!(" {}/{} {}", view.hot() + 1, n, p.context.taxonomy())
-    });
+    let n = view.total();
+    // SC7 §3: a layered point names its decoded path here, in full (the
+    // pane's legend may have collapsed it): with its label when the row
+    // has room beside the hints that never drop, else without.
+    let fixed: u16 = hints
+        .iter()
+        .filter(|h| !h.droppable)
+        .enumerate()
+        .fold(0u16, |acc, (k, h)| {
+            acc.saturating_add(hint_w(h))
+                .saturating_add(if k > 0 { width(SEP) } else { 0 })
+        });
+    let summary =
+        view.hot_point().map_or_else(
+            String::new,
+            |p| match crate::tools::insertion::inside::path(p) {
+                Some(path) => {
+                    let text = path.text(theme.depth() == crate::theme::Depth::None);
+                    let long = format!(" {} {text}", p.context.taxonomy());
+                    let room = area
+                        .width
+                        .saturating_sub(width(chip))
+                        .saturating_sub(2)
+                        .saturating_sub(fixed);
+                    if width(&long) <= room {
+                        long
+                    } else {
+                        format!(" {text}")
+                    }
+                }
+                None => format!(" {}/{} {}", view.hot() + 1, n, p.context.taxonomy()),
+            },
+        );
 
-    // Drop the lowest-priority droppable hints until the row fits.
+    // Drop the lowest-priority droppable hints until the row fits, the hot
+    // point's whole label included (UX should-fix 3: `path.segment`, never
+    // `path.…`, while a droppable hint is left to give way).
     let room = area.width;
     let chip_w = width(chip);
-    while total_w(&hints).saturating_add(chip_w).saturating_add(2) > room {
+    let summary_w = if toast.is_some() { 0 } else { width(&summary) };
+    while total_w(&hints)
+        .saturating_add(chip_w)
+        .saturating_add(2)
+        .saturating_add(summary_w)
+        > room
+    {
         match hints.iter().rposition(|h| h.droppable) {
             Some(i) => {
                 hints.remove(i);
@@ -1905,12 +2061,12 @@ fn run_chip(state: &AppState, room: u16) -> Option<(Vec<Span<'static>>, u16)> {
 /// key of `scry.anchor`) while the anchored item is the one shown; its
 /// width; and what a click does (clear there, else compare).
 fn anchor_chip(state: &AppState) -> Option<(Vec<Span<'static>>, u16, Action)> {
-    use crate::scry::ScryCmd;
+    use crate::scry::ScryOverlayCmd;
     state.scry_anchor.as_ref()?;
     let theme = &state.theme;
     let chain = state.tool_chain();
     let labels = state.labeler();
-    let key = |cmd| labels.primary_compact(&Action::Scry(cmd), &chain);
+    let key = |cmd| labels.primary_compact(&Action::ScryOverlay(cmd), &chain);
     let on_a = state.shows_scry_anchor();
     let badge = Style::default()
         .bg(theme.accent)
@@ -1918,21 +2074,21 @@ fn anchor_chip(state: &AppState) -> Option<(Vec<Span<'static>>, u16, Action)> {
         .add_modifier(Modifier::BOLD);
     let mut spans = vec![Span::styled(" A ".to_owned(), badge)];
     let mut rest = "set".to_owned();
-    if let Some(k) = key(ScryCmd::Compare) {
+    if let Some(k) = key(ScryOverlayCmd::Compare) {
         rest.push_str(&format!(" · {k} compare"));
     }
     if on_a {
-        if let Some(k) = key(ScryCmd::Anchor) {
+        if let Some(k) = key(ScryOverlayCmd::Anchor) {
             rest.push_str(&format!(" · {k} clear"));
         }
     }
     rest.push(' ');
     spans.push(Span::styled(rest, Style::default().fg(theme.text)));
     let w = spans.iter().map(|s| width(&s.content)).sum();
-    let click = Action::Scry(if on_a {
-        ScryCmd::ClearAnchor
+    let click = Action::ScryOverlay(if on_a {
+        ScryOverlayCmd::ClearAnchor
     } else {
-        ScryCmd::Compare
+        ScryOverlayCmd::Compare
     });
     Some((spans, w, click))
 }
@@ -1965,6 +2121,20 @@ fn waiting_words(snap: &crate::engine::apprentice::ApprenticeSnapshot) -> Option
 /// Most cells the lens editor segment's caveat is kept at before tool hints
 /// give way (L9; the `! ` warning prefix counted).
 const MIN_CAVEAT_CELLS: u16 = 40;
+/// The same for a form the host asked to hold
+/// ([`crate::hit::EditorSegment::hold`], QA-2908), from
+/// [`HOLD_FROM_COLS`] columns up.
+const HELD_CAVEAT_CELLS: u16 = 48;
+/// The status line width from which a held caveat form is tried (the lens
+/// shell's two-column level). A held form shows where the pinned hints
+/// leave it room: the shortest one from 120 columns (QA-2908), a longer
+/// one where there is more; else the bare form stays.
+const HOLD_FROM_COLS: u16 = 80;
+
+/// How far past a held form's own width the status line looks for the
+/// width the editor's fitter draws it whole at (the fitter keeps a part of
+/// the right-hand status beside it).
+const HELD_SLACK_CELLS: u16 = 16;
 
 /// The lens shell's editor segment (shell.md L9, L12): the focused editor's
 /// status as its pane recorded it this frame, fitted by the editor's own
@@ -2019,22 +2189,68 @@ fn editor_segment(
         .saturating_sub(bare)
         .saturating_sub(tools_w)
         .saturating_sub(gaps);
+    // QA-2908: from 100 columns a host's held form (the length cue that
+    // names its switch) follows the forms that name it too, before the
+    // bare ones; it is then the least the segment is given.
+    let held = seg.hold.as_ref().filter(|_| room >= HOLD_FROM_COLS);
+    let forms: Vec<String> = match held {
+        Some((lead, texts)) => {
+            let lead = (*lead).min(seg.caveats.len());
+            let (first, rest) = seg.caveats.split_at(lead);
+            first.iter().chain(texts).chain(rest).cloned().collect()
+        }
+        None => seg.caveats.clone(),
+    };
     let mut whole = seg.status.clone();
-    if let Some(c) = seg.caveats.first() {
+    if let Some(c) = forms.first() {
         whole.hint = Some(c.clone());
     }
     let caret = seg.status.caret();
     let caret_w = width(&caret);
-    // L9: at its narrowest the segment is the caret plus the caveat's
-    // shortest form (whole, so `! Length 3≠17` keeps its numbers; capped so
-    // an editor's long hint cannot take the line); the tool hints give way
-    // before that.
-    let shortest = seg.caveats.last().or(seg.status.hint.as_ref());
-    let min = match shortest {
-        Some(c) => caret_w
+    // What a caveat form needs beside the caret (capped so an editor's
+    // long hint cannot take the line).
+    let need = |c: &String, cap: u16| {
+        caret_w
             .saturating_add(3)
-            .saturating_add(width(c).saturating_add(2).min(MIN_CAVEAT_CELLS)),
-        None => caret_w,
+            .saturating_add(width(c).saturating_add(2).min(cap))
+    };
+    // The least the segment is given: the longest held form the pinned
+    // hints and the primary action leave room for (the tool hints give way
+    // to it); none fits: nothing is held and the bare form stays. The
+    // fitter itself says what a form needs (it keeps more than the caret
+    // beside it).
+    let fits = |t: &String, w: u16| {
+        let mut status = seg.status.clone();
+        status.hint = Some(t.clone());
+        status
+            .line(w, &state.theme)
+            .spans
+            .iter()
+            .any(|s| s.content == t.as_str())
+    };
+    let fit_w = |t: &String| {
+        let lo = need(t, HELD_CAVEAT_CELLS);
+        (lo..=lo.saturating_add(HELD_SLACK_CELLS)).find(|w| fits(t, *w))
+    };
+    let picked = held.and_then(|(_, texts)| {
+        texts
+            .iter()
+            .find_map(|t| fit_w(t).filter(|w| *w <= hard).map(|w| (t, w)))
+    });
+    let held = picked.map(|(t, _)| t);
+    // L9: at its narrowest the segment is the caret plus the caveat's
+    // shortest form (whole, so `! Length 3≠17` keeps its numbers); the
+    // tool hints give way before that.
+    let cap = if held.is_some() {
+        HELD_CAVEAT_CELLS
+    } else {
+        MIN_CAVEAT_CELLS
+    };
+    let shortest = held.or(forms.last()).or(seg.status.hint.as_ref());
+    let min = match (picked, shortest) {
+        (Some((_, w)), _) => w,
+        (None, Some(c)) => need(c, cap),
+        (None, None) => caret_w,
     };
     // `M-M menu` is made room for only when it then fits beside the
     // segment's shortest form (else the cells would go unused).
@@ -2051,7 +2267,7 @@ fn editor_segment(
     if w < caret_w {
         return None;
     }
-    let line = crate::tools::border::fit_status(&seg.status, &seg.caveats, w, &state.theme);
+    let line = crate::tools::border::fit_status(&seg.status, &forms, w, &state.theme);
     if u16::try_from(line.width()).unwrap_or(u16::MAX) > w && whole.hint.is_none() {
         // The fitter keeps the byte counts without a caveat; the status line
         // goes down to the bare caret (L12).
@@ -2877,7 +3093,10 @@ fn render_body(
             }
             hits.push(rect, HitTarget::Button(Box::new(action)));
         }
-    } else if matches!(state.overlay, Some(Overlay::EntityEdit(_))) {
+    } else if matches!(
+        state.overlay,
+        Some(Overlay::EntityEdit(_) | Overlay::ScanParams(_) | Overlay::PortInUse(_))
+    ) {
         // UX-03-03 #3: a dialog's way out is clickable where it is named
         // (`Esc close`), over the dialog's backdrop.
         for (rect, action) in targets {
@@ -3094,7 +3313,7 @@ mod tests {
         use ratatui::Terminal;
 
         let render_row = |state: &AppState| -> (String, HitMap) {
-            let mut term = Terminal::new(TestBackend::new(120, 1)).unwrap();
+            let mut term = Terminal::new(TestBackend::new(200, 1)).unwrap();
             let mut hits = HitMap::new();
             term.draw(|f| super::render(state, f.area(), f, &mut hits, super::Left::default()))
                 .unwrap();

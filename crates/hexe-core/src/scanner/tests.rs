@@ -452,7 +452,13 @@ fn builtin_checks_load() {
             c.id()
         );
     }
-    assert!(checks.iter().all(|c| !c.payloads().is_empty()));
+    // QA-2641 (SC5): `@base` checks derive their payloads at run time and
+    // pair checks carry pairs; every other built-in has a payload list.
+    assert!(checks.iter().all(|c| match c.payload_kind() {
+        super::PayloadKind::Lines => !c.payloads().is_empty(),
+        super::PayloadKind::Base(_) => true,
+        super::PayloadKind::Pairs => !c.pairs().is_empty(),
+    }));
     assert!(checks.iter().all(|c| !c.contexts().is_empty()));
     // Ids are unique (a duplicate would silently shadow in the registry).
     let mut ids: Vec<&str> = checks.iter().map(|c| c.id()).collect();
@@ -686,13 +692,39 @@ fn when_class_and_info_load() {
     assert!(matches!(err, CheckLoadError::Toml(_)), "{err:?}");
 }
 
-/// No built-in is intrusive (they would vanish from the dropdown by default),
-/// and every tentative "nothing changed" check says what to verify.
+/// Only the built-ins that leave state behind are intrusive (plan §6 + Q4:
+/// `rendered-fetch` stores a marker, `mail-interaction` sends mail through
+/// the target; plan §7, §11 Q4: the SC4/SC5 state-changing checks; QA-2641:
+/// SC5 adds three that store data or poison a cache); every other built-in
+/// is not (they would vanish from the dropdown by default). Every tentative
+/// "nothing changed" check says what to verify.
 #[test]
 fn builtin_checks_declare_class_and_verify_text() {
+    const INTRUSIVE: &[&str] = &[
+        "mass-assignment",
+        "prototype-pollution-server",
+        "stored-reflection",
+        "cache-poisoning-confirm",
+        "persistent-mass-assignment",
+        "rendered-fetch",
+        "mail-interaction",
+        // SC6 (plan §7): the race and rate checks spend a one-time action,
+        // can leave half-written state or lock an account — intrusive.
+        "limit-overrun",
+        "parallel-divergence",
+        "rate-limit-missing",
+        // SC7 (plan §8, baseline defaults 12–13): alias batching probes a
+        // rate limit, the upload checks store a file — intrusive.
+        "graphql-alias-batching",
+        "upload-filename-reflection",
+        "upload-type-trust",
+        // SC8.c: the stored-input tracer ships as a built-in and plants a
+        // marker on the target (stores data) — intrusive.
+        "stored-input-tracer",
+    ];
     let checks = super::check::load_builtin_checks().expect("built-ins load");
     for c in &checks {
-        assert!(!c.is_intrusive(), "{}", c.id());
+        assert_eq!(c.is_intrusive(), INTRUSIVE.contains(&c.id()), "{}", c.id());
         // "Nothing changed" = a negated `diff` (a negated signature, such
         // as cache-key-candidate's "not private", is not that family).
         let negated = c

@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 456
+assertion_line: 461
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-148 text@surface | 148-150 text_muted@surface | 150-160 text@surface
  ◆ temporary     │ inbox  thread  activity  cage  memory                  3 new │ Send POST https://shop.example/api/v1/cart                 pending · 30 m ago
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-26 text@surface bu | 26-74 text_muted@surface | 74-80 warn@surface b | 80-81 border | 81-82 @surface | 82-87 text@surface b | 87-141 text@surface | 141-160 text_muted@surface
                  │ your pentest data never leaves this box                      │─ Asked ───────────────────────────────────────────────────────────────────────
@@ -25,14 +27,12 @@ expression: app.styled_at(depth)
     · 17-81 border | 85-141 text_muted
   Bench          │                                                              │    [ Deny ]   [ Approve ]
     · 2-7 text_muted | 17-81 border | 85-93 accent br | 96-107 accent
-  nothing pinned │                                                              │
-    · 2-16 text_disabled | 17-81 border
-                 │                                                              │  The Apprentice cannot send without you. Deny is the default; Approve sends
-    · 17-81 border | 83-157 text_muted
-                 │                                                              │  it once, inside your scope.
-    · 17-81 border | 83-110 text_muted
-                 │                                                              │
-    · 17-81 border
+  Recast       0 │                                                              │
+    · 2-8 text | 15-16 text_disabled | 17-81 border
+  Ritual       0 │                                                              │  The Apprentice cannot send without you. Deny is the default; Approve sends
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 83-157 text_muted
+  Scanner      0 │                                                              │  it once, inside your scope.
+    · 2-9 text | 15-16 text_disabled | 17-81 border | 83-110 text_muted
                  │                                                              │
     · 17-81 border
                  │                                                              │

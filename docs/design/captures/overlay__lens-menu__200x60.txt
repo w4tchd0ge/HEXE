@@ -1,25 +1,25 @@
- ◆               │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
-                 │    # Method Path                           Status  Size      │─ Request · 245 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              200   481 ▌    │  1 POST /api/v1/cart HTTP/1.1
-┃▸ ✓ Go to Traffic                ┃tic/app.js                    200  3784 ████ │  2 Host: 127.0.0.1:9000
-┃    Go to Held                   ┃tic/site.css                  200  3770 ████ │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-┃    Go to Map                    ┃in                            302   217 ▎    │  4 Accept: */*
-┃    Go to Findings   Alt+Shift+F ┃ount                          200   441 ▌    │  5 Cookie: sid=c0ffee1234
-┃    Go to Signals                ┃rch?q=hexe&sort=name&page=1   200  2844 ███  │  6 Content-Type: application/json
-┃    Go to Jobs                   ┃/v1/users/42                  200   266 ▎    │  7 Content-Length: 45
-┃    Go to Apprentice             ┃/v1/users/1                   403   219 ▎    │  8
-┃─────────────────────────────────┃/v1/users/9001                404   196 ▎    │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
-┃    Go to Recast     Alt+Shift+R ┃/v1/orders                    200  2299 ██▍  │
-┃    Go to Ritual                 ┃/v1/cart                      201   193 ▎    │
-┃    Go to Transmuter             ┃/v1/export?fmt=csv&from=2026… 500   264 ▎    │
-┃    Go to Comparer               ┃in                            401   216 ▎    │
-┃    Go to Dashboard              ┃rch?q=%3Cscript%3E&sort=price 200  2852 ███  │
-┃    Go to Extensions             ┃/v1/users/42                  200   266 ▎    │
-┃    Go to Settings               ┃/v1/users/42                  200   266 ▎    │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛icon.ico                      404   182 ▎    │
-                 │   18 GET    /api/v1/orders                    200  2299 ██▍  │
-                 │   19 GET    /account                          200   441 ▌    │
-                 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
+                 │   #▼ Method Path                           Status  Size      │─ Request · 245 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓rch?q=shoes&sort=name&page=2  200  2844 ███  │  1 POST /api/v1/cart HTTP/1.1
+┃▸ ✓ Go to Traffic                ┃ount                          200   441 ▌    │  2 Host: 127.0.0.1:9000
+┃    Go to Held                   ┃/v1/orders                    200  2299 ██▍  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+┃    Go to Map                    ┃icon.ico                      404   182 ▎    │  4 Accept: */*
+┃    Go to Findings   Alt+Shift+F ┃/v1/users/42                  200   266 ▎    │  5 Cookie: sid=c0ffee1234
+┃    Go to Signals                ┃/v1/users/42                  200   266 ▎    │  6 Content-Type: application/json
+┃    Go to Jobs                   ┃rch?q=%3Cscript%3E&sort=price 200  2852 ███  │  7 Content-Length: 45
+┃    Go to Apprentice             ┃in                            401   216 ▎    │  8
+┃─────────────────────────────────┃/v1/export?fmt=csv&from=2026… 500   264 ▎    │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+┃    Go to Recast     Alt+Shift+R ┃/v1/cart                      201   193 ▎    │
+┃    Go to Ritual                 ┃/v1/orders                    200  2299 ██▍  │
+┃    Go to Transmuter             ┃/v1/users/9001                404   196 ▎    │
+┃    Go to Scry                   ┃/v1/users/1                   403   219 ▎    │
+┃    Go to Dashboard              ┃/v1/users/42                  200   266 ▎    │
+┃    Go to Extensions             ┃rch?q=hexe&sort=name&page=1   200  2844 ███  │
+┃    Go to Settings               ┃ount                          200   441 ▌    │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛in                            302   217 ▎    │
+                 │    2 GET    /static/app.js                    200  3784 ████ │
+                 │    1 GET    /                                 200   481 ▌    │
                  │                                                              │
                  │                                                              │
                  │                                                              │
@@ -56,5 +56,5 @@
   Proxy          │                                                              │
   ● 127.0.0.1    │                                                              │
     :8080        │                                                              │
-  Intercept off  │                                                              │
+  Intercept off  │ assets hides 1: images, media, CSS, fonts, source maps       │
  Traffic › Menu │ Intercept off                                                                                                                                      Enter run · Esc close · ^P palette

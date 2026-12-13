@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/shell/bench_tests.rs
+assertion_line: 151
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ tools  scans · 0 tasks                                                                                                                       
+                 │                                                                                                                                              
+  Traffic      – │                                                                                                                                              
+  Held         0 │                                                                                                                                              
+  Map          0 │                                                                                                                                              
+  Findings     – │                                                                                                                                              
+  Signals      0 │                                                                                                                                              
+  Jobs         0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Bench          │                                                                                                                                              
+  Recast       0 │                                                                                                                                              
+  Ritual       0 │                                                                                                                                              
+▸ Scanner      0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                               Scanner is empty                                                               
+                 │                                                                                                                                              
+                 │                          Scans you start from a request (F9, then pick a check) and the issues passive checks find.                          
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Scan tasks │ Intercept off                                                        x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

@@ -130,11 +130,11 @@ steps in order, one keep-alive connection) · `sequence.multi_conn` (fresh conne
 
 ## 6. Nearest built analog — Ritual position/payload machinery — **EXISTING**
 
-Ref: `crates/hexe-core/src/ritual/` (`ritual/mod.rs`). Ritual is the Intruder-equivalent fuzzer. It
+Ref: `crates/hexe-core/src/ritual/` (`ritual/mod.rs`). Ritual is HEXE's fuzzer. It
 consumes the **same** `insertion::InsertionPoints` the scanner will, which is the strongest reason
 to read it as the template for the check engine — *but it has no detection/verdict/step layer.*
 
-- **`AttackType`** (`ritual/attack.rs:36`): `Sniper | BatteringRam | Pitchfork | ClusterBomb` — how
+- **`AttackType`** (`ritual/attack.rs:36`): `Single | Mirror | Paired | Combinations` — how
   payloads map across *multiple insertion points in one request*. This is **payload-across-points
   combinatorics**, *not* the spec's multi-step request **sequence** (a distinct axis). `AttackPlan`
   indexes request-number → payload assignments so a paused attack resumes exactly

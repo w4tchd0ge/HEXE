@@ -1,9 +1,9 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Jobs ▾ tools  scans · 2 tasks                                                                  source: all   1 running
 ━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) · Path traversal (Unix) ──────────────────────
   #     Check           Point             Requests  Issues  │   sev  conf s   × check
 ▸     ✓ Path traversal… param.value       7         1 HIGH  │ ▸ high   90 A   · Path traversal (Unix)
       ↻ Reflected input header.value:cus… 0         0       │
-                                                            │
                                                             │
                                                             │
                                                             │

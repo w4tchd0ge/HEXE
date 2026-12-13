@@ -40,7 +40,7 @@ HZ = os.sysconf("SC_CLK_TCK")
 
 if "keys" in want:
     s = mk(); check("starts on Proxy", tool(s) == "Proxy", status(s))
-    names = ["Dashboard", "Proxy", "Recast", "Ritual", "Target", "Scanner", "Transmuter", "Comparer", "Logger"]
+    names = ["Dashboard", "Proxy", "Recast", "Ritual", "Target", "Scanner", "Transmuter", "Scry", "Logger"]
     s.resize(40, 200); top = lines(s)[0]
     check("13 tabs at 200 cols", all(n in top for n in names + ["Tools", "OAST", "Extensions", "Settings"]), top)
     s.resize(40, 120)

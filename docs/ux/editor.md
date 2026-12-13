@@ -301,6 +301,54 @@ listed in §9.
 
 ## 11. C5 review (opt-in Content-Length fix, at `95e88adf`)
 
+> **Changed by the user, 2026-12-12 (playtest B7):** the fix on cast is now
+> **on by default** for every new Recast tab and every new Ritual attack
+> (`[x] Fix Content-Length per payload`). It is still applied in the editor,
+> visibly, as one undo step before the cast, and still switched off per tab
+> (request menu, palette `recast.auto_content_length`, Cast Settings) or per
+> attack (the checkbox; keyboard and mouse). A saved Recast tab keeps the
+> value it was saved with (`recast.json` always writes the field; a tab
+> from a file written before the switch existed loads with it off, so loading
+> a project never changes what a stored tab sends). A request with no body and no
+> `Content-Length`, or with a `Transfer-Encoding`, or HTTP/2, is not changed.
+> The title badge follows the default: `Request · auto length` is gone, and
+> a tab with the fix switched off reads `Request · length as written`.
+>
+> **Review, 2026-12-12.** A hand-set length and repeated `Content-Length`
+> headers are rewritten by the default (repeated ones collapse into one),
+> so the pre-cast cue names the switch: `Content-Length 3 → 17 on cast ·
+> <key> keeps it as written`, with the live binding of
+> `recast.auto_content_length`, or, while it has none (it ships unbound),
+> the request menu's row by the row's own label, `Auto length` (one name
+> in both places, B7 UX review 2026-12-13; the row was `Fix Content-Length
+> on cast`, which no status line at 120 columns had room for, then `Fix
+> length`, which sat next to the one-off edit `Fix Content-Length` under
+> a near-identical name, QA-2918): `… on cast · menu: Auto length keeps
+> it as written`; narrower `Length 3 → 17 on cast · menu: Auto length`,
+> then the bare forms. On the lens status line the held forms are `Length
+> 3→17 · menu: Auto length` (120 columns) and `3→17 · menu: Auto length`;
+> at 80×24 there is no room for the cue and the row is in the menu under
+> the same name.
+>
+> **The two menu rows (QA-2918).** The request menu has the one-off edit
+> and the switch on adjacent rows, so their names say which is which:
+> `Fix Content-Length now` (`editor.fix_content_length`, `Alt+K`: one
+> edit, one undo step, greyed `length matches` when there is nothing to
+> fix) and `Auto length` (`recast.auto_content_length`, the per-tab
+> switch), drawn with its tick and its state in words in the right
+> column: `✓ Auto length  on` / `Auto length  off`. The palette rows are
+> `Fix Content-Length now` and `Auto length: fix Content-Length on cast
+> (this tab)`; help in `[proxy]` reads `Fix Content-Length now
+> (intercept)`. The intercept menu's row carries the same `now` name. Repeated lengths read
+> `Content-Length → one, 17 on cast`. **`Transfer-Encoding` in any
+> spelling leaves every length alone**: the parsed header and the
+> spellings servers disagree about (leading space or tab, a space or
+> control byte before the colon, `_` for `-`, a line with no colon, a
+> folded line). The rule is `HttpMessage::names_transfer_encoding`: on a
+> head line, the ASCII letters before the first `:` contain
+> `transferencoding`. A name split over two lines is not recognised.
+> The review below describes the opt-in state it was written against.
+
 Evidence: `recast_length_auto_120x30`, `recast_length_mismatch_140x24`,
 `recast_response_80x24` / `_stacked_79x24` / `_100x30_styled` / `_c16`,
 `intercept_framing_warning_80x24`, help overlay snapshots; the C5 diff.
@@ -354,7 +402,7 @@ caret-on-escape readout, #13 `Alt+V` Insert raw bytes, and
 Oracle panes) go to the editor-polish follow-up item; #13 first.
 
 Follow-ups: click target on the border's `M-K fixes`; palette alias
-"send" for the "on cast" entries; align Intruder's `Update Content-Length`
+"send" for the "on cast" entries; align Ritual's `Update Content-Length`
 wording in the Ritual rename; note that the length caveat outranks the
 hex-view caveat; Recast "send" → "cast" copy sweep with the renames.
 
@@ -364,7 +412,7 @@ hex-view caveat; Recast "send" → "cast" copy sweep with the renames.
    queue pane). With it the message-pane menu is 25 rows, one more than the
    24-row fit, so at 80×24 it scrolls by one row (logged as a C5 follow-up).
 2. "cast" copy: `Fix Content-Length on cast (this tab)` (palette),
-   `Fix Content-Length on cast` (menu), `Content-Length 3 → 17 on cast`,
+   `Auto length` (menu, QA-2918; `Fix Content-Length on cast`, then `Fix length`, until 2026-12-13), `Content-Length 3 → 17 on cast`,
    `Content-Length: 17 added on cast`, `Content-Length → 17 on cast`, toasts
    `Content-Length is fixed on cast · this tab` / `… is cast as written ·
    this tab`, KEYBINDINGS.md, keymap comment. Ids unchanged. Palette keyword

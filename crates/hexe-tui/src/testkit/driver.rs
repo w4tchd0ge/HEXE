@@ -94,16 +94,16 @@ impl App {
         Self::sized(DEFAULT_SIZE.0, DEFAULT_SIZE.1)
     }
 
-    /// Default keymap and settings at `w`x`h`, drawn with the **classic**
-    /// shell: the kit pins it explicitly (U7 made lens the app's default;
-    /// [`Self::lens`] switches, [`Self::classic`] pins it again).
+    /// Default keymap and settings at `w`x`h`, drawn with the **lens**
+    /// shell, the app's only shell after ST0 ([`Self::classic`] still pins
+    /// the classic one until ST0.b removes it).
     pub fn sized(w: u16, h: u16) -> Self {
         let keymap = match Keymap::defaults() {
             Ok(k) => k,
             Err(e) => panic!("default keymap: {e}"),
         };
         let mut state = AppState::new(keymap);
-        let shell = crate::shell::Shell::Classic;
+        let shell = crate::shell::Shell::Lens;
         state.theme_inputs.shell = shell;
         state.theme = std::mem::take(&mut state.theme).with_shell(shell);
         Self::with_state(state, w, h)

@@ -114,7 +114,7 @@ An engagement lives in **one SQLite database**, `<project>/history.sqlite`
 through the F5 convergence (migration v7), **also holds findings, pinned evidence and the
 host/service assets** (`engine/mod.rs:24`; the earlier `findings.sqlite`/`assets.sqlite` were
 absorbed and retired, `engine/mod.rs:27-28`). This is the structural win over GUI proxies that silo
-proxy history, Repeater and Intruder into logs you cannot query together — HEXE has one log, so
+proxy history, request re-sending and fuzzing into logs you cannot query together — HEXE has one log, so
 cross-surface search and [Canary](sub/canary.md) are free.
 
 Shape of the store (`history/schema.rs`):

@@ -84,27 +84,27 @@ pub fn render_form(f: &RerunForm, area: Rect, frame: &mut Frame, hits: &mut HitM
 
     let row = |k: u16| Rect::new(inner.x, inner.y + k, inner.width, 1);
     let plain = theme.glyphs == crate::shell::glyphs::Glyphs::Plain;
-    let fields = [
-        Field::Check,
-        Field::Point,
-        Field::Recipe,
-        Field::MaxRequests,
-        Field::Calibrate,
-        Field::SharedCookies,
-        Field::Target,
-    ];
+    // SC5 §3: the Parameters row after Recipe, only for a check with
+    // parameters; the note row gives way so the form keeps its height.
+    let fields: Vec<Field> = f
+        .tab_order()
+        .into_iter()
+        .filter(|x| !x.is_button())
+        .collect();
+    let extra = u16::try_from(fields.len().saturating_sub(7)).unwrap_or(0);
+    let note = note && extra == 0;
     for (k, field) in fields.iter().enumerate() {
         let r = row(1 + u16::try_from(k).unwrap_or(0));
         draw_field(f, *field, r, plain, frame, hits, theme);
     }
     // The message row: a refusal, else why Run is off, else a warning.
-    let msg = row(8);
+    let msg = row(8 + extra);
     let message = message(f);
     if let Some((text, style)) = message {
         let text = ellipsize(&format!("  {text}"), msg.width);
         frame.render_widget(Paragraph::new(Span::styled(text, style(theme))), msg);
     }
-    let mut next = 9;
+    let mut next = 9 + extra;
     if note {
         frame.render_widget(
             Paragraph::new(Span::styled(
@@ -121,8 +121,11 @@ pub fn render_form(f: &RerunForm, area: Rect, frame: &mut Frame, hits: &mut HitM
         let k = fields.iter().position(|x| *x == p.field).unwrap_or(0);
         let at = row(1 + u16::try_from(k).unwrap_or(0));
         draw_picker(f, at, area, frame, hits, theme);
-    } else if f.focus == Field::Target {
-        let r = row(7);
+    } else if let Some(pf) = &f.params_form {
+        // SC5 §3: the params form over the Rerun form.
+        crate::ui::scan_params::render_with(theme, pf, area, frame, hits);
+    } else if f.focus == Field::Target && f.params_form.is_none() {
+        let r = row(7 + extra);
         let x0 = r.x + 2 + LABEL_W;
         let cells = target_layout(f, r.right().saturating_sub(x0)).cells;
         let view = f.target.view(cells);
@@ -218,6 +221,7 @@ fn draw_field(
         Field::Calibrate => (calibrate_text(f.calibrate, f.samples), theme.base()),
         Field::SharedCookies => (on_off(f.shared).to_owned(), theme.base()),
         Field::Target => (String::new(), theme.base()),
+        Field::Params => (f.params_text(), theme.base()),
         _ => (String::new(), theme.base()),
     };
     let value_x = r.x + 2 + LABEL_W;

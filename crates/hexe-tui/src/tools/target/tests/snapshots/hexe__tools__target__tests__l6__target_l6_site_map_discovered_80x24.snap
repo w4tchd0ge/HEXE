@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l6.rs
+assertion_line: 809
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┏ ▸ Site map ━━━━━━━━━━━━━━━━━━┓┌ Contents ────────────────────────────────────┐
-┃ / filter…              scope ┃│                                              │
-┃    ▼ https://www.example   ◌ ┃│                                              │
-┃ ▸      admin               ◌ ┃│       Not requested yet · found by ffuf      │
-┃                              ┃│    Send it to Recast from Services › URLs    │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃└──────────────────────────────────────────────┘
-┃                              ┃┌ Request ─────────────────────────────────────┐
-┃                              ┃│                                              │
-┃                              ┃│              No request selected             │
-┃                              ┃│            Select one in Contents            │
-┃                              ┃│                                              │
-┃                              ┃└──────────────────────────────────────────────┘
-┃                              ┃┌ Response ────────────────────────────────────┐
-┃                              ┃│                                              │
-┃                              ┃│             No response selected             │
-┃                              ┃│            Select one in Contents            │
-┃                              ┃│                                              │
-┗━ No rules · all in scope ━━━━┛└──────────────────────────────────────────────┘
- Target │ Intercept off           / filter · a include · e exclude · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…      in scope hide:404 hide:static   0 
+━ ▸ Site map ━━━━━━━━━━━━━━━━━━━│─ Contents ────────────────────────────────────
+    ▼ https://www.example      ◌│                                               
+ ▸      admin                  ◌│                                               
+                                │                                               
+                                │       Not requested yet · found by ffuf       
+                                │    Send it to Recast from Services › URLs     
+                                │                                               
+                                │                                               
+                                │                                               
+                                │─ Request ─────────────────────────────────────
+                                │                                               
+                                │              No request selected              
+                                │            Select one in Contents             
+                                │                                               
+                                │                                               
+                                │─ Response ────────────────────────────────────
+                                │                                               
+                                │             No response selected              
+                                │            Select one in Contents             
+                                │                                               
+                                │                                               
+ Site map │ Intercept off         / filter · ^G go to · ^P palette · Space menu

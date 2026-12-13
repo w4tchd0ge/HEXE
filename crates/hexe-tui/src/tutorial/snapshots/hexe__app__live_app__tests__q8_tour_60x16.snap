@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tutorial/live_tests.rs
 assertion_line: 675
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Transmuter ▾ │ panels  recipe                              
 ━ ┏ Tour · Transmuter ━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━
  T┃ Paste a value here, or send one from any request.    ┃  
@@ -13,7 +14,6 @@ expression: app.screen()
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
                    Type or paste text here                  
        Alt+Shift+D sends a selection from any message       
-                                                            
                                                             
                                                             
                                                             

@@ -189,6 +189,7 @@ async fn flaw_3_the_reflected_input_check_fires_at_search_q() {
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: false,
         },
     )
     .points

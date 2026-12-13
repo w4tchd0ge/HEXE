@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
 ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ HEXE thinks this is kitty. Is that right? This only      ┃
 ┃ picks which keys and pictures to show first.             ┃

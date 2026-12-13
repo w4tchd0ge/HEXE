@@ -4,14 +4,9 @@
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
-use hexe_core::history::{HistoryQuery, MimeKind, ToolSource};
+use hexe_core::history::{HideClass, HideSet, HistoryQuery, HistorySummary, MimeKind, ToolSource};
 
 use super::actions::{FilterToggle, StatusClass};
-use crate::keymap::chord::Key;
-use crate::keymap::KeyChord;
-
-/// Longest text a [`LineInput`] takes (chars); more is ignored.
-pub const MAX_INPUT_CHARS: usize = 1024;
 
 /// Kinds hidden by "hide static assets".
 const STATIC: [MimeKind; 5] = [
@@ -108,6 +103,13 @@ pub struct HistoryFilter {
     pub mime: MimePreset,
     /// Hide images, fonts, CSS, scripts and media.
     pub hide_static: bool,
+    /// The view's hide list (`[proxy] history_hide`, playtest B8): the
+    /// classes the `assets` chip hides. Empty in a view that has none (the
+    /// Logger), where the chip is not drawn. Kept by `Clear`.
+    pub hide: HideSet,
+    /// The hide list is applied. On in a fresh Proxy history
+    /// ([`Self::set_hide_list`]); a session toggle like the others.
+    pub hide_on: bool,
     /// Only requests with parameters.
     pub has_params: bool,
     /// Only in-scope requests (the store reads the live scope; with no
@@ -249,9 +251,51 @@ impl HistoryFilter {
             || !self.status.is_empty()
             || self.mime != MimePreset::All
             || self.hide_static
+            || self.hides()
             || self.has_params
             || self.in_scope
             || !self.sources.is_empty()
+    }
+
+    /// [`Self::is_active`] without the hide list: something the user set
+    /// narrows the history.
+    pub fn narrowed_by_hand(&self) -> bool {
+        let mut f = self.clone();
+        f.hide_on = false;
+        f.is_active()
+    }
+
+    /// True while the view's hide list drops rows.
+    pub fn hides(&self) -> bool {
+        self.hide_on && !self.hide.is_empty()
+    }
+
+    /// True if the hide list, being on, hides `row`: the query's rule
+    /// over a summary in hand (`HideSet::hides`; QA-2902).
+    pub fn hides_row(&self, row: &HistorySummary) -> bool {
+        self.hides() && self.hide.hides(row)
+    }
+
+    /// Sets the view's hide list (the config value). A list that differs
+    /// from the one in effect is applied at once, so a fresh view and a
+    /// changed setting both start hidden (an empty list hides nothing); the
+    /// same list again leaves the session's toggle alone. True if the
+    /// filter changed.
+    pub fn set_hide_list(&mut self, list: HideSet) -> bool {
+        if self.hide == list {
+            return false;
+        }
+        let before = self.hides();
+        self.hide = list;
+        self.hide_on = !list.is_empty();
+        // Changed while applied (or newly applied): the rows differ.
+        before || self.hides()
+    }
+
+    /// What the hide list hides, for the screen: `images, media, CSS,
+    /// fonts, source maps`.
+    pub fn hide_text(&self) -> String {
+        hide_text(self.hide)
     }
 
     /// Shows or hides rows from `source` (a Logger source chip).
@@ -272,12 +316,25 @@ impl HistoryFilter {
                 }
             }
             FilterToggle::HideStatic => self.hide_static = !self.hide_static,
+            FilterToggle::HideList => self.hide_on = !self.hide_on && !self.hide.is_empty(),
             FilterToggle::HasParams => self.has_params = !self.has_params,
             FilterToggle::InScope => self.in_scope = !self.in_scope,
             FilterToggle::MimeNext => self.mime = self.mime.next(),
             FilterToggle::Clear => {
+                // The hide list goes off with the rest ("clear" shows
+                // every row); the list itself stays for the chip.
                 *self = Self {
                     structured: self.structured,
+                    hide: self.hide,
+                    ..Self::default()
+                }
+            }
+            FilterToggle::Reset => {
+                // As the view opens: nothing set by hand, the list on.
+                *self = Self {
+                    structured: self.structured,
+                    hide: self.hide,
+                    hide_on: !self.hide.is_empty(),
                     ..Self::default()
                 }
             }
@@ -289,10 +346,11 @@ impl HistoryFilter {
         match t {
             FilterToggle::Status(c) => self.status.contains(&c),
             FilterToggle::HideStatic => self.hide_static,
+            FilterToggle::HideList => self.hides(),
             FilterToggle::HasParams => self.has_params,
             FilterToggle::InScope => self.in_scope,
             FilterToggle::MimeNext => self.mime != MimePreset::All,
-            FilterToggle::Clear => false,
+            FilterToggle::Clear | FilterToggle::Reset => false,
         }
     }
 
@@ -341,146 +399,46 @@ impl HistoryFilter {
             }
         }
         q.mime = kinds;
+        q.hide = if self.hides() {
+            self.hide
+        } else {
+            HideSet::NONE
+        };
         q.has_params = self.has_params;
         q.in_scope_only = self.in_scope;
     }
 }
 
-/// A single-line text field: text plus a caret (char index).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct LineInput {
-    text: String,
-    caret: usize,
-}
-
-impl LineInput {
-    /// A field holding `text`, caret at the end.
-    pub fn with_text(text: &str) -> Self {
-        let mut f = Self::default();
-        f.insert_str(text);
-        f
-    }
-
-    /// The text.
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-
-    /// Caret position in chars.
-    pub fn caret(&self) -> usize {
-        self.caret
-    }
-
-    fn byte_at(&self, char_idx: usize) -> usize {
-        self.text
-            .char_indices()
-            .nth(char_idx)
-            .map_or(self.text.len(), |(b, _)| b)
-    }
-
-    fn len(&self) -> usize {
-        self.text.chars().count()
-    }
-
-    /// Inserts `s` at the caret; line breaks and control characters are
-    /// dropped, and the field stops at [`MAX_INPUT_CHARS`].
-    pub fn insert_str(&mut self, s: &str) {
-        for c in s.chars() {
-            if c.is_control() {
-                continue;
-            }
-            if self.len() >= MAX_INPUT_CHARS {
-                break;
-            }
-            let at = self.byte_at(self.caret);
-            self.text.insert(at, c);
-            self.caret += 1;
-        }
-    }
-
-    /// Empties the field.
-    pub fn clear(&mut self) {
-        self.text.clear();
-        self.caret = 0;
-    }
-
-    /// Applies an editing key. Returns `Some(true)` if the text changed,
-    /// `Some(false)` if only the caret moved, `None` if the key is not for
-    /// the field.
-    pub fn key(&mut self, chord: &KeyChord) -> Option<bool> {
-        let m = chord.mods;
-        if m.alt || m.super_ {
-            return None;
-        }
-        if m.ctrl {
-            return match chord.key {
-                Key::Char('u') => {
-                    let changed = !self.text.is_empty();
-                    self.clear();
-                    Some(changed)
-                }
-                Key::Char('a') => {
-                    self.caret = 0;
-                    Some(false)
-                }
-                Key::Char('e') => {
-                    self.caret = self.len();
-                    Some(false)
-                }
-                _ => None,
-            };
-        }
-        match chord.key {
-            // The typed character: a shifted letter is stored as the
-            // lowercase key plus shift, and must insert the capital.
-            Key::Char(_) => {
-                let c = chord.text()?;
-                let before = self.text.len();
-                self.insert_str(&c.to_string());
-                Some(self.text.len() != before)
-            }
-            Key::Backspace => {
-                if self.caret == 0 {
-                    return Some(false);
-                }
-                self.caret -= 1;
-                let at = self.byte_at(self.caret);
-                self.text.remove(at);
-                Some(true)
-            }
-            Key::Delete => {
-                if self.caret >= self.len() {
-                    return Some(false);
-                }
-                let at = self.byte_at(self.caret);
-                self.text.remove(at);
-                Some(true)
-            }
-            Key::Left => {
-                self.caret = self.caret.saturating_sub(1);
-                Some(false)
-            }
-            Key::Right => {
-                self.caret = (self.caret + 1).min(self.len());
-                Some(false)
-            }
-            Key::Home => {
-                self.caret = 0;
-                Some(false)
-            }
-            Key::End => {
-                self.caret = self.len();
-                Some(false)
-            }
-            _ => None,
-        }
+/// A hide list in words: `images, media, CSS, fonts, source maps`
+/// (`nothing` when empty).
+pub fn hide_text(list: HideSet) -> String {
+    let words: Vec<&str> = list
+        .classes()
+        .map(|c| match c {
+            HideClass::Image => "images",
+            HideClass::Media => "media",
+            HideClass::Css => "CSS",
+            HideClass::Font => "fonts",
+            HideClass::Script => "scripts",
+            HideClass::SourceMap => "source maps",
+        })
+        .collect();
+    if words.is_empty() {
+        "nothing".to_owned()
+    } else {
+        words.join(", ")
     }
 }
+
+/// The filter fields' one-line input: the app's shared input (E8), kept
+/// under this name for its users.
+pub use crate::line_input::LineInput;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keymap::Mods;
+    use crate::keymap::chord::Key;
+    use crate::keymap::{KeyChord, Mods};
 
     fn k(key: Key) -> KeyChord {
         KeyChord::new(Mods::NONE, key)
@@ -580,11 +538,14 @@ mod tests {
 
     #[test]
     fn input_drops_controls_and_caps_length() {
-        let mut f = LineInput::default();
+        let mut f = LineInput::with_text("");
         f.insert_str("a\nb\x1b[2Jc\t");
         assert_eq!(f.text(), "ab[2Jc");
-        f.insert_str(&"x".repeat(MAX_INPUT_CHARS * 2));
-        assert_eq!(f.text().chars().count(), MAX_INPUT_CHARS);
+        f.insert_str(&"x".repeat(crate::line_input::FILTER_INPUT_CHARS * 2));
+        assert_eq!(
+            f.text().chars().count(),
+            crate::line_input::FILTER_INPUT_CHARS
+        );
     }
 
     #[test]
@@ -703,6 +664,47 @@ mod tests {
         f.apply(&mut q);
         assert_eq!(q.method.as_deref(), Some("get"));
         assert_eq!(q.text, None);
+    }
+
+    /// Playtest B8: the hide list is its own toggle. A plain filter has
+    /// none; a set list starts applied, reaches the query, is turned off
+    /// by its toggle and by `Clear` (the list itself kept), and never
+    /// touches what `static` excludes.
+    #[test]
+    fn the_hide_list_is_a_toggle_of_its_own() {
+        let mut f = HistoryFilter::default();
+        assert!(f.hide.is_empty() && !f.hides() && !f.is_active());
+        f.toggle(FilterToggle::HideList);
+        assert!(!f.hides(), "no list: nothing to turn on");
+
+        assert!(f.set_hide_list(HideSet::DEFAULT));
+        assert!(f.hides() && f.is_active() && !f.narrowed_by_hand());
+        assert!(f.is_on(FilterToggle::HideList) && !f.is_on(FilterToggle::HideStatic));
+        assert!(!f.set_hide_list(HideSet::DEFAULT), "the same list again");
+        assert_eq!(f.hide_text(), "images, media, CSS, fonts, source maps");
+        let mut q = HistoryQuery::default();
+        f.apply(&mut q);
+        assert_eq!(q.hide, HideSet::DEFAULT);
+        assert!(q.exclude_mime.is_empty() && q.mime.is_empty());
+
+        f.toggle(FilterToggle::HideList);
+        f.apply(&mut q);
+        assert!(!f.is_active() && q.hide.is_empty());
+        f.toggle(FilterToggle::HideList);
+        f.toggle(FilterToggle::HasParams);
+        assert!(f.narrowed_by_hand());
+        f.toggle(FilterToggle::Clear);
+        assert!(!f.is_active(), "clear shows every row");
+        assert_eq!(f.hide, HideSet::DEFAULT, "the chip stays");
+        f.toggle(FilterToggle::HideList);
+        assert!(f.hides());
+
+        // `static` is as it was, scripts included.
+        f.toggle(FilterToggle::HideStatic);
+        f.apply(&mut q);
+        assert_eq!(q.exclude_mime, STATIC.to_vec());
+        assert!(STATIC.contains(&MimeKind::Script));
+        assert_eq!(hide_text(HideSet::NONE), "nothing");
     }
 
     #[test]

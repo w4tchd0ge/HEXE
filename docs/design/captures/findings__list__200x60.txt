@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │                                                                                                                                                                           5 findings
                  │━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ──────────────────────────────────────────────────────────────────────
   Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       Missing HSTS header
@@ -9,10 +10,9 @@
                  │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │             + add reference
                  │                                                                                           │ Tags        none
   Bench          │                                                                                           │ Description empty · Enter writes it
-  nothing pinned │                                                                                           │ Risk        empty · Enter writes it
-                 │                                                                                           │ Remediation empty · Enter writes it
-                 │                                                                                           │
-                 │                                                                                           │
+  Recast       0 │                                                                                           │ Risk        empty · Enter writes it
+  Ritual       0 │                                                                                           │ Remediation empty · Enter writes it
+  Scanner      0 │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │

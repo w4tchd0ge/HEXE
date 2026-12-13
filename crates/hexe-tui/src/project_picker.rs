@@ -4,12 +4,15 @@
 //!
 //! - **New**: one row, `Create project <name>` (under the data directory)
 //!   or `Create project in <path>`, `Open <name> · exists already` for a
-//!   name taken, or a disabled row saying why not (bad name).
+//!   name taken, or a disabled row saying why not (bad name). With nothing
+//!   typed the row creates the project named by today's date (the line's
+//!   placeholder), or `<date>-2` … when that name is taken.
 //! - **Open**: projects under the data directory and recent ones, filtered;
 //!   a typed path adds `Open <path>` first.
 //! - **Recent**: the recent list only, newest first.
 //! - **Startup**: the startup prompt (`[startup] mode = "prompt"`): a
-//!   temporary project first, then the recent and known projects, a typed
+//!   temporary project first, then the recent and known projects, then
+//!   New's own empty-line row (`Create project <date>`, QA-2917); a typed
 //!   path (open or create) and a typed new name.
 //! - **Save as**: Save project as… (a temporary project only): one row,
 //!   `Save as <name>` or `Save in <path>`, or a disabled row saying why
@@ -39,6 +42,7 @@ use crate::engine::ProjectRefusal;
 use crate::hit::HitTarget;
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
+use crate::line_input::LineInput;
 use crate::palette::fuzzy_match;
 use crate::project::{classify, Choice, ProjectInfo};
 use crate::toast::ToastLevel;
@@ -47,6 +51,8 @@ use crate::toast::ToastLevel;
 const MAX_QUERY_CHARS: usize = 200;
 /// Rows moved by page up / page down.
 const PAGE: usize = 8;
+/// The last suffix tried for a date name already taken (`2026-12-13-99`).
+const DATE_NAME_TRIES: u32 = 99;
 
 /// Which picker this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,14 +81,15 @@ impl Mode {
         }
     }
 
-    /// Muted text in the empty input line.
-    pub fn placeholder(self) -> &'static str {
+    /// Muted text in the empty input line; `None` for New project, whose
+    /// placeholder is today's date ([`ProjectPicker::placeholder`]).
+    fn placeholder(self) -> Option<&'static str> {
         match self {
-            Mode::New => "Type a name, or a path for a folder elsewhere",
-            Mode::Open => "Type to filter, or a path",
-            Mode::Recent => "Type to filter",
-            Mode::Startup => "Type to filter, a new name, or a path",
-            Mode::SaveAs => "Type a name, or a path for a folder elsewhere",
+            Mode::New => None,
+            Mode::Open => Some("Type to filter, or a path"),
+            Mode::Recent => Some("Type to filter"),
+            Mode::Startup => Some("Type to filter, a new name, or a path"),
+            Mode::SaveAs => Some("Type a name, or a path for a folder elsewhere"),
         }
     }
 }
@@ -248,7 +255,7 @@ pub struct ProjectPicker {
     /// Which picker.
     pub mode: Mode,
     /// The text line.
-    pub query: String,
+    pub query: LineInput,
     /// The selected row.
     pub selected: usize,
     /// A picked row is being checked off the UI thread: the picker shows
@@ -257,18 +264,39 @@ pub struct ProjectPicker {
     /// Why the last pick was refused, shown as a disabled first row until
     /// the text changes.
     pub refusal: Option<Refusal>,
+    /// The local date when the picker opened, `YYYY-MM-DD`: New project's
+    /// placeholder (playtest B6). Read once here so drawing stays pure.
+    today: String,
 }
 
 impl ProjectPicker {
-    /// A fresh picker.
+    /// A fresh picker, opened today (the fixed mock day in tests and UI
+    /// captures, see [`crate::tools::wall_now`]).
     pub fn new(mode: Mode) -> Self {
+        use crate::shell::stats_bar;
+        Self::opened_on(
+            mode,
+            stats_bar::date(crate::tools::wall_now(), stats_bar::local_offset()),
+        )
+    }
+
+    /// A fresh picker opened on the day `today` (`YYYY-MM-DD`).
+    pub fn opened_on(mode: Mode, today: String) -> Self {
         Self {
             mode,
-            query: String::new(),
+            query: LineInput::capped(MAX_QUERY_CHARS),
             selected: 0,
             checking: false,
             refusal: None,
+            today,
         }
+    }
+
+    /// Muted text in the empty input line. For New project it is today's
+    /// date: Enter on the empty line creates the project of that name (the
+    /// row under it says so, and names `<date>-N` when the date is taken).
+    pub fn placeholder(&self) -> &str {
+        self.mode.placeholder().unwrap_or(&self.today)
     }
 
     /// The action that opens this picker (it also confirms the switch).
@@ -358,6 +386,27 @@ impl ProjectPicker {
         }
     }
 
+    /// The name Enter on New project's empty line creates, with its
+    /// folder: today's date, or the first free `<date>-2` … `<date>-99`
+    /// when a project of that name is known or open (playtest B6). `None`
+    /// without a data directory, or when all of them are taken.
+    fn date_name(&self, info: &ProjectInfo) -> Option<(String, PathBuf)> {
+        let root = info.root.as_ref()?;
+        if !project::valid_name(&self.today) {
+            return None;
+        }
+        let taken = |path: &Path| {
+            info.dir.as_deref() == Some(path) || info.known.iter().any(|k| k.path == path)
+        };
+        std::iter::once(self.today.clone())
+            .chain((2..=DATE_NAME_TRIES).map(|n| format!("{}-{n}", self.today)))
+            .map(|name| {
+                let path = root.join(&name);
+                (name, path)
+            })
+            .find(|(_, path)| !taken(path))
+    }
+
     fn new_row(&self, info: &ProjectInfo) -> Row {
         let q = self.query.trim();
         let disabled = |label: &str, detail: String| Row {
@@ -367,7 +416,34 @@ impl ProjectPicker {
             kind: RowKind::Plain,
         };
         if q.is_empty() {
-            return disabled("Type a project name", "letters, digits, - _ .".into());
+            // Playtest B6 (the user's answer of 2026-12-13): Enter on the
+            // empty line creates the project named by the date shown in
+            // it. The row says so; a name already taken is never opened
+            // or overwritten from here, the next free `<date>-N` is
+            // offered instead and named in the row.
+            let Some((name, path)) = self.date_name(info) else {
+                return disabled(
+                    "Type a project name",
+                    "letters, digits, - _ . · or a path elsewhere".into(),
+                );
+            };
+            let detail = if name == self.today {
+                "Enter creates it · or type a name, or a path".to_owned()
+            } else {
+                format!("{} is taken · Enter creates this one", self.today)
+            };
+            return Row {
+                label: format!("Create project {name}"),
+                detail,
+                kind: RowKind::Plain,
+                target: Some(Target {
+                    path,
+                    mode: OpenMode::Create,
+                    parent_made_on_open: true,
+                    temporary: false,
+                    label: name,
+                }),
+            };
         }
         match classify(q.as_ref()) {
             Choice::Path(p) => Row {
@@ -429,7 +505,7 @@ impl ProjectPicker {
     }
 
     /// The startup prompt's rows: with no text, Temporary first, then the
-    /// projects, then how to make a new one; with text, a typed path (open,
+    /// projects, then the date-named new one; with text, a typed path (open,
     /// then create), the matching projects, a new name, then Temporary.
     fn startup_rows(&self, info: &ProjectInfo) -> Vec<Row> {
         let q = self.query.trim();
@@ -452,12 +528,11 @@ impl ProjectPicker {
         let mut rows = self.open_rows(info, false, false);
         if q.is_empty() {
             rows.insert(0, temporary);
-            rows.push(Row {
-                label: "New project".into(),
-                detail: "type a name, or a path".into(),
-                target: None,
-                kind: RowKind::Plain,
-            });
+            // QA-2917: the same row as New project's empty line (one
+            // function, [`Self::new_row`]): Enter or a click on it creates
+            // the project named by today's date. It was a disabled hint,
+            // so the first "New project" a user met did nothing.
+            rows.push(self.new_row(info));
             return rows;
         }
         let new = self.new_row(info);
@@ -628,21 +703,30 @@ impl ProjectPicker {
         self.selected = usize::try_from((cur + delta).clamp(0, max)).unwrap_or(0);
     }
 
+    #[cfg(test)]
     fn set_query(&mut self, q: String) {
-        self.query = q;
+        self.query.clear();
+        self.query.insert(&q);
+        self.edited();
+    }
+
+    /// The name line changed: the list starts at its top again and an old
+    /// refusal no longer describes it.
+    fn edited(&mut self) {
         self.selected = 0;
         self.refusal = None;
     }
 
     fn push_text(&mut self, text: &str) {
-        let mut q = self.query.clone();
-        for c in text.chars().filter(|c| !c.is_control()) {
-            if q.chars().count() >= MAX_QUERY_CHARS {
-                break;
-            }
-            q.push(c);
+        self.query.insert(text);
+        self.edited();
+    }
+
+    /// An editing key for the name line (the shared one-line input, E8).
+    fn edit_key(&mut self, chord: &crate::keymap::KeyChord) {
+        if self.query.key(chord) == Some(true) {
+            self.edited();
         }
-        self.set_query(q);
     }
 
     fn pick(&self, rows: &[Row], i: usize) -> Outcome {
@@ -680,30 +764,14 @@ impl ProjectPicker {
             Action::PageUp => self.move_by(-page, n),
             Action::PageDown => self.move_by(page, n),
             Action::Paste(text) => self.push_text(text),
-            Action::Key(chord) => {
-                let typing = !(chord.mods.ctrl || chord.mods.alt || chord.mods.super_);
-                match chord.key {
-                    Key::Char(c) if typing => {
-                        let c = if chord.mods.shift {
-                            c.to_uppercase().next().unwrap_or(c)
-                        } else {
-                            c
-                        };
-                        self.push_text(&c.to_string());
-                    }
-                    Key::Backspace if chord.mods == Mods::NONE => {
-                        let mut q = self.query.clone();
-                        q.pop();
-                        self.set_query(q);
-                    }
-                    Key::Backspace if chord.mods.ctrl || chord.mods.alt => {
-                        self.set_query(String::new());
-                    }
-                    Key::Home => self.selected = 0,
-                    Key::End => self.move_by(isize::MAX / 2, n),
-                    _ => {}
-                }
-            }
+            Action::SelectAll => self.query.select_all(),
+            Action::Key(chord) => match chord.key {
+                // Home and End move in the list (the name line has Ctrl+A,
+                // Ctrl+E and the arrows).
+                Key::Home if chord.mods == Mods::NONE => self.selected = 0,
+                Key::End if chord.mods == Mods::NONE => self.move_by(isize::MAX / 2, n),
+                _ => self.edit_key(chord),
+            },
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 match at.target {
                     Some(HitTarget::PaletteRow(i)) => self.selected = i.min(n.saturating_sub(1)),
@@ -823,7 +891,11 @@ mod tests {
     fn new_validates_the_name() {
         let i = info();
         let mut p = ProjectPicker::new(Mode::New);
-        assert!(p.rows(&i)[0].target.is_none());
+        // Playtest B6: the empty line creates the date-named project.
+        assert_eq!(
+            p.rows(&i)[0].target.as_ref().map(|t| t.mode),
+            Some(OpenMode::Create)
+        );
         typed(&mut p, "acme", &i);
         // UX V0 request 7: a taken name opens it instead of dead-ending.
         let row = &p.rows(&i)[0];
@@ -1017,7 +1089,10 @@ mod tests {
 
     #[test]
     fn the_tab_bar_names_the_project_when_there_is_room() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut s = app();
+        s.theme_inputs.shell = crate::shell::Shell::Classic;
+        s.theme = std::mem::take(&mut s.theme).with_shell(crate::shell::Shell::Classic);
         // AP3: the Apprentice tab, last, takes the row up to 150 cells.
         let (wide, hits) = draw(&s, 170, 24);
         let top = wide.lines().next().unwrap_or_default().to_owned();
@@ -1323,6 +1398,100 @@ mod tests {
         assert_eq!(p.handle(&Action::Quit, &i, 3), Outcome::Quit);
     }
 
+    /// Playtest B6: New project's placeholder is the day the picker opened,
+    /// `YYYY-MM-DD`, and Enter on the empty line creates the project of
+    /// that name (the user's answer of 2026-12-13). The row under the line
+    /// says what Enter does; a click on it does the same. The date is
+    /// never typed into the line. The other pickers keep their words.
+    #[test]
+    fn enter_on_the_empty_new_project_line_creates_the_date_named_project() {
+        let i = info();
+        let mut p = ProjectPicker::opened_on(Mode::New, "2026-12-12".into());
+        assert_eq!(p.placeholder(), "2026-12-12");
+        let rows = p.rows(&i);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].label, "Create project 2026-12-12");
+        assert!(
+            rows[0].detail.starts_with("Enter creates it"),
+            "{:?}",
+            rows[0]
+        );
+        assert!(rows[0].detail.contains("or a path"), "{}", rows[0].detail);
+        let want = Target {
+            path: PathBuf::from("/d/projects/2026-12-12"),
+            mode: OpenMode::Create,
+            parent_made_on_open: true,
+            label: "2026-12-12".into(),
+            temporary: false,
+        };
+        assert_eq!(
+            p.handle(&Action::Confirm, &i, 3),
+            Outcome::Pick(want.clone())
+        );
+        assert!(p.query.is_empty(), "the date is never typed for the user");
+        // The mouse: the row is the button.
+        assert_eq!(
+            p.handle(&Action::ActivateRow(0), &i, 3),
+            Outcome::Pick(want)
+        );
+        // Typed, the date is a name like any other.
+        typed(&mut p, "2026-12-12", &i);
+        assert!(matches!(
+            p.handle(&Action::Confirm, &i, 3),
+            Outcome::Pick(Target { mode: OpenMode::Create, ref label, .. }) if label == "2026-12-12"
+        ));
+        // The test clock is the mock day; the date is fixed in captures too.
+        assert_eq!(ProjectPicker::new(Mode::New).placeholder(), "2026-11-18");
+        for (mode, words) in [
+            (Mode::Open, "Type to filter, or a path"),
+            (Mode::Recent, "Type to filter"),
+            (Mode::Startup, "Type to filter, a new name, or a path"),
+            (
+                Mode::SaveAs,
+                "Type a name, or a path for a folder elsewhere",
+            ),
+        ] {
+            assert_eq!(ProjectPicker::new(mode).placeholder(), words);
+        }
+    }
+
+    /// Playtest B6: a date name already taken is never opened or
+    /// overwritten from the empty line; the next free `<date>-N` is
+    /// offered and the row names both.
+    #[test]
+    fn a_taken_date_name_offers_the_next_free_suffix() {
+        let known = |n: &str| KnownProject {
+            path: PathBuf::from(format!("/d/projects/{n}")),
+            name: n.into(),
+        };
+        let mut i = info();
+        i.known.push(known("2026-12-12"));
+        let mut p = ProjectPicker::opened_on(Mode::New, "2026-12-12".into());
+        let rows = p.rows(&i);
+        assert_eq!(rows[0].label, "Create project 2026-12-12-2");
+        assert_eq!(
+            rows[0].detail,
+            "2026-12-12 is taken · Enter creates this one"
+        );
+        assert!(matches!(
+            p.handle(&Action::Confirm, &i, 3),
+            Outcome::Pick(Target { mode: OpenMode::Create, ref path, .. })
+                if path == Path::new("/d/projects/2026-12-12-2")
+        ));
+        // `-2` taken as well, and the open project counts as taken.
+        i.known.push(known("2026-12-12-2"));
+        i.dir = Some(PathBuf::from("/d/projects/2026-12-12-3"));
+        assert_eq!(p.rows(&i)[0].label, "Create project 2026-12-12-4");
+        // The typed name keeps the dialog's own collision row.
+        typed(&mut p, "2026-12-12", &i);
+        assert_eq!(p.rows(&i)[0].label, "Open 2026-12-12");
+        // No data directory: nothing to create by name.
+        i.root = None;
+        let mut p = ProjectPicker::opened_on(Mode::New, "2026-12-12".into());
+        assert_eq!(p.rows(&i)[0].label, "Type a project name");
+        assert_eq!(p.handle(&Action::Confirm, &i, 3), Outcome::Open);
+    }
+
     /// The startup prompt's view: nothing open yet.
     fn startup_info() -> ProjectInfo {
         let mut i = info();
@@ -1344,7 +1513,7 @@ mod tests {
                 "default",
                 "engagement",
                 "acme",
-                "New project"
+                "Create project 2026-11-18"
             ]
         );
         let temp = rows[0].target.clone();
@@ -1352,7 +1521,12 @@ mod tests {
         assert_eq!(temp.map(|t| t.path), Some(PathBuf::from("/d/temporary")));
         // Nothing is "open now": every project can be picked.
         assert!(rows[1..4].iter().all(|r| r.target.is_some()));
-        assert!(rows[4].target.is_none());
+        // QA-2917: the last row is New project's empty-line row.
+        assert_eq!(
+            rows[4],
+            ProjectPicker::new(Mode::New).rows(&i)[0],
+            "one function for every entry point"
+        );
         assert!(matches!(
             p.handle(&Action::Confirm, &i, 3),
             Outcome::Pick(Target {

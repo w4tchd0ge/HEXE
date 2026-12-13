@@ -1,24 +1,24 @@
- Reca┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓.1:9000
- [ Ca┃▸   Cast request              Ctrl+Space ┃]  [ Cast Settings ]  [ + New ]
-─ Req┃    Fix Content-Length    length matches ┃nse ────────────────────────────
-  1 P┃    Fix Content-Length on cast           ┃
-  2 H┃─────────────────────────────────────────┃
-  3 U┃    Send to Recast                Ctrl+R ┃
-    x┃    Send to Ritual                 Alt+I ┃
-  4 A┃    Send to Transmuter       Alt+Shift+D ┃
-  5 C┃    Quick Cast…                          ┃
-  6 C┃    Selection                          ▸ ┃
-  7 C┃    Send to Comparer                     ┃
-  8  ┃    Create finding from this       Alt+F ┃
-  9 {┃    Add as evidence to…                  ┃     No response yet
-    L┃─────────────────────────────────────────┃rs after you send the request
-     ┃    Cut                 nothing selected ┃
-     ┃    Copy                nothing selected ┃
-     ┃    Paste                         Ctrl+V ┃
-     ┃    Select all                    Ctrl+A ┃
-     ┃    Expand selection        Ctrl+Shift+↑ ┃
-     ┃    Convert selection   nothing selected ┃
-     ┃    Insert Oracle payload              ▸ ┃
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 7 more ┛
-                                        │
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁ │ findings 0
+ Reca┃▸   Cast request                 Ctrl+Space ┃9000
+ [ Ca┃    Fix Content-Length now   length matches ┃[ Cast Settings ]  [ + New ]
+─ Req┃  ✓ Auto length                          on ┃ ────────────────────────────
+  1 P┃────────────────────────────────────────────┃
+  2 H┃    Send to Recast                   Ctrl+R ┃
+  3 U┃    Send to Ritual                    Alt+I ┃
+    x┃    Send to Transmuter          Alt+Shift+D ┃
+  4 A┃    Quick Cast…                             ┃
+  5 C┃    Selection                             ▸ ┃
+  6 C┃    Send to Scry                            ┃
+  7 C┃    Create finding from this          Alt+F ┃
+  8  ┃    Add as evidence to…                     ┃  No response yet
+  9 {┃────────────────────────────────────────────┃after you send the request
+    L┃    Cut                    nothing selected ┃
+     ┃    Copy                   nothing selected ┃
+     ┃    Paste                            Ctrl+V ┃
+     ┃    Select all                       Ctrl+A ┃
+     ┃    Expand selection           Ctrl+Shift+↑ ┃
+     ┃    Delete line                             ┃
+     ┃    Convert selection      nothing selected ┃
+     ┃    Insert Oracle payload                 ▸ ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 7 more ┛
  Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

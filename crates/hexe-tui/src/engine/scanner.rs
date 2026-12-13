@@ -28,10 +28,11 @@
 //! by the same writer (0600, atomic rewrite, off the UI thread, coalesced)
 //! and reloaded with them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, PoisonError};
+use std::time::Duration;
 
 use hexe_core::actions::replay::CancellationToken;
 use hexe_core::findings::Severity;
@@ -40,13 +41,14 @@ use hexe_core::insertion::InsertionPoint;
 use hexe_core::net::Target;
 use hexe_core::scanner::task::{self, unix_ms, ScanTask, TaskBook, TaskState};
 use hexe_core::scanner::{
-    Check, InsertionTarget, IssueBook, RunOverrides, ScanError, ScanId, ScanRunner, ScanSpec,
-    Verdict,
+    Check, InsertionTarget, IssueBook, IssueKeyBase, RunOverrides, ScanError, ScanId, ScanRunner,
+    ScanSpec, Verdict,
 };
 use hexe_core::send::SendEngine;
 
 use super::notice::{
-    truncate, ScanEvidenceLoc, ScanFormOptions, ScanIssueView, ScanUpdate, ScanVerdictView,
+    truncate, ScanEvidenceLoc, ScanFormOptions, ScanIssueView, ScanOastRow, ScanOastView,
+    ScanUpdate, ScanVerdictView,
 };
 use super::{EngineHandle, EngineNotice, Inner, RequestId};
 
@@ -122,7 +124,16 @@ pub(super) struct Scans {
     /// Set at shutdown: a scan stopped by it ends `interrupted`, not
     /// `cancelled`.
     closing: AtomicBool,
+    /// Cancelled at shutdown: every late listener stops at once.
+    shutdown: CancellationToken,
+    /// The late listeners (SC3), oldest first, at most [`MAX_LISTENERS`].
+    listeners: StdMutex<VecDeque<(ScanId, CancellationToken)>>,
 }
+
+/// Most finished out-of-band tasks listening for late hits at once. A new
+/// listener past it stops the oldest one (its task reads `? inconclusive`,
+/// `Listen window closed`): the newest scans are the ones being watched.
+pub(super) const MAX_LISTENERS: usize = 32;
 
 impl Scans {
     fn insert(&self, id: RequestId, token: CancellationToken) {
@@ -140,12 +151,60 @@ impl Scans {
         }
     }
 
-    /// Cancels every running scan (engine shutdown).
+    /// Cancels every running scan and late listener (engine shutdown).
     pub(super) fn cancel_all(&self) {
         self.closing.store(true, Ordering::Release);
+        self.shutdown.cancel();
         for t in self.lock().values() {
             t.cancel();
         }
+    }
+
+    /// Registers a late listener for task `scan`: its token, cancelled at
+    /// shutdown, when the task is deleted or when [`MAX_LISTENERS`] newer
+    /// listeners push it out (the oldest is stopped).
+    fn add_listener(&self, scan: ScanId) -> CancellationToken {
+        let token = self.shutdown.child_token();
+        let mut l = self.listeners_lock();
+        l.retain(|(_, t)| !t.is_cancelled());
+        while l.len() >= MAX_LISTENERS {
+            if let Some((_, oldest)) = l.pop_front() {
+                oldest.cancel();
+            }
+        }
+        l.push_back((scan, token.clone()));
+        token
+    }
+
+    /// Forgets task `scan`'s listener (it ended on its own).
+    fn remove_listener(&self, scan: &ScanId) {
+        self.listeners_lock().retain(|(s, _)| s != scan);
+    }
+
+    /// Stops the listeners whose task `keep` no longer holds (deleted).
+    fn drop_listeners(&self, keep: impl Fn(&ScanId) -> bool) {
+        self.listeners_lock().retain(|(s, t)| {
+            let kept = keep(s);
+            if !kept {
+                t.cancel();
+            }
+            kept
+        });
+    }
+
+    /// Late listeners registered now (tests).
+    #[allow(dead_code)]
+    pub(super) fn listening(&self) -> usize {
+        self.listeners_lock()
+            .iter()
+            .filter(|(_, t)| !t.is_cancelled())
+            .count()
+    }
+
+    fn listeners_lock(&self) -> std::sync::MutexGuard<'_, VecDeque<(ScanId, CancellationToken)>> {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Running scans (tests).
@@ -185,7 +244,7 @@ impl TaskSlot {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, TaskBook> {
+    pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, TaskBook> {
         self.book.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -206,6 +265,16 @@ impl TaskSlot {
     /// The issue book changed outside [`Self::record_issues`] (a passive
     /// issue): queue a write.
     pub(super) fn issues_changed(&self) {
+        self.issues_dirty.store(true, Ordering::Release);
+        if let Some(w) = &self.writer {
+            w.schedule(self);
+        }
+    }
+
+    /// Records a late `issue` (SC3 out-of-band, SC8.c stored input) under
+    /// `key` and queues a write.
+    pub(super) fn record_late_issue(&self, key: &IssueKeyBase, issue: &hexe_core::scanner::Issue) {
+        self.issues().record_keyed(key.key(issue), issue);
         self.issues_dirty.store(true, Ordering::Release);
         if let Some(w) = &self.writer {
             w.schedule(self);
@@ -237,7 +306,7 @@ impl TaskSlot {
     }
 
     /// Changes the book and queues a write.
-    fn change<R>(&self, f: impl FnOnce(&mut TaskBook) -> R) -> R {
+    pub(super) fn change<R>(&self, f: impl FnOnce(&mut TaskBook) -> R) -> R {
         let out = f(&mut self.lock());
         if let Some(w) = &self.writer {
             w.schedule(self);
@@ -601,7 +670,7 @@ impl CheckSlot {
             .clone()
     }
 
-    fn set(&self, registry: hexe_core::scanner::CheckRegistry) {
+    pub(super) fn set(&self, registry: hexe_core::scanner::CheckRegistry) {
         *self.registry.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(registry);
     }
 }
@@ -612,9 +681,10 @@ pub(super) async fn fill_registry(
     user_dir: Option<PathBuf>,
     project_dir: Option<PathBuf>,
     recipes_dir: Option<PathBuf>,
+    plugins: Option<hexe_core::plugin::PluginRegistry>,
     ui: super::NoticeTx,
 ) {
-    slot.set(load_registry(user_dir, project_dir, recipes_dir, &ui).await);
+    slot.set(load_registry(user_dir, project_dir, recipes_dir, plugins, &ui).await);
 }
 
 /// The passive checks of the loaded registry that are not built-ins (the
@@ -650,6 +720,8 @@ impl EngineHandle {
             .get()
             .checks_for_point(point)
             .into_iter()
+            // A `disabled` check loads but is never offered (QA-2634).
+            .filter(|c| !c.is_disabled())
             // An intrusive check (it changes state or can lock an account) is
             // not offered unless `[scanner] intrusive_checks` turned it on.
             .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
@@ -659,6 +731,45 @@ impl EngineHandle {
             .filter(|c| !c.uses_oast() || self.oracle_ready())
             .cloned()
             .collect()
+    }
+
+    /// The out-of-band checks that match `point` but are held back because
+    /// no Oracle client is registered (SC3 §3: the dropdown lists them
+    /// disabled, `needs Oracle`, instead of hiding what exists). Intrusive
+    /// gating applies as in [`Self::scanner_checks`].
+    pub fn scanner_checks_need_oracle(
+        &self,
+        point: &hexe_core::insertion::InsertionPoint,
+    ) -> Vec<Check> {
+        if self.oracle_ready() {
+            return Vec::new();
+        }
+        self.inner
+            .checks
+            .get()
+            .checks_for_point(point)
+            .into_iter()
+            .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
+            .filter(|c| !c.is_disabled())
+            .filter(|c| c.uses_oast())
+            .cloned()
+            .collect()
+    }
+
+    /// How many checks matching `point` are intrusive and hidden because
+    /// `[scanner] intrusive_checks` is off (SC4 §5.3: the dropdown names
+    /// them in one disabled row at a structural point). Zero while it is on.
+    pub fn scanner_intrusive_hidden(&self, point: &hexe_core::insertion::InsertionPoint) -> usize {
+        if self.inner.options.intrusive_checks {
+            return 0;
+        }
+        self.inner
+            .checks
+            .get()
+            .checks_for_point(point)
+            .into_iter()
+            .filter(|c| c.is_intrusive() && !c.is_disabled())
+            .count()
     }
 
     /// Whether the Oracle poller has a registered client (out-of-band checks
@@ -684,8 +795,24 @@ impl EngineHandle {
             .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
             // A passive check reads traffic; it has nothing to cast.
             .filter(|c| !c.is_passive())
+            .filter(|c| !c.is_disabled())
             .cloned()
             .collect()
+    }
+
+    /// The built-in scan profiles offered to the operator (SC6): the `oast`
+    /// profile only with an Oracle client, the intrusive `state-changing`
+    /// profile only while `[scanner] intrusive_checks` is on.
+    // The seam a profile picker reads; no UI uses it yet (SC3 notes: there is
+    // no operator profile picker), so only the tests call it today.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn scanner_profiles(
+        &self,
+    ) -> Result<Vec<hexe_core::scanner::Profile>, hexe_core::scanner::ProfileLoadError> {
+        hexe_core::scanner::offered_profiles(hexe_core::scanner::ProfileOffer {
+            oast_backend: self.oracle_ready(),
+            intrusive_checks: self.inner.options.intrusive_checks,
+        })
     }
 
     /// Whether `[scanner] intrusive_checks` is on (the rerun form re-asks).
@@ -734,10 +861,55 @@ impl EngineHandle {
         self.inner.scan_tasks.issue_book()
     }
 
+    /// The issue book's size and how many entries were booked after
+    /// `seen` this session (one short lock, no I/O; the stats bar).
+    pub fn scan_issue_counts(&self, seen: u64) -> (hexe_core::scanner::IssueCounts, usize) {
+        let book = self.inner.scan_tasks.issues();
+        (book.counts(), book.unseen(seen))
+    }
+
+    /// The issue book's rows `query` asks for, ranked off the UI thread
+    /// and answered with [`EngineNotice::ScanIssueList`] tagged with the
+    /// returned id (the findings menu).
+    pub fn scan_issue_list(&self, query: hexe_core::scanner::IssueQuery) -> RequestId {
+        let id = self.next_request();
+        let ui = self.inner.ui.clone();
+        let book = self.inner.scan_tasks.issues_shared();
+        tokio::spawn(async move {
+            let job = move || {
+                book.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .query(&query)
+            };
+            let rows = tokio::task::spawn_blocking(job).await.unwrap_or_default();
+            ui.deliver(EngineNotice::ScanIssueList { request: id, rows })
+                .await;
+        });
+        id
+    }
+
+    /// Books `issue` under `key` as the passive runner would (tests).
+    #[cfg(test)]
+    pub fn scan_issue_record_for_test(
+        &self,
+        key: hexe_core::scanner::IssueKey,
+        issue: &hexe_core::scanner::Issue,
+    ) {
+        let slot = &self.inner.scan_tasks;
+        slot.issues().record_keyed(key, issue);
+    }
+
     /// Drops every finished scan task from the project's list (Clear
     /// finished); the write happens off the UI thread.
     pub fn scan_tasks_clear_finished(&self) {
-        self.inner.scan_tasks.change(TaskBook::clear_finished);
+        let slot = &self.inner.scan_tasks;
+        slot.change(TaskBook::clear_finished);
+        // A deleted task stops listening for late hits at once.
+        self.inner
+            .scans
+            .drop_listeners(|s| slot.lock().get(s).is_some());
+        // SC8.c: and its planted markers are no longer watched.
+        self.inner.tracer.prune();
     }
 
     /// Clears the passive issues from the issue book (Scanner › Clear
@@ -783,6 +955,7 @@ fn form_options(spec: &ScanSpec, recipes_dir: Option<&std::path::Path>) -> ScanF
                 hexe_core::insertion::DiscoverOptions {
                     headers: true,
                     host: true,
+                    structural: false,
                 },
             )
             .points
@@ -814,10 +987,12 @@ pub(super) async fn load_registry(
     user_dir: Option<PathBuf>,
     project_dir: Option<PathBuf>,
     recipes_dir: Option<PathBuf>,
+    plugins: Option<hexe_core::plugin::PluginRegistry>,
     ui: &super::NoticeTx,
 ) -> hexe_core::scanner::CheckRegistry {
     use hexe_core::scanner::{
-        load_check_dir, CheckRegistry, DirRecipeResolver, NoRecipeResolver, RecipeResolver,
+        load_check_dir, load_check_dir_with_plugins, CheckRegistry, DirRecipeResolver,
+        NoRecipeResolver, RecipeResolver,
     };
     let loaded = tokio::task::spawn_blocking(move || {
         // A malformed shipped file is a build-time invariant (the tests load
@@ -834,7 +1009,12 @@ pub(super) async fn load_registry(
         let mut failed = 0usize;
         let mut first: Option<String> = None;
         for dir in [user_dir, project_dir].into_iter().flatten() {
-            let report = load_check_dir(&dir, &mut registry, recipes.as_ref());
+            // SC7 review M2: `type = "plugin:<id>"` members resolve
+            // against the plugins' matchers.
+            let report = match &plugins {
+                Some(p) => load_check_dir_with_plugins(&dir, &mut registry, recipes.as_ref(), p),
+                None => load_check_dir(&dir, &mut registry, recipes.as_ref()),
+            };
             if !report.loaded.is_empty() {
                 tracing::info!(dir = %dir.display(), checks = report.loaded.len(),
                     shadowed = report.shadowed.len(), "loaded scanner checks");
@@ -886,10 +1066,17 @@ async fn finish(
     update: ScanUpdate,
 ) {
     let now = unix_ms();
+    // SC8.c: the markers this run planted ride the task (the watch is
+    // rebuilt from them when the project reopens), also when it was
+    // cancelled or failed after a plant went out.
+    let plants = inner.tracer.plants_of(scan);
     let task = inner.scan_tasks.change(|book| {
         book.update(scan, |t| {
             f(t);
             t.ended_ms = Some(now);
+            if !plants.is_empty() {
+                t.plants = plants;
+            }
         })
     });
     if let Some(task) = task {
@@ -974,6 +1161,14 @@ async fn run_scan(
             return;
         }
     };
+    // SC4 review item 8: a `disabled` check is never offered, and no other
+    // way in (the Apprentice's `run_check`, the `s` repeat of a last check,
+    // a rerun of an older task) may run it either.
+    if check.is_disabled() {
+        let (f, u) = reject(format!("Check {} is disabled · not run", check.id()));
+        finish(&inner, id, &scan, f, u).await;
+        return;
+    }
 
     // Rule-9 / QA caveat: the project scope is ALWAYS attached, so every probe
     // send is gated — the scope as it is now, on the (possibly edited)
@@ -1010,6 +1205,9 @@ async fn run_scan(
     if let Some(handle) = inner.oast.handle() {
         runner = runner.with_oast(std::sync::Arc::new(handle));
     }
+    // SC8.c: a check that plants `{{canary}}` leaves its watch in the
+    // project's tracer book (this runner only, never the Apprentice's).
+    runner = inner.tracer.attach(runner);
     debug_assert!(
         runner.has_scope(),
         "the quick-scan runner must gate on scope"
@@ -1041,7 +1239,146 @@ async fn run_scan(
     }
 
     let insertion = InsertionTarget::at_point(spec.target.clone(), template, spec.point.clone());
-    let _ = run_and_finish(&inner, id, &scan, &runner, &check, &insertion, &cancel).await;
+    let params = spec.params.clone();
+    let (_, watch) = run_and_finish_watched(
+        &inner, id, &scan, &runner, &check, &insertion, &params, &cancel, true,
+    )
+    .await;
+    // SC3: an out-of-band run that heard nothing keeps listening for a
+    // while; a late hit reopens the task. The listener keeps the watch and
+    // the issue key's parts only, not the check or the request.
+    if let Some(watch) = watch {
+        let key = IssueKeyBase::new(&check, &insertion);
+        drop((check, insertion));
+        let stop = inner.scans.add_listener(scan.clone());
+        tokio::spawn(listen_late(inner.clone(), id, scan, watch, key, stop));
+    }
+}
+
+/// How often a finished out-of-band task asks the Oracle again.
+const LATE_POLL: Duration = Duration::from_secs(5);
+/// Most distinct interactions one late watch keeps while listening.
+const LATE_KEEP: usize = 256;
+
+/// Listens for the late hits of task `scan` (SC3, `docs/ux/scanner-oast.md`
+/// §2): asks the Oracle every [`LATE_POLL`] until the watch's window ends,
+/// HEXE closes or a hit is judged. A hit reopens the task (matched, `late`),
+/// books the issue and tells the UI (the issue, its interactions, the task).
+/// A task deleted meanwhile drops the hit. Never on the UI thread.
+async fn listen_late(
+    inner: Arc<Inner>,
+    id: RequestId,
+    scan: ScanId,
+    watch: hexe_core::scanner::LateWatch,
+    key: IssueKeyBase,
+    stop: CancellationToken,
+) {
+    use hexe_core::scanner::OastProbe as _;
+    // A monotonic deadline: a wall-clock jump never stretches the window.
+    let until_ms = watch.listen_until_ms();
+    let deadline =
+        tokio::time::Instant::now() + Duration::from_millis(until_ms.saturating_sub(unix_ms()));
+    let ids = watch.payload_ids().to_vec();
+    let mut seen: Vec<hexe_core::oast::Interaction> = Vec::new();
+    while tokio::time::Instant::now() < deadline {
+        let next = (tokio::time::Instant::now() + LATE_POLL).min(deadline);
+        tokio::select! {
+            () = stop.cancelled() => break,
+            () = tokio::time::sleep_until(next) => {}
+        }
+        // The task was deleted (Clear finished): nothing to reopen.
+        if inner.scan_tasks.lock().get(&scan).is_none() {
+            inner.scans.remove_listener(&scan);
+            return;
+        }
+        let Some(probe) = inner.oast.handle() else {
+            continue;
+        };
+        let got = tokio::select! {
+            () = stop.cancelled() => break,
+            got = probe.collect(&ids, Duration::ZERO, &stop) => got,
+        };
+        for i in got {
+            if seen.len() < LATE_KEEP && !seen.iter().any(|s| s.id == i.id) {
+                seen.push(i);
+            }
+        }
+        let Some(issue) = watch.judge(&seen) else {
+            continue;
+        };
+        inner.scans.remove_listener(&scan);
+        let reopened = inner.scan_tasks.change(|book| {
+            if book.record_late(&scan, &issue, unix_ms()) {
+                book.update(&scan, |t| t.listen_until_ms = None)
+            } else {
+                None
+            }
+        });
+        let Some(task) = reopened else {
+            return;
+        };
+        inner.scan_tasks.record_late_issue(&key, &issue);
+        let ui = &inner.ui;
+        let view = ScanUpdate::Issue(Box::new(issue_view(&issue)));
+        let _ = ui
+            .deliver(EngineNotice::Scan {
+                scan: id,
+                update: view,
+            })
+            .await
+            && ui
+                .deliver(EngineNotice::Scan {
+                    scan: id,
+                    update: ScanUpdate::Interactions(Box::new(oast_view(&issue))),
+                })
+                .await
+            && ui
+                .deliver(EngineNotice::Scan {
+                    scan: id,
+                    update: ScanUpdate::Task(Box::new(task)),
+                })
+                .await;
+        return;
+    }
+    inner.scans.remove_listener(&scan);
+    // The window closed with nothing (or HEXE is closing): stop listening.
+    let task = inner
+        .scan_tasks
+        .change(|book| book.update(&scan, |t| t.listen_until_ms = None));
+    if let Some(task) = task {
+        if !inner.scans.closing.load(Ordering::Acquire) {
+            let _ = inner
+                .ui
+                .deliver(EngineNotice::Scan {
+                    scan: id,
+                    update: ScanUpdate::Task(Box::new(task)),
+                })
+                .await;
+        }
+    }
+}
+
+/// The Oracle evidence of `issue` for the UI (SC3).
+pub(super) fn oast_view(issue: &hexe_core::scanner::Issue) -> ScanOastView {
+    let ms = |d: Duration| u64::try_from(d.as_millis()).unwrap_or(u64::MAX);
+    ScanOastView {
+        late_by_ms: issue.late_by().map(ms),
+        rows: issue
+            .oast
+            .iter()
+            .map(|e| ScanOastRow {
+                channel: match e.kind {
+                    hexe_core::oast::InteractionKind::Dns => "dns",
+                    hexe_core::oast::InteractionKind::Http => "http",
+                    hexe_core::oast::InteractionKind::Smtp => "smtp",
+                },
+                client: e.client_ip.to_string(),
+                label: e.payload_id.as_str().to_owned(),
+                interaction_id: e.interaction_id.chars().take(64).collect(),
+                late_by_ms: e.late_by.map(ms),
+            })
+            .collect(),
+    }
 }
 
 /// The same service: scheme, host (case-insensitive) and port.
@@ -1085,6 +1422,7 @@ pub(super) async fn run_agent_scan(
     });
     let scan = task.id.clone();
     let number = task.number;
+    let params = task.spec.params.clone();
     let started = ScanUpdate::Started {
         check_id: check.id().to_owned(),
         name: check.name().to_owned(),
@@ -1104,7 +1442,7 @@ pub(super) async fn run_agent_scan(
                 update: started,
             })
             .await;
-    let result = run_and_finish(inner, id, &scan, runner, check, insertion, &cancel).await;
+    let result = run_and_finish(inner, id, &scan, runner, check, insertion, &params, &cancel).await;
     inner.scans.remove(id);
     AgentScan {
         task: shown.then_some((scan, number)),
@@ -1114,6 +1452,7 @@ pub(super) async fn run_agent_scan(
 
 /// Runs `check` and reports it on task `scan` (`id`): the issues, then the
 /// task's final state and `Ended` (or `Rejected`). Returns the run.
+#[allow(clippy::too_many_arguments)]
 async fn run_and_finish(
     inner: &Inner,
     id: RequestId,
@@ -1121,8 +1460,34 @@ async fn run_and_finish(
     runner: &ScanRunner,
     check: &Check,
     insertion: &InsertionTarget,
+    params: &hexe_core::scanner::CheckParams,
     cancel: &CancellationToken,
 ) -> Result<hexe_core::scanner::RunReport, ScanError> {
+    run_and_finish_watched(
+        inner, id, scan, runner, check, insertion, params, cancel, false,
+    )
+    .await
+    .0
+}
+
+/// [`run_and_finish`], plus the late watch of an out-of-band run that heard
+/// nothing (SC3) when `listen` asks for one: the task is then marked as
+/// listening until the watch's window ends.
+#[allow(clippy::too_many_arguments)]
+async fn run_and_finish_watched(
+    inner: &Inner,
+    id: RequestId,
+    scan: &ScanId,
+    runner: &ScanRunner,
+    check: &Check,
+    insertion: &InsertionTarget,
+    params: &hexe_core::scanner::CheckParams,
+    cancel: &CancellationToken,
+    listen: bool,
+) -> (
+    Result<hexe_core::scanner::RunReport, ScanError>,
+    Option<hexe_core::scanner::LateWatch>,
+) {
     let ui = inner.ui.clone();
     let reject = |reason: String| {
         let r = reason.clone();
@@ -1131,7 +1496,13 @@ async fn run_and_finish(
             ScanUpdate::Rejected(reason),
         )
     };
-    let result = runner.run(check, insertion, scan.as_str(), cancel).await;
+    let (result, mut watch) = match runner
+        .run_watched_with_params(check, insertion, params, scan.as_str(), cancel)
+        .await
+    {
+        Ok((report, watch)) => (Ok(report), watch.filter(|_| listen)),
+        Err(e) => (Err(e), None),
+    };
     match &result {
         Ok(report) => {
             // SC1 review R3: every issue goes into the project's book.
@@ -1148,10 +1519,18 @@ async fn run_and_finish(
                     gone = true;
                     break;
                 }
+                // SC3: the Oracle interactions behind it, for the Ran card.
+                if !issue.oast.is_empty() {
+                    let update = ScanUpdate::Interactions(Box::new(oast_view(issue)));
+                    if !ui.deliver(EngineNotice::Scan { scan: id, update }).await {
+                        gone = true;
+                        break;
+                    }
+                }
             }
             // The UI is gone (shutdown): nothing more to report.
             if gone {
-                return result;
+                return (result, None);
             }
             let closing = inner.scans.closing.load(Ordering::Acquire);
             let state = if closing {
@@ -1181,12 +1560,19 @@ async fn run_and_finish(
                 verdict: verdict_view(&report.verdict),
                 requests_sent: sent,
             };
+            if closing || cancel.is_cancelled() {
+                watch = None;
+            }
+            let listen_until = watch
+                .as_ref()
+                .map(hexe_core::scanner::LateWatch::listen_until_ms);
             let f = move |t: &mut ScanTask| {
                 t.state = state;
                 t.requests_sent = sent;
                 t.issues = count;
                 t.worst = worst;
                 t.txns = txns;
+                t.listen_until_ms = listen_until;
             };
             finish(inner, id, scan, f, update).await;
         }
@@ -1199,7 +1585,7 @@ async fn run_and_finish(
             finish(inner, id, scan, f, u).await;
         }
     }
-    result
+    (result, watch)
 }
 
 /// The request of a task that kept no copy (over [`task::MAX_STORED_BASE`],
@@ -1241,7 +1627,7 @@ fn capitalise(s: &str) -> String {
 }
 
 /// Turns a matched [`Issue`](hexe_core::scanner::Issue) into the UI view.
-pub(super) fn issue_view(issue: &hexe_core::scanner::Issue) -> ScanIssueView {
+pub(crate) fn issue_view(issue: &hexe_core::scanner::Issue) -> ScanIssueView {
     ScanIssueView {
         check_id: issue.check_id.clone(),
         name: issue.name.clone(),
@@ -1297,6 +1683,10 @@ fn verdict_view(verdict: &Verdict) -> ScanVerdictView {
         Verdict::NotApplicable { reason } => ScanVerdictView::NotApplicable(truncate(reason)),
     }
 }
+
+#[cfg(test)]
+#[path = "scanner_listen_tests.rs"]
+mod listen_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1420,7 +1810,7 @@ mod tests {
         .expect("write");
 
         let (tx, mut rx) = super::super::notice::channel(8);
-        let registry = load_registry(Some(user), Some(project), None, &tx).await;
+        let registry = load_registry(Some(user), Some(project), None, None, &tx).await;
 
         // Built-ins are still there; the project file shadows the user's.
         assert!(registry.get("reflected-input").is_some());
@@ -1445,6 +1835,7 @@ mod tests {
             hexe_core::insertion::DiscoverOptions {
                 headers: true,
                 host: true,
+                structural: false,
             },
         )
         .points;

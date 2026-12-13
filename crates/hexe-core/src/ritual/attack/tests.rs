@@ -29,19 +29,19 @@ fn flatten(plan: &AttackPlan, from: u64) -> Flat {
 fn reference(kind: AttackType, points: usize, sets: &[Vec<String>]) -> Flat {
     let mut out = Vec::new();
     match kind {
-        AttackType::Sniper => {
+        AttackType::Single => {
             for p in 0..points {
                 for v in &sets[0] {
                     out.push(vec![(p, v.clone())]);
                 }
             }
         }
-        AttackType::BatteringRam => {
+        AttackType::Mirror => {
             for v in &sets[0] {
                 out.push((0..points).map(|p| (p, v.clone())).collect());
             }
         }
-        AttackType::Pitchfork => {
+        AttackType::Paired => {
             let n = sets.iter().map(Vec::len).min().unwrap_or(0);
             for i in 0..n {
                 out.push(
@@ -52,7 +52,7 @@ fn reference(kind: AttackType, points: usize, sets: &[Vec<String>]) -> Flat {
                 );
             }
         }
-        AttackType::ClusterBomb => {
+        AttackType::Combinations => {
             let mut combos: Vec<Vec<(usize, String)>> = vec![vec![]];
             // Last set varies slowest: build from the last set inwards.
             for (j, s) in sets.iter().enumerate() {
@@ -79,9 +79,9 @@ fn lists(sets: &[Vec<String>]) -> Vec<PayloadSet> {
 }
 
 #[test]
-fn cluster_bomb_first_point_varies_fastest() {
+fn combinations_first_point_varies_fastest() {
     let plan = AttackPlan::new(
-        AttackType::ClusterBomb,
+        AttackType::Combinations,
         2,
         vec![PayloadSet::list(["A", "B"]), PayloadSet::list(["1", "2"])],
     )
@@ -95,8 +95,8 @@ fn cluster_bomb_first_point_varies_fastest() {
 }
 
 #[test]
-fn sniper_walks_points_in_turn() {
-    let plan = AttackPlan::new(AttackType::Sniper, 2, vec![PayloadSet::list(["x", "y"])]).unwrap();
+fn single_walks_points_in_turn() {
+    let plan = AttackPlan::new(AttackType::Single, 2, vec![PayloadSet::list(["x", "y"])]).unwrap();
     assert_eq!(
         flatten(&plan, 0),
         vec![
@@ -115,11 +115,11 @@ fn sniper_walks_points_in_turn() {
 #[test]
 fn set_count_and_point_checks() {
     assert_eq!(
-        AttackPlan::new(AttackType::Sniper, 0, vec![PayloadSet::Null(1)]).err(),
+        AttackPlan::new(AttackType::Single, 0, vec![PayloadSet::Null(1)]).err(),
         Some(PlanError::NoPoints)
     );
     assert!(matches!(
-        AttackPlan::new(AttackType::Pitchfork, 3, vec![PayloadSet::Null(1)]),
+        AttackPlan::new(AttackType::Paired, 3, vec![PayloadSet::Null(1)]),
         Err(PlanError::WrongSetCount {
             needed: 3,
             got: 1,
@@ -127,7 +127,7 @@ fn set_count_and_point_checks() {
         })
     ));
     assert!(matches!(
-        AttackPlan::new(AttackType::Sniper, 1, vec![]),
+        AttackPlan::new(AttackType::Single, 1, vec![]),
         Err(PlanError::WrongSetCount { .. })
     ));
 }
@@ -136,16 +136,16 @@ fn set_count_and_point_checks() {
 fn absurd_totals_are_refused_not_overflowed() {
     let big = || PayloadSet::Numbers(NumberRange::new(0, i64::MAX));
     assert_eq!(
-        AttackPlan::new(AttackType::ClusterBomb, 3, vec![big(), big(), big()]).err(),
+        AttackPlan::new(AttackType::Combinations, 3, vec![big(), big(), big()]).err(),
         Some(PlanError::TooLarge)
     );
     assert_eq!(
-        AttackPlan::new(AttackType::Sniper, 3, vec![big()]).err(),
+        AttackPlan::new(AttackType::Single, 3, vec![big()]).err(),
         Some(PlanError::TooLarge)
     );
     // Huge but representable: still lazy, resumable near the end.
     let plan = AttackPlan::new(
-        AttackType::ClusterBomb,
+        AttackType::Combinations,
         2,
         vec![
             PayloadSet::Numbers(NumberRange::new(0, 999_999)),
@@ -190,7 +190,7 @@ fn unknown_counts_are_resolved_by_iterating() {
         n: 5,
         opened: AtomicUsize::new(0),
     });
-    let plan = AttackPlan::from_sources(AttackType::BatteringRam, 2, vec![src.clone()]).unwrap();
+    let plan = AttackPlan::from_sources(AttackType::Mirror, 2, vec![src.clone()]).unwrap();
     assert_eq!(plan.total(), 5);
     assert_eq!(src.opened.load(Ordering::SeqCst), 1);
     assert_eq!(flatten(&plan, 3).len(), 2);
@@ -213,7 +213,7 @@ impl PayloadSource for Shrinking {
 
 #[test]
 fn a_shrinking_source_is_an_error_then_the_stream_ends() {
-    let plan = AttackPlan::from_sources(AttackType::Sniper, 1, vec![Arc::new(Shrinking)]).unwrap();
+    let plan = AttackPlan::from_sources(AttackType::Single, 1, vec![Arc::new(Shrinking)]).unwrap();
     let got: Vec<_> = plan.requests_from(0).unwrap().collect();
     assert_eq!(got.len(), 2);
     assert!(got[0].is_ok());
@@ -235,16 +235,16 @@ proptest! {
     fn every_type_matches_the_reference_and_resumes(
         sets in small_sets(),
         kind in prop_oneof![
-            Just(AttackType::Sniper),
-            Just(AttackType::BatteringRam),
-            Just(AttackType::Pitchfork),
-            Just(AttackType::ClusterBomb),
+            Just(AttackType::Single),
+            Just(AttackType::Mirror),
+            Just(AttackType::Paired),
+            Just(AttackType::Combinations),
         ],
         extra_points in 0usize..3,
         resume in 0u64..80,
     ) {
         let points = match kind {
-            AttackType::Sniper | AttackType::BatteringRam => 1 + extra_points,
+            AttackType::Single | AttackType::Mirror => 1 + extra_points,
             _ => sets.len(),
         };
         let sets: Vec<Vec<String>> = sets.into_iter().take(kind.sets_needed(points)).collect();
@@ -264,9 +264,9 @@ proptest! {
 /// `u64::MAX`).
 #[test]
 fn a_plan_above_the_request_cap_is_not_sendable() {
-    // The playtest's input: To = i64::MAX over two points (Sniper).
+    // The playtest's input: To = i64::MAX over two points (Single).
     let plan = AttackPlan::new(
-        AttackType::Sniper,
+        AttackType::Single,
         2,
         vec![PayloadSet::Numbers(NumberRange::new(1, i64::MAX))],
     )
@@ -281,7 +281,7 @@ fn a_plan_above_the_request_cap_is_not_sendable() {
     let cap = i64::try_from(MAX_REQUESTS).unwrap();
     let at = |to| {
         AttackPlan::new(
-            AttackType::BatteringRam,
+            AttackType::Mirror,
             1,
             vec![PayloadSet::Numbers(NumberRange::new(1, to))],
         )
@@ -298,7 +298,7 @@ fn a_plan_above_the_request_cap_is_not_sendable() {
         (-1, i64::MAX),
     ] {
         let plan = AttackPlan::new(
-            AttackType::BatteringRam,
+            AttackType::Mirror,
             1,
             vec![PayloadSet::Numbers(NumberRange::new(from, to))],
         )
@@ -311,7 +311,7 @@ fn a_plan_above_the_request_cap_is_not_sendable() {
     }
     // A negative (descending) range counts its real length.
     let down = AttackPlan::new(
-        AttackType::BatteringRam,
+        AttackType::Mirror,
         1,
         vec![PayloadSet::Numbers(NumberRange::new(5, -4))],
     )

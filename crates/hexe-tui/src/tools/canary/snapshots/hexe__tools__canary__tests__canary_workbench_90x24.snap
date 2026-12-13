@@ -1,29 +1,26 @@
 ---
 source: crates/hexe-tui/src/tools/canary/tests.rs
-assertion_line: 173
+assertion_line: 176
 expression: "draw_tool(&tool, 90, 24)"
 ---
-┏ ▸ Canaries · 4 new ━━━━━━━━┓┌ Forms ───────────────────────────────────────────────────┐
-┃ ● cnry_AAAAbbbb11  admin-id┃│[x]raw·1 [x]url-encode·0 [x]url-encode-all·0              │
-┃ ● cnry_CCCCdddd22  csrf-x  ┃│[x]double-url·0 [x]base64·1 [x]hex·1 [x]html-entity·0     │
-┃                            ┃└──────────────────────────────────────────────────────────┘
-┃                            ┃┌ Hits (3) · src all ──────────────────────────────────────┐
-┃                            ┃│ #    Source Side Form   Request                          │
-┃                            ┃│ #231 Recast resp hex    GET shop.test/t/231              │
-┃                            ┃│ #204 Proxy  req  raw    GET shop.test/t/204              │
-┃                            ┃│ #204 Proxy  resp base64 GET shop.test/t/204              │
-┃                            ┃│                                                          │
-┃                            ┃│                                                          │
-┃                            ┃│                                                          │
-┃                            ┃│                                                          │
-┃                            ┃│                                                          │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────┘
-┌ Hit detail ────────────────────────────────────────────────────────────────────────────┐
-│                                                                                        │
-│                                                                                        │
-│                                     No hit selected                                    │
-│                                  Select a row in Hits                                  │
-│                                                                                        │
-│                                                                                        │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+━ ▸ Canaries · 4 new ━━━━━━━━━│─ Forms ───────────────────────────────────────────────────
+ ● cnry_AAAAbbbb11  admin-id  │[x]raw·1 [x]url-encode·0 [x]url-encode-all·0               
+ ● cnry_CCCCdddd22  csrf-x    │[x]double-url·0 [x]base64·1 [x]hex·1 [x]html-entity·0      
+                              │[x]unicode-escape·0                                        
+                              │─ Hits (3) · src all ──────────────────────────────────────
+                              │ #    Source Side Form   Request                           
+                              │ #231 Recast resp hex    GET shop.test/t/231               
+                              │ #204 Proxy  req  raw    GET shop.test/t/204               
+                              │ #204 Proxy  resp base64 GET shop.test/t/204               
+                              │                                                           
+                              │                                                           
+                              │                                                           
+                              │                                                           
+                              │                                                           
+                              │                                                           
+─ Hit detail ─────────────────────────────────────────────────────────────────────────────
+                                                                                          
+                                                                                          
+                                                                                          
+                                      No hit selected                                     
+                                   Select a row in Hits

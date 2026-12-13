@@ -1,6 +1,6 @@
-# Ritual — the Intruder-style attack tool
+# Ritual — the attack tool
 
-> *"A ritual repeats a working until it takes."* HEXE's Intruder equivalent:
+> *"A ritual repeats a working until it takes."* HEXE's attack tool:
 > payloads fired at marked insertion points, with processing, grep-match and Oracle
 > payloads. Part of the wiki; see [Architecture](../01-Architecture.md) and the
 > [Tutorials](../10-Tutorials.md).
@@ -8,7 +8,7 @@
 ## Purpose
 
 Each Ritual tab holds one **attack configuration**: a request template with
-insertion points (§), a target, payload sets with processing rules, engine options
+insertion points (¤), a target, payload sets with processing rules, engine options
 and grep rules, plus the results of its latest attack. Nothing is sent until you
 start the attack (rule 9); *Send to Ritual* only opens a preloaded tab. Ritual is
 HEXE's tool for volume — spraying many payloads across one or more positions and
@@ -23,21 +23,24 @@ range in a request template plus the encoding rules for what goes there* — "by
 range + encoding", the **one insertion-point model shared with the Scanner** (arch
 rule 7). `InsertionPoint::from_selection` (`:390`) turns an editor selection into a
 point; `InsertionPoints` (`:565`) holds the set with the non-overlapping-range
-validation the architecture requires. Auto-§ discovery marks parameters (URL, body,
+validation the architecture requires. Auto points discovery marks parameters (URL, body,
 JSON, XML, multipart), cookies and path segments — never hop-by-hop headers, `Host`
-or `Content-Length` (those only via an explicit *Auto § including headers*). Points
+or `Content-Length` (those only via an explicit *Auto points including headers*). Points
 follow template edits: an edit before a point shifts it, typing inside grows it,
 deleting all its bytes removes it.
 
 ### Payload sets & attack types
 
-`AttackPlan` (`crates/hexe-core/src/ritual/`) implements the four classic shapes as
-an iterator over per-request payload assignments: **Sniper**, **Battering ram**,
-**Pitchfork** and **Cluster bomb**. The payload source is a **`PayloadSet`**
+`AttackPlan` (`crates/hexe-core/src/ritual/`) implements four attack types as
+an iterator over per-request payload assignments: **Single** (each position
+in turn gets every payload, the others keep their value), **Mirror** (the same
+payload in every position), **Paired** (one list per position, walked in step
+until the shortest ends) and **Combinations** (one list per position, every
+combination). The payload source is a **`PayloadSet`**
 (`crates/hexe-core/src/ritual/payload.rs:220`): simple list, wordlist file (streamed,
 checked on a blocking thread), numbers, case modification, character blocks, null
-payloads, and **Oracle payloads** (`:258`). Sniper and Battering ram use one set for
-all positions; Pitchfork and Cluster bomb one set per point.
+payloads, and **Oracle payloads** (`:258`). Single and Mirror use one set for
+all positions; Paired and Combinations one set per point.
 
 ### Processing
 
@@ -103,11 +106,11 @@ double-tap-proof out-of-scope dialog, and Oracle-payload UX in
 
 ## Use cases
 
-- **Parameter fuzzing:** mark one parameter (Sniper), feed a wordlist, sort the
+- **Parameter fuzzing:** mark one parameter (Single), feed a wordlist, sort the
   results by length or status to spot the outlier.
-- **Credential spray / combo:** Pitchfork a username list against a password list,
+- **Credential spray / combo:** Paired walks a username list and a password list in step,
   one pair per request.
-- **Brute matrix:** Cluster bomb two positions to try every combination.
+- **Brute matrix:** Combinations over two positions tries every combination.
 - **Out-of-band discovery:** an Oracle-payloads set finds blind SSRF / injection by
   correlating DNS/HTTP callbacks back to the exact request.
 - **Extraction:** grep-extract a token from each response into its own results

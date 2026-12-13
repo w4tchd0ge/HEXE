@@ -41,7 +41,7 @@ pub struct PlanInput {
     pub exclude_rules: usize,
     /// The page to open (the landing page by default).
     pub start_url: String,
-    /// `[proxy] upstream_tls_verify = false`: upstream certificates are not
+    /// `[proxy] upstream_tls_verify = false` (the default): upstream certificates are not
     /// checked, so the pin would hide every certificate error (QA-1773).
     pub upstream_unverified: bool,
 }
@@ -222,7 +222,8 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
     if upstream_unverified {
         warnings.push(UPSTREAM_UNVERIFIED.to_owned());
     }
-    let excluded = exclude_rules > 0 && settings.block_out_of_scope;
+    // QA-2904: exclude rules bind the browser whatever the switch says.
+    let excluded = exclude_rules > 0;
     if scope_empty {
         warnings.push(scope_empty_warning(excluded));
     }
@@ -253,7 +254,15 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
             if include_rules == 1 { "" } else { "s" }
         )
     } else {
-        "allowed, not held ([browser] block_out_of_scope = false)".to_owned()
+        let excludes = if excluded {
+            " · excluded hosts are refused"
+        } else {
+            ""
+        };
+        format!(
+            "allowed, not held (the default; Settings › Browser › Refuse out of scope refuses \
+             them){excludes}"
+        )
     };
     Ok(LaunchPlan {
         browser: found,
@@ -430,6 +439,7 @@ mod tests {
         let env = fake(bin.path(), "Chromium 999.0.0.1");
         let settings = BrowserSettings {
             profile: ProfileMode::Throwaway,
+            block_out_of_scope: true,
             ..BrowserSettings::default()
         };
         let mut i = input(env, project(&tmp), settings);
@@ -446,5 +456,66 @@ mod tests {
         assert!(path.exists());
         drop(plan);
         assert!(!path.exists(), "a throwaway profile goes with its plan");
+    }
+
+    /// Playtest B2: refusing out of scope is an opt-in. With the default
+    /// settings and a scope set, the dialog says sites outside it load and
+    /// names the switch. Excluded hosts are refused either way (QA-2904)
+    /// and the plan says so. An explicit `true` refuses as before.
+    #[tokio::test]
+    async fn out_of_scope_is_allowed_by_default_and_the_plan_says_so() {
+        assert!(!BrowserSettings::default().block_out_of_scope);
+        let bin = tempfile::tempdir().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.scope_empty = false;
+        i.include_rules = 2;
+        let p = plan(i).await.unwrap();
+        assert!(p.scope.starts_with("allowed, not held"), "{}", p.scope);
+        assert!(p.scope.contains("Refuse out of scope"), "{}", p.scope);
+        assert!(!p.scope.contains("excluded"), "{}", p.scope);
+
+        // A scope with exclude rules, default: the excluded hosts are
+        // named as refused.
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.scope_empty = false;
+        i.include_rules = 2;
+        i.exclude_rules = 1;
+        let p = plan(i).await.unwrap();
+        assert!(p.scope.starts_with("allowed, not held"), "{}", p.scope);
+        assert!(
+            p.scope.ends_with("· excluded hosts are refused"),
+            "{}",
+            p.scope
+        );
+
+        // No scope, exclude rules set, default: they are refused, and the
+        // plan and its warning say so.
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.exclude_rules = 2;
+        let p = plan(i).await.unwrap();
+        assert!(
+            p.scope.contains("everything but excluded hosts"),
+            "{}",
+            p.scope
+        );
+        assert!(p.warnings.iter().any(|w| w.contains("except excluded")));
+
+        // The opt-in.
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let on = BrowserSettings {
+            block_out_of_scope: true,
+            ..BrowserSettings::default()
+        };
+        let mut i = input(env, project(&tmp), on);
+        i.exclude_rules = 2;
+        let p = plan(i).await.unwrap();
+        assert!(p.scope.contains("everything but excluded hosts"));
     }
 }

@@ -1408,6 +1408,17 @@ impl RecipeView {
                     .map_or(*default, |(_, s)| s)
                     .to_owned(),
             ),
+            // A number or a path is typed (the shared field widget's
+            // text for it); a list or a table has no editor here.
+            (ArgKind::Float { .. } | ArgKind::Path { .. }, v) => {
+                let field = hexe_core::field::FieldSpec::from(&spec);
+                let value = v
+                    .as_ref()
+                    .and_then(|v| field.parse_json(v).ok())
+                    .unwrap_or_else(|| field.default_value());
+                Some(crate::ui::kit::form::input_text(&field.kind, &value))
+            }
+            (ArgKind::List { .. } | ArgKind::Map { .. }, _) => None,
         };
         if let Some(f) = self.form.as_mut() {
             f.input = text.map(|t| {
@@ -1552,6 +1563,23 @@ impl RecipeView {
                 }
             }
             ArgKind::Bool { .. } | ArgKind::Choice { .. } => None,
+            // A number or a path: checked by the shared field widget
+            // (the one validator), written as its wire value.
+            ArgKind::Float { .. } | ArgKind::Path { .. } => {
+                let field = hexe_core::field::FieldSpec::from(&spec);
+                match crate::ui::kit::form::parse_input(&field, &text) {
+                    Ok(v) => Some(v.to_json()),
+                    Err(reason) => {
+                        note = Some(reason);
+                        None
+                    }
+                }
+            }
+            // A list or a table: never written from this form.
+            ArgKind::List { .. } | ArgKind::Map { .. } => {
+                note = Some(model::UNSUPPORTED_FIELD.to_owned());
+                None
+            }
         };
         if let Some(f) = self.form.as_mut() {
             f.note = note;
@@ -3745,8 +3773,8 @@ impl RecipeView {
                 .label("Use output as input")
                 .enabled_if(has, "empty")
                 .into(),
-            Item::new(Action::SendToComparer)
-                .label("Send to Comparer")
+            Item::new(Action::SendToScry)
+                .label("Send to Scry")
                 .enabled_if(has, "empty")
                 .into(),
         ];

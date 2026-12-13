@@ -1,19 +1,18 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
-assertion_line: 293
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                No traffic yet                                │
-│                     Point your browser at 127.0.0.1:8080                     │
-│             Get the CA certificate at http://127.0.0.1:8080/cert             │
-│                           Ctrl+T toggles intercept                           │
-│                 Select a row · . pivots to every next action                 │
-│                                                                              │
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No traffic yet                                 
 ━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  no selection attached                                                   
  1 MCP client connected · waiting for its first call                            
@@ -26,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
  > prompts come from your MCP client · 1 connected                              
- Apprentice │ Intercept off                      z open · Sh-F9 halt · Esc hide
+ Apprentice │ Intercept off     Sh-F9 halt · ^G go to · ^P palette · M-; menu

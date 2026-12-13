@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
-assertion_line: 211
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] · restart ───────────────────────────────┐
+┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] ─────────────────────────────────────────┐
 ┃ ▸ Proxy          ┃│ ▸ Listen address        127.0.0.1:8080           ip:port │
 ┃   Scope          ┃│   Intercept on start    [ ] off                          │
-┃   Browser        ┃│   Verify upstream TLS   [x] on                      asks │
-┃   Display        ┃│                                                          │
+┃   Browser        ┃│   Verify upstream TLS ! [ ] off                     asks │
+┃   Display        ┃│   History hides         image, media, c…                 │
 ┃   Mouse          ┃│                                                          │
 ┃   Clipboard      ┃│                                                          │
 ┃   Render         ┃│                                                          │

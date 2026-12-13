@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/hooks/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                No traffic yet                                │
-│             ┏ Hooks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓              │
-│             ┃  No hooks yet. Create hooks.toml in the project ┃t             │
-│             ┃  folder or next to config.toml · docs/CONFIG.md ┃              │
-│             ┃▸ Reload hooks                                   ┃              │
-│             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-│                                      ││                                      │
-│                                      ││                                      │
-│          No request selected         ││         No response selected         │
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└──────────────────────────────────────┘└──────────────────────────────────────┘
- Proxy › Menu │ Intercept off                Enter run · Esc close · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+              ┏ Hooks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓               
+              ┃  No hooks yet. Create hooks.toml in the project ┃               
+              ┃  folder or next to config.toml · docs/CONFIG.md ┃               
+              ┃▸ Reload hooks                                   ┃               
+              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛               
+                      Point your browser at 127.0.0.1:8080                      
+              Get the CA certificate at http://127.0.0.1:8080/cert              
+                            Ctrl+T toggles intercept                            
+                  Select a row · . pivots to every next action                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Menu │ Intercept off              Enter run · Esc close · ^P palette

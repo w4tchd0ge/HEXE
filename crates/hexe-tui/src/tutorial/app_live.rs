@@ -201,7 +201,79 @@ impl AppState {
         self.untagged_host_moment();
         self.transmuter_chain_moment();
         self.transmuter_suggest_moment();
+        self.pair_issue_moment();
+        self.layered_reveal_moment();
+        self.assets_hidden_moment();
+        self.params_row_moment();
         self.offer_tour();
+    }
+
+    /// SC5: the first time a pair issue's strip is on screen (a rising
+    /// edge, checked after actions, never in render).
+    fn pair_issue_moment(&mut self) {
+        let now = self.live_on()
+            && self.active == ToolId::Scanner.tab()
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.pair_issue_on_screen());
+        let was = std::mem::replace(&mut self.tutorial.pair_issue, now);
+        if now && !was {
+            self.offer_tip(Moment::PairIssueOpened);
+        }
+    }
+
+    /// SC7: the insertion reveal on the active tool shows an Inside strip
+    /// (a rising edge, checked after actions, never in render).
+    fn layered_reveal_moment(&mut self) {
+        let now = self.live_on() && self.layered_reveal_shown();
+        let was = std::mem::replace(&mut self.tutorial.layered_reveal, now);
+        if now && !was {
+            self.offer_tip(Moment::LayeredReveal);
+        }
+    }
+
+    /// QA-2903 (playtest B8): Traffic › `proxy` is on screen and its hide
+    /// list, nothing else, hides rows (a rising edge, checked after
+    /// actions, never in render). The tip names the chip; it asks for
+    /// nothing.
+    fn assets_hidden_moment(&mut self) {
+        let now = self.live_on()
+            && self.active == ToolId::Proxy.tab()
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.assets_hidden_on_screen());
+        let was = std::mem::replace(&mut self.tutorial.assets_hidden, now);
+        if now && !was {
+            self.offer_tip(Moment::AssetsHidden);
+        }
+    }
+
+    /// The insertion reveal is on the active tool with layered points.
+    fn layered_reveal_shown(&self) -> bool {
+        self.insertion
+            .as_ref()
+            .is_some_and(|v| v.tool() == self.active && !v.layered().is_empty())
+    }
+
+    /// SC5: an open menu lists a check row ending in `…` (a params form
+    /// follows); the tour shows once the menu is closed.
+    fn params_row_moment(&mut self) {
+        fn has(entries: &[crate::menu::Entry]) -> bool {
+            entries.iter().any(|e| match e {
+                crate::menu::Entry::Item(i) => {
+                    matches!(i.action, Action::InsertionScan { .. }) && i.label.ends_with('…')
+                }
+                crate::menu::Entry::Submenu(s) => has(&s.entries),
+                _ => false,
+            })
+        }
+        if let Some(crate::app::Overlay::Menu(m)) = self.overlay.as_ref() {
+            if has(m.entries()) {
+                self.tutorial.params_row_seen = true;
+            }
+        }
     }
 
     /// TX-T8: the first time the Transmuter panels view holds a chain of
@@ -348,6 +420,18 @@ impl AppState {
                     || self.lens_shown() == Some(crate::shell::lens::Lens::Jobs);
                 if !here {
                     self.offer_tip(Moment::PassiveIssueElsewhere);
+                }
+            }
+            // SC3: a late Oracle reply reopened a finished scan while the
+            // Scanner is not on screen (`scanner-oast.md` tutorial checklist).
+            EngineNotice::Scan {
+                update: crate::engine::ScanUpdate::Interactions(view),
+                ..
+            } if self.live_on() && view.late_by_ms.is_some() => {
+                let here = self.active == ToolId::Scanner.tab()
+                    || self.lens_shown() == Some(crate::shell::lens::Lens::Jobs);
+                if !here {
+                    self.offer_tip(Moment::LateHitElsewhere);
                 }
             }
             // TV4: the first error pane of a plugin tab on screen, and the
@@ -566,12 +650,13 @@ impl AppState {
         if lens == Some(Lens::Apprentice) {
             out.push(TourWhen::Apprentice);
         }
-        if self.bench().len() >= 2 {
+        // Two or more items across the Bench tools.
+        if self.bench_total() >= 2 {
             out.push(TourWhen::Bench);
         }
         if active(ToolId::Ritual)
             && tool.is_some_and(|t| {
-                !crate::tools::marks_of(t).bench_items().is_empty()
+                crate::tools::marks_of(t).bench_count() > 0
                     || t.focused_editor()
                         .is_some_and(|e| !e.editor.message().as_bytes().is_empty())
             })
@@ -600,6 +685,18 @@ impl AppState {
         {
             out.push(TourWhen::RecastWithheld);
         }
+        // SC3: the Scanner (its tab, or Jobs › scans) with an out-of-band
+        // task listening or reopened late.
+        let scanner_shown = active(ToolId::Scanner) || lens == Some(Lens::Jobs);
+        if scanner_shown
+            && self
+                .tools
+                .get(ToolId::Scanner.index())
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.oob_task_on_screen())
+        {
+            out.push(TourWhen::ScanOast);
+        }
         // TV4: a plugin's tab with its view in it (not its loading text
         // or its error pane: the card names the strip's buttons).
         if self
@@ -607,6 +704,13 @@ impl AppState {
             .is_some_and(|t| t.model().is_some() && t.fault().is_none())
         {
             out.push(TourWhen::PluginTab);
+        }
+        if self.tutorial.params_row_seen {
+            out.push(TourWhen::ParamsCheckRow);
+        }
+        // SC7: the reveal drew an Inside strip.
+        if self.layered_reveal_shown() {
+            out.push(TourWhen::InsertionInside);
         }
         out
     }

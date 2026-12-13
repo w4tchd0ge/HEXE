@@ -1,25 +1,26 @@
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-    # Meth┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓raw  hex ─
-    1 GET ┃› Type to filter keys and actions                                                                 ┃
-    2 GET ┃ Here: global > proxy > history > list                                                            ┃
-    3 GET ┃                                                                                                  ┃fox/131.0
-    4 POST┃ History table                                                                                    ┃
-    5 GET ┃   Open Space menu ········································································ Space ┃
-    6 GET ┃   Peek / close peek ·········································································· v ┃
-    7 GET ┃   Sort history by next column ································································ s ┃
-    8 GET ┃   Reverse history sort order ··························································· Shift+S ┃
-    9 GET ┃   Highlight history item (next colour) ······················································· h ┃
-   10 GET ┃   Highlight history item (previous colour) ············································· Shift+H ┃
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ed twice?
+   #▼ Meth┃› Type to filter keys and actions                                                                 ┃raw  hex ─
+   20 GET ┃ Here: global > proxy > history > list                                                            ┃
+   19 GET ┃                                                                                                  ┃
+   18 GET ┃ History table                                                                                    ┃fox/131.0
+   17 GET ┃   Open Space menu ········································································ Space ┃
+   16 DELE┃   Peek / close peek ·········································································· v ┃
+   15 PUT ┃   Sort history by next column ································································ s ┃
+   14 GET ┃   Reverse history sort order ··························································· Shift+S ┃
+   13 GET ┃   Highlight history item (next colour) ······················································· h ┃
+ ● 12 GET ┃   Highlight history item (previous colour) ············································· Shift+H ┃
 ▸● 11 POST┃   Comment on history item ···································································· c ┃
- ● 12 GET ┃   Delete history item ······································································ Del ┃
-   13 GET ┃   Clear history filters ······································································ x ┃
-   14 GET ┃                                                                                                  ┃
-   15 PUT ┃ Proxy                                                                                            ┃
-   16 DELE┃   Fix Content-Length (intercept) ··································· Alt+K  Ctrl+Shift+K (kitty) ┃
-   17 GET ┃                                                                                                  ┃
-   18 GET ┃ History table (mouse)                                                                            ┃
-   19 GET ┃   Sort by a column, again to reverse ·············································· Click header ┃  render ─
-   20 GET ┃   Turn a filter chip on or off ······················································ Click chip ┃
+   10 GET ┃   Delete history item ······································································ Del ┃
+    9 GET ┃   Clear history filters ······································································ x ┃
+    8 GET ┃                                                                                                  ┃
+    7 GET ┃ Proxy                                                                                            ┃
+    6 GET ┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) ┃
+    5 GET ┃                                                                                                  ┃
+    4 POST┃ History table (mouse)                                                                            ┃
+    2 GET ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     ┃  render ─
+    1 GET ┃   Sort by a column, again to reverse ·············································· Click header ┃
+          ┃   Turn a filter chip on or off ······················································ Click chip ┃
           ┃   Jump to the newest items ························································· Click N new ┃
           ┃                                                                                                  ┃
           ┃ List                                                                                             ┃
@@ -35,6 +36,5 @@
           ┃ Global · Application                                                                             ┃
           ┃   Quit hexe ············································································· Ctrl+Q ┃
           ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) ┃
-          ┃   Show keyboard shortcuts ································································ ?  F1 ┃
-          ┗ ↓ 657 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ assets hi┗ ↓ 672 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

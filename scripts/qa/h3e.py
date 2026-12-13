@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H3: send to Comparer from Proxy history, Recast, Target, Logger, editor selection."""
+"""H3: send to Scry from Proxy history, Recast, Target, Logger, editor selection."""
 import sys, os, subprocess, time
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "h3lib.py")).read())
 
@@ -24,20 +24,20 @@ try:
     s.click(30, 7, t=.8)
     s.send("G", .6); s.send("k", .6); s.send("\x12", .8)  # ctrl+r
     s.send(ALT("3"), .8); sh("recast")
-    s.send("\x1b[112;6u", .4); s.send("Send response to Comparer", .4); s.send("\r", .6)
+    s.send("\x1b[112;6u", .4); s.send("Send response to Scry", .4); s.send("\r", .6)
     print("NO RESPONSE:", s.sc.lines()[-1].strip())
     s.send("\x1b[32;5u", 1.5); sh("after send ctrl+space")
-    s.send("\x1b[112;6u", .4); s.send("Send response to Comparer", .4); s.send("\r", .6)
+    s.send("\x1b[112;6u", .4); s.send("Send response to Scry", .4); s.send("\r", .6)
     print("RESP (focus req):", s.sc.lines()[-1].strip())
-    s.send("\x1b[112;6u", .4); s.send("Send to Comparer", .4); s.send("\r", .6)
+    s.send("\x1b[112;6u", .4); s.send("Send to Scry", .4); s.send("\r", .6)
     print("REQ:", s.sc.lines()[-1].strip())
     s.click(100, 6, t=.5); sh("click response pane")
-    s.send("\x1b[112;6u", .4); s.send("Send response to Comparer", .4); s.send("\r", .6)
+    s.send("\x1b[112;6u", .4); s.send("Send response to Scry", .4); s.send("\r", .6)
     print("RESP (focus resp):", s.sc.lines()[-1].strip())
     s.click(100, 6, b=2, t=.5); sh("rclick response")
     s.send("\x1b", .3)
     s.click(10, 6, b=2, t=.5); sh("rclick request")
     s.send("\x1b", .3)
-    s.send(ALT("8"), .6); sh("comparer")
+    s.send(ALT("8"), .6); sh("scry")
 finally:
     s.kill(); org.kill()

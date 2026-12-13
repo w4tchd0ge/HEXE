@@ -26,6 +26,8 @@ mod prompt_tests;
 #[cfg(test)]
 mod qa_tests;
 #[cfg(test)]
+mod sc5_card_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tier3_app_tests;

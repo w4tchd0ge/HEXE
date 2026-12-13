@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
- Transmuter ▾ │ panels  recipe                              
-─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓──
- T┃ Tasks for you in the demo shop. Each ticks itself    ┃  
-  ┃ off.                                                 ┃  
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ T┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓  
+─ ┃ Tasks for you in the demo shop. Each ticks itself    ┃──
+ T┃ off.                                                 ┃  
   ┃                                                      ┃  
   ┃▸ [ ] Find the request that redirects       [ Hint ]  ┃  
   ┃  [ ] Read an account you should not        [ Hint ]  ┃  

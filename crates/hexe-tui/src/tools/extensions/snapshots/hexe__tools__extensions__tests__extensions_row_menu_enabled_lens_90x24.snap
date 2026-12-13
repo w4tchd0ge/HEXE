@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 451
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                      
  Extensions ▾                                                                             
 ─ Extensions (4) ────────────────────────│─ Details ──────────────────────────────────────
 ▸ ● ENABLED  Demo                        │Demo                                            
   ○ DISABLED Demo (Rhai)                 │id       hexe.demo                              
-  ✖ FAULTED  broken                      │version  1.0  api      1.0                      
-  ◌ LOADING  Demo slow star┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e    ENABLED               
-                           ┃▸ Load plugins                  l ┃, passive check, context   
-                           ┃──────────────────────────────────┃                           
+  ✖ FAULTED  broken        ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  1.0                      
+  ◌ LOADING  Demo slow star┃▸ Load plugins                  l ┃e    ENABLED               
+                           ┃──────────────────────────────────┃, passive check, context   
                            ┃  Enable plugin   already enabled ┃                           
                            ┃  Disable plugin                d ┃                           
                            ┃  Reload plugin   re-read scripts ┃                           

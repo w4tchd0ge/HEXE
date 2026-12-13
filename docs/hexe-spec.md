@@ -10,13 +10,13 @@ A terminal-native, keyboard-first web security testing tool. This spec captures 
 
 ## 1. Vision & Positioning
 
-HEXE is a terminal-native web pentesting tool: keyboard-first (but pleasant for mouse users), free, no account required. It exists because Burp Suite is powerful but user-hostile and slow to add features, and Caido is nicer but doesn't go far enough. The goal is to become *the* web pentesting tool — not by cloning Repeater/Intruder with fewer bugs, but by doing the things a GUI-first, stateful-blob app structurally **cannot**.
+HEXE is a terminal-native web pentesting tool: keyboard-first (but pleasant for mouse users), free, no account required. It exists because other proxy software is powerful but user-hostile and slow to add features, or nicer but doesn't go far enough. The goal is to become *the* web pentesting tool — not by cloning other proxy software with fewer bugs, but by doing the things a GUI-first, stateful-blob app structurally **cannot**.
 
-The explicit non-goal is feature-parity-as-identity. Where HEXE matches Burp (e.g. a scanner), it does so on a different axis, not by reimplementing Burp's internals.
+The explicit non-goal is feature-parity-as-identity. Where HEXE matches other proxy software (e.g. a scanner), it does so on a different axis, not by reimplementing its internals.
 
 **Three core bets:**
 1. **The entity graph** — one place where an entire engagement lives, and any finding/host/param/request pivots to any other. This is HEXE's identity.
-2. **A scanner that surpasses Burp's** — via *insertion mode* and a plug-and-play check/matcher/transmutation framework, not a from-scratch detection engine.
+2. **A scanner that surpasses those in other proxy software** — via *insertion mode* and a plug-and-play check/matcher/transmutation framework, not a from-scratch detection engine.
 3. **Apprentice** — a local-LLM agent driving HEXE over MCP, caged by the proxy.
 
 Supporting differentiators that fall out of the architecture: self-hosted OAST (**Oracle**), cross-surface **Canary** tracking, and a plaintext/git-friendly engagement format.
@@ -30,7 +30,7 @@ Almost everything in this spec is a consequence of **two decisions**. Protect th
 ### Decision 1 — One canonical transaction store
 Every HTTP request/response pair anywhere in HEXE — proxy, Recast, scanner, Apprentice — is a row in **one** store. Proxy history, Recast, and the scanner are not separate logs; they are *producers into* and *views over* the same table.
 
-This is the structural win over Burp, which silos proxy history, Repeater, and Intruder into logs you cannot query together. HEXE has one log, so cross-surface search (and Canary) is free.
+This is the structural win over other proxy software, which silos proxy history, request re-sending and fuzzing into logs you cannot query together. HEXE has one log, so cross-surface search (and Canary) is free.
 
 ### Decision 2 — One shared step/send primitive
 There is a single notion of "a step" and "a send plan." The scanner's sequence checks and Recast's bound-tab sends are the *same* machinery with different trim. Binding, connection strategy, and sync are implemented once.
@@ -75,7 +75,7 @@ What this one decision unlocks: Canary (§10) becomes a token table + insert-tim
 Everything ingested or captured is a **node**: an nmap host, an open port, an ffuf/discovered endpoint, a query/body param (name and value distinct), a cookie, a decoded JWT, a cred from nxc, a finding, an insertion point. Edges are typed; **finding → request is just one edge type**.
 
 - **Pivot anywhere → anywhere.** Stand on any node, one keypress shows every sensible next action. (Kills the "copy ffuf output to hand-build a request" pain as a *special case* of a general capability.)
-- **Reverse enrichment.** When you capture a request in the proxy, HEXE auto-annotates it from everything else it knows: "this host also has 445 open; this param appeared in your ffuf hits; this cookie decodes as a JWT with `alg=none`." Burp makes *you* be the correlation engine.
+- **Reverse enrichment.** When you capture a request in the proxy, HEXE auto-annotates it from everything else it knows: "this host also has 445 open; this param appeared in your ffuf hits; this cookie decodes as a JWT with `alg=none`." Other proxy software makes *you* be the correlation engine.
 - **Orchestration from a node.** Select a node → HEXE suggests/fires the right next tool (445 → nxc, login form → ffuf/hydra) and pipes results **back into the graph**. The proxy becomes one lens on an engagement, not the whole app.
 
 ---
@@ -139,7 +139,7 @@ mode = "any"          # any | all
 Combined confidence = weighted blend; `mode` decides whether one hit suffices. Weights also rank findings (a `signature` hit outranks a lone `diff`).
 
 ### OAST **[locked as reason-to-switch]**
-A self-hosted interaction server (**Oracle**, §9) on the user's VPS/jump host makes blind SSRF/XXE/RCE findable for free, with no third-party to trust — a headline differentiator vs paid Burp Collaborator.
+A self-hosted interaction server (**Oracle**, §9) on the user's VPS/jump host makes blind SSRF/XXE/RCE findable for free, with no third-party to trust — a headline differentiator vs paid hosted interaction servers.
 
 ---
 
@@ -299,7 +299,7 @@ mode = "upper"
 
 ## 8. Recast
 
-HEXE's **Repeater** equivalent (recast a spell = re-send a request). Bind multiple request tabs and send them with the four send modes from the shared send-plan primitive (§6):
+HEXE's request re-sender (recast a spell = re-send a request). Bind multiple request tabs and send them with the four send modes from the shared send-plan primitive (§6):
 
 - single cast (current tab only)
 - sequence over a single connection
@@ -315,16 +315,16 @@ Scanner sequence   = steps + send plan + payloads + detect
 
 ---
 
-## 9. Oracle (OAST / self-hosted collaborator)
+## 9. Oracle (OAST / self-hosted interaction server)
 
-A self-hosted **DNS + HTTP interaction listener**, run on the user's own VPS/jump host. Free, no subscription, no "trust PortSwigger's server with my callback data."
+A self-hosted **DNS + HTTP interaction listener**, run on the user's own VPS/jump host. Free, no subscription, no "trust a vendor's server with my callback data."
 
 - An incoming interaction's token **correlates back to the exact check + insertion point** that fired it.
 - Consumed by the `callback` matcher (§5).
 - Thematically apt: an oracle receives omens from beyond your line of sight — exactly what an out-of-band callback is.
 - A **Canary** token (§10) can optionally double as an Oracle payload, covering in-band + out-of-band with one probe.
 
-This is a primary reason-to-switch feature versus paid Burp Collaborator.
+This is a primary reason-to-switch feature versus paid hosted interaction servers.
 
 ---
 
@@ -387,8 +387,8 @@ Name keeps the witch theme and encodes the relationship: it assists, it's superv
 | **insertion mode** | Ctrl-reveal of attack points on a request | plain |
 | **payload library** | shareable collection of checks/payloads | lightly |
 | **Transmutations** | input-transform tab; recipes = chains of transmutations | yes |
-| **Recast** | the Repeater equivalent; bound-tab sends | yes |
-| **Oracle** | self-hosted OAST / collaborator | yes |
+| **Recast** | re-send requests; bound-tab sends | yes |
+| **Oracle** | self-hosted OAST interaction server | yes |
 | **Canary** | cross-surface token reflection tracking | yes |
 | **Apprentice** | local-LLM agent over MCP | yes |
 | **Coven** | collaboration feature | yes |

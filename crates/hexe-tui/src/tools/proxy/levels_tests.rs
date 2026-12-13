@@ -33,11 +33,12 @@ fn cells(app: &App, x: u16, y: u16, n: u16) -> String {
         .collect()
 }
 
-/// The columns drawing `│` on every one of rows `0..h-1`.
+/// The columns drawing `│` on every one of rows `1..h-1` (row 0 is the
+/// stats bar).
 fn separators(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
-        .filter(|&x| (0..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+        .filter(|&x| (1..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
         .collect()
 }
 
@@ -45,7 +46,7 @@ fn separators(app: &App) -> Vec<u16> {
 fn gutters(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
-        .filter(|&x| (0..h - 1).all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃")))
+        .filter(|&x| (1..h - 1).all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃")))
         .collect()
 }
 
@@ -62,7 +63,7 @@ fn focus(app: &App) -> usize {
 }
 
 fn path_cells(app: &App, list_x: u16) -> usize {
-    let header = line(app, 1);
+    let header = line(app, 2);
     let chars: Vec<char> = header.chars().skip(usize::from(list_x)).collect();
     let find = |w: &str| {
         let w: Vec<char> = w.chars().collect();
@@ -84,37 +85,40 @@ fn mock_1_three_columns_at_160x45() {
     let app = u5(160, 45);
     let screen = app.screen();
     assert_eq!(separators(&app), [17, 80], "{screen}");
-    assert_eq!(cells(&app, 0, 0, 17), " ◆ temporary     ");
-    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ");
-    assert_eq!(cells(&app, 0, 10, 17), "  Bench          ");
-    assert_eq!(cells(&app, 0, 11, 17), "  nothing pinned ");
+    // Under the stats bar (row 0); the bottom block keeps its rows.
+    assert_eq!(cells(&app, 0, 1, 17), " ◆ temporary     ");
+    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ");
+    assert_eq!(cells(&app, 0, 11, 17), "  Bench          ");
+    assert_eq!(cells(&app, 0, 12, 17), "  Recast       0 ");
+    assert_eq!(cells(&app, 0, 13, 17), "  Ritual       0 ");
+    assert_eq!(cells(&app, 0, 14, 17), "  Scanner      0 ");
     assert_eq!(cells(&app, 0, 40, 17), "  Proxy          ");
     assert_eq!(cells(&app, 0, 41, 17), "  ● 127.0.0.1    ");
     assert_eq!(cells(&app, 0, 42, 17), "    :8080        ");
     assert_eq!(cells(&app, 0, 43, 17), "  Intercept off  ");
     // The list's line drops the chip (the rail names the lens).
     // UX-02-04: over the 62-cell list the crumb gives way to the chips.
-    let list_line = cells(&app, 18, 0, 62);
+    let list_line = cells(&app, 18, 1, 62);
     assert!(list_line.starts_with(" proxy ▾ "), "{list_line}");
     assert!(list_line.contains("2xx 3xx 4xx 5xx"), "{list_line}");
     assert!(!list_line.contains("Traffic"), "{list_line}");
     // The exchange header: `#id · source · time`, nothing from the panes.
-    let ex = cells(&app, 81, 0, 79);
+    let ex = cells(&app, 81, 1, 79);
     assert_eq!(ex.trim_end(), " #11 · proxy · 13:46:10 UTC");
-    assert!(cells(&app, 81, 1, 79).starts_with("─ Request · 275 B ─"));
-    // 43 body rows: the request 21 (rule + 20), the response 22.
+    assert!(cells(&app, 81, 2, 79).starts_with("─ Request · 275 B ─"));
+    // 42 body rows: the request 21 (rule + 20), the response 21.
     assert!(
-        cells(&app, 81, 22, 79).starts_with("─ Response · 193 B · 0 ms ─"),
+        cells(&app, 81, 23, 79).starts_with("─ Response · 193 B · 0 ms ─"),
         "{screen}"
     );
     assert!(
-        cells(&app, 81, 23, 79).contains("HTTP/1.1 201 Created"),
+        cells(&app, 81, 24, 79).contains("HTTP/1.1 201 Created"),
         "{screen}"
     );
     assert!(path_cells(&app, 18) >= 32, "{screen}");
     // Every list row shows; the selected one carries the cue.
     assert!(
-        cells(&app, 18, 12, 62).starts_with("▸  11 POST"),
+        cells(&app, 18, 13, 62).starts_with("▸  11 POST"),
         "{screen}"
     );
     let status = line(&app, 44);
@@ -140,13 +144,13 @@ fn mock_2_two_columns_at_120x40() {
     let app = u5(120, 40);
     let screen = app.screen();
     assert_eq!(separators(&app), [57], "{screen}");
-    assert!(line(&app, 0).starts_with(" Traffic ▾ proxy"), "{screen}");
+    assert!(line(&app, 1).starts_with(" Traffic ▾ proxy"), "{screen}");
     assert_eq!(
-        cells(&app, 58, 0, 62).trim_end(),
+        cells(&app, 58, 1, 62).trim_end(),
         " #11 · proxy · 13:46:10 UTC"
     );
-    // 38 body rows: 19 and 19.
-    assert!(cells(&app, 58, 1, 62).starts_with("─ Request"), "{screen}");
+    // 37 body rows under the stats bar: 18 and 19.
+    assert!(cells(&app, 58, 2, 62).starts_with("─ Request"), "{screen}");
     assert!(
         cells(&app, 58, 20, 62).starts_with("─ Response"),
         "{screen}"
@@ -161,7 +165,7 @@ fn mock_2_two_columns_at_120x40() {
 fn mock_3_one_column_at_80x24_is_unchanged() {
     let mut app = u5(80, 24);
     assert!(separators(&app).is_empty(), "{}", app.screen());
-    assert!(line(&app, 0).starts_with(" Traffic ▾ proxy"));
+    assert!(line(&app, 1).starts_with(" Traffic ▾ proxy"));
     app.keys("v").settle();
     assert!(
         line(&app, 12).starts_with("─ #11 · proxy · 13:46:10 UTC"),
@@ -179,7 +183,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     let screen = app.screen();
     assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
     assert_eq!(
-        line(&app, 0).trim_end(),
+        line(&app, 1).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{screen}"
     );
@@ -193,22 +197,22 @@ fn opened_exchange_takes_the_two_widest_columns() {
         .collect();
     assert_eq!(eds.len(), 2, "{screen}");
     assert!(eds[0].0 >= 36 && eds[1].0 >= 35, "{eds:?}\n{screen}");
-    assert!(eds.iter().all(|e| e.1 == 21), "{eds:?}");
+    assert!(eds.iter().all(|e| e.1 == 20), "{eds:?}");
     insta::assert_snapshot!("u5_mock5_exchange_80x24", screen);
 
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     let screen = app.screen();
-    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ", "the rail stays");
+    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ", "the rail stays");
     assert_eq!(separators(&app), [17], "{screen}");
     assert_eq!(
-        cells(&app, 18, 0, 142).trim_end(),
+        cells(&app, 18, 1, 142).trim_end(),
         " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     // W − 18 = 142: request 71, `│`, response 70.
     assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
     assert!(
-        cells(&app, 18, 1, 20).starts_with("━ ▸ Request"),
+        cells(&app, 18, 2, 20).starts_with("━ ▸ Request"),
         "{screen}"
     );
     insta::assert_snapshot!("u5_mock6_exchange_160x45", screen);
@@ -255,8 +259,9 @@ fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
     }
     let app = u5(160, 45);
     let rows = rail_rows(&app);
-    assert_eq!(rows[2], "▸ Traffic     20 ");
-    assert_eq!(rows[10], "  Bench          ");
+    // Under the stats bar (row 0); the bottom block keeps its rows.
+    assert_eq!(rows[3], "▸ Traffic     20 ");
+    assert_eq!(rows[11], "  Bench          ");
     assert_eq!(rows[36], "  Apprentice   0 ");
     assert_eq!(rows[37], "  ○ off          ");
     assert_eq!(rows[40], "  Proxy          ");
@@ -388,7 +393,7 @@ fn rail_arrows_open_at_once() {
     assert_eq!(app.state.active, ToolId::Proxy.tab());
     assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
     assert!(
-        cells(&app, 0, 3, 17).starts_with("▸ Held"),
+        cells(&app, 0, 4, 17).starts_with("▸ Held"),
         "{}",
         app.screen()
     );
@@ -397,7 +402,7 @@ fn rail_arrows_open_at_once() {
     assert_eq!(app.state.active, ToolId::Target.tab());
     app.keys("up up").settle();
     assert!(
-        cells(&app, 0, 2, 17).starts_with("▸ Traffic"),
+        cells(&app, 0, 3, 17).starts_with("▸ Traffic"),
         "{}",
         app.screen()
     );
@@ -463,7 +468,7 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
     app.resize(80, 24).settle();
     assert_eq!(focus(&app), 2, "{}", app.screen());
     assert_eq!(
-        line(&app, 0).trim_end(),
+        line(&app, 1).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{}",
         app.screen()
@@ -499,7 +504,7 @@ fn resize_by_key_and_hide_the_rail() {
     app.act(Action::Shell(ShellCmd::RailToggle)).settle();
     assert_eq!(separators(&app), [62], "{}", app.screen());
     assert!(
-        line(&app, 0).starts_with(" Traffic ▾ proxy"),
+        line(&app, 1).starts_with(" Traffic ▾ proxy"),
         "{}",
         app.screen()
     );
@@ -515,9 +520,9 @@ fn resize_by_key_and_hide_the_rail() {
 #[tokio::test]
 async fn rail_rows_are_clickable() {
     let mut app = u5(160, 45);
-    app.click(4, 3).settle();
+    app.click(4, 4).settle();
     assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
-    app.click(4, 2).settle();
+    app.click(4, 3).settle();
     assert!(app.screen().contains("/api/v1/cart"), "{}", app.screen());
     let intercept = app.state.proxy.intercept;
     app.click(4, 43).settle();
@@ -527,19 +532,19 @@ async fn rail_rows_are_clickable() {
     app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
     app.settle();
     assert!(
-        !cells(&app, 0, 11, 17).contains("nothing"),
+        !cells(&app, 0, 12, 17).contains("nothing"),
         "{}",
         app.screen()
     );
-    app.click(4, 11).settle();
+    app.click(4, 12).settle();
     assert_eq!(app.state.active, ToolId::Recast.tab());
     assert!(
-        cells(&app, 0, 11, 17).starts_with('▸'),
+        cells(&app, 0, 12, 17).starts_with('▸'),
         "the bench item is active\n{}",
         app.screen()
     );
     assert!(
-        cells(&app, 0, 2, 17).starts_with("  Traffic"),
+        cells(&app, 0, 3, 17).starts_with("  Traffic"),
         "{}",
         app.screen()
     );
@@ -591,7 +596,7 @@ fn separator_drag_wheel_and_clicks_per_column() {
         app.screen()
     );
     // A click on a list row selects it; a click in the column focuses it.
-    app.click(10, 5).settle();
+    app.click(10, 6).settle();
     assert!(line(&app, 39).contains("4/20"), "{}", app.screen());
     app.click(80, 5).settle();
     assert_eq!(focus(&app), 1, "the request pane");
@@ -752,13 +757,13 @@ fn the_apprentice_window_over_the_rail_keeps_the_status_line() {
         "no frame on the status line: {status}"
     );
     // The rail stays beside it.
-    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ");
+    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ");
 }
 
 // ---- U5 review fixes ----------------------------------------------------------
 
 /// The `▀` at the right edge of the 60×16 list is the minimap: drawn only
-/// while the list is clipped (20 rows in 13), one cell per list row, and
+/// while the list is clipped (20 rows in 12), one cell per list row, and
 /// it reads as a map: the rows scrolled away are `border`, the rows in
 /// view `text_muted`, a 4xx `warn` and a 5xx `danger`. At 80×24 every row
 /// fits, so there is none.
@@ -766,11 +771,11 @@ fn the_apprentice_window_over_the_rail_keeps_the_status_line() {
 fn the_60x16_edge_glyph_is_the_minimap_of_a_clipped_list() {
     let app = u5(60, 16);
     let theme = &app.state.theme;
-    let rows: Vec<u16> = (2..15).collect();
+    let rows: Vec<u16> = (3..15).collect();
     for y in &rows {
         assert_eq!(app.buffer()[(59, *y)].symbol(), "▀", "{}", app.screen());
     }
-    assert_ne!(app.buffer()[(59, 1)].symbol(), "▀", "not on the header");
+    assert_ne!(app.buffer()[(59, 2)].symbol(), "▀", "not on the header");
     let colours: Vec<_> = rows
         .iter()
         .flat_map(|y| [app.buffer()[(59, *y)].fg, app.buffer()[(59, *y)].bg])
@@ -795,17 +800,17 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     let mut app = u5(80, 24);
     app.keys("enter").settle();
     assert_eq!(
-        line(&app, 0).trim_end(),
+        line(&app, 1).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     assert_eq!(
-        app.hits().hit(3, 0),
+        app.hits().hit(3, 1),
         Some(&HitTarget::Button(Box::new(Action::LensMenu)))
     );
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     assert_eq!(
-        cells(&app, 18, 0, 142).trim_end(),
+        cells(&app, 18, 1, 142).trim_end(),
         " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
 }

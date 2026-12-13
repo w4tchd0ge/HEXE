@@ -51,20 +51,15 @@ fn app(lens: bool) -> App {
 /// One tab's answers, as one line.
 fn answers(tool: &dyn ToolView) -> String {
     let t = marks_of(tool);
-    let bench: Vec<String> = t
-        .bench_items()
-        .iter()
-        .map(|i| format!("{}|{:?}|{:?}", i.title, i.state, i.open))
-        .collect();
+    let bench = t.bench_count();
     format!(
-        "{} supported={} count={} advances={} row0={} menu={:?} bench={bench:?} active={:?}",
+        "{} supported={} count={} advances={} row0={} menu={:?} bench={bench}",
         tool.title(),
         t.marks_supported(),
         t.marked_count(),
         t.mark_advances(),
         t.is_marked_row(0, 0),
         t.marked_menu().and_then(|m| m.title),
-        t.bench_active(),
     )
 }
 
@@ -80,23 +75,23 @@ fn all_answers(app: &App) -> Vec<String> {
 async fn every_tab_answers_the_marks_questions_as_before() {
     let got = all_answers(&app(false));
     let want: [&str; 17] = [
-        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Recast supported=false count=0 advances=true row0=false menu=None bench=["POST /api/login|None|RecastSelectTab(0)"] active=Some(0)"#,
-        r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Target supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Scanner supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Transmuter supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Comparer supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Logger supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Findings supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Tools supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Settings supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
+        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Recast supported=false count=0 advances=true row0=false menu=None bench=1"#,
+        r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Target supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Scanner supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Transmuter supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Scry supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Logger supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Findings supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Tools supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Settings supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=0"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
 }
@@ -105,23 +100,23 @@ async fn every_tab_answers_the_marks_questions_as_before() {
 async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
     let got = all_answers(&app(true));
     let want: [&str; 17] = [
-        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Recast supported=true count=0 advances=true row0=false menu=None bench=["POST /api/login|None|RecastSelectTab(0)"] active=Some(0)"#,
-        r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Target supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Scanner supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Transmuter supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Comparer supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Logger supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Findings supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Tools supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Settings supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
-        r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=[] active=None"#,
+        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Recast supported=true count=0 advances=true row0=false menu=None bench=1"#,
+        r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Target supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Scanner supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Transmuter supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Scry supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Logger supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Findings supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Tools supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Settings supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=0"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
 }
@@ -134,11 +129,11 @@ fn round_trip(app: &mut App, tool: ToolId) -> Vec<String> {
         let t = marks_of(tool);
         let rows: Vec<u64> = (0..25).filter(|r| t.is_marked_row(0, *r)).collect();
         format!(
-            "{step} toast={toast:?} supported={} count={} rows={rows:?} menu={:?} bench={:?}",
+            "{step} toast={toast:?} supported={} count={} rows={rows:?} menu={:?} bench={}",
             t.marks_supported(),
             t.marked_count(),
             t.marked_menu().and_then(|m| m.title),
-            t.bench_items().iter().map(|i| i.marked).collect::<Vec<_>>(),
+            t.bench_count(),
         )
     };
     out.push(line(t, "start", None));
@@ -158,11 +153,11 @@ async fn proxy_marks_and_unmarks_as_before() {
     let mut app = app(true);
     let got = round_trip(&mut app, ToolId::Proxy);
     let want: [&str; 5] = [
-        r#"start toast=None supported=true count=0 rows=[] menu=None bench=[]"#,
-        r#"toggle toast=None supported=true count=1 rows=[1] menu=Some("Act on 1 marked") bench=[]"#,
-        r#"untoggle toast=None supported=true count=0 rows=[] menu=None bench=[]"#,
-        r#"all toast=None supported=true count=20 rows=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] menu=Some("Act on 20 marked") bench=[]"#,
-        r#"clear toast=None supported=true count=0 rows=[] menu=None bench=[]"#,
+        r#"start toast=None supported=true count=0 rows=[] menu=None bench=0"#,
+        r#"toggle toast=None supported=true count=1 rows=[1] menu=Some("Act on 1 marked") bench=0"#,
+        r#"untoggle toast=None supported=true count=0 rows=[] menu=None bench=0"#,
+        r#"all toast=None supported=true count=20 rows=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] menu=Some("Act on 20 marked") bench=0"#,
+        r#"clear toast=None supported=true count=0 rows=[] menu=None bench=0"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
 }
@@ -172,11 +167,11 @@ async fn recast_marks_and_unmarks_as_before() {
     let mut app = app(true);
     let got = round_trip(&mut app, ToolId::Recast);
     let want: [&str; 5] = [
-        r#"start toast=None supported=true count=0 rows=[] menu=None bench=[false]"#,
-        r#"toggle toast=None supported=true count=1 rows=[] menu=Some("Act on 1 marked") bench=[true]"#,
-        r#"untoggle toast=None supported=true count=0 rows=[] menu=None bench=[false]"#,
-        r#"all toast=None supported=true count=1 rows=[] menu=Some("Act on 1 marked") bench=[true]"#,
-        r#"clear toast=None supported=true count=0 rows=[] menu=None bench=[false]"#,
+        r#"start toast=None supported=true count=0 rows=[] menu=None bench=1"#,
+        r#"toggle toast=None supported=true count=1 rows=[] menu=Some("Act on 1 marked") bench=1"#,
+        r#"untoggle toast=None supported=true count=0 rows=[] menu=None bench=1"#,
+        r#"all toast=None supported=true count=1 rows=[] menu=Some("Act on 1 marked") bench=1"#,
+        r#"clear toast=None supported=true count=0 rows=[] menu=None bench=1"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
 }

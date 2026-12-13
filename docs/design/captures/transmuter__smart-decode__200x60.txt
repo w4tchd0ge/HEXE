@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ Transmuter ▾ │ panels  recipe
                  │━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
@@ -9,15 +10,14 @@
                  │
                  │ Payload
   Bench          │ {
-  nothing pinned │   "sub": "alice",
-                 │   "role": "user",
-                 │   "iat": 1795009200
+  Recast       0 │   "sub": "alice",
+  Ritual       0 │   "role": "user",
+  Scanner      0 │   "iat": 1795009200
                  │ }
                  │ iat  2026-11-18T13:40:00Z
                  │
                  │ Signature · 18 bytes · not verified
                  │ 7369676e61747572652d6e6f742d7265616c
-                 │
                  │
                  │
                  │

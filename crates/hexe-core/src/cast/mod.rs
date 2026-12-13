@@ -19,7 +19,7 @@
 //! ```
 //!
 //! A Cast is **not a second runner**: [`Cast::compile`] turns it into an
-//! ordinary Ritual [`AttackConfig`] (Sniper, or Battering ram for `wrap`)
+//! ordinary Ritual [`AttackConfig`] (Single, or Mirror for `wrap`)
 //! over the shared [`insertion`](crate::insertion) model, so the Ritual
 //! engine, scope policy and results table run it. Payload encoding reuses
 //! Transmuter: each `encode` id becomes a
@@ -537,9 +537,9 @@ impl Cast {
         points: InsertionPoints,
     ) -> AttackConfig {
         let attack_type = if points.len() > 1 {
-            AttackType::BatteringRam
+            AttackType::Mirror
         } else {
-            AttackType::Sniper
+            AttackType::Single
         };
         let set = PayloadSetConfig {
             set: self.set.clone(),

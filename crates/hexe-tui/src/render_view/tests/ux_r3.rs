@@ -206,8 +206,17 @@ fn svg_text_gets_a_note_and_shapes_do_not() {
 /// also in Failed headers.
 #[test]
 fn the_header_capitalises_the_category() {
+    // The header row of the pane (row 3), from its first cell.
+    let header = |screen: &str| {
+        screen
+            .lines()
+            .nth(3)
+            .unwrap_or_default()
+            .trim_start()
+            .to_owned()
+    };
     let (screen, _) = draw(&picture_pane(picture(3, 2)));
-    assert!(screen.contains("┃ Image · Image ▸"), "{screen}");
+    assert!(header(&screen).starts_with("Image · Image ▸"), "{screen}");
     let msg = png_response(1, 1);
     let mut p = pending_pane(&msg);
     answer(
@@ -220,8 +229,7 @@ fn the_header_capitalises_the_category() {
         }),
     );
     let (screen, _) = draw(&p);
-    assert!(screen.contains("┃ Image "), "{screen}");
-    assert!(!screen.contains("┃ image"), "{screen}");
+    assert!(header(&screen).starts_with("Image "), "{screen}");
 }
 
 /// Renderer audit run 3, S8: a page drawn as half blocks because tmux lets

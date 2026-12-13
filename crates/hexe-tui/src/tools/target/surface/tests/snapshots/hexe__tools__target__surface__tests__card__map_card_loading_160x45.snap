@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1541
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │ Loading…                                                                      
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │─ Requests 4 · POST ───────────────────────────────────────────────────────────
@@ -14,9 +15,9 @@ expression: app.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │  body.json.value  sku     A-1001                                              
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  body.json.value  qty     3 values: 3 · 0 · -3                                
   Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │  body.json.value  coupon  WELCOME10                                           
-  nothing pinned │           debug  unseen · ffuf 403                           │─ Cookies 1 ───────────────────────────────────────────────────────────────────
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  sid  ••• (10)  in 17 requests on this host                    click reveals  
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────
+  Recast       0 │           debug  unseen · ffuf 403                           │─ Cookies 1 ───────────────────────────────────────────────────────────────────
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  sid  ••• (10)  in 17 requests on this host                    click reveals  
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────
                  │         ▼ users                                5 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23              
                  │             1  GET                             1 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────
                  │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast                                          
@@ -33,7 +34,6 @@ expression: app.screen()
                  │       5985 winrm                                             │ Content-Type: application/json                                                
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │ +1 Content-Length                                                             
                  │                                                              │ {"ok": true, "items": -3}                                                     
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

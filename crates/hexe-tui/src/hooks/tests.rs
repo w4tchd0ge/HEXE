@@ -281,13 +281,16 @@ fn unseen_flags_leave_a_chip_until_the_activity_log_is_shown() {
     app.state.handle_notice(flag(8));
     assert_eq!(app.state.hook_flags_unseen, 2);
     assert_eq!(app.toast(), "an error the flags must not hide");
-    app.state.dirty = true;
-    app.settle();
+    // The Extensions tab's chip is classic chrome (the lens has it on
+    // the navigation menu row, `the_lens_navigation_menu_shows_the_flags_chip`).
+    // ST0.b: classic-only, delete with the classic shell (this block).
+    app.classic();
     assert!(
         app.screen().contains(" Extensions flags 2 "),
         "{}",
         app.screen()
     );
+    app.lens();
     // In the Hooks menu's top border, after its title.
     let mut menu = hooks_menu(&HookSet::default(), &[], app.state.hook_flags_unseen, 0);
     assert_eq!(menu.title_note.as_deref(), Some("flags 2"));
@@ -522,7 +525,8 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
     app.state.dirty = true;
     app.settle();
     let screen = app.screen();
-    assert!(screen.contains("hook pentest applied on cast"), "{screen}");
+    // The lens says so on the Request rule.
+    assert!(screen.contains("hooks applied"), "{screen}");
     assert!(!screen.contains(" 3 X-Pentest"), "{screen}");
 
     // Off by key: Enter on the highlighted row; the menu re-opens there.

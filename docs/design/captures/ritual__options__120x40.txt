@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Ritual ▾ 1 POST /api/v1/cart  +
  Positions  Payloads  Options  Results                                                           0 requests  ▶ Start F4
 ━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -10,7 +11,7 @@
                 [ ] Also retry POST, PATCH, …
                 Only GET, HEAD, PUT, DELETE… are resent after a send
   Redirects     ‹ never ›
-                [ ] Fix Content-Length per payload
+                [x] Fix Content-Length per payload
                 [x] Keep connections alive
                 [x] Send the unmodified request first (baseline)
  Grep · match
@@ -18,7 +19,6 @@
                 [ ] Body only
  Grep · extract
                 + Add extract · start|end or /regex/
-
 
 
 

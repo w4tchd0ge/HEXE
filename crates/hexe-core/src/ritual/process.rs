@@ -7,7 +7,7 @@
 //! ([`PayloadProcessor`]). Rules run in order on the output of the previous
 //! rule; a skip stops processing and the request is not sent.
 //!
-//! Context encoding ("URL-encode these characters") is not a rule: it
+//! Context encoding (the characters to percent-encode) is not a rule: it
 //! belongs to the insertion point ([`crate::insertion::Encoding`]) and is
 //! applied after processing.
 

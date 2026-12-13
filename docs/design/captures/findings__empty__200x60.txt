@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │
                  │━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ─────────────────────────────────────────────────────────────────────────────────
   Traffic      – │ / filter                                                                                  │
@@ -9,9 +10,9 @@
                  │                                                                                           │
                  │                                                                                           │
   Bench          │                                                                                           │
-  nothing pinned │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
+  Recast       0 │                                                                                           │
+  Ritual       0 │                                                                                           │
+  Scanner      0 │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │                                    No finding selected
@@ -30,8 +31,7 @@
                  │                              Right-click a request in any tool                            │
                  │                                  › Create finding (Alt+F)                                 │
                  │                                    n starts a blank one                                   │
-                 │                                    Select one · . pivots                                  │
-                 │                                                                                           │─ Viewer ─────────────────────────────────────────────────────────────────────────────────
+                 │                                    Select one · . pivots                                  │─ Viewer ─────────────────────────────────────────────────────────────────────────────────
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 assertion_line: 400
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ PUT /api/v1/users/42                 endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │                                                                               
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │                                                                               
@@ -14,9 +15,9 @@ expression: a.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │                                                                               
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │                                                                               
   Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │                                                                               
-  nothing pinned │           debug  unseen · ffuf 403                           │                                                                               
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                               
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                               
+  Recast       0 │           debug  unseen · ffuf 403                           │                                                                               
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                               
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                               
                  │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                               
                  │             1  GET                             1 ▄▄▄▄▄▄      │                                                                               
                  │           ▼ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                               
@@ -24,8 +25,8 @@ expression: a.screen()
                  │▸              PUT                              1 ▄▄▄▄▄▄      │                                                                               
                  │               DELETE                           1 ▄▄▄▄▄▄      │                                                                               
                  │             9001  GET                          1 ▄▄▄▄▄▄      │                                                                               
-                 │         /backup  unseen · ffuf 200                           │                                                                               
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │                                   Loading…                                    
+                 │         /backup  unseen · ffuf 200                           │                                   Loading…                                    
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │                                                                               
                  │         /login  POST                           1 ▄▄▄▄▄▄      │                                                                               
                  │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │                                                                               
                  │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │                                                                               
@@ -35,7 +36,6 @@ expression: a.screen()
                  │       3389 rdp                                               │                                                                               
                  │       5985 winrm                                             │                                                                               
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                               
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

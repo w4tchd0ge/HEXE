@@ -1,6 +1,6 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
-                                                         │
                                                          │
                                                          │
                                                          │
@@ -9,18 +9,18 @@
                   ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
                   ┃                                                                                  ┃
                   ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃
-                  ┃ itself.                                                                          ┃l
-                  ┃                                                                                  ┃
+                  ┃ itself.                                                                          ┃
+                  ┃                                                                                  ┃l
                   ┃ … Proxy     starting on 127.0.0.1:8080                                           ┃
                   ┃ … Browser   Waiting for your browser…                                            ┃
                   ┃ … HTTPS     Waiting for an https:// page                                         ┃
                   ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃
                   ┃                                                                                  ┃
-          Point yo┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you     ┃
-  Get the CA certi┃ test. The palette reopens this walkthrough.                                      ┃
-                Ct┃                                                                                  ┃──────────────────
+                  ┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you     ┃
+          Point yo┃ test. The palette reopens this walkthrough.                                      ┃
+  Get the CA certi┃                                                                                  ┃──────────────────
+                Ct┃                                                                                  ┃
       Select a row┃                                                                                  ┃
-                  ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃

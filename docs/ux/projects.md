@@ -11,7 +11,7 @@ Engine facts this spec builds on: a project is a directory
 `recast.json`) guarded by a `flock` on `project.lock`. Named projects
 live under `<data>/projects/<name>/`; any directory can be one. The CA is
 shared. What is **not** saved in V0: pending intercepts, running attacks,
-scans and tool runs, Ritual tabs, Transmuter and Comparer contents.
+scans and tool runs, Ritual tabs, Transmuter and Scry contents.
 
 ## 1. What it is
 
@@ -49,7 +49,7 @@ engagement), restarts the app and drops unsaved state, so it should not
 be one stray keystroke away. Comparable tools have no shortcut for it either. The free
 plain chords (`Ctrl+O`, `Ctrl+G`, `Ctrl+B`, `Ctrl+K`) are worth more to
 later tools. `Ctrl+O` in particular is the obvious "load file" chord for
-Comparer and Transmuter. Users can bind `app.project_new`,
+Scry and Transmuter. Users can bind `app.project_new`,
 `app.project_open` and `app.project_recent` in `keymap.toml`. A bound
 chord is then armed as Confirm in the switch dialog (`shell.md` §8, B7
 amendment).
@@ -84,6 +84,26 @@ the palette:
 Rows, as built:
 - **New project.** One row: `Create project <name>  <path>` or
   `Create project in <path>`, or a disabled row that says why not.
+  **Placeholder (playtest B6, 2026-12):** the empty text line shows today's
+  local date as `YYYY-MM-DD` in `text_muted` (UTC when the local offset is
+  unknown). **`Enter` on the empty line creates the project of that name**
+  (the user's answer of 2026-12-13; before it was a hint only). The row
+  under the line is the hint and the mouse target: `Create project
+  2026-12-13 · Enter creates it · or type a name, or a path`; `Enter` or a
+  click on it picks it, and the usual check and restart confirmation
+  follow. The date is never typed into the line.
+  **A date name already taken** (a known project or the open one) is never
+  opened or overwritten from the empty line: the row offers the first free
+  `<date>-2` … `<date>-99` and names both, `Create project 2026-12-13-2 ·
+  2026-12-13 is taken · Enter creates this one`. (A *typed* name that
+  exists keeps its own row, `Open <name> · exists already`.) A folder of
+  that name the list does not know is refused by the create check as any
+  other (`… exists already · Open project…`). Without a data directory,
+  or with all 99 names taken, the row is the disabled `Type a project
+  name · letters, digits, - _ . · or a path elsewhere`. The date is
+  read when the picker opens (render stays pure) and is the fixed mock day in
+  tests and UI captures. `Save project as` keeps its `Type a name, or a path
+  for a folder elsewhere` placeholder and creates nothing on an empty line.
 - **Open project.** A typed path first (`Open ./engagement`), then the
   recent and known projects (`name  path`), filtered. The open project
   is last and disabled (`· open now`).
@@ -140,7 +160,7 @@ button reads `Restart` under a `Switch project?` title. The body already
 explains the restart.
 
 **Open gap (fold into a later persistence item).** Unsaved Ritual tabs
-and Transmuter or Comparer contents are not in `held()`. That gap also
+and Transmuter or Scry contents are not in `held()`. That gap also
 affects the quit dialog. When those tools are persisted, or when they
 report `held()` lines (`3 Ritual tabs will close`), both dialogs pick
 the lines up with no further change.
@@ -218,7 +238,7 @@ is the part the user typed. Hidden characters become `·` (built).
 | Recent, no other project yet | disabled first row | `No other projects yet` · detail `New project… creates one` (the open project's row stays below it) |
 | Recent, filter matches nothing | disabled row | `No matching projects` · detail `Esc, then Open project… for paths` |
 | Open, filter matches nothing, not a path | disabled row | `No matching projects` · detail `a path with / opens a folder` |
-| New, empty line | disabled row (built) | `Type a project name` · `letters, digits, - _ .` |
+| New, empty line | `Create project <date>` (built, playtest B6) | detail `Enter creates it · or type a name, or a path`; date taken: `Create project <date>-N` · `<date> is taken · Enter creates this one`; no data directory: disabled `Type a project name` |
 | New, bad name | disabled row (built) | `Not a valid name` · `letters, digits, - _ . (or a path with /)` |
 | New, name exists | **enabled** row | `Open acme` · detail `exists already` (Enter opens it instead of dead-ending; request 7) |
 | No data directory | disabled row (built) | `No data directory` · `type a path instead` |
@@ -423,15 +443,21 @@ filter, a new name, or a path`, bottom border ` hexe ` left and
   ┃▸ Temporary project  deleted on quit unless saved                         ┃
   ┃  engagement  /work/engagement                                            ┃
   ┃  acme  /d/projects/acme                                                  ┃
-  ┃  New project  type a name, or a path                                     ┃
+  ┃  Create project 2026-12-13  Enter creates it · or type a name, or a path ┃
   ┗ hexe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter open · Esc quit ┛
 ```
 
 Rows:
 - No text: `Temporary project` first (so `Enter` at once is the
   fastest start, and it never touches a real project), then the recent
-  projects (newest first) and the known ones, then a disabled
-  `New project · type a name, or a path` hint.
+  projects (newest first) and the known ones, then New project's own
+  empty-line row (§4, playtest B6): `Create project <date> · Enter creates
+  it · or type a name, or a path`, or `Create project <date>-N` when the
+  date is taken. `Enter` on it, a click or a double click creates that
+  project, exactly as in the app's New project… picker (one function
+  builds the row for both; QA-2917: it was a disabled `New project · type
+  a name, or a path` hint, so `Enter` on it did nothing and said nothing).
+  Without a data directory it is the disabled `Type a project name` row.
 - A name: the matching projects (fuzzy, best first), `Create project
   <name>` when it is free (an existing name is listed once, as itself),
   or the bad-name row, then `Temporary project`.

@@ -1,44 +1,45 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
+assertion_line: 460
 expression: out
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- 1 Quick Cast: Byte range …  +                                                                                          
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                              14:00 
+ Ritual ▾ 1 Quick Cast: Byte range …  +                                                                     256 results 
  Positions  Payloads  Options  Results 256                                                 256/256 finished  ▶ Start F4 
-┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ ██████████ 256/256 · finished · 5 outliers                         differs refl outliers 2xx 3xx 4xx 5xx error match ┃
-┃    #▲ Payload                                          Status   Length      W     L Δ  ◆    Time Error               ┃
-┃    33 %20                                              200         310     26     4 =        3ms                     ┃
-┃    34 %21                                              200         310     26     4 =        3ms                     ┃
-┃    35 %22                                              200         310     26     4 =        3ms                     ┃
-┃    36 %23                                              200         310     26     4 =        3ms                     ┃
-┃    37 %24                                              200         310     26     4 =        3ms                     ┃
-┃    38 %25                                              200         310     26     4 =        3ms                     ┃
-┃    39 %26                                              200         310     26     4 =        3ms                     ┃
-┃    40 %27                                              200         310     26     4 =        3ms                     ┃
-┃    41 %28                                              200         310     26     4 =        3ms                     ┃
-┃    42 %29                                              200         310     26     4 =        3ms                     ┃
-┃    43 %2A                                              200         310     26     4 =        3ms                     ┃
-┃    44 %2B                                              200         310     26     4 =        3ms                     ┃
-┃    45 %2C                                              200         310     26     4 =        3ms                     ┃
-┃ ▸▌ 46 %2D                                              200         337     28     5 ≠  ◆     3ms                     ┃
-┗ Δ: = same · ~ close · ≠ differs · ? no baseline ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────────────────────────┐┌ Response · Δ ≠ differs 90% · 28 W · 5 L · ◆ canary · outl┐
-│  1 GET /?q=x HTTP/1.1                                    ││  1 HTTP/1.1 200 OK                                       │
-│  2 Host: shop.test                                       ││  2 Content-Type: text/html                               │
-│  3                                                       ││  3 Content-Length: 226                                   │
-│  4                                                       ││  4 Connection: close                                     │
-│                                                          ││  5                                                       │
-│                                                          ││  6 <html><head><title>Shop</title></head><body><h1>Welcom│
-│                                                          ││    e to the shop</h1>                                    │
-│                                                          ││  7 <p>Browse our catalogue of fine goods. Nothing on this│
-│                                                          ││     page changes                                         │
-│                                                          ││  8 between two requests, so every difference is the paylo│
-│                                                          ││    ad's doing.</p>                                       │
-│                                                          ││  9 </body></html>                                        │
-│                                                          ││ 10                                                       │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└─ Ln 1, Col 1 · 0/39 B ────── read-only · No body · CRLF ─┘└─ Ln 1, Col 1 · 0/310 B ─────── read-only · HTML · ascii ─┘
- Ritual │ 127.0.0.1:##### · Intercept off    o outlier · b vs baseline · s sort · ^R Recast · M-Right view · ^P palette
+━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ██████████ 256/256 · finished · 5 outliers                            differs refl outliers 2xx 3xx 4xx 5xx error match
+    #▲ Payload                                          Status   Length      W     L Δ  ◆    Time Error                 
+    33 %20                                              200         310     26     4 =        3ms                       
+    34 %21                                              200         310     26     4 =        3ms                       
+    35 %22                                              200         310     26     4 =        3ms                       
+    36 %23                                              200         310     26     4 =        3ms                       
+    37 %24                                              200         310     26     4 =        3ms                       
+    38 %25                                              200         310     26     4 =        3ms                       
+    39 %26                                              200         310     26     4 =        3ms                       
+    40 %27                                              200         310     26     4 =        3ms                       
+    41 %28                                              200         310     26     4 =        3ms                       
+    42 %29                                              200         310     26     4 =        3ms                       
+    43 %2A                                              200         310     26     4 =        3ms                       
+    44 %2B                                              200         310     26     4 =        3ms                       
+    45 %2C                                              200         310     26     4 =        3ms                       
+ ▸▌ 46 %2D                                              200         337     28     5 ≠  ◆     3ms                       
+ Δ: = same · ~ close · ≠ differs · ? no baseline                                                                        
+─ Request ──────────────────────────────────────────────────│─ Response · Δ ≠ differs 90% · 28 W · 5 L · ◆ canary · o… ─
+  1 GET /?q=x HTTP/1.1                                      │  1 HTTP/1.1 200 OK                                        
+  2 Host: shop.test                                         │  2 Content-Type: text/html                                
+  3                                                         │  3 Content-Length: 226                                    
+  4                                                         │  4 Connection: close                                      
+                                                            │  5                                                        
+                                                            │  6 <html><head><title>Shop</title></head><body><h1>Welcome
+                                                            │     to the shop</h1>                                      
+                                                            │  7 <p>Browse our catalogue of fine goods. Nothing on this 
+                                                            │    page changes                                           
+                                                            │  8 between two requests, so every difference is the payloa
+                                                            │    d's doing.</p>                                         
+                                                            │  9 </body></html>                                         
+                                                            │ 10                                                        
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Ritual │ Intercept off   o outlier · F8 mode · b vs baseline · s sort · ^R recast · ^G go to · ^P palette · Space menu

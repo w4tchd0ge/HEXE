@@ -57,7 +57,7 @@ Setup used for every entry: isolated `HOME`/`XDG_*`, `HEXE_KEYCHAIN=memory`, tar
 ### CQ-4 · Scope view says "everything counts as in scope", Ritual and Jobs say the same host is "not in scope"
 
 - **Did:** project with no scope rules. Map › scope shows `No scope rules · everything counts as in scope`. Traffic row
-  › `Alt+I` › palette `Ritual: Auto §` › Payloads › Type `Numbers` › `F4`.
+  › `Alt+I` › palette `Ritual: Auto points` › Payloads › Type `Numbers` › `F4`.
 - **Happened:** dialog `Attack a host out of scope?` · `http://127.0.0.1:18931 is not in scope` ·
   `Add it to the scope to skip this question` — with only `[ Start attack ]` / `[ Cancel ]`. Jobs › `n` › `127.0.0.1`
   says `Not in scope: 127.0.0.1` too. Recast casts to the same host without a question.
@@ -172,7 +172,7 @@ scope cage, Go to `r`/`i` (never created an item), graph notes with control char
 ### CQ-11 · Ritual starts an attack of 18,446,744,073,709,551,614 requests after the usual one-line confirm
 
 - **severity:** medium
-- **Did:** Traffic row `GET /` › `Alt+I` › Positions › palette `Ritual: Auto § including headers` › Payloads › Type
+- **Did:** Traffic row `GET /` › `Alt+I` › Positions › palette `Ritual: Auto points including headers` › Payloads › Type
   `Numbers` › `To` = `9223372036854775807` › Enter › `F4` › Tab › Enter.
 - **Happened:** Requests reads `18,446,744,073,709,551,614 requests`; the confirm says
   `18,446,744,073,709,551,614 requests will be sent there`; then `180/18,446,744,073,709,551,614 · running`. It had

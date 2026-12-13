@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 116
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 POST /api/login  to https://shop.test:443                                                    attempts 1 200 
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 144 B ──────────────────────── brief  raw  hex ─│─ Response · 97 B · 87 ms ─────────────────── raw  render ─
@@ -12,7 +14,6 @@ expression: a.screen()
   5 Cookie: sid=abc123                                      │  5 {"ok":true,"user":"alice"}                             
   6                                                         │                                                           
   7 {"user":"alice","pass":"x"}                             │                                                           
-                                                            │                                                           
                                                             │                                                           
                                ┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
                                ┃                                                        ┃                               

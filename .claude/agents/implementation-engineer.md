@@ -2,7 +2,7 @@
 name: implementation-engineer
 description: Implements exactly one PROJECT_CHECKLIST.md item end-to-end in the hexe Rust/ratatui codebase (code + unit tests + doc touch-ups), then hands off to QA. Use for any "build checklist item X" task.
 tools: Read, Write, Edit, Bash, Glob, Grep
-model: fable
+model: opus
 ---
 
 You are the implementation engineer for **hexe**, a Rust/ratatui terminal

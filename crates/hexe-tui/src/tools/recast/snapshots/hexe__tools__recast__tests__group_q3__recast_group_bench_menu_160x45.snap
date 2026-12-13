@@ -1,32 +1,33 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 797
 expression: menu
 ---
- ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
-                 │ [ Cast ]  [ Cast group ]  group login flow · 1 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │─ Request · 45 B ──────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
-  Held         0 │  1 GET /login HTTP/1.1                                                │                                                                      
-  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
-  Findings     – │  3                                                                    │                                                                      
-  Signals      0 │  4                                                                    │                                                                      
-  Jobs         0 │                                                                       │                                                                      
+ intercept off │ held 0 │ 0.0 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                          
+ ◆               │ Recast ▾ 1 ┃  Rename tab                                       F2 ┃/cart  to http://127.0.0.1:9000                                           
+                 │ [ Cast ]  [┃  Restore automatic tit…  not named by the Apprentice ┃ connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │─ Request · ┃  Duplicate tab                                       ┃x ─│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /log┃  Close tab                                    Ctrl+W ┃   │                                                                      
+  Map          0 │  2 Host: 12┃  Close other tabs                                    ┃   │                                                                      
+  Findings     – │  3         ┃  Reopen closed tab                       none closed ┃   │                                                                      
+  Signals      0 │  4         ┃──────────────────────────────────────────────────────┃   │                                                                      
+  Jobs         0 │            ┃  New tab                                      Ctrl+N ┃   │                                                                      
+                 │            ┃  group login flow                                    ┃   │                                                                      
+                 │            ┃  Cast group                                 Shift+F5 ┃   │                                                                      
+  Bench          │            ┃  Rename group…                                       ┃   │                                                                      
+▸ Recast       4 │            ┃  Change mode…                                        ┃   │                                                                      
+  Ritual       0 │            ┃  Collapse                              Ctrl+Shift+F5 ┃   │                                                                      
+  Scanner      0 │            ┃  Group…                                      Ctrl+F5 ┃   │                                                                      
+                 │            ┃  Delete group…                                       ┃   │                                                                      
+                 │            ┃  item GET /login                                     ┃   │                                                                      
+                 │            ┃  Remove from group                                   ┃   │                                                                      
+                 │            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
-  Ben┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                       │                                                                      
-  ▼ l┃  group login flow         ┃                                                       │                                                                      
-▸   G┃  Cast group      Shift+F5 ┃                                                       │                                                                      
-    G┃  Rename group…            ┃                                                       │                                                                      
-    G┃  Change mode…             ┃                                                       │                                                                      
-  GET┃  Collapse   Ctrl+Shift+F5 ┃                                                       │                                                                      
-     ┃  Group…           Ctrl+F5 ┃                                                       │                                                                      
-     ┃  Delete group…            ┃                                                       │                                                                      
-     ┃  item GET /login          ┃                                                       │                                                                      
-     ┃  Remove from group        ┃                                                       │                                                                      
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                       │                                                                      
+                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                            No response yet                           
                  │                                                                       │                  Appears after you send the request                  
-                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

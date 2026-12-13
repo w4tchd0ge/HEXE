@@ -69,7 +69,7 @@ third-party code on hostile input), `test_clock.rs` (_test_ work-budget clock).
 ### `cert/` — local MITM certificate authority
 `mod.rs` (local CA for TLS interception) · `host.rs` (host normalisation/validation for leaf subjects).
 
-### `compare/` — Comparer diff engine
+### `compare/` — Scry diff engine
 `mod.rs` (word/byte diffs of two raw buffers, H3) · `myers.rs` (linear-space Myers with a work budget) ·
 `tests.rs` _test_.
 
@@ -201,7 +201,7 @@ file helpers) · `tests.rs` _test_.
 client) · `ws.rs` (WebSocket relay, B5) · `hooks.rs` (intercept/history/scope extension points) ·
 `events.rs` (the `EngineEvent`s it emits).
 
-### `recast/` — request replay (Repeater equivalent)
+### `recast/` — request replay
 | File | Purpose |
 |------|---------|
 | `mod.rs` | Recast engine: tabs of editable requests + per-tab history. |
@@ -232,7 +232,7 @@ library + file format) · `share.rs` (`hexe:transmutation:v1:` share string) · 
 | `pdf_stub.rs` | Feature seam for further PDF engines. |
 | `html/tests.rs`, `html/review_tests.rs`, `chromium/tests.rs`, `pdf/tests.rs`, `tests.rs` | _test_ HTML layout/charsets; R4 UX fixes; browser; PDF; settings clamping. |
 
-### `ritual/` — the Intruder-style fuzzer
+### `ritual/` — the fuzzer
 `mod.rs` (payload sets, attack types, processing) · `attack.rs` (attack types + request plan) ·
 `runner.rs` (the attack runner) · `payload.rs` (lazy restartable payload generators) ·
 `process.rs` (payload-processing rules) · `grep.rs` (grep-match/extract per response) ·
@@ -312,7 +312,7 @@ Application state, the `Action` dispatcher and the async event loop (the heart o
 | `fanout.rs` | The fan-out task: the only reader of the proxy event channel. |
 | `recorder.rs` | The live-recorder factory (L11b). |
 | `config_writer.rs` | The one config write queue (J5). |
-| `actions.rs`, `assets.rs`, `creds.rs`, `findings.rs`, `graph.rs`, `jobs.rs`, `plugins.rs`, `ritual.rs`, `scanner.rs`, `apprentice.rs`, `canary.rs`, `compare.rs`, `render.rs`, `transmute.rs`, `template.rs`, `recast_store.rs`, `scope_file.rs` | Engine side of each `EngineHandle` facet (service actions, assets, creds, findings, graph, jobs, plugins, Ritual, quick-scan, Apprentice Tier 1, canary, Comparer jobs, render jobs, Transmuter jobs, L7 templates, `recast.json`, scope file). |
+| `actions.rs`, `assets.rs`, `creds.rs`, `findings.rs`, `graph.rs`, `jobs.rs`, `plugins.rs`, `ritual.rs`, `scanner.rs`, `apprentice.rs`, `canary.rs`, `compare.rs`, `render.rs`, `transmute.rs`, `template.rs`, `recast_store.rs`, `scope_file.rs` | Engine side of each `EngineHandle` facet (service actions, assets, creds, findings, graph, jobs, plugins, Ritual, quick-scan, Apprentice Tier 1, canary, Scry jobs, render jobs, Transmuter jobs, L7 templates, `recast.json`, scope file). |
 | `actions_tests.rs`, `assets_tests.rs`, `creds_tests.rs`, `findings_tests.rs`, `jobs_tests.rs`, `oast_tests.rs`, `project_tests.rs`, `tests.rs` | _test_ wiring per facet; full proxy/CA/recorder/fan-out rig. |
 
 ### `keymap/` — chord → Action bindings
@@ -383,7 +383,7 @@ Each tab is a folder with (typically) `mod.rs`, `actions.rs`, `render.rs`, `test
 | `transmuter/` | `jwt.rs` | Transmuter (G2): stacked transform panels. |
 | `oracle/` | `api.rs`, `table.rs`, `text.rs` | Oracle (K5–K7): OAST interactions tab + payload insert. |
 | `target/` | see below | Target: site map, services, scope, scans, credentials, graph. |
-| `comparer/` | — | Comparer (H3): two item lists + side-by-side diff. |
+| `scry/` | — | Scry (H3): two item lists + side-by-side diff. |
 | `logger/` | — | Logger (G3): every HTTP request from every tool, searchable. |
 | `findings/` | `api.rs`, `detail.rs`, `source.rs`, `transfer.rs` | Findings (V2/V3/V5): record/classify/prove + export/import. |
 | `jobs/` | `form.rs`, `notify.rs` | Tools tab: the Jobs panel (S4) + run-a-tool form. |

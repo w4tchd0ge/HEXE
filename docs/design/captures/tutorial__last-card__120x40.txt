@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
@@ -8,25 +9,24 @@
                                                          │
                                                          │
                                                          │                      No request selected
-                                                         │                  Select one in HTTP history
-                                                         │                 Ctrl+R Recast · Alt+I Ritual
-                         ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
-                         ┃ No leads found yet: they are still there to find.                  ┃
+                         ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓history
+                         ┃ No leads found yet: they are still there to find.                  ┃I Ritual
                          ┃                                                                    ┃
-                         ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
-                         ┃  Space  every verb                  Ctrl+R recast a request        ┃
-                     No t┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
-          Point your brow┃  ?      keys for this place         F9     insertion points        ┃
-  Get the CA certificate ┃  /      filter the list             palette issue source           ┃
-                Ctrl+T to┃  v      peek a request or a card                                   ┃─────────────────────────
-      Select a row · . pi┃                                                                    ┃
-                         ┃ Left for you: an account you should not be able to read.           ┃
+                         ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
+                         ┃  Space  every verb                  Ctrl+Space cast                ┃
+                         ┃  Ctrl+P any action by name          F9     insertion points        ┃
+                         ┃  ?      keys for this place         palette issue source           ┃
+                     No t┃  /      filter the list             palette pair: b against a      ┃
+          Point your brow┃  v      peek a request or a card    palette inside encoded values  ┃
+  Get the CA certificate ┃  Enter  open, and Esc goes back                                    ┃─────────────────────────
+                Ctrl+T to┃                                                                    ┃
+      Select a row · . pi┃ Left for you: an account you should not be able to read.           ┃
                          ┃                                                                    ┃
-                         ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
+                         ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
+                         ┃                                                                    ┃
+                         ┃  [ Keep exploring ]  [ Open a project ]                            ┃
                          ┃                                                                    ┃
                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                                                         │
-                                                         │
                                                          │                     No response selected
                                                          │                  Select one in HTTP history
                                                          │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- Tutorial │ Practice tasks · palette                                                   Enter keep exploring · Esc close
+ Tutorial │ Practice tasks · palette                                        Enter keep exploring · Tab next · Esc close

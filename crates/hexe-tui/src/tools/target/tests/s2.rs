@@ -154,6 +154,7 @@ fn a_load_swaps_hosts_and_services_in_together() {
 
 #[test]
 fn a_failed_load_says_why_escaped() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let api = Fake::default();
     let mut t = Target::default();
     cmd(&mut t, &api, TargetCmd::ShowServices);
@@ -167,7 +168,7 @@ fn a_failed_load_says_why_escaped() {
         t.services.error(),
         Some("assets database is locked\u{1b}[2J")
     );
-    let app = app_with(t, 80, 24);
+    let app = classic_app_with(t, 80, 24);
     let screen = app.screen();
     assert!(screen.contains("Services unavailable"), "{screen}");
     assert!(screen.contains("locked\\x1b[2J"), "{screen}");
@@ -636,8 +637,9 @@ fn show_in_site_map_selects_the_origin_or_says_it_is_not_there() {
 /// and unvalidated names carry the `!` marker.
 #[test]
 fn hostile_scan_text_is_escaped_and_unverified_names_are_marked() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let mut t = services();
-    let app = app_with(t_with_detail(&mut t, "192.0.2.20"), 80, 24);
+    let app = classic_app_with(t_with_detail(&mut t, "192.0.2.20"), 80, 24);
     let screen = app.screen();
     assert_clean(&screen);
     // At 80 columns both are cut, the marker first.
@@ -650,7 +652,7 @@ fn hostile_scan_text_is_escaped_and_unverified_names_are_marked() {
         "detail:\n{screen}"
     );
     let mut t = services();
-    let app = app_with(t_with_detail(&mut t, "192.0.2.20"), 200, 60);
+    let app = classic_app_with(t_with_detail(&mut t, "192.0.2.20"), 200, 60);
     let screen = app.screen();
     assert_clean(&screen);
     assert!(
@@ -663,7 +665,7 @@ fn hostile_scan_text_is_escaped_and_unverified_names_are_marked() {
     );
     // A validated name shows plain; the PTR one is listed, marked.
     let mut t = services();
-    let app = app_with(t_with_detail(&mut t, "192.0.2.10"), 120, 40);
+    let app = classic_app_with(t_with_detail(&mut t, "192.0.2.10"), 120, 40);
     let screen = app.screen();
     assert_clean(&screen);
     assert!(screen.contains("192.0.2.10  www.example"), "{screen}");
@@ -675,7 +677,7 @@ fn hostile_scan_text_is_escaped_and_unverified_names_are_marked() {
     let mut t = services();
     t.services
         .set_observations(ServiceId(11), fixture::observations());
-    let app = app_with(t_with_detail(&mut t, "80/tcp"), 120, 40);
+    let app = classic_app_with(t_with_detail(&mut t, "80/tcp"), 120, 40);
     let screen = app.screen();
     assert_clean(&screen);
     assert!(screen.contains("Apache httpd\\x1b[2J"), "{screen}");
@@ -741,7 +743,8 @@ fn every_tree_row_fits_and_escapes_at_any_width() {
 
 #[test]
 fn snapshots_services() {
-    let app = app_with(
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let app = classic_app_with(
         Target {
             view: View::Services,
             ..Target::default()
@@ -754,7 +757,7 @@ fn snapshots_services() {
         let mut t = services();
         t.services.set_observations(ServiceId(12), Vec::new());
         select_row(&mut t, "443/tcp");
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         // 443/tcp was not in the last scan: a text mark at every size
         // (UX §15.9 request 1), and the detail uses the same term.
@@ -773,7 +776,7 @@ fn snapshots_services() {
     }
     let mut t = services();
     select_row(&mut t, "192.0.2.10");
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     assert_screen!(app, "target_services_host");
     app.keys("i");
@@ -782,7 +785,8 @@ fn snapshots_services() {
 
 #[test]
 fn the_empty_state_teaches_import_and_its_button_opens_the_prompt() {
-    let mut app = app_with(
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(
         Target {
             view: View::Services,
             ..Target::default()
@@ -796,7 +800,7 @@ fn the_empty_state_teaches_import_and_its_button_opens_the_prompt() {
     // With the two repeated lines gone (L1/L4) the example now fits at
     // 60×16 too, above the buttons.
     assert!(screen.contains("nmap -sV -oX"), "{screen}");
-    let wide = app_with(
+    let wide = classic_app_with(
         Target {
             view: View::Services,
             ..Target::default()
@@ -819,7 +823,8 @@ fn the_empty_state_teaches_import_and_its_button_opens_the_prompt() {
 
 #[test]
 fn keys_and_mouse_reach_the_services_view() {
-    let app = app_with(Target::default(), 120, 40);
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let app = classic_app_with(Target::default(), 120, 40);
     // The strip has three views; Services is a button.
     let screen = app.screen();
     let strip = screen.lines().nth(1).unwrap_or_default().to_owned();
@@ -829,7 +834,7 @@ fn keys_and_mouse_reach_the_services_view() {
     );
     let mut t = services();
     t.view = View::SiteMap;
-    let mut app = app_with(t, 120, 40);
+    let mut app = classic_app_with(t, 120, 40);
     let (x, y) = app.find_text(" Services 3 ");
     app.click(x + 1, y);
     assert!(
@@ -918,11 +923,12 @@ fn keys_and_mouse_reach_the_services_view() {
 
 #[test]
 fn the_detail_button_shows_the_service_in_the_site_map() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let mut t = services();
     let rows = [row(1, Scheme::Https, "192.0.2.10", 443, "/")];
     t.tree.set_map(map_of(&rows, &everything()));
     select_row(&mut t, "443/tcp");
-    let mut app = app_with(t, 120, 40);
+    let mut app = classic_app_with(t, 120, 40);
     assert!(
         !app.screen().contains("not browsed yet"),
         "{}",
@@ -945,7 +951,7 @@ fn the_detail_button_shows_the_service_in_the_site_map() {
     let mut t = services();
     t.tree.set_map(map_of(&rows, &everything()));
     select_row(&mut t, "443/tcp");
-    let mut app = app_with(t, 120, 40);
+    let mut app = classic_app_with(t, 120, 40);
     app.keys("s");
     assert!(
         app.screen().contains("Site map · 1 host"),
@@ -1003,8 +1009,10 @@ const ENGINE_STEP: Duration = Duration::from_secs(30);
 /// tree after each import, the duplicate, and the escaped hostile names.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn importing_the_s1_fixtures_through_the_engine_fills_the_tree() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let mut rig = RealEngine::start().await;
     let mut app = App::sized(120, 40);
+    app.classic();
     app.attach(&rig);
     app.act(Action::SelectTab(TabId(4)));
     let (x, y) = app.find_text(" Services ");
@@ -1153,6 +1161,7 @@ fn qa_two_imports_in_flight_both_toast_and_reload() {
 /// site-map lookup or decides scope.
 #[test]
 fn qa_forged_validated_names_are_not_trusted() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     use hexe_core::assets::{Hostname, HostnameSource};
     use hexe_core::scope::ScopeStatus;
     let api = Fake::default();
@@ -1194,7 +1203,7 @@ fn qa_forged_validated_names_are_not_trusted() {
     );
     assert_eq!(svc_text::host_scope(&h, &scope), ScopeStatus::OutOfScope);
     // On screen it is marked unverified and escaped.
-    let app = app_with(t, 100, 24);
+    let app = classic_app_with(t, 100, 24);
     let screen = app.screen();
     assert_clean(&screen);
     assert!(screen.contains("!a\\x1b]52"), "{screen}");
@@ -1225,6 +1234,7 @@ fn qa_a_ptr_name_never_brings_an_addressless_host_into_scope() {
 /// only the visible rows (hit regions stay bounded by the screen).
 #[test]
 fn qa_ten_thousand_hosts_are_virtualised() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let api = Fake::default();
     let mut t = Target {
         view: View::Services,
@@ -1259,7 +1269,7 @@ fn qa_ten_thousand_hosts_are_virtualised() {
     );
     assert_eq!(t.services.rows().len(), 10_000 * 21);
     t.services.select(150_000);
-    let app = app_with(t, 120, 40);
+    let app = classic_app_with(t, 120, 40);
     assert!(app.hits().len() < 400, "{} hit regions", app.hits().len());
     assert!(app.screen().contains("Services · 10000 hosts"));
     // Generous for a debug build on a loaded box; it catches O(n²).

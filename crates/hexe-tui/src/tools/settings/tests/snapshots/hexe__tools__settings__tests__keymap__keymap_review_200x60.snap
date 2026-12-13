@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
-assertion_line: 630
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
 ┌ Sections ──────────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy                │┃   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                                                 ┃
 │   Scope                │┃   Search                           / an action's title, id or key                                                                                                          ┃
@@ -25,7 +24,7 @@ expression: app.screen()
 │ ▸ Keymap            •1 │┃   Edit target                       Ctrl+L  + add                                                recast.edit_target                                                        ┃
 │ ── read-only ──        │┃   Cancel sending                    unbound here  + add                                          recast.cancel                                                             ┃
 │   Editors              │┃   Paste as new Recast tab           unbound here  + add                                          recast.paste_as_tab                                                       ┃
-│     Tools              │┃   Fix Content-Length on cast (t…    unbound here  + add                                          recast.auto_content_length                                                ┃
+│     Tools              │┃   Auto length: fix Content-Leng…    unbound here  + add                                          recast.auto_content_length                                                ┃
 │     Actions            │┃   Change request template           Alt+T  + add                                                 recast.template_change                                                    ┃
 │     Project            │┃   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                                    ┃
 │   Files                │┃   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                                         ┃
@@ -36,7 +35,7 @@ expression: app.screen()
 │                        │┃   Group marked items…               unbound here  + add                                          recast.group_marked                                                       ┃
 │                        │┃   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                                     ┃
 │                        │┃   Remove from group                 unbound here  + add                                          recast.group_remove_item                                                  ┃
-│                        │┃   Fix Content-Length                Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                                                 ┃
+│                        │┃   Fix Content-Length now            Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                                                 ┃
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃   From Global ────────────────────────────────────────                                                                                                                     ┃
 │                        │┃   Quit hexe                         Ctrl+Q · global  + add                                       app.quit                                                                  ┃
@@ -61,5 +60,5 @@ expression: app.screen()
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]                                                                                                                   ┃
-└────────────────────────┘┗ ↓ 35 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+└────────────────────────┘┗ ↓ 36 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings › Keymap │ 127.0.0.1:8080 · Intercept off                                                                            Enter choose · Right next · Esc cancel · M-M menu · ^Q quit · ^P palette

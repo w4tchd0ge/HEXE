@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Intercept   HTTP history   WebSockets history                                                                          
-┏ ▸ HTTP history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                    No traffic yet                                                    ┃
-┃                                         Point your browser at 127.0.0.1:8080                                         ┃
-┃                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 ┃
-┃                                               Ctrl+T toggles intercept                                               ┃
-┃                                     Select a row · . pivots to every next action                                     ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┃                                                                                                                      ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                    No request selected                   ││                   No response selected                   │
-│                Select one in HTTP history                ││                Select one in HTTP history                │
-│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
- Proxy │ Intercept off   / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                     No traffic yet                      │                                                              
+          Point your browser at 127.0.0.1:8080           │                                                              
+  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
+                Ctrl+T toggles intercept                 │                                                              
+      Select a row · . pivots to every next action       │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ HTTP history │ Intercept off             / filter · F8 mode · . pivot · ^R recast · ^G go to · ^P palette · Space menu

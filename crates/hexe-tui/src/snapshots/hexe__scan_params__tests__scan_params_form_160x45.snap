@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/scan_params_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │                                                              │                                                                               
+  Findings     – │                                                              │                                                                               
+  Signals      0 │                                                              │                                                                               
+  Jobs         0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                              No request selected                              
+  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+  Scanner      0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                               ┏ stored-probe · parameters ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                 
+                 │                               ┃ Reads the marker back from a second page.                  ┃                                                 
+                 │                               ┃                                                            ┃                                                 
+                 │                        No traf┃ ▸ Read URL *     http://shop.test/profile                  ┃                                                 
+                 │             Point your browser┃                  in scope                                  ┃                                                 
+                 │     Get the CA certificate at ┃   Label          (none)   default: x1                      ┃                                                 
+                 │                   Ctrl+T toggl┃   Token          (none)                                    ┃─────────────────────────────────────────────────
+                 │         Select a row · . pivot┃                                                            ┃                                                 
+                 │                               ┃ Target http://shop.test:80 · in scope                      ┃                                                 
+                 │                               ┃ [ Scan ]   [ Defaults ]   [ Cancel ]                       ┃                                                 
+                 │                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                 
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                             No response selected                              
+                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Traffic › Scan options │ Intercept off                                                                                 Tab next field · Enter run · Esc cancel

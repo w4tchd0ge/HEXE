@@ -28,7 +28,7 @@ Push-site counts come from `scripts/l5_hits.py`, which counts non-test `HitMap::
 | `Tab(TabId)` | Classic tool tab | 1 · `ui/tab_bar.rs:243` | `SelectTab(i)` (`hit.rs:182`) | the same again | nothing (`app.rs:4785`) | the tab bar switches tool | — | yes | press |
 | `TabBar` | Whole tab-bar row, under the tabs | 1 · `ui/tab_bar.rs:159` | nothing | — | nothing | `TabNext/Prev`, debounced | — | no | — |
 | `Label{press,double,middle}` | Sub-tab label (Recast tabs, Ritual tabs, terminal picker) | 3 · `tools/recast/render.rs:704`, `tools/ritual/render.rs:409`, `ui/onboarding/terminal.rs:321` | `press` (select) | double → `double` (rename); triple → `press` | the tool menu (Recast tab menu `tools/recast.rs:1963`) | the pane beneath / the topmost target | — | yes | press. Middle → `middle` (close) |
-| `Pane{tool,pane}` | A pane body (text, editor, card) | 39 · 22 files. e.g. `tools/mod.rs:1946` (generic), peek `:1061,:1068`, comparer ×3, oracle ×3, websockets ×3 | generic `Click(at)`: focus, then the tool acts (editor caret, etc.) | `DoubleClick`/`TripleClick` → editor token / line (`editor/handle.rs:132-133`, `render_view/select.rs:372`) | focus + `point_at` + menu | `scroll_pane` (per tool; see §3) | editor selection (`editor/handle.rs:134`) | **no** (by design) | press |
+| `Pane{tool,pane}` | A pane body (text, editor, card) | 39 · 22 files. e.g. `tools/mod.rs:1946` (generic), peek `:1061,:1068`, scry ×3, oracle ×3, websockets ×3 | generic `Click(at)`: focus, then the tool acts (editor caret, etc.) | `DoubleClick`/`TripleClick` → editor token / line (`editor/handle.rs:132-133`, `render_view/select.rs:372`) | focus + `point_at` + menu | `scroll_pane` (per tool; see §3) | editor selection (`editor/handle.rs:134`) | **no** (by design) | press |
 | `PaneGutter{tool,boundary}` | Split divider | `tools/mod.rs:1109` `note_gutters`, `:1122` `note_gutters_late`. 18 callers (see §3.4) | `Click` (nothing) | — | the tool menu (falls through) | — | **resize** (`app.rs:4803`, `:4882`; base snapshot, no drift; saved on DragEnd) | yes (resize cue) | drag |
 | `Row{tool,pane,row}` | List/table row | 37 · 22 files. e.g. proxy/render, logger/render, lens_list, findings ×2, scanner ×2, settings ×2, ritual ×4, target ×4, target/graph ×2 | `Click`: focus + select | tool-specific: open, Enter, or nothing (§3.6) | select under the pointer + row menu | the pane | — | yes | press |
 | `Point{tool,pane,index}` | Insertion point over request bytes (insertion mode only) | `tools/insertion/mod.rs:245` (per cell-run via `editor.point_cells`) | `InsertionOpenAt(i)` (`hit.rs:185`), opens the checks dropdown | same | menu (`app.rs:4795`) | the pane beneath | — | yes ("hot") | press |
@@ -66,7 +66,7 @@ Universal fallback: every bindable action is in the palette (arch rule 3). The p
 | History: sort, filter chips, clear, comment, highlight, delete | yes | header click (`SortBy`), chips (`HistoryAction::Filter`, `x` clear), row menu |
 | peek `v`, history.comment `c`, highlight `h/H` | **partial/no** | `v` has no click (clicking the peek keeps list focus, `proxy/mod.rs:1167`). Comment and highlight: row menu only |
 | graph.pivot_open `.` | yes | right-click (pivots lead the menu) |
-| Message sends (Recast/Ritual/Comparer/Transmuter), copy-as, cut/copy/paste, select all, expand selection, wrap, line numbers | yes | shared editor menu (`menu.rs` `send_entries`/`copy_as_entries`/`editor_entries`) |
+| Message sends (Recast/Ritual/Scry/Transmuter), copy-as, cut/copy/paste, select all, expand selection, wrap, line numbers | yes | shared editor menu (`menu.rs` `send_entries`/`copy_as_entries`/`editor_entries`) |
 | Editor caret movement, word/line select | yes | click, drag, double, triple |
 | Editor undo/redo, find (F3) | **no** | not in the editor menu (only Settings has an Undo row) |
 | Render: toggle/cycle/raw/image protocol | yes | border chips (`render_view/draw.rs:80,:496,:778`), `View(ViewCmd::Raw)` |
@@ -84,7 +84,7 @@ Universal fallback: every bindable action is in the palette (arch rule 3). The p
 | Tutorial/tips: back/skip/OK/dismiss forever | yes (mouse-first) | `ui/tutorial.rs`, `ui/live.rs:231-533` buttons. `tip.ok`/`tip.dismiss_forever` have **no key** (`keymap.default.toml:1218-1225`) |
 | Mark rows mode (`[mark_rows]`, Space marks) | **no** (direct) | entering it: Mode menu click. Marking a row: **keyboard only** (no click-to-mark) |
 | Resize mode (`[resize]`, arrows) | yes | gutter drag replaces it |
-| Comparer: word/byte diff, swap, items | yes | rows + double-click (`comparer/mod.rs:910`) |
+| Scry: word/byte diff, swap, items | yes | rows + double-click (`scry/mod.rs:910`) |
 | Transmuter: chain ops, smart decode | partial | `TransmuterCmd::On` (release), panel clicks. Smart decode: palette/menu |
 
 ### 2b. Mouse-only interactions → keyboard equivalent
@@ -153,7 +153,7 @@ Universal fallback: every bindable action is in the palette (arch rule 3). The p
 | Scanner | `tools/scanner/render.rs:88` | top vs detail only (tasks│issues static) |
 | Canary | `tools/canary/render.rs:121` | top vs detail |
 | Findings | `tools/findings/render.rs:54` | list vs deck (detail│viewer static) |
-| Comparer | `tools/comparer/render.rs:591` | lists vs diffs (halves static) |
+| Scry | `tools/scry/render.rs:591` | lists vs diffs (halves static) |
 | Oracle | `tools/oracle/render.rs:212` | interactions view |
 | Target › Services / surface | `tools/target/render.rs:225`, `target/surface_render.rs:257` | yes |
 | Extensions | `tools/extensions/render.rs:41` | yes |
@@ -179,7 +179,7 @@ Universal fallback: every bindable action is in the palette (arch rule 3). The p
 |---|---|---|
 | Proxy history, Logger (`proxy/mod.rs:1155`, `logger/mod.rs:1091`) | open exchange | open (`double = !Click`) |
 | Target, Findings, Oracle (`target/mod.rs:3785`, `findings/mod.rs:2642`, `oracle/mod.rs:642`) | open/activate | same as double |
-| Jobs, Comparer (`jobs/mod.rs:1309`, `comparer/mod.rs:910`) | open | = single click |
+| Jobs, Scry (`jobs/mod.rs:1309`, `scry/mod.rs:910`) | open | = single click |
 | Extensions (`extensions/mod.rs:605`) | go to view | = single |
 | Plugin tab (`plugin_tab/mod.rs:1315`) | Enter | = single |
 | Scanner (`scanner/mod.rs:1804`) | Open | — |
@@ -190,7 +190,7 @@ Universal fallback: every bindable action is in the palette (arch rule 3). The p
 | Recast/Ritual Label | rename | = press |
 | Editors | token | line |
 
-The spec says "double = Enter" (interaction.md §6). Canary breaks it. Triple is inconsistent: open in 5 tools, single click in 4. Proxy, Logger and Comparer are the same kind of list, yet triple opens in the first two and is a single click in Comparer.
+The spec says "double = Enter" (interaction.md §6). Canary breaks it. Triple is inconsistent: open in 5 tools, single click in 4. Proxy, Logger and Scry are the same kind of list, yet triple opens in the first two and is a single click in Scry.
 
 ### 3.7 Right-click consistency
 - On a pane or row: focus + `point_at` (caret/row moves under the pointer) + menu. Consistent (`app.rs:4751-4797`).

@@ -301,6 +301,35 @@ in `accent`.
   follow the loader's rule.
 - Rename is in the row menu and the palette (`Rename wordlist…`). It is
   written as one edit (remove + insert) and keeps the entry's comment.
+- **Tab completes the path (playtest K4).** In the path field of `+ add
+  wordlist` and of an entry being edited, `Tab` completes what is typed:
+  the longest common prefix of the matches goes into the field, a directory
+  gets its `/`, `~` and `~/` are the home directory, and with several
+  matches a short list of names is drawn under the row (the same list as
+  the Target import prompt: as many as fit, then `… N more`). The lookup
+  runs off the UI thread (the engine's path completion, the one the import
+  prompt uses); the field stays editable while it runs and an answer for
+  text that has changed since is dropped. A click on a listed name
+  completes with it.
+  **The way out:** `Shift+Tab` always leaves the field. `Tab` leaves too
+  when there is nothing to complete: the field is empty, or the last `Tab`
+  found no match for this text. Leaving by either key ends the input as a
+  click elsewhere does (§4.9: an edited path is saved if valid; a new
+  wordlist is dropped with the toast `New wordlist dropped · not
+  saved`), and then the focus moves to the other pane: the field never
+  stays open without the focus (QA-2916). This holds for every inline
+  input of §4.9, not only paths. The hint line
+  under the field says so: `Tab completes, else moves on · Shift+Tab out ·
+  Enter saves · Esc drops`. (The longer `Tab completes (or moves on if
+  nothing matches)` does not fit the pane at 80 columns beside `Shift+Tab
+  out`, so this shorter true form is used at every width. At 80×24 the
+  line ends after `Shift+Tab out`; `Enter` and `Esc` are on the status
+  line there.)
+  Tree schema (rule 10): the path field is the row's `input` child; while
+  names are listed it has a `candidates` child of role `list`, each name a
+  `option` child (target of `mouse.settings_path_pick`; the names are file
+  names from the user's disk, drawn escaped). Completion reads directory
+  names only and writes nothing.
 
 ### 4.7 String list (ordered)
 
@@ -427,7 +456,7 @@ trigger does not matter: a step, `Enter`, a chip click, the menu or Undo.
 | Setting | Asks when | Title | Affirmative |
 |---|---|---|---|
 | `[proxy] listen` | the IP is not loopback | `Listen on 0.0.0.0:8080?` (the typed address) | `Listen there` |
-| `[proxy] upstream_tls_verify` | `false` | `Stop verifying upstream certificates?` | `Stop verifying` |
+| `[proxy] upstream_tls_verify` | it goes from `true` to off (`false` is the default since playtest B1, so this is also a reset or a write that removes the key; turning it on never asks) | `Stop verifying upstream certificates?` | `Stop verifying` |
 | `[oracle] accept_invalid_certs` | `true` | `Skip Oracle certificate checks?` | `Skip checks` |
 | `[oracle] server_url` | `http://` and the host is not loopback | `Use plain http for Oracle?` | `Use http` |
 | `[render] allow_tmux_passthrough` | `true` | `Let ratatui-image change tmux?` | `Allow` |
@@ -442,8 +471,13 @@ trigger does not matter: a step, `Enter`, a chip click, the menu or Undo.
   (the same reasoning as `oracle.md` §12.2). There is no input grace:
   the user started the change. Key line: `Tab, Enter <verb> · Esc
   cancels`.
-- Moving back to the safe value, and Reset to default (all defaults are
-  safe), never ask.
+- Moving back to the safe value never asks. Reset to default never asks
+  where the default is safe, which is every guarded key but one:
+  `upstream_tls_verify` is off by default (playtest B1), so a reset or a
+  toggle that takes it from `true` to off asks like any other way there. A
+  write that changes nothing in effect (dropping an explicit `false`, or
+  undoing that) never asks. With verification off by default the row shows
+  the `!` and the consequence line from the first start; that is intended.
 - While the value holds, the row's marker cell shows `!` in `warn`, and the
   footer repeats the consequence in one line.
 
@@ -1360,7 +1394,7 @@ Target → Wordlists. Target → Wordlists is a good addition. Two gaps
 (F10):
 
 - Proxy › Response (the Render view) → Render is missing.
-- Tools with no mapping (Dashboard, Scanner, Transmuter, Comparer, Logger,
+- Tools with no mapping (Dashboard, Scanner, Transmuter, Scry, Logger,
   Extensions) land silently on whatever section was open last. Land on
   Display and toast `<Tool> has no settings of its own`.
 
@@ -1490,6 +1524,455 @@ scrolled.
 
 UX SIGN-OFF [J5]
 
+## 18. Plugin sections in Settings, stored data in Extensions [PC2]
+
+Owner: ux-engineer. Status: spec, 2026-12-07. Inputs: `docs/arch/plugin-contributions.md` §1 D8, D10, D11, §6 (shared rules), §6.1 (one field vocabulary), §6.2 (settings contributions), §6.6 (storage), §11 (tutorial-gate impact); `docs/ux/plugin-views.md` §2 (identity and trust cues) and §8 (Extensions); the planned polish in `docs/design/work-packages/WP-19-settings-extensions.md` (this section does not contradict it: plugin rows follow the fixed 2-cell letter gutter and the `↓ N more` cue it adds). Not new: colours (every role below is an existing token), the write pipeline (§6), validation (§5), undo (§6.5), the Problems section (§8.3). No default chord is chosen (user decision 2026-11-18); keys are `{action.id}` placeholders and the new ids are listed in §18.12 for `keybindings.md` §3.11.
+
+What this adds, in one paragraph: a plugin that registers a settings section gets one entry in Sections after a `Plugins` heading, its fields drawn by HEXE as ordinary rows (the shared field vocabulary), written to `[plugins.<key>]` in `config.toml` by the ordinary pipeline, with secrets in the keychain. The Extensions tab shows the section and the plugin's stored data and can delete that data. Everything the plugin supplies is untrusted text; HEXE draws all chrome, and a plugin row can never pass for one of HEXE's own (§18.7).
+
+### 18.1 The Sections list
+
+- **Place.** After **Files**, the last row of the read-only group: a heading row, then one row per plugin that registered a section, in load order. Why after Files and not before Project or Keymap: the built-in list stays exactly as the pin test freezes it (every Settings snapshot unchanged), the read-only group ends where it ended, and third-party sections are visibly outside HEXE's own.
+- **Heading.** `── Plugins ──`, drawn like the `── read-only ──` separator (rule in `border`, the word in `text_muted`), not selectable, not a hit target. **No plugin has a section: no heading, no rows, the list is byte-for-byte today's.**
+- **Row.** Marker cell, the blank 2-cell letter gutter (plugin rows have **no letter**: a plugin's title cannot be guaranteed a free letter, and a letter that moves when the plugin renames its section is worse than none; the same reason as `plugin-views.md` §5.2), then `◇ <name>` (`◇` in `text_muted`, name in `text`), then the right-aligned count slot. Selected: `▸` and the row style of every section row.
+- **Count slot.** `•N` (keys set in `[plugins.<key>]`, `text_muted`), as every section; `!N` in `warn` instead when N fields are required and empty or invalid (§18.6): the mark survives selection, which hides a `!` in the marker cell.
+- **Name.** The section title, cleaned like a plugin tab title (`plugin-views.md` §2: hidden characters become `·`, whitespace collapses, leading marker glyphs are stripped, 32 characters at registration, `…` on a budget). An empty title after cleaning becomes the plugin's name from its metadata, then its id. Budgets: Sections row = what is left of the pane width after the marker, gutter, `◇ ` and count (9 cells at 80 columns; `…` ends a cut name, never fewer than 4 cells before the count gives way); Settings pane title 24; palette 40; toast 16.
+- **Two plugins, one cleaned name.** Compared after cleaning, case-insensitively, before any cut. Every row in the clash gains a suffix `·<key>` (the config key, middle-cut to 7 cells, so both ends tell `acme-oast` from `acme-oast-2`); the name gives way first (not below 3 cells and `…`), then the count. The pane title and the footer always show the full key, which is unique (the registry refuses a second section for one key).
+- **`↓ N more`.** The cue is the one WP-19 adds. When plugin rows are among the hidden rows it reads `↓ N more · ◇ M` (M plugin sections below), so a user who sees the list end at Files learns there is more. At 80×24 the Plugins block is below the fold until the list is scrolled (`End`, or a click on the cue): this is the one cost of putting third-party sections last, and §18.12 gives three other routes (palette row, `/` search, the Extensions line).
+- **Search** (`nav.search`, §10.1) includes plugin rows **last**: labels, keys and the plugin's help text, under the heading `◇ <title>`. The first match is always a built-in one if any exists (chapter 7's step 2 depends on that, see the checklist at the end). Sections without a match draw in `text_disabled`, plugin rows too.
+
+Excerpt, Sections column at 120 columns, two plugins that clean to the same name (selected row second):
+
+```
+┌ Sections ──────────────┐
+│ ── Plugins ──          │
+│   ◇ Acme OAST ·acm…ast │
+│ ▸ ◇ Acme OAST ·acm…t-2 │
+│   ◇ Host notes         │
+└────────────────────────┘
+```
+
+### 18.2 The section pane
+
+The pane is the ordinary Settings pane (§3.1) with four plugin-specific parts.
+
+1. **Title**: `◇ <Title> · [plugins.<key>]`. The `◇` and the bracketed path are drawn by HEXE (the key is the plugin id with `.` written `-`, characters `a-z 0-9 _ -` only); the title is the cleaned section title cut to 24 cells. No `· restart` ever: a plugin section always applies now (§18.8). Selected pane: `▸` and the thick `border_focus` frame as every Settings pane.
+2. **Pinned line** (first row of the body, never scrolled away, `text_muted`): `◇ <plugin id> · a plugin's settings, checked by HEXE`. Gives way to `◇ <plugin id> · plugin settings`, then `◇ <plugin id>`; the id is middle-cut before any of these goes. This is the guarantee that the plugin's name is on screen whatever the footer has dropped.
+3. **Rows**: the plugin's fields in declaration order, flat. No sub-headings, notes, buttons or warning rows: a plugin cannot add a row that is not a field (§18.7).
+4. **Footer** (§3.1, bottom three rows): the rule names the path, `[plugins.<key>] <field>`, with `◇ <plugin id>` right-aligned on the same rule (`text_muted`; the id gives way to a middle cut, then is dropped below 60 columns); line 1 is the plugin's help text behind `◇ ` (§18.8); line 2 is default, source, `applies now` and the reset button.
+
+Mockups. The plugin `acme.oast` (key `acme-oast`) registers `Server URL`, `Token` (secret), `Timeout`, `Mode`, `Allowed hosts` (list), `Labels` (map) and `Verbose log`. Illustrative key labels in status lines; the app draws the live keymap. Lens frames follow `shell.md` L2/L5 (header rule per pane, `│` separator); the widths below are the sketch, the built width rules decide.
+
+**80×24, classic** (list scrolled to its end; `Timeout` selected):
+
+```
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
+┌ Sections ────────┐┏ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━┓
+│   Oracle      •1 │┃ ◇ acme.oast · a plugin's settings, checked by HEXE       ┃
+│   Apprentice     │┃                                                          ┃
+│   Scanner        │┃   Server URL    • https://oast.acme.test                 ┃
+│   Jobs           │┃   Token         • •••••••• set                    v show ┃
+│   Findings       │┃ ▸ Timeout       • 30 s                             1–120 ┃
+│   Target         │┃   Mode            [fast]  slow  careful           1 of 3 ┃
+│   Wordlists    3 │┃   Allowed hosts • 3 items · a.example.test, b…     edit… ┃
+│   Startup        │┃   Labels        • 2 entries · env, team            edit… ┃
+│     Tutorial     │┃   Verbose log     [ ] off                                ┃
+│   Logging        │┃                                                          ┃
+│   Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃                                                          ┃
+│   Editors        │┃                                                          ┃
+│   Tools        1 │┃                                                          ┃
+│   Actions      2 │┃                                                          ┃
+│   Project        │┃                                                          ┃
+│   Files          │┃                                                          ┃
+│ ── Plugins ──    │┃ [plugins.acme-oast] timeout ──────────────── ◇ acme.oast ┃
+│ ▸ ◇ Acme OAST •5 │┃ ◇ Seconds to wait for one poll                           ┃
+│   ◇ Host notes   │┃ Default 10 s · set in config.toml:12 · [ Reset to 10 s ] ┃
+└──────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › ◇ Acme OAST │ Intercept off   Right more · Enter edit · Del reset
+```
+
+**80×24, lens** (`Token` selected and revealed; the source line says where it lives):
+
+```
+  Settings
+─ Sections ─────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━
+   Findings         │ ◇ acme.oast · a plugin's settings, checked by HEXE
+   Target           │
+   Wordlists      3 │   Server URL    • https://oast.acme.test
+   Startup          │ ▸ Token         • s3cr3t-token · v hide
+     Tutorial       │   Timeout       • 30 s                              1–120
+   Logging          │   Mode            [fast]  slow  careful            1 of 3
+   Keymap           │   Allowed hosts • 3 items · a.example.test, b…      edit…
+ ── read-only ──    │   Labels        • 2 entries · env, team             edit…
+   Editors          │   Verbose log     [ ] off
+   Tools          1 │
+   Actions        2 │
+   Project          │
+   Files            │
+ ── Plugins ──      │
+ ▸ ◇ Acme OAST   •5 │
+   ◇ Host notes     │
+                    │
+                    │
+                    │ [plugins.acme-oast] token ─────────────────── ◇ acme.oast
+                    │ ◇ Key for the collaborator server
+                    │ stored in the system keychain · [ Remove… ]
+ Settings › ◇ Acme OAST │ Intercept off   v hide · Enter edit · Del reset
+```
+
+**120×40, classic** (three states at once: `Server URL` required and empty, `Token` found in `config.toml`, `Timeout` invalid, `Poll every` set by the project; the footer is the selected row's):
+
+```
+‹  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Acme OAST
+┌ Sections ──────────────┐┏ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ ! Problems           1 │┃ ◇ acme.oast · a plugin's settings, checked by HEXE                                         ┃
+│   Proxy                │┃                                                                                            ┃
+│   Browser              │┃   Server URL    ! required · not set                                                       ┃
+│   Display              │┃   Token         ! in config.toml · not used                                    Del removes ┃
+│   Mouse                │┃ ▸ Timeout       ✗ "three"                                                            1–120 ┃
+│   Clipboard            │┃     invalid type: string "three", expected i64                                             ┃
+│   Render               │┃   Poll every    ◆ 5 s                                                                 1–60 ┃
+│   Oracle               │┃   Allowed hosts • 3 items · a.example.test, b.example.test, c.example.test           edit… ┃
+│   Apprentice           │┃   Labels        • 2 entries · env, team                                              edit… ┃
+│   Scanner              │┃   Verbose log     [ ] off                                                                  ┃
+│   Jobs                 │┃                                                                                            ┃
+│   Findings             │┃                                                                                            ┃
+│   Target               │┃                                                                                            ┃
+│   Wordlists            │┃                                                                                            ┃
+│   Startup              │┃                                                                                            ┃
+│     Tutorial           │┃                                                                                            ┃
+│   Logging              │┃                                                                                            ┃
+│   Keymap               │┃                                                                                            ┃
+│ ── read-only ──        │┃                                                                                            ┃
+│   Editors              │┃                                                                                            ┃
+│   Tools                │┃                                                                                            ┃
+│   Actions              │┃                                                                                            ┃
+│   Project              │┃                                                                                            ┃
+│   Files                │┃                                                                                            ┃
+│ ── Plugins ──          │┃                                                                                            ┃
+│ ▸ ◇ Acme OAST       !2 │┃                                                                                            ┃
+│   ◇ Host notes         │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃ [plugins.acme-oast] timeout ────────────────────────────────────────────────── ◇ acme.oast ┃
+│                        │┃ ◇ Seconds to wait for one poll                                                             ┃
+│                        │┃ Default 10 s · acme.oast uses 10 s until fixed · Enter fixes it · Del removes the value    ┃
+└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › ◇ Acme OAST │ ◆ acme │ Intercept off                      Enter fix · Del remove · ^Z undo · ^P palette
+```
+
+**120×40, lens** (the list editor open on `Allowed hosts`, §18.4):
+
+```
+  Settings
+─ Sections ───────────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ! Problems             1 │ ◇ acme.oast · a plugin's settings, checked by HEXE
+   Proxy                  │
+   Browser                │   Server URL    • https://oast.acme.test
+   Display                │   Token        ┏ ◇ Allowed hosts · 3 of 64 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        v show
+   Mouse                  │   Timeout      ┃ [plugins.acme-oast] hosts                                  ┃         1–120
+   Clipboard              │   Mode         ┃                                                            ┃        1 of 3
+   Render                 │ ▸ Allowed hosts┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃         edit…
+   Oracle                 │   Labels       ┃   2    b.example.test                                      ┃         edit…
+   Apprentice             │   Verbose log  ┃   3    c.example.test                                      ┃
+   Scanner                │                ┃ + add item                                                 ┃
+   Jobs                   │                ┃                                                            ┃
+   Findings               │                ┃ Enter edit · Del remove · Alt+Up/Down move                 ┃
+   Target                 │                ┃ [ Close ]                                                  ┃
+   Wordlists              │                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+   Startup                │
+     Tutorial             │
+   Logging                │
+   Keymap                 │
+ ── read-only ──          │
+   Editors                │
+   Tools                  │
+   Actions                │
+   Project                │
+   Files                  │
+ ── Plugins ──            │
+ ▸ ◇ Acme OAST         •5 │
+   ◇ Host notes           │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │ [plugins.acme-oast] hosts ───────────────────────────────────────────────────── ◇ acme.oast
+                          │ ◇ Hosts the plugin may poll
+                          │ Default empty · set in config.toml:13 · applies now · [ Reset to empty ]
+ Settings › ◇ Acme OAST │ Intercept off                       Enter edit · Del remove · Esc close
+```
+
+### 18.3 Rows: one per field kind
+
+All rows use the §3.1 grid: marker, label column (12..=24 cells, the longest label of the section), status cell (`•` set, `✗` invalid, `!` warning or required, `◆` project, space), value, right hint. Set values in `text`, defaults in `text_muted`. The widget is the shared `ui/kit/form.rs` widget, so a Transmuter recipe argument and a plugin setting behave alike.
+
+| Kind | Shown | Edit by keyboard | Edit by mouse | Hint (right) |
+|---|---|---|---|---|
+| Text | the value as in §4.4 (escapes shown, middle cut); `unset` or `unset · <hint>` (the plugin's hint, cleaned, cut to 24 cells) | `settings.edit` opens the inline input (§4.9) | double click | `max N` when N < 4096 |
+| Bool | `[x] on` / `[ ] off` (§4.1) | `settings.toggle`, `settings.next_value`, `settings.prev_value` | click the box or the word | none |
+| Choice | chips when they fit, else `‹ name ›` (§4.2); names cleaned, cut to 24 cells; the stored value shows in the footer as `written as <value>` when it differs from the name; docs (≤ 56 cells) in the value menu | as §4.2 | chips, `‹ ›`, menu | `1 of N` |
+| Int | `30 s` (§4.3; the unit cleaned, cut to 8 cells); step from the field, `Shift` ×10, 300 ms debounce | as §4.3 | double click opens the input | `min–max` |
+| Float | `0.35`, as many decimals as the step needs (`0.05` shows 2); no exponent; non-finite never shown | as Int | as Int | `min–max` |
+| Path | as §4.5: the stat status `✓`, `! not found`, `! not a directory`, `! not a file` (the field says which kind), off the UI thread | inline input | double click | none |
+| List | `3 items · a, b, c…` (`empty`, `1 item`); preview cut to the room | `settings.edit` opens the editor (§18.4) | click the `edit…` hint, or double click | `edit…` |
+| Map | `2 entries · env, team` (`empty`, `1 entry`); keys only | `settings.edit` opens the editor | as List | `edit…` |
+| Secret | §18.5 | | | `v show` |
+
+- **Caps in the shared form**: 32 fields per section (extra ones are cut at registration and Extensions says `N fields cut (32 max)`), text 4 KiB, 64 choices, 64 list items, 64 map entries, no list of lists.
+- A **default** comes from the plugin's spec and is drawn through the escape model (it is a value). `Default <v>` in the footer is that same text.
+- The wheel never changes a value (§4.3); `Del` is `settings.reset` and removes the key from `[plugins.<key>]`.
+
+### 18.4 List and Map: one row, one small editor
+
+A list or map shows as one row (above) and opens a **small editor overlay** on `settings.edit`, double click or a click on `edit…`. Why an overlay and not sub-rows (§4.7's inline rows): 64 entries would swallow the pane and push the footer off at 80×24, and an overlay has room for its own hint line and add row. The overlay is HEXE chrome: thick `border_focus` frame (the dialog frame), title `◇ <label> · N of 64` (label cleaned, cut to 28), then the path line `[plugins.<key>] <field>`.
+
+```
+┏ ◇ Labels · 2 of 64 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ [plugins.acme-oast] labels                           ┃
+┃                                                      ┃
+┃   env            = prod                              ┃
+┃   team           = red                               ┃
+┃ ▸ key            [team▏                  ]           ┃
+┃     team already exists                              ┃
+┃                                                      ┃
+┃ Enter next · Esc cancels                             ┃
+┃ [ Close ]                                            ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **Rows**: list items numbered `1  value`, map entries `key = value` (values by their kind; Bool toggles with `settings.toggle`); last row `+ add item` / `+ add entry` in `accent`. Selection `▸`, one writer: **every operation is its own write** (per-field commit, §6.1) and its own undo entry; the overlay has no Save and no dirty state.
+- **Item kinds**: Text and Path items edit inline (§4.9, live validation under the row, the shared messages of §18.6); Int items as Int; Choice items open the value menu from `+ add item`; Map keys are 1-64 characters without control characters (`a key is 1-64 characters`) and a repeated key is refused inline (`<key> already exists`), as §4.6. Maps keep the file's order and cannot be reordered; rename is remove then add.
+- **Keys**: `settings.edit` edits the selected item or runs the add row (an add is two steps for a map: key, then value); `settings.reset` removes the selected item (one write, undoable, no dialog); `settings.move_up` / `settings.move_down` reorder a list item (§4.7); `nav.cancel` (`Esc`) closes the overlay, and so does a click outside it. Nothing is lost by closing: every change was already written.
+- **Mouse**: click selects, double click edits; the selected row draws `↑ ↓ ✕` at its right edge, three hit targets (move up, move down, remove); a click on `+ add …` opens the add input; the wheel scrolls the overlay's list and never edits; `[ Close ]` closes. A right click opens the row menu (Edit, Move up, Move down, Remove, Copy value).
+- **At the cap**: the add row reads `64 of 64 · remove one to add` in `text_disabled`; `Enter` on it toasts `List is full · 64 items` (`Map is full · 64 entries`).
+- **Size**: width `min(pane width − 2, 62)`, height up to the pane's inner height − 2, at least 9 rows; more items than rows scroll under a `↓ N more` cue in the bottom edge. Below 60 columns or 9 rows the overlay fills the Settings pane. Under `color = "none"` the frame stays thick and the selected row is reverse.
+- Empty list: the add row is the only row and is selected. A value in the file that is not a list (a string) is an invalid row (§18.6); the editor refuses to open until it is fixed with `Enter` (replaces it) or `Del`.
+
+### 18.5 Secrets
+
+- **Row**: `•••••••• set` (always 8 bullets) or `unset`, hint `v show`, the §4.8 widget unchanged: `settings.reveal` shows it on this row only, 30 s, hidden again on leaving the row, the tool or the terminal's focus; the input draws `•`; no echo in a toast, footer, hint or log; `editor.copy` only while revealed.
+- **Where it lives**: the footer's source slot reads `stored in the system keychain` (instead of `set in config.toml:N`), never a path, and `config.toml` holds nothing for it. The footer button is `[ Remove… ]`, not `[ Reset ]`.
+- **Remove**: `settings.reset` asks first. Title `Remove the stored secret?`; body `<Label> of ◇ <plugin> is deleted from the system keychain. The plugin can no longer read it.` (label cut to 24, plugin to 16); buttons `[ Remove ]  [ Cancel ]`, Cancel default, no letter accelerators, `Tab, Enter remove · Esc cancels`, the destructive button fires on release (`interaction.md` §6). Not on the undo stack (the dialog said so); toast `Removed <Label> from the keychain` (label cut so it fits 44).
+- **Saved**: toast `Saved <Label>` with no value, never `· Ctrl+Z undoes` for the first save of a secret (the old value is held in memory only, as §4.8).
+- **No keychain** (the engine's reason, cleaned and cut): the row reads `! unavailable · needs the keychain`, the hint `no keychain`, the footer's second line `No system keychain · <reason>`, then `· nothing is stored` when it fits. The row is **read-only**: `settings.edit`, `settings.reveal` and paste do nothing and toast `Keychain not available · nothing saved` (37). The field stays empty; there is no plain-text fallback (D10).
+- **A secret key found in `config.toml`** (an old file, a hand edit): the row reads `! in config.toml · not used`, the value is **never shown**, hint `Del removes`; `settings.reset` removes the key from the file (one write, undoable in memory) and the footer says `config.toml holds nothing for a secret`. The plugin never reads it.
+- A **required** secret that is empty shows `required · not set` (§18.6); with no keychain the row shows `unavailable` and the footer adds `required`.
+- A secret field is never `project` (D11): a manifest that says so is refused at registration, reason `a secret cannot be set by a project`.
+
+### 18.6 Required, invalid, Problems
+
+- **Required and empty** (`required: true`, no value, no default): status `!` in `warn`, value `required · not set` in `warn`. It is a hint, not an error: it never blocks a write (§5.3: a user fills a form one field at a time) and adds **no** Problems row. The Sections count turns to `!N`; the Extensions line says `N fields need a value`.
+- **A value in `config.toml` that fails the plugin's spec** (only while the plugin is loaded): status `✗` in `danger`, the **raw file text** as the value (§8.2), under it HEXE's message in `danger`; footer line 2 says `<plugin id> uses <default> until fixed · Enter fixes it · Del removes the value`. `settings.edit` opens the input prefilled with the default; commit rewrites the key. The plugin reads the default meanwhile. Messages are HEXE's, by kind, never the plugin's:
+
+One message per kind, the same for a wrong type and a value out of range (the one validator Transmuter recipe arguments use too; decided in the PC2 fix round, QA-2705, over the earlier serde-style wording):
+
+| Kind | Message |
+|---|---|
+| Int | `expected a whole number from 1 to 120` (an open end: `… from 1`, `… up to 9`, `expected a whole number`) |
+| Float | `expected a number from 0 to 2` |
+| Bool | `expected true or false` |
+| Choice | `expected one of "fast", "slow", "careful"` (the stored values) |
+| Text, Path | `expected text (at most 4 KiB)`, `expected a path`; too long: `at most 64 bytes` |
+| List / Map | `item 3: <message>`, `entry 2: <message>`, `expected at most 64 items`, `expected at most 64 entries`, `expected a list`, `expected a table` |
+
+- **Problems.** Each failing value adds **one** row to Problems (§8.3): `! config.toml:12 · ◇ <plugin>: <field> · <reason>` (plugin cut to 16, field is the key, reason takes the rest; level `warn`, the file still loads). `Enter` jumps to the section and the row, as §8.2. The rows exist only while the plugin is loaded and vanish with it. A write that fixes the value removes the row; a write is never refused because of another plugin's bad value (the dry run compares warnings: a plugin's own values are not loader warnings).
+- Inline validation while typing uses the same parse (`FieldSpec::parse`), so the live message equals the Problems reason (a test, like §5.1's).
+
+### 18.7 Trust and marking
+
+Every string a plugin supplies is untrusted. HEXE draws every cell of chrome; a plugin supplies text and numbers only.
+
+| Plugin text | Cleaning | Cut | Where it appears |
+|---|---|---|---|
+| Section title | chrome rule (below) | 32 at registration; 24 in the pane title; per-place budgets in §18.1 | Sections row, pane title, palette, search heading, toasts |
+| Field label | chrome rule | 64 at registration; 24 cells in the label column (`…`) | row, overlay title, dialogs |
+| Help | chrome rule, one line | 120 at registration; cut to the footer width | footer line 1, behind `◇ ` |
+| Choice name, doc | chrome rule | 24 / 56 cells | chips, cycler, value menu |
+| Unit, text hint | chrome rule | 8 / 24 cells | value, hint |
+| Value, default, list item, map key | **escape model** (§4.4: `\xNN`, `\u{…}`, `escape` style), never the chrome rule, because the user must see exactly what would be stored | middle cut | value column, overlay |
+
+**Choice values** (the text written to `config.toml`, as opposed to the choice's name) that hold a control, bidi or zero-width character are **dropped at registration** (`FieldSpec::clamp`, PC2 review Q7; decided again in the fix round, QA-2711): a stored value must be exact, and one with hidden characters cannot be shown honestly in a chip; the hint counts what is left (`1 of 2`), the default moves to the first choice left. Extensions does not list the dropped choices yet (follow-up). A choice whose name cleans to nothing shows its value escaped, box-drawing characters as `·`, so a `──` choice never draws a rule.
+
+**Chrome rule**: the plugin-tab title rule (`plugin-views.md` §2: control, bidi and zero-width characters become `·`, whitespace collapses, trimmed) plus two: **box-drawing and block characters (U+2500–U+259F) become `·`**, so no label can draw a rule or a frame, and **a leading run of mark glyphs is stripped** (`◇ ◆ ▸ ◂ • ✓ ✗ ! ↻ ~ …`), so no label starts like a status cell or HEXE's own marker. Idempotent, applied in the core (`FieldSpec::clamp`) and again at draw time.
+
+**It must be impossible for a plugin row to look like one of HEXE's.** The measures, all drawn by HEXE:
+
+1. The `◇` appears on the section's Sections row, in the pane title, on the pinned line, on footer line 1 (`◇ <help>`), on the rule's right end (`◇ <plugin id>`), in the overlay title, in every dialog and toast about the section. Plugin text can never contain it (stripped, above), nor `~` in its plain-glyph place.
+2. The path in the footer rule (`[plugins.<key>] <field>`) is built from the plugin's identity and the field key, both restricted to `a-z 0-9 _ -`; it is never plugin text. A built-in key reads `[mouse] scroll_lines`: the table name `plugins.` is never a built-in's.
+3. The plugin id is on screen whenever a plugin row is: pinned line (never dropped), rule end, Problems rows, every toast.
+4. No sub-headings or `──` rows: a plugin cannot draw `Renderers ──`; a label's rule characters are replaced. A plugin cannot add a row that is not a field, so it cannot imitate `[ Reset ]`, a `warn` line, a banner or the privacy paragraph of Oracle.
+5. The right-hand hints (`1–120`, `1 of 3`, `edit…`, `v show`, `asks`, `restart`) are computed by HEXE from numbers and kinds, never from plugin text. The plugin's own `hint` is the muted `unset · <hint>` text inside an empty Text value, nowhere else.
+6. A section titled `Proxy` is `◇ Proxy · [plugins.x]` under the `Plugins` heading: the glyph, the position and the path tell it apart in a screenshot.
+
+**What a plugin cannot do**: open a dialog (the §5.4 guards are a closed table of HEXE's own keys and a plugin field gets none; HEXE's own dialogs about a plugin, §18.5 and §18.11, quote its id and label only after the chrome rule and a cut); claim `restart` or `asks first` (there is no field for it, §18.8); mark a value as `Default` of its own choosing outside its spec; add a button, a read-only row or a note; read a key press or see the value being typed; write any key, its own table included (it declares fields and is told which changed); draw outside its section; pose as the Problems row of a built-in key (the row's text begins `◇ <plugin>:`).
+
+### 18.8 Footer, help line, `applies now`
+
+- **Rule**: `[plugins.<key>] <field> ──── ◇ <plugin id>`.
+- **Line 1**: `◇ <help>`, `text_muted`, one row (cut with `…`; at ≥ 100 columns it may take the second row when it is longer than the width and there is room). No help: `◇ no description from the plugin`.
+- **Line 2**: `Default <v> · <source> · applies now` plus the button; parts are dropped from the end, the button stays (§3.1). Sources: `set in config.toml:12`, `default`, `◆ project acme sets 5 s · your 30 s applies in other projects` (§18.9), `stored in the system keychain` (§18.5). At 80 columns `applies now` is usually the part that goes.
+- **`applies now`**: every plugin field applies on the reload that follows the write; the plugin is then told which **keys** changed (never values), and Extensions' activity log records `settings changed · timeout, mode` (secrets: the key only). So the wording is always `applies now`; `restart` and `asks first` are HEXE words for HEXE's own keys and never appear on a plugin row.
+- **Toasts** are §6.4's with the label cut to 16 cells: `Saved Timeout · Ctrl+Z undoes`. A project override adds nothing to the toast but changes it to `Saved · ◆ project value still wins` (§18.9).
+
+### 18.9 Project override (read-only in this item)
+
+A field declared `project: true` can take its value from `project.toml [settings.plugins.<key>]`. **Decision: the row is editable and edits the global value, and says the project still wins**, exactly as §11.3 already specifies for any overridden row. Why not read-only: a read-only row blocks the user from fixing the value everyone else gets, and the user can always see the override; the cost of editing is one clear line, not a dead control. Why not edit the override: the general project-settings UI does not exist yet (D11).
+
+- **Row**: status cell `◆` (the project glyph of the status bar and §11.3), the **effective** value (the project's) in `text`, the hint `◆ project` unless the field's own hint fits.
+- **Footer**: `◆ Project acme sets 5 s · your 30 s applies in other projects` replaces the source; the button reads `[ Reset your 30 s ]`.
+- **Edit**: `settings.edit` opens the input prefilled with **your** value (not the project's), and under it a `warn` line `◆ Project acme overrides this · you are editing your own value`. The write is the ordinary `[plugins.<key>]` write; the toast is `Saved · ◆ project value still wins`.
+- **Reset** removes your key only. A project value that fails the spec is a Problems row `◇ <plugin>: <field> · project value: <reason>` (place `project.toml:N`) and the plugin reads your value.
+- Nothing in Settings writes `project.toml`.
+
+### 18.10 Not loaded, unloaded, reloaded
+
+| Event | Section and selection | Toast (≤ 44, `what · next`) |
+|---|---|---|
+| Plugin not loaded | no section, no heading when it is the only one; its stored `[plugins.<key>]` table stays in the file **byte for byte** and is shown nowhere in this item | none |
+| Loaded while Settings is open | the row appears in load order; selection, scroll and focus are unchanged | none |
+| Unloaded or disabled, its section selected | the row goes; the selection moves to the row above (the previous plugin, else `Files`); focus returns to Sections; an open input, overlay, reveal or dialog for it is closed and its uncommitted edit dropped (a write already queued still lands) | `◇ <plugin>: unloaded · settings closed` / `… disabled · settings closed` |
+| Unloaded or disabled, another section selected | the row goes; the selection stays where it is | none |
+| Reloaded | the section is re-registered under the same key; **selection kept by field key**, not by index; focus, scroll and the footer stay; new fields appear, removed fields vanish (selection falls to the nearest row), a changed title redraws; a revealed secret hides; an open input stays when its field keeps its key and kind | none; `◇ <plugin>: field changed · edit dropped` when the open field's kind changed |
+| Reloaded with a section refused (key taken, no fields) | treated as unloaded for Settings; the reason is in Extensions | `◇ <plugin>: no settings · see Extensions` |
+| Reloaded with other values now invalid | rows turn `✗`, Problems rows appear (§18.6) | none |
+| Chapter 7's preview layer is on | plugin sections stay listed; every plugin row is read-only | `Preview · plugin settings wait` |
+
+The plugin id in a toast is cut to fit 44 cells (down to 4, as `attributed` already cuts it).
+
+### 18.11 Extensions: settings and stored data
+
+The detail pane gains two lines **after `surfaces`, before `views`** (`plugin-views.md` §8), label column 9 cells, only while the plugin is loaded (ENABLED or FAULTED):
+
+```
+┌ Details ───────────────────────────────────────┐
+│Acme OAST                                       │
+│id       acme.oast                              │
+│version  1.2  api      1.4                      │
+│source   Rhai  state    ENABLED                 │
+│surfaces view http                              │
+│settings 7 fields · open                        │
+│stored   project 12 keys · 3.4 KiB · user 0 keys│
+│         [ Delete project… ]  [ Delete user… ]  │
+│views    ◇ notes  Acme notes  1 pane · place    │
+└────────────────────────────────────────────────┘
+```
+
+- **`settings`** `7 fields · open` (`1 field`). A hit target over the whole line; `open` is `accent` and underlined (reverse in `none`). Click, or `settings.open_plugin` from the row menu, the palette or Enter on the line when focused, shows Settings with that section selected and its fields focused (as arriving through Problems). `N fields need a value` in `warn` is appended when required fields are empty. A refused section: `settings  ✗ refused · config key taken by <plugin>` in `danger`, text exact from the engine. A plugin with no section has no line.
+- **`stored`** `project 12 keys · 3.4 KiB · user 0 keys` (the read of `Stored data · project 12 keys · 3.4 KiB · user 0 keys`). Sizes use human units (`118 B`, `3.4 KiB`); an empty scope reads `0 keys`; the line wraps at ` · ` with a hanging indent of 9 cells. States: **no project open** `project · no project open` in `text_muted`; **file refused** `project ✗ unreadable · over 1 MiB · left untouched` or `… format not recognised …` in `danger` (the plugin sees an empty store; nothing is touched).
+- **Buttons** on their own line under it: `[ Delete project… ]  [ Delete user… ]` (a disabled one in `text_disabled`: nothing stored, no project open); a button is never split: when both do not fit they take one line each, behind the same 9-cell indent (QA-2710). Every target's row is measured from the wrapped lines above it, so a long id or an unreadable store above never makes a target dead (QA-2700). Every button is also an action (§18.12), a row-menu entry and a palette row.
+- **Delete stored data**, per scope, one confirm. Dialog frame, Cancel default, **no letter accelerators**, key line `Tab, Enter delete · Esc cancels`, the destructive button fires **on release inside its target** (`interaction.md` §6). Copy (plugin cut to 20 cells in the title, 16 in the body):
+
+```
+┏ Delete project data of acme.oast? ━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ┃
+┃  Removes the 12 keys (3.4 KiB) acme.oast stored for    ┃
+┃  this project. It sees an empty store at once. This    ┃
+┃  cannot be undone.                                     ┃
+┃         Tab, Enter delete · Esc cancels                ┃
+┃                                                        ┃
+┃          [ Delete data ]   [ Cancel ]                  ┃
+┃                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+  User scope: title `Delete user data of acme.oast?`, body `Removes the 2 keys (118 B) acme.oast stored for all your projects. It sees an empty store at once. This cannot be undone.` When the plugin is not running, `It sees an empty store at once.` becomes `It starts with an empty store.`.
+- **Unreadable store**: the same action is allowed (it is how a user recovers) with the copy: title `Delete unreadable project data of acme.oast?`, body `store.json is not a store HEXE can read (over 1 MiB). Deleting removes the file; the plugin starts with an empty store.`, button `Delete file`.
+- **Another plugin's file** (its `store.json` names another plugin id, e.g. two ids folding to one key): never read, written or deleted for this plugin, so it is **not offered**: the stored line reads `user ✗ unreadable · the file belongs to plugin "…" · left untouched`, the button is disabled and toasts `another plugin's file · kept` (QA-2709).
+- **Outcomes** (toasts, `◇ <plugin>: ` first): `project data deleted`, `user data deleted`; failure `not deleted · <reason>` (cut); nothing stored or no project open: the disabled button toasts `nothing stored` / `no project open`. The line updates at once (`project 0 keys`). Deleting never touches `config.toml`, the keychain or the project's other files.
+
+### 18.12 Keys (action ids only, no chords chosen)
+
+New ids; **rows to add to `keybindings.md` §3.11** (ⓟ = provisional, the user decides defaults in one pass):
+
+| Action id | Title (palette) | Context | Suggested chord | Default |
+|---|---|---|---|---|
+| `settings.open_plugin` | `Settings: ◇ <title>` (one row per plugin section, category `Plugin · <plugin>`; also the Extensions row menu entry `Open settings`) | global | none | ⓟ none |
+| `settings.move_up` / `settings.move_down` | Move item up / Move item down | `[settings_fields]` in the list editor | `alt+up` / `alt+down` (the chords §4.7 already names for string lists) | ⓟ as §4.7 |
+| `extensions.delete_store.project` / `.user` | `Delete project data of <plugin>…` / `Delete user data of <plugin>…` (rows disabled with their reason) | `[extensions]` | none | ⓟ none |
+
+Reused, unchanged: `settings.edit`, `settings.toggle`, `settings.next_value` / `prev_value`, `settings.reset`, `settings.reveal`, `settings.undo`, `nav.search`, `nav.cancel`, `nav.context_menu`, `editor.copy`, `extensions.show`. The help overlay lists `settings.open_plugin` under `Settings sections` with its live key or `no key`; every plugin section is reachable by four routes: arrows or click in Sections, the palette row, `/` search, and the Extensions line. No section letters for plugin rows.
+
+### 18.13 Mouse
+
+| Gesture | Effect |
+|---|---|
+| click a plugin section row | show that section (focus Sections) |
+| click the `↓ N more · ◇ M` cue | scroll the list to its end |
+| click a plugin row | select it |
+| click a bool box, a chip, `‹` `›`, `v show` | as built-ins (one write each) |
+| double click a Text, Int, Float or Path value | inline input |
+| click `edit…`, or double click a List or Map row | open the editor (§18.4) |
+| in the editor: click, double click, `↑ ↓ ✕`, `+ add …`, `[ Close ]`, click outside, wheel | select, edit, move/remove, add, close, close, scroll |
+| click `[ Reset to … ]` / `[ Remove… ]` | reset / the confirm of §18.5 |
+| right click a row | the §10.2 menu; Reveal/Hide for a secret; Edit… for a list or map; Copy value copies a list as one item per line |
+| wheel | scrolls the hovered pane; never edits |
+| Extensions: click `settings … open` | open that section |
+| Extensions: click `[ Delete … ]`, a dialog button | open the confirm, confirm on release inside the button |
+
+Hover: the `hover` background (underline in 16 colours and `none`) on every target above, as everywhere. No tooltip.
+
+### 18.14 Narrow, plain, no colour
+
+- **80×24**: the mockups above. The Plugins block is below the fold (§18.1). The footer drops `applies now`, then the source's tail, keeps the button; the pinned line and the rule's path stay.
+- **60×16** (one deck slot): the Sections deck lists plugin rows after the heading under `↓ N more · ◇ M`; the Settings deck title is `◇ <title>`; the footer shrinks to one row `◇ <help> · default <v>`; the overlay fills the pane; the pinned line stays (one row, the id never dropped).
+- **200×60 / ≥ 140 columns**: the one-doc column of §3.2 shows the plugin's help behind `◇ ` as the fourth column, the footer the help in full to 6 rows; nothing else changes.
+- **`color = "none"`**: the glyphs carry meaning: `◇`, `!`, `✗`, `◆`, `▸`, the words `required · not set`, `unavailable`, `read-only`, `not used`. Selected rows reverse; the overlay frame stays thick; disabled buttons lose their colour and say why on click.
+- **`[ui] glyphs = "plain"`**: `◇` → `~` (and every other glyph by the existing plain table); the strip rule of §18.7 strips `~` too.
+- Contrast: only existing token pairs.
+
+### 18.15 States and copy, one table
+
+| State | Where | Copy |
+|---|---|---|
+| No plugin has a section | Sections | (nothing: no heading) |
+| Section with all defaults | footer of its first row | `No config.toml entry yet · your first change creates [plugins.acme-oast]` |
+| Required empty | row | `required · not set` |
+| Invalid value | row, Problems | §18.6 |
+| Secret, no keychain | row, footer | `unavailable · needs the keychain`, `No system keychain · <reason>` |
+| Preview layer | any plugin row, on edit | toast `Preview · plugin settings wait` |
+| Section refused | Extensions | exact engine reason, `danger` |
+| List at cap | editor | `64 of 64 · remove one to add` |
+
+### 18.16 Acceptance list (qa-tester: keyboard and mouse)
+
+1. With no plugin loaded: Sections has no `Plugins` heading; every existing Settings snapshot is unchanged.
+2. Load the demo plugin that registers a section: `── Plugins ──` and `◇ <name>` appear after Files; at 80×24 the cue reads `↓ N more · ◇ 1`; a click on it, `End` and the palette row `Settings: ◇ <name>` all reach the section.
+3. The plugin row has no letter; the 2-cell gutter stays blank focused and unfocused; the heading cannot be selected (arrows skip it, a click does nothing).
+4. Edit one field of each kind by keyboard, then again by mouse (Text, Bool, Choice, Int step and typed, Float, Path with a missing path): each is one write to `[plugins.<key>]`, `Ctrl+Z`-style undo works, `config.toml` comments and other tables are untouched.
+5. List: add, edit, remove, reorder (keys and `↑ ↓ ✕`), reach 64 items and see the full message; close with `Esc` and with a click outside. Map: add (key then value), repeated key refused, remove.
+6. Secret: set it, reveal (30 s, and hides on leaving the row), copy only while revealed, `Del` asks and Cancel is the default; `config.toml` never contains it. With no keychain the row is read-only and says why.
+7. Hand-edit `config.toml` to a bad Int, a bad Choice and a secret key: rows turn `✗` / `!`, one Problems row each reads `◇ <plugin>: <field> · <reason>`, Enter in Problems jumps to the row, fixing removes it.
+8. A plugin whose section title and labels contain `◇`, `──`, newlines and bidi text: nothing imitates a HEXE row; escapes show in values.
+9. Two plugins with the same cleaned name: both rows carry `·<key>`; selecting each shows the full unique path.
+10. Unload the plugin with its section open and focused in a field, an input open: selection moves up, focus to Sections, the toast reads `◇ <plugin>: unloaded · settings closed`; `[plugins.<key>]` is still in the file, byte for byte.
+11. Reload it with a changed field set: selection stays on the same field key; no toast.
+12. A project value for a `project` field: `◆` row, the footer says the project wins, an edit saves your value and toasts `Saved · ◆ project value still wins`.
+13. Extensions: `settings … open` jumps to the section (click and keyboard); `stored` counts match the files; Delete project with no project open is disabled with its reason; Delete user shows the confirm with Cancel as default, a release off the button cancels, confirming empties the store and the line.
+14. 60×16, `color = "none"`, `glyphs = "plain"`: the section, the editor and the dialogs stay readable and every control works by both inputs.
+15. The tutorial's chapter 7 (headless and played) with a plugin section registered: `config.toml` byte for byte unchanged, step 2 never selects a plugin row, plugin rows refuse edits during the preview.
+
+### 18.17 Open
+
+1. **Last card.** Design §11 expects one row for plugin sections on the Settings chapter's last card. The card lists only keys a chapter taught (QA-2305, held by `the_last_card_lists_only_taught_keys_each_once`), and no chapter teaches `settings.open_plugin`, so this spec gives **help only** (the checklist below). Say if the card should carry the row anyway (it would break that test's rule).
+
+## Tutorial checklist (plugin sections in Settings, stored data in Extensions, PC2)
+- Main tutorial:  none (the tutorial loads no plugin; chapter 7's four steps are unchanged. Step 2's `/` search selects the first match in the built-in sections, plugin sections are searched last, so `selection is theme` can never land on a plugin row)
+- First visit:    none (Settings and Extensions have no first-visit tour; the `Plugins` heading and the `↓ N more · ◇ M` cue are the pointer)
+- Live tip:       none (a tip would need a new fixed state check, `settings has plugin sections`, for little: the cue, the palette row and the Extensions line already point)
+- Practice:       none (a task would need a loaded plugin, which the tutorial never loads for the user; `docs/ux/plugin-views.md` Tutorial checklist, Practice)
+- Last card/help: help only: `Settings: ◇ plugin section (opens the first)` (`settings.open_plugin`, listed in help under `Settings sections` with its live key or `no key`; never a hard-coded key). Last card: none, see §18.17
+- Follow-ups (not built in PC2): one palette row per plugin section (`Settings: ◇ <title>`; one row opens the first today); the list editor's right-click row menu; Choice items picked from a value menu inside the list editor
+- Data and test:  not needed for steps (no tutorial data changes). Chapter 7's in-memory preview layer and the headless tutorial test are **unaffected**: no plugin is loaded there, plugin rows are read-only while the preview is on (§18.10), nothing writes `[plugins.*]`, and the test's byte-for-byte check of `config.toml` still holds. A regression test (settings tests, not tutorial data) runs chapter 7 with a demo plugin that registers a section and asserts the same
+
 ## Tutorial checklist (section letters, 2026-11-20)
 
 - Tutorial step: none new. Chapter 7 step 4 (the Look step over the Keymap and
@@ -1571,4 +2054,13 @@ a toast needs the room. A click on it opens this section.
 - Live tip:       none
 - Practice:       none
 - Last card/help: none (the palette lists `Settings: Scope`)
+- Data and test:  not needed
+
+### Tutorial checklist (wordlist path completion, playtest K4)
+
+- Main tutorial:  none (chapter 7 does not add a wordlist)
+- First visit:    none
+- Live tip:       none (the hint line under the field names the keys)
+- Practice:       none
+- Last card/help: none
 - Data and test:  not needed

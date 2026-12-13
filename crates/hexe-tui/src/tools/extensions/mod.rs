@@ -9,11 +9,15 @@
 //! small activity log. Everything is driven by [`Action`]s (rule 3) and the
 //! engine owns the host (rule 1).
 
+pub(crate) mod access;
 pub mod actions;
 mod render;
+mod render_access;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pc6;
 
 use std::collections::VecDeque;
 
@@ -49,6 +53,21 @@ pub(crate) const RELOAD_DISABLED: &str = "enable first";
 /// What a lifecycle command says when it was run from a tab that shows
 /// no plugin to act on (the user is taken to Extensions to pick one).
 pub(crate) const PICK_A_PLUGIN: &str = "select a plugin here first";
+
+/// The store a delete command is about.
+fn delete_scope(cmd: ExtensionsCmd) -> hexe_core::plugin::StoreScope {
+    match cmd {
+        ExtensionsCmd::DeleteProjectStore => hexe_core::plugin::StoreScope::Project,
+        _ => hexe_core::plugin::StoreScope::User,
+    }
+}
+
+/// What a delete command says when no plugin is selected
+/// (`Delete project data · pick a plugin first`).
+pub(crate) fn pick_a_plugin_for(cmd: ExtensionsCmd) -> String {
+    let (_, title, _) = cmd.meta();
+    format!("{} · pick a plugin first", title.trim_end_matches('…'))
+}
 
 /// How many activity entries the log keeps.
 const ACTIVITY_CAP: usize = 100;
@@ -102,6 +121,26 @@ pub struct Extensions {
     /// The action labels of each view's newest model (TV4): the keys
     /// block names an action by its label, cleaned.
     labels: Vec<ViewLabels>,
+    /// Plugin settings and stored data (PC2), as the engine last said.
+    stored: crate::engine::plugin_settings::SettingsUpdate,
+    /// The delete confirms that are open: config key, plugin id, scope.
+    asked: crate::dialog::Questions<(String, hexe_core::plugin::StoreScope)>,
+    /// Plugin commands (PC3), as the engine last said.
+    commands: crate::engine::plugin_commands::CommandsUpdate,
+    /// The command row of the selected plugin the detail pane's cursor is
+    /// on (PC3: Enter runs it, `Copy keymap line` copies its lines).
+    cmd_cursor: Option<usize>,
+    /// The cursor moved by a key: the next frame scrolls the detail pane
+    /// so its row shows (PC3 review U1). The wheel never sets it.
+    reveal: bool,
+    /// The access row of the selected plugin the detail cursor is on
+    /// (PC6 §13.6: Enter presses its button).
+    access_cursor: Option<usize>,
+    /// Requests whose success is said in a toast: request, plugin, what.
+    pending: Vec<(crate::engine::notice::RequestId, String, String)>,
+    /// Plugins whose refused registrations this load were already said
+    /// (PC6 §13.9: once per load), with the count.
+    refusals_said: std::collections::HashMap<String, usize>,
 }
 
 /// The cleaned action labels of one plugin view: the plugin, the view,
@@ -121,6 +160,14 @@ impl Default for Extensions {
             views: Vec::new(),
             refused: Vec::new(),
             labels: Vec::new(),
+            stored: crate::engine::plugin_settings::SettingsUpdate::default(),
+            asked: crate::dialog::Questions::default(),
+            commands: crate::engine::plugin_commands::CommandsUpdate::default(),
+            cmd_cursor: None,
+            reveal: false,
+            access_cursor: None,
+            pending: Vec::new(),
+            refusals_said: std::collections::HashMap::new(),
         }
     }
 }
@@ -171,6 +218,86 @@ impl Extensions {
             .map_or_else(|| action.to_owned(), |(_, label)| label.clone())
     }
 
+    /// The commands plugin `id` registered (PC3), in declared order.
+    pub(crate) fn commands_of<'a>(
+        &'a self,
+        id: &'a str,
+    ) -> impl Iterator<Item = &'a crate::engine::plugin_commands::CommandRow> {
+        self.commands
+            .commands
+            .iter()
+            .filter(move |c| c.plugin == id)
+    }
+
+    /// The commands plugin `id` offered that were refused (PC3).
+    pub(crate) fn refused_commands_of<'a>(
+        &'a self,
+        id: &'a str,
+    ) -> impl Iterator<Item = &'a crate::engine::plugin_commands::RefusedCommandRow> {
+        self.commands.refused.iter().filter(move |c| c.plugin == id)
+    }
+
+    /// The command row the detail cursor is on (PC3).
+    pub(crate) fn command_cursor(&self) -> Option<usize> {
+        self.cmd_cursor
+    }
+
+    /// The selected plugin's command the cursor is on; with no cursor, the
+    /// plugin and an empty id (the app resolves it to what the bind line
+    /// names); `None` when the plugin has no command.
+    fn cursor_command(&self) -> Option<(String, String)> {
+        let plugin = self.selected_row()?.id.clone();
+        let id = {
+            let mut rows = self.commands_of(&plugin);
+            match self.cmd_cursor {
+                Some(n) => rows.nth(n)?.id.clone(),
+                // No cursor: an empty id, the app picks the command the
+                // bind line names (it knows the keymap; the first unbound
+                // one).
+                None => {
+                    rows.next()?;
+                    String::new()
+                }
+            }
+        };
+        Some((plugin, id))
+    }
+
+    /// Moves the detail pane's command cursor by `delta` (PC3); false
+    /// when it did not move (no command, already at that end, or up with
+    /// no cursor yet), so the key or the wheel scrolls the pane instead
+    /// and the blocks below the commands stay reachable.
+    fn move_cmd_cursor(&mut self, delta: i32) -> bool {
+        let Some(plugin) = self.selected_row().map(|r| r.id.clone()) else {
+            return false;
+        };
+        let n = self.commands_of(&plugin).count();
+        if n == 0 {
+            return false;
+        }
+        let next = match self.cmd_cursor {
+            None if delta > 0 => 0,
+            None => return false,
+            Some(at) => (i64::try_from(at).unwrap_or(0) + i64::from(delta))
+                .clamp(0, i64::try_from(n - 1).unwrap_or(0)),
+        };
+        let next = usize::try_from(next).ok();
+        if next == self.cmd_cursor {
+            return false;
+        }
+        self.cmd_cursor = next;
+        self.reveal = true;
+        true
+    }
+
+    /// Scrolls the detail pane by `delta` lines (keys past the command
+    /// rows, the wheel, pages); the frame clamps it to the content.
+    fn scroll_detail(&mut self, delta: i32) {
+        self.reveal = false;
+        let next = i64::from(self.detail_scroll) + i64::from(delta);
+        self.detail_scroll = u16::try_from(next.max(0)).unwrap_or(u16::MAX);
+    }
+
     /// The views of plugin `id` that were refused, with why.
     pub(crate) fn refused_of<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a RefusedRow> {
         self.refused.iter().filter(move |v| v.plugin == id)
@@ -197,6 +324,20 @@ impl Extensions {
             self.selected = 0;
         }
         self.detail_scroll = 0;
+        let n = self.selected_access().len();
+        self.access_cursor = self.access_cursor.filter(|c| *c < n);
+    }
+
+    /// Takes the access info of `rows` for the plugins listed (QA-2732),
+    /// keeping the selection, the scroll and the cursors.
+    fn apply_refusals(&mut self, rows: &[PluginRow]) {
+        for row in &mut self.plugins {
+            if let Some(fresh) = rows.iter().find(|r| r.id == row.id) {
+                row.pkg.clone_from(&fresh.pkg);
+            }
+        }
+        let n = self.selected_access().len();
+        self.access_cursor = self.access_cursor.filter(|c| *c < n);
     }
 
     /// Moves the selection to row `i` (clamped).
@@ -207,6 +348,8 @@ impl Extensions {
             self.selected = i.min(self.plugins.len() - 1);
         }
         self.detail_scroll = 0;
+        self.cmd_cursor = None;
+        self.access_cursor = None;
     }
 
     /// Moves the selection by `delta` rows.
@@ -219,6 +362,8 @@ impl Extensions {
         let next = (cur + i64::from(delta)).clamp(0, i64::try_from(n - 1).unwrap_or(0));
         self.selected = usize::try_from(next).unwrap_or(0);
         self.detail_scroll = 0;
+        self.cmd_cursor = None;
+        self.access_cursor = None;
     }
 
     /// Records a hook's output in the activity log.
@@ -264,10 +409,143 @@ impl Extensions {
         }
     }
 
+    /// What the engine last said of plugin settings and stores (PC2).
+    pub(crate) fn stored(&self) -> &crate::engine::plugin_settings::SettingsUpdate {
+        &self.stored
+    }
+
+    /// Asks before deleting what plugin `id` stored in `scope` (PC2,
+    /// `docs/ux/settings.md` section 18.11). Cancel is the default. The
+    /// stores are looked up by plugin id, never by the folded config key,
+    /// so `a.b` never offers `a-b`'s data.
+    fn ask_delete_store(
+        &mut self,
+        id: &str,
+        scope: hexe_core::plugin::StoreScope,
+        cx: &mut ToolCx,
+    ) {
+        use crate::ui::kit::form;
+        use hexe_core::plugin::StoreScope;
+        let say = |cx: &mut ToolCx, what: &str| {
+            cx.toast(
+                crate::tools::settings::plugin::plugin_toast(id, what),
+                ToastLevel::Info,
+            );
+        };
+        if scope == StoreScope::Project && !self.stored.project_open {
+            say(cx, "no project open");
+            return;
+        }
+        let store = self
+            .stored
+            .stores
+            .iter()
+            .find(|s| s.plugin == id && s.scope == scope && s.keys > 0);
+        let problem = self
+            .stored
+            .store_problems
+            .iter()
+            .find(|s| s.plugin == id && s.scope == scope);
+        let running = self
+            .plugins
+            .iter()
+            .any(|r| r.id == id && r.state == "ENABLED");
+        let word = scope.label();
+        let who = form::chrome(id, 16);
+        let (title, body, button) = match (store, problem) {
+            // Another plugin's file: never deleted for this one, so not
+            // offered (QA-2709).
+            (_, Some(p)) if hexe_core::plugin::StoreProblem::is_foreign(&p.reason) => {
+                say(cx, "another plugin's file · kept");
+                return;
+            }
+            (_, Some(p)) => (
+                format!("Delete unreadable {word} data of {}?", form::chrome(id, 20)),
+                format!(
+                    "store.json is not a store HEXE can read ({}). Deleting removes the \
+                     file; the plugin starts with an empty store.",
+                    form::chrome(&p.reason, 40)
+                ),
+                "Delete file",
+            ),
+            (Some(s), None) => (
+                format!("Delete {word} data of {}?", form::chrome(id, 20)),
+                format!(
+                    "Removes the {} ({}) {who} stored for {}. {} This cannot be undone.",
+                    render::keys_text(s.keys),
+                    render::size_text(s.bytes),
+                    if scope == StoreScope::Project {
+                        "this project"
+                    } else {
+                        "all your projects"
+                    },
+                    if running {
+                        "It sees an empty store at once."
+                    } else {
+                        "It starts with an empty store."
+                    }
+                ),
+                "Delete data",
+            ),
+            (None, None) => {
+                say(cx, "nothing stored");
+                return;
+            }
+        };
+        // As the §5.4 guards: Cancel the default, no letter confirms it,
+        // the body wrapped (QA-2703, QA-2704).
+        let mut d = crate::dialog::Dialog::confirm(
+            ToolId::Extensions,
+            title,
+            vec![body],
+            "Tab, Enter delete · Esc cancels".to_owned(),
+            button,
+            true,
+        );
+        d.paragraphs = true;
+        d.selected = crate::dialog::Button::Cancel;
+        d.accelerators = false;
+        self.asked.ask(&d, (id.to_owned(), scope));
+        cx.request(super::AppRequest::Confirm(Box::new(d)));
+    }
     /// Runs an Extensions command through the engine, on the selected
     /// plugin. Every call returns at once: the engine answers with the
     /// list (or with why not, as a toast).
     fn command(&mut self, cmd: ExtensionsCmd, cx: &mut ToolCx) -> Handled {
+        if cmd == ExtensionsCmd::CopyCommandKey {
+            match self.cursor_command() {
+                Some((plugin, command)) => {
+                    cx.request(super::AppRequest::CopyCommandKey { plugin, command });
+                }
+                None => cx.toast(
+                    "Copy keymap line · no plugin command here",
+                    ToastLevel::Info,
+                ),
+            }
+            return Handled::Yes;
+        }
+        match cmd {
+            ExtensionsCmd::DeleteProjectStore | ExtensionsCmd::DeleteUserStore => {
+                match self.selected_row().map(|r| r.id.clone()) {
+                    Some(id) => self.ask_delete_store(&id, delete_scope(cmd), cx),
+                    None => cx.toast(pick_a_plugin_for(cmd), ToastLevel::Info),
+                }
+                return Handled::Yes;
+            }
+            _ => {}
+        }
+        if cmd == ExtensionsCmd::Rescan {
+            match cx.engine() {
+                Some(engine) => {
+                    engine.plugins().rescan();
+                }
+                None => cx.toast(
+                    "Plugins unavailable · hexe is still starting",
+                    ToastLevel::Warn,
+                ),
+            }
+            return Handled::Yes;
+        }
         if cmd == ExtensionsCmd::Load {
             match cx.engine() {
                 Some(engine) => {
@@ -290,6 +568,28 @@ impl Extensions {
 
     /// Runs `cmd` on plugin `id`.
     fn command_on(&mut self, cmd: ExtensionsCmd, id: &str, cx: &mut ToolCx) {
+        // PC6: a row that is not loaded is enabled from its folder or
+        // file (asking first when it asks); access and autoload.
+        if let Some(row) = self.plugins.iter().find(|r| r.id == id).cloned() {
+            if self.access_command(cmd, &row, cx) {
+                return;
+            }
+            if cmd == ExtensionsCmd::Enable && self.enable_unloaded(&row, cx) {
+                return;
+            }
+            if matches!(row.state, "UNLOADED" | "INVALID")
+                && matches!(
+                    cmd,
+                    ExtensionsCmd::Disable | ExtensionsCmd::Reload | ExtensionsCmd::Unload
+                )
+            {
+                cx.toast(
+                    crate::tools::settings::plugin::plugin_toast(id, "not loaded"),
+                    ToastLevel::Info,
+                );
+                return;
+            }
+        }
         // A disabled plugin is enabled, not reloaded (a reload would
         // switch it on as a side effect): the menu row says the same.
         if cmd == ExtensionsCmd::Reload
@@ -328,6 +628,15 @@ impl Extensions {
             ExtensionsCmd::Unload => {
                 engine.plugins().unload(id);
             }
+            // Asked about first, in `command`; copied there; PC6's above.
+            ExtensionsCmd::DeleteProjectStore
+            | ExtensionsCmd::DeleteUserStore
+            | ExtensionsCmd::CopyCommandKey
+            | ExtensionsCmd::ReviewAccess
+            | ExtensionsCmd::Revoke
+            | ExtensionsCmd::Autoload
+            | ExtensionsCmd::Rescan
+            | ExtensionsCmd::AccessRow(_) => {}
         }
     }
 
@@ -356,7 +665,46 @@ impl Extensions {
     /// Row selection / detail scroll for the focused pane.
     fn navigate(&mut self, action: &Action) -> Handled {
         if self.panes.focus() != LIST {
-            return handle_pane_navigation(&mut self.panes, action);
+            // PC3: arrows move over the selected plugin's command rows.
+            let delta = match action {
+                Action::ScrollUp | Action::Key(KeyChord { key: Key::Up, .. }) => Some(-1),
+                Action::ScrollDown | Action::Key(KeyChord { key: Key::Down, .. }) => Some(1),
+                _ => None,
+            };
+            if let Some(d) = delta {
+                if !self.move_detail_cursor(d) {
+                    // At either end of the rows (or with none): the pane
+                    // scrolls, so the blocks below stay reachable.
+                    self.scroll_detail(d);
+                }
+                return Handled::Yes;
+            }
+            let page = super::PAGE_LINES;
+            return match action {
+                Action::PageUp
+                | Action::Key(KeyChord {
+                    key: Key::PageUp, ..
+                }) => {
+                    self.scroll_detail(-page);
+                    Handled::Yes
+                }
+                Action::PageDown
+                | Action::Key(KeyChord {
+                    key: Key::PageDown, ..
+                }) => {
+                    self.scroll_detail(page);
+                    Handled::Yes
+                }
+                Action::ScrollTop => {
+                    self.scroll_detail(-i32::from(u16::MAX));
+                    Handled::Yes
+                }
+                Action::ScrollBottom => {
+                    self.scroll_detail(i32::from(u16::MAX));
+                    Handled::Yes
+                }
+                _ => handle_pane_navigation(&mut self.panes, action),
+            };
         }
         match action {
             Action::ScrollUp => {
@@ -480,7 +828,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: None,
         settings_section: None,
         lens: Cow::Borrowed(&[]),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -492,6 +840,10 @@ impl ToolView for Extensions {
 
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
+    }
+
+    fn palette_rows(&self) -> crate::tools::PaletteRows {
+        self.access_palette_rows()
     }
 
     #[cfg(test)]
@@ -508,6 +860,7 @@ impl ToolView for Extensions {
     }
 
     crate::tools::lifecycle_self!();
+    crate::tools::modal_self!();
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         if pane == LIST {
@@ -519,17 +872,68 @@ impl ToolView for Extensions {
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
         match notice {
-            EngineNotice::Plugins { result, .. } => match result {
-                Ok(PluginsReply::List(rows)) => self.apply_rows(rows.clone()),
+            EngineNotice::Plugins { request, result } => match result {
+                Ok(PluginsReply::List(rows)) => {
+                    self.apply_rows(rows.clone());
+                    if let Some(said) = self.done(*request) {
+                        cx.toast(said, ToastLevel::Info);
+                    }
+                    self.warn_refusals(cx);
+                }
                 // A busy plugin: the app says it, attributed like every
                 // toast about a plugin (`◇ <plugin>: busy · still
-                // starting`; it knows the theme's marker).
-                Err(PluginsFailure::Busy(_)) => {}
-                Err(e) => cx.toast(format!("Plugins · {e}"), ToastLevel::Warn),
+                // starting`; it knows the theme's marker). A package
+                // failure (PC6) is said by the app too.
+                Err(PluginsFailure::Busy(_) | PluginsFailure::Package(_)) => {
+                    self.failed(*request);
+                }
+                Err(e) => {
+                    self.failed(*request);
+                    cx.toast(format!("Plugins · {e}"), ToastLevel::Warn);
+                }
             },
-            EngineNotice::PluginsChanged(rows) => self.apply_rows(rows.clone()),
+            EngineNotice::PluginsChanged(rows) => {
+                self.apply_rows(rows.clone());
+                self.warn_refusals(cx);
+            }
+            // PC6 (QA-2732): refusals counted while the plugin runs show
+            // at once: only the access info changes, nothing moves.
+            EngineNotice::PluginRefusals(rows) => {
+                self.apply_refusals(rows);
+                self.warn_refusals(cx);
+            }
             EngineNotice::PluginActivity(activity) => self.push_activity(activity),
             EngineNotice::HookFlagsDropped(n) => self.flags_dropped = *n,
+            // PC2: settings sections and stored data, for the detail.
+            EngineNotice::PluginSettings(update) => self.stored = (**update).clone(),
+            EngineNotice::PluginStoreDeleted {
+                plugin: id,
+                scope,
+                result,
+                ..
+            } => {
+                let (what, level) = match result {
+                    Ok(()) => (
+                        format!("{} data deleted", scope.label()),
+                        ToastLevel::Success,
+                    ),
+                    Err(why) => (
+                        crate::ui::ellipsize(&format!("not deleted · {why}"), 30),
+                        ToastLevel::Error,
+                    ),
+                };
+                cx.toast(
+                    crate::tools::settings::plugin::plugin_toast(id, &what),
+                    level,
+                );
+            }
+            EngineNotice::PluginCommands(update) => {
+                self.commands = (**update).clone();
+                let n = self
+                    .selected_row()
+                    .map_or(0, |r| self.commands_of(&r.id).count());
+                self.cmd_cursor = self.cmd_cursor.filter(|c| *c < n);
+            }
             EngineNotice::PluginViews(update) => {
                 self.views = update.views.clone();
                 self.refused = update.refused.clone();
@@ -578,7 +982,13 @@ impl ToolView for Extensions {
             // who comes here finds it.
             super::AppRequest::ExtensionsPlugin { cmd, plugin } => {
                 self.select_plugin(plugin);
-                self.command_on(*cmd, plugin, cx);
+                match cmd {
+                    // Asked about first, as from the list.
+                    ExtensionsCmd::DeleteProjectStore | ExtensionsCmd::DeleteUserStore => {
+                        self.ask_delete_store(plugin, delete_scope(*cmd), cx);
+                    }
+                    _ => self.command_on(*cmd, plugin, cx),
+                }
                 true
             }
             _ => false,
@@ -590,6 +1000,22 @@ impl ToolView for Extensions {
             Action::Extensions(cmd) => self.command(*cmd, cx),
             Action::FocusNext | Action::FocusPrev => {
                 handle_pane_navigation(&mut self.panes, action)
+            }
+            // PC3: in the detail pane, Enter runs the command under the
+            // cursor (the one route every command takes).
+            // PC6: Enter presses the button of the access row under the
+            // cursor.
+            Action::Confirm if self.panes.focus() == DETAIL && self.access_cursor.is_some() => {
+                if let Some(row) = self.selected_row().cloned() {
+                    self.press_access(&row, cx);
+                }
+                Handled::Yes
+            }
+            Action::Confirm if self.panes.focus() == DETAIL && self.cmd_cursor.is_some() => {
+                if let Some((plugin, command)) = self.cursor_command() {
+                    cx.request(super::AppRequest::RunPluginCommand { plugin, command });
+                }
+                Handled::Yes
             }
             // TV5: Enter goes to the selected plugin's (first) view.
             Action::Confirm if self.selected_row().is_some() => self.go_to_view(0, cx),
@@ -604,9 +1030,44 @@ impl ToolView for Extensions {
         if pane == LIST {
             self.move_selection(delta.signum());
         } else {
+            // The wheel always scrolls the pane, never the cursor (PC3
+            // review U1).
             let _ = wheel;
-            let next = i64::from(self.detail_scroll) + i64::from(delta);
-            self.detail_scroll = u16::try_from(next.max(0)).unwrap_or(u16::MAX);
+            self.scroll_detail(delta);
+        }
+    }
+
+    fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
+        // The offset the frame drew (clamped to the content, moved to
+        // show the cursor's row) becomes the stored one, so the next key
+        // or wheel step starts from what is on screen.
+        for (slot, note) in hits.notes_for(index) {
+            if let (render::SCROLL_NOTE, crate::hit::LayoutNote::Area(r)) = (slot, note) {
+                self.detail_scroll = r.y;
+                self.reveal = false;
+            }
+        }
+        false
+    }
+
+    /// A right press on a command row puts the detail cursor on it, so
+    /// the menu's `Copy keymap line` copies that command (QA-2717, §12.9
+    /// "right-click the row"); elsewhere the cursor stays.
+    fn point_at(&mut self, at: &MouseAt, _cx: &mut ToolCx) {
+        let Some(HitTarget::Button(action)) = &at.target else {
+            return;
+        };
+        let Action::PluginCommand { plugin, command } = &**action else {
+            return;
+        };
+        if self.selected_row().map(|r| r.id.as_str()) != Some(plugin.as_str()) {
+            return;
+        }
+        let at = self.commands_of(plugin).position(|c| &c.id == command);
+        if let Some(n) = at {
+            self.panes.set_focus(DETAIL);
+            self.cmd_cursor = Some(n);
+            self.reveal = true;
         }
     }
 
@@ -616,6 +1077,36 @@ impl ToolView for Extensions {
         let _ = target;
         let mut entries: Vec<Entry> =
             vec![Item::new(Action::Extensions(ExtensionsCmd::Load)).into()];
+        if self.selected_row().is_some_and(|r| r.state == "INVALID") {
+            // PC6 §13.3: never loadable.
+            entries.push(Entry::Separator);
+            entries.push(
+                Item::new(Action::Extensions(ExtensionsCmd::Enable))
+                    .enabled_if(false, "invalid manifest")
+                    .into(),
+            );
+            return Some(Menu::new(entries));
+        }
+        if let Some(row) = self.selected_row().filter(|r| r.state == "UNLOADED") {
+            // PC6 §13.11: a row that is not loaded is enabled (asking
+            // first when it asks); nothing else runs on it.
+            entries.push(Entry::Separator);
+            let asks = row.pkg.as_deref().is_some_and(|p| p.asks());
+            let mut enable = Item::new(Action::Extensions(ExtensionsCmd::Enable));
+            if asks {
+                enable = enable.label("Enable…");
+            }
+            entries.push(enable.into());
+            if row.pkg.as_deref().is_some_and(|p| p.is_directory()) {
+                entries.push(
+                    Item::new(Action::Extensions(ExtensionsCmd::Autoload))
+                        .label("Autoload on")
+                        .enabled_if(false, "enable it first")
+                        .into(),
+                );
+            }
+            return Some(Menu::new(entries));
+        }
         if let Some(row) = self.selected_row() {
             entries.push(Entry::Separator);
             let enabled = row.state == "ENABLED";
@@ -660,6 +1151,46 @@ impl ToolView for Extensions {
             }
             entries.push(reload_item.enabled_if(reload, why_reload).into());
             entries.push(Item::new(Action::Extensions(ExtensionsCmd::Unload)).into());
+            // PC3: the keymap lines of the command under the cursor (or
+            // the first one), for `keymap.toml`.
+            if self.commands_of(&row.id).next().is_some() {
+                entries.push(Item::new(Action::Extensions(ExtensionsCmd::CopyCommandKey)).into());
+            }
+            // PC6 §13.11: access and autoload of a directory plugin.
+            if let Some(pkg) = row.pkg.as_deref().filter(|p| p.is_directory()) {
+                let rows = access::access_rows(row);
+                if rows.iter().any(|r| r.1 == access::AccessState::Refused) {
+                    entries.push(Item::new(Action::Extensions(ExtensionsCmd::ReviewAccess)).into());
+                }
+                for (n, (cap, _)) in rows
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, r)| r.1 == access::AccessState::Granted)
+                    .take(8)
+                {
+                    let n = u8::try_from(n).unwrap_or(u8::MAX);
+                    entries.push(
+                        Item::new(Action::Extensions(ExtensionsCmd::AccessRow(n)))
+                            .label(format!("Revoke {cap}"))
+                            .into(),
+                    );
+                }
+                let (label, ok, why) = if pkg.autoload {
+                    ("Autoload off", true, "")
+                } else if !enabled {
+                    ("Autoload on", false, "enable it first")
+                } else if pkg.changed_since_load() {
+                    ("Autoload on", false, "reload to review first")
+                } else {
+                    ("Autoload on", true, "")
+                };
+                entries.push(
+                    Item::new(Action::Extensions(ExtensionsCmd::Autoload))
+                        .label(label)
+                        .enabled_if(ok, why)
+                        .into(),
+                );
+            }
         }
         Some(Menu::new(entries))
     }
@@ -686,6 +1217,25 @@ impl ToolView for Extensions {
         cx: &RenderCx,
     ) {
         render::render(self, index, area, frame, hits, cx);
+    }
+}
+
+impl crate::tools::Modal for Extensions {
+    fn on_dialog(&mut self, id: crate::dialog::DialogId, confirmed: bool, cx: &mut ToolCx) {
+        if let Some((plugin, scope)) = self.asked.answer(id) {
+            if !confirmed {
+                return;
+            }
+            match cx.engine() {
+                Some(engine) => {
+                    engine.plugin_settings().delete_store(plugin, scope);
+                }
+                None => cx.toast(
+                    crate::tools::settings::plugin::plugin_toast(&plugin, "not deleted"),
+                    ToastLevel::Warn,
+                ),
+            }
+        }
     }
 }
 

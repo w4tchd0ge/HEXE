@@ -11,7 +11,7 @@
 > scanner **Detector** and active-check surfaces are *reserved* (metadata
 > defined, engine post-launch). Sections below mark what is **built** versus
 > **reserved/not yet implemented**. The boundary is versioned ([`ApiVersion`],
-> current `1.3`) and meant to stay small and additive.
+> current `1.6`) and meant to stay small and additive.
 
 ## The Extensions tab (I2)
 
@@ -70,7 +70,166 @@ Plugins come from two places, loaded by `extensions.load`:
   Files are capped (≤ 256 KiB each, ≤ 64 per pass) and read off the UI thread.
 
 Loading is **never automatic**: a plugin acts on your traffic, so nothing runs
-until you press `extensions.load`.
+until you press `extensions.load`, with one exception you choose per plugin:
+[autoload](#autoload), pinned to the plugin's exact files.
+
+A **directory plugin** (PC6) is a folder `<config>/plugins/<dir>/` with a
+`plugin.toml` ([Manifest](#manifest)). Extensions lists it, from its manifest,
+**before any of its code runs** (`UNLOADED`), with what it asks for. A folder
+that holds `*.rhai` files and no `plugin.toml` is listed `INVALID` (`no
+plugin.toml`), so a script dropped into a folder does not vanish silently;
+other folders are ignored. The folder is scanned (manifests read, files
+hashed, never on the UI thread) at start, when Extensions is shown, after
+`extensions.load` and on `extensions.rescan`; there is no file watcher.
+`extensions.load` loads the samples, the scripts and every directory plugin
+that asks for nothing or whose answer for its current files is on record; one
+that still asks waits for you to enable it.
+
+## Manifest
+
+`<config>/plugins/<dir>/plugin.toml` (plugin API **1.6**) says what the
+plugin is, which file runs, what it asks to be allowed to do and which
+settings it has. HEXE reads it without running anything. Example:
+[`docs/examples/plugins/token-echo/`](examples/plugins/token-echo/plugin.toml).
+
+```toml
+[plugin]
+id           = "acme.oast"            # a-z 0-9 . _ -, up to 64; not script.* or hexe.*
+name         = "Acme OAST"
+version      = "0.3.0"
+api          = "1.6"                  # major 1; minor at most this build's
+description  = "Oracle provider for Acme's interaction server"
+runtime      = "rhai"                 # "process" is reserved (later)
+entry        = "main.rhai"            # inside the folder, no "..", no symlink
+capabilities = ["oracle.provider", "net:oast.acme.example"]
+
+[settings]                            # optional: the same fields as `fn settings()`
+title = "Acme OAST"
+[[settings.field]]
+key = "token"
+label = "Token"
+kind = "text"
+secret = true
+
+[[oracle]]                            # optional: declared Oracle providers (PC7)
+name = "acme"
+title = "Acme OAST"
+```
+
+**Rules.** At most 64 KiB, UTF-8, TOML; an unknown key anywhere is refused
+(a typo must not silently mean "none"). The folder holds at most 64 files, 64
+folders and 4 MiB, at most 8 levels deep. An invalid manifest lists the folder `INVALID`
+with one exact reason (`plugin.toml line 3: …`, `missing "entry"`, `unknown
+capability "histroy.read"`, `id "acme.oast" is also used by acme-old`, …);
+plugin text in a reason is escaped and cut. When two folders claim one id,
+the later folder by name is `INVALID`.
+
+**Settings.** A `[settings]` table is the plugin's settings section, written
+as `fn settings()` would return it (fields as `[[settings.field]]`). Settings
+shows it, **editable**, while the plugin is not loaded (`not loaded · applies
+when it is enabled`), so a server or a token can be set before the first run.
+Once loaded, what the code registers must be a **subset** of it: a field the
+manifest did not declare is refused (`not declared in plugin.toml`). A Rhai
+plugin without `fn settings()` gets the manifest's section registered for it.
+
+**The hash.** HEXE hashes the folder: SHA-256 over every file (including
+hidden ones), sorted by relative path, each as its kind, path and bytes. A
+renamed, added or edited file changes it. **Symlinks are never followed**: a
+symlink inside the folder is hashed by its target text, never read through;
+a symlinked `plugin.toml` or entry is refused (`is outside the folder`);
+FIFOs, sockets and devices are refused unread. The plugin is loaded from
+**exactly the bytes that were hashed**, so a file swapped between the check
+and the load cannot run unreviewed.
+
+## Capabilities
+
+A capability is a sensitive power a manifest plugin must ask for and you must
+grant. Requested in `capabilities`; anything unlisted is refused at
+registration, recorded and counted, **never a fault** (the plugin's other
+surfaces stand and it stays `ENABLED`).
+
+| Name | Lets the plugin | Built |
+|---|---|---|
+| `history.read` | read past exchanges from your history, beyond what its hooks saw | gate ready, surface with PC7 |
+| `secrets` | read its own `secret` settings from the keychain | **yes** (`setting_secret`, `SettingsHandle::secret`) |
+| `oracle.provider` | be your Oracle backend (sees every payload and interaction) | gate ready, surface with PC7 |
+| `net:<host>` | have HEXE send requests to `<host>` (exact lower-case name, no wildcard, port or path; at most 8) | gate ready |
+| `send` | ask HEXE to send one request, after HEXE's own confirm | not available yet (PC9) |
+| `exec` | run as a program of its own | not available yet (PC8) |
+
+**Consent.** Enabling a directory plugin that asks opens HEXE's own dialog
+(never the plugin's): one plain sentence per capability, `[ Cancel ]` focused
+and the default, then `[ Enable without these ]` and `[ Grant and enable ]`
+(both ignore presses for 400 ms after the dialog opens; a button fires on
+release). The answer is stored **against the plugin's hash**: change any byte
+of any file and it asks again. `Enable without these` records an empty grant
+(not asked again for those files). A plugin that asks for nothing is enabled
+with no dialog. The dialog never opens at start, from a plugin, a timer or the
+tutorial.
+
+**In Extensions** the detail pane's `access` block shows each requested
+capability as `– requested`, `✓ granted` (`[ Revoke ]`), `✗ refused`
+(`[ Grant… ]`) or `✗ not available`, with how many registrations this load
+tried without it. **Revoke** (`extensions.revoke`) withdraws at once and never
+unloads or faults the plugin: later gated calls answer empty and are counted.
+**Grant…** (`extensions.review_access`) asks for the ungranted ones.
+
+**Bare scripts** (`<config>/plugins/<stem>.rhai`) hold no capability and
+never get a dialog (`access none · a script cannot hold access`). That
+includes `secrets`: `setting_secret(key)` answers `()` in a bare script, and
+a `secret: true` field in its `fn settings()` is left out of its section (the
+other fields work; a section with only secret fields is refused). Both are
+counted in Extensions as `refused · needs a plugin.toml` and are never a
+fault. A script that needs a secret becomes a directory plugin: move it into a
+folder with a `plugin.toml` that requests `secrets` (the example in
+`docs/examples/plugins/token-echo/`).
+
+**Native plugins** (compiled into hexe) declare what they need with
+`Plugin::capabilities()`. One that declares `secrets` holds it without a
+dialog, because it is part of the hexe binary you already run; Extensions
+lists it (`access ✓ secrets built in`). One that does not declare it and
+reads a secret gets nothing, counted as `needs secrets · not granted`. No
+other gated capability is granted to a native in this build (`✗ … not
+granted`).
+
+**Native.**
+
+```rust
+use hexe_core::plugin::{Capability, Plugin};
+
+impl Plugin for MyPlugin {
+    // …
+    fn capabilities(&self) -> Vec<Capability> {
+        vec![Capability::Secrets]
+    }
+}
+```
+
+## Autoload
+
+Autoload loads a plugin at start **by itself**, and only if it is a directory
+plugin whose entry says `autoload = true` **and** whose files still hash to
+the pinned value. Nothing else loads at start, ever: a plugin dropped into
+the folder, or edited, waits for you.
+
+- **Turn on** (`extensions.autoload`, `[ Turn on ]` in the detail pane): only
+  while the plugin is `ENABLED` and its files are the ones running. No extra
+  dialog; the toast states the pin (`autoload on · pinned 9f3c1a2b`).
+  **Turn off**: the same action.
+- **Changed files.** At the next start the hash no longer matches: the plugin
+  is not loaded, the grants stop counting, the row reads `files changed ·
+  autoload off · enable to review`, and one Warn toast says so for all of
+  them (`N plugins changed · autoload off`). No dialog opens; enabling asks
+  again.
+- **Where it lives.** `<state dir>/plugins/grants.toml` (see
+  [CONFIG.md](CONFIG.md)): per plugin id, the hash, the granted capabilities
+  and `autoload`, 0600, written atomically, at most 256 entries and 1 MiB.
+  **Never** `config.toml` (a shared dotfile must not load code) or
+  `project.toml`. An entry for a folder HEXE cannot see is kept untouched.
+- **Unreadable file** (wrong format tag, bad TOML, too big): nothing counts as
+  granted, autoload is off, the file is left untouched, Extensions says
+  `grants.toml unreadable · nothing granted`, and every enable that would
+  write an entry is refused (`grants not saved · not enabled`): fail closed.
 
 ## Live dispatch (I2)
 
@@ -159,7 +318,7 @@ takes down the app. A misbehaving plugin disables its failing hook, not the
 workbench.
 
 **Versioning.** The boundary carries an `ApiVersion` (`plugin::API_VERSION`,
-currently **`1.3`**) that is **independent of the crate semver** — it is bumped
+currently **`1.6`**) that is **independent of the crate semver** — it is bumped
 only when the boundary types change (major on a breaking change, minor on an
 additive one). **1.3** (SC2) added `PassiveCheck::observe` (a defaulted method:
 a plugin that only implements `inspect` has each finding filed as a firm hit,
@@ -168,6 +327,12 @@ unchanged. The host refuses a plugin whose required major differs, or whose
 required minor is newer than the host's, with a clear
 `PluginError::IncompatibleApi` at load time (`PluginHost::load`), rather than
 letting it misbehave later. The same check runs per surface in the registry.
+**1.4** (PC2) added settings and the two stores; **1.5** (PC3) added global
+[commands](#commands) (`Registrar::command`, Rhai `commands()` and
+`run_command(id, cx)`). Both are additive: an older plugin loads unchanged.
+**1.6** (PC6) added the [manifest](#manifest), [capabilities](#capabilities)
+(`Plugin::capabilities`, defaulted to none) and [autoload](#autoload). A bare
+`.rhai` script cannot declare an API and is treated as **1.2**.
 
 **Compatibility corpus.** The plugins that loaded at API 1.2 are kept frozen in
 `crates/hexe-core/tests/plugin_corpus/` with pins of what they register and how
@@ -195,7 +360,10 @@ surface is available to native plugins).
 | Scan **matcher** (`matcher::Matcher`) | **built (M4)** | native only | The scanner's detection primitive — `evaluate(&MatchCtx) -> Verdict` over the flat 6-matcher model (reflect/signature/diff/time/callback/anomaly). Registers via `PluginRegistry::register_matcher`; built-ins and plugins load the same way. Named **matcher**, never "Oracle" (that word is the OAST tool). The scan runner that drives it is M5/M6. |
 | Transmutation operation (`ops::OpDef`) | **built (TX-T10)** | `operations` / `run_operation` | A byte → byte operation for the Transmuter's recipes, listed as `plugin.<plugin-id>.<name>` under Plugins. See [Transmutation operations](#transmutation-operations). |
 | Active scan check (`CheckMeta`) | **reserved (post-launch)** | — | A passive/active scanner check that emits Issues. Metadata defined; the M5/M6 scan runner is unbuilt. |
-| Custom tab / custom editor / settings panel | **not yet specified** | — | Named in the design; no trait yet. |
+| Settings section (`SettingsSection`) | **built (PC2, core)** | `settings` / `setting` / `on_settings_changed` | One section of typed fields per plugin; hexe draws, validates and stores them, the plugin reads the values. See [Settings](#settings). |
+| Storage (`PluginStore`) | **built (PC2, core)** | `store_get` / `store_set` | A small JSON store per plugin, for the project or for the user, that survives reload and restart. See [Storage](#storage). |
+| Global command (`CommandProvider`) | **built (PC3)** | `commands` / `run_command` | Actions the user runs from the palette, the Space menu, Extensions or a key they bind; never bound or run by hexe. See [Commands](#commands). |
+| Custom editor | **not yet specified** | — | Named in the design; no trait yet. |
 
 The built surfaces live in `hexe_core::plugin::surface`; the reserved scanner
 surfaces in `hexe_core::plugin::scanner`. All carry a `SurfaceMeta`/`*Meta` with
@@ -226,6 +394,7 @@ bounded and malformed entries are skipped, never faked.
 | `invoke(item_id, cx)` | context menu | array of effect maps (≤ 32), each `#{ effect, … }` |
 | `detect(req)` | insertion detector | array of point maps `#{ start, end, context, name? }` (≤ 1024) |
 | `views()` with `view(id)` and optionally `on_view_event(id, ev)` | view (a tab) | view maps, a model map, a response map: see [PLUGIN_VIEWS.md](PLUGIN_VIEWS.md#a-rhai-example) |
+| `settings()` and optionally `on_settings_changed(keys)` | settings section | a section map `#{ title, fields }`: see [Settings](#settings) |
 
 - **Message map** (`msg` / `req` / `resp`): `method`, `path`, `status`,
   `headers` (lower-cased, first wins), `body` (lossy, size-capped). A `detect`'s
@@ -477,6 +646,241 @@ than the step's cap, so a Rhai operation's output is at most 256 KiB; each
 call is charged its input plus 6 MiB against the run's per-call memory budget
 (256 MiB in the recipe view, 8 MiB in payloads). A value over the limit fails
 the step (`a script value is over 256 KiB`).
+
+## Settings
+
+A plugin may declare **one settings section**: a title and up to 32 typed
+fields (plugin API **1.4**; additive, so a 1.0 to 1.3 plugin loads and behaves
+as before). hexe draws the fields, checks what the user enters and stores the
+values; the plugin **reads** them and is told which changed. It has no write
+call, never draws a setting and never sees a key press.
+
+> Status: the engine half is built (`hexe_core::field`,
+> `hexe_core::plugin::settings`). The Settings tab rows, the `config.toml`
+> reader and writer and the keychain for secrets are the next step of PC2;
+> until then every field reads as its default.
+
+**Where the values live.** `config.toml`, table `[plugins.<key>]`, where
+`<key>` is the plugin id with every `.` written `-` (`script.tagger` →
+`[plugins.script-tagger]`). Two ids that fold to one key (`a.b`, `a-b`): the
+second plugin's section is refused (`config key taken by a.b`). A field key
+is `[a-z0-9_]{1,32}`: no dot, so a field can never name a key outside the
+plugin's own table.
+
+**Fields.** One vocabulary for settings, operation arguments and (later) form
+panes, `hexe_core::field::FieldSpec { key, label, help, secret, required,
+kind }`:
+
+| Kind | Value | Rhai keys besides `key`, `label`, `help` |
+|---|---|---|
+| `text` | a string | `max` (bytes, at most 4096), `"default"`, `hint` |
+| `bool` | true / false | `"default"` |
+| `int` | a whole number in `min..=max` | `min`, `max`, `step`, `unit`, `"default"` |
+| `float` | a number in `min..=max` | `min`, `max`, `step`, `"default"` |
+| `choice` | one of a list | `choices` (strings, or `#{ value, label }`), `"default"` |
+| `path` | a path, as text (hexe never opens it for the plugin) | `dir` (a folder), `"default"` |
+| `list` | up to 64 plain values | `item` (`"text"`, `"int"`, `"path"`, or a map such as `#{ kind: "choice", choices: [...] }`), `max_items` |
+| `map` | up to 64 entries, text keys | `value` (`"text"`, `"int"`, `"bool"`), `max_entries` |
+
+`default` is a reserved word in Rhai: write the key quoted, `"default": 50`.
+An unknown key in a field map is refused, not ignored.
+
+**Caps.** 32 fields, text 4 KiB, 64 choices, 64 list items, 64 map entries,
+one level of nesting (a list of lists is refused), label 64 and help 120
+characters, title 48. A declaration that breaks a rule (a bad key, a key
+used twice, a second section, a taken config key, more than 32 fields) is
+**refused with its reason**, listed in the Extensions tab; it is not a fault
+and the plugin's other surfaces stand. What is merely too long is cut.
+
+**Values.** A value in the config that does not fit its field (a number out
+of range, text where a number belongs) reads as the field's **default** and
+is listed as a problem; the message never repeats the value.
+
+**Secrets.** A field with `secret: true` is kept in the OS keychain (service
+`hexe`, account `plugin/<plugin id>/<field>`: the id, never the folded
+config key, so `a.b` and `a-b` never share a secret), shown masked, never written to
+`config.toml`, never logged. There is no plain-text fallback: a secret found
+in the config table is ignored and reported. hexe reads the keychain off
+the UI thread when the section registers and when the user saves or removes
+a secret; `SettingsHandle::secret` and `setting_secret(key)` answer what it
+holds, or nothing when it is unset or there is no keychain. The plugin is
+told the key changed, never the value. Reading a secret needs the `secrets`
+capability (see *Capabilities*): a directory plugin asks for it in its
+`plugin.toml`, a native plugin declares it in `Plugin::capabilities()`, and
+a bare script cannot hold it (its secret fields are left out and
+`setting_secret` answers `()`).
+
+**Project values.** A field with `project: true` may be set by the open
+project (`project.toml`, `[settings.plugins.<key>]`); that value wins while
+the project is open. A secret can never be a project field (the section is
+refused: `a secret cannot be set by a project`).
+
+**Native.**
+
+```rust
+use hexe_core::field::{FieldKind, FieldSpec};
+use hexe_core::plugin::{Plugin, Registrar, SettingsSection};
+
+// in Plugin::register:
+let settings = registrar.settings(SettingsSection::new("Tagger", vec![
+    FieldSpec {
+        key: "limit".into(), label: "Rows kept".into(), help: String::new(),
+        secret: false, required: false,
+        kind: FieldKind::Int { min: 10, max: 5000, step: 1, unit: "rows".into(), default: 200 },
+    },
+]))?;                       // Err = refused, with the reason; safe to ignore
+settings.get("limit");      // Some(FieldValue::Int(200)): the user's value, else the default
+settings.all();             // every field that is not a secret
+settings.secret("token");   // the keychain's text; None unless `capabilities()` declares `secrets`
+```
+
+`SettingsHandle` is cheap to clone and usable from any thread. After the
+user changed a setting, hexe calls `Plugin::on_settings_changed(&self, keys)`
+(defaulted, API 1.4) on the plugin's worker thread, contained like every
+hook: a panic there disables the plugin.
+
+**Rhai.**
+
+| Function | What |
+|---|---|
+| `fn settings()` | read once when the script registers; returns `#{ title, fields: [ #{ key, label, kind, … } ] }`. A malformed answer is a refused section |
+| `setting(key)` | the field's value (the user's, else the default), or `()` for a key the section does not declare and for a secret |
+| `setting_secret(key)` | the secret's text, or `()` when it is unset, there is no keychain, or the plugin does not hold `secrets` (always `()` in a bare script: `needs a plugin.toml`) |
+| `fn on_settings_changed(keys)` | optional; called with the array of changed field keys. hexe asks the script's views for their models afterwards |
+
+`settings()` alone is not a plugin: a script still needs one of the surface
+functions. A script that defines its own `setting` or `store_get` function
+keeps its own: a script's functions win over hexe's.
+
+## Storage
+
+Every plugin has two small **JSON stores** that survive reload, unload and
+restart (plugin API 1.4):
+
+| Scope | Lives in | For |
+|---|---|---|
+| `project` | `<project>/plugins/<key>/store.json` | what belongs to the engagement; refused while no project is open |
+| `user` | `<data dir>/plugins/<key>/store.json` | what follows the user across projects |
+
+`<data dir>` is hexe's data directory, the one that holds the CA and the
+projects: `--data-dir` when given, else the platform default. `<key>` is the
+plugin's config key (see [Settings](#settings)). Files are
+written atomically, owner-only (0600), by hexe, off the UI thread. The format
+is `{ "format": "hexe.plugin-store/v1", "plugin": "<id>", "entries": {…} }`.
+
+A store is **read when the plugin registers** (on the loader's thread), so a
+store call never touches a file wherever the plugin's code runs; a Rhai
+script is handed its stores only if its source names `store_get`,
+`store_set` or `store_available`.
+
+**Caps.** 256 keys; a key is 1 to 64 bytes; a value is at most 64 KiB as
+JSON text and 16 levels deep; a store holds at most 1 MiB. A write over a cap
+is an **error** to the plugin and changes nothing; nothing is ever cut.
+
+**Native.**
+
+```rust
+use hexe_core::plugin::StoreScope;
+
+// in Plugin::register:
+let store = registrar.store(StoreScope::User)?;   // Err = refused (no project open, …)
+store.set("tags", Some(serde_json::json!(["a", "b"])))?;   // None removes the key
+store.get("tags");                                // Option<serde_json::Value>
+store.keys();                                     // sorted
+```
+
+`PluginStore` is cheap to clone and usable from any thread, but the first
+call may read the file: never use it on the UI thread.
+
+**Rhai.** The scope is `"project"` or `"user"`.
+
+| Function | What |
+|---|---|
+| `store_get(scope, key)` | the value, or `()` (also when the store cannot be used) |
+| `store_set(scope, key, value)` | keeps text, numbers, true/false, arrays and maps; `()` removes the key. An error (over a cap, no project open, an unreadable store file) is a script error with the reason: catch it with `try { … } catch (e) { … }` or the hook fails |
+| `store_available(scope)` | whether the store can be used now |
+
+As with `state_set`, `store_set` is refused inside `view(id)`; after any
+other call that wrote to a store, hexe asks the script's views again.
+`state_get` / `state_set` are unchanged: the session store, emptied on
+reload.
+
+**What a plugin cannot do.** It gets no path and no file handle: it cannot
+read or write anything but its own two stores, and cannot reach another
+plugin's. A store is **owned by the plugin id**, not the folded key: a store
+file that names another plugin id is left alone, never read, written or
+deleted for this one, so `a.b` and `a-b` never share data. A store
+file with another format tag, that does not parse or is over 1 MiB is **left
+alone**: the plugin sees an empty store, every write is refused, hexe never
+writes over a file it could not read, and the Extensions tab says why. A
+store whose plugin is not loaded is never touched. Nothing deletes stored
+data except the user, from the Extensions tab.
+
+[`docs/examples/plugins/tagger.rhai`](examples/plugins/tagger.rhai) uses two
+settings and the store: a list of tags that survives a restart.
+
+## Commands
+
+A plugin may offer **global commands** (plugin API **1.5**; additive): actions
+with no menu or view of their own that the user runs from the command palette
+(`Extensions: ◇ <plugin>: <title>`), the Space menu's `◇ Plugins` group, the
+Extensions tab, or a key **the user** binds. hexe never binds a command and
+never runs one by itself: each run is one user action.
+
+**What a command is.** An id (`[a-z0-9_]`, 1 to 32), a title (cleaned, 32
+cells), an optional hint (cleaned, 80 cells) and an optional suggested key.
+The key is only shown (`suggests F5`) when no `[global]` key has it; it is
+never bound. Caps: **16 commands a plugin, 128 in all**. A command over a cap,
+with a bad or a duplicate id, is **refused** (the plugin still loads; the
+Extensions tab lists it with why, and one toast says how many).
+
+**How it runs.** On the plugin's own worker thread, never the UI thread; one
+command per plugin at a time (a second is refused with `busy · still
+running`, not queued). It gets what is selected in the tab on screen (the same
+`MenuContext` a context menu gets) and answers like a view action: a
+`ViewResponse` whose effects (a toast, a Recast tab, a finding draft, an
+exchange to open) are clamped and carried out the way a view's are; no effect
+says `◇ <plugin>: <title> · done`. A panic or a script over its budget faults
+the plugin like any other surface. Past 250 ms the status line says the
+command is running; past 2 s that hexe is waiting for it.
+
+**Keys.** A command is bound in `keymap.toml`, in a table named after the
+plugin id with every `.` written `-`:
+
+```toml
+[plugincmd-script-tagger]
+clear_tags = "F7"
+```
+
+The table is read for the plugin's commands while it is loaded and kept, inert,
+while it is not. A chord a built-in `[global]` key already has does nothing for
+the command; the keymap warns about it at load. `Copy keymap line` (action
+`extensions.copy_command_key`, unbound) in the Extensions tab copies the two
+lines for the selected command.
+
+**Native.**
+
+```rust
+use hexe_core::plugin::{CommandDecl, CommandProvider, MenuContext, ViewResponse};
+
+struct Cmds;
+impl CommandProvider for Cmds {
+    fn commands(&self) -> Vec<CommandDecl> {
+        vec![CommandDecl::new("clear_tags", "Clear tags").hint("Empty the tag list").key("F7")]
+    }
+    fn run(&self, id: &str, cx: &MenuContext) -> ViewResponse {
+        ViewResponse::default()
+    }
+}
+// in Plugin::register:
+registrar.command(std::sync::Arc::new(Cmds))?;
+```
+
+**Rhai.** `commands()` returns `[ #{ id, title, hint, key } ]`;
+`run_command(id, cx)` gets the same `cx` as `invoke` and returns
+`#{ effects: [...] }` (or `()`). A script that defines `commands()` must define
+`run_command(id, cx)`. Commands alone make a script a plugin.
+[`docs/examples/plugins/tagger.rhai`](examples/plugins/tagger.rhai) has two.
 
 ## Graph
 

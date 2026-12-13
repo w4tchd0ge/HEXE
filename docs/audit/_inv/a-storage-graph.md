@@ -69,7 +69,7 @@ Status ∈ {Implemented, Partial, Missing, Divergent}. Code claims cite `path:li
 
 ## Cross-cutting observations
 
-- **The central bet (Decision 1) holds at the table level**: proxy/Recast/Ritual traffic is genuinely one `entries` table discriminated by `source`, with FTS over all rows — not siloed logs. This is the Burp-differentiator the spec protects, and it is real today for the surfaces that exist.
+- **The central bet (Decision 1) holds at the table level**: proxy/Recast/Ritual traffic is genuinely one `entries` table discriminated by `source`, with FTS over all rows — not siloed logs. This is the differentiator the spec protects, and it is real today for the surfaces that exist.
 - **The two load-bearing enablers are absent**: (a) content-addressed/deduped blobs and (b) the `parent_id`/`origin_ref`/`session_id` lineage columns. Without (b) the "graph is a view over the store" model (§2/§4) has no edge substrate; without (a) the resend/mutation economy the spec relies on (scanner/Recast firing near-identical requests) is not realized.
 - **Decision 2 (shared send primitive) is not started**: Recast and Ritual are independent engines sharing only `net::Client`; no send-plan type, no send modes, no Recast bound-tab sequence.
 - **Scanner and Apprentice are not built** (Scanner = reserved plugin metadata only, `plugin/scanner.rs:1-11`; Apprentice = entirely absent), so two of the four named store producers and most of §4 cannot yet be exercised.

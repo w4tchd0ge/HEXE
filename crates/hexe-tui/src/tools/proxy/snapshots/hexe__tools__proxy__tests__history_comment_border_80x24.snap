@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 1943
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
-┃     1 www.example.c… POST   /login?next=/acco… 302      1037 html   22:13:21 ┃
-┃     2 www.example.c… GET    /api/v1/users/42   404      1074 html   22:13:22 ┃
-┃  ●  3 api.example.c… GET    /static/app.js     500      1111 script 22:13:23 ┃
-┃ ▸ * 4 www.example.c… GET    /search?q=hexe     200      1148 html   22:13:24 ┃
-┃     5 www.example.c… POST   /                  200      1185 html   22:13:25 ┃
-┃     6 api.example.c… GET    /login?next=/acco… 302      1222 html   22:13:26 ┃
-┃     7 www.example.c… GET    /api/v1/users/42   ERR                  22:13:27 ┃
-┃     8 www.example.c… GET    /static/app.js     500      1296 script 22:13:28 ┃
-┗━ * check this ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request · 101 B ─────────────────────┐┌ Response · 200 ─────── Raw ─ Render ─┐
-│ GET /search?q=hexe HTTP/1.1          ││ HTTP/1.1 200 OK                      │
-│ Host: www.example.com                ││ Content-Type: text/html              │
-│ User-Agent: hexe-test                ││ Content-Length: 38                   │
-│ Cookie: session=abc123               ││                                      │
-│                                      ││ <html><title>Hello</title>hi</html>  │
-│                                      ││                                      │
-│                                      ││                                      │
-└─ 1:1 · 0/101 B ────────── read-only ─┘└─ 1:1 · 0/101 B ─── read-only · HTML ─┘
- Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ ‹ back │ #4 · proxy · 11-14 22:13 UTC                     check this 
+━ ▸ Request · 101 B ━━ brief  raw  hex ━│─ Response · 101 B ─ raw  hex  render ─
+  1 GET /search?q=hexe HTTP/1.1         │  1 HTTP/1.1 200 OK                    
+  2 Host: www.example.com               │  2 Content-Type: text/html            
+  3 User-Agent: hexe-test               │  3 Content-Length: 38                 
+  4 Cookie: session=abc123              │  4                                    
+  5                                     │  5 <html><title>Hello</title>hi</html>
+  6                                     │  6                                    
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 4/20 │ Intercept off            ^R recast · ^G go to · ^P palette · M-; menu

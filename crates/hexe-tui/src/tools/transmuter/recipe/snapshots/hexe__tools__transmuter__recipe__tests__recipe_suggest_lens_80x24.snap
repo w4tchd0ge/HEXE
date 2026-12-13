@@ -1,14 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 1761
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Transmuter ▾ │ panels  recipe · Untitled                       open save share 
 ─ ┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──
   ┃ Crib                                                       [ ] Intensive ┃  
   ┃                                                                    score ┃  
   ┃ ▸ Base64 decode → Hex decode                     · English · UTF-8  66.0 ┃  
   ┃   Base64 decode                                            · UTF-8  31.4 ┃  
-  ┃                                                                          ┃  
   ┃                                                                          ┃  
   ┃                                                                          ┃  
   ┃                                                                          ┃──

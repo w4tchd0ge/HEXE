@@ -563,6 +563,28 @@ fn parse_response(value: Dynamic, rev: impl FnOnce() -> u64) -> Result<ViewRespo
     Ok(ViewResponse { model, effects })
 }
 
+/// The effects of a command's answer (PC3): `()` is "nothing", else a
+/// map whose `effects` is an array of effects as `on_view_event` returns
+/// them. A `model` in it is ignored (a command has no view).
+pub(super) fn parse_effects(value: Dynamic) -> Result<Vec<ViewEffect>, String> {
+    if value.is_unit() {
+        return Ok(Vec::new());
+    }
+    let Some(map) = value.try_cast::<Map>() else {
+        return Err("the answer must be a map or ()".to_owned());
+    };
+    Ok(array_of(&map, "effects")?
+        .unwrap_or_default()
+        .into_iter()
+        // One past the cap: the clamp counts what it drops.
+        .take(MAX_EFFECTS + 1)
+        .map(effect)
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
+        .collect())
+}
+
 /// One effect; `Ok(None)` for a kind this build does not know (skipped,
 /// never faked).
 fn effect(value: Dynamic) -> Result<Option<ViewEffect>, String> {

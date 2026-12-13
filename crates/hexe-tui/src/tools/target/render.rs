@@ -411,10 +411,7 @@ pub(super) fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> 
             .primary_compact(&Action::Search, &super::base_chain(t, pane))
             .unwrap_or_else(|| "/".to_owned())
     };
-    let field = |f: &'a crate::tools::proxy::filter::LineInput| cl::Field::Text {
-        text: f.text(),
-        caret: f.caret(),
-    };
+    let field = |f: &'a crate::tools::proxy::filter::LineInput| cl::Field::Line(f);
     match t.view {
         View::SiteMap => {
             let filter = &t.tree.filter;
@@ -1765,10 +1762,19 @@ fn render_cred_form(
         match (f, form.input(*f)) {
             (CredField::Secret, Some(input)) => {
                 // Masked: bullets, the caret at the end of them.
-                let shown = form.secret_shown();
                 let typed = !input.text().is_empty();
+                // QA-2906: after a kind change the empty field says why a
+                // new secret is asked for (`warn`; the words carry it in
+                // 16 colours and without colour).
+                let notice = (!typed).then(|| form.kind_notice()).flatten();
+                let shown = notice.clone().unwrap_or_else(|| form.secret_shown());
+                let fg = match (typed, notice.is_some()) {
+                    (true, _) => theme.text,
+                    (false, true) => theme.warn,
+                    (false, false) => theme.text_muted,
+                };
                 let base = Style::default()
-                    .fg(if typed { theme.text } else { theme.text_muted })
+                    .fg(fg)
                     .bg(theme.bg)
                     .add_modifier(Modifier::UNDERLINED);
                 let text = columns::fit(&shown, field.width.saturating_sub(1));

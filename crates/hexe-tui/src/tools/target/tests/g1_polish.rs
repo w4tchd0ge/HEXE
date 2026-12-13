@@ -250,9 +250,10 @@ fn hosts_sort_numerically_v4_then_v6_then_names() {
 /// the deliverable `alt+i` (`M-I`); with it, `^I`.
 #[test]
 fn the_ritual_hint_names_a_deliverable_chord() {
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
     let mut t = browsing();
     t.map_panes.set_focus(CONTENTS);
-    let mut app = app_with(t, 120, 40);
+    let mut app = classic_app_with(t, 120, 40);
     app.state.enhanced_keyboard = false;
     app.settle();
     let status = app.screen().lines().last().unwrap_or_default().to_owned();
@@ -269,7 +270,8 @@ fn the_ritual_hint_names_a_deliverable_chord() {
 
 #[test]
 fn empty_states_break_the_listener_and_say_no_hosts() {
-    let app = app_with(Target::default(), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
+    let app = classic_app_with(Target::default(), 80, 24);
     let screen = app.screen();
     assert!(screen.contains("No hosts yet"), "{screen}");
     // 29 cells in a 30-cell pane: broken, so it keeps 1-cell gutters.
@@ -287,7 +289,7 @@ fn empty_states_break_the_listener_and_say_no_hosts() {
     assert_eq!(screen.matches("No hosts yet").count(), 2, "{screen}");
     assert!(!screen.contains("Select a host or path"), "{screen}");
     // Wide enough: one line, as before.
-    let app = app_with(Target::default(), 120, 40);
+    let app = classic_app_with(Target::default(), 120, 40);
     assert!(
         app.screen().contains("Browse through 127.0.0.1:8080"),
         "{}",
@@ -316,9 +318,10 @@ fn snapshot_first_include_dialog() {
 
 #[test]
 fn snapshot_deck_with_request_focused() {
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
     let mut t = browsing();
     t.map_panes.set_focus(REQUEST);
-    let mut app = app_with(t, 60, 16);
+    let mut app = classic_app_with(t, 60, 16);
     app.settle();
     assert!(app.screen().contains("▸ Request"), "{}", app.screen());
     assert_styled!(app, "target_deck_request_focused");

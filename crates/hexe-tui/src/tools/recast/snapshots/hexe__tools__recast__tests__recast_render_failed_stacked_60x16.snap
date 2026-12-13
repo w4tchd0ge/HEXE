@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1692
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- 1 POST /api/login  +                                       
- Target https://shop.test:443                       ^L edit 
-┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  1 POST /api/login HTTP/1.1                              ┃
-┃  2 Host: shop.test                                       ┃
-┃  3 Content-Type: application/json                        ┃
-┃  4 Content-Length: 27                                    ┃
-┗━ Ln 1, Col 1 · 0/144 B ━━━━━━━━━━━━ JSON · ascii · CRLF ━┛
-┌ Response ─ Raw ─ Render ────────── 200 OK · 97 B · 87 ms ┐
-│ HTML                                                     │
-│               ✗ render timed out after 10 s              │
-│               Alt+R shows the raw response               │
-│                                                          │
-└──────────────────────────────────────────────────────────┘
- Recast › Request │ Intercept off  ^Space cast · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Recast ▾ 1 POST … ▾  to https://shop.test:443        1 200 
+ [ Cast ]          [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+  1 POST /api/login HTTP/1.1                                
+  2 Host: shop.test                                         
+  3 Content-Type: application/json                          
+  4 Content-Length: 27                                      
+  5 Cookie: sid=abc123                                      
+─ Response · 200 OK · 97 B · 87 ms ─────────── raw  render ─
+ HTML                                                       
+                                                            
+                ✗ render timed out after 10 s               
+                Alt+R shows the raw response                
+                                                            
+ Recast │ Intercept off  1:1         ^Space cast · ^G go to

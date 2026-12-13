@@ -1,10 +1,11 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 681
 expression: app.styled_at(depth)
 ---
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface bu | 25-29 text_muted@surface | 29-31 key@surface b | 31-50 text_disabled@surface | 50-80 text_muted@surface | 80-81 border
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
+ ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface bu | 25-29 text_muted@surface | 29-31 key@surface b | 31-41 text_disabled@surface | 41-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
     · 17-82 border | 83-90 text | 91-160 border
 ▸ Traffic      – │                                                              │
@@ -21,16 +22,16 @@ expression: app.styled_at(depth)
     · 2-6 text | 15-16 text_disabled | 17-81 border
                  │                                                              │
     · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Bench          │                                                              │                              No request selected
-    · 2-7 text_muted | 17-81 border | 111-130 text b
-  nothing pinned │                                                              │                          Select one in HTTP history
-    · 2-16 text_disabled | 17-81 border | 107-133 text_muted
-                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
-    · 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
-                 │                                                              │
-    · 17-81 border
+                 │                                                              │                              No request selected
+    · 17-81 border | 111-130 text b
+  Bench          │                                                              │                          Select one in HTTP history
+    · 2-7 text_muted | 17-81 border | 107-133 text_muted
+  Recast       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
+  Ritual       0 │                                                              │
+    · 2-8 text | 15-16 text_disabled | 17-81 border
+  Scanner      0 │                                                              │
+    · 2-9 text | 15-16 text_disabled | 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │
@@ -43,14 +44,12 @@ expression: app.styled_at(depth)
     · 17-18 border | 42-56 text b | 80-81 border
                  │             Point your browser at 127.0.0.1:8080             │
     · 17-18 border | 31-67 text_muted | 80-81 border
-                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │
-    · 17-18 border | 23-75 text_muted | 80-81 border
-                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
-    · 17-18 border | 37-43 key b | 44-61 text_muted | 80-82 border | 83-91 text | 92-160 border
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │─ Response ────────────────────────────────────────────────────────────────────
+    · 17-18 border | 23-75 text_muted | 80-82 border | 83-91 text | 92-160 border
+                 │                   Ctrl+T toggles intercept                   │
+    · 17-18 border | 37-43 key b | 44-61 text_muted | 80-81 border
                  │         Select a row · . pivots to every next action         │
     · 17-18 border | 27-41 text_muted | 42-43 key b | 44-71 text_muted | 80-81 border
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

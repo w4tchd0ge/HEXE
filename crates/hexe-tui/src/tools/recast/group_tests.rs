@@ -1,5 +1,5 @@
 //! Q3 in Recast (lens shell): the group chip and `[ Cast group ]` in the
-//! action bar, the `[ Group… ]` dialog in every state, the bench with
+//! action bar, the `[ Group… ]` dialog in every state, the switcher with
 //! groups, Mark rows grouping, the scope confirm, a real group cast, the
 //! `not sent` line and the change marks — by key and by mouse.
 
@@ -97,7 +97,7 @@ fn mock3() -> Recast {
 }
 
 fn bar_line(app: &App) -> String {
-    app.screen().lines().nth(1).unwrap_or_default().to_owned()
+    app.screen().lines().nth(2).unwrap_or_default().to_owned()
 }
 
 #[tokio::test]
@@ -373,25 +373,30 @@ async fn remove_this_item_and_delete_group() {
     assert_eq!(r.set.len(), 4);
 }
 
+/// The rail's Bench is one Recast row with the item count; the group is
+/// not drawn there (it is the bar's chip, the status line and the dialog).
 #[tokio::test]
-async fn the_rail_shows_the_group_heading_and_indented_members() {
+async fn the_rail_has_one_recast_row_and_no_group_tree() {
     let app = lens_at(mock3(), 160, 45);
     let screen = app.screen();
-    let rows: Vec<&str> = screen.lines().collect();
-    let head = rows.iter().position(|l| l.starts_with("  ▼ login flow"));
-    let Some(head) = head else {
-        panic!("{screen}");
-    };
-    assert!(rows[head + 1].starts_with("    GET /login"), "{screen}");
-    assert!(rows[head + 2].starts_with("    GET /account"), "{screen}");
-    assert!(rows[head + 3].starts_with("▸   GET /search"), "{screen}");
-    assert!(rows[head + 4].starts_with("  GET /api/v1/c"), "{screen}");
-    // The navigation menu's bench lists the same tree.
+    // The rail's rows (the last screen row is the status line).
+    let rail: Vec<String> = screen
+        .lines()
+        .take(44)
+        .map(|l| l.chars().take(17).collect())
+        .collect();
+    assert!(rail.iter().any(|l| l == "▸ Recast       4 "), "{screen}");
+    assert!(
+        !rail
+            .iter()
+            .any(|l| l.contains("login") || l.contains("GET")),
+        "{screen}"
+    );
+    // The navigation menu's Bench lists the tools, not the items.
     let mut app = app;
     app.keys("ctrl+g");
     let menu = app.screen();
-    assert!(menu.contains("▼ login flow"), "{menu}");
-    assert!(menu.contains("  GET /login"), "{menu}");
+    assert!(!menu.contains("▼ login flow"), "{menu}");
     insta::assert_snapshot!("recast_group_go_menu_bench", menu);
 }
 
@@ -412,17 +417,20 @@ async fn mark_rows_in_the_bench_groups_marked_items() {
         crate::shell::quick_menu::ShellCmd::MarkToggle,
     ));
     assert_eq!(recast(&app).marks.len(), 2);
-    assert!(app.screen().contains("+ GET /login"), "{}", app.screen());
-    // A click on a bench row marks it too.
-    let screen = app.screen();
-    let y = screen
-        .lines()
-        .position(|l| l.starts_with("  GET /api/v1/c"))
-        .and_then(|y| u16::try_from(y).ok());
-    let Some(y) = y else {
-        panic!("{screen}");
-    };
-    app.click(4, y);
+    // The switcher carries the `+` of each marked item.
+    assert!(app.screen().contains("+ 1 GET /login"), "{}", app.screen());
+    assert!(
+        app.screen().contains("+ 2 GET /account"),
+        "{}",
+        app.screen()
+    );
+    // By mouse: a click on an item in the switcher shows it, the mark key
+    // marks it.
+    let (x, y) = app.find_text("4 GET /api");
+    app.click(x + 2, y);
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::MarkToggle,
+    ));
     assert_eq!(recast(&app).marks.len(), 3);
     app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::MarkAct));
     assert!(app.screen().contains("Group 3 items…"), "{}", app.screen());
@@ -576,7 +584,7 @@ async fn change_marks_follow_edits_under_the_lens_only() {
     };
     assert_eq!(marks(&app), None, "no edit, no marks");
     // Line 2 (`Host:`): type at its end.
-    app.click(30, 4);
+    app.click(30, 5);
     app.keys("end");
     app.type_text("x");
     let m = marks(&app).unwrap_or_default();
@@ -738,48 +746,41 @@ async fn the_cast_group_confirm_snapshot() {
     );
 }
 
-/// Item 9: the bench heading collapses and expands by click and by key;
-/// a collapsed group keeps its count and the shown member's row.
+/// Item 9: the collapse key folds the shown item's group to one item in
+/// the switcher, with its count and the shown member, and expands it again.
 #[tokio::test]
-async fn the_bench_heading_collapses_by_click_and_key() {
+async fn the_collapse_key_folds_the_group_in_the_switcher() {
     let mut app = lens_at(mock3(), 160, 45);
-    let rows = |app: &App| app.screen().lines().map(str::to_owned).collect::<Vec<_>>();
-    let head = |rows: &[String]| rows.iter().position(|l| l.contains("▼ login flow"));
-    let Some(y) = head(&rows(&app)) else {
-        panic!("{}", app.screen());
-    };
-    app.click(4, u16::try_from(y).unwrap_or(0));
-    let after = rows(&app);
-    let Some(y2) = after.iter().position(|l| l.contains("▶ (3) login")) else {
-        panic!("{}", app.screen());
-    };
-    // The heading opened its item (the first member), which stays.
+    let top = |app: &App| app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(
-        after[y2 + 1].starts_with("▸   GET /login"),
+        top(&app).contains("1 GET /login  2 GET /account"),
         "{}",
-        app.screen()
+        top(&app)
     );
-    assert!(
-        after[y2 + 2].starts_with("  GET /api/v1/c"),
-        "{}",
-        app.screen()
-    );
+    app.keys("ctrl+shift+f5");
+    let line = top(&app);
+    // /search is shown and is a member: it stands for the group.
+    assert!(line.contains("▶ (3) 3 GET /search"), "{line}");
+    assert!(!line.contains("GET /login"), "{line}");
+    assert!(!line.contains("GET /account"), "{line}");
+    assert!(line.contains("4 GET /api/v1/cart"), "{line}");
+    assert_eq!(recast(&app).set.len(), 4, "nothing closed");
     insta::assert_snapshot!("recast_group_bench_collapsed_160x45", app.screen());
     // The key expands it again.
     app.keys("ctrl+shift+f5");
-    assert!(head(&rows(&app)).is_some(), "{}", app.screen());
+    let line = top(&app);
+    assert!(line.contains("1 GET /login  2 GET /account"), "{line}");
+    assert!(!line.contains('▶'), "{line}");
 }
 
-/// Item 10: a right click on a bench member (or heading) opens the group's
-/// menu; its rows are the same actions as the keys and the dialog.
+/// Item 10: a right click on an item in the switcher shows it and opens its
+/// menu: the tab's rows, then the group's; they are the same actions as the
+/// keys and the dialog.
 #[tokio::test]
-async fn the_bench_has_a_right_click_menu() {
+async fn an_item_has_the_group_rows_in_its_right_click_menu() {
     let mut app = lens_at(mock3(), 160, 45);
-    let screen = app.screen();
-    let Some(y) = screen.lines().position(|l| l.starts_with("    GET /login")) else {
-        panic!("{screen}");
-    };
-    app.right_click(6, u16::try_from(y).unwrap_or(0));
+    let (x, y) = app.find_text("1 GET /login");
+    app.right_click(x + 3, y);
     let menu = app.screen();
     for row in [
         "Cast group",
@@ -803,7 +804,9 @@ async fn the_bench_has_a_right_click_menu() {
 
 #[tokio::test]
 async fn the_classic_shell_draws_no_change_marks() {
+    // ST0.b: classic-only, delete with the classic shell
     let mut app = App::with_state(app_with(one_tab()), 120, 40);
+    app.classic();
     app.click(30, 4);
     app.keys("end");
     app.type_text("x");
@@ -914,6 +917,9 @@ async fn not_sent_stands_alone_over_an_older_response() {
         let mut app = App::with_state(app_with(r), 120, 40);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         let screen = app.screen();
         assert!(
@@ -1059,7 +1065,9 @@ fn placeholders_follow_the_mode_and_the_shell() {
     );
     // The classic shell shows no groups in the editor: no marks.
     let (r, _) = reader("X-Csrf: {{csrf}}\r\n");
-    let classic = App::with_state(app_with(r), 120, 40);
+    // ST0.b: classic-only, delete with the classic shell
+    let mut classic = App::with_state(app_with(r), 120, 40);
+    classic.classic();
     assert!(var_marks(&classic).is_empty());
 }
 

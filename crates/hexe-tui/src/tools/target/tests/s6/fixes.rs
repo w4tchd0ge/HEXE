@@ -324,9 +324,10 @@ fn cred_rows() -> (Target, Fake) {
 /// no-credentials info dialog and the argv confirm.
 #[test]
 fn snapshots_run_creds() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (60, 16)] {
         let (t, _) = cred_rows();
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         app.keys("alt+m");
         app.keys("enter");
@@ -348,7 +349,7 @@ fn snapshots_run_creds() {
         &h,
         None,
     );
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.request(AppRequest::Confirm(Box::new(d)));
     assert!(
@@ -359,7 +360,7 @@ fn snapshots_run_creds() {
     assert_screen!(app, "run_creds_none_info");
 
     let (t, _) = cred_rows();
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.request(AppRequest::Confirm(Box::new(argv_confirm())));
     assert_screen!(app, "run_creds_argv_confirm");

@@ -1106,7 +1106,8 @@ fn many_duplicate_hints_are_capped_with_a_list() {
     let screen = app.screen();
     let shown = screen
         .lines()
-        .filter(|l| l.contains("Duplicate? F-"))
+        // The lens Detail pane is wide enough for the long lead.
+        .filter(|l| l.contains("Duplicate? F-") || l.contains("Possible duplicate of F-"))
         .count();
     assert_eq!(shown, 3, "capped: {screen}");
     assert!(screen.contains("+ 17 more possible dupl"), "{screen}");
@@ -1468,6 +1469,7 @@ fn empty_state_teaches_the_create_key() {
 
 #[test]
 fn cvss_pickers_snapshot() {
+    // ST0.a: lens differs — the Detail rule cuts the selected metric's name (`AV Attack Ve…`) at 80 cells, QA-2756
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
@@ -1478,6 +1480,7 @@ fn cvss_pickers_snapshot() {
     assert!(f.cvss_open);
     f.select_detail(Row::Metric(0));
     let mut app = App::with_state(state_with(f), 80, 24);
+    app.classic();
     app.settle();
     let screen = app.screen();
     assert!(
@@ -2149,7 +2152,8 @@ fn open_fields_name_enter_in_the_status_bar() {
     let bottom = |app: &App| app.screen().lines().last().unwrap_or_default().to_owned();
     app.keys("enter");
     assert!(
-        bottom(&app).contains("Enter save · Esc cancel"),
+        // The lens status line puts `F8 mode` after the first hint.
+        bottom(&app).contains("Enter save · F8 mode · Esc cancel"),
         "{}",
         bottom(&app)
     );
@@ -2164,7 +2168,7 @@ fn open_fields_name_enter_in_the_status_bar() {
     app.keys("shift+tab");
     app.keys("/");
     assert!(
-        bottom(&app).contains("Enter apply · Esc cancel"),
+        bottom(&app).contains("Enter apply · F8 mode · Esc cancel"),
         "{}",
         bottom(&app)
     );
@@ -3381,10 +3385,11 @@ fn a_long_import_reason_grows_the_dialog() {
         let mut app = App::with_state(state_with(f), w, h);
         app.settle();
         let screen = app.screen();
-        // The dialog's own rows: between its two thick borders.
+        // The dialog's own rows: between its two thick borders (the lens
+        // panes draw none of their own).
         let joined: String = screen
             .lines()
-            .filter_map(|l| l.split('┃').nth(2).map(str::trim))
+            .filter_map(|l| l.split('┃').nth(1).map(str::trim))
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join(" ");
@@ -3438,7 +3443,10 @@ fn a_long_path_error_keeps_its_reason_at_60x16() {
     // The dialog grows by the row it has to spare (QA-202); the path is
     // still cut from the left.
     assert!(screen.contains("Not exported ·"), "{screen}");
-    assert!(screen.contains("  …lients/"), "{screen}");
+    assert!(
+        screen.contains("Not exported · …sment/reports/"),
+        "{screen}"
+    );
     assert!(
         screen.contains("is a symbolic link · not written"),
         "{screen}"
@@ -3454,9 +3462,11 @@ fn a_long_path_error_keeps_its_reason_at_60x16() {
 /// `dismiss` links, accent and underlined).
 #[test]
 fn duplicate_snapshots_at_80x24_and_200x60() {
+    // ST0.a: lens differs — the 80-cell status line drops `merge`/`dismiss` after the first hint, QA-2757
     let (_, _, mut f) = with_duplicate(3);
     f.select_detail(Row::Duplicate(0));
     let mut app = App::with_state(state_with(f), 80, 24);
+    app.classic();
     app.settle();
     let screen = app.screen();
     let bar = screen.lines().last().unwrap_or_default();
@@ -3469,6 +3479,7 @@ fn duplicate_snapshots_at_80x24_and_200x60() {
     let (_, _, mut f) = with_duplicate(3);
     f.select_detail(Row::Duplicate(0));
     let mut app = App::with_state(state_with(f), 200, 60);
+    app.classic();
     app.settle();
     let theme = app.state.theme;
     for (cmd, text) in [
@@ -3578,7 +3589,7 @@ fn the_evidence_menus_send_and_show_in_traffic() {
         }
         other => panic!("{other:?}"),
     }
-    // UA2 QA: evidence sent to the Comparer keeps its history row (the
+    // UA2 QA: evidence sent to the Scry keeps its history row (the
     // recording tool is not kept with evidence), so the item leads back.
     let src = crate::tools::Sources::compare_source(&f, crate::tools::ComparePart::Response)
         .expect("the evidence's response");

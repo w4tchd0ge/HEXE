@@ -734,3 +734,104 @@ async fn an_unseen_path_says_who_found_it_and_offers_recast() {
         .unwrap();
     assert!(card.section(&SectionKind::Facts).is_some(), "{card:?}");
 }
+
+/// QA-2913: the store lists a service's nxc results newest first and the
+/// card reads the newest one. It read the oldest, so a second run changed
+/// nothing on the card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_smb_fact_reads_the_newest_nxc_result() {
+    use crate::assets::{FinishedJob, SmbResult, StoredBlob};
+    use crate::jobs::{JobId, JobState, JobSummary};
+    use crate::tools::Discovery;
+
+    let store = history().await;
+    let assets = assets().await;
+    let svc = assets
+        .services(None)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|s| s.port == 445)
+        .expect("the SMB service");
+    // Two runs: the first reads `signing not required`, the second (the
+    // newest) `signing required`.
+    for (n, signing) in [(1, false), (2, true)] {
+        let job = JobSummary {
+            id: JobId(0),
+            action_id: "smb.nxc.signing".to_owned(),
+            action_version: 1,
+            label: "nxc".to_owned(),
+            tool: "nxc".to_owned(),
+            target: "192.0.2.10:445".to_owned(),
+            hosts: Vec::new(),
+            state: JobState::Queued,
+            queued: std::time::SystemTime::now(),
+            started: None,
+            ended: None,
+            exit_code: None,
+            signal: None,
+            timed_out: false,
+            display_command: "nxc".to_owned(),
+            scope_decision: crate::tools::Decision::Allowed,
+            scope_override: None,
+            results: 0,
+            truncated: false,
+            error: None,
+            lines: 0,
+            host_id: Some(svc.host_id),
+            service_id: Some(svc.id),
+            rerunnable: false,
+            urls: None,
+            import: None,
+        };
+        let id = assets.insert_job(job, Vec::new(), None).await.unwrap();
+        assets
+            .finish_job(
+                id,
+                FinishedJob {
+                    state: JobState::Done,
+                    ended_us: n,
+                    exit_code: Some(0),
+                    signal: None,
+                    timed_out: false,
+                    cancelled: false,
+                    error: None,
+                    output: StoredBlob::default(),
+                    transcript: StoredBlob::default(),
+                    parsed: vec![Discovery::Smb(Box::new(SmbResult {
+                        host: "192.0.2.10".to_owned(),
+                        port: Some(445),
+                        signing_required: Some(signing),
+                        ..SmbResult::default()
+                    }))],
+                    truncated: false,
+                },
+            )
+            .await
+            .unwrap();
+    }
+    assert_eq!(assets.smb_results(svc.id).await.unwrap().len(), 2);
+    let g = Graph::new(&store).with_assets(&assets);
+    let card = g
+        .card(&CardKey::of(NodeId::Service {
+            host: "192.0.2.10".into(),
+            port: 445,
+        }))
+        .await
+        .unwrap();
+    let smb: Vec<String> = card
+        .section(&SectionKind::Facts)
+        .expect("facts")
+        .rows
+        .iter()
+        .filter_map(|r| match r {
+            CardRow::Fact {
+                kind: FactKind::Smb,
+                value: FactValue::Text(t),
+                ..
+            } => Some(t.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(smb, ["signing required"], "{card:?}");
+}

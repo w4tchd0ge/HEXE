@@ -88,8 +88,11 @@ impl CredField {
 pub struct CredForm {
     /// The credential being edited, or a new one.
     pub editing: Option<CredentialId>,
-    /// Whether the edited one has a secret stored (an empty field keeps it).
+    /// Whether the edited one has a secret stored (an empty field keeps it,
+    /// unless the kind was changed: see [`Self::kind_changed`]).
     pub has_secret: bool,
+    /// The kind the edited credential is stored as (`None`: a new one).
+    pub stored_kind: Option<CredKind>,
     /// Kind choice.
     pub kind: CredKind,
     /// Label, user, domain, key file, hosts, secret.
@@ -120,6 +123,7 @@ impl CredForm {
         Self {
             editing: None,
             has_secret: false,
+            stored_kind: None,
             kind: CredKind::Password,
             inputs: [
                 LineInput::default(),
@@ -152,6 +156,7 @@ impl CredForm {
         Self {
             editing: Some(r.id),
             has_secret: r.has_secret,
+            stored_kind: Some(r.kind),
             kind: r.kind,
             inputs: [
                 LineInput::new(&d.label),
@@ -166,6 +171,36 @@ impl CredForm {
             waiting: None,
             for_host: None,
         }
+    }
+
+    /// True while an edited credential's kind differs from the stored one
+    /// (playtest A1, QA-2906): the stored secret belongs to the old kind
+    /// and is never carried over, so the secret field is empty and, for a
+    /// kind that needs a secret, required. Choosing the stored kind again
+    /// before saving makes this false and the stored secret is kept.
+    pub fn kind_changed(&self) -> bool {
+        self.editing.is_some() && self.stored_kind.is_some_and(|k| k != self.kind)
+    }
+
+    /// The stored secret is kept if the secret field is left empty.
+    fn keeps_stored(&self) -> bool {
+        self.editing.is_some() && self.has_secret && !self.kind_changed()
+    }
+
+    /// The line that says why the secret is asked for again after a kind
+    /// change (`None`: the kind is the stored one). Shown in the empty
+    /// secret field, as the field's help and as the reason a save is
+    /// refused.
+    pub fn kind_notice(&self) -> Option<String> {
+        if !self.kind_changed() {
+            return None;
+        }
+        Some(match self.kind {
+            CredKind::Password => "Kind changed · enter the new password".to_owned(),
+            CredKind::NtlmHash => "Kind changed · enter the new NTLM hash".to_owned(),
+            CredKind::Token => "Kind changed · enter the new token".to_owned(),
+            CredKind::KeyFile => "Kind changed · passphrase, may be empty".to_owned(),
+        })
     }
 
     /// The title.
@@ -230,7 +265,10 @@ impl CredForm {
             CredField::Domain => "{creds.domain} · may be empty",
             CredField::KeyFile => "Absolute path of the private key",
             CredField::Hosts => "Hints: IPs or names, *.domain · listed first for them",
-            CredField::Secret if self.editing.is_some() && self.has_secret => {
+            CredField::Secret if self.kind_changed() => {
+                "The old kind's secret is not kept · OS keychain only"
+            }
+            CredField::Secret if self.keeps_stored() => {
                 "Empty keeps the stored one · goes to the OS keychain only"
             }
             CredField::Secret if self.kind == CredKind::KeyFile => {
@@ -246,7 +284,7 @@ impl CredForm {
         let n = self
             .input(CredField::Secret)
             .map_or(0, |i| i.text().chars().count());
-        if n == 0 && self.editing.is_some() && self.has_secret {
+        if n == 0 && self.keeps_stored() {
             STORED_MASK.to_owned()
         } else {
             "•".repeat(n)
@@ -278,7 +316,15 @@ impl CredForm {
             hosts: text(CredField::Hosts),
         };
         let typed = text(CredField::Secret);
-        let secret = if typed.is_empty() && self.editing.is_some() && self.has_secret {
+        // A changed kind never keeps the stored secret (QA-2906): the new
+        // kind needs its own, and one that takes none (a key file without
+        // a passphrase) has the stored one removed by the empty secret.
+        if typed.is_empty() && self.kind.secret_required() {
+            if let Some(why) = self.kind_notice() {
+                return Err((CredField::Secret, why));
+            }
+        }
+        let secret = if typed.is_empty() && self.keeps_stored() {
             None
         } else {
             Some(Secret::new(typed))
@@ -780,5 +826,104 @@ mod tests {
         let (d, s) = f.build().unwrap();
         assert!(s.is_none());
         assert_eq!(d.hosts, "192.0.2.1");
+    }
+
+    // ---- playtest A1 / QA-2906: a kind change never keeps the secret ------
+
+    fn stored(kind: CredKind) -> CredentialRef {
+        CredentialRef {
+            id: CredentialId::from_bytes([7; 16]),
+            label: "lab".into(),
+            kind,
+            username: "u".into(),
+            domain: String::new(),
+            key_file: (kind == CredKind::KeyFile).then(|| "/home/u/.ssh/id".to_owned()),
+            hosts: Vec::new(),
+            has_secret: true,
+            created: String::new(),
+            updated: String::new(),
+        }
+    }
+
+    /// Steps the kind choice (the keys the mouse path sends too) to `to`.
+    fn choose(f: &mut CredForm, to: CredKind) {
+        f.focus(CredField::Kind);
+        for _ in 0..CredKind::ALL.len() {
+            if f.kind == to {
+                return;
+            }
+            f.handle(&key(Key::Right));
+        }
+        panic!("kind {to:?} not reached");
+    }
+
+    #[test]
+    fn no_kind_pair_carries_the_stored_secret_over() {
+        for from in CredKind::ALL {
+            for to in CredKind::ALL {
+                if from == to {
+                    continue;
+                }
+                let mut f = CredForm::edit(&stored(from));
+                assert_eq!(f.secret_shown(), STORED_MASK);
+                choose(&mut f, to);
+                assert!(f.kind_changed(), "{from:?} -> {to:?}");
+                // The field is empty, not the mask of the old secret.
+                assert_eq!(f.secret_shown(), "", "{from:?} -> {to:?}");
+                let notice = f.kind_notice().unwrap();
+                assert!(notice.starts_with("Kind changed · "), "{notice}");
+                if to == CredKind::KeyFile {
+                    f.focus(CredField::KeyFile);
+                    if f.input(CredField::KeyFile)
+                        .is_some_and(|i| i.text().is_empty())
+                    {
+                        typed(&mut f, "/k");
+                    }
+                    // No passphrase: an empty secret, which removes the
+                    // stored one; never `None` (keep).
+                    let (_, s) = f.build().unwrap();
+                    assert!(s.is_some_and(|s| s.is_empty()), "{from:?} -> {to:?}");
+                } else {
+                    // Refused, on the secret field, with the reason.
+                    let (field, why) = f.build().unwrap_err();
+                    assert_eq!(field, CredField::Secret, "{from:?} -> {to:?}");
+                    assert_eq!(why, notice);
+                    assert!(why.contains("enter the new"), "{why}");
+                    f.focus(CredField::Secret);
+                    // A hash has a shape of its own.
+                    let secret = if to == CredKind::NtlmHash {
+                        "0123456789abcdef0123456789abcdef"
+                    } else {
+                        "new-secret"
+                    };
+                    typed(&mut f, secret);
+                    let (d, s) = f.build().unwrap();
+                    assert_eq!(d.kind, Some(to));
+                    assert_eq!(s.unwrap().expose(), secret);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn choosing_the_stored_kind_again_keeps_the_stored_secret() {
+        let mut f = CredForm::edit(&stored(CredKind::Password));
+        choose(&mut f, CredKind::Token);
+        assert!(f.build().is_err());
+        choose(&mut f, CredKind::Password);
+        assert!(!f.kind_changed());
+        assert_eq!(f.kind_notice(), None);
+        assert_eq!(f.secret_shown(), STORED_MASK);
+        let (d, s) = f.build().unwrap();
+        assert_eq!(d.kind, Some(CredKind::Password));
+        assert!(s.is_none(), "the stored secret is kept");
+    }
+
+    #[test]
+    fn a_new_credential_has_no_kind_notice() {
+        let mut f = CredForm::new();
+        choose(&mut f, CredKind::Token);
+        assert!(!f.kind_changed());
+        assert_eq!(f.kind_notice(), None);
     }
 }

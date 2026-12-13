@@ -51,10 +51,11 @@ workspace also forbids `unsafe_code` and warns on `unwrap`/`expect`/`dbg!`/
 `todo!`. Keep the default feature set green; if you touch a feature-gated
 path, build and test it with that feature too.
 
-CI also runs `sh scripts/check-names.sh`: no shipped file (code, UI text,
-README, man page, wiki, user docs) may name another proxy product. Describe
-what HEXE does, with no comparison. The script's header lists which
-internal notes are exempt.
+CI also runs `sh scripts/check-names.sh`: no file in the repository (code,
+UI text, README, man page, wiki, docs, internal notes) may name another
+proxy product. Describe what HEXE does, with no comparison. The script's
+header lists the few exempt files (its own word list, `Cargo.lock`, license
+texts).
 
 ### Coding conventions
 

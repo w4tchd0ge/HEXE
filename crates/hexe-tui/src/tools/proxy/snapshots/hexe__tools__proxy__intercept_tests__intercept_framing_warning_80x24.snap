@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
-assertion_line: 1509
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Intercept 1   HTTP history   WebSockets history                                
  [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
 ┏ ▸ Intercept · request 1 of 1 · edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

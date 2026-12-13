@@ -106,6 +106,7 @@ pub fn user_entries(text: Option<&str>) -> HashMap<(Context, String), UserEntry>
             continue;
         };
         for (key, value) in table.iter() {
+            let ctx = legacy::moved_context(table_name, key).unwrap_or(ctx);
             let id = legacy::legacy_id(key).unwrap_or_else(|| key.to_owned());
             if Action::from_id(&id).is_none() {
                 continue;

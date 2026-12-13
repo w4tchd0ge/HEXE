@@ -1,0 +1,55 @@
+# Object reference neighbour (SC5). Takes the id-like value at the point and
+# asks for its numeric neighbour (`1001` -> `1002`, derived from the value
+# itself: `payloads = "@base"`). Fires only when the neighbour answers 2xx, its
+# body differs from the caller's own record beyond calibrated noise, and it
+# names the neighbour id (a generic "not found" 200 page does not). GET/HEAD
+# only: a neighbour id is never sent with a method that may change state.
+# Tentative: whether the record belongs to someone else needs a person.
+[check]
+id = "object-reference-neighbour"
+name = "Neighbouring object readable by changing its id"
+kind = "single"
+severity = "medium"
+tags = ["access-control", "idor", "authorization"]
+class = "active"
+contexts = ["path.segment", "param.value"]
+payloads = "@base"
+derive = ["neighbour"]
+description = "Asking for the next id at this point returned another record with a 2xx: the endpoint may serve objects without checking who owns them (an insecure direct object reference)."
+verify = "Check ownership: log in as the owner of the neighbouring record (or compare with its owner's view) and confirm this user should not see it. Some records are public by design."
+remediation = "Authorize every object access against the caller (owner or role), not just the session; prefer unguessable ids as defence in depth."
+references = ["CWE-639", "CWE-284"]
+
+# Suggested (listed first) at a number under an id-like name (`id`,
+# `order_id`, `userId`, `ref`). Hints only order the list: a number under any
+# other name can still be tested.
+[check.hints]
+name = '(?i:^(?:id|uid|oid|pid|gid|ref|no|num|number)$|[_\-.](?:id|ref|no|num|number)$)|[a-z0-9](?:Id|ID)$'
+value = '^[0-9]{1,12}$'
+
+[check.when]
+method = ["GET", "HEAD"]
+value = "^[0-9]{1,12}$"
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  max_confidence = 0.5       # tentative: ownership needs a person
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["body_similarity"]
+  max_confidence = 0.5
+  [[check.detect.of]]
+  # The neighbour's own id comes back (not a generic page).
+  type = "reflect"
+  where = "body"
+  max_confidence = 0.5
+
+[check.run]
+calibrate = true
+control = "repeat"
+control_samples = 2
+max_requests = 4

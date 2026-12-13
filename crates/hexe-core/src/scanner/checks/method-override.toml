@@ -1,0 +1,36 @@
+# Method-override honoured. Many frameworks let a header (X-HTTP-Method-Override
+# and friends) or a `_method` parameter stand in for the real verb. The probe
+# asks for HEAD only (a safe, read-only override); the response changing to the
+# HEAD-specific shape (a 2xx that differs from the baseline) shows the override
+# is honoured. A 405 that merely lists methods is not that. By default only
+# GET/HEAD overrides are sent; naming a state-changing method is intrusive.
+[check]
+id = "method-override"
+name = "HTTP method override honoured"
+kind = "single"
+severity = "low"
+tags = ["method-override", "robustness"]
+class = "active"
+contexts = ["header.append", "param.append"]
+payloads = ["X-HTTP-Method-Override: HEAD", "_method=HEAD"]
+description = "A method-override header or `_method` parameter changed how the request was handled (the response matched the overridden method, not the real one)."
+verify = "Confirm the override reaches a security-relevant route (it can defeat method-based access rules); only GET/HEAD overrides are probed by default."
+remediation = "Ignore method-override inputs, or apply the same authorization and routing to the overridden method as to a real one."
+references = ["CWE-436"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["body_similarity"]
+  max_confidence = 0.5       # low / tentative: an override is a robustness lead
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  max_confidence = 0.5
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+
+[check.run]
+calibrate = true
+control_samples = 4   # a dynamic page needs several controls to set the similarity floor
+max_requests = 8

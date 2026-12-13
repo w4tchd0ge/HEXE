@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1491
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
    Host, service, path                                        Req Status Sev.   
  ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
@@ -14,7 +15,6 @@ expression: app.screen()
          /admin  GET                                            1 ▄▄▄▄▄▄       ▀
        ▼ /api/v1                                               12 ▄▄▄▄▄▄       ▀
 ▸          cart  POST                                           4 ▄▄▄▄▄▄ HIGH  ▀
-           debug  unseen · ffuf 403                                            ▀
 ─ POST /api/v1/cart ───────────────── endpoint · shop.acme.test:443 · in scope ─
   Next      insertion points on #23 · in Recast · recast #23 · ritual on #23 · …
   Findings  HIGH  Order quantity accepts negative values  F-1  evidence #23     

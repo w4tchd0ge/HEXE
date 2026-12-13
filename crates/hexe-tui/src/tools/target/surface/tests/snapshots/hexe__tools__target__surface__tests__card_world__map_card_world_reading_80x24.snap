@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
 assertion_line: 1186
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ GET /search ─── ↻ reading history · endpoint · shop.acme.test:443 · in scope ─
 ─ Requests 3+ · GET ────────────────────────────────────────────────────────────
@@ -22,7 +23,6 @@ expression: app.screen()
                                                                                 
                                                                                 
                                   Loading #21…                                  
-                                                                                
                                                                                 
                                                                                 
                                                                                 

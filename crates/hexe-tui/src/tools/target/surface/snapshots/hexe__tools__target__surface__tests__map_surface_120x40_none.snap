@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 743
 expression: "a.styled_at(Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope
     · 0-1 @surface r | 1-5 accent@surface br | 5-7 text_muted@surface | 7-16 text@surface bu | 16-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text b | 79-119 text_muted
    Host, service, path                   Req Status Sev. │
@@ -61,8 +63,6 @@ expression: "a.styled_at(Depth::None)"
     · 7-17 text | 57-58 border
  × ▶ cdn.acme.test  443 https             12             │
     · 1-29 text_muted | 42-44 text | 57-58 border
-                                                         │
-    · 57-58 border
                                                          │
     · 57-58 border
                                                          │

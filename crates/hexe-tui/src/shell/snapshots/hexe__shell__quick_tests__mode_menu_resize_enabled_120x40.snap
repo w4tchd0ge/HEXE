@@ -3,29 +3,29 @@ source: crates/hexe-tui/src/shell/quick_tests.rs
 assertion_line: 1004
 expression: screen
 ---
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
-    # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
-    1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
-▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
- ●  3 GET    api.example.com  /static/app.js   500  1111 │  3 User-Agent: hexe-test                                     
- *  4 GET    www.example.com  /search?q=hexe   200  1148 │  4 Cookie: session=abc123                                    
-    5 POST   www.example.com  /                200  1185 │  5                                                           
-    6 GET    api.example.com  /login?next=/ac… 302  1222 │  6                                                           
-    7 GET    www.example.com  /api/v1/users/42 ERR       │                                                              
-    8 GET    www.example.com  /static/app.js   500  1296 │                                                              
-    9 POST   api.example.com  /search?q=hexe   200  1333 │                                                              
-   10 GET    www.example.com  /                200  1370 │                                                              
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #19 · proxy · 11-14 22:13 UTC                                
+   #▼ Method Host             Path          Status  Size │─ Request · 101 B ────────────────────────── brief  raw  hex ─
+   20 GET    www.example.com  /                200  1740 │  1 GET /search?q=hexe HTTP/1.1                               
+▸  19 GET    www.example.com  /search?q=hexe   200  1703 │  2 Host: www.example.com                                     
+   18 GET    api.example.com  /static/app.js   500  1666 │  3 User-Agent: hexe-test                                     
+   17 POST   www.example.com  /api/v1/users/42 404  1629 │  4 Cookie: session=abc123                                    
+   16 GET    www.example.com  /login?next=/ac… 302  1592 │  5                                                           
+   15 GET    api.example.com  /                200  1555 │  6                                                           
+   14 GET    www.example.com  /search?q=hexe   200  1518 │                                                              
+   13 POST   www.example.com  /static/app.js   500  1481 │                                                              
+   12 GET    api.example.com  /api/v1/users/42 404  1444 │                                                              
    11 GET    www.example.com  /┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
-   12 GET    api.example.com  /┃                                                        ┃                               
-   13 POST   www.example.com  /┃▸ Insertion points   show where a payload can go     F9 ┃                               
-   14 GET    www.example.com  /┃  Mark rows          pick several, act on all           ┃                               
-   15 GET    api.example.com  /┃  Resize panes       arrows move the split              ┃                               
-   16 GET    www.example.com  /┃  Intercept          hold requests · now off         ^T ┃                               
-   17 POST   www.example.com  /┃                                                        ┃                               
-   18 GET    api.example.com  /┃  Esc leaves any mode                                   ┃                               
-   19 GET    www.example.com  /┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────── raw  hex  render ─
-   20 GET    www.example.com  /                200  1740 │  1 HTTP/1.1 200 OK                                           
-                                                         │  2 Content-Type: text/html                                   
+   10 GET    www.example.com  /┃                                                        ┃                               
+    9 POST   api.example.com  /┃▸ Insertion points   show where a payload can go     F9 ┃                               
+    8 GET    www.example.com  /┃  Mark rows          pick several, act on all           ┃                               
+    7 GET    www.example.com  /┃  Resize panes       arrows move the split              ┃                               
+    6 GET    api.example.com  /┃  Intercept          hold requests · now off         ^T ┃                               
+    5 POST   www.example.com  /┃                                                        ┃                               
+ *  4 GET    www.example.com  /┃  Esc leaves any mode                                   ┃                               
+ ●  3 GET    api.example.com  /┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────── raw  hex  render ─
+    2 GET    www.example.com  /api/v1/users/42 404  1074 │  1 HTTP/1.1 200 OK                                           
+    1 POST   www.example.com  /login?next=/ac… 302  1037 │  2 Content-Type: text/html                                   
                                                          │  3 Content-Length: 38                                        
                                                          │  4                                                           
                                                          │  5 <html><title>Hello</title>hi</html>                       

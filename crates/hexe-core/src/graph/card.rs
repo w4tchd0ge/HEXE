@@ -22,6 +22,7 @@ use std::time::SystemTime;
 
 use crate::actions::Availability;
 use crate::apprentice::observer::{secret_name, secretish};
+use crate::assets::hosts_line::NameKind;
 use crate::assets::{Host, HostnameSource, Proto, Service};
 use crate::findings::{FindingId, Severity};
 use crate::history::{HistoryId, HistoryQuery, HistoryRecord, HistorySummary, SortColumn};
@@ -103,6 +104,9 @@ pub enum SectionKind {
     Services,
     /// A service's discovered URLs.
     Urls,
+    /// The names of a service's newest TLS certificate: the subject's,
+    /// then the alternative names (playtest I2, I3).
+    CertNames,
     /// An endpoint's requests.
     Requests,
     /// An endpoint's params.
@@ -130,6 +134,7 @@ impl SectionKind {
             Self::Facts => "Facts",
             Self::Services => "Services",
             Self::Urls => "URLs",
+            Self::CertNames => "Certificate names",
             Self::Requests => "Requests",
             Self::Params => "Params",
             Self::Cookies => "Cookies",
@@ -361,6 +366,25 @@ pub enum CardRow {
         /// The nmap command line, cut.
         command: Option<String>,
     },
+    /// One issue of the newest TLS result (playtest I2): not selectable,
+    /// drawn in its severity's colour.
+    TlsIssue {
+        /// How bad it is.
+        severity: Severity,
+        /// `Legacy protocol · TLSv1.0` (the tool's text, cut).
+        text: String,
+    },
+    /// One name of the newest TLS result's certificate (playtest I2, I3):
+    /// a row of its own, so it can be selected and copied.
+    CertName {
+        /// The name as the certificate has it (the scanned server's
+        /// text, cut).
+        name: String,
+        /// What it is: only a host name can go into a hosts-file line.
+        kind: NameKind,
+        /// It is the subject's name (the others are alternative names).
+        subject: bool,
+    },
     /// What can run (Next; `+N more` rows are built by the view).
     Next(Pivot),
 }
@@ -412,9 +436,10 @@ pub struct Change {
 }
 
 impl CardRow {
-    /// True when the row can take the selection (every row but a fact).
+    /// True when the row can take the selection (every row but a fact
+    /// and a TLS issue).
     pub fn selectable(&self) -> bool {
-        !matches!(self, Self::Fact { .. })
+        !matches!(self, Self::Fact { .. } | Self::TlsIssue { .. })
     }
 }
 
@@ -431,6 +456,52 @@ pub(super) fn cut_to(s: &str, max: usize) -> String {
         out.push('…');
         out
     }
+}
+
+/// Most certificate names a card lists before its `+N more` row is
+/// opened (playtest I2; the view folds the rest, the section holds every
+/// name so that all of them can be seen).
+pub const CARD_CERT_NAMES: usize = 12;
+/// Most TLS issues a card lists.
+const MAX_TLS_ISSUES: usize = 12;
+/// The label of a TLS issue row.
+pub const TLS_ISSUE_LABEL: &str = "TLS issue";
+
+/// The newest of the store's results, which it returns **newest first**
+/// ([`crate::assets::AssetStore::tls_results`]). The card used to read
+/// the last one, so after a second sslscan run it kept showing the first
+/// run's protocols, names and issues.
+fn newest<T>(newest_first: Vec<T>) -> Option<T> {
+    newest_first.into_iter().next()
+}
+
+/// The names section of `cert`: the subject's name, then the alternative
+/// names not already listed, one row each under the exact count (the
+/// view shows [`CARD_CERT_NAMES`] until its `+N more` row is opened; a
+/// certificate is read up to
+/// [`crate::assets::hosts_line::MAX_CERT_NAMES`] names). `None` when the
+/// certificate names nothing.
+pub fn cert_names_section(cert: &crate::assets::TlsCert) -> Option<Section> {
+    let subject = crate::assets::hosts_line::subject_name(cert);
+    let names = crate::assets::hosts_line::cert_names(cert);
+    if names.is_empty() {
+        return None;
+    }
+    let total = names.len();
+    let rows = names
+        .into_iter()
+        .enumerate()
+        .map(|(i, name)| CardRow::CertName {
+            kind: crate::assets::hosts_line::name_kind(&name),
+            subject: i == 0 && subject.is_some(),
+            name: cut(&name),
+        })
+        .collect();
+    Some(Section::new(
+        SectionKind::CertNames,
+        rows,
+        Some(Count::Exact(total)),
+    ))
 }
 
 fn text(kind: FactKind, value: impl AsRef<str>, warn: bool) -> CardRow {
@@ -732,6 +803,7 @@ impl Graph<'_> {
             .and_then(|(h, ss)| ss.iter().find(|s| s.port == port).map(|s| (h, s)));
         let mut out = Vec::new();
         let mut facts = Vec::new();
+        let mut cert_names = None;
         match found {
             Some((_, s)) => {
                 if let Some(p) = &s.product {
@@ -747,7 +819,9 @@ impl Graph<'_> {
                 if !extra.is_empty() {
                     facts.push(text(FactKind::Extra, extra.join(" · "), false));
                 }
-                facts.extend(self.tls_fact(s).await?);
+                let (tls, names) = self.tls_fact(s).await?;
+                facts.extend(tls);
+                cert_names = names;
                 facts.extend(self.smb_facts(s).await?);
                 if !s.scripts.is_empty() {
                     facts.push(text(
@@ -777,6 +851,8 @@ impl Graph<'_> {
             }
         }
         out.push(Section::new(SectionKind::Facts, facts, None));
+        // Playtest I2: who the certificate is for, one row per name.
+        out.extend(cert_names);
         if let Some((_, s)) = found {
             if crate::actions::service_is_http(s) {
                 out.push(self.urls_section(s).await?);
@@ -805,9 +881,13 @@ impl Graph<'_> {
         Ok(out)
     }
 
-    async fn tls_fact(&self, s: &Service) -> GraphResult<Option<CardRow>> {
+    /// The TLS facts of a service: the enabled protocols and (playtest
+    /// I2) one row per issue with its severity; beside them the section
+    /// of the certificate's names (the subject's first), when it has any.
+    /// All of it is the scanned server's or the tool's text.
+    async fn tls_fact(&self, s: &Service) -> GraphResult<(Vec<CardRow>, Option<Section>)> {
         let newest = match self.assets_ref() {
-            Some(a) => a.tls_results(s.id).await?.into_iter().last(),
+            Some(a) => newest(a.tls_results(s.id).await?),
             None => None,
         };
         Ok(match (newest, s.tunnel) {
@@ -823,10 +903,23 @@ impl Graph<'_> {
                 if words.is_empty() {
                     words.push("sslscan ran".to_owned());
                 }
-                Some(text(FactKind::Tls, words.join(" · "), false))
+                let mut rows = vec![text(FactKind::Tls, words.join(" · "), false)];
+                for issue in r.result.issues.iter().take(MAX_TLS_ISSUES) {
+                    let mut line = issue.kind.label().to_owned();
+                    if !issue.detail.is_empty() {
+                        line.push_str(" · ");
+                        line.push_str(&issue.detail);
+                    }
+                    rows.push(CardRow::TlsIssue {
+                        severity: issue.severity,
+                        text: cut(&line),
+                    });
+                }
+                let names = r.result.cert.as_ref().and_then(cert_names_section);
+                (rows, names)
             }
-            (None, Some(_)) => Some(text(FactKind::Tls, "tunnel ssl", false)),
-            (None, None) => None,
+            (None, Some(_)) => (vec![text(FactKind::Tls, "tunnel ssl", false)], None),
+            (None, None) => (Vec::new(), None),
         })
     }
 
@@ -837,7 +930,8 @@ impl Graph<'_> {
         let Some(a) = self.assets_ref() else {
             return Ok(Vec::new());
         };
-        let Some(rec) = a.smb_results(s.id).await?.into_iter().last() else {
+        // QA-2913: the store lists results newest first.
+        let Some(rec) = newest(a.smb_results(s.id).await?) else {
             return Ok(Vec::new());
         };
         let r = &rec.result;
@@ -1812,5 +1906,60 @@ mod tests {
         assert_eq!(path_of("http://a/b?c"), "/b?c");
         assert_eq!(path_of("/x"), "/x");
         assert_eq!(path_of("http://a"), "/");
+    }
+}
+
+#[cfg(test)]
+mod i2_tests {
+    use super::*;
+    use crate::assets::TlsCert;
+
+    /// Playtest I2: one row per name, the subject's first, the count
+    /// exact and the rows capped; each row says what the name is.
+    #[test]
+    fn certificate_names_are_rows_counted_and_capped() {
+        let alt: Vec<String> = (0..20).map(|i| format!("DNS:h{i}.example")).collect();
+        let cert = TlsCert {
+            subject: Some("/C=US/CN=shop.example".to_owned()),
+            alt_names: Some(format!(
+                "DNS:shop.example, DNS:*.shop.example, DNS:a b;id, {}",
+                alt.join(", ")
+            )),
+            ..TlsCert::default()
+        };
+        let s = cert_names_section(&cert).expect("names");
+        assert_eq!(s.kind, SectionKind::CertNames);
+        assert_eq!(s.total, Some(Count::Exact(23)));
+        // Every name is a row (the view folds past the twelfth), so
+        // none can be copied without having been shown (QA-2914).
+        assert_eq!(s.rows.len(), 23);
+        assert_eq!(s.hidden(), 0);
+        let row = |i: usize| match &s.rows[i] {
+            CardRow::CertName {
+                name,
+                kind,
+                subject,
+            } => (name.clone(), *kind, *subject),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(row(0), ("shop.example".to_owned(), NameKind::Host, true));
+        assert_eq!(
+            row(1),
+            ("*.shop.example".to_owned(), NameKind::Wildcard, false)
+        );
+        assert_eq!(row(2), ("a b;id".to_owned(), NameKind::Other, false));
+        assert!(s.rows.iter().all(CardRow::selectable));
+        // The store lists results newest first: the card reads that one.
+        assert_eq!(newest(vec!["run 3", "run 2", "run 1"]), Some("run 3"));
+        assert_eq!(newest(Vec::<u8>::new()), None);
+        // No name, no section.
+        assert!(cert_names_section(&TlsCert::default()).is_none());
+        // An issue row never takes the selection.
+        assert!(!CardRow::TlsIssue {
+            severity: Severity::Medium,
+            text: "Legacy protocol".to_owned(),
+        }
+        .selectable());
+        assert!(TLS_ISSUE_LABEL.len() <= 12);
     }
 }

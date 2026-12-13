@@ -2164,6 +2164,11 @@ fn typed_args(spec: &'static OpSpec) -> BoxedStrategy<Value> {
                         .boxed()
                 }
                 ArgKind::Toggle { .. } => Just(a.default_value()).boxed(),
+                // The PC2 kinds: no built-in operation declares one.
+                ArgKind::Float { .. }
+                | ArgKind::Path { .. }
+                | ArgKind::List { .. }
+                | ArgKind::Map { .. } => Just(a.default_value()).boxed(),
             };
             prop::option::of(value.prop_map(move |v| (key.clone(), v))).boxed()
         })

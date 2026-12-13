@@ -912,7 +912,7 @@ P1 to P4 and P6 (`live`) add **no** action: they use `target.expand`,
    section stays the first of a context menu; `graph.pivot_open` still opens
    it; a `loading…` row still precedes the reply.
 2. **Send to … never sends** (rule 9): `Send to Recast`, `Send to Ritual`,
-   `Send to Comparer` open a preloaded tab and stop. One action, one name,
+   `Send to Scry` open a preloaded tab and stop. One action, one name,
    listed once (QA-2321).
 3. **Scope confirms on run rows are untouched:** an Orchestrate row still
    runs the ordinary prepare, scope-confirm, argv-review path; an out-of-scope

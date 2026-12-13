@@ -2,51 +2,51 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: none
 ---
-   Das┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Scanner  Transmuter  Comparer     ›
-    · 3-74 default | 79-80 default b
- 1 GET┃    Cast request          Ctrl+Space ┃
-    · 1-6 default bu | 6-45 default
- Targe┃─────────────────────────────────────┃                           ^L edit
-    · 1-79 default
-┌ Requ┃    Send to Recast            Ctrl+R ┃ponse ────────────────────────────┐
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 1-68 default
+ Reca┃    Cast request          Ctrl+Space ┃
+    · 0-1 r | 1-5 default br | 5-44 default
+ [ Ca┃─────────────────────────────────────┃up… ]  [ Cast Settings ]  [ + New ]
+    · 1-5 default br | 5-79 default
+─ Req┃    Send to Recast            Ctrl+R ┃esponse ────────────────────────────
     · 0-80 default
-│  1 G┃    Send to Ritual             Alt+I ┃                                  │
-    · 0-4 default | 5-6 default br | 6-80 default
-│  2 H┃    Send to Transmuter   Alt+Shift+D ┃                                  │
-    · 0-4 default | 5-6 default r | 6-80 default
-│  3 C┃    Quick Cast…                      ┃                                  │
-    · 0-4 default | 5-6 default r | 6-80 default
-│  4  ┃    Selection                      ▸ ┃                                  │
-    · 0-4 default | 5-6 r | 6-80 default
-│  5  ┃    Send to Comparer                 ┃                                  │
-    · 0-80 default
-│     ┃    Create finding from this   Alt+F ┃                                  │
-    · 0-80 default
-│     ┃    Add as evidence to…              ┃                                  │
-    · 0-80 default
-│     ┃─────────────────────────────────────┃                                  │
-    · 0-80 default
-│     ┃    Cut                       Ctrl+X ┃        No response yet           │
-    · 0-45 default | 53-68 default b | 79-80 default
-│     ┃    Copy                      Ctrl+C ┃pears after you send the request  │
-    · 0-80 default
-│     ┃    Paste                     Ctrl+V ┃                                  │
-    · 0-80 default
-│     ┃    Select all                Ctrl+A ┃                                  │
-    · 0-80 default
-│     ┃    Expand selection    Ctrl+Shift+↑ ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    │
-    · 0-80 default
-│     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃    │
-    · 0-7 default | 7-44 default br | 44-46 default | 46-74 default br | 74-80 default
-│     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃    │
-    · 0-80 default
-│     ┃─────────────────────────────────────┃┃  Base64-decode             ┃    │
-    · 0-80 default
-│     ┃    Copy URL                         ┃┃  Base64-encode             ┃    │
-    · 0-80 default
-│     ┃    Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    │
-    · 0-80 default
-└─ 5:1┗━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 8 more ┛──────────────────────────────────┘
-    · 0-80 default
+  1 G┃    Send to Ritual             Alt+I ┃
+    · 2-3 default | 4-5 default br | 5-44 default
+  2 H┃    Send to Transmuter   Alt+Shift+D ┃
+    · 2-3 default | 4-5 default r | 5-44 default
+  3 C┃    Quick Cast…                      ┃
+    · 2-3 default | 4-5 default r | 5-44 default
+  4  ┃    Selection                      ▸ ┃
+    · 2-3 default | 4-5 r | 5-44 default
+  5  ┃    Send to Scry                     ┃
+    · 2-44 default
+     ┃    Create finding from this   Alt+F ┃
+    · 5-44 default
+     ┃    Add as evidence to…              ┃
+    · 5-44 default
+     ┃─────────────────────────────────────┃
+    · 5-44 default
+     ┃    Cut                       Ctrl+X ┃         No response yet
+    · 5-44 default | 53-68 default b
+     ┃    Copy                      Ctrl+C ┃ppears after you send the request
+    · 5-77 default
+     ┃    Paste                     Ctrl+V ┃
+    · 5-44 default
+     ┃    Select all                Ctrl+A ┃
+    · 5-44 default
+     ┃    Expand selection    Ctrl+Shift+↑ ┃
+    · 5-44 default
+     ┃    Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 5-74 default
+     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃
+    · 5-6 default | 6-43 default br | 43-45 default | 45-73 default br | 73-74 default
+     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃
+    · 5-74 default
+     ┃─────────────────────────────────────┃┃  Base64-decode             ┃
+    · 5-74 default
+     ┃    Copy URL                         ┃┃  Base64-encode             ┃
+    · 5-74 default
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 5-74 default
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it
     · 1-7 default b | 8-23 default | 37-79 default b

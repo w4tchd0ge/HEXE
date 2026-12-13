@@ -2,17 +2,17 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                No traffic yet                                │
-│                     Point your browser at 127.0.0.1:8080                     │
-│             Get the CA certificate at http://127.0.0.1:8080/cert             │
-│                           Ctrl+T toggles intercept                           │
-│                 Select a row · . pivots to every next action                 │
-│                                                                              │
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No traffic yet                                 
 ━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━
  about  no selection attached                                                   
  ▸ Send  POST https://shop.example/api/v1/cart                            denied
@@ -25,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
  > Apprentice is off · ^P › Start the Apprentice                                
- Apprentice │ Intercept off                                   z open · Esc hide
+ Apprentice │ Intercept off       Esc hide · ^G go to · ^P palette · M-; menu

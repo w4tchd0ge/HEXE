@@ -1,15 +1,14 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
-assertion_line: 341
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept   HTTP history   WebSockets history              
-┌┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┐
-│┃                                                        ┃│
-│┃  Your prompt and what it reads are sent to             ┃│
-│┃  api.example.com:443.                                  ┃│
-│┃  The model reads this project through the              ┃│
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
+ ┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                        ┃ 
+ ┃  Your prompt and what it reads are sent to             ┃ 
+ ┃  api.example.com:443.                                  ┃ 
+ ┃  The model reads this project through the              ┃ 
 ━┃  Apprentice's tools. You are asked again next session  ┃━
  ┃  and after the endpoint changes.                       ┃ 
  ┃                Esc keeps the prompt here               ┃ 
@@ -18,4 +17,4 @@ expression: app.screen()
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
                                                             
  > hello                                                    
- Proxy │ Intercept off            Enter choose · Esc cancel
+ Traffic │ Intercept off          Enter choose · Esc cancel

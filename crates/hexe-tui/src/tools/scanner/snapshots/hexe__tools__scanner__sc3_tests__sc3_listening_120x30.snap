@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc3_tests.rs
+assertion_line: 106
+expression: screen
+---
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ──────────────────────────────────────────────
+  #     Check           Issues  State                       │                                                           
+▸   1 ? External servi… 0       inconclusive · listening 2m │ No issues yet.                                            
+                                                            │ Passive checks run on in-scope traffic as you browse.     
+                                                            │ Active checks: F9 on a request, then pick a check.        
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Out-of-band checks listen for 10 min after a scan.         │                                                           
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Result         ? inconclusive · 2/10 requests                                                                           
+Inconclusive · the Oracle saw nothing for 2 probes in 10 s. This does not mean the target is safe: it may fetch later   
+(HEXE keeps listening for 10 min), or not call out at all.                                                              
+Listen         … listening 2m more · a late call reopens the scan                                                       
+Request        #14 GET /search?q=<script>                                                                               
+Point          param.value q = <script>                                                                                 
+Check          External service interaction (out-of-band) · low                                                         
+Recipe         none                                                                                                     
+Max requests   10                                                                                                       
+Calibrate      off                                                                                                      
+Shared cookies on

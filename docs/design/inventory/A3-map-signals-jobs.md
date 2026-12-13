@@ -36,7 +36,7 @@ Since the old audit (2026-11-24), 57 commits touched this scope: **UA1** (URL ta
 
 | File | What | Notes |
 |---|---|---|
-| `tools/mod.rs:144 builtin_tabs!` | 16 built-ins in tab order: Dashboard, Proxy, Recast, Ritual, Target, Scanner, Transmuter, Comparer, Logger, Findings, Tools(`jobs::Jobs`), Oast(`oracle::Oracle`), Canary, Extensions, Settings, Apprentice | `ToolId::tab()` = `TabId(index)`. |
+| `tools/mod.rs:144 builtin_tabs!` | 16 built-ins in tab order: Dashboard, Proxy, Recast, Ritual, Target, Scanner, Transmuter, Scry, Logger, Findings, Tools(`jobs::Jobs`), Oast(`oracle::Oracle`), Canary, Extensions, Settings, Apprentice | `ToolId::tab()` = `TabId(index)`. |
 | `tools/tab.rs` | `TabRegistry` (slots of `Option<TabEntry>`), `TabKey::{Builtin, Plugin}`, `TabId(u32)` | `FIRST_PLUGIN_SLOT = 16`, `MAX_PLUGIN_TABS = 32` (`tab.rs:25-27`); `step()` skips holes; `HitTarget::Tab` carries `TabId`. |
 | `tools/descriptor.rs:25 TabDescriptor` | title, `keymap_context`, `layout_key`, `category`, `settings_section`, `lens: [LensPlacement]`, `bench`, `palette: [PaletteEntry]` | Tab bar, lens/view tables, places, Go/Space rows, rail counts, `[layout.<key>]` all derive from this (TV2). `Count::{Tool, OastUnseen, None}`; `GoList::{Tabs, Pages, App, Place}`. |
 | `tools/tab_pins.rs` | **test file**: pins the pre-TV2 tables row for row | not UI. |
@@ -74,7 +74,7 @@ Descriptors in scope (verified):
 | `graph.pivot_open` | `.` (`[list]`) | pivot popup = menu's first section |
 | `nav.context_menu` | `shift+f10`, `menu`, `alt+m` | |
 | `recast.send_to` / `ritual.send_to` | `ctrl+r` / `ctrl+i`,`alt+i` | |
-| `settings.show`, `extensions.show`, `tab.select.1..9`, `plugin_view.actions`, `plugin_view.reload`, `oast.copy_payload_url`, `oast.new_client`, `comparer.send_to` | **unbound** (`[]`) | palette / menus only |
+| `settings.show`, `extensions.show`, `tab.select.1..9`, `plugin_view.actions`, `plugin_view.reload`, `oast.copy_payload_url`, `oast.new_client`, `scry.send_to` | **unbound** (`[]`) | palette / menus only |
 | `scry.anchor` / `scry.compare` | `shift+f12` / `ctrl+f12` | new since audit; Scanner rows take part |
 
 Width levels (lens, `shell/levels.rs`): <100 one column, 100–149 list│exchange, ≥150 rail│list│exchange.
@@ -135,7 +135,7 @@ Map lens (Target)
 | `dlg-import-followup` | `mod.rs:1358` `Already imported · <file>`; `origins.rs:19` `Add which origins as services?`; R `render.rs:2284` | | `i` |
 | `dlg-batch` | `target/batch.rs:768 open_pick_menu` | Run on N shown / confirm | `target.services.run_on_matching` (palette), `shift+s` stop |
 
-Pivots OUT of Map: tree/card `t` → Traffic narrowed (`map.show_in_traffic`, `surface_ops.rs:519`); card Request row → preview → Enter exchange (in-place); card Finding row → Findings lens selected; Send/Scan pivot rows → Recast/Ritual/Comparer/insertion (no auto-send); service → `r` Run ▸ → confirm → Jobs (job queued toast `run.rs:888`). Pivots IN: `AppRequest::ShowGraphNode` (any `.` pivot "Focus node"), `OrchestrateRun`, `IncludeHost` (browser refused list, `mod.rs:5249`), `jobs.show_in_services` `s` from Jobs.
+Pivots OUT of Map: tree/card `t` → Traffic narrowed (`map.show_in_traffic`, `surface_ops.rs:519`); card Request row → preview → Enter exchange (in-place); card Finding row → Findings lens selected; Send/Scan pivot rows → Recast/Ritual/Scry/insertion (no auto-send); service → `r` Run ▸ → confirm → Jobs (job queued toast `run.rs:888`). Pivots IN: `AppRequest::ShowGraphNode` (any `.` pivot "Focus node"), `OrchestrateRun`, `IncludeHost` (browser refused list, `mod.rs:5249`), `jobs.show_in_services` `s` from Jobs.
 
 ---
 
@@ -213,7 +213,7 @@ H `canary/mod.rs:1132`; R `canary/render.rs:105 render`, list `:156`, forms `:21
 | dialog | — | `Delete canary <id>?` (`mod.rs:526`) |
 
 Keys: `[canary_list]` `n y space f2 delete`; `[canary_hits]` `1–9 0 t enter x space`; `canary.hit.show_in_traffic` unbound (menu/palette).
-**Hit pivots now work (UA2 CANARY-02/03, old audit "follow-up" is wrong):** Enter = `canary.hit.open` focuses detail on the hit's side, scrolled + highlighted (`mod.rs:556`); menu leads with Send to Recast / Ritual, Comparer rows, `Show in Traffic` (`AppRequest::ShowInTraffic` with mark, `mod.rs:568`), app pivots above. Lists scroll with selection (UA1).
+**Hit pivots now work (UA2 CANARY-02/03, old audit "follow-up" is wrong):** Enter = `canary.hit.open` focuses detail on the hit's side, scrolled + highlighted (`mod.rs:556`); menu leads with Send to Recast / Ritual, Scry rows, `Show in Traffic` (`AppRequest::ShowInTraffic` with mark, `mod.rs:568`), app pivots above. Lists scroll with selection (UA1).
 Still open: hard-coded key label `ctrl+shift+.` in DETAIL_HINTS (`mod.rs:112`, `Hint::with_key`); duplicate hit rows QA-2468 (UA6).
 
 ---
@@ -394,7 +394,7 @@ Keys `[settings]` `ctrl+z` undo, `ctrl+e` open file (= **copies path**, label no
 |---|---|---|
 | 1 | `map-card`: `Act::Import` does nothing | Enter unfolds/folds the import command (MAP-03 fixed, `card_ops.rs:272`). `Act::Job` still only opens Jobs. |
 | 2 | `map-urls` "partly / suspect under lens" | Drawn under lens, takes the tree's place at every width (UA1/UA2). |
-| 3 | `signals-canary` partly: `canary.hit.open` only toasts, cross-tool pivot is a follow-up | Opens detail on the hit side with highlight; menu has Send to Recast/Ritual/Comparer + `canary.hit.show_in_traffic` (new action). |
+| 3 | `signals-canary` partly: `canary.hit.open` only toasts, cross-tool pivot is a follow-up | Opens detail on the hit side with highlight; menu has Send to Recast/Ritual/Scry + `canary.hit.show_in_traffic` (new action). |
 | 4 | Card sections "Requests / Findings / Services / Facts / Next" | 12 kinds: Facts, Services, URLs, Requests, Params, Cookies, Findings, Credentials, Jobs, Imports, Related(edge), Next (`hexe-core/src/graph/card.rs:127`). |
 | 5 | `scans-menu` issue menu = Open, Create finding, Send to Recast | + Send to Ritual, Open in Traffic, prev/next view, Scry mark/compare rows; task menu gained Send to Recast/Ritual. |
 | 6 | Scanner layout `tasks:404 issues:673 detail:811` | `draw_tasks :356`, `draw_ran :540` (new Ran card), `draw_issues :644`, `draw_detail :872`, `draw_unlisted :140`; layout tree (PL1). |

@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 1580
 expression: none
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
-    · 3-12 default | 13-14 r | 14-20 default br | 21-92 default | 99-100 default b
- Intercept   HTTP history   WebSockets history
-    · 1-10 default | 13-25 default bu | 28-46 default
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 0-1 default | 2-21 default b | 22-100 default
-┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-    · 0-1 default | 2-3 default b | 4-100 default
-┃    #▲ Host         Method URL                Status Length MIME   Title      TLS UTC        Took ┃
-    · 0-1 default | 5-98 default b | 99-100 default
-┃     1 www.example… POST   /login?next=/acco… 302      1037 html                  22:13:21   31ms ┃
-    · 0-20 default | 21-25 default b | 28-100 default
-┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 default | 2-6 default br | 6-21 default r | 21-28 default br | 28-98 default r | 99-100 default
-┃  ●  3 api.example… GET    /static/app.js     500      1111 script                22:13:23   33ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃   * 4 www.example… GET    /search?q=hexe     200      1148 html   Page 4     ✓   22:13:24   34ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-20 default | 21-25 default b | 28-100 default
-┃     6 api.example… GET    /login?next=/acco… 302      1222 html              ✓   22:13:26   36ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃     7 www.example… GET    /api/v1/users/42   ERR                                 22:13:27   37ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃     8 www.example… GET    /static/app.js     500      1296 script            ✓   22:13:28   38ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃     9 api.example… POST   /search?q=hexe     200      1333 html   Page 9         22:13:29   39ms ┃
-    · 0-20 default | 21-25 default b | 28-100 default
-┃    10 www.example… GET    /                  200      1370 html   Page 10    ✓   22:13:30   40ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┃    11 www.example… GET    /login?next=/acco… 302      1407 html                  22:13:31   41ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 0-100 default
-┌ Request · 103 B ───────────────────────────────┐┌ Response · 404 · 101 B · 32ms ── Raw ─ Render ─┐
-    · 0-84 default | 85-88 default bu | 89-100 default
-│ GET /api/v1/users/42 HTTP/1.1                  ││ HTTP/1.1 200 OK                                │
-    · 0-1 default | 2-5 default b | 6-60 default | 61-64 default b | 65-100 default
-│ Host: www.example.com                          ││ Content-Type: text/html                        │
-    · 0-100 default
-│ User-Agent: hexe-test                          ││ Content-Length: 38                             │
-    · 0-100 default
-│ Cookie: session=abc123                         ││                                                │
-    · 0-100 default
-│                                                ││ <html><title>Hello</title>hi</html>            │
-    · 0-100 default
-│                                                ││                                                │
-    · 0-100 default
-│                                                ││                                                │
-    · 0-100 default
-│                                                ││                                                │
-    · 0-100 default
-│                                                ││                                                │
-    · 0-100 default
-│                                                ││                                                │
-    · 0-100 default
-└─ Ln 1, Col 1 · 0/103 B ── read-only · No body ─┘└─ 1:1 · 0/101 B ───── read-only · HTML · ascii ─┘
-    · 0-100 default
- Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
-    · 1-6 default b | 7-22 default | 27-28 default b | 29-37 default | 38-39 default b | 40-47 default | 48-50 default b | 51-59 default | 60-62 default b | 63-74 default | 75-76 default b | 77-88 default | 89-91 default b | 92-99 default
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 1-68 default
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
+    · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-45 default | 47-49 default b | 50-57 default | 58-60 default b | 61-86 default
+    # Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
+    · 4-55 default b | 56-88 default | 90-93 default bu | 95-100 default
+    1 POST   www.example.com  /login?next=/a… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1
+    · 4-5 default | 6-10 default b | 13-45 default | 46-49 default b | 51-60 default | 61-64 default b | 65-90 default
+▸   2 GET    www.example.com  /api/v1/users/… 404  1074 │  2 Host: www.example.com
+    · 0-4 default br | 4-6 default r | 6-13 default br | 13-46 default r | 46-51 default br | 51-55 default r | 56-82 default
+ ●  3 GET    api.example.com  /static/app.js  500  1111 │  3 User-Agent: hexe-test
+    · 1-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-82 default
+ *  4 GET    www.example.com  /search?q=hexe  200  1148 │  4 Cookie: session=abc123
+    · 1-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-83 default
+    5 POST   www.example.com  /               200  1185 │  5
+    · 4-5 default | 6-10 default b | 13-31 default | 46-49 default b | 51-60 default
+    6 GET    api.example.com  /login?next=/a… 302  1222 │  6
+    · 4-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-60 default
+    7 GET    www.example.com  /api/v1/users/… ERR       │
+    · 4-5 default | 6-9 default b | 13-45 default | 46-49 default b | 56-57 default
+    8 GET    www.example.com  /static/app.js  500  1296 │
+    · 4-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-57 default
+    9 POST   api.example.com  /search?q=hexe  200  1333 │
+    · 4-5 default | 6-10 default b | 13-44 default | 46-49 default b | 51-57 default
+   10 GET    www.example.com  /               200  1370 │
+    · 3-5 default | 6-9 default b | 13-31 default | 46-49 default b | 51-57 default
+   11 GET    www.example.com  /login?next=/a… 302  1407 │
+    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-57 default
+   12 GET    api.example.com  /api/v1/users/… 404  1444 │
+    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-57 default
+   13 POST   www.example.com  /static/app.js  500  1481 │─ Response · 101 B ───── raw  hex  render ─
+    · 3-5 default | 6-10 default b | 13-44 default | 46-49 default b | 51-81 default | 82-85 default bu | 87-100 default
+   14 GET    www.example.com  /search?q=hexe  200  1518 │  1 HTTP/1.1 200 OK
+    · 3-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-69 default | 70-73 default b | 74-76 default
+   15 GET    api.example.com  /               200  1555 │  2 Content-Type: text/html
+    · 3-5 default | 6-9 default b | 13-31 default | 46-49 default b | 51-84 default
+   16 GET    www.example.com  /login?next=/a… 302  1592 │  3 Content-Length: 38
+    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-79 default
+   17 POST   www.example.com  /api/v1/users/… 404  1629 │  4
+    · 3-5 default | 6-10 default b | 13-45 default | 46-49 default b | 51-60 default
+   18 GET    api.example.com  /static/app.js  500  1666 │  5 <html><title>Hello</title>hi</html>
+    · 3-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-96 default
+   19 GET    www.example.com  /search?q=hexe  200  1703 │  6
+    · 3-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-60 default
+   20 GET    www.example.com  /               200  1740 │
+    · 3-5 default | 6-9 default b | 13-31 default | 46-49 default b | 51-57 default
+                                                        │
+    · 56-57 default
+                                                        │
+    · 56-57 default
+                                                        │
+    · 56-57 default
+                                                        │
+    · 56-57 default
+                                                        │
+    · 56-57 default
+                                                        │
+    · 56-57 default
+ 2/20 │ Intercept off         Enter open · F8 mode · ^R recast · ^G go to · ^P palette · Space menu
+    · 1-21 default | 30-35 default b | 36-42 default | 43-45 default b | 46-52 default | 53-55 default b | 56-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default

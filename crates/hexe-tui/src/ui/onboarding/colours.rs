@@ -593,6 +593,17 @@ fn custom_line(
         spans.push(Span::styled(note, st));
     }
     frame.render_widget(Paragraph::new(Line::from(spans)), r);
+    // Ctrl+A (E8): the selected text wears the selection tokens.
+    let field_x = r.x.saturating_add(width(head));
+    crate::line_input::paint_selection(
+        &choice.custom,
+        0,
+        field_x,
+        r.y,
+        field_x.saturating_add(field_w).min(r.right()),
+        theme,
+        frame.buffer_mut(),
+    );
     hits.push(
         Rect::new(r.x, r.y, (width(head) + field_w).min(r.width), 1),
         HitTarget::Button(Box::new(Action::Colours(ColCmd::Accent(

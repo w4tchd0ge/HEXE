@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc3_depth_tests.rs
+expression: styled
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  ›
+    · 0-3 accent@surface b | 3-33 text_muted@surface | 33-34 @surface r | 34-42 accent@surface br | 42-43 @surface | 43-79 text_muted@surface | 79-80 accent@surface b
+┏ ▸ Scan tasks · 1 late ━━━━━━━━━┓┌ Issues (1) · source: all ──────────────────┐
+    · 0-1 border_focus | 2-23 accent b | 24-34 border_focus | 34-35 border | 36-60 text | 61-80 border
+┃  #     Check         Requests  ┃│   sev  conf s   × check                    │
+    · 0-1 border_focus | 3-31 text_muted | 33-34 border_focus | 34-35 border | 38-59 text_muted | 79-80 border
+┃▸   1 ! External ser… 2/10      ┃│ ▸ med    95 A   · ! late · External servic…│
+    · 0-1 border_focus | 1-5 text r | 5-7 text_muted r | 7-9 warn r | 9-33 text r | 33-34 border_focus | 34-35 border | 36-37 text | 38-41 text b | 45-79 text | 79-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┃                                ┃│                                            │
+    · 0-34 border_focus | 34-80 border
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────┘
+    · 0-34 border_focus | 34-80 border
+┌ Ran · #1 ────────────────────────────────────────────────────────────────────┐
+    · 0-1 border | 2-10 text | 11-80 border
+│Result         Matched · late · the Oracle was called 4 min 12 s after the    │
+    · 0-1 border | 1-7 text_muted | 16-75 text | 79-80 border
+│               scan ended                                                     │
+    · 0-1 border | 16-26 text | 79-80 border
+│Evidence       dns   c0ffee00000… from 203.0.113.9  +4m12s                    │
+    · 0-1 border | 1-9 text_muted | 16-59 text | 79-80 border
+│Evidence       http  c0ffee00000… from 203.0.113.9  +4m12s                    │
+    · 0-1 border | 1-9 text_muted | 16-59 text | 79-80 border
+│Note           Another request or a person may have fetched it. Late hits are │
+    · 0-1 border | 1-78 text_muted | 79-80 border
+│               leads.                                                         │
+    · 0-1 border | 16-22 text_muted | 79-80 border
+│Request        #14 GET /search?q=widgets                                      │
+    · 0-1 border | 1-8 text_muted | 16-41 text | 79-80 border
+└──────────────────────────────────────────────────────────────────────────────┘
+    · 0-80 border
+ Scanner › Scan tasks │ Intercept off           x clear · M-M menu · ^P palette
+    · 0-1 @surface | 1-9 accent@surface b | 9-48 text_muted@surface | 48-50 key@surface b | 50-56 text@surface | 56-58 border@surface | 58-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface

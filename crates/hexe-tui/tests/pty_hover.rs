@@ -40,7 +40,8 @@ fn mouse_mode(raw: &[u8]) -> vt100::MouseProtocolMode {
 
 #[test]
 fn motion_highlights_a_tab_and_tracking_is_restored() {
-    let mut run = Spawn::hexe().spawn();
+    // ST0.b: classic-only, delete with the classic shell (the tab bar's hover)
+    let mut run = Spawn::hexe().classic().spawn();
     run.wait_for_text("Recast");
     assert_eq!(
         mouse_mode(&run.raw()),

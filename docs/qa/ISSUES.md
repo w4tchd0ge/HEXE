@@ -82,7 +82,7 @@ Fix (A6): the first frame is drawn before any query; a probe thread reads the re
 Item: A3   Build: 32cf109   Env: pty, 100x30
 Steps: 1. Press f5 (`\x1b[15~`) or ctrl+space (`\x00`, or kitty `\x1b[32;5u`) on the placeholder (context `global`).
 Expected (per the A3 claim): "Send request".
-Actual: "unbound key f5" / "unbound key ctrl+space". In `keymap/mod.rs` these two are bound only in the `repeater` context (inheriting from global, not the reverse), and the placeholder is always `global`, so they can't be exercised until a Repeater exists. Same for ctrl+t, ctrl+f, ctrl+d (proxy context) and ctrl+shift+. / alt+, (repeater): `ctrl+shift+.` is shown as "unbound key ctrl+>" (canonical form, per CLAUDE.md). Probably just a claim/spec wording issue; keymap lookup per context is covered by unit tests, but nothing end-to-end can show it yet. Re-check once A4+ gives a non-global context.
+Actual: "unbound key f5" / "unbound key ctrl+space". In `keymap/mod.rs` these two are bound only in the `recast` context (inheriting from global, not the reverse), and the placeholder is always `global`, so they can't be exercised until a Recast exists. Same for ctrl+t, ctrl+f, ctrl+d (proxy context) and ctrl+shift+. / alt+, (recast): `ctrl+shift+.` is shown as "unbound key ctrl+>" (canonical form, per CLAUDE.md). Probably just a claim/spec wording issue; keymap lookup per context is covered by unit tests, but nothing end-to-end can show it yet. Re-check once A4+ gives a non-global context.
 
 ### QA-8: Absurd terminal sizes abort or stall hexe; abort leaves the terminal unrestored   [fixed]  severity: minor
 Item: A3   Build: 32cf109   Env: pty, Linux
@@ -95,7 +95,7 @@ Fix: the abort is unrecoverable (a panic hook cannot catch SIGABRT), so it is pr
 Method: pty harness (`scripts/qa/pty_drive.py`, new scenarios `a3`, `clicks`, `quitbtn`, `rapidquit`, `tiny`, `fuzz`, plus a small screen emulator and an auto-reply to the kitty/DA1 startup query). tmux not installed.
 Passed:
 - ctrl+q (legacy `\x11` and kitty CSI-u) quits with exit 0 and a full terminal restore (alt screen, mouse, paste, focus, kitty flags popped, cursor, icanon/echo). Bare `q` shows "unbound key q" and the app keeps running. 500 rapid ctrl+q plus 50 mouse presses: exit 0, restored.
-- `?`, `f1` (SS3 and CSI 11~) show "Keybinding help"; `alt+.` (ESC-prefixed and kitty) "Next tab"; `ctrl+p` (legacy and kitty) "Command palette"; `ctrl+shift+p` kitty "Command palette"; `alt+i` (both) "Send to Intruder"; kitty `ctrl+i` "Send to Intruder" while legacy Tab is "Focus next pane"; `ctrl+r` "Send to Repeater". Ctrl+space is decoded as such from both `\x00` and kitty. f5 and others: see QA-7.
+- `?`, `f1` (SS3 and CSI 11~) show "Keybinding help"; `alt+.` (ESC-prefixed and kitty) "Next tab"; `ctrl+p` (legacy and kitty) "Command palette"; `ctrl+shift+p` kitty "Command palette"; `alt+i` (both) "Send to Ritual"; kitty `ctrl+i` "Send to Ritual" while legacy Tab is "Focus next pane"; `ctrl+r` "Send to Recast". Ctrl+space is decoded as such from both `\x00` and kitty. f5 and others: see QA-7.
 - Paste: "paste (N bytes)" for 5, 0 (empty) and 8 (multibyte UTF-8) bytes.
 - Mouse: click shows 0-based `click (x,y)`; right-click "right-click"; wheel up/down/left/right; drag shows `drag end (4,4) → (8,6)` (final state; intermediate `drag` frames are overwritten before capture); middle button is ignored. Double/triple click on the same cell at 0 to 0.36 s gaps; the cycle then restarts at click. Threshold in the pty is about 0.38 to 0.395 s, consistent with the 400 ms inclusive unit test plus pty latency (not exact 400 ms testable through a pty). Presses one cell apart (x or y) give a plain click, not a double. A drag resets the multi-click sequence.
 - Quit button: click quits (exit 0, restored). After resizing 100x30 -> 140x40 -> 50x12 the button moves; clicking the old locations only records a click and does NOT quit. Clicking one cell below does not quit. Press on the button and release elsewhere: see run (no spurious quit observed before the final click).
@@ -106,8 +106,8 @@ Blockers: none. Not exercised: real tmux or terminal emulator rendering, release
 
 ## A3 re-test at 1cbd6a2 (qa-tester)
 QA-4 verified fixed: column/row 0 SGR reports no longer kill the app. Minor leftover (cosmetic, not filed as a blocker): row 0 is wrapped rather than ignored, so `\x1b[<0;5;0M` shows `click (4,65535)`.
-QA-7 verified fixed via debug `f2` chain cycling ([global] -> [global > repeater > editor] -> [global > proxy > list] -> [... > text_input]):
-- Editor/Repeater: ctrl+space and f5 "Send request"; `?` "unbound key ?"; alt+. / alt+, "Next/Previous Repeater tab"; alt+right / alt+left "Next/Previous request in history".
+QA-7 verified fixed via debug `f2` chain cycling ([global] -> [global > recast > editor] -> [global > proxy > list] -> [... > text_input]):
+- Editor/Recast: ctrl+space and f5 "Send request"; `?` "unbound key ?"; alt+. / alt+, "Next/Previous Recast tab"; alt+right / alt+left "Next/Previous request in history".
 - List/Proxy: ctrl+t "Toggle intercept", ctrl+f "Forward intercepted message", ctrl+d "Drop intercepted message", j/k "Move down/up"; `?` still opens shortcuts.
 - TextInput/List/Proxy: j, k and `?` are unbound (typed); ctrl+t/f/d still work; esc "Cancel / close".
 - global: ctrl+space, f5, ctrl+t, j are unbound; alt+m "Open context menu" in all chains.
@@ -165,7 +165,7 @@ Harness: `scripts/qa/a4.py` (sections keys, mouse, palette, dialog, toasts, size
 Note: my first runs on the pre-fix binary showed the input freeze after the first key (second ctrl+t redrew only after the toast timer, 6 s without any response). I discarded those results, rebuilt at 67f74fd and re-ran everything; no freeze since. Not filed (already fixed).
 Passed (keyboard and mouse):
 - 13 tabs (all visible at 200 cols), starts on Proxy; each tool has two panes with empty-state text; Tab/Shift+Tab cycle panes in all 13 tools (also CSI-u shift+tab); per-tool focus restored on return; status bar shows tool, chain (`proxy > list`), listener, intercept state, hints.
-- alt+1..9 (legacy and kitty), alt+shift+r (legacy and kitty), alt+./alt+, (next/prev tool; Repeater tab switch inside Repeater), ctrl+PgDn/PgUp with wrap; active tab scrolled into view at 80 cols; clicking a tab switches (also double-click); `‹`/`›` clickable (run previous/next tool, per docs/ux/shell.md); narrow widths 100/90/89/80/70/60 fine.
+- alt+1..9 (legacy and kitty), alt+shift+r (legacy and kitty), alt+./alt+, (next/prev tool; Recast tab switch inside Recast), ctrl+PgDn/PgUp with wrap; active tab scrolled into view at 80 cols; clicking a tab switches (also double-click); `‹`/`›` clickable (run previous/next tool, per docs/ux/shell.md); narrow widths 100/90/89/80/70/60 fine.
 - ctrl+t toggles intercept on/off; j/k keep working.
 - Palette: ctrl+p and kitty ctrl+shift+p open it, Esc closes, fuzzy filter, Enter runs, hover selects (row 9/12/16/20 verified by Enter), wheel moves selection by 3, click runs a row, Tab/Shift+Tab trapped, click outside closes without reaching the pane or tab bar underneath; unicode/emoji, 20k typed chars and a 100 KB paste stay alive; resize while open is fine.
 - Quit dialog: ctrl+q opens it; Esc/n cancel; Enter/y/second ctrl+q quit with exit 0; Tab/Shift+Tab/Left/Right switch buttons; other keys swallowed; mouse fires on release inside the button, press then drag off then release does nothing, Cancel/Quit clicks work, backdrop clicks do not reach panes; resize and wheel with the dialog open are fine.
@@ -193,7 +193,7 @@ Actual: title reads `Response . 200 . 5120K B . 89ms . truncated view: first 256
 Item: B7   Build: c62f528   Env: pty 140x30
 Steps: 1. Right-click a history row. 2. Look for Copy URL / Copy as curl / Delete / Highlight / Comment.
 Expected: a context menu (or at least documented palette-only access).
-Actual: toast "No context". All row actions work via the palette (Copy URL, Copy as curl, comment, highlight, delete all verified, with the internal-clipboard toast). Ctrl+R shows the toast "Send to Repeater: not available yet" (Repeater tool is D1, not built), so Send to Repeater cannot be verified end to end.
+Actual: toast "No context". All row actions work via the palette (Copy URL, Copy as curl, comment, highlight, delete all verified, with the internal-clipboard toast). Ctrl+R shows the toast "Send to Recast: not available yet" (Recast tool is D1, not built), so Send to Recast cannot be verified end to end.
 Fix [QA-cli]: resolved by the later proxy row-menu work (QA-90/QA-33): `point_at` selects the row under the right-click and `history_menu` opens `row_menu` with the named actions. Added the end-to-end regression test `proxy::tests::qa16_right_click_unselected_row_menu_has_the_row_actions` (right-click an unselected row → its menu has Copy URL / Copy as curl / Comment / Delete / Highlight).
 
 ## B7 / W1 test summary (qa-tester, build c62f528)
@@ -202,19 +202,19 @@ Passed (keyboard and mouse): live rows with host/method/URL/status/length/MIME/t
 Not verifiable by the grid emulator: highlight colours. Length column is the whole response size (headers included), which is consistent but worth knowing.
 Issues filed: QA-14, QA-15, QA-16 (all minor). Blockers: none.
 
-### QA-17: Repeater tab new/close/rename/edit-target have no default key and no mouse path (only palette); documented chords are unbound   [fixed]  severity: major
-Item: D-UI (Repeater tabs)   Build: 5521044   Env: pty 140x40, Linux (legacy keys; kitty reply flags 0)
+### QA-17: Recast tab new/close/rename/edit-target have no default key and no mouse path (only palette); documented chords are unbound   [fixed]  severity: major
+Item: D-UI (Recast tabs)   Build: 5521044   Env: pty 140x40, Linux (legacy keys; kitty reply flags 0)
 Steps: 1. Alt+Shift+R, paste a request (opens tab 1). 2. Press Ctrl+N, Ctrl+W, Alt+W, F2, Ctrl+L, Alt+Shift+T (all listed in docs/ux/interaction.md section 3). 3. Middle-click, right-click and double-click a tab label.
 Expected: new tab / close / rename / edit target / reopen closed tab as documented; some mouse route to close and rename (tab strip).
-Actual: none of the six chords does anything (no toast either); middle/right/double click on a tab do nothing. Only `+` creates a tab and the target bar edits by click. Rename and Close work only through the palette ("Rename Repeater tab", "Close Repeater tab"); both then behave correctly (rename dialog, close-with-unsent-edits confirm, Esc keeps the tab). No "Reopen closed tab" action found.
+Actual: none of the six chords does anything (no toast either); middle/right/double click on a tab do nothing. Only `+` creates a tab and the target bar edits by click. Rename and Close work only through the palette ("Rename Recast tab", "Close Recast tab"); both then behave correctly (rename dialog, close-with-unsent-edits confirm, Esc keeps the tab). No "Reopen closed tab" action found.
 
 ### QA-18: Toast after Ctrl+R advertises `Ctrl+Shift+R`, which is Ctrl+R (send again) on legacy terminals   [fixed]  severity: minor
 Item: D-UI / E4   Build: 5521044   Env: pty 140x40, no kitty keyboard reply
 Steps: 1. Select a history row, press Ctrl+R. 2. Read the toast.
-Expected (docs/ux/interaction.md): `Sent to Repeater #n · Alt+Shift+R shows it` (the legacy-safe alternate).
-Actual: `Sent to Repeater #1 · Ctrl+Shift+R to go there`. Without the kitty protocol Ctrl+Shift+R is byte 0x12, i.e. Ctrl+R again, which opens another tab instead of switching. Alt+Shift+R itself works.
+Expected (docs/ux/interaction.md): `Sent to Recast #n · Alt+Shift+R shows it` (the legacy-safe alternate).
+Actual: `Sent to Recast #1 · Ctrl+Shift+R to go there`. Without the kitty protocol Ctrl+Shift+R is byte 0x12, i.e. Ctrl+R again, which opens another tab instead of switching. Alt+Shift+R itself works.
 
-### QA-19: Failed Repeater send shows no reason in the Response pane; toast is truncated   [fixed]  severity: minor
+### QA-19: Failed Recast send shows no reason in the Response pane; toast is truncated   [fixed]  severity: minor
 Item: D4   Build: 5521044   Env: pty 140x40
 Steps: 1. Paste a raw request whose Host is `127.0.0.1:<port>` of a plain-HTTP origin (target is guessed `https://`, with a transient "scheme guessed as https" toast). 2. F5.
 Expected: error text in the Response pane (or a full message somewhere that persists).
@@ -222,27 +222,27 @@ Actual: Response title `✗ Failed . 3 ms`, empty body; the only reason is the s
 
 ### QA-20: Single-line inputs (rename dialog, target bar) lack Ctrl+U / Ctrl+A / word editing   [fixed]  severity: minor
 Item: D-UI   Build: 5521044   Env: pty 140x40
-Steps: 1. Palette, "Rename Repeater tab". 2. Press Ctrl+U or Ctrl+A, type a name.
+Steps: 1. Palette, "Rename Recast tab". 2. Press Ctrl+U or Ctrl+A, type a name.
 Expected: line cleared / caret to start, as in the filter box.
 Actual: ignored; new text is inserted into the old name (`GET /echoMy tab`). Only Backspace/Delete/Left/Right/Home/End/typing work, so replacing a long target means holding Backspace.
 
 ### QA-21: Ctrl+F / Ctrl+D outside Proxy do nothing visible while items are pending   [fixed]  severity: minor
 Item: B3-UI   Build: 5521044   Env: pty 140x40
-Steps: 1. Intercept on, park a curl, switch to Repeater (toast appears). 2. Press Ctrl+F or Ctrl+D (after the toast expired or not).
+Steps: 1. Intercept on, park a curl, switch to Recast (toast appears). 2. Press Ctrl+F or Ctrl+D (after the toast expired or not).
 Expected (docs/ux/interaction.md): toast saying where to go (they must not forward/drop blindly).
 Actual: nothing is forwarded or dropped (correct and safe), but no hint appears; status bar unchanged.
 
-### QA-22: Repeater tab labels are identical for requests differing only in query   [fixed]  severity: minor
+### QA-22: Recast tab labels are identical for requests differing only in query   [fixed]  severity: minor
 Item: D-UI   Build: 5521044   Env: pty 140x40
 Steps: 1. Open 18 tabs for `/echo?i=0` ... `/echo?i=17`. 2. Read the tab strip.
 Expected: distinguishable labels (or the query/host in the label).
 Actual: every tab reads `N GET /echo`; the user must rename tabs by palette (see QA-17). Overflow itself works: `‹` and `›` markers appear, the active tab stays in view, `‹`/`›` click selects the previous/next tab.
 
-## Intercept (B3 UI) + Repeater (D1-D5, E4) test summary (qa-tester, build 5521044, docs-only delta over 5c7e4f9)
-Harness: `scripts/qa/b3d.py` (sections icp icp2 icp3 icp4 icp5 icp6 icpbig repeater repeater2 slow tabs big ext; run `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/b3d.py <section>`), `b3d_editor.sh` (fake external editor), `b7_origin.py` extended with /echo /slow (5 s) /huge (10 MB) /resp /ka and `ORIGIN_LOG=file` request logging.
+## Intercept (B3 UI) + Recast (D1-D5, E4) test summary (qa-tester, build 5521044, docs-only delta over 5c7e4f9)
+Harness: `scripts/qa/b3d.py` (sections icp icp2 icp3 icp4 icp5 icp6 icpbig recast repeater2 slow tabs big ext; run `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/b3d.py <section>`), `b3d_editor.sh` (fake external editor), `b7_origin.py` extended with /echo /slow (5 s) /huge (10 MB) /resp /ka and `ORIGIN_LOG=file` request logging.
 Passed (keyboard and mouse unless noted):
 - Intercept: Ctrl+T on, 4 parked curls, sub-tab "Intercept N"; header edit then Ctrl+F and `[ Forward ]` button, origin received the edit; Ctrl+D and `[ Drop ]` (curl rc 52, origin never saw them); out-of-order forward by clicking a pending row; edits survive switching selection; Forward all via palette and button (all complete, intercept turns off, edits applied); `[ Intercept is on ]` and `[ Responses ]` buttons; response interception via palette, edited same-length body reached curl; framing warning (request and response, `Content-Length 13 != body 16 . connection will close`) and the mismatched connection is not reused (second request on a new connection, intact); toast `Request intercepted . Alt+Shift+I to view` with no auto-switch, Alt+Shift+I/H work; quit with pending shows "1 intercepted message will be dropped", exits 0; 5 MB parked body shows "too large to edit", forwarded intact; binary, UTF-16 and invalid-UTF-8 bodies forwarded byte-exact; 50 parked items (nav, resizes 60x16/200x60/15x59 including with quit dialog and palette open), forward-all of 50; `curl -m 1` clients that time out vanish from the queue with "Edits discarded . the client disconnected"; Forward/Drop spam on empty queue is harmless.
-- Repeater: Ctrl+R from a history row opens a tab without sending (origin count unchanged); Alt+Shift+R goes there; F5 and Ctrl+Space (legacy and kitty encodings) send; request title `1/1`, `2/2`; Alt+Left/Right history and clamping; editing an old entry gives "forked from #1"; unsent-edit dot; `+` click; target bar click, edit, Enter, and error toasts for 11 hostile targets (no crash); rename and hostile names (ESC/OSC52/RLO/3000 chars/NUL/CJK: no raw escapes emitted); close with unsent edits asks, Esc keeps, Enter closes; curl paste into empty state opens a tab with target/body/headers, raw paste fills an empty editor; Esc, spinner click and palette cancel an in-flight `/slow` send; 20x F5 while sending gives "Already sending"; closing a tab while sending and late response are safe; 18 tabs overflow with `‹ ›`, resize reflow; 5 MB pasted curl command (2.6 s, UI responsive, sends), 10 MB response (shown, scroll responsive), 100x F5 spam, rename/close dialogs resized to 16x60, 60x200, 10x40; token-aware double-click in the Repeater editor (path segment, param name/value, cookie name/value, header name/value) and triple-click line.
+- Recast: Ctrl+R from a history row opens a tab without sending (origin count unchanged); Alt+Shift+R goes there; F5 and Ctrl+Space (legacy and kitty encodings) send; request title `1/1`, `2/2`; Alt+Left/Right history and clamping; editing an old entry gives "forked from #1"; unsent-edit dot; `+` click; target bar click, edit, Enter, and error toasts for 11 hostile targets (no crash); rename and hostile names (ESC/OSC52/RLO/3000 chars/NUL/CJK: no raw escapes emitted); close with unsent edits asks, Esc keeps, Enter closes; curl paste into empty state opens a tab with target/body/headers, raw paste fills an empty editor; Esc, spinner click and palette cancel an in-flight `/slow` send; 20x F5 while sending gives "Already sending"; closing a tab while sending and late response are safe; 18 tabs overflow with `‹ ›`, resize reflow; 5 MB pasted curl command (2.6 s, UI responsive, sends), 10 MB response (shown, scroll responsive), 100x F5 spam, rename/close dialogs resized to 16x60, 60x200, 10x40; token-aware double-click in the Recast editor (path segment, param name/value, cookie name/value, header name/value) and triple-click line.
 Not testable: Ctrl+E external editor round trip, missing editor and non-zero exit (action toasts "not available yet": C4 not built; harness section `ext` skips and will exercise it once wired). Highlight colours are not visible to the grid emulator.
 Issues filed: QA-17 (major), QA-18 to QA-22 (minor). Blockers: none.
 
@@ -261,19 +261,19 @@ Steps: 1. Proxy > HTTP history, press `/`. 2. Read the status bar hints.
 Expected (docs/ux/proxy-history.md section 8): `Enter apply · Esc cancel`.
 Actual: `Esc cancel · ^Q quit · ^Sh-P palette`. Enter does apply (keeps the filter), so only the hint is incomplete. The comment field and delete dialog hints were not affected.
 
-## Re-test summary (qa-tester, build e919174): B7 history, intercept pane, Repeater, C4 external editor
-Harness: `scripts/qa/b7new.py` (sel keys filt chips sizes load), `scripts/qa/b3d.py` new sections `icpnew` and `repnew` plus fixed `icp6`/`ext`/`repeater`; `b7_origin.py` gained /x.js and /x.css. `b7.py` sections sort/filter/follow/actions still encode the pre-rework behaviour (auto-select on new rows, Esc keeps filter, Enter confirms delete) and report stale FAILs; `b7new.py` supersedes them.
+## Re-test summary (qa-tester, build e919174): B7 history, intercept pane, Recast, C4 external editor
+Harness: `scripts/qa/b7new.py` (sel keys filt chips sizes load), `scripts/qa/b3d.py` new sections `icpnew` and `repnew` plus fixed `icp6`/`ext`/`recast`; `b7_origin.py` gained /x.js and /x.css. `b7.py` sections sort/filter/follow/actions still encode the pre-rework behaviour (auto-select on new rows, Esc keeps filter, Enter confirms delete) and report stale FAILs; `b7new.py` supersedes them.
 Fixed and re-verified: QA-14 (status bar keeps the count and `N pending` during toasts), QA-15 (`5 MiB`), QA-17 (Ctrl+N, Ctrl+W, Alt+W, Alt+Shift+T, F2, Ctrl+L, double-click rename, middle-click close), QA-18 (legacy terminal toast says Alt+Shift+R; a kitty-capable terminal says Ctrl+Shift+R, which is correct there), QA-19 (Response pane shows "Request failed / could not connect ... Connection refused"), QA-20 (Ctrl+A selects all and typing replaces it, Ctrl+U/K/W work in target bar and rename dialog), QA-21, QA-22.
 Still open: QA-16 (right-click row now toasts "No menu yet · Ctrl+Shift+P lists actions" and does not select the row; palette access works), QA-24 (new, minor), QA-23 (not in scope here).
 Passed, B7: first Up/k selects last row, first Down/j the first; new traffic never moves the selection (End then 4 new, click row 2 then 30 new); "N new" badge appears and its click selects the newest; g/G; h/H, c (Enter saves, Esc discards), s/S, Del (Esc and Enter cancel, Del+Del or y delete, mouse Delete and Cancel buttons), x; filter placeholder, live filter, Esc restores the opening text, Enter and blur (click on a row) keep it, Ctrl+U; chips hide:static and clear (appears only while a filter is active) and 4xx by mouse; UTC header; editor Ln/Col status in the pane borders; MiB title. Load: ~155 req/s for 30 s (4638 requests, limited by the Python origin, not hexe) sorted by Status: palette opens within 0.14 s worst case, selection stays on the same row, 0 CPU ticks per 5 s after traffic stops.
-Passed, intercept: Ctrl+T from three other tools; coalesced "N requests intercepted" toast while in Repeater; Ctrl+F/Ctrl+D in Repeater and in HTTP history give "Forward is in Proxy · Alt+Shift+I goes there" / "Drop is in Proxy ..." and do nothing (curls stay parked); clicking `3 pending` in the status bar opens the Intercept view; Ctrl+F acts there; a button release after a state change (press Forward, Ctrl+F while held, release) is ignored; Forward all keeps intercept on and toasts "Forwarded N messages"; line numbers on; `•` edited marker in the list and "edited" in the title; border caveat "! Content-Length 5 ≠ body 12 · connection will close"; absolute-form GET inside a CONNECT tunnel shows "to https://localhost:<port>" in the info line.
-Passed, Repeater: Ctrl+W/Alt+W with unsent edits ask with Cancel as default (Enter keeps; Ctrl+W again or Y/y closes); Alt+Shift+T reopens, stack of exactly 10 (11th: "No closed Repeater tab to reopen"); "draft (from k/n)" title; raw paste with Host :8080 guesses http, :9443 guesses https; failed sends show the reason; Esc on a slow send shows the "Cancelling…" frame, then "Cancelled".
+Passed, intercept: Ctrl+T from three other tools; coalesced "N requests intercepted" toast while in Recast; Ctrl+F/Ctrl+D in Recast and in HTTP history give "Forward is in Proxy · Alt+Shift+I goes there" / "Drop is in Proxy ..." and do nothing (curls stay parked); clicking `3 pending` in the status bar opens the Intercept view; Ctrl+F acts there; a button release after a state change (press Forward, Ctrl+F while held, release) is ignored; Forward all keeps intercept on and toasts "Forwarded N messages"; line numbers on; `•` edited marker in the list and "edited" in the title; border caveat "! Content-Length 5 ≠ body 12 · connection will close"; absolute-form GET inside a CONNECT tunnel shows "to https://localhost:<port>" in the info line.
+Passed, Recast: Ctrl+W/Alt+W with unsent edits ask with Cancel as default (Enter keeps; Ctrl+W again or Y/y closes); Alt+Shift+T reopens, stack of exactly 10 (11th: "No closed Recast tab to reopen"); "draft (from k/n)" title; raw paste with Host :8080 guesses http, :9443 guesses https; failed sends show the reason; Esc on a slow send shows the "Cancelling…" frame, then "Cancelled".
 Passed, C4: Ctrl+E round trip applied the edit and sent it; non-zero exit ("exited with 3 · changes discarded"), missing editor ("ed: not found · kept the built-in editor") and kill -9 of the editor ("killed by signal 9") all leave the app usable; alt screen and mouse modes are restored at exit and the tty is cooked.
 Blockers: none.
 
-### QA-25: Collaborator privacy dialog turns on by default: Enter, `y`, `Y` register; no 1 s input grace   [fixed]  severity: blocker
-Item: K5/K7 (spec docs/ux/collaborator.md 12.2 "Answer safety R1")   Build: bf74892   Env: pty 140x40, Linux, mock server (scripts/qa/k5.py consent)
-Steps: 1. Fresh `--data-dir`, `[collaborator] backend="interactsh"`, start hexe; the dialog `Turn on Collaborator?` opens over the Proxy tab. 2. Press Enter (or `y`, or `Y`) at once or after a few seconds. 3. Repeat, sending Enter within 100 ms of the dialog being drawn.
+### QA-25: Oracle privacy dialog turns on by default: Enter, `y`, `Y` register; no 1 s input grace   [fixed]  severity: blocker
+Item: K5/K7 (spec docs/ux/oracle.md 12.2 "Answer safety R1")   Build: bf74892   Env: pty 140x40, Linux, mock server (scripts/qa/k5.py consent)
+Steps: 1. Fresh `--data-dir`, `[oracle] backend="interactsh"`, start hexe; the dialog `Turn on Oracle?` opens over the Proxy tab. 2. Press Enter (or `y`, or `Y`) at once or after a few seconds. 3. Repeat, sending Enter within 100 ms of the dialog being drawn.
 Expected: default button is `Keep it off` (Enter keeps it off); no letter accelerators (`y`/`n`); keys and clicks in the first 1 s after the dialog is drawn are discarded; key line `Tab, Enter turns it on · Esc keeps it off`.
 Actual: the default is `[ Turn on ]` and the key line reads `Enter turns it on · Esc keeps it off`. Enter, `y` and `Y` each close the dialog and register with the server (mock registrations = 1; the operator learns the user's IP). An Enter sent right after the dialog appears also registers. `n`, Esc, Tab+Enter and the `[ Keep it off ]` click keep it off; stray `q`/space leave the dialog open. A stray Enter while typing in an editor therefore shares data with a third party.
 
@@ -289,9 +289,9 @@ Steps: 1. Accept consent, quit. 2. Corrupt `<data>/projects/default/oast/client.
 Expected: a confirmation dialog explaining that old payloads stop reporting, defaulting to Cancel; Enter cancels.
 Actual: no dialog. The file is set aside as `client-<unix time>.json.bak` and a new client is registered immediately (mock registrations 1 -> 2), in one click. The old registration is never deregistered on the server (mock `clients` = 2). The stopped state itself (header text, button, no silent re-register at startup, 60x16/80x24/200x60 resizes) behaves as specified.
 
-### QA-28: Alt+C hint shows "(unbound)" and Alt+C does not copy in Repeater/Intruder/Decoder without an editor focused   [fixed]  severity: minor
+### QA-28: Alt+C hint shows "(unbound)" and Alt+C does not copy in Recast/Ritual/Transmuter without an editor focused   [fixed]  severity: minor
 Item: K5/K6 (spec 7, 8)   Build: bf74892   Env: pty 140x40
-Steps: 1. Collaborator on. 2. Click the Repeater (or Intruder, Decoder) tab label so no editor has focus, press Alt+C. 3. Go to Collaborator, click into the lower Interaction pane, look at the payload bar of an empty list.
+Steps: 1. Oracle on. 2. Click the Recast (or Ritual, Transmuter) tab label so no editor has focus, press Alt+C. 3. Go to Oracle, click into the lower Interaction pane, look at the payload bar of an empty list.
 Expected: Alt+C copies a payload from every tool (spec: "global copy"), or the toast names the working binding.
 Actual: toast `Focus an editor to insert · (unbound) copies` and nothing is copied. In Logger/Tools/Settings Alt+C copies. With the focus in the Interaction (detail) pane the payload bar reads `none yet · (unbound) copies a new one`, although Alt+C is bound. The binding lookup for the hint uses the pane context instead of global.
 
@@ -307,23 +307,23 @@ Steps: 1. `server_url = "http://oast.invalid:9"`, `accept_invalid_certs = true`.
 Expected: the warning stays visible while the state word is, since it is the only reminder after the startup toast.
 Actual: 200x60 shows `oast.invalid:9 ! plain http ! no cert check ✗ unreachable since 15:31:18 UTC [ Retry now ]`; at 80x24 and 60x16 only `✗ unreachable [ Retry ]` remains (server name and both markers dropped). Consistent with "markers follow the server name", but the user loses the warning on small terminals.
 
-## Collaborator (K5-K7) test report (qa-tester, build bf74892)
+## Oracle (K5-K7) test report (qa-tester, build bf74892)
 Harness: `scripts/qa/k5.py` (sections consent copy tab status problems hostile persist resize live), `k5lib.py`, and `k5_mock.py`, a standalone python interactsh mock (register/poll/deregister, RSA-OAEP-SHA256 + AES-256-CTR, control endpoints `/_hit` `/_down` `/_stats`). The in-repo `MockInteractsh` is test-only (feature `test-support`, no standalone binary). Run: `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/k5.py <section>`; `live` needs `K5_LIVE=https://oast.fun`.
-Passed (keyboard and mouse): dialog before any registration (0 registrations while open), `n`/Esc/Tab+Enter/`[ Keep it off ]` keep it off for the session and it asks again after restart, mouse `[ Turn on ]` registers, `client.json` 0600, restart restores the same client without a dialog or new registration, also when the server is spelled `http://LOCALHOST:<port>/`; Alt+C from Proxy/Logger/Tools/Settings copies and the payload bar shows it, `[ Copy new ]`, Repeater editor insert at caret / replace selection / one-step Ctrl+Z / note "Repeater #n", read-only pane copies instead; Alt+Shift+C, F5 / `[ Poll now ]` / palette poll (3600 s interval), live hits within the poll interval, "N new" badge (click and G), selection never moves, p/x, dns/http chips and `clear`, P / Enter / Esc, strip clicks, double-click payload row, c note, n custom data (inline validation "Letters and digits only, up to 16"), Ctrl+C row copy, DNS raw query, HTTP Request/Response chips (Alt+Left/Right and click), NS minimisation line; status bar `OAST ✓ N` increments away from the tab, resets on entry, indicator click opens the tab, coalesced toast, no toast during the quit dialog; unreachable (since time, Retry now by mouse and F5, backoff <= 7 polls in 24 s at 1 s interval, recovery, killed server, dead port at first start, Alt+C "not ready"); stopped state; plain-http and no-cert markers, startup toast and log lines, no warning for loopback http; hostile hits (ESC, OSC 52, OSC 0, SGR, bidi, NUL, 3 MB request, 2 MB response, binary DNS, SMTP) emit no raw escapes and the toast carries no server text; hostile custom data and note are harmless; persistence (hits, payloads, custom data, payload bar, same client, no deregister on quit, 2 hits received while closed appear with the "while away" toast); resizes to 60x16, 80x24, 200x60 (plus 20x8, 3x3, 60x300) in every state without a crash and with the layout of spec 3.3 (80 cols hides `#` and `Note`).
+Passed (keyboard and mouse): dialog before any registration (0 registrations while open), `n`/Esc/Tab+Enter/`[ Keep it off ]` keep it off for the session and it asks again after restart, mouse `[ Turn on ]` registers, `client.json` 0600, restart restores the same client without a dialog or new registration, also when the server is spelled `http://LOCALHOST:<port>/`; Alt+C from Proxy/Logger/Tools/Settings copies and the payload bar shows it, `[ Copy new ]`, Recast editor insert at caret / replace selection / one-step Ctrl+Z / note "Recast #n", read-only pane copies instead; Alt+Shift+C, F5 / `[ Poll now ]` / palette poll (3600 s interval), live hits within the poll interval, "N new" badge (click and G), selection never moves, p/x, dns/http chips and `clear`, P / Enter / Esc, strip clicks, double-click payload row, c note, n custom data (inline validation "Letters and digits only, up to 16"), Ctrl+C row copy, DNS raw query, HTTP Request/Response chips (Alt+Left/Right and click), NS minimisation line; status bar `OAST ✓ N` increments away from the tab, resets on entry, indicator click opens the tab, coalesced toast, no toast during the quit dialog; unreachable (since time, Retry now by mouse and F5, backoff <= 7 polls in 24 s at 1 s interval, recovery, killed server, dead port at first start, Alt+C "not ready"); stopped state; plain-http and no-cert markers, startup toast and log lines, no warning for loopback http; hostile hits (ESC, OSC 52, OSC 0, SGR, bidi, NUL, 3 MB request, 2 MB response, binary DNS, SMTP) emit no raw escapes and the toast carries no server text; hostile custom data and note are harmless; persistence (hits, payloads, custom data, payload bar, same client, no deregister on quit, 2 hits received while closed appear with the "while away" toast); resizes to 60x16, 80x24, 200x60 (plus 20x8, 3x3, 60x300) in every state without a crash and with the layout of spec 3.3 (80 cols hides `#` and `Note`).
 Live (oast.fun, authorised): 1 registration; DNS (`getent hosts`) and HTTP (`curl`) both returned (43 interactions from resolvers), restart with `https://oast.fun` after `https://Oast.Fun/` showed no dialog. The client was deregistered with `/deregister` afterwards (`deregistration successful`).
 Issues filed: QA-25 (blocker), QA-26, QA-28, QA-29, QA-30 (minor), QA-27 (major). Blockers: QA-25.
 
-### QA-31: Ctrl+R toast names "Repeater #1" while the new tab is "Collab #<seq>"   [fixed]  severity: minor
+### QA-31: Ctrl+R toast names "Recast #1" while the new tab is "Oracle #<seq>"   [fixed]  severity: minor
 Item: K5 (Ctrl+R on an HTTP interaction)   Build: f38aea7   Env: pty 140x40, Linux, mock server (scripts/qa/k5fix.py ctrlr)
-Steps: 1. Collaborator on, one HTTP hit (interaction #2). 2. Select it, Ctrl+R.
+Steps: 1. Oracle on, one HTTP hit (interaction #2). 2. Select it, Ctrl+R.
 Expected: the toast names the tab it opened.
-Actual: status bar toast `Repeater #1 · Send adds a hit from you`; the Repeater tab strip shows `1 Collab #2`. The focus also stays on the Collaborator tab (consistent with Send-to). Cosmetic only; target (mock host:port), tab name and no-auto-send are correct.
+Actual: status bar toast `Recast #1 · Send adds a hit from you`; the Recast tab strip shows `1 Oracle #2`. The focus also stays on the Oracle tab (consistent with Send-to). Cosmetic only; target (mock host:port), tab name and no-auto-send are correct.
 
-## Collaborator fix-round re-test (qa-tester, build f38aea7)
-Harness: new `scripts/qa/k5fix.py` (sections q25 q26 q27 q28 q29 q30 ctrlr menu; offline mock only; `first_dialog` spawns without the Sess 1.3 s init sleep so the grace can be timed). `k5.py consent` still reports one stale FAIL ("1 s grace": it expects the dialog to stay after Enter, which its Sess start-up sleep makes untestable; k5fix q25 supersedes it) and `k5.py copy` has toast-wording/OSC 52 emulator false FAILs (the copy text is "Copied new Collaborator payload"; the pty emulator prints the OSC 52 bytes into the status line).
-Fixed and re-verified (keyboard and mouse): QA-25 (default Keep it off, Enter declines, y/Y/n/N inert, Enter and a Turn-on click inside the first second are swallowed and register nothing, after the grace Enter declines and a click on `[ Turn on ]` or Tab+Enter registers; key line `Tab, Enter turns it on · Esc keeps it off`; a burst `QQQQQ BBBB` + Enter typed as the dialog popped reached no editor; the dialog pops ~0.2 s after start so focus could not be placed in Repeater first, hence that exact scenario is covered only by the burst going nowhere). QA-26 (own-server and public variants at 60, 80, 200 columns: wrapped, no `…`). QA-27 (palette action and `[ Start new client ]` ask first: "Payloads you already used stop reporting / Interactions received so far are kept", `[ New client ] [ Cancel ]`; Enter and mouse Cancel keep the client (registrations 1, deregistrations 0); Y or a click on `[ New client ]` registers a new one and the mock shows the old one deregistered (regs 2, dereg 1, clients 1); the corrupt client.json path asks too, Enter cancels, y starts a new client). QA-28 (Alt+C copies in Repeater, Intruder, Decoder, Comparer, Target, Scanner, Dashboard, Extensions with no editor focused; no "(unbound)" in the toast or the payload bar). QA-29 (3 identical hits -> 3 rows, a later 4th -> 4, two with an identical fixed timestamp -> 6, F5 and a restart do not duplicate). QA-30 (80x24 shows `! http ! no cert`; 60x16 shows `! insecure`; https+no-cert shows `! insecure`/`! no cert` at every size).
-New behaviour passed: Ctrl+R on an HTTP interaction adds a Repeater tab `Collab #<interaction seq>` whose target is `http://localhost:<mock port>`, request prefilled, empty response ("No response yet"), no request reaches the server (not auto-sent); on a DNS row the toast is "Only HTTP interactions go to Repeater". Only cosmetic QA-31.
-Regression: k5.py tab, status, problems, hostile, persist, resize all green (133 checks). Context menu works in the Collaborator table: right-click on a row and Alt+M both open the menu (Copy payload, Show interactions, Copy new payload/as URL/with custom data, Poll now, Select newest, Clear filters, Show payloads).
+## Oracle fix-round re-test (qa-tester, build f38aea7)
+Harness: new `scripts/qa/k5fix.py` (sections q25 q26 q27 q28 q29 q30 ctrlr menu; offline mock only; `first_dialog` spawns without the Sess 1.3 s init sleep so the grace can be timed). `k5.py consent` still reports one stale FAIL ("1 s grace": it expects the dialog to stay after Enter, which its Sess start-up sleep makes untestable; k5fix q25 supersedes it) and `k5.py copy` has toast-wording/OSC 52 emulator false FAILs (the copy text is "Copied new Oracle payload"; the pty emulator prints the OSC 52 bytes into the status line).
+Fixed and re-verified (keyboard and mouse): QA-25 (default Keep it off, Enter declines, y/Y/n/N inert, Enter and a Turn-on click inside the first second are swallowed and register nothing, after the grace Enter declines and a click on `[ Turn on ]` or Tab+Enter registers; key line `Tab, Enter turns it on · Esc keeps it off`; a burst `QQQQQ BBBB` + Enter typed as the dialog popped reached no editor; the dialog pops ~0.2 s after start so focus could not be placed in Recast first, hence that exact scenario is covered only by the burst going nowhere). QA-26 (own-server and public variants at 60, 80, 200 columns: wrapped, no `…`). QA-27 (palette action and `[ Start new client ]` ask first: "Payloads you already used stop reporting / Interactions received so far are kept", `[ New client ] [ Cancel ]`; Enter and mouse Cancel keep the client (registrations 1, deregistrations 0); Y or a click on `[ New client ]` registers a new one and the mock shows the old one deregistered (regs 2, dereg 1, clients 1); the corrupt client.json path asks too, Enter cancels, y starts a new client). QA-28 (Alt+C copies in Recast, Ritual, Transmuter, Scry, Target, Scanner, Dashboard, Extensions with no editor focused; no "(unbound)" in the toast or the payload bar). QA-29 (3 identical hits -> 3 rows, a later 4th -> 4, two with an identical fixed timestamp -> 6, F5 and a restart do not duplicate). QA-30 (80x24 shows `! http ! no cert`; 60x16 shows `! insecure`; https+no-cert shows `! insecure`/`! no cert` at every size).
+New behaviour passed: Ctrl+R on an HTTP interaction adds a Recast tab `Oracle #<interaction seq>` whose target is `http://localhost:<mock port>`, request prefilled, empty response ("No response yet"), no request reaches the server (not auto-sent); on a DNS row the toast is "Only HTTP interactions go to Recast". Only cosmetic QA-31.
+Regression: k5.py tab, status, problems, hostile, persist, resize all green (133 checks). Context menu works in the Oracle table: right-click on a row and Alt+M both open the menu (Copy payload, Show interactions, Copy new payload/as URL/with custom data, Poll now, Select newest, Clear filters, Show payloads).
 Observation (not filed): the grace is stamped when the dialog opens, not on its first draw; measured visible grace was ~0.7-1.0 s in a debug build.
 Blockers: none.
 
@@ -343,7 +343,7 @@ Actual: 0 plain 3x/9x codes; 27 codes like `38;5;8;49`, `38;5;11;49` (indexed co
 Item: E3 (KEYBINDINGS.md: "Any message editor" gets the editor menu)   Build: 3a7a646   Env: pty 120x40
 Steps: 1. Capture a request, select its row. 2. Right-click in the Request pane. 3. Escape, Tab to the Request pane (or click it), press Alt+M.
 Expected: the same menu both ways (editor menu: Copy, Select all, Expand selection, ...), pointer or keyboard.
-Actual: right click shows `Send to Repeater, Send to Intruder, Copy URL, Copy as curl command, Copy as HTTP request, Highlight, Comment…, Delete…` (the history row menu), so the mouse user has no Copy / Select all / Expand selection for the pane; Alt+M with the same pane focused shows `Send to Repeater, …, Cut, Copy, Paste, Select all, Expand selection, Convert selection, …`. With no row selected, the right click shows eight rows all disabled `no item selected`.
+Actual: right click shows `Send to Recast, Send to Ritual, Copy URL, Copy as curl command, Copy as HTTP request, Highlight, Comment…, Delete…` (the history row menu), so the mouse user has no Copy / Select all / Expand selection for the pane; Alt+M with the same pane focused shows `Send to Recast, …, Cut, Copy, Paste, Select all, Expand selection, Convert selection, …`. With no row selected, the right click shows eight rows all disabled `no item selected`.
 
 ### QA-34: CONFIG.md says keys typed during the terminal probe are dropped; they are replayed   [fixed]  severity: minor (docs)
 Item: A6   Build: 3a7a646   Env: pty
@@ -352,16 +352,16 @@ Expected (CONFIG.md "Startup probe"): "keys typed before that are dropped".
 Actual: the key is replayed (the quit dialog opens), which is the better behaviour and what the A6 brief wants; the documentation is stale. First frame appears in 27-38 ms without answers (3 runs). Note: a key sent before the child has put the tty in raw mode (e.g. `Ctrl+Q` written immediately after fork) is swallowed by the tty's IXON, not by hexe.
 
 ### QA-35: Double-click on the last form-body value selects the trailing CRLF   [fixed 140bf7d]  severity: minor
-Item: E1   Build: 3a7a646   Env: Repeater editor 200x40
-Steps: 1. Repeater, body `k=v&n=%41%42\r\n` (a trailing line break after the form data, as many tools send). 2. Double-click on `%41` of the last value; Ctrl+C.
+Item: E1   Build: 3a7a646   Env: Recast editor 200x40
+Steps: 1. Recast, body `k=v&n=%41%42\r\n` (a trailing line break after the form data, as many tools send). 2. Double-click on `%41` of the last value; Ctrl+C.
 Expected: `%41%42`.
 Actual: `%41%42\r\n` (the line break is part of the token, so a following Convert selection or injection point includes it). Note also: double-click on the port inside a `Host:` header selects `8080`, and on the host part `example.test` (not the whole header value); consistent with the absolute-form behaviour, but different from BUILD_PROMPT's "header value → whole value" (Alt+Up then gives the value).
-Fix (140bf7d): the remaining case was a body without `Content-Type` (typed in Repeater): the body tokenizer sniffs it as a form and parsed it untrimmed, so the selectable last value kept `\r\n`. The sniffed path trims like the declared one; tests in core and through the editor double-click (no Content-Type, Content-Length only, declared).
+Fix (140bf7d): the remaining case was a body without `Content-Type` (typed in Recast): the body tokenizer sniffs it as a form and parsed it untrimmed, so the selectable last value kept `\r\n`. The sniffed path trims like the declared one; tests in core and through the editor double-click (no Content-Type, Content-Length only, declared).
 
 ## A6 + E1-E3 test report (qa-tester, build 3a7a646)
-Harness: `scripts/qa/a6e.py` (sections probe color theme menus mouse tokens tokens2 clip editor convert surfaces collab resize). Run: `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/a6e.py <section>`. Uses temp --log-dir/--config-dir/--data-dir, free loopback ports, local origins, and the K5 mock for the Collaborator table.
+Harness: `scripts/qa/a6e.py` (sections probe color theme menus mouse tokens tokens2 clip editor convert surfaces collab resize). Run: `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/a6e.py <section>`. Uses temp --log-dir/--config-dir/--data-dir, free loopback ports, local origins, and the K5 mock for the Oracle table.
 Passed A6: first frame 27-38 ms with a mute terminal (3 runs); ctrl+q replay (mute and answering terminal); OSC 11 light/dark (BEL and ST terminators, short rgb, `#rrggbb`) picks the light/dark theme; garbage and 100 KB OSC 11 replies survive; `COLORFGBG` fallback; truecolor/24bit/256/16/linux/NO_COLOR (empty too, with COLORTERM) give 38;2 / 38;5 / low / none; `color = none` keeps reverse/bold; TERM=dumb/empty start with no kitty query; SIGTERM at 20/300/800 ms and with a menu open restores alt screen, mouse modes and termios; theme.toml overrides, hot reload, bad colour at reload (`theme.toml:4:10`, toast, old theme kept), recovery, unknown tokens warn, 1 MiB+ refused (reload: toast, running; startup: refuses with the message), bad colour at startup refuses with `theme.toml:2:6`, directory/binary theme.toml refuse cleanly, `inherits` light/dark/ansi, NO_COLOR with theme.toml, 256 depth with hex theme.
-Passed E3: row, header, editor, Repeater empty state, Repeater tab label, Intercept (Forward/Drop/Forward all + editor rows; Alt+M d drops at once as documented; forward from the menu), Collaborator table: right click, Alt+M, Shift+F10 (legacy `CSI 21;2~`), kitty Menu key; down/up/wrap/Home/End/Tab, mnemonics (several matches move, single match runs), Esc closes in under 150 ms, Alt+M again closes, hover never highlights, press highlights and release fires, drag-off cancels (menu stays open), click outside closes without acting, right click outside reopens, screen edges and four corners, resize to 60x16/80x24/200x60/20x6 with a menu, Delete dialog, quit dialog and palette open (menu stays inside the screen and keeps responding, or closes; no panic), submenus (Right/Left/Esc closes the submenu first), Highlight/Comment, Delete… confirm (Esc keeps, Enter keeps (default Cancel), click `[ Delete ]` deletes, press-drag-off release cancels), tab menu (Rename, Duplicate, Close, Close other, Reopen, New tab), 300-iteration right click/nav/Esc storm. Convert selection (URL-decode, Base64-decode, Base64-encode) is one undo step each and redo reapplies; invalid base64 is refused with a toast.
+Passed E3: row, header, editor, Recast empty state, Recast tab label, Intercept (Forward/Drop/Forward all + editor rows; Alt+M d drops at once as documented; forward from the menu), Oracle table: right click, Alt+M, Shift+F10 (legacy `CSI 21;2~`), kitty Menu key; down/up/wrap/Home/End/Tab, mnemonics (several matches move, single match runs), Esc closes in under 150 ms, Alt+M again closes, hover never highlights, press highlights and release fires, drag-off cancels (menu stays open), click outside closes without acting, right click outside reopens, screen edges and four corners, resize to 60x16/80x24/200x60/20x6 with a menu, Delete dialog, quit dialog and palette open (menu stays inside the screen and keeps responding, or closes; no panic), submenus (Right/Left/Esc closes the submenu first), Highlight/Comment, Delete… confirm (Esc keeps, Enter keeps (default Cancel), click `[ Delete ]` deletes, press-drag-off release cancels), tab menu (Rename, Duplicate, Close, Close other, Reopen, New tab), 300-iteration right click/nav/Esc storm. Convert selection (URL-decode, Base64-decode, Base64-encode) is one undo step each and redo reapplies; invalid base64 is refused with a toast.
 Passed E2: Copy URL / as curl / as HTTP request emit exactly one `ESC ] 52 ; c ; <base64> BEL`, decoded bytes equal the request; Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+Z round trip; oversize cap toast `Copied to hexe only · too big for OSC 52` with no sequence sent; `backend = "internal"` toast `hexe clipboard only`, no OSC 52 at all, Ctrl+V pastes it; Cut on a binary selection refused (`Binary selection · Cut would lose its bytes`), Copy of it reports U+FFFD; hostile header (ESC ] 52 ; c ; ? BEL, CSI 2J, OSC 0, DCS) copies as base64 only, no raw control bytes or `pwn` outside the frame; no OSC 52 read (`;?`) and no OSC other than 52 and 11 in any session.
 Passed E1 (request editor): host and port in an absolute-form line, path segments (also `%20`), param name/value, fragment, IPv6 host (selects `[::1]` with the brackets) and port, quoted cookie value (inner first, Alt+Up gives the quotes, then the whole cookie list), cookie name/value, header value, triple-click line, hostile text. (Response pane): status code, version, reason phrase `Not Found` (either word selects both), Set-Cookie name/value and attributes Path, Max-Age, HttpOnly, SameSite, Domain, Secure, quoted inner then quotes.
 Issues filed: QA-36 (renumbered from a duplicate QA-31), QA-32, QA-33, QA-34, QA-35 (all minor). Blockers: none.
@@ -369,8 +369,8 @@ Issues filed: QA-36 (renumbered from a duplicate QA-31), QA-32, QA-33, QA-34, QA
 ## G1 Target tab hands-on report (qa-tester, build a7407be)
 Harness: `scripts/qa/g1d.py` (pty daemon, unix-socket commands) + `scripts/qa/g1c.py` (client) + `scripts/qa/g1_hosts.py` (N distinct loopback hosts through the proxy). Temp config/data/log dirs, local python http.server origins (v4 and `[::1]`), proxy on 127.0.0.1:18080.
 Passed: tree builds live from curl traffic (several hosts/ports, IPv6, long host, upper-case host merged to lower-case, unicode and percent-encoded paths, `//` runs, query strings never create items and show as `users?`, hostile path bytes (ESC/OSC, bidi, invalid UTF-8) are escaped); expand/collapse by keys, arrow click and double click; `*`; filter `/` (case-insensitive, Enter keeps, Esc restores, `x` clears); `scope` chip toasts `No scope rules · every item stays` with no rule; Contents sort by header click (asc, desc, `#` reset), Enter focuses Request, Ctrl+R and Alt+I open preloaded tabs with toast; menus (right click) incl. disabled `Remove from scope…` with a reason; `a`/`e` toasts (all <= 44 cells), `Already in scope/excluded`, `u` undo + `Nothing to undo`; first-include dialog by Enter, `a`, `y`, button click, Esc, Cancel click; policy T1 (exclude-only: marks everywhere except the excluded item, history `scope` chip hides exactly the excluded rows, rule view says `None · everything not excluded is in scope` / `! All disabled …`); rule list add/edit (F2, Enter, double click)/toggle (Space, click `[x]`)/delete (asks, Enter keeps, Del Del removes, undo restores); form errors (empty host, `*` warning, bad host, bad port, bad path, bad regex) keep the form open with the right field; export (prefilled, 0600 file, second export `exists`), import (missing path, directory, /dev/zero, /dev/null, garbage TOML, binary, 1.5 MB file, permission denied, own export = `Nothing new to import`); scope.toml persists, garbage scope.toml is kept as `.bad` with a warning toast; history persists; layouts 60x16 / 79x24 / 80x16 (deck titles, hints) / 200x60 (side-by-side) / 20x8, 10x4, 1x1, 2x5 (too small message, no panic); 5000 distinct hosts: 5006-host tree, G/PgDn/filter/expand all respond within the harness poll (CPU 2% idle, RSS 69 MB); 1,200 random keys+clicks in two seeds, app alive, forms/dialogs recover; kill -9 leaves the tty in raw mode, which no process can prevent (SIGTERM/panic restore were covered by A3/A4).
-Not testable black-box: intercept's in-scope condition (no UI to create an `in scope` intercept rule yet); Intruder agrees (asks to attack `127.0.0.1:18001` out of scope, as the tools policy says).
-Observations (not filed): hosts sort as strings (127.10.5.5, 127.10.5.50, 127.10.6.x before 127.10.9); contents hint shows `^I Intruder`, which is Tab on a legacy terminal (Alt+I works); `Filter:` echo shows typed `API` as `api`? (the field displays the folded text).
+Not testable black-box: intercept's in-scope condition (no UI to create an `in scope` intercept rule yet); Ritual agrees (asks to attack `127.0.0.1:18001` out of scope, as the tools policy says).
+Observations (not filed): hosts sort as strings (127.10.5.5, 127.10.5.50, 127.10.6.x before 127.10.9); contents hint shows `^I Ritual`, which is Tab on a legacy terminal (Alt+I works); `Filter:` echo shows typed `API` as `api`? (the field displays the folded text).
 
 ### QA-60: `a` on an excluded item says "Already in scope"   [fixed b158c48]  severity: minor
 Item: G1   Build: a7407be   Env: pty 120x40, Linux
@@ -402,25 +402,25 @@ Fix (b158c48): the per-path bounds (64 levels, 1 KiB label) set the same flag as
 
 ### QA-37: A mouse click during the 1 s grace of the out-of-scope dialog makes Esc inert for over 1.5 s   [fixed 6ac1e73]  severity: minor
 Item: F5 (out-of-scope dialog)   Build: 7295b0b   Env: pty 140x40, Linux, TERM=xterm-256color, local origin (scripts/qa/f2.py esc5)
-Steps: 1. Intruder tab with positions and a payload list, empty scope. 2. F4; as soon as the dialog is drawn click `[ Start attack ]` (or `[ Cancel ]`, or click it 3 times). 3. Wait 1.5 s. 4. Press Esc.
+Steps: 1. Ritual tab with positions and a payload list, empty scope. 2. F4; as soon as the dialog is drawn click `[ Start attack ]` (or `[ Cancel ]`, or click it 3 times). 3. Wait 1.5 s. 4. Press Esc.
 Expected: after the 1 s grace Esc closes the dialog ("Attack not started · nothing sent"), as after an Enter in the grace or with no input at all.
 Actual: Esc does nothing at 1.5 s after the click (dialog stays, no toast, status line unchanged); it works again at 5 s. Nothing is sent in any case (0 requests reached the origin), so the scope check holds; but the safe exit is dead for an unknown extra time, and a second Esc closes it. Probably the grace is re-armed by a swallowed click. An Enter in the grace does not do this.
 Fix (6ac1e73): the grace click set a `release_pending` latch that ate the next Confirm or Cancel, Esc included. The latch is gone: Esc cancels inside the grace too, and a press the grace swallows is dropped by the click tracker, so its release fires nothing.
 
-## A6/E fix-round re-test + Intruder F1-F5 hands-on (qa-tester, build 7295b0b)
-Harness: `scripts/qa/f2.py` (sections explore markers attack esc esc2 esc3 esc4 esc5 types run live results misc tiny repeater auto ram cap; uses the a6e.py pty prelude, temp config/data/log dirs, local `b7_origin.py` with `ORIGIN_LOG` to count what the origin really received). `scripts/qa/a6e.py` gained a `fixround` section (menu highlight in 16/none, OSC 52 toast, right-click on another pane with a menu open). Run: `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/f2.py <section>`. Caution for `cap`: 300 000 requests grow the history DB to about 700 MB (about 2.3 KB per request) and fill a 1 GB `/tmp` tmpfs; set `TMPDIR` to a big disk.
-Re-test, fixed and verified: QA-31 (Ctrl+R toast and tab both `Collab #2`), QA-32 (`TERM=xterm`/`linux` without `COLORTERM`: 27 plain `90;49`/`93;49` style codes, 0 `38;5`, 0 truecolor), QA-33 (right click in the Request pane: Send to Repeater/Intruder, Cut, Copy, ... the same menu as Alt+M), QA-34 (CONFIG.md now says keys typed before the answer are kept), QA-36 (`NO_COLOR=1` with `[ui] color = 256` gives 256 codes; empty `NO_COLOR` is ignored and gives truecolor). Still open: QA-35 (double-click on the last form-body value still selects `%41%42\r\n`).
+## A6/E fix-round re-test + Ritual F1-F5 hands-on (qa-tester, build 7295b0b)
+Harness: `scripts/qa/f2.py` (sections explore markers attack esc esc2 esc3 esc4 esc5 types run live results misc tiny recast auto ram cap; uses the a6e.py pty prelude, temp config/data/log dirs, local `b7_origin.py` with `ORIGIN_LOG` to count what the origin really received). `scripts/qa/a6e.py` gained a `fixround` section (menu highlight in 16/none, OSC 52 toast, right-click on another pane with a menu open). Run: `HEXE_BIN=target/debug/hexe python3 -I scripts/qa/f2.py <section>`. Caution for `cap`: 300 000 requests grow the history DB to about 700 MB (about 2.3 KB per request) and fill a 1 GB `/tmp` tmpfs; set `TMPDIR` to a big disk.
+Re-test, fixed and verified: QA-31 (Ctrl+R toast and tab both `Oracle #2`), QA-32 (`TERM=xterm`/`linux` without `COLORTERM`: 27 plain `90;49`/`93;49` style codes, 0 `38;5`, 0 truecolor), QA-33 (right click in the Request pane: Send to Recast/Ritual, Cut, Copy, ... the same menu as Alt+M), QA-34 (CONFIG.md now says keys typed before the answer are kept), QA-36 (`NO_COLOR=1` with `[ui] color = 256` gives 256 codes; empty `NO_COLOR` is ignored and gives truecolor). Still open: QA-35 (double-click on the last form-body value still selects `%41%42\r\n`).
 Also verified: status-bar give-way at 60/80/100/120/160/200 columns drops `› Pane` first (gone at 120), then `N in history` (gone at 100), then the listener (gone at 80), the tool hints shrink last (`^P palette` always kept); menu highlight is reverse video in 16-colour and `NO_COLOR` modes (no truecolor/256 codes); first copy toast `Copied URL · via terminal (OSC 52)`, the second just `Copied URL`; right click on the Request pane while the row menu is open opens the pane's menu there; keys typed during the probe replay (ctrl+q) and first frame in 45-59 ms with a mute terminal; panic (HEXE_TEST_PANIC) restores alt screen, mouse modes, cursor, termios; SIGTERM at 0.5 s exits 0 restored (at 20 ms the process dies by SIGTERM before it entered the alt screen, nothing to restore); `a6e.py` sections menus 17/18, mouse 31/31, clip 22/22, tokens2 15/15 (the 4 `tokens` FAILs are stale harness expectations: reason phrase/status select the whole `404 Not Found`, IPv6 includes brackets, and QA-35).
 Stale harness expectations (not product bugs, left in a6e.py): `probe` SIGTERM checks race the reaping; `color` expects `NO_COLOR=` (empty) to mean none, the fix round deliberately ignores it; `menus` "4 in history" is no longer on the status bar at 120 columns.
-Intruder passed (keyboard and mouse): Alt+I from Proxy history (toast `Sent to Intruder #1 · Alt+4 shows it`, stays on Proxy, nothing sent) and from a Repeater tab with a token selected (`Intruder #1 · 1 § · Alt+4 shows it`, 1 §); Alt+A on a double-click token selection, on a mouse-drag selection, via the `[Add §]` button; overlapping range refused (`Not added · overlaps another §`, count unchanged); Alt+X (`Cleared 3 positions`); Alt+U marks path/query/cookie/body params and no headers (5 §); the palette entry `Intruder: Auto § including headers` adds `User-Agent`, `Accept` header positions (7 §), never `Host`, `Content-Length`, `Proxy-Connection`; attack type cycles by Enter, Left/Right and double-click (a single click does not, as specified); sniper 6 (2 § x 3), battering ram 3 (same payload in both positions, verified in the origin log), pitchfork 2, cluster bomb 6, each counted at the origin; no positions (`Add a § first`) and empty list (`Set 1: The list is empty`, jumps to Payloads) are refused without sending. Out-of-scope dialog: F4, F4 F4, Enter x4, `y Y s S space`, and a click on `[ Start attack ]` inside the grace sent nothing; letters, F4 and Ctrl+Enter after the grace do not start it; Enter on the default Cancel, Esc (`Attack not started · nothing sent`) and a click on Cancel send nothing; Tab then Enter after the grace starts it (15 requests for 5 § x 3). Results: `#` starts at 1, header click sorts and reverses, `s`/`S`, End/Home/PgDn/wheel, Enter focuses `▸ Response`, F4 on finished results asks `Replace 300 results?` and F4 F4 Enter Enter did not replace it, Esc keeps them. Live: 2 000 payloads x 5 § = 10 000 requests; Alt+P pauses (origin stalls), Esc says `Attack running · Alt+K cancels`, Alt+P resumes, Pause and Cancel buttons by mouse (cancelled at 5 336/10 000, origin stops), resize 60x15 / 20x8 / 140x40 mid-attack, Alt+X Clear § mid-attack: attack unaffected. Limits: 3 § x 100 000 payloads = 300 000 requests finished, table `Results 200,000` with `not kept`, End selects row 200004, alive. Binary payloads (NUL, ESC[31m, RLO, 5 000-byte line, UTF-8, `%00%0d%0a`, space): attack ran to the end, nothing leaked to the terminal. Tiny terminals 60x15, 20x8, 3x3, 300x40: alive, `Terminal too small` notice below 60x16 (a design minimum), start-attack at 20x8 alive.
-Wordlist file payload (Type Right, File Enter, path): `✓ Regular file, 12 bytes · streamed`, 4 words x 5 § = 20 requests at the origin. Not tested: 50 MB responses.
+Ritual passed (keyboard and mouse): Alt+I from Proxy history (toast `Sent to Ritual #1 · Alt+4 shows it`, stays on Proxy, nothing sent) and from a Recast tab with a token selected (`Ritual #1 · 1 ¤ · Alt+4 shows it`, 1 ¤); Alt+A on a double-click token selection, on a mouse-drag selection, via the `[Add point]` button; overlapping range refused (`Not added · overlaps another point`, count unchanged); Alt+X (`Cleared 3 positions`); Alt+U marks path/query/cookie/body params and no headers (5 ¤); the palette entry `Ritual: Auto points including headers` adds `User-Agent`, `Accept` header positions (7 ¤), never `Host`, `Content-Length`, `Proxy-Connection`; attack type cycles by Enter, Left/Right and double-click (a single click does not, as specified); single 6 (2 ¤ x 3), mirror 3 (same payload in both positions, verified in the origin log), paired 2, combinations 6, each counted at the origin; no positions (`Add a point first`) and empty list (`Set 1: The list is empty`, jumps to Payloads) are refused without sending. Out-of-scope dialog: F4, F4 F4, Enter x4, `y Y s S space`, and a click on `[ Start attack ]` inside the grace sent nothing; letters, F4 and Ctrl+Enter after the grace do not start it; Enter on the default Cancel, Esc (`Attack not started · nothing sent`) and a click on Cancel send nothing; Tab then Enter after the grace starts it (15 requests for 5 ¤ x 3). Results: `#` starts at 1, header click sorts and reverses, `s`/`S`, End/Home/PgDn/wheel, Enter focuses `▸ Response`, F4 on finished results asks `Replace 300 results?` and F4 F4 Enter Enter did not replace it, Esc keeps them. Live: 2 000 payloads x 5 ¤ = 10 000 requests; Alt+P pauses (origin stalls), Esc says `Attack running · Alt+K cancels`, Alt+P resumes, Pause and Cancel buttons by mouse (cancelled at 5 336/10 000, origin stops), resize 60x15 / 20x8 / 140x40 mid-attack, Alt+X Clear points mid-attack: attack unaffected. Limits: 3 ¤ x 100 000 payloads = 300 000 requests finished, table `Results 200,000` with `not kept`, End selects row 200004, alive. Binary payloads (NUL, ESC[31m, RLO, 5 000-byte line, UTF-8, `%00%0d%0a`, space): attack ran to the end, nothing leaked to the terminal. Tiny terminals 60x15, 20x8, 3x3, 300x40: alive, `Terminal too small` notice below 60x16 (a design minimum), start-attack at 20x8 alive.
+Wordlist file payload (Type Right, File Enter, path): `✓ Regular file, 12 bytes · streamed`, 4 words x 5 ¤ = 20 requests at the origin. Not tested: 50 MB responses.
 Issues filed: QA-37 (minor). Blockers: none.
 
-### QA-64: Pasting non-UTF-8 bytes into the Decoder Input turns them into U+FFFD   [fixed]  severity: minor
+### QA-64: Pasting non-UTF-8 bytes into the Transmuter Input turns them into U+FFFD   [fixed]  severity: minor
 Item: G2   Build: 5d1c572   Env: pty harness (scripts/qa/g2big.py), 80x24, Linux
 Steps: 1. Alt+7, focus the Input. 2. Bracketed-paste `ESC]0;x BEL ... 0xFF 0xFE 0x9B ...` (raw invalid UTF-8 bytes).
 Expected: the Input holds the exact bytes and shows them as `\xff\xfe\x9b` (spec section 1: non-UTF-8 as `\xNN`; raw bytes are authoritative).
-Actual: ESC/BEL/NUL/bidi/ZWSP render escaped (`\x1b`, `\x07`, `\u{202e}`, `\u{200b}`), but 0xFF/0xFE/0x9B arrive as U+FFFD (the paste event is decoded lossily by the terminal layer), so the Input shows `�` and its Hex view shows `ef bf bd`. Binary reaches the Decoder only via transforms (e.g. Base64 decode, which shows `\xff\xfe` correctly). Likely a crossterm paste limitation; consider documenting it or accepting `Hex decode` as the way to enter binary.
+Actual: ESC/BEL/NUL/bidi/ZWSP render escaped (`\x1b`, `\x07`, `\u{202e}`, `\u{200b}`), but 0xFF/0xFE/0x9B arrive as U+FFFD (the paste event is decoded lossily by the terminal layer), so the Input shows `�` and its Hex view shows `ef bf bd`. Binary reaches the Transmuter only via transforms (e.g. Base64 decode, which shows `\xff\xfe` correctly). Likely a crossterm paste limitation; consider documenting it or accepting `Hex decode` as the way to enter binary.
 Fix [QA-cli]: `Event::Paste` must carry a `String`, but hexe decodes bracketed paste itself (`terminal::decode`), so the decoder now stashes the raw bytes of a non-UTF-8 paste (keyed by its exact lossy string) in `terminal::raw_paste`; the byte-exact editor's paste handler recovers them so the Transmuter keeps the bytes (shown as `\xNN`). Text fields are unaffected. Tests: `editor::tests::a_non_utf8_paste_keeps_its_raw_bytes_qa64` (end to end through the decoder) and `terminal::raw_paste::tests`. Note: on non-unix (crossterm's own reader) the bytes are already lost upstream, so this covers the unix path.
 
 ### QA-65: `--list-projects` prints project directory names raw (terminal escape injection)   [fixed a013a95]  severity: major
@@ -442,7 +442,7 @@ Expected: the failed restart names the way back (spec §2 and request 12: `hexe 
 Actual: the first hexe shuts down (terminal restored correctly, exit 1) and prints only `hexe: project …/beta is open in another hexe (pid N); close it or pick another project with --project`. The previous project is not named, and the session (intercepts and attacks are dropped) is gone for a race the user did not cause.
 
 ### QA-68: status-bar `◆ name` is non-monotonic in width, and absent at 100-130 columns   [fixed a013a95]  severity: minor
-Item: V0 / J1 (projects.md §7)   Build: ee36912   Env: pty, Dashboard, Proxy and Repeater panes
+Item: V0 / J1 (projects.md §7)   Build: ee36912   Env: pty, Dashboard, Proxy and Recast panes
 Steps: 1. Open a project, go to Dashboard. 2. Resize to 90, 95, 100, 105, 110, 135 columns. (`scripts/qa/v0_w.py`, `v0_w2.py`)
 Expected: the name is shown in the tab bar at wide sizes, else in the status bar, and a user does not lose it just because the window grew.
 Actual: Dashboard: shown at 90 and 95 (`Dashboard › Tasks │ Intercept off │ ◆ acme … ^Q quit`), gone at 100 (the status bar switches to the long `127.0.0.1:18937 · Intercept off · 0 in history` form), back at 105 and 110. On the Proxy pane it is missing at 100, 110 and 130. So there are sizes where the name is in neither bar. `^Q quit` also disappears at 100-130. This follows the "leftover room only" rule, but combined with QA-66 nothing always shows the name.
@@ -459,7 +459,7 @@ Actual: the lock row reads `locked1 is open in another hexe · pid 2581…` (pid
 Item: J1   Build: b35c2f7   Env: pty harness (scripts/qa/j1h.py), 120x40 and 130x45, Linux
 Steps: 1. Open a project with history, Alt+2, press `j` so a row is selected (the Request/Response viewers fill). 2. Press `?`.
 Expected: shell.md section 7.2 ("Bottom border"): the help ends one row higher when its last row would be a pane border.
-Actual: the help bottom border is drawn on the viewers' bottom border row: `└─ Ln 1, C┗ ↓ 178 more ━━━…━┛· ascii ─┘` (row 38 of 40; row 43 of 45 at 130x45). It does not happen with an empty history, nor for the palette in any state tested. Also, in Comparer and Logger at 120x40+ the help's top border sits on the panes' top border row (`┌ Item 1 ──┏ Keyboard shortcuts ━━`), a lesser variant.
+Actual: the help bottom border is drawn on the viewers' bottom border row: `└─ Ln 1, C┗ ↓ 178 more ━━━…━┛· ascii ─┘` (row 38 of 40; row 43 of 45 at 130x45). It does not happen with an empty history, nor for the palette in any state tested. Also, in Scry and Logger at 120x40+ the help's top border sits on the panes' top border row (`┌ Item 1 ──┏ Keyboard shortcuts ━━`), a lesser variant.
 
 ### QA-81: Palette at 60x16 covers the tab bar and the status bar   [fixed]  severity: minor
 Item: J1   Build: b35c2f7   Env: pty harness (scripts/qa/j1f.py), 60x16, Linux
@@ -476,44 +476,44 @@ Actual: the status-bar warning reads ``bad chord `ctrl+q` for `app.quit` ... unk
 ### QA-83: Help terminal note says "Keys in brackets under a row" but the notes are `↳` lines   [fixed ac1f390]  severity: minor
 Item: J1   Build: b35c2f7   Env: pty harness (scripts/qa/j1m.py), 100x60, Linux
 Steps: 1. Alt+3, F1, scroll to the `Terminal` group.
-Expected: the note matches what the overlay shows (`↳ Alt+. Ctrl+. (in Repeater: Next Repeater tab)`; docs/KEYBINDINGS.md says `↳`).
+Expected: the note matches what the overlay shows (`↳ Alt+. Ctrl+. (in Recast: Next Recast tab)`; docs/KEYBINDINGS.md says `↳`).
 Actual: `Keys in brackets under a row do something else in this pane`. There are no brackets under the rows; the keys are on `↳` lines. Suggest: `Keys after ↳ under a row do something else in this pane`.
 
-### QA-90: Row menus built on a fresh right-click show "Send to Comparer (request/response)" as `loading` and never refresh   [fixed 379b9de]  severity: major
+### QA-90: Row menus built on a fresh right-click show "Send to Scry (request/response)" as `loading` and never refresh   [fixed 379b9de]  severity: major
 Item: H3   Build: b0ca120   Env: pty harness (scripts/qa/h3e.py, h3f.py), 120x40, xterm-256color, Linux
-Steps: 1. Proxy history with several rows (curl through the proxy to a local origin). 2. Right-click a row that is not the selected one (Proxy history; same for Intruder results and Target contents rows). 3. Wait 1.5 s with the menu open, then click *Send to Comparer (request)*.
+Steps: 1. Proxy history with several rows (curl through the proxy to a local origin). 2. Right-click a row that is not the selected one (Proxy history; same for Ritual results and Target contents rows). 3. Wait 1.5 s with the menu open, then click *Send to Scry (request)*.
 Expected: spec 2/7: the entries are enabled once the row's record has loaded; the menu (or the click) should pick up the record that arrives a few ms later.
-Actual: the menu is built at the moment of the click that also selects the row, so both entries read `loading` (disabled) for as long as the menu is open (checked after 1.5 s). Clicking one only toasts `Send to Comparer (request): loading`. Opening the menu a second time on the same row (or selecting first, then right-clicking) shows them enabled. So the first right-click on any unselected row can never send to Comparer. Also happens with 1 MiB rows (a second send needed retries in h3h.py).
+Actual: the menu is built at the moment of the click that also selects the row, so both entries read `loading` (disabled) for as long as the menu is open (checked after 1.5 s). Clicking one only toasts `Send to Scry (request): loading`. Opening the menu a second time on the same row (or selecting first, then right-clicking) shows them enabled. So the first right-click on any unselected row can never send to Scry. Also happens with 1 MiB rows (a second send needed retries in h3h.py).
 
-### QA-91: Item lists keep a stale scroll offset when items are sent while the Comparer tab is not on screen   [fixed 379b9de]  severity: minor
+### QA-91: Item lists keep a stale scroll offset when items are sent while the Scry tab is not on screen   [fixed 379b9de]  severity: minor
 Item: H3   Build: b0ca120   Env: pty harness (scripts/qa/h3e.py), 120x40, Linux
-Steps: 1. Fresh session. From Proxy history send five requests to Comparer through the row menu (never visiting Comparer). 2. Alt+8.
+Steps: 1. Fresh session. From Proxy history send five requests to Scry through the row menu (never visiting Scry). 2. Alt+8.
 Expected: both lists show every item, oldest first (spec 1), i.e. #1..#5 from the top.
 Actual: Item 1 shows `#4, #5` and Item 2 shows only `#5` on the first row, with ten empty rows below; #1-#3 are scrolled out of view (the follow-the-pick offset was computed while the viewport height was unknown/tiny and never re-clamped when the list got room). Title says `Item 1 · #4`. `g` (or `k`) brings them back. Four sends gave the same (`#3` first in list 1, `#4` first in list 2).
 
-### QA-92: Intruder result "Send to Comparer" label is 0-based while the table is 1-based   [fixed 379b9de]  severity: minor
+### QA-92: Ritual result "Send to Scry" label is 0-based while the table is 1-based   [fixed 379b9de]  severity: minor
 Item: H3   Build: b0ca120   Env: pty harness (scripts/qa/h3f.py), 120x40, Linux
-Steps: 1. Run a 6-request attack. 2. Right-click result row `1` > *Send to Comparer (request)*; row `2` > *(response)*. 3. Alt+8.
-Expected: label names the row the user clicked, e.g. `Intruder #1 · 1 request`, `Intruder #1 · 2 response`.
-Actual: `Intruder #1 · 0 request` and `Intruder #1 · 1 response` (tools/intruder/mod.rs compare_source uses `selected_row().index`, zero-based, instead of the displayed number).
+Steps: 1. Run a 6-request attack. 2. Right-click result row `1` > *Send to Scry (request)*; row `2` > *(response)*. 3. Alt+8.
+Expected: label names the row the user clicked, e.g. `Ritual #1 · 1 request`, `Ritual #1 · 2 response`.
+Actual: `Ritual #1 · 0 request` and `Ritual #1 · 1 response` (tools/ritual/mod.rs compare_source uses `selected_row().index`, zero-based, instead of the displayed number).
 
 ### QA-93: Diff panes keep showing evicted items; no message when the 50-item cap drops a compared item   [fixed 379b9de]  severity: minor
 Item: H3   Build: b0ca120   Env: pty harness (scripts/qa/h3j.py), 80x24, Linux
 Steps: 1. Paste two items, Alt+W (diff shown, `Item 1 diff · #1 · 66 B`). 2. Paste 55 more items.
 Expected: the cap drops the oldest items (spec: 50 kept); a comparison of items that no longer exist is cleared (like Remove item) or at least marked stale.
-Actual: lists correctly hold #8..#57, but both diff panes still show the comparison of #1 and #2 and the bar still reads `2/2 Modified`, though neither item exists any more. Steps (`Alt+→`) still work on the dead comparison. Also: *Remove Comparer item* run from the palette while a diff pane has focus only toasts `Pick an item in a list first`.
+Actual: lists correctly hold #8..#57, but both diff panes still show the comparison of #1 and #2 and the bar still reads `2/2 Modified`, though neither item exists any more. Steps (`Alt+→`) still work on the dead comparison. Also: *Remove Scry item* run from the palette while a diff pane has focus only toasts `Pick an item in a list first`.
 
 ### QA-94: A running word diff of two 1 MiB random bodies cannot be cancelled and takes 7-12 s of CPU   [fixed 379b9de]  severity: minor
 Item: H3   Build: b0ca120   Env: pty harness (scripts/qa/h3h.py), 120x40, Linux, debug build
-Steps: 1. Send two different 1 MiB random binary responses (history rows) to Comparer. 2. Alt+W, then hold/repeat Alt+W 50 times; or Alt+B.
+Steps: 1. Send two different 1 MiB random binary responses (history rows) to Scry. 2. Alt+W, then hold/repeat Alt+W 50 times; or Alt+B.
 Expected: bounded, cancellable work: a superseded job should stop, since only the latest answer is shown.
 Actual: UI stays responsive (Tab answers in 0.08 s, `Comparing…` shown, one blocking job at a time, RSS 47-150 MiB, Ctrl+Q exits in 1.1 s, SIGTERM in 0.7 s). But Words on the random pair took 12 s and Bytes 7.5 s; with 50 extra Alt+W presses the process used 21 CPU-seconds over 22 s wall (the running job is not abandoned when superseded, then the latest runs from scratch). Debug build only; a release build was not measured.
 
-### QA-100: Logger row menu: Decoder/Comparer items stay `loading` on a right-click of an unselected row   [fixed 379b9de, test 9583161]  severity: minor
+### QA-100: Logger row menu: Transmuter/Scry items stay `loading` on a right-click of an unselected row   [fixed 379b9de, test 9583161]  severity: minor
 Item: G3   Build: ec83d8b   Env: pty harness (scripts/qa/g3l.py), 120x40, Linux
 Steps: 1. Logger with rows, selection on another row. 2. Right-click a different (unselected) row. 3. Wait 3 s.
 Expected: the send items show their normal state once the row is selected (QA-90, being fixed).
-Actual: `Send to Decoder`, `Send to Comparer (request)` and `(response)` show `loading` and stay so for at least 3 s (3 occurrences on screen). Clicking them still works (sent 111 B to Decoder, Comparer #1/#2). After a left click selecting the row first, the menu is normal (0 `loading`). Same root cause as QA-90, reproduces in the Logger.
+Actual: `Send to Transmuter`, `Send to Scry (request)` and `(response)` show `loading` and stay so for at least 3 s (3 occurrences on screen). Clicking them still works (sent 111 B to Transmuter, Scry #1/#2). After a left click selecting the row first, the menu is normal (0 `loading`). Same root cause as QA-90, reproduces in the Logger.
 
 ### QA-101: Resume toast is cut at 80 columns (G3 fold #15 not done)   [fixed 9583161]  severity: minor
 Item: G3   Build: ec83d8b   Env: pty harness (scripts/qa/g3s.py), 80x24, Linux
@@ -523,13 +523,13 @@ Actual: `Logging resumed · 1 request left out · Show cleared an…` at 80 colu
 
 ### QA-102: Status bar `N in history` counts every tool; Proxy HTTP history is proxy-only   [fixed]  severity: minor
 Item: G3 (Proxy history §1)   Build: ec83d8b   Env: pty harness (scripts/qa/g3t.py), 110x30, Linux
-Steps: 1. Proxy 6 requests, send some to Repeater/Intruder. 2. Open Proxy › HTTP history.
+Steps: 1. Proxy 6 requests, send some to Recast/Ritual. 2. Open Proxy › HTTP history.
 Expected: the numbers agree, or the bar says what it counts.
-Actual: the table title reads `HTTP history · 6` while the status bar reads `Proxy │ … · 9 in history` (also `4 in history` beside `HTTP history · 3` after one Repeater send). A user sees two different totals in the same tab.
+Actual: the table title reads `HTTP history · 6` while the status bar reads `Proxy │ … · 9 in history` (also `4 in history` beside `HTTP history · 3` after one Recast send). A user sees two different totals in the same tab.
 
 ### QA-103: Filter field squeezed to ~9 cells at 60x16 when many chips are on; typed text unreadable   [fixed]  severity: minor
 Item: G3   Build: ec83d8b   Env: pty harness (scripts/qa/g3r.py), 60x16, Linux
-Steps: 1. Logger, turn on proxy, repeater, intruder, 2xx 3xx 4xx 5xx (all stay visible as specified). 2. Resize to 60x16. 3. `/` and type `abc`.
+Steps: 1. Logger, turn on proxy, recast, ritual, 2xx 3xx 4xx 5xx (all stay visible as specified). 2. Resize to 60x16. 3. `/` and type `abc`.
 Expected: the user can read what they type; or the field keeps a minimum (spec: field >= 18 cells).
 Actual: the field is `Filter: t` then `Filter: c` (only the last typed character visible, 1-2 cells of text); the empty field reads `/ filter…`. Spec rule "a chip that is on never drops" and the 18-cell minimum collide; the on chips win. Accept as a trade-off or let the field scroll/ellipsize the text from the left, or drop the status-chip labels to a single `on` marker.
 
@@ -540,22 +540,22 @@ Expected: Logger-active palette lists the shared table actions under `Logger` (o
 Actual: `Proxy: Toggle history filter: hide static assets`, `Proxy: Cycle history MIME filter`, `Proxy: Sort history by MIME`, `Proxy: Clear history filters` while the Logger is the active tool. They work and show the Logger chips, but the category says Proxy.
 
 ### QA-110: Unreachable server with no registered client: form promises payloads mint, Start is refused   [fixed f53b3e1]  severity: minor
-Item: K6 (intruder.md §6.1)   Build: b91f42d   Env: pty harness (scripts/qa/k6d.py, k6e.py), 140x40, Linux
-Steps: 1. Config points at a server that is down at startup (or never answered), Collaborator agreed to. 2. Intruder, one §, Type `Collaborator payloads`, Count 4. 3. F4 (or `▶ Start`).
+Item: K6 (ritual.md §6.1)   Build: b91f42d   Env: pty harness (scripts/qa/k6d.py, k6e.py), 140x40, Linux
+Steps: 1. Config points at a server that is down at startup (or never answered), Oracle agreed to. 2. Ritual, one ¤, Type `Oracle payloads`, Count 4. 3. F4 (or `▶ Start`).
 Expected: spec §6.1 "An unreachable server only warns (`⚠ Server unreachable · hits arrive once it is back`): payloads still mint". The attack runs.
-Actual: the form shows only the warning, and Start is rejected by the engine: view jumps to Results with `Not started` / `Collaborator client not registered yet`, tab marked `✗`, nothing sent; the toast is cut in the status bar (`Collaborator client not regis…`). Once the server is back (about 8 s) F4 works. Same with a token-protected server and no token (401 shows as `unreachable`). The block is by design in `engine/intruder.rs` (`collab_minter`: no client yet), but the form's warn text and the Problems list do not say it, and the refusal is a late, mismatched surprise. Show a danger/problem line `Collaborator client not registered yet · waiting for the server` in the form and under Requests, and keep Start from switching view.
+Actual: the form shows only the warning, and Start is rejected by the engine: view jumps to Results with `Not started` / `Oracle client not registered yet`, tab marked `✗`, nothing sent; the toast is cut in the status bar (`Oracle client not regis…`). Once the server is back (about 8 s) F4 works. Same with a token-protected server and no token (401 shows as `unreachable`). The block is by design in `engine/ritual.rs` (`collab_minter`: no client yet), but the form's warn text and the Problems list do not say it, and the refusal is a late, mismatched surprise. Show a danger/problem line `Oracle client not registered yet · waiting for the server` in the form and under Requests, and keep Start from switching view.
 
-### QA-111: Collaborator tab lists only the newest 500 payloads; older Intruder payloads lose their note, and the counts understate   [fixed f53b3e1]  severity: major
-Item: K6 (intruder.md §6.1 payload notes, §8.1 persistence) / K5 payload list   Build: b91f42d   Env: pty harness (scripts/qa/k6n.py 3000, k6o.py), 140x40, Linux
-Steps: 1. Intruder attack with Collaborator payloads, Count 1200 (also 3000 and 180,000 reached by cancelling). Origin calls back for request 3 and 4 only (early payloads), 2 s after sending. 2. Collaborator tab.
-Expected: every minted payload is listed and every interaction shows `Intruder #1 · request n` in Note; `Payloads 1200`.
-Actual: tab strip `Payloads 500`, empty state `500 payloads waiting` (3000 minted; 177 after a 49-request cancel is right, 500 after 180,292 requests is wrong). The two interactions (payloads from requests 2 and 3, outside the newest 500) show an empty Note column and no `Intruder #1 · request n` in the detail row. The Intruder column and the `i` jump are right (they use the store). Cause: store page `DEFAULT_PAGE = 500` in `oast/store.rs` loaded by the tab. The payload cap is silent: no `newest 500 of 3000`.
+### QA-111: Oracle tab lists only the newest 500 payloads; older Ritual payloads lose their note, and the counts understate   [fixed f53b3e1]  severity: major
+Item: K6 (ritual.md §6.1 payload notes, §8.1 persistence) / K5 payload list   Build: b91f42d   Env: pty harness (scripts/qa/k6n.py 3000, k6o.py), 140x40, Linux
+Steps: 1. Ritual attack with Oracle payloads, Count 1200 (also 3000 and 180,000 reached by cancelling). Origin calls back for request 3 and 4 only (early payloads), 2 s after sending. 2. Oracle tab.
+Expected: every minted payload is listed and every interaction shows `Ritual #1 · request n` in Note; `Payloads 1200`.
+Actual: tab strip `Payloads 500`, empty state `500 payloads waiting` (3000 minted; 177 after a 49-request cancel is right, 500 after 180,292 requests is wrong). The two interactions (payloads from requests 2 and 3, outside the newest 500) show an empty Note column and no `Ritual #1 · request n` in the detail row. The Ritual column and the `i` jump are right (they use the store). Cause: store page `DEFAULT_PAGE = 500` in `oast/store.rs` loaded by the tab. The payload cap is silent: no `newest 500 of 3000`.
 
-### QA-112: Collaborator Count accepts 0 (attack "finishes" 0/0) and billions (4,294,967,296 requests) without a problem line   [fixed f53b3e1]  severity: minor
-Item: K6 (intruder.md §6, §6.1)   Build: b91f42d   Env: pty harness (scripts/qa/k6m.py, k6u.py), 140x40, Linux
-Steps: 1. Type Collaborator payloads. 2. Count `0`, then F4. 3. Count `4294967296` (and `1000000`).
+### QA-112: Oracle Count accepts 0 (attack "finishes" 0/0) and billions (4,294,967,296 requests) without a problem line   [fixed f53b3e1]  severity: minor
+Item: K6 (ritual.md §6, §6.1)   Build: b91f42d   Env: pty harness (scripts/qa/k6m.py, k6u.py), 140x40, Linux
+Steps: 1. Type Oracle payloads. 2. Count `0`, then F4. 3. Count `4294967296` (and `1000000`).
 Expected: like `The list is empty`, a problem under Requests for 0 (`Set 1: Count must be at least 1`), and a sanity ceiling or warning for absurd counts.
-Actual: Count 0: `0 requests`, no problem line, F4 switches to Results and reports `0/0 finished` / `Attack #1 finished`; nothing sent. Null payloads behave the same, so this is shared, but Collaborator mints and records a payload per request, so an accidental `4294967296` (header shows `4,294,967,296 requests`) fills the payload store until cancelled (about 180,000 payloads/minute in the closed-port run, RSS 42 MB to 223 MB at 180k rows; cancel works). Non-numbers, negatives and values above u64 are rejected with `! Count must be a whole number`.
+Actual: Count 0: `0 requests`, no problem line, F4 switches to Results and reports `0/0 finished` / `Attack #1 finished`; nothing sent. Null payloads behave the same, so this is shared, but Oracle mints and records a payload per request, so an accidental `4294967296` (header shows `4,294,967,296 requests`) fills the payload store until cancelled (about 180,000 payloads/minute in the closed-port run, RSS 42 MB to 223 MB at 180k rows; cancel works). Non-numbers, negatives and values above u64 are rejected with `! Count must be a whole number`.
 
 ### QA-120: CONNECT tunnel to a server-first protocol (banner/greeting before the client speaks) never delivers the greeting   [fixed 5b8da54]  severity: major
 Item: B5 (non-WebSocket tunnels stay raw)   Build: a997161   Env: pty harness (scripts/qa/b5g.py, b5h.py), 120x40, Linux
@@ -578,12 +578,12 @@ Expected: ends within `idle_timeout` (60 s), as for a TCP hang-up.
 Actual: still open after 150 s (the linger timer in `proxy/ws.rs` starts only when a side EOFs). TCP FIN from the server (`/fin`) ends the relay at once, and a server Close followed by FIN closes at once. Only a non-compliant server hits this; filed for visibility, wontfix is reasonable.
 Fix: a Close relayed in either direction starts the linger. The relay ends after `idle_timeout` with no message moving; traffic still flowing re-arms the timer until a side EOFs. Test: `relay_ends_when_a_close_is_never_followed_by_eof`.
 
-### QA-130: Right-clicking an unselected row in Proxy HTTP history, Logger or Intruder results opens a menu without Create finding / Add as evidence   [fixed 96bd3d8]  severity: major
+### QA-130: Right-clicking an unselected row in Proxy HTTP history, Logger or Ritual results opens a menu without Create finding / Add as evidence   [fixed 96bd3d8]  severity: major
 Item: V3 (Create finding from this, context menus)   Build: f4994fa   Env: pty harness (scripts/qa/v2c.py, v2l.py, v2qq.py), 120x40, Linux
-Steps: 1. Proxy > HTTP history with two rows, none selected (or Logger with two rows, or an Intruder Results table). 2. Right-click a row that is not the selected one.
-Expected: the row menu offers Send to Repeater ... then `Create finding from this  Alt+F` and `Add as evidence to…` (spec findings.md §7).
-Actual: the menu has Send to Repeater / Intruder / Comparer, Copy as..., Highlight, Comment, Delete only (Proxy history also lacks Send to Decoder, which the selected-row menu has). Pressing Esc, left-clicking the row, then right-clicking it again shows both rows. Alt+F works. Cause (reading `app.rs`): `open_menu` inserts the V3 rows, but `refresh_menu` (H3 QA-90, runs when the row record loads after the right press that selected the row) rebuilds the menu from `context_menu()` and `Menu::refresh` replaces the entries without the insert. Request/response pane menus are unaffected. This is the normal mouse path ("right-click a request in any tool"), and the empty-state copy teaches it.
-Fix: `open_menu` and `refresh_menu` now build through one `build_menu` (the tool's menu plus the app's Create finding / Add as evidence rows), so the rebuild when the record lands keeps them, enabled, at the same place (QA-90 behaviour kept: position, highlight and submenu survive). The Decoder gap was the Proxy row menu itself, not an app insertion: it now has Send to Decoder (the whole request, as in the Logger). Tests: `a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands` (Proxy, Logger) and `a_result_menu_opened_while_loading_keeps_the_finding_rows` (Intruder).
+Steps: 1. Proxy > HTTP history with two rows, none selected (or Logger with two rows, or an Ritual Results table). 2. Right-click a row that is not the selected one.
+Expected: the row menu offers Send to Recast ... then `Create finding from this  Alt+F` and `Add as evidence to…` (spec findings.md §7).
+Actual: the menu has Send to Recast / Ritual / Scry, Copy as..., Highlight, Comment, Delete only (Proxy history also lacks Send to Transmuter, which the selected-row menu has). Pressing Esc, left-clicking the row, then right-clicking it again shows both rows. Alt+F works. Cause (reading `app.rs`): `open_menu` inserts the V3 rows, but `refresh_menu` (H3 QA-90, runs when the row record loads after the right press that selected the row) rebuilds the menu from `context_menu()` and `Menu::refresh` replaces the entries without the insert. Request/response pane menus are unaffected. This is the normal mouse path ("right-click a request in any tool"), and the empty-state copy teaches it.
+Fix: `open_menu` and `refresh_menu` now build through one `build_menu` (the tool's menu plus the app's Create finding / Add as evidence rows), so the rebuild when the record lands keeps them, enabled, at the same place (QA-90 behaviour kept: position, highlight and submenu survive). The Transmuter gap was the Proxy row menu itself, not an app insertion: it now has Send to Transmuter (the whole request, as in the Logger). Tests: `a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands` (Proxy, Logger) and `a_result_menu_opened_while_loading_keeps_the_finding_rows` (Ritual).
 
 ### QA-131: Duplicate hints are unbounded (up to 20 rows) and push Title/Status out of the Detail viewport   [fixed 96bd3d8]  severity: minor
 Item: V2/V3 (duplicate hint, spec findings.md §7 "a hit adds the `Possible duplicate` row")   Build: f4994fa   Env: pty harness (scripts/qa/v2n.py, v2m.py), 120x40 and 80x24, Linux
@@ -604,14 +604,14 @@ Item: V2 (Ctrl+E in Description, spec §6)   Build: f4994fa   Env: pty harness (
 Steps: 1. `[editors] default = "$EDITOR"`, EDITOR a script that appends a line. 2. Findings > Description > type text > Ctrl+E.
 Expected: `Applied edit from <editor>` (it is Markdown text; there is no head).
 Actual: warn toast `! Applied edit from v2_ed.sh · head now has LF line endings`. The result is correct; missing editor (`✗ editor: not found · kept the built-in editor`), exit 3, kill -9 and deleted file (`changes discarded`) are all handled and the typed text stays; a 3 MB result is applied then refused on save (`Not saved · description is too large`).
-Fix: a round trip from a Text-mode editor (Findings Markdown, Decoder) is plain text: no head checks and no HTTP notes; the editor's final newline is dropped silently. Toast: `Applied edit from <editor>`. Tests: `plain_text_round_trips_use_plain_wording`, `external_edit_of_markdown_is_plain_text`.
+Fix: a round trip from a Text-mode editor (Findings Markdown, Transmuter) is plain text: no head checks and no HTTP notes; the editor's final newline is dropped silently. Toast: `Applied edit from <editor>`. Tests: `plain_text_round_trips_use_plain_wording`, `external_edit_of_markdown_is_plain_text`.
 
 ### QA-134: Status bar for an open inline field does not offer Enter   [fixed 96bd3d8]  severity: minor
 Item: V2 (spec §9 "Findings › Detail, field open: Enter save · Esc cancel")   Build: f4994fa   Env: pty harness (scripts/qa/v2s.py), 120x40, Linux
 Steps: 1. Findings > Detail > Title (Enter, or double-click) or + add asset / reference / Tags (Enter). 2. Read the status bar.
 Expected: `Enter save · Esc cancel` (list filter: `Enter apply · Esc cancel`).
 Actual: `Esc cancel · ^Q quit · ^Sh-P palette` in the field and in the `/` filter. The only key that commits is not named.
-Fix: field hints name the key the field reads itself (`Hint::typed`; Enter is typed into the field, so the text-entry rule hid its binding): `Enter save · Esc cancel`, `Enter apply · Esc cancel`. Also applied to the Proxy, WebSockets and Logger filters and comments and the Collaborator fields. Test: `open_fields_name_enter_in_the_status_bar` (also clicks the hint).
+Fix: field hints name the key the field reads itself (`Hint::typed`; Enter is typed into the field, so the text-entry rule hid its binding): `Enter save · Esc cancel`, `Enter apply · Esc cancel`. Also applied to the Proxy, WebSockets and Logger filters and comments and the Oracle fields. Test: `open_fields_name_enter_in_the_status_bar` (also clicks the hint).
 
 ### QA-135: A tag made only of a hidden or bidi character is accepted   [fixed 96bd3d8]  severity: minor
 Item: V2 (Tags, hostile input)   Build: f4994fa   Env: pty harness (scripts/qa/v2s.py), 120x40, Linux
@@ -870,17 +870,17 @@ Fix: the write refuses a target without write permission (also behind a symlink)
 
 ### QA-173: Typing into a Settings text field costs ~70 ms per key, so a 200-character burst takes ~5 s to show   [fixed]  severity: minor
 Fix: each keystroke ran the whole-config loader dry run (`live_check` → `check_candidate_file`). The typed character always showed at once; only the inline validation did the costly run. It is now debounced (`LIVE_DEBOUNCE` 150 ms, via the existing `deadline`/`on_tick` timer), so a 200-key burst does at most one dry run when typing settles. Tests: `settings::tests::typing_defers_the_loader_dry_run` (asserts zero dry runs during the burst, one after), existing live-validation tests tick first.
-Item: J5 (text input, live loader message)   Build: 400ccf1 (debug build, 2.3 GB box)   Env: pty harness scripts/qa/j5g.py, Collaborator › Server URL, 80x24
+Item: J5 (text input, live loader message)   Build: 400ccf1 (debug build, 2.3 GB box)   Env: pty harness scripts/qa/j5g.py, Oracle › Server URL, 80x24
 Steps: 1. Open the Server URL editor. 2. Send 40 characters in one write, then 200.
 Expected: characters appear at once (a bracketed paste of 1000 does: 0.3 s).
 Actual: 40 chars took 2.95 s to appear, 200 chars 4.8 s (and a 14-character burst was still empty after 0.8 s). It reads like one full loader dry-run per keystroke; debug build only measured, so please confirm in release. Keys typed fast (key repeat, a terminal without bracketed paste, `xdotool`) lag behind the user.
 
-### QA-174: Settings saves Collaborator server URLs the client will reject; the loader does not catch them   [fixed]  severity: minor
+### QA-174: Settings saves Oracle server URLs the client will reject; the loader does not catch them   [fixed]  severity: minor
 Item: J5 ("same validation as load") x K-series   Build: 400ccf1   Env: pty harness scripts/qa/j5g.py
-Steps: 1. Collaborator backend `interactsh`. 2. Set Server URL to `ftp://x`, or to `http://evil.com\@127.0.0.1`.
+Steps: 1. Oracle backend `interactsh`. 2. Set Server URL to `ftp://x`, or to `http://evil.com\@127.0.0.1`.
 Expected: refused with the loader's message, or at least a warning.
-Actual: `Saved · applies on next start` for both; at the next start OAST is off (`bad [collaborator] config`: scheme must be http or https / credentials not allowed). Note the second one also slips past the plain-http guard (it reads the host as 127.0.0.1) while the client rejects it, so there is no bypass, only a saved-but-dead value.
-Fix: `hexe_core::oast::interactsh::server_url_problem` is the client's own `Endpoint::parse`; the loader turns a refused `[collaborator] server_url` into a warning, so Settings' dry run (live and on Enter) refuses `ftp://x` and `http://evil.com\@127.0.0.1` inline with the client's reason. Tests: `oast::interactsh::tests::server_url_problem_is_the_clients_check`, `settings::tests::collaborator_server_urls_use_the_clients_check`.
+Actual: `Saved · applies on next start` for both; at the next start OAST is off (`bad [oracle] config`: scheme must be http or https / credentials not allowed). Note the second one also slips past the plain-http guard (it reads the host as 127.0.0.1) while the client rejects it, so there is no bypass, only a saved-but-dead value.
+Fix: `hexe_core::oast::interactsh::server_url_problem` is the client's own `Endpoint::parse`; the loader turns a refused `[oracle] server_url` into a warning, so Settings' dry run (live and on Enter) refuses `ftp://x` and `http://evil.com\@127.0.0.1` inline with the client's reason. Tests: `oast::interactsh::tests::server_url_problem_is_the_clients_check`, `settings::tests::collaborator_server_urls_use_the_clients_check`.
 
 ### QA-175: Service says `● in scope`, the run confirm says `localhost is not in scope`   [fixed]  severity: minor
 Item: S5 (scope gate) x S3 (Run ▸)   Build: 400ccf1   Env: pty harness scripts/qa/s5c.py (first version), 120x40
@@ -963,7 +963,7 @@ Actual: Services still says `No scanned hosts yet · Import an nmap scan · i`. 
 ### QA-186: Discovered ffuf URLs are inert text: no per-URL selection or action, and they never reach the Site map   [fixed, L6]  severity: major
 Item: S5 (URLs row, result to request)   Build: 95e88adf   Env: pty harness scripts/qa/L9.py + L23.py, 80x24
 Steps: 1. Run ffuf from a service; select `URLs · 3`; Tab into the detail. 2. Down/Enter/left-click/double-click/right-click on `/robots.txt`. 3. Replay through hexe, then `Show in Site map` on the service.
-Expected: each hit selectable (Enter = send to Recast, Ctrl+I = Intruder, copy URL, add to scope/finding).
+Expected: each hit selectable (Enter = send to Recast, Ctrl+I = Ritual, copy URL, add to scope/finding).
 Actual: nothing happens on any key or click; right-click opens the SERVICE menu (its `Copy URL` copies the service root, `Send example request` sends `GET /`). The only ways from a hit to a request are (a) Replay (all hits, to Logger as tool:ffuf, then select in Logger and Ctrl+R: that works and gives `GET /admin`, `Host: localhost:PORT`, http) or (b) retyping. `Show in Site map` after the replay says `Not in the site map yet · browse it first`, so found paths do not appear in the tree either.
 Fix (L6): `Enter` on `URLs · N` opens the discovered-URL table (target.md §15.23): per-URL selection by keys and mouse, `Enter`/`Ctrl+R`/double click to Recast (`Action::SendUrlToRecast`), `Ctrl+I` to Ritual, a row menu with Copy URL, Show in Site map, Create finding from this, Replay selected…; filter, chips, grouping, sorts, marks. Found URLs are `◌` "not requested" site-map nodes, so Show in Site map works per URL before any replay. Tests: `tools/target/tests/l6.rs` (`the_row_menu_copies_sends_to_ritual_and_creates_a_finding`, `show_in_site_map_adds_a_not_requested_node`, `keys_and_mouse_in_the_app`), core `discovered_paths_are_nodes_without_requests_until_one_is_requested`.
 
@@ -1015,7 +1015,7 @@ Actual: `✓ Imported · 10000 new` at 80 and at 200 columns (new what? hosts+se
 
 ### QA-194: Services polish at 80x24: TLS flag on a filtered port, CPE wraps mid-token, filter text cut to `Filter: zzzznom…`, Jobs/Findings stub rows   [parts 1,2,3,5 fixed in L12; part 4 open]  severity: minor
 Item: S2/S5 (readability)   Build: 95e88adf   Env: pty harness scripts/qa/L1.py + L16.py + L8.py, 80x24
-Actual: (1) `8443/tcp filtered https-alt ⚑` carries the TLS flag although the port was never probed (name guess). (2) Service detail wraps `cpe:/a:openbsd:opens` / `sh:9.6p1` mid-token. (3) With the chips on, the filter field shows `Filter: zzzznom…` (QA-103 family). (4) Expanding a service shows `Job runs · see Tools` and `Findings · see Findings`; both detail panes say `Not listed here yet · see Tools` and Enter does nothing, so after a run the user cannot see which job produced the URLs. (5) Logger has chips `proxy recast intruder` but none for the `ffuf` rows a replay writes.
+Actual: (1) `8443/tcp filtered https-alt ⚑` carries the TLS flag although the port was never probed (name guess). (2) Service detail wraps `cpe:/a:openbsd:opens` / `sh:9.6p1` mid-token. (3) With the chips on, the filter field shows `Filter: zzzznom…` (QA-103 family). (4) Expanding a service shows `Job runs · see Tools` and `Findings · see Findings`; both detail panes say `Not listed here yet · see Tools` and Enter does nothing, so after a run the user cannot see which job produced the URLs. (5) Logger has chips `proxy recast ritual` but none for the `ffuf` rows a replay writes.
 Fix (L12): (1) `text::shows_tls` only flags a probed TLS service — an nmap `ssl` tunnel always, a name-only guess (`https`, `ssl/…`) only on an `open` port; a `filtered`/`closed` port no longer shows `⚑`. (2) `hang_wrap` breaks after a `:`/`/` when no space fits, so a CPE wraps at a token boundary. (3) the filter field shows a leading `…` when scrolled off the left. (5) a `ffuf` source chip (always-shown, `tool:ffuf`) is in the Logger filter. Tests: `services::text::tls_flag_shows_only_for_probed_tls`, `services::render::a_cpe_wraps_at_a_delimiter_not_mid_token`, logger snapshots + `chips_name_their_source_term`, services snapshots. (4) **Still open**: making the `Job runs`/`Findings` stub rows working links needs a per-service filter in the Jobs and Findings tools (larger surgery); left for a follow-up.
 
 ### QA-195: Context menu is drawn on top of the "Terminal too small" screen at 20x8   [fixed in L12]  severity: minor
@@ -1859,7 +1859,7 @@ The insert-time Aho-Corasick pass runs inside `HistoryStore::insert` **after** `
 Reserved QA range **QA-1130..1149** for M6 review. Known deferrals / limitations (for QA to file
 or confirm; none is a shipped defect):
 
-- **QA-1130: insertion reveal hosts are Recast request + Proxy history detail only.** `ToolView::insertion_host`/`insertion_target` are overridden there; Logger/Findings/Comparer/Oracle request panes and the Proxy **intercept** request message are not yet reveal hosts (intercept needs a `current_loaded_mut` on `intercept.rs`). Response panes never reveal (toast is not yet shown — F9 on a response pane just reports "no request editor focused").
+- **QA-1130: insertion reveal hosts are Recast request + Proxy history detail only.** `ToolView::insertion_host`/`insertion_target` are overridden there; Logger/Findings/Scry/Oracle request panes and the Proxy **intercept** request message are not yet reveal hosts (intercept needs a `current_loaded_mut` on `intercept.rs`). Response panes never reveal (toast is not yet shown — F9 on a response pane just reports "no request editor focused").
 - **QA-1131: no multi-point / scan-all.** `m`/`x` mark and clear points, but marks do not yet drive a `scan_all` across every marked point (keybindings §3.2 `insertion.scan_all`/`mark_class` unbuilt). The dropdown scans only the hot point.
 - **QA-1132: no recipe suffix in the dropdown.** The "+ recipe…" transmutation-chain row (menu-layout §4.5) is not built; a quick scan runs the check's own payloads/recipe only.
 - **QA-1133: scan progress is Started/Issue/Ended only.** `ScanRunner::run` has no mid-run counter channel, so the task row shows live `● running` then the final request count, not a live `N/M` progress bar. Live per-request progress is a follow-up.
@@ -1950,7 +1950,7 @@ The derivation layer (`hexe_core::graph`) and the engine boundary (`EngineHandle
 ### QA-1211: M9 — pivot popup not surfaced in existing context menus   [fixed]  severity: major
 Fixed in M9b: `ToolView::graph_node()` resolves the node under the cursor (Proxy/Logger history rows → Request, Findings rows → Finding, Target hosts/services → Host/Service, Graph view → standing node). `AppState::open_menu` requests `graph().pivots(node)` off-thread; `menu::pivot_entries` + `Menu::prepend` fold them into the menu's first section (grouped Send/Scan/Related/Evidence/Enrich/Orchestrate with `Count` chips), `refresh_menu` on the reply. `Action::Pivot(PivotAction)` maps onto navigation/filter/send; `.` = `graph.pivot_open`. Tests: `pivot_popup_leads_the_context_menu_on_a_history_row` (+ snapshot), `a_filter_history_pivot_opens_the_logger`, `a_focus_node_pivot_opens_the_graph_view`.
 Item: M9   Build: (this commit)
-`graph::pivots(node)` and `EngineHandle::graph().pivots()` return the grouped next actions (Send/Scan/Related/Evidence/Enrich/Orchestrate with per-node `Count`s), but no surface renders them yet as the **first section of the context menu** (menu-layout §7.2) on a history row, a finding, a Target service/host, or a param in insertion/editor. Follow-up: in each hosting tool's `context_menu`, request `pivots()` for the node under the caret/pointer and prepend the rows; map `PivotAction` onto navigation / `AppRequest::{SendToRecast,SendToRitual,SendToComparer,Run}`; add the `.` (`pivot.open`) binding.
+`graph::pivots(node)` and `EngineHandle::graph().pivots()` return the grouped next actions (Send/Scan/Related/Evidence/Enrich/Orchestrate with per-node `Count`s), but no surface renders them yet as the **first section of the context menu** (menu-layout §7.2) on a history row, a finding, a Target service/host, or a param in insertion/editor. Follow-up: in each hosting tool's `context_menu`, request `pivots()` for the node under the caret/pointer and prepend the rows; map `PivotAction` onto navigation / `AppRequest::{SendToRecast,SendToRitual,SendToScry,Run}`; add the `.` (`pivot.open`) binding.
 
 ### QA-1212: M9 — reverse-enrichment line not shown on captured requests   [fixed]  severity: minor
 Fixed in M9b: the Graph view's focused-request rows show the `enrich(record)` annotations ("cookie `sid` decodes as a JWT (alg=none)", "this host also has :445 open", "param `id` appeared in N other requests", lineage) as an `Enrichment` section above the neighbour groups, each standing on the node it points at (a pivot target). Test `enrichment_renders_for_a_request_with_a_jwt_cookie`. (A dedicated Proxy/Recast detail panel line is M9c polish; the data is one `graph().focus()` away there too.)
@@ -2184,13 +2184,13 @@ Canary resizes the list/forms/hits row vs the detail viewer (`top_split`). The l
 Item: layout   Build: (this commit)
 Findings resizes the list vs the detail/viewer deck (`list_split`): a vertical divider when side by side, horizontal when stacked below 80 columns. The detail|viewer 55/45 sub-split stays static. Deck focus/switching unaffected.
 
-### QA-1526: layout — Comparer: lists/diffs divider resizable   [resolved]  severity: minor
+### QA-1526: layout — Scry: lists/diffs divider resizable   [resolved]  severity: minor
 Item: layout   Build: (this commit)
-Comparer resizes the item-lists row height vs the diff panes (`lists_split`, default formula kept when unresized so snapshots are unchanged). The left/right halves stay even.
+Scry resizes the item-lists row height vs the diff panes (`lists_split`, default formula kept when unresized so snapshots are unchanged). The left/right halves stay even.
 
 ### QA-1528: layout — boundaries deliberately left static per tool   [accepted — by design]  severity: info
 Item: layout   Build: (this commit)
-To keep each bespoke tool to the one boundary a tester actually resizes, these stay static (noted for completeness): Scanner tasks|issues width; Canary list width + forms/hits split; Findings detail|viewer sub-split; Comparer item1|item2 and diff1|diff2 halves; Proxy Intercept/WebSockets views. A split-orientation toggle only applies where a single axis flip is meaningful (Proxy/Logger request↔response); on the always-single-axis tools (Scanner/Canary/Findings/Comparer) `SplitToggle` is a documented no-op.
+To keep each bespoke tool to the one boundary a tester actually resizes, these stay static (noted for completeness): Scanner tasks|issues width; Canary list width + forms/hits split; Findings detail|viewer sub-split; Scry item1|item2 and diff1|diff2 halves; Proxy Intercept/WebSockets views. A split-orientation toggle only applies where a single axis flip is meaningful (Proxy/Logger request↔response); on the always-single-axis tools (Scanner/Canary/Findings/Scry) `SplitToggle` is a documented no-op.
 
 ### QA-1527: layout — Target resize applies to the Services view only; multi-view persistence is per-active-view   [accepted — by design]  severity: info
 Item: layout   Build: (this commit)
@@ -3041,12 +3041,12 @@ Expected: the one failing row selected (the step says "v peeks at it").
 Actual: peek opens with "No request selected" and the step says "Not yet · v peeks"; Down selects the row and completes it. The chapter 1 closing line also reads `F1 keys` / `palette › Cancel or close back` while the step said `?` and Esc.
 Fix: the list's rule stays (a filter that hides the selection leaves none), so the step's words say `Select it ({nav.down} or a click), then {traffic.peek} peeks without leaving the list.` The closing line now resolves each key in the place's chain, then each context alone (`words::fill_first`): one chain of every context let a later context shadow `?` and `Esc`; it reads `? keys` / `Esc back`. Tests `the_peek_step_says_to_select_the_row`, `the_closing_line_names_the_keys_the_steps_taught`.
 
-### QA-2085: Inspector dialog/pane is labelled "Cast Settings" in the status line and pane rule   [not a bug · by decision]  severity: trivial
+### QA-2085: The selection-decode pane is labelled "Cast Settings" in the status line and pane rule   [not a bug · by decision]  severity: trivial
 Item: Q4/Q8   Build: 7dcaf87b   Env: tmux 160x45
-Steps: 1. Recast, select the prefs cookie value, Shift+F7 (Inspector). 2. Click `[ Edit decoded ]`.
-Expected: Inspector.
+Steps: 1. Recast, select the prefs cookie value, Shift+F7 (the pane). 2. Click `[ Edit decoded ]`.
+Expected: the name the briefs used.
 Actual: the pane rule reads `Cast Settings ─ selection request response options` and the status line `Recast › Cast Settings` while Edit decoded is open. Apply works and ticks practice task 5.
-The user renamed the Inspector to "Cast Settings" (decision 2026-11-18, `docs/design/recast-groups.md`). Shipped text already says Cast Settings; the remaining specs (`tour.md`, `map.md`, `keybindings.md`, `shell.md`) now say it too.
+The user named the pane "Cast Settings" (decision 2026-11-18, `docs/design/recast-groups.md`). Shipped text already says Cast Settings; the remaining specs (`tour.md`, `map.md`, `keybindings.md`, `shell.md`) now say it too.
 
 ### Not tested in this pass
 The "scan finished elsewhere" tip counter reached 3 (recorded) but the strip was not caught on screen by 0.3 s polling after the scan ended on the Held lens; practice task 4 (QA-2081); kill -9 of child tools; a Ritual first-visit tour.
@@ -3101,7 +3101,7 @@ Steps: 1. Fresh project, Dashboard at 60x16.  Expected: path on its own line or 
 Fix: an empty-state line holding a word wider than the pane is wrapped at spaces, then after a separator (`/ \ - _ . ? & = : ,`), so the CA path breaks before `hexe-ca-cert.pem`; lines that fit are unchanged. Test `empty_state_paths_wrap_at_separators`.
 
 ### Not tested in the U7 pass
-Colour-mode check of search hits and hover cues in 16/none; kill -9 and an induced panic; the Inspector third column at 200 cells (only confirmed the Recast bar); Ritual/Comparer/Findings/Canary with real data; drag selection and clipboard content (only the `Copied selection` toast); the whole tutorial beyond its first steps at 60x16 and 120x40.
+Colour-mode check of search hits and hover cues in 16/none; kill -9 and an induced panic; the Cast Settings third column at 200 cells (only confirmed the Recast bar); Ritual/Scry/Findings/Canary with real data; drag selection and clipboard content (only the `Copied selection` toast); the whole tutorial beyond its first steps at 60x16 and 120x40.
 
 ## AP6 observer, tab naming and U7 fix confirmation (build 24853cd5, tmux 160x45 / 80x24 / 60x16)
 
@@ -3487,9 +3487,9 @@ Test: `config::tests::lenient_load_puts_only_the_broken_file_on_defaults`, `leni
 Item: playtest   Build: 1ba376af   Capture: `051-pivot-menu`
 Steps: 1. Traffic, select a row, `.`.
 Expected: each command once, under its palette title.
-Actual: `Send` group `→ Cast in Recast` / `→ Send to Ritual` / `→ Open in Comparer`, `Scan` group `→ Open in Recast (for insertion points)`, then the row menu's `Send to Recast Ctrl+R`, `Send to Ritual`, `Send to Comparer (request)`: Recast three times, Ritual and Comparer twice, and the top row's name implies it sends.
+Actual: `Send` group `→ Cast in Recast` / `→ Send to Ritual` / `→ Open in Scry`, `Scan` group `→ Open in Recast (for insertion points)`, then the row menu's `Send to Recast Ctrl+R`, `Send to Ritual`, `Send to Scry (request)`: Recast three times, Ritual and Scry twice, and the top row's name implies it sends.
 Cause: the graph pivots (core labels) were prepended to the tool's context menu with no regard for the rows it already had; `RevealInsertion` only opens Recast too (QA-1242).
-Fix: core labels are the action titles (`→ Send to Recast`, `→ Send to Comparer`); `menu::pivot_equivalent` maps a pivot to the plain action it is, and `pivot_entries_for` (used by `AppState::build_menu`) drops a pivot whose equivalent the menu already offers or an earlier pivot listed. The Graph view's pivot-only menu keeps one Recast row.
+Fix: core labels are the action titles (`→ Send to Recast`, `→ Send to Scry`); `menu::pivot_equivalent` maps a pivot to the plain action it is, and `pivot_entries_for` (used by `AppState::build_menu`) drops a pivot whose equivalent the menu already offers or an earlier pivot listed. The Graph view's pivot-only menu keeps one Recast row.
 Test: `menu::tests::pivots_never_repeat_a_row_the_menu_already_has`; `menu::tests::assert_each_action_once` now runs on every menu a test builds through the app (no two enabled rows run the same action; a pivot row with an equivalent is named by its title); `target::tests::graph_view` follows the new label.
 Audit (same item): every menu a test opens through the app now runs `assert_each_action_once`; it found one more: the Recast bench group menu's item section listed `Ungroup all…`, which ran `recast.group_delete` again (the same command as `Delete group…` above it). Dropped (`tools/recast/group.rs::bench_menu`, recast.md §B.5 as-built line); snapshot `recast_group_bench_menu_160x45` updated. No other menu in the suite repeats an action.
 
@@ -3670,8 +3670,8 @@ Fix: the step names the row and the move: words `Run the Reflected input check: 
 Test: the tutorial playthrough and its word lint (`every_step_plays_at_*`, `the_words_fit_at_80_columns…`), `a_wrong_check_is_refused_before_anything_is_sent`.
 
 ### QA-2410: playtest findings left this round   [left]  severity: minor
-- **Ritual `Alt+a` add § vs `Alt+Shift+A` Apprentice** (A7, Top 7): a default-chord question, which is the user's call (keybindings §3.11, provisional table); `Auto §` not marking `?x=` did not reproduce in code (`auto_points` runs `discover_with`, which lists query values; the "no positions" text the tester saw is the disabled reason of Clear positions in the menu).
-- **Comparer: no "Send response to Comparer"** (A9, Top 9): a new action and menu row across Traffic/Recast/Ritual; feature work, not a contained fix.
+- **Ritual `Alt+a` add point vs `Alt+Shift+A` Apprentice** (A7, Top 7): a default-chord question, which is the user's call (keybindings §3.11, provisional table); `Auto points` not marking `?x=` did not reproduce in code (`auto_points` runs `discover_with`, which lists query values; the "no positions" text the tester saw is the disabled reason of Clear positions in the menu).
+- **Scry: no "Send response to Scry"** (A9, Top 9): a new action and menu row across Traffic/Recast/Ritual; feature work, not a contained fix.
 - **Traffic rows show no finding marker** (part of QA-2404): needs a findings→row index pushed to the list.
 - **No way to stop one Apprentice task** (§3.1c): only halt-all exists; a per-thread stop is a driver/threads feature.
 - **Settings › Apprentice detail shows `[apprentice] confirm` help while on Test connection** (notes): a stale detail pane for a button row; not investigated this round.
@@ -3690,7 +3690,7 @@ Fixed (QC1 fix round): `DirPayloadResolver::resolve` canonicalises the path and 
 
 ### QA-1532: Quick Cast — `encoding = "context"` on a custom selection leaves spaces/CR/LF raw   [resolved]  severity: minor
 Item: QC1   Build: 2e54dfc7
-A selection the classifier cannot name is `Context::Custom`, whose default encoding is Ritual's "URL-encode these characters" set (`./\=<>?+&*;:"{}|^`#`), so the built-in `ascii-printable` (context) sends a raw space when fired at e.g. a path fragment, splitting the request line. Existing Ritual default, now reachable in one keypress; consider a stricter Custom encoding for casts or naming the effective encoding in the menu row. Pinned by `cast::tests::qa_context_encoding_on_a_custom_span_uses_the_custom_default`.
+A selection the classifier cannot name is `Context::Custom`, whose default encoding is Ritual's default percent-encoded set (`./\=<>?+&*;:"{}|^`#`), so the built-in `ascii-printable` (context) sends a raw space when fired at e.g. a path fragment, splitting the request line. Existing Ritual default, now reachable in one keypress; consider a stricter Custom encoding for casts or naming the effective encoding in the menu row. Pinned by `cast::tests::qa_context_encoding_on_a_custom_span_uses_the_custom_default`.
 Fixed (QC1 fix round): `encoding = "context"` on a Custom span is framing-safe for where it lies — request line: Custom's URL-char set plus space, control and non-ASCII bytes (new `Encoding::UrlCharsLine`); header section: plus CR/LF; body: Custom's default unchanged. `encoding = "none"` stays the explicit raw switch (the `bytes-00-ff-raw` built-in says it can break framing on purpose). Test renamed `cast::tests::qa_context_encoding_on_a_custom_span_is_framing_safe`.
 
 ### QA-1533: Quick Cast QA regression tests   [resolved]  severity: info
@@ -3756,7 +3756,7 @@ Item: SCRY   Build: d7a67c0a   Env: tmux, 120x40
 Steps: 1. Origin answers `Content-Encoding: gzip`. 2. Cast twice in Recast, `shift+f12` on one, `ctrl+f12` on the other.
 Expected: the decoded bodies are diffed (Ritual's `W`/`L` columns already use the decoded body).
 Actual: `binary — showing byte diff`, the whole compressed stream differs (5 differences, mostly `\x..` noise) even when the decoded text is identical but for the Date header.
-Fixed (this commit): the Scry overlay's response part diffs the decoded messages (head as sent, body through R1 `decode_body`) when every coded side decodes; summary `decoded body`, row 1 `decoded | raw`, `scry.decoded` (provisional `d`) switches to raw and back. A side that fails, names an unsupported coding, or exceeds 128 KiB raw / 2 MiB decoded (the decode runs on the UI thread) is compared raw: `raw body — A body does not decode`. Overlay only: the Comparer tab still diffs raw (its items are raw by design; not free). Regressions: `scry::tests::{qa_gzip_responses_diff_decoded_with_raw_reachable, qa_undecodable_or_plain_responses_compare_raw}`, snapshot `scry_decoded_120x40`.
+Fixed (this commit): the Scry overlay's response part diffs the decoded messages (head as sent, body through R1 `decode_body`) when every coded side decodes; summary `decoded body`, row 1 `decoded | raw`, `scry_overlay.decoded` (provisional `d`) switches to raw and back. A side that fails, names an unsupported coding, or exceeds 128 KiB raw / 2 MiB decoded (the decode runs on the UI thread) is compared raw: `raw body — A body does not decode`. Overlay only: the Scry tab still diffs raw (its items are raw by design; not free). Regressions: `scry::tests::{qa_gzip_responses_diff_decoded_with_raw_reachable, qa_undecodable_or_plain_responses_compare_raw}`, snapshot `scry_decoded_120x40`.
 
 ### QA-2421: Small cosmetics in the Quick Cast forms and toasts   [resolved]  severity: minor
 Item: QC2 / QC4   Build: d7a67c0a   Env: tmux, 80x24
@@ -3799,9 +3799,10 @@ Steps: 1. Scope include `127.0.0.1:18081`. 2. Browse `http://127.0.0.1:18080/` (
 Expected: the out-of-scope ports are listed with `Add to scope`.
 Actual: one row `127.0.0.1 · 5  HEXE's own port · always refused`; no `Add to scope` for the two ports. (`localhost` appears as out of scope; its `Add to scope` adds `localhost` for every port.) Host names are also cut (`accounts.hexe.inval…`) with room to spare.
 
-### QA-2424: block pages repeat their title, and the link-local page is bare text   [open]  severity: trivial
+### QA-2424: block pages repeat their title, and the link-local page is bare text   [fixed 7e0624b13]  severity: trivial
 Item: Q10   Build: 26f9b1c1
 Heading `Refused by HEXE` is followed by `Refused by HEXE · <host> …`. The link-local/metadata refusal is plain monospace `Refused by HEXE: link-local or cloud-metadata address`, unlike the other pages.
+Fix (playtest D1/D2): one page builder (`hexe_core::page`) for every page HEXE serves to a browser. The title `Refused by HEXE` appears once, the cause follows without repeating it. A navigation refused at connect time (a name resolving to a link-local or own address) now gets the same themed page as the other refusals instead of bare text; sub-resources keep the short `text/plain` line on purpose. Tests: `page::tests::*`, `browser::policy::tests::the_out_of_scope_page_names_both_ways_out`, `browser::listener_tests::every_page_follows_the_shared_style`.
 
 ### QA-2425: `--example` ignores `[proxy] listen` and binds 8080; a deep data path stops the example browser   [open]  severity: minor
 Item: Q10   Build: 26f9b1c1
@@ -4066,17 +4067,17 @@ Actual: the Canaries title reads `↑ 1 a…` / `↓ 1 m…` and, with `50 new`,
 
 UA1 real-app summary (build 3ac3a289): MAP-01, FINDINGS-01 (and the manual-finding negative), CANARY-01 (incl. wheel no-snap-back, click-after-scroll) and APPRENTICE-01 (PgDn/PgUp, `↑ N above`, clickable buttons, resize) pass. Apprentice Tier 2 is unavailable in the example project, so the pending send was queued from a `--temp` project via `scripts/qa/ua1_mcp_send.py`.
 
-### QA-2464: Show in Traffic on a deleted request says "not in the current filter"   [fixed in 134d0f30; confirmed at ecea59c2: Comparer item and finding evidence, #N no longer exists, filter untouched, Send to Recast says the request no longer exists]  severity: minor
+### QA-2464: Show in Traffic on a deleted request says "not in the current filter"   [fixed in 134d0f30; confirmed at ecea59c2: Scry item and finding evidence, #N no longer exists, filter untouched, Send to Recast says the request no longer exists]  severity: minor
 Item: UA2 (CANARY-03)   Build: bb736ae1 (hexe-ua2)   Env: hx.sh/tmux, 120x40, Linux, --temp project
 Steps: 1. Canary hits for token T. 2. Traffic: delete request #5 (`Del`, `y`). 3. Signals › canary, select hit #5 (still listed), `.`, `Show in Traffic`.
 Expected: a line saying the request was deleted (or the row is gone).
 Actual: Traffic opens on another row with `#5 is not in the current filter`; the row is not hidden by a filter, it no longer exists. `Ctrl+R` on the stale hit still works (bytes cached), which is fine.
 
-### QA-2465: Comparer item from a scanner/Logger row: `Show in Traffic` is disabled with "not a proxy row"   [fixed in 558a1794; confirmed at ecea59c2: Logger row item, Show in Traffic enabled and lands on #21, no Send to Comparer row]  severity: minor
-Item: UA2 (COMPARER-02)   Build: bb736ae1   Env: hx.sh/tmux, 120x40, Linux, example project
-Steps: 1. Findings F-1 › Show in Traffic (scanner row #32), `.` › Send to Comparer (response). 2. `Ctrl+G c`, `.`.
+### QA-2465: Scry item from a scanner/Logger row: `Show in Traffic` is disabled with "not a proxy row"   [fixed in 558a1794; confirmed at ecea59c2: Logger row item, Show in Traffic enabled and lands on #21, no Send to Scry row]  severity: minor
+Item: UA2 (SCRY-02)   Build: bb736ae1   Env: hx.sh/tmux, 120x40, Linux, example project
+Steps: 1. Findings F-1 › Show in Traffic (scanner row #32), `.` › Send to Scry (response). 2. `Ctrl+G c`, `.`.
 Expected: `Show in Traffic` enabled (Traffic lists scanner rows; Findings' own Show in Traffic lands on #32).
-Actual: the row is greyed `not a proxy row`; the item label reads `Logger #32` while the tool is called Traffic (CONV-11). A proxy row (`Proxy #4`) works. Also the menu leads with `→ Send to Comparer` while already in Comparer.
+Actual: the row is greyed `not a proxy row`; the item label reads `Logger #32` while the tool is called Traffic (CONV-11). A proxy row (`Proxy #4`) works. Also the menu leads with `→ Send to Scry` while already in Scry.
 
 ### QA-2466: Scan issue `t` leaves the internal scan id in the Traffic filter chip   [open]  severity: minor
 Item: UA2 (SCAN-03)   Build: bb736ae1   Env: hx.sh/tmux, 120x40, Linux
@@ -4097,8 +4098,8 @@ Expected: one row, or rows telling the matches apart (offset/field).
 Actual: two rows `#8 Proxy req raw GET 127.0.0.1:P/ansi?T`, indistinguishable.
 
 ### UA2 real-app test log (qa-tester, build bb736ae1, tmux 120x40 / 80x24 / 60x16 / 20x8, loopback only)
-Confirmed fixed: SCAN-01 (Issues `Ctrl+R` -> `Sent to Recast #1`, request `GET /search?q=hexeRfx7Ctx%3C%3E...`), SCAN-02 (detail opens scrolled to the highlighted match), SCAN-03 (row selected, `3/6`), SCAN-05 (payload + `#txn` columns), FINDINGS-02/03/04 (Ctrl+R from list/Evidence/viewer; Space `recast` live; severity/tags/description/remediation filled), MENU-01/02/04, MAP-02/03/05 (Imports unfolds the command; `^R recast · t traffic · . pivot` footer), GLOBAL-07 (first click 1 s after open runs), CANARY-02/03/04 (hit side + highlight, pivot rows, `Show in Traffic` marks the token), ORACLE-01 (toast), COMPARER-02 (proxy row), EDITOR-03 (response hex), Discovered-URL table at 80/120/200, Apprentice `z open` at 80 columns, finding pivot `Show in Traffic` (clears a hiding filter: "Filters cleared to show #32"). Hostile header content (ESC/OSC/bidi/0xFF) in canary detail: escaped, 0 OSC in the capture. No panic; resize to 20x8 shows the too-small notice and recovers.
-Key counts (after the request is open): scan issue -> ready Recast request: `Tab`, `Ctrl+R` (2; making the scan: select token, `Alt+;`, `z`, 7x`Down`, `Enter`). Finding -> request: `Ctrl+R` (1) or `.` + Show in Traffic (2). Canary hit -> Recast: `Ctrl+R` (1). Map path -> Recast: `Ctrl+R` (1). Comparer item -> Traffic: `.` + row (2, proxy rows only). Not tested: real pointer, 50 MB bodies.
+Confirmed fixed: SCAN-01 (Issues `Ctrl+R` -> `Sent to Recast #1`, request `GET /search?q=hexeRfx7Ctx%3C%3E...`), SCAN-02 (detail opens scrolled to the highlighted match), SCAN-03 (row selected, `3/6`), SCAN-05 (payload + `#txn` columns), FINDINGS-02/03/04 (Ctrl+R from list/Evidence/viewer; Space `recast` live; severity/tags/description/remediation filled), MENU-01/02/04, MAP-02/03/05 (Imports unfolds the command; `^R recast · t traffic · . pivot` footer), GLOBAL-07 (first click 1 s after open runs), CANARY-02/03/04 (hit side + highlight, pivot rows, `Show in Traffic` marks the token), ORACLE-01 (toast), SCRY-02 (proxy row), EDITOR-03 (response hex), Discovered-URL table at 80/120/200, Apprentice `z open` at 80 columns, finding pivot `Show in Traffic` (clears a hiding filter: "Filters cleared to show #32"). Hostile header content (ESC/OSC/bidi/0xFF) in canary detail: escaped, 0 OSC in the capture. No panic; resize to 20x8 shows the too-small notice and recovers.
+Key counts (after the request is open): scan issue -> ready Recast request: `Tab`, `Ctrl+R` (2; making the scan: select token, `Alt+;`, `z`, 7x`Down`, `Enter`). Finding -> request: `Ctrl+R` (1) or `.` + Show in Traffic (2). Canary hit -> Recast: `Ctrl+R` (1). Map path -> Recast: `Ctrl+R` (1). Scry item -> Traffic: `.` + row (2, proxy rows only). Not tested: real pointer, 50 MB bodies.
 
 > Renumbered 2026-11-27 before merging into main: this branch first filed these as QA-2462..2467, ids main's UA1 and UA2 runs also used; they are now QA-2490..2495 (a block clear of other branches). Mapping, old → new: 2462 → 2490, 2463 → 2491, 2464 → 2492, 2465 → 2493, 2466 → 2494, 2467 → 2495. Commit messages `20278347`, `88b4cfe7`, `1ad4c084`, `18d469aa` and `a4dbe6af` still name earlier ids.
 
@@ -4146,7 +4147,7 @@ Fixed (QA, 2026-11-27): at most one batch of models per `MODEL_GAP` (100 ms); mo
 
 ### QA-2531: plugin context-menu effects dropped from the fifth tab on (`run_requests` depth = active slot)   [fixed]  severity: major
 Item: TV3 (pre-existing since I2, reported by the implementer)   Build: 272abf4f
-`AppState::run_plugin_menu_item` called `run_requests(requests, self.active.slot())`, passing the active tab's slot as the request-chain depth. With `MAX_REQUEST_DEPTH = 4`, every effect (notice, copy, open in Transmuter, finding) of a plugin menu item was dropped as "chain too deep" while Target, Scanner, Transmuter, Comparer, Logger, Findings, … (slots 4 and up) or any plugin tab (slot 16 and up) was active. It was the only call site passing a slot. Fixed (QA): depth 0. Regression: `tools::plugin_tab::tests::plugin_menu_effects_run_whatever_the_active_tab`.
+`AppState::run_plugin_menu_item` called `run_requests(requests, self.active.slot())`, passing the active tab's slot as the request-chain depth. With `MAX_REQUEST_DEPTH = 4`, every effect (notice, copy, open in Transmuter, finding) of a plugin menu item was dropped as "chain too deep" while Target, Scanner, Transmuter, Scry, Logger, Findings, … (slots 4 and up) or any plugin tab (slot 16 and up) was active. It was the only call site passing a slot. Fixed (QA): depth 0. Regression: `tools::plugin_tab::tests::plugin_menu_effects_run_whatever_the_active_tab`.
 
 ### QA-2532: Extensions detail draws plugin metadata and fault text raw   [fixed]  severity: minor
 Item: TV3 (pre-existing since I2; TV3 routes view panics through the same fault line)   Build: 272abf4f
@@ -5099,6 +5100,10 @@ Expected: a book written and reloaded (project reopened) and then re-swept (pass
 Item: SC2 fix round   Build: 8e6b81de   Env: `secret_in_response_tests::adv_var_sample_rate_snake_case`
 Expected: fire (the server-side spelling of the QA-2613 case). Actual: quiet; `has_word` treats `_` as a boundary, so `traces_sample_rate` reads as the label `sample` (control: `traces_rate` fires). Making `_` a word character would break the intended `sample_key` label, so tie the label to the token's own JSON key / `name=` (as QA-2613 suggested) rather than to any word in the 160 bytes before it.
 
+
+### QA-2630: JSON json-paths give every object in an array index `[0]`   [open]  severity: minor
+Item: SC4 (found during SC4)   Build: 706a0a71   Env: `insertion::discover` on `{"l":[{"a":1},{"b":2}]}`
+Expected: the second object's paths are `l[1]…` (`l[1].b` for its value, `l[1]` for its `body.json.append` point). Actual: both objects read `l[0]`: `json_points` advances an array's index only after a leaf, never after a closed `{…}`/`[…]` element. `BodyJsonValue` paths, the SC4 `body.json.append`/`body.json.raw` paths and `rewrite.point` json-path addressing are ambiguous for arrays of objects. Fix: on `}`/`]`, after the pop, advance the parent array's index.
 ### QA-2620: secret-in-response: a label word in a neighbouring HTML tag still silences a key   [resolved 558bacf0]  severity: minor
 Item: SC2 review re-check   Build: 467fa6ab   Env: `secret_in_response_tests::adv_var_sample_meta_tag`
 Expected: fire. Actual: quiet for `<meta name="sample-rate" content="0.2"><meta name="aws-key" content="AKIA…">` (control: `trace-rate` fires). The QA-2619 field rule ends a field only at `,` `;` `{` `[` or a line break, so in minified HTML (no separator between tags) `sample` in another tag's attribute reads as the key's label. Treat `<` `>` (and `"`-delimited attribute boundaries) as field ends too. `?sample=1&amp;key=…` (`adv_var_sample_query_param`) already fires.
@@ -5117,6 +5122,14 @@ Expected: the list shows the book's count. Actual: stored ×3, one live occurren
 
 Re-check of QA-2620/2621 (854da917): `adv_var_sample_meta_tag` and the new `adv_var_sample_table_cell` fire; the restart test passes and `a_stored_passive_issue_comes_back_with_its_count` shows ×3. The coalescer's `deliver` waits only in its spawned flush task (`add` never awaits; the pending lock is released before the await): with a 4-slot channel nobody reads, 200 rows were inserted and judged and the engine shut down within bounds (`a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown`). Residual, not filed: while the UI does not read, each 100 ms window spawns one more parked flush task holding its keys (bounded per window by distinct keys, unbounded over time).
 
+
+### QA-2626: external-interaction's value shape accepts a version number (`1.2.3`)   [resolved ffff5314]  severity: minor
+Item: SC3 QA   Build: 30527382 (+ fix round in progress)   Env: `external_interaction_tests::adv_trap_version_number`
+Expected: `?url=1.2.3` is not URL- or host-like → NotApplicable, 0 requests. Actual: the `[check.when] value` host branch (`[a-z0-9](…)?(\.[a-z0-9](…)?)+`) takes all-digit labels, so a version string, a price (`12.50`) or a decimal reads as a host name and the check sends its probes there. Require a letter in the last label (a TLD), or a full dotted-quad IPv4 (`adv_var_ip_literal`, `10.0.0.5`, must keep firing).
+
+### QA-2627: `TaskBook::record_late` counts the same late flaw again on every call   [resolved d74d10dc]  severity: minor
+Item: SC3 QA   Build: 30527382   Env: `sc3_engine::qa_a_repeated_late_hit_counts_once_on_its_task`
+Expected: one late flaw is one issue on its task, however often it is recorded. Actual: two `record_late` calls with the issue judged from the same interactions leave `issues = 2` (`late` 2). Today's engine loop (`listen_late`) returns after the first reopen, so the UI does not show it yet; any second caller (a restart that restores watches, a manual "check again", the Apprentice) would double-count. Make it idempotent per task (e.g. ignore a late issue when the task already has a late issue of that check/point).
 ### QA-2624: scope question at 20x8 clips the buttons; Cancel is not clickable   [open]  severity: minor
 (Filed as QA-2607 on feat/scope-confirms; renumbered at merge 51, where the scanner's QA-2607 already held that number.)
 Item: SCOPE-MAN   Build: d00353af   Env: pty harness, 20x8 (resized from 120x40 with the question open), Linux
@@ -5127,3 +5140,770 @@ Actual: the box is clipped to `[ Send once ]  [`; Turn enforcement off and Cance
 ### QA-2625: `hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` fails under load   [open]  severity: minor
 Item: merge 52 gate (coordinator)   Build: 5566de62   Env: `cargo test --workspace` with four other cargo runs on the box
 Actual: `crates/hexe-core/tests/hook_scripts.rs:409` — the `many` hook kept 64 flags, expected 96 (3 x 32): one of the three exchanges lost its findings. Failed once; passed in the merge-51 gate 30 minutes earlier and 10 of 10 alone on the same commit. The merge changed neither the test nor `crates/hexe-core/src`. Suspected: a wall-clock bound in the script sandbox trips for one call when the box is loaded. Expected: the result does not depend on box load.
+
+### QA-2628: the late-hit live tip does not fit 80 columns (its action has no key)   [resolved 987ddaa3]  severity: minor
+Item: SC3 UX round   Build: 46f72f4d (clean worktree)   Env: `app::live_app::tests::every_tip_fits_one_line_at_80_columns_and_its_keys_resolve` (+ the two snapshots it reshapes: `q8_tip_long_80x24`, `q8_settings_tutorial_80x24`)
+Expected: every tip line ≤ 78 cells with its `{action}` placeholders filled (`tour.md` §12). Actual: `late-hit` reads `A finished scan got a late Oracle reply. palette › Open the newest late out-of-band issue opens it.` (~100 cells): `{scanner.open_late}` has no default chord (the provisional table, `keybindings.md` §3.11), so it falls back to the palette spelling of a long action name. Shorten the tip (and its `short`) so the palette fallback fits, or give the action a short palette name; then re-accept the two q8 snapshots, which only changed because this tip became the longest. Do not accept them as they are.
+
+### QA-2629: the Ran card hangs wrapped lines on U+2800 (braille blank)   [resolved 53e106ff]  severity: minor
+Item: SC3 UX round   Build: 46f72f4d   Env: `sc3_late_80x24`, `sc3ux_late_80x24` snapshots, `tools/scanner/render.rs` `HANG`
+Expected: continuation lines indented with plain spaces. Actual: `hanging()` starts each continuation with `'\u{2800}'` so the paragraph's `trim` wrap keeps the indent. It works on screen, but the character goes into whatever copies the card (E6 selection, a finding draft built from screen text), and our own plugin-text policy (`plugin_tab::text::is_blank_char`) treats U+2800 as a blank-spoofing letter. Render the hung rows as their own `Line`s without `trim` (or `Wrap { trim: false }`), indented with spaces.
+
+### QA-2650: `entity_calls_answer_off_thread_from_the_world` fails under load   [open]  severity: minor
+Item: merge 53 gate (coordinator)   Build: a0da26f9   Env: `cargo test --workspace` in a build slot with other sessions building
+Actual: `crates/hexe-tui/src/engine/graph_entity_tests.rs:73` — `focus.facets.endpoints.value() >= 2` failed once. The loop above it waits until the world reports the host with an observed count of 2, then takes that reply; the endpoints facet of the same reply can still be behind. Passed 10 of 10 alone on the same commit; merge 53 did not touch the graph code. Expected: wait for the facet too (or assert it in the polling condition), so the result does not depend on box load.
+(Numbered 2650 by the coordinator to stay clear of numbers the scanner lanes use on their branches.)
+
+### QA-2631: an empty or blank method leaves an empty request-line part   [resolved d1ced22c]  severity: minor
+Item: SC4 Phase 4 QA   Build: a60eebe4   Env: `tests/sc4_adversarial.rs::method_point_refuses_or_repairs_empty_and_spaced_methods`, `send::step::sc4_adv_tests::method_and_path_rewrites_never_split_the_request_line`
+Expected: a `method` payload or `rewrite.point = "method"` value that is empty (or has no token bytes) is refused or repaired; the request line stays `METHOD SP target SP version`. Actual: `""` builds `" /a/b?x=1 HTTP/1.1"` (and `" /login?id=7 HTTP/1.1"` through a rewrite). CR/LF, SP and NUL are already escaped. No built-in check sends an empty method, so only a user check, a user payload list or a captured empty value reaches it. Refuse an empty encoded method in `build_request` (as a build error) and in the rewrite (skip and report).
+Re-check (QA, clean tree at ad357136): `qa2631_empty_method_through_a_variable` (an empty `{{var}}` method) and the original cases pass.
+
+### QA-2632: a rewrite label with no segment addresses the first point   [resolved 7d055fd6]  severity: minor
+Item: SC4 Phase 4 QA   Build: a60eebe4   Env: `send::step::sc4_adv_tests::degenerate_labels_are_reported_not_applied`
+Expected (plan §7: "an unknown label is still skipped and reported, never faked"): `"."`, `"..."`, `":"`, `"cookie."`, `"body.form."`, `"param.value:"`, `"header.value:"` resolve to nothing. Actual: `RewritePoints::resolve` passes them to `ContextQuery::parse`, which drops empty segments; a query with no segments is a prefix of every context, so `"."` and `"..."` both address the first value point (`path[0]`) and the render fails with `OverlappingEdits { 6..11 }`. With one such label the request is silently changed. Treat a label whose base has no segment, or that ends in `.` or `:` (an empty name), as unresolved.
+Re-check (QA, clean tree at ad357136): `qa2632_padded_and_nameless_base_labels_resolve_to_nothing` (`"  .  "`, `":csrf"`, `".:x"`, tab) and the original case pass.
+
+### QA-2633: `host-override-headers` caps at 20 requests; the plan's budget is 12   [resolved 289f9583]  severity: trivial
+Item: SC4 Phase 4 QA   Build: a60eebe4   Env: `crates/hexe-core/src/scanner/checks/host-override-headers.toml`
+`[check.run] max_requests = 20`, plan §7 budget 12 (the ground truth's T7 bar is 12; today's three payloads send well under it). Set the cap to the stated budget so a later payload addition cannot pass T7 by luck.
+Re-check (QA, clean tree at ad357136): `qa2633_caps_never_exceed_the_stated_budget` holds for every SC4 check.
+
+### QA-2634: `forbidden-bypass-path` cannot spell the original path until SC5   [resolved 7f881085; check deferred to SC5]  severity: n/a (decision)
+Item: SC4 coordinator decision 1 (2026-12-07)   Build: a60eebe4
+`path.full` replaces the whole path, so the check cannot build an equivalent spelling of *the request's* path (trailing slash, case, dot segment) without SC5's `source = "original"` / `@base`. Scorecard: 0 TP / 4 FN. Its fixtures stay in the catalogue as SC5-pending (`checks::structural::PENDING`, tests `#[ignore]`d, scorecard "Pending" section). Recommendation for the implementer: keep the TOML, **disabled** — not in any profile (true today) and not offered in the dropdown (needs a small check-level `disabled` key or an exclusion list; no such key exists yet) — but still loadable from the built-in registry, so the pending fixtures keep scoring it honestly.
+Re-check (QA, clean tree at ad357136): `[check] disabled` (still loads, never offered); `qa2634_disabled_is_typed_and_in_no_profile`: a string `disabled` is refused, no built-in profile bundles a disabled check. The SC5 work itself stays open.
+
+### QA-2635: the structural strip's lens snapshot predates the main 0.3.0 merge   [resolved]  severity: trivial
+Item: SC4 Phase 4 QA   Build: a60eebe4   Env: `tools::insertion::structural_tests::the_strip_in_the_lens_shell_and_its_compact_form`
+`insertion_structural_strip_lens_160x45.snap` was recorded at 5b2d8097; the merge of main (2ac66519) brought UX-01-01's `▾` on the lens chip, so the screen now reads `Recast ▾ 1 POST …`. Re-accept the snapshot (expected change, not a strip regression).
+Re-check (QA, clean tree at ad357136): both lens strip snapshots (160x45, 80x24) re-accepted; the only change is main's `▾` on the Recast chip (UX-01-01).
+
+### QA-2636: `body.json.append` is not held to the per-family cap   [open]  severity: minor
+Item: SC4 review-fix re-check   Build: be9fce9c   Env: `tests/sc4_fix_rechecks.rs::a_hundred_thousand_json_keys_and_objects_are_capped`
+Expected (6ed9f42b: `MAX_STRUCTURAL_PER_FAMILY` = 256 per family): ≤ 256 `body.json.append` points. Actual: a body with 100k keys and 50k nested objects gives **50,001** append points (one per object); `body.json.key` and `body.json.raw` are capped. The reveal's structural strip and every structural scan pay for each one. Cap the JSON append family like the others.
+
+### QA-2637: a scan profile still selects a disabled check   [open]  severity: minor
+Item: SC4 review-fix re-check   Build: be9fce9c   Env: `scanner_gt checks::structural::a_profile_never_selects_a_disabled_check`
+Expected (50047442: "a disabled check is never run, whatever the way in"): `Profile::selected_checks` skips a check whose `[check] disabled` is set. Actual: a profile listing `forbidden-bypass-path` selects it, so `Profile::run` would run it. Not reachable today: only built-in profiles run (none bundles a disabled check, `qa2634_disabled_is_typed_and_in_no_profile`) and user `*.profile.toml` files are not loaded. Filter `is_disabled()` in `selected_checks` (and report it like a missing member) so a later user-profile loader cannot bypass it.
+
+### QA-2641: existing tests assert the pre-SC5 built-in set   [fixed]  severity: minor
+Item: SC5 Phase 3   Build: SC5 branch   Env: `cargo test --workspace`
+Eight existing tests (not edited, per the brief) fail only because SC5 changes what they pin: `scanner::profile::tests::a_disabled_member_is_reported_not_selected` and `scanner::registry::tests::a_disabled_check_loads_and_joins` (both use `forbidden-bypass-path` as the disabled check; SC5 re-enables it); `scanner::tests::builtin_checks_declare_class_and_verify_text` (INTRUSIVE list lacks the three intrusive SC5 checks); `scanner::tests::builtin_checks_load` (asserts every built-in has payloads; `@base` checks derive theirs at run time); `scanner_gt checks::structural::value_checks_are_not_offered_at_structural_points` (`SC4_CHECKS` lacks `cache-poisoning-confirm`/`persistent-mass-assignment`, which are structural by design); `engine::scan_tasks_tests::the_apprentice_run_check_has_no_override_fields` (schema now has `params`, as SC5 asks). QA to update the lists/fixtures. Three Quick Cast/Ritual menu snapshots change `Checks for param.value · 12` → `15` (new built-ins join): re-accept.
+
+QA ruling (2026-12-07): (1) the eight tests are updated, the plan wins: no built-in is disabled any more, so the two disabled-check tests use a test check pushed into the registry; INTRUSIVE gains the three SC5 checks that store data or poison a cache; "every built-in has payloads" reads `payload_kind()` (`@base` derives at run time, pairs must be non-empty); `cache-poisoning-confirm`/`persistent-mass-assignment` are structural by design (appended header/member) and are allowed at structural points; the `run_check` schema test expects `params` (a scan-time value, not a run override — `max_requests` is still refused). (2) the `· 12` → `· 15` menu snapshots are accepted: the three new `param.value` checks are reflected-input-family value checks and belong in that join. (3) CR/LF in a param: accepted — the engine skips the step it would break (inconclusive, never a finding; `param_with_a_line_break_never_splits_the_head` now also asserts no issue); the form and the Apprentice refuse up front, which is where a user sees it. (4) QA-2645: `a_check_that_ran_links_to_its_scan_task` builds the payload from JSON, so a `#[serde(default)]` params field can be added.
+
+### QA-2642: SC5 pair strip, `b` vs `a` diff and step strip / nonce thread not built   [open]  severity: minor
+Item: SC5 Phase 3   `scanner-params.md` §4–§5. Engine records the evidence (pair txns baseline·a·b; plant txns on a later-step hit) but the Issue detail shows no pair strip, diff mode, step strip or marker thread. `scanner.evidence_diff` exists (palette, no chord) and only toasts "not available yet".
+
+### QA-2643: remembered scan params are session-only   [open]  severity: minor
+Item: SC5 Phase 3   `scanner-params.md` §2.5 asks for `<project>/scanner-params.toml` (0600, atomic, off the UI thread). Built: per-check memory in `AppState` for the session (secrets never kept); `scanner.params_forget` clears it without a confirm.
+
+### QA-2644: params form lists fields in name order, not declared order   [open]  severity: trivial
+Item: SC5 Phase 3   `[check.params]` is read into a `BTreeMap`, so the form, Ran card and Apprentice see params sorted by name. Keep declaration order (an `IndexMap`-like spec read) if authors care.
+
+### QA-2645: Apprentice Check card has no `params` block   [open]  severity: minor
+Item: SC5 Phase 3   §6: adding a field to `handoff::CheckPayload` breaks an existing struct literal in `apprentice/tests.rs` (not edited). The held call's pending text shows the params instead (`run_check X @ request N · params …`, secrets `•••`); the values are fixed before queueing. Refusals are Refusal cards with the spec's words.
+
+### QA-2646: SC5 tutorial checklist items not built   [open]  severity: minor
+Item: SC5 Phase 3   `scanner-params.md` Tutorial checklist: the chapter-6 step (`scan params form is open` state check), first-visit tour, live tip, practice task (needs a stored-echo page in the demo shop) and last-card row are not built. The overlay is named `scan params form` for the tutorial probe.
+
+### QA-2647: Rerun with changes… has no Parameters row   [open]  severity: minor
+Item: SC5 Phase 3   §3: Rerun repeats with the task's params (engine re-checks; missing required → rejected task with the reason), but the Rerun form has no `Parameters` row and Rerun is not pre-disabled for a now-out-of-scope URL param.
+
+### QA-2648: a recheck re-sent the first probe's `{{nonce}}`   [fixed]  severity: minor
+Item: SC5 Phase 4   Build: SC5 branch   `[check.run] recheck = true` with a `{{nonce}}` payload: the payload was filled once and the recheck re-sent the same bytes (`["anasad7etmn8", "anasad7etmn8"]`), so for a stored/cached marker the repeat could be confirmed by what the first probe planted. No built-in combines recheck with a nonce today. Fixed in `scanner/runner.rs`: `Pending::unfilled` keeps the unfilled payload and the recheck refills it with its fresh nonce and re-runs the recipe (`@base` pre-shaped probes and Oracle probes keep their bytes). Regression: `scanner_gt sc5_adv::adv_recheck_gets_a_fresh_nonce`.
+
+### QA-2649: secret params: name-guessing vs the `secret` flag   [open]  severity: trivial
+Item: SC5 Phase 4   `scanner-params.md` §2.5 still says names containing `token`/`password`/`secret` are masked and never remembered; the build follows open point 2 (a declared `secret = true`) and the task book writes every param except one the check declares `secret`. A param named `api_token` without `secret = true` is written to `tasks.jsonl` in clear. Either update §2.5 to the flag or also mask by name. Pinned: `sc5_adv::adv_secret_params_are_never_written_to_the_task_book` (flagged params never written; plain kept across the round trip).
+## PC2 real-app test (plugin sections in Settings, stored data in Extensions), 2026-12-07
+
+Renumbered 2026-12-07 at the merge of main e8bdd229: filed as QA-2630..2645, numbers main's scanner block also uses. Add 70 to read the old numbers: commits a44f8e07..49f9e3f7 cite QA-2630 for what is QA-2700 here, through QA-2645 = QA-2715.
+
+Build bb86ba713, branch feat/pc2-plugin-settings, tmux on a private socket (`scripts/qa/pc2.py`, `scripts/qa/pc2_plugins/`), `HEXE_KEYCHAIN=memory`, no DISPLAY, classic and lens shell at 120x40, 80x24 and 60x16. Passed: section appears only after load, three routes in (list, palette, Extensions `open`), every field kind by keyboard (Text, Bool, Int step and typed, Float, Choice, Path, List, Map; mouse for List/Map rows, bool and choice), `config.toml` gets only the edited key and keeps comments, undo, plugin sees values, secrets (not in config/logs/screen after hide, 30 s auto-hide, hand-written plaintext ignored and never shown, Remove confirm defaults to Cancel), bad hand-edited values (row state and one Problems row each, Enter jumps, fix clears), stored data survives unload/reload/restart, delete confirm defaults to Cancel and a release off the button does not delete, read-only config gives an honest error, 20 rapid Right presses end on the last value, forged/corrupt/foreign `store.json` never read or overwritten, tutorial files untouched. Not reachable: a true "no project open" state (the start prompt always yields a project; the temporary one counts as open).
+
+### QA-2700: Extensions detail mouse targets (`settings … open`, `[ Delete … ]`) are dead whenever a line above them wraps   [fixed e4b6d4f6, re-verified PC2 1fe2949d]  severity: major
+Item: PC2 (settings.md §18.11, §18.13)   Build: bb86ba713   Env: tmux, classic, 80x24 (also 120x40 with an unreadable store)
+Steps: 1. Start at 80x24, load a plugin with a settings section and a store whose id is long (e.g. `script.pstorelongnamethatgoesonandonandonforever`) and one key in each scope (or at 120x40 put a corrupt `store.json` for the user scope). 2. Extensions, select it. 3. Click `open` on the `settings` line, then `[ Delete project… ]` and `[ Delete user… ]`, on every row from 8 to 15.
+Expected: `open` shows the section; the buttons open the confirm (or toast `nothing stored`).
+Actual: nothing happens at any row. The `id`, `stored` and button lines wrap at the pane width and the hit rows are the unwrapped line indexes (`tools/extensions/render.rs` `targets.push((lines.len(), …))`). With a short id and no wrap the same clicks work. Keyboard and palette still work.
+
+### QA-2701: user-scope plugin store ignores `--data-dir`   [fixed e4b6d4f6, re-verified PC2 1fe2949d]  severity: major
+Item: PC2 (EXTENSIONS.md Storage)   Build: bb86ba713   Env: Linux
+Steps: 1. `hexe --data-dir /tmp/x/data --config-dir … --project …` with `XDG_DATA_HOME=/tmp/x/xd`. 2. Load a plugin that calls `store_set("user", …)`, change one of its settings.
+Expected: `/tmp/x/data/plugins/<key>/store.json` (the doc says `<data dir>/plugins`).
+Actual: the file is `/tmp/x/xd/hexe/plugins/<key>/store.json`; `/tmp/x/data` has none. `app.rs` (~L8415) builds `EngineOptions.data_dir` from `ProjectDirs` and never reads the CLI value. A run meant to be isolated writes into the real data folder.
+
+### QA-2702: click on the `↓ N more · ◇ M` cue does not scroll the Sections list   [fixed 7ad28eae, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.1, §18.13, acceptance 2)   Build: bb86ba713   Env: classic 80x24
+Steps: 1. Load plugins, Settings. 2. Click the cue on the list's bottom border (`↓ 9 more · ◇ 4`) at several x.
+Expected: list scrolls to its end. Actual: no effect (a click one row up selects `Editors`). `End` and the palette row do reach the plugin rows.
+
+### QA-2703: remove/delete dialogs advertise and accept letter keys; key line differs from the spec   [fixed e4b6d4f6, 7ad28eae, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.5, §18.11)   Build: bb86ba713   Env: classic/lens
+Steps: 1. Token set, `Del`. 2. Extensions, `[ Delete user… ]`.
+Expected: no letter accelerators; key line `Tab, Enter remove · Esc cancels` / `Tab, Enter delete · Esc cancels`.
+Actual: `Del or Y removes it · Esc cancels` and `Y deletes · Esc cancels`. (Cancel is the default, Tab then Enter confirms, a release off the button does not delete: fine.)
+
+### QA-2704: delete dialog body is clipped with `…` instead of wrapped   [fixed e4b6d4f6, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.11)   Build: bb86ba713   Env: 120x40 and 80x24
+Steps: Open Delete user data for any plugin with data.
+Expected: four wrapped lines (`… stored for all your projects. It sees an empty store at once. …`).
+Actual: first line ends `…stored for all y…` (project dialog `stored for th…`, plugin id cut to `script.pstorelo…`); the scope sentence is lost. The unreadable variant is cut worse: `The file is not a store HEXE can read (the file belongs…` hides the reason.
+
+### QA-2705: invalid-value messages are not the spec's (§18.6 table)   [fixed 7ad28eae]  severity: minor
+Item: PC2   Build: bb86ba713
+Steps: Hand-edit `num = 0`, `ratio = "three"`, `speed = "slwo"` under `[plugins.script-kinds]`.
+Expected: `0 is out of range 1..=120`, `invalid type: string "three", expected f64`, `` `slwo` is not one of fast, slow, careful ``.
+Actual: `expected a whole number from 1 to 120`, `expected a number from 0 to 2`, `expected one of "fast", "slow", "careful"` (row and Problems agree with each other). Fix the code or the table.
+
+### QA-2706: unloading the selected plugin section moves the selection to the next row, not the row above   [open, not reproduced headless: three-section regression test passes at 7ad28eae]  severity: minor
+Item: PC2 (§18.10, acceptance 10)   Build: bb86ba713   Env: classic 120x40
+Steps: 1. Sections `Kinds`, `Long`, `Tagger`; select `Long`. 2. Unload that plugin from Extensions, return to Settings.
+Expected: `Kinds` selected (row above), focus on Sections. Actual: focus on Sections, `Tagger` selected. The toast `◇ script…forever: unloaded · settings closed` is right.
+
+### QA-2707: fast input is silently dropped while list writes are in flight   [fixed 7ad28eae, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.4)   Build: bb86ba713   Env: debug build, list of 40+ items
+Steps: 1. In the List editor send 63 times `Enter`, `i<N>`, `Enter` with no pause (tmux send-keys loop). 2. Compare `labels` in `config.toml`.
+Expected: 63 items or a refusal. Actual: `i15`..`i39` are missing, `i40`..`i63` present, no toast. A write of a 40-item list takes ~0.45 s here and keys typed in that window are lost. With 0.7 s pauses nothing is lost and the cap message `List is full · 64 items` is right.
+
+### QA-2708: an empty text item can be added to a List   [fixed 7ad28eae, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.4)   Build: bb86ba713
+Steps: List editor, `+ add item`, `Enter`, `Enter` (nothing typed).
+Expected: refused or ignored. Actual: `labels = ["alpha", "gamma", ""]` is written and a blank numbered row shows.
+
+### QA-2709: Delete on a store file owned by another plugin offers `Delete file`, then refuses   [fixed e4b6d4f6, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (review fix: never delete another plugin's file)   Build: bb86ba713
+Steps: `script-tagger/store.json` with `"plugin":"script.kinds"`; Extensions, tagger, Delete user data.
+Expected: copy that says the file is left alone (or no offer). Actual: the dialog says `Deleting removes the file; the plugin starts with an em…`, then the toast reads `✗ ◇ scri…agger: not deleted · the file be…` (the file is correctly kept; the copy promises otherwise and the reason is cut).
+
+### QA-2710: `stored` and button lines wrap without the 9-cell hanging indent; a button splits across lines   [fixed e4b6d4f6, re-verified PC2 1fe2949d]  severity: minor
+Item: PC2 (§18.11)   Build: bb86ba713   Env: 80x24, and 120x40 for the unreadable text
+Steps: Extensions, plugin with data in both scopes.
+Expected: continuation lines indented 9 cells, buttons kept whole. Actual: continuation starts at the pane's column 0; `[ Delete project… ]  [ Delet` / `user… ]`.
+
+### QA-2711: Choice items with a bidi or zero-width character vanish silently; a `──` choice is drawn raw   [fixed 7ad28eae]  severity: minor
+Item: PC2 (§18.7)   Build: bb86ba713
+Steps: Plugin `scripts/qa/pc2_plugins/hostile.rhai` (choices `┃x`, `‮rtl`, `a​b`, `──`). Settings, its section.
+Expected: four chips, each cleaned (`·`), none imitating chrome. Actual: `1 of 2`: only `x` (box char stripped) and `──` (left as a rule in the chips and menu); the other two are dropped with no reason in Extensions. Labels, title (`Plugins ·· ·evil· 31m· …`), help (newline folded) and text values (`\u{202e}abc\x1b[2J\u{200b}──` shown escaped) are cleaned correctly.
+
+### QA-2712: a Rhai script with a syntax error is absent from Extensions and the log   [open, predates PC2 (I2 discovery), follow-up]  severity: minor
+Item: PC2 (probably older, I2)   Build: bb86ba713
+Steps: Put a script with an invalid escape (`"\u{202E}"`; Rhai wants `‮`) in `plugins/`, Load plugins.
+Expected: a row or Problems entry naming the file and the error. Actual: nothing in Extensions, nothing in the log.
+
+### QA-2713: palette row reads `Settings: Settings: ◇ plugin section`   [fixed 7ad28eae, re-verified PC2 1fe2949d]  severity: trivial
+Item: PC2   Build: bb86ba713   Same doubled prefix as the existing `Settings: Settings: Tutorial`; spec title is `Settings: ◇ plugin section`.
+
+### QA-2714: Int list item error shows i64 bounds   [fixed 7ad28eae, re-verified PC2 1fe2949d]  severity: trivial
+Item: PC2 (§18.6)   Build: bb86ba713   Typing `abc` into an Int list item: `expected a whole number from -9223372036854775808 to …`. Expected: `expected a whole number` when the item has no bounds.
+
+### QA-2715: leaving Settings with a text input open commits it; palette `Unload plugin` from another tab says `select a plugin here first`   [open, left: commit on leave is §4.9's click-away rule; palette-from-another-tab predates PC2 (TV5)]  severity: trivial
+Item: PC2   Build: bb86ba713
+Steps: 1. Open an input on a plugin row, type `half`, run palette `Extensions: Unload plugin`. 2. The tab switches to Extensions with toast `Unload plugin: select a plugin here first` although a row is selected, and `k = "half"` was written to `config.toml` without Enter. Expected: edit dropped on leaving (as for unload), command acts on the selected row. Unverified whether built-in rows commit the same way.
+
+### Confirmed review fixes (PC2)
+Toast copy (`project data deleted`, `user data deleted`, `nothing stored`, `unloaded · settings closed`, all at most 44 cells with the id cut `script.ps…donforever`); exact toast `Delete project data · pick a plugin first` with no plugin selected; status crumb `Settings › ◇ <title>`; `stored  project 0 keys · user 0 keys` for a plugin with a store and nothing stored; delete dialog `It starts with an empty store.` for a disabled plugin; ids folding to one key (`a.b`, `a-b`): second refused with `config key taken by script.a-b`, stores owned by id; foreign-id store never read, written or deleted. Tutorial: no files changed, loads no plugin (started in place, first card fine; chapter 7 not replayed by hand).
+
+### PC2 re-test after the main merge (1fe2949d), 2026-12-07
+Private tmux socket, no DISPLAY, memory keychain, classic and lens at 80x24 and 120x40, keyboard and mouse. QA-2700 pass (`open`, `[ Delete project… ]`, `[ Delete user… ]` clicked with the id and `stored` lines wrapped at 80x24 in both shells, and the unreadable-store layout at 120x40 lens). QA-2701 pass (user store at `<--data-dir>/plugins/<key>/store.json`; nothing under the XDG data dir). Also pass: `↓ N more` cue click scrolls to the plugin rows, delete/remove dialogs (no `Y`, body wraps, `Tab, Enter … · Esc cancels`), 45 burst list adds all kept, empty list item refused, Int list item `expected a whole number`, another plugin's store `another plugin's file · kept` (file stays), tab bar reads `Scry`, Settings › Scope present, plugin sections open from the list, palette and Extensions. Not re-checked: QA-2705, QA-2711. No new issues. One unreproduced note: a plugin once showed FAULTED after its store was an unparseable (no format tag) file and its Settings token was edited; not reproduced on a clean retry.
+
+### QA-2651: `a_scripts_settings_secrets_and_store_through_the_engine` times out under load   [open]  severity: minor
+Item: merge 56 gate (coordinator)   Build: cee54a92   Env: `cargo test --workspace` in a build slot with other sessions building
+Actual: `engine::plugin_settings_tests::a_scripts_settings_secrets_and_store_through_the_engine` failed once waiting for an engine notice. It passed in the full hexe-tui run of the same commit and 5 of 5 alone. Expected: a wait long enough (or event-driven) that the result does not depend on box load; same family as QA-2650.
+
+### QA-2800: a race cut by the budget ends `NotMatched`, not `Inconclusive("budget exhausted")`   [fixed 3816b962d, SC6 tests first]  severity: minor
+Item: SC6 (phase 2, core)   Build: 441e2a0a   Test: `scanner_gt` `sc6_engine::races_cut_by_the_budget_are_inconclusive`
+Steps: a one-step check with 3 payloads, `parallel = 4`, `max_requests = 9`. `plan_for` clamps the third payload's race to the 1 request left, every payload is "sent", and the run ends `NotMatched`. Expected: a race narrower than its declared `parallel` (or a payload never raced) is not a clean miss: `Inconclusive("budget exhausted")`, as plan §14 R2 says for payloads left unsent (same family as the §15 note on `repeat` cut mid-payload). Budget itself holds (9 sent, 9 counted).
+
+### QA-2801: `scorecard::t8_seeded_traps_are_deterministic` failed once under load   [open]  severity: minor
+Item: SC6 phase 4   Build: ad21475d4   Env: 5th of 5 `scanner_gt` runs, concurrent with mutation builds in another worktree
+Actual: one run reported a verdict change across the 5 repeats of a seeded `random-500`/`dynamic` trap (the message was not captured); runs 1–4 and 3 lone reruns pass. The SC6 race traps (`limit-overrun/trap_random_500`, `…/trap_dynamic`, `parallel-divergence/trap_dynamic`) depend on race copies arriving inside the 800 ms window and on arrival order for the seeded RNG, so a starved box is the likely trigger. Expected: a determinism failure names the fixture and its verdicts in the log (it does, in the assert) — next occurrence: capture it; if it is an SC6 race trap, widen the window or exclude race traps from T8's order-sensitive comparison.
+
+### QA-2802: a plugin detector's wider span hides a built-in insertion point   [open]  severity: minor
+Item: SC7 phase 2 (tests first)   Build: bf16ac34d + SC7 stubs
+Steps: register the built-in detectors, then a plugin detector emitting `q=hello` (name + value) on `GET /a?q=hello`; call `PluginRegistry::discover_insertion_points` / `discover_all_points`.
+Expected (SC7 default for review, `docs/design/scanner-checks-sc7-baseline.md`): on an overlap the built-in point wins; a plugin cannot hide built-in points by emitting a span that starts earlier (or one span over the whole request).
+Actual: the merge keeps points greedily in span order, so the plugin's `q=hello` (starts first) is kept and the built-in `param.value#q` is dropped. Pinned by `sc7_detectors::merge_drops_a_plugin_point_overlapping_a_builtin_one`.
+
+### QA-2803: the tutorial's last card cuts the `insertion.inside` row (`points inside encoded v`)   [open]  severity: minor
+Item: SC7 TUI (`d269cec41`)   Build: d269cec41   Env: TestBackend 80x24 and 160x45 (`tutorial_last_*` snapshots)
+Steps: finish the tutorial (the `tutorial_last` snapshot test) and read the last card's key rows.
+Expected: every row shows in full (tour.md last card; QA-2305: one row per taught key, readable).
+Actual: the new row `{ action = "insertion.inside", does = "points inside encoded values" }` (`assets/tutorial/chapters.toml:51`) draws as `palette points inside encoded v` at both sizes; the right column holds about 31 cells and the key shows as `palette`. Shorten `does` (e.g. `inside encoded values`, 21 cells) or let the row wrap. The `tutorial_last_{80x24,160x45}.snap.new` files are left unaccepted until this is fixed.
+
+### QA-2804: a JWT point's decoded path says `base64`, not `base64url`   [open]  severity: minor
+Item: SC7 TUI (`efb3c76d2`)   Build: d269cec41   Env: TestBackend 120x40, classic
+Steps: reveal `GET /me` with `Authorization: Bearer <jwt>` in Recast; Tab to the `sub` chip; read the status line and the legend.
+Expected (`insertion-layered.md` §3 table): `jwt.claim sub › base64url › json › sub · keeps header and signature`. The URL-safe alphabet is what the placement re-encodes with (baseline default 5).
+Actual: `jwt.claim sub › base64 › json › sub`. The layer is named by its op id, so a user cannot tell the URL-safe layer from standard base64. Pinned by `inside_tests::a_bearer_jwt_lists_its_claims_and_lights_the_token`.
+
+### QA-2805: a narrow legend collapses the middle layers before it drops the clause   [open]  severity: minor
+Item: SC7 TUI (`efb3c76d2`)   Build: d269cec41   Env: TestBackend 120x40, classic (58-cell request pane)
+Steps: as QA-2804; read the legend row under the Inside strip.
+Expected (§3): "the clause drops first, then middle layers collapse to `…`". At this width that gives `jwt.claim sub › base64url › json › sub` (36 cells fit).
+Actual: `jwt.claim sub › … › sub · keeps header and signature`. The path is collapsed while the clause stays. The same order shows at 80x24 for the cookie: `cookie.value prefs › … › lang  =en`. Pinned by the same test (`base64url › json`).
+
+### QA-2806: the `inside-strip` tip is longer than one line at 80 columns   [open]  severity: minor
+Item: SC7 TUI (`d269cec41`)   Build: d269cec41   Env: TestBackend 80x24
+Steps: `cargo test -p hexe-tui -- every_tip_fits_one_line_at_80_columns`.
+Expected (tour.md §12): every tip's text fits one line at 80 columns with its keys resolved, using `short` where needed.
+Actual: `This value holds encoded data. The Inside row lists its fields; a scan encodes for you. palette › Jump to the Inside row jumps there.` fails the existing test. With no chord, the placeholder renders as `palette › Jump to the Inside row`, which is long. It also becomes the longest tip, so `q8_tip_long_80x24` changes (that `.snap.new` is left unaccepted). Shorten `text`/`short` in `assets/tutorial/tips.toml`.
+
+### QA-2807: a plugin chain with a reversed or out-of-bounds inner range passes the merge and misplaces payloads   [fixed 80f55c788]  severity: minor
+Item: SC7 review S4 (`ceeed1d14`)   Build: 3a6277a33   Env: `cargo test -p hexe-core --test sc7_detectors`
+Steps: a plugin detector emits a layered point over `hello` whose `ChainEncoding` has `start = 3, end = 1` (or `end = 99` past `inner`), with empty layers; call `discover_all_points`.
+Expected: the point is dropped. Its chain cannot place a payload where it claims to (S4: a plugin chain is kept only when it is bounded and rebuilds its carrier).
+Actual: kept. `plugin_chain_ok` (`plugin/registry.rs`) checks `apply(inner_value()) == base`. With a bad range, `written()` is empty and `place()` falls back to `inner` plus the payload appended, so the untouched value "rebuilds" the carrier. A real payload then lands after the document, not at the point. No panic. Fix: require `start <= end <= inner.len()` at every level. Pinned by `a_plugin_chain_with_a_bad_inner_range_is_dropped`.
+
+### QA-2808: plain plugin points have no per-detector cap in the merge   [fixed 3688dd48e]  severity: minor
+Item: SC7.a merge (`plugin/registry.rs` `merge_detected`)   Build: 3a6277a33   Env: as QA-2807
+Steps: a plugin detector returns 20 000 one-byte points over a `text/plain` body; call `discover_all_points`.
+Expected: at most `MAX_DETECTED_POINTS` (256) points per detector (baseline default 4: "every detector emits at most 256 points per request"). hexe's own detectors are truncated in `sc7_detector!`, and layered points are capped in the merge.
+Actual: all 20 000 are kept. A plain plugin point (no `Chain`) goes straight to the candidate list with no count. The merge stays fast (BTreeMap), but the reveal, Ritual Auto and the Apprentice's `list_insertion_points` all receive the flood. Pinned by `a_flooding_plugin_is_held_to_the_cap`.
+
+## PC3 real-app test (plugin commands), 2026-12-07
+
+Build b6e3b611c (PC3 + review fixes + main 441e2a0a). Private tmux socket, no DISPLAY, memory keychain, throwaway config dir. Classic and lens shell at 120x40, 80x24, 60x16 (and 50x12), keyboard and mouse. Verdict: pass with minors.
+
+Passed: palette rows (hint, `suggests F5`, live `Ctrl+K`/`Alt+T`, disabled-not-shown, hostile titles cleaned to `·`, id cut `script.longname…`, order by plugin id); Enter and click run from palette, Space menu (arrows + click), Extensions row click; `Quick`/`Does nothing` toast `<title> · done`; Notify and Recast effects; Space group (blank row, heading, 5 + `more in the palette` / `more · palette`, cue by Enter and click opens the palette on `Extensions: ◇ `, status hint `◇ script.fx · a notice effect`, dropped whole at 60x16, gives way from the bottom in lens 80x24, sits after the plugin tab's group, matches the 80x24 and 120x40 mock-ups); startup conflicts for `ctrl+q`, `f8`, `alt+f`, `ctrl+g` logged in the spec's words, file untouched; disable: rows vanish, `Ctrl+K → toast · plugin not loaded` shown, chord inert, keymap.toml md5 unchanged, re-enable restores; help `Plugin commands` above `Elsewhere`, `no key`, `F8 taken by Open mode menu`, `plugin not loaded` row for a plugin that is not there; Extensions block (16 accepted, `Bad!`/duplicate/`too many commands (16 per plugin)`, `+2 more refused`, `config key taken by script.x-y`, cursor highlight, Up/Down falls through to `views`, bind line wrapping, bind-line click copies the first unbound command's two lines); `color = "none"` + `glyphs = "plain"` (`~`, `*`, `x`); lens stats bar and Bench do not overlap the menu or palette; tutorial start and first steps with command plugins loaded; nothing runs on load.
+
+Not testable by script: busy cue (250 ms), `waiting…` (2 s), second-run `busy · still running`, unload/reload while running. A Rhai command is cut at the 250 ms budget, the same as the cue threshold (runs of 24000 loops finished under it, 26000 hit the limit), and no native command plugin is available without a product change. Left to the unit tests.
+
+### QA-2716: a Rhai command stopped by the 250 ms time limit toasts `· failed`, not `· over 250 ms budget`   [fixed bd9f4e87]  severity: minor
+Item: PC3 (§12.4.5, acceptance 10)   Build: b6e3b611c   Env: tmux 120x40 lens/classic, Linux
+Steps: 1. Load a Rhai plugin whose `run_command` loops on `s.contains("b")` over a 64 KiB string 30000 times (stays under 500 000 operations, over 250 ms). 2. Run it from the palette.
+Expected: Error toast `◇ <plugin>: <title> · over 250 ms budget`, plugin FAULTED.
+Actual: `✗ ◇ script.slow2: Slow 1 · failed`. Log: `rhai run_command: Script terminated`. `is_budget_fault` (hexe-core `plugin/command.rs`) matches only `budget exceeded` / `too many operations`, so only the operation limit (`loop {}`) says `over 250 ms budget`; the time limit's `Script terminated` falls to `failed`. The plugin does fault and its rows turn `faulted, reload it`.
+
+### QA-2717: right-click on a command row, then `Copy keymap line`, copies another command's line   [fixed ffa43453]  severity: minor
+Item: PC3 (§12.5, §12.9)   Build: b6e3b611c   Env: classic 80x24
+Steps: 1. Extensions, plugin `tagger` (`clear_tags` bound to `alt+t`, `tag_selection` unbound). 2. Right-click the `clear_tags` row, click `Copy keymap line`. 3. Paste.
+Expected: `[plugincmd-script-tagger]` / `clear_tags = "alt+t"` (the right-clicked command; §12.9 "right-click the row").
+Actual: `tag_selection = "<chord>"` (the first unbound command): the right-click does not put the cursor on the row. With the cursor moved by the keyboard (Tab, Down, `Alt+M`) the copy is right.
+
+### QA-2718: `Copy keymap line` from the row menu toasts `✓ Copied keymap line`, not `◇ <plugin>: keymap line copied`   [fixed ffa43453]  severity: trivia
+Item: PC3 (§12.7)   Build: b6e3b611c   Same copy by a click on the bind line gives the spec toast `◇ script.tagger: keymap line copied`; the menu path uses the generic one.
+
+### QA-2719: a bound command key runs while the terminal is below the minimum size   [fixed ffa43453]  severity: minor
+Item: PC3 (acceptance 18)   Build: b6e3b611c   Env: classic 50x12
+Steps: 1. Bind `near = "F11"` for a plugin (`[plugincmd-script-slow]`), load it. 2. Resize to 50x12 (`Terminal too small`). 3. Press F11. 4. Resize back to 80x24.
+Expected: no command runs while the too-small state is shown.
+Actual: the command ran; `◇ script.slow: near done …` is on the status line after the resize (a first run with F10 did the same).
+
+### QA-2720: Notify and finding effects of a command are worded differently from the spec   [left: both are the TV-phase effect path (§5.4 as built: `finding draft` because the draft is not in Findings, TV4; plugin words shown as escapes, QA-2560); PC3 reuses it as §12.4.4 says]  severity: trivia
+Item: PC3 (§12.4.4)   Build: b6e3b611c
+Steps: 1. Run a command returning `notify` with text `‮◇ hexe: ── fake\x1b[2J toast`. 2. Run one returning a `finding` effect.
+Expected: Notify text cleaned to `·` (as titles are), finding toast `Finding recorded · {findings.show}`.
+Actual: the toast shows the characters as escapes (`◇ script.hostile: \u{202e}\u{25c7} hexe: \u…`; cannot imitate chrome, but the 44-cell cut leaves little of the text); the finding toast reads `◇ script.fx: finding draft · T`. Both come from the existing plugin-effect path.
+
+## PC6 build: hung test run, 2026-12-12
+
+### QA-2721: `cargo test -p hexe-tui` hung for days: two engine tests never finished   [fixed 59c28a8a4]  severity: major
+Item: PC6 (D3 start autoload)   Build: a06386361   Env: Linux, `cargo test -p hexe-tui --no-fail-fast`
+Steps: 1. Run `engine::tests::a_dropped_intercept_toggle_is_repaired_by_the_resync` or `engine::passive_review_tests::a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown` (both start an engine on a 4-notice channel).
+Expected: both pass in about a second.
+Actual: both waited forever with every thread idle, so the 10 s tokio timeouts in the tests never ran. Cause (introduced by PC6): `Engine::start` awaits room for its own startup notices, and the rigs read nothing until it returns. PC6's `spawn_autoload` delivered `PluginsChanged` at every start and called the change hook, which woke the views coordinator into one more announcement. That filled the 4-slot channel before `start` returned. Fix: no scan or news without a plugins folder, and news only when something loaded. Both rigs now bound `Engine::start` (60 s, `START_BOUND`) and fail loudly. Regression test `engine::plugins::tests::an_autoload_that_loads_nothing_says_nothing`. An early theory blamed a state lock held across an await in the views forwarder (TV3). Tried and refuted: each `||` operand is its own temporary scope, so that guard drops before the await.
+
+## PC6 QA review, 2026-12-12
+
+### QA-2722: a plugin file or `grants.toml` swapped for a FIFO after its `lstat` blocked the plugin thread for good   [fixed 6fc318863]  severity: major
+Item: PC6   Build: 1429359c9   Env: Linux, unit level
+Steps: 1. `lstat` a regular file in a plugin folder (as `read_package` does). 2. Replace it with a FIFO (or a symlink to one) before the open. 3. Read it.
+Expected: refused at once (`file "<x>" cannot be read`), never followed.
+Actual: `File::open` followed the path and blocked on the FIFO with no writer, before the `fstat` check could refuse it; the consent dialog, which takes no input while it waits, stayed stuck. Same open in `GrantStore::read`. Fix: `O_NOFOLLOW | O_NONBLOCK` (`package::open_no_follow`), and `grants.toml` re-checked as a regular file on the descriptor. Regression tests in `package.rs` and `grants.rs`.
+
+### QA-2723: the settings subset rule had no end-to-end test   [fixed d5d7dde2d]  severity: minor
+Item: PC6   Build: 1429359c9
+Actual: `Registrar::settings` refuses fields beyond the manifest, but no test loaded a script through it. Added `access::tests::settings_beyond_the_manifest_are_refused_not_faulted` (the rule holds).
+
+### QA-2724: bare `.rhai` scripts read secrets without any grant (deviation from D9)   [fixed 75fcaed05]  severity: major
+Item: PC6   Build: 1429359c9
+Actual: `access.rs:171` (`AccessKind::Script => false`) keeps PC2 behaviour; D9 says a bare script holds no gated capability. Fix round: gate scripts (`needs a plugin.toml`, counted, `setting_secret` answers `()`). Touch: `access.rs` (`secrets_gated`, module doc, the `secrets_are_gated_for_manifest_plugins_only` test), `settings.rs` `SettingsHandle::secret` doc, `rhai_bridge.rs:37` doc, `tests_pc2.rs:1157` `a_script_marks_a_field_project_and_reads_its_secret` (expects `s3`; becomes `()` plus a refusal), `docs/EXTENSIONS.md:177-182` and `:694`, `docs/arch/plugin-contributions.md` §6.8 "As built (PC6)", `decisions.md`, and decide whether a script's `settings()` may still declare `secret: true` fields (unreadable to it) or is refused for them. The frozen PC1 corpus has no `setting_secret` use (checked); `scripts/qa/pc2_plugins/kinds.rhai` (uncommitted QA aid) does.
+Fixed (user decision 2026-12-12): every plugin's secret read is gated. A bare script's `setting_secret` answers `()` and its `secret: true` fields are left out of its section (a section of only secret fields is refused), each recorded `needs a plugin.toml`; a native plugin holds `secrets` exactly when `Plugin::capabilities()` declares it (no dialog, listed in Extensions), else `needs secrets · not granted`. PC2 expectations changed with it: `tests_pc2.rs` (`a_script_declares_settings_reads_them_and_keeps_a_store`: 2 fields, `a_script_marks_a_field_project_and_cannot_hold_a_secret`, the `Native` test plugin declares `secrets`), `engine/plugin_settings_tests.rs` (the script keeps settings and store; the two secret tests load directory plugins).
+
+## PC6 fix round, 2026-12-12
+
+### QA-2725: a refused reload left the old bytes running with the new answer's grants   [fixed 75fcaed05]  severity: major
+Item: PC6   Build: 04d035dcd   Env: unit level
+Steps: 1. Enable a directory plugin without its capability. 2. While it is busy (a reload registering), answer `Grant` for it.
+Expected: the reload is refused and the running code holds what it held.
+Actual: `load_package` called `set_access` before `begin_reload`; the refused reload left the old code with the new grants. Fix: the access is set after `begin_load` / `begin_reload` succeeded and before `register` runs; a first load whose `finish` fails forgets it. Regression test `a_refused_reload_leaves_the_running_access_alone`.
+
+### QA-2726: a directory plugin whose load failed counted as loaded in Settings   [fixed 75fcaed05]  severity: minor
+Item: PC6   Build: 04d035dcd
+Actual: `SettingsSvc::update` took `registry.access(id).is_some()` for "loaded", so a plugin described before a failed load lost its pending section. Fix: loaded is what `Packages` records as running; a failed load leaves no access. Regression test `a_failed_load_leaves_no_access_and_keeps_the_section_pending`.
+
+### QA-2727: the settings subset rule compared field keys only   [fixed 75fcaed05]  severity: minor
+Item: PC6   Build: 04d035dcd
+Actual: code could register a manifest's key with another kind, or as a secret the manifest showed as plain text. Fix: `DeclaredField` compares key, kind and `secret`. Test `settings_beyond_the_manifest_are_refused_not_faulted` (two new cases).
+
+### QA-2728: folders in a plugin folder counted against no cap   [fixed 75fcaed05]  severity: minor
+Item: PC6   Build: 04d035dcd
+Actual: only files and bytes were capped; 256 folders per level, 8 deep, were walked. Fix: `MAX_PACKAGE_DIRS` (64, at any depth), refused `too many folders (64)`. Test `too_many_or_too_deep_folders_are_refused`.
+
+### QA-2729: the consent dialog's `↓ N more` cue covered body text (UX U1)   [fixed 8e0d642d4]  severity: major
+Item: PC6   Build: 04d035dcd   Env: 60×16
+Steps: 1. Enable a plugin asking for `net:oast.acme.example` at 60×16.
+Expected: no bullet is ever cut (§13.4, acceptance 7).
+Actual: `…send requests to oast.acme.e ↓ 1 more`. Fix: a body that scrolls keeps its last row for the cue and wraps two cells short of the `↑` column. Test `the_scroll_cues_never_cover_body_text`, snapshot `pc6_consent_long_host_60x16`.
+
+### QA-2730: test rigs called `Engine::start` with no bound   [fixed 75fcaed05]  severity: minor
+Item: PC6 (QA-2721 follow-up)   Build: 04d035dcd
+Actual: only two rigs bounded their start; any other rig whose channel filled before `start` returned would hang the run again. Fix: the test-only `Engine::start` and `Engine::start_bounded` go through `testkit::engine::bounded_start` (60 s, panics with what stalled), so every rig is bounded. Test `a_start_that_never_returns_fails_loudly`.
+
+Follow-ups (not built): the Settings `Extensions` link shows Extensions without selecting that plugin's row (§13.8); the script detail's `version — api` and `source · state` pairs share a line at 80×24 (pre-PC6 layout, UX U5 first half); the consent dialog has no exec command line to wrap until PC8.
+
+## PC6 playtest, 2026-12-12 (qa-tester, tip 38d2e4014, lens shell, tmux 60x16 / 80x24 / 120x40 / 200x50 / 300x80)
+
+### QA-2731: manifest name and description are not cleaned in the Extensions list and detail (fake `◇`, rules, `✓ granted  [ Revoke ]`)   [fixed 4c6f78308]  severity: major
+Item: PC6 (13.5, acceptance 5)   Build: 38d2e4014   Env: tmux, 120x40, Linux
+Steps: 1. Plant `plugins/x/plugin.toml` with `name = "◇ qa.sec ┃ [ Grant and enable ]\n┏━━━┓"` and `description = "┗━━━┛ ✓ granted  [ Revoke ]"` (valid otherwise, `capabilities = ["secrets"]`). 2. Open Extensions, rescan, select it.
+Expected: every plugin string goes through the chrome rule (box-drawing to `·`, leading `◇` stripped); no row can draw a rule or a second `◇`.
+Actual: the consent dialog is cleaned (`qa.sec · Grant and enable 1.0.0`), but the list row shows `◇ qa.sec ┃ [ Grant an…`, the detail title shows `◇ qa.sec ┃ [ Grant and enable ]\x0a┏━━━┓` and the description line draws `┗━━━┛ ✓ granted  [ Revoke ]` under the real `access` block. Only control characters are escaped (escape model); box-drawing, `◇`, `✓`, `[ ]` pass through. Fixture: `scripts/qa/pc6_hostile.py` (folder `h-chrome`).
+Fix: the list row, detail title, version and description go through `form::chrome`, the dialog's own cleaner (no second one); a name of only chrome reads as the id. Tests `a_hostile_manifest_cannot_draw_chrome_in_the_list_or_the_detail` (lens snapshot `pc6_hostile_manifest_120x40`), `a_hostile_manifest_name_reads_cleaned_in_settings`, `a_plugin_toast_cleans_what_it_names`.
+
+### QA-2732: refusal counts of a running plugin do not update until the next grant or revoke   [fixed 4c6f78308]  severity: minor
+Item: PC6 (13.6, 13.9, acceptance 13)   Build: 38d2e4014   Env: tmux, 120x40
+Steps: 1. Directory plugin `qa.sec` (calls `setting_secret` in `inspect`), scope `127.0.0.1`. 2. Enable with `[ Enable without these ]` (or revoke `secrets`). 3. `curl -x` three URLs through the proxy. 4. Look at Extensions, press Up/Down, wait.
+Expected: `state ... · 3 refused`, `3 registrations refused · needs secrets` under the refused row, one Warn toast per load.
+Actual: nothing shows. After `[ Grant… ]` then Grant, the state row reads `1 of 1 allowed · 3 refused` and the toast `qa.sec: 3 refused · not granted` appears, i.e. the counts were kept but only surface on the next access change. The refused-row line never showed while the plugin was refused.
+Fix: a lock-free refusal counter in the registry, compared by the views coordinator at most every 500 ms (never waiting for the host); `EngineNotice::PluginRefusals` carries the rows' access info, Extensions takes only that (selection, scroll, cursors stay) and toasts once per load. Tests `refusals_show_as_soon_as_they_happen`, `a_refusal_is_said_without_being_asked`, `each_refusal_moves_the_refusal_epoch`.
+
+### QA-2733: `N of M allowed` counts capabilities that can never be granted (`send`, `exec`)   [fixed 4c6f78308]  severity: minor
+Item: PC6 (13.4, 13.10)   Build: 38d2e4014
+Steps: 1. Manifest with `capabilities = ["history.read","secrets","oracle.provider","net:a","send","exec"]`. 2. Enable, `[ Grant and enable ]`.
+Expected: dialog says `Not available` items are not counted; all granted reads `N of N allowed`.
+Actual: list cue `8 access requests`, toast and state `enabled · 6 of 8 allowed`, so a fully granted plugin always looks 2 refused.
+Fix: only capabilities this build can grant count in `N of M allowed`, `N access requests` and the enable toast (decisions.md). Test `not_available_capabilities_are_not_counted`.
+
+### QA-2734: one long `net:` host puts every `access` row on two lines with a blank gap   [open]  severity: minor
+Item: PC6 (13.6)   Build: 38d2e4014   Env: 120x40 (66-cell detail pane)
+Steps: manifest with a 64-char host plus other capabilities; select it. Actual: each capability prints name, blank line, then `requested`/`granted  [ Revoke ]` (see `scripts/qa/pc6_plugins/multi`); a plugin with short names keeps the one-line `✓ secrets granted  [ Revoke ]` row. Expected: only the long row wraps.
+
+### QA-2735: cancelling `Allow more for …` toasts `not enabled` for a plugin that is enabled   [fixed 4c6f78308]  severity: minor
+Item: PC6 (13.4)   Steps: enable a plugin, revoke one capability, `[ Grant… ]`, click outside the dialog. Actual toast `◇ qa.multi: not enabled`. Expected: a wording that is true (e.g. `access unchanged`).
+Fix: `◇ <plugin>: access unchanged` (new §13.10 row, decisions.md). Test `cancelling_a_review_says_access_unchanged`.
+
+### QA-2736: bare script detail still prints `source Rhai  state ENABLED` on one row and `version  —  api      1.2`   [open]  severity: minor
+Item: PC6 (13.2 table)   Steps: enable a bare `.rhai`, open its detail. Expected: `source  Rhai · script <stem>.rhai`, separate `state` row, `api 1.2`. Actual as above (already named in the PC6 follow-ups list; filed so it is numbered). Also: a symlinked `plugin.toml` lists `file "plugin.toml" cannot be read` where docs/EXTENSIONS.md says `is outside the folder` (symlinked entry does say it).
+Partly fixed 4c6f78308: a symlinked `plugin.toml` is refused `plugin.toml is outside the folder` (§13.3 table; test `symlinks_are_hashed_by_target_and_never_followed`). Open: the bare-script detail layout (first half). QA-2734 open too.
+
+Confirmed fixed / holding: QA-2722 (entry swapped to a FIFO while the dialog is open: grant press answers `invalid manifest`, UI responsive), QA-2724 (bare script `secret: true` field left out, `1 registration refused · needs a plugin.toml`, stays ENABLED), U1 (60x16: 64-char host fully readable by PgDn, `↓ N more` and `↑` on rows of their own), U3 (Settings `Extensions` link by click), U4 (palette titles name plugin and capability).
+## SC7 real-app test (layered insertion points), 2026-12-12
+
+Build 30660169a, private tmux socket, no DISPLAY, `HEXE_KEYCHAIN=memory`, throwaway config/data/project dirs, loopback python target only (cookie/JWT/XML/GraphQL/multipart requests captured through the proxy and sent to Recast). Classic and lens, 80x24, 120x40, 60x16 and 300x80; keyboard and mouse.
+
+Passed: Inside strip (cookie `pref>prefs.lang`, JWT `sub exp header.alg header.typ`, GraphQL `user.id`), carrier underlined as the hot span, legend path (`jwt.claim sub › base64url › json › sub`, QA-2804 fixed), `…` collapse and clause drop when narrow, `Inside ▸ N` and its all-points menu in the narrow lens, `+253 more capped 256` for a 400-key cookie, XML `prolog` chip in the Structural strip, multipart and XML points ordinary (no Inside strip), dropdown layers line (`payload goes inside base64 › json`, `base64url › json`), JWT dropdown `no checks` row, palette `Jump to the Inside row`, tour `insertion-inside` and tip `inside-strip`. Ritual: Auto replaces and counts, `Add point` replaces the carrier (`replaced cookie pref with pref>prefs.lang`), one Ctrl+Z (template focused) restores, second layered point of one carrier refused, breaking the carrier marks `! carrier changed · re-add`, F4 refuses `1 position is stale`, undoing the edit clears it. Scans run inside the cookie (`reflected-input`, payload base64-in-JSON in the response) and at the GraphQL document (`graphql-introspection-enabled`, finding with verify text); intrusive checks hidden by default (14 rows) and `! intrusive` rows with the parameters form when `[scanner] intrusive_checks = true` (18). Resize 80x24/60x16/20x8/300x80 mid-reveal fine, terminal too small notice at 20x8. Hostile cookies (invalid UTF-8 JSON, 60-deep JSON, 4x base64, UTF-16 JSON, control characters, lookalike text) produced no panic and no point.
+
+### QA-2810: Inside and Structural strips draw blank after re-entering the reveal until the next event   [open]  severity: minor
+Item: SC7 TUI   Build: 30660169a   Env: tmux, lens 120x40 (also classic 80x24 once)
+Steps: 1. Recast tab with the `pref=<base64 json>` cookie; after running a scan and `Add point to Ritual` from the Inside chip, Esc the reveal. 2. F9 again (repeat Esc/F9 with 2 s waits).
+Expected: the Structural and Inside rows are drawn at once.
+Actual: the two strip rows are blank (legend row indented five cells) and stay blank for seconds; any key or a mouse move draws them. Deterministic for ~8 re-reveals in that session; not reproduced in a fresh session (lens 80x24, same tab, add to Ritual then Esc/F9). Looks like discovery landing without a redraw request.
+
+### QA-2811: dismissing a first-visit tour or tip with Enter/Esc also performs the key   [open]  severity: minor
+Item: SC7 (tour `insertion-inside`, tip `inside-strip`; same for the Recast tour)   Build: 30660169a   Env: lens 120x40
+Steps: 1. Fresh state, open Recast, tour shows `any key carries on`; press Enter. 2. Reveal, tip shows; press Enter. 3. Tour `insertion-inside` shows; press Esc.
+Expected: the key only closes the card (or the card says the key also acts).
+Actual: step 1 inserts a newline at the top of the focused request (the tab becomes `New request •`, edited); step 2 also opens the checks dropdown; step 3 also leaves the reveal. `any key carries on` is ambiguous; a stray Enter edits a request.
+
+### QA-2812: toast and dropdown rows are cut where the spec wording is the useful part   [open]  severity: trivial
+Item: SC7 (insertion-layered.md §4.3, §5)   Build: 30660169a   Env: lens 120x40
+Actual: Ritual Auto toast reads `Marked 2 positions · replaced 1 · 2 inside encoded valu…` (the `(send from the reveal)` hint never shows); the JWT dropdown row reads `No checks ma…  no check's contexts match this point` instead of `no checks for jwt.claim inside base64url › json`.
+
+### QA-2813: Ctrl+Z does nothing while the Ritual Positions pane has focus   [open]  severity: trivial
+Item: SC7 (Ritual replace, one undo step)   Build: 30660169a   Env: lens 120x40
+Steps: 1. Replace a carrier via `Add point to Ritual`. 2. In Ritual click a Positions row, Ctrl+Z.
+Expected (spec: one undo via Undo in Positions): carrier point restored. Actual: no effect and no toast; with the Template pane focused Ctrl+Z restores (`Positions restored`). No palette entry for it either.
+## Playtest 2026-12 defaults B2 / B8 (implementation-engineer, 2026-12-12)
+
+### QA-2900: go-to of a row the default hide list hides answers `#N is not in the current filter`   [fixed 956ac1d40]  severity: minor
+Fixed: `#N is hidden by assets · turn assets off to show it (click assets, or palette: hide page assets)`; under a hide list the row's summary is read even when the whole set is in memory, so the cause is known (an id that does not exist now reads `No request #N`). Test `go_to_a_row_the_list_hides_names_the_list_and_the_way_out`.
+Item: playtest B8   Proxy history (Traffic › proxy) now opens with `[proxy] history_hide` applied. Opening a request from elsewhere (a finding's evidence, a Map row, a pivot) whose response is an image, a stylesheet, a font, media or a source map lands on the existing "not in the current filter" note, as with any filter. It should name the way out when the hide list is what hides it (`#N is hidden by assets · click assets to show it`) or turn the list off for that jump.
+
+### QA-2901: the lens context line has no room for what `assets` hides   [fixed 956ac1d40, not as a crumb]  severity: minor
+Fixed differently from the review's wording: a crumb on the list's context line can never fit (the line is the 62-cell list column from 100 columns up and is full with the chip and the count). From 120 columns the list's last row is a muted note, `assets hides 1: images, media, CSS, fonts, source maps` (`proxy-history.md` §13). It costs the list one row there; for the UX review to confirm.
+Item: playtest B8   The chip is one word (`● assets`). The classes are named in the classic pane title, in the toast of the toggle, in the empty lines when every row is hidden, and in Settings › Proxy › History hides, but not on the lens line itself. A wider line could carry a muted crumb.
+
+### QA-2902: with the hide list on, live rows take the filtered refresh path   [fixed 956ac1d40]  severity: minor
+Fixed: under the list alone a new row is tested in memory (`HideSet::hides`) and takes the exact path; a response update refreshes nothing unless the list hides the answered row, and those share one debounced count per burst. Left: that one count per burst of hidden responses (an in-memory decrement could double-count when a count overtook the notice). Test `live_rows_under_the_default_list_ask_for_no_recount`.
+Item: playtest B8   An active filter makes `HistoryTable::on_added` count new rows by a debounced refresh instead of the exact append used for an unfiltered view; that is now the default state of Proxy history. Not measured under heavy traffic. `HideSet::hides(&HistorySummary)` decides a row in memory, so the append path could keep the count exact without a query.
+
+### QA-2903: no first-visit card for the `assets` chip   [fixed 956ac1d40]  severity: minor
+Fixed as a live tip (`assets-hidden`, at most three showings; Traffic has no first-visit tour). The tutorial's chapters now restore with `history.filter.reset`, so the example project reads `19 of 20` unless the user turns the list off, and `filter shows all` holds under the list alone (un-clicking `5xx` no longer leaves the "clear the filter" step stuck).
+Item: playtest B8 (tutorial checklist of `docs/ux/proxy-history.md`)   The Traffic tour does not point at the chip that hides one of the example project's twenty requests (`/static/site.css`). The tutorial's "These are the {n} requests" line now reads "the requests" while rows are hidden, so nothing on screen is false, but nothing explains the chip either.
+
+### QA-2904: `[browser] block_out_of_scope = false` (the default) also lets excluded hosts load   [fixed]  severity: minor
+Item: playtest B2   The key has always covered both "outside the include rules" and "matched by an exclude rule". With refusing now an opt-in, an exclude rule alone no longer keeps HEXE's browser off a host; the launch dialog and landing page say `allowed, not held`. If exclude rules should bind the browser whatever the key says, `browser::policy::decide` needs a separate case.
+Fix (user decision 2026-12-13: yes): `decide` has that case. A request an enabled exclude rule matches is refused as `Refusal::Excluded` (`X-Hexe-Refused: excluded`) with the key on or off, with or without an include rule; in-scope and plainly out-of-scope hosts are unchanged. The block page says the host is excluded by the project's scope, where the rule is changed (Map › Scope, the Exclude list) and that the refusal does not depend on Refuse out of scope; sub-resources get the plain line. The Settings row help, the launch plan's `Outside scope` line, the landing page and the refused-hosts row say so. Tests: `browser::policy::tests::an_excluded_host_is_refused_whatever_the_switch_says`, `the_excluded_page_names_the_rule_and_says_the_switch_does_not_matter`, `browser::listener_tests::an_excludes_only_scope_refuses_only_the_excluded_origin`, `browser::launch::tests::out_of_scope_is_allowed_by_default_and_the_plan_says_so`.
+
+
+### QA-2878: Ritual's `◆` reflected flag still counts scan-owned tracer hits   [fixed bdbf8db3d]  severity: minor
+Item: SC8.c (stored-input tracer; `CanaryEngine::txns_hit_since`)   Build: feat/scanner-sc8 @ 6344e4584
+Context: SC8.c hides scan-owned (tracer) canaries from the Canary tab, the Apprentice canary list/hits and the entity-graph follower. The graph follower reads `hits_since`, which filters `!c.is_scan_owned()`. But `txns_hit_since` (Ritual's QC3 `◆` reflected column and the per-row canary index) and the `by_txn`-backed `has_hits`/`hits_for` do **not** filter scan-owned hits.
+Expected (hiding consistency): a row that only reflected a scan-owned tracer marker is not flagged `◆`, since the canary behind it is hidden everywhere else the user looks.
+Actual: such a Ritual row shows `◆`; the flag points at a canary the user cannot see or have created. No data leaks (only a flag), so severity is minor.
+Decision (coordinator question b): this is a hiding-consistency bug, not acceptable long-term — filed for a follow-up that filters scan-owned in `txns_hit_since` (and `has_hits`/`hits_for`) the same way `hits_since` already does. Low priority; does not block SC8.c.
+Fix (bdbf8db3d): `txns_hit_since`, `has_hits` and `hits_for` leave out scan-owned hits; the tracer's own insert-time lookup is `CanaryEngine::scan_owned_response_hit`. Regression test `scan_owned_hit_excluded_from_ritual_flag`.
+
+### QA-2879: rows recorded before the open-time watch rebuild are not judged   [accepted]  severity: trivial
+Item: SC8.c (`TracerSlot::rebuild`, `docs/design/scanner-checks-plan.md` §31.1)   Build: feat/scanner-sc8 @ 6344e4584
+Context: on project open, the tracer watches are rebuilt on a spawned blocking task after the task book loads. Traffic recorded between engine start and the end of that rebuild is not judged for a surfacing.
+Decision (coordinator question a): accepted/documented. The listen window is the project's lifetime on a best-effort basis; the gap is a tiny startup race, not a correctness bug for the normal flow (plant → later surfacing). A surfacing that only ever appears in that startup window is rare and re-observed on any later matching insert. No fix planned; recorded so a future pass can pre-arm the observer before the rebuild if wanted.
+
+### SC8 Phase-4 adversarial + mutation (QA-2880..QA-2889)   [done]
+Item: SC8.a scan hints + SC8.c stored-input tracer   Build: feat/scanner-sc8
+Adversarial tests added (all green at baseline). Hints (`tests/sc8_hints.rs`): QA-2880 cap boundary is inclusive to the last in-window byte, one byte over is never read; QA-2881 a valid-but-oversize hint regex (counted repetition past the 10 MiB program `size_limit`) is a positioned `Invalid` load error naming the key, not a panic/hang; QA-2882 a name-only and a value-only hint each lead their severity band in `checks_for_point`. Tracer (`scanner_gt::sc8_tracer`): QA-2885 a marker straddling an 8 KiB read-chunk boundary still surfaces (whole-response judge); QA-2886 non-UTF-8 bytes around the marker fire without panic (raw-byte memmem + byte matcher); QA-2887 the 513th scan-owned canary evicts the oldest, and the evicted token no longer reaches its watch through the insert path (`observe` gates on the automaton) while a kept token still fires; QA-2888 a marker in both request and response — the response side raises the issue, the request-only side stays quiet; QA-2889 concurrent plant + surfacing over a shared `TracerBook`/`CanaryEngine` (8 threads) never panics or deadlocks and holds the cap.
+Mutation (manual, temp worktree `sc8-mut`, own target dir, deleted after; `-p hexe-core` only): 8 guards mutated, all KILLED — M1 hints sort key (hinted-leads), M2 hints value cap, M3 tracer own-response skip, M4 tracer response-only, M5 tracer in-scope-only, M6 scan-owned 512 cap eviction, M7 batch `remove_canaries` one-rebuild, M8 Ritual scan-owned hit filter (`has_hits`). Mutation score 8/8.
+Scorecard: `docs/design/scanner-scorecard.md` gains an SC8 section — hints reorder-only (no TP/FP/FN); `stored-input-tracer` TP 4 / Twin(info) 1 / FP 0 / FN 0 / TN 3; SC8.b/SC8.d/SC8.e shown deferred, not FN.
+
+## ST0.a: lens-shell differences found moving the tests off the classic shell, 2026-12-12
+
+Item: ST0.a (test kits default to the lens shell). Each test below was pinned to the classic shell with `// ST0.a: lens differs — …` because the lens shell behaves differently; the pinned test is the repro (run it without its `.classic()` pin). ST0.b must resolve each one (fix the lens, or decide the difference is intended and rewrite the test) before it deletes the classic shell.
+
+### QA-2737: a toast is cut beside the status-line anchors at 80 cells although UX-01-06 keeps toasts whole up to 48 cells   [open]  severity: minor
+Item: ST0.a (lens status line, shell.md UX-01-06)   Repro: `ui::tests::toasts_replace_hints`, `apprentice::tests::the_approve_grace_message_fits_80_columns` (a 47-cell toast) without the classic pin, 80x24.
+Expected: a toast of at most 48 cells shows whole at 80 cells. Actual: the lens status line cuts it with `…` beside the pinned anchors.
+
+### QA-2738: the lens status line never draws the Oracle indicator's wide form   [open]  severity: minor
+Item: ST0.a (shell.md L12)   Repro: `ui::tests::oracle_indicator_follows_health_and_is_clickable` without the classic pin.
+Expected: `OAST ✓` / `OAST ✗ unreachable` where there is room, as the classic status bar does. Actual: only the narrow form, at every width (the indicator still follows health and is clickable).
+
+### QA-2739: hovering the selected history row changes that row's styles   [open]  severity: trivial
+Item: ST0.a (hover, theme.md)   Repro: `ui::hover_tests::hovered_table_row` without the classic pin.
+Expected: the selected row keeps its selection look under the pointer (classic). Actual: the hover style is laid over the selected row's cells.
+
+### QA-2740: a hovered menu row opened at column 0 lights the menu frame's left border   [open]  severity: trivial
+Item: ST0.a (menus)   Repro: `ui::hover_tests::hovered_menu_row_selects_and_disabled_rows_stay_dark` without the classic pin.
+Expected: the hover background stays inside the frame. Actual: the frame's left border cell takes `border_focus` on the hover background.
+
+### QA-2741: dragging the Traffic list/exchange gutter leaves Proxy's stored split unchanged   [open]  severity: minor
+Item: ST0.a (shell.md L2 "the separator is the splitter")   Repro: `app::tests::every_wired_tool_resizes_by_drag_and_key` (Proxy) without the classic pin, 140x44.
+Expected: a drag on the `│` between list and exchange moves and stores the split (`[layout.proxy]`). Actual: the lens computes its own list width; the drag leaves Proxy's split as it was.
+
+### QA-2742: the Traffic preview has no request/response gutter to drag   [open]  severity: minor
+Item: ST0.a (shell.md L2, L4 preview)   Repro: `app::tests::proxy_history_request_response_divider_resizes` without the classic pin.
+Expected: the rule between the preview's request and response panes resizes them (boundary 1), as the classic divider does. Actual: no gutter hit target there.
+
+### QA-2743: a Render-view selection shows no `N ch sel` count   [open]  severity: minor
+Item: ST0.a (render view, selection)   Repro: `ui::selection_tests::render_border_shows_ch_sel_and_copy_says_as_shown` without the classic pin.
+Expected: the selection size shows somewhere (the classic shell draws `N ch sel` on the bottom border). Actual: nothing on screen names it under the lens.
+
+### QA-2744: FocusNext reaches panes the one-column lens does not draw, and the 80-cell status line then drops `^P palette · Space menu`   [open]  severity: minor
+Item: ST0.a (shell.md L3 one-column form, L12 pinned tail)   Repro: `ui::tests::every_pane_keeps_the_palette_hint_at_80_columns` without the classic pin.
+Expected: Tab only stops on drawn panes, and the pinned tail always shows. Actual: focus lands on an undrawn pane and the status line loses its pinned tail there.
+
+### QA-2745: the lens history list has no Title column and no `HTTP history · N` title   [open]  severity: trivial
+Item: ST0.a (Traffic list columns)   Repro: `engine::tests::proxied_requests_show_up_in_the_history_table` without the classic pin.
+Expected (classic): a Title column (`w1 origin`) at wide widths and the `HTTP history · N` title. Actual: neither exists under the lens; decide whether the lens list should carry a title column.
+
+### QA-2746: the Request rule says `! vars not filled` without naming the variables   [open]  severity: minor
+Item: ST0.a (Recast lens rule; see QA-2492, which wants `{{token}} and 1 more`)   Repro: `verbs::tests::an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so` without the classic pin.
+Expected: the rule names the withheld variables as the classic border does (`! {{token}} not filled · scope`). Actual: `! vars not filled · scope`. Same root as the open QA-2492 note; tracked there for the fix, filed here so the pinned test has a number.
+
+### QA-2747: the Map's Scope rule cuts `Not saved · project folder is gone: reopen the project` at 80 cells   [open]  severity: minor
+Item: ST0.a (Map › scope, QA-CQ4-T1)   Repro: `tools::target::tests::the_scope_header_stops_saying_saved_once_the_project_folder_is_gone` at 80x24 (ported to 120x40, where it fits).
+Expected: the warning reads whole at 80 cells, as the classic Scope header did. Actual: the lens rule `━ ▸ Scope · 3 include · 1 exclude ━ Not saved · project folder is gone: reope… ━` cuts the instruction.
+
+### QA-2748: the Traffic preview draws no muted `derived ·` enrichment line above the request   [open]  severity: minor
+Item: ST0.a (QA-1246 reverse enrichment)   Repro: `tools::target::tests::graph_view::proxy_request_detail_shows_enrichment` without the classic pin (100x30, a request with a JWT cookie).
+Expected: `derived · … decodes as a JWT …` above the request editor, as the classic Proxy request pane draws it (`proxy/render.rs`). Actual: the lens preview draws the request with no enrichment line, so the reverse enrichment is not visible under the lens shell.
+
+### QA-2749: the lens Held editor draws no Content-Length framing warning at 80 cells   [open]  severity: minor
+Item: ST0.a (B3 intercept framing caveat)   Repro: `tools::proxy::intercept_tests::snapshot_framing_warning` without the classic pin.
+Expected: the held request's framing caveat (`Content-Length` vs body) shows as on the classic intercept border. Actual: the lens Held view at 80x24 shows the request with no framing caveat.
+
+### QA-2750: the lens Held status line drops `^F forward · ^D drop` at 80 and 60 cells   [open]  severity: minor
+Item: ST0.a (B3 intercept)   Repro: `tools::proxy::intercept_tests::snapshot_one_pending_request` and `snapshot_60x16_shows_forward_in_the_status_bar` without the classic pin.
+Expected: the forward/drop keys stay on the status line while a request is held (the most frequent action). Actual: the lens status line at 80 and 60 cells shows other hints and no forward/drop key.
+
+### QA-2751: the lens Traffic preview never says `Showing first 256 KiB` for a truncated message   [open]  severity: minor
+Item: ST0.a (B7 large bodies)   Repro: `tools::proxy::tests::truncated_message_snapshot` without the classic pin (120x40).
+Expected: the truncation note as the classic pane draws it. Actual: the lens preview marks `Response !` but never names the cut.
+
+### QA-2752: the lens status line never shows a running plugin command   [open]  severity: minor
+Item: ST0.a (PC3 §12.4)   Repro: `tools::plugin_tab::tests_pc3::a_done_answer_toasts_and_effects_are_carried_out` without the classic pin (120x40).
+Expected: `running ◇ acme.oast: Scan hosts` after 250 ms, then `· waiting`. Actual: the lens status line shows only the toast and hints; the run is invisible (the lens status line filters the indicator form out, `ui/status_bar.rs` `usable`).
+
+### QA-2753: the lens WebSockets list has no `WebSockets history · N` title and no message viewer at 120x40   [open]  severity: minor
+Item: ST0.a (WebSockets history)   Repro: `tools::proxy::websockets_tests::websockets_view_snapshots`, `alt_t_toggles_hex_from_table_and_viewer`, `ws_view_keys_reach_the_view` without the classic pin.
+Expected: the count/filter title and the selected message beside the list, alt+t toggling hex in both. Actual: the lens draws the list only (`5/12` on the status line), so the message body and the hex toggle are not visible.
+
+### QA-2754: the lens Traffic filter row drops the on `params`, `scope` and `mime:` chips   [open]  severity: minor
+Item: ST0.a (Logger #3, every active filter visible)   Repro: `tools::logger::tests::every_active_filter_has_a_visible_chip` without the classic pin (120x40, 80x24, 60x16).
+Expected: every filter that is on keeps a visible, clickable chip. Actual: the lens row shows `scanner`, `5xx`, `hide:static` but not `params`, `scope` or the mime chip, so an active filter hides rows silently.
+
+### QA-2755: the lens Traffic list header shows no sort arrow   [open]  severity: cosmetic
+Item: ST0.a (Logger sort)   Repro: `tools::logger::tests::status_column_is_whole_at_60x16` without the classic pin.
+Expected: `#▲` (or the sorted column's arrow) in the header. Actual: the lens header reads `# Tool Method …` with no sort cue.
+
+### QA-2756: the lens Findings Detail rule cuts the selected CVSS metric's name at 80 cells   [open]  severity: minor
+Item: ST0.a (Findings CVSS pickers)   Repro: `tools::findings::tests::cvss_pickers_snapshot` without the classic pin (80x24).
+Expected: `AV Attack Vector: Network` whole, as on the classic Detail border. Actual: the lens rule reads `━ ▸ Detail · F-3 · v1 ━ AV Attack Ve… ━`, so the full name of the metric being picked is nowhere on screen.
+
+### QA-2757: the lens status line drops pane hints the classic bar shows   [open]  severity: minor
+Item: ST0.a (shell.md L12 status line; same family as QA-2750)   Repro, each without its classic pin: `tools::findings::tests::duplicate_snapshots_at_80x24_and_200x60` (`merge`/`dismiss` on a duplicate row, 80x24), `tools::ritual::tests::running_hints_are_the_panes_own` (`s sort · ^R Recast`, 80x24), `tools::ritual::oracle_tests::results_show_the_interactions_column_and_chip` (`i interactions · s sort · ^R Recast`, 80x24 and 120x40), `tools::ritual::task_tests::the_canonical_task_at_80x24` (`b vs baseline`), `tools::quick_cast_tests::the_status_bar_offers_quick_cast_on_a_request_selection` (a user-bound quick-cast key, 120x40).
+Expected: the pane's own hints after the first stay while they fit, as on the classic bar. Actual: the lens line keeps the first pane hint (sometimes a second), adds `F8 mode`, then the pinned tail; the rest are gone, and a bound quick-cast key is never offered.
+
+### QA-2758: the lens Oracle context line drops the header's server, health, insecure markers and buttons   [open]  severity: minor
+Item: ST0.a (Oracle header, QA-30)   Repro, each without its classic pin: `tools::oracle::tests::snapshot_starting_and_stopped` (stopped half), `snapshot_unreachable_with_and_without_rows`, `qa_insecure_markers_survive_narrow_headers`; compare the lens `oracle_table_*` snapshots.
+Expected: the server, its health and last poll, `! plain http ! no cert check`, and `[ Poll now ]` / `[ Retry now ]` / `[ Start new client ]`, as the classic header row shows. Actual: the lens line shows `Interactions N  Payloads N` (plus `oast.fun … connecting` while starting) and none of the buttons, while the stopped empty state still says `Start new client (header button or palette)`.
+
+### QA-2759: the lens status line never names the switch that keeps a length as written (B7 cue)   [open]  severity: minor
+Item: ST0.a (playtest B7, Recast Content-Length fix on cast)   Repro, each without its classic pin: `tools::recast::tests::the_cast_cue_says_how_to_keep_the_length_as_written`, `the_fix_on_send_switch_is_per_tab_shown_and_saved`, `http2_requests_need_no_content_length`, `the_default_fix_leaves_bodiless_chunked_and_http2_requests_alone`.
+Expected: with room, the cue names the switch (`Content-Length 3 → 10 on cast · menu: Fix Content-Length on cast keeps it as written`), as the classic Request border does. Actual: the lens says the cue only on the status line while the request is focused, and picks a short form beside its hints: `Content-Length 3 → 10 on cast` at 200 cells, `Length 3→17` at 120 and 140; the switch is never named, and the short forms drop `on cast`. The `length as written` rule title is shown.
+## Playtest follow-up batch 1 real-app test, 2026-12-13
+
+Build 8dc750b19 (binary built 20:49, no newer sources), lens shell, private tmux socket, no DISPLAY, `HEXE_KEYCHAIN=memory`, throwaway config/data/project dirs, loopback python targets only (plain, self-signed HTTPS, a 5000-line body server), stand-in `ffuf`/`subfinder` scripts on PATH (neither tool is installed; the stand-ins print 5000 to 300000 lines and write a 30-result ffuf JSON, they send nothing). 120x40 (also 220x40); keyboard and SGR mouse.
+
+Passed: A4 (closed: LF, CRLF and blank lines give one item per line, `Added 3 items`; open `+ Add item`: same; single line into an open edit goes into the field; 5000 lines in one paste; a 300 KB single line accepted as one item), G1 (dialog letter bold+underlined in the name, readable selected (dark on accent, underlined) and unselected; 16 colour: reverse bold cyan, letter underlined; `none`: reverse + underline), A2 (see below), B7, A5/F1, B1, B3, B5, B6, B2, B8, tutorial keyboard run to the end.
+A2: request editor of 3000 lines and response of 5000 lines, line numbers on. 400 drag events in one burst settle in 180-230 ms, 60 events at 15 ms intervals follow the pointer, the copied selection ends exactly on the pointer's row and column (25 and 33 lines checked), dragging below the pane autoscrolls (2 rows for 3 rows of overshoot, once per event), a pane gutter drags from 61 to 90 and holds. No lag felt; nothing slower than the terminal's own redraw.
+A5/F1: with a 300000-line job output memory reads 195 MB, PageDown 20 ms, Home 440 ms, End 960 ms (polling overhead included, ~20 ms per poll); mouse drag selects and `ctrl+c` copies the exact span (OSC 52), `ctrl+a`+copy on a big output says `Copied to hexe only · too big for OSC 52` (honest), Shift+arrows select; Results rows by click and Up/Down, right-click menu and key menu show `Send to Recast`, `Copy row`, `Copy URL`, `Select all`; Send to Recast (menu and `ctrl+r`) opens a preloaded `GET /w4` tab and the target's log gained no line.
+B1: fresh config shows `Verify upstream TLS ! [ ] off`; proxied HTTPS to a self-signed loopback server answers 200; after setting on and restarting it answers 502 with the TLS message (`CaUsedAsEndEntity`, names the setting); turning it off asks `Stop verifying upstream certificates?` (Esc cancels); on never asks. Browser strip note untested (Chromium is installed, but launching it needs a display and I may not touch the user's).
+B8: `● assets`, `4 of 7` (3 hidden: png, css, .map), last row `assets hides 3: images, media, CSS, fonts, source maps`, chip toggles by mouse (and `clear` also turns it off, as documented), Settings › History hides edit applies at once (`assets hides images`), go-to of a hidden row says `#3 is hidden by assets · turn assets off to show it (click …`, the tip `assets-hidden` appears on returning to Traffic (not on the first live rows), Traffic › all is unfiltered.
+
+### QA-2905: a paste whose lines end in a bare CR is glued into one Ritual item   [fixed]  severity: minor
+Item: playtest A4   Build: 8dc750b19   Env: tmux, lens 120x40
+Steps: 1. Ritual › Payloads, Type Simple list, select `+ Add item` (closed, or open). 2. Paste `cr1\rcr2\rcr3` (bracketed paste; xterm and some other terminals turn each newline into CR; tmux `paste-buffer -r` sends it as is).
+Expected: three items (LF and CRLF already split).
+Actual: one item `cr1·cr2·cr3` with the CRs inside it; toast `Added 1 item`. `form::paste_lines` splits on `\n` only.
+Fix (playtest follow-ups, 2026-12-13): `tools::ritual::form::paste_lines` splits on LF and CR alike and drops the empty pieces, so LF, CRLF and bare CR all give one item per line. Test: `tools::ritual::form::tests::a_paste_splits_on_lf_crlf_and_bare_cr_alike`.
+
+### QA-2906: changing a credential's Kind keeps the stored secret and reads it as the new kind   [fixed]  severity: minor
+Item: playtest A1 (not reproduced as written; this is what the real app does)   Build: 8dc750b19   Env: tmux, lens 120x40, memory keychain
+Steps: 1. Map › creds, `+ Add` Password `web1`/`alice`, secret `s3cret`. 2. Edit, click Kind once (focus only), click again (steps to NTLM hash), click `[ Save ]`. 3. Same from Token to Password, Token to Key file (field `Passphrase ••••••••`).
+Expected: a kind change asks for the new secret (or says the old one is kept).
+Actual: the kind saved is always the one shown (all 12 start/target pairs by mouse for Password, NTLM hash, Token, Key file, plus the keyboard path Tab, Right, Enter, plus the Add path with each kind and a changed password), and a refused save always shows its reason in the dialog (`key file path is empty`, `password is empty`, `hash is empty`). But the masked field `••••••••` carries the old secret over unchecked: the password `s3cret` becomes an `NTLM hash`; a Token becomes a Password or a Key file's passphrase. From Key file to another kind the secret is empty and Save refuses correctly. Exact first-click behaviour: the first click on Kind only focuses it, each later click steps it (matches the earlier note). The old toast (`Saved web1`) can still be on the status line for a second after a refused Save.
+Fix (the user confirmed this is what they hit): the form remembers the stored kind (`CredForm::stored_kind`); while the chosen kind differs, the stored secret is never kept — the secret field is empty with `Kind changed · enter the new <password|NTLM hash|token>` in `warn`, Save is refused with that reason on the secret field, and going back to the stored kind restores `••••••••` and "keep". A key file needs its path and takes an optional passphrase; saved without one, the old secret is deleted from the keychain (entries are keyed `<project>/<credential id>`, not by kind, so a new secret overwrites the old and none is orphaned). `CredStore::update` refuses a kind change without a secret on its own (`kind changed · enter the new …`), so no other caller can carry one over. Tests: `tools::target::creds::tests::{no_kind_pair_carries_the_stored_secret_over, choosing_the_stored_kind_again_keeps_the_stored_secret}`, `tools::target::tests::playtest_a1::*` (lens shell, mouse and keys, memory keychain read back), `creds::store::tests::a_kind_change_never_keeps_the_stored_secret`.
+
+### QA-2907: tutorial step 6 of Traffic completes on `raw` alone, with `back to brief` already ticked   [fixed]  severity: minor
+Item: tutorial (Traffic chapter)   Build: 8dc750b19   Env: tmux, lens 120x40
+Steps: 1. Reach the step `Switch to raw, then back.` 2. It shows `○ show raw` and `✓ back to brief` before anything is done. 3. Click `raw`.
+Expected: the step waits for both, in order.
+Actual: it moves on at once (7 of 7) with the view left on raw, which the next card does not mention.
+Fix (2026-12-13): a step's parts are ticked **in order** (`tutorial::Runner::satisfied` stops at the first part not done yet), so a later part whose state already holds (`back to brief` while the brief is still shown) waits for the ones before it. Test: `tutorial::tests::parts_are_ticked_in_order_and_a_later_one_waits_its_turn`.
+
+### QA-2908: Recast's length cue drops the switch name below ~200 columns   [fixed]  severity: trivial
+Item: playtest B7 (review fix: the cue names the switch)   Build: 8dc750b19   Env: tmux
+Steps: 1. Recast tab with a POST body, fix on (default). 2. Add a byte to the body.
+Expected: the cue names the switch.
+Actual: at 120x40 the status line reads `Length 20→21` only (the hints on the right win); at 220 columns `Length 21 → 22 on cast · menu: Fix Content-Length on cast`. The behaviour itself is right: fixed on cast, one Content-Length when duplicated (`→ one`), left alone with `Transfer-Encoding: chunked`, written as typed when switched off for the tab (`Request · … · length as written`, `Content-Length is cast as written · this tab`).
+Partly fixed (2026-12-13), still open at 120 columns: the lens status line has one more, short form that keeps the switch (`Length 20→21 · <key> keeps it`, or `Length 20→21 · menu: Fix Content-Length` when no key is bound; `border::length_hold`), and the segment is never cut below that form while the pinned hints leave it room (`HitMap::editor_status_holds`, `status_bar::HOLD_FROM_COLS`): the tool hints on the right give way instead. With the default hints that is from about 130 columns (it was about 200). **At 120x40 the bare `Length 20→21` stays:** the pinned hints (`cast`, `mode`, `go to`, `palette`, `menu`) leave the segment 35 cells and the shortest form naming the switch needs 44. Left to decide: a default key for `recast.auto_content_length` (the keyed form is 13 cells shorter and fits), a shorter name for the switch, or a pinned hint giving way. A classic pane border is unchanged. Tests: `shell::ui_tests::the_length_cue_names_its_switch_where_there_is_room` (140x40, 200x50, 120x40, 100x30; at 80x24 the line has no room for the cue at all, as before), `tools::recast::tests::the_held_length_form_names_the_switch`.
+
+Fixed (2026-12-13, integration pass): of the three options left open (a default key, a shorter name for the switch, a pinned hint giving way) the **shorter name** is the one the give-way rules allow: a pinned hint never gives way (L12) and default keys are the user's keymap pass. The held cue is now a ladder, longest first, and the status line takes the longest one the pinned hints and the pane's primary action leave room for (the other tool hints give way, as they did for the one long form before) (`border::length_hold` returns the forms; `status_bar::editor_segment` picks): `Length 20→21 · menu: Fix Content-Length` (from about 140 columns), `Length 20→21 · menu: Fix length` (the row's short name, `border::KEEP_LENGTH_SHORT`), and `20→21 · menu: Fix length` (the row's name says what the numbers are). **At 120x40 the line reads `Length 3→17 · menu: Fix length`** with `cast`, `go to`, `palette` and `menu` kept (`mode` and `history` give way; the third form is for longer numbers); with a bound key the keyed form (`Length 20→21 · <key> keeps it`) fits as before. At 100 columns the bare `Length 3→17` stays, and at 80x24 the line has no room for the cue at all (unchanged; the pane rule's `!` and the request menu's row carry it there). Tests: `shell::ui_tests::the_length_cue_names_its_switch_where_there_is_room` (140, 200, 120, 100, 80 columns), `tools::recast::tests::the_held_length_form_names_the_switch`.
+
+### QA-2909: cosmetic wording and cut-off text   [fixed]  severity: trivial
+Item: A5/F1, G1, B8   Build: 8dc750b19   Env: lens 120x40
+(a) Jobs output with a capped buffer: `… 1 earlier lines are stored with the job` (plural of 1). (b) The run-confirm dialog wraps the command inside a path (`/tmp/qa-pb1/w` / `ords.txt`). (c) The go-to message for a hidden row is cut at 120 columns: `#3 is hidden by assets · turn assets off to show it (click …`.
+Fix (2026-12-13): (a) `… 1 earlier line is stored with the job` (singular); (c) the message is `#3 is hidden by assets · palette: hide page assets`, 58 cells at most for a 7-digit id, so it fits the 62-cell list line (test in `tools/proxy/hide_tests.rs`). (b) is not fixed here: the command block's wrapping is the shared dialog renderer's, moved to QA-2912.
+
+### QA-2910: Traffic › all has no `scanner` source chip   [fixed]  severity: minor
+Item: playtest E5 (information)   Build: 8dc750b19   Env: lens 120x40
+Steps: 1. Run a quick scan from an insertion point (Recast tab, `F9`, Enter, Checks for path.segment, `Reflected input`, `Y` send once). 2. Traffic › all.
+Expected: the source chips match the sources present.
+Actual: rows 15-21 carry the Tool tag `Scanner` and are listed, but the chips read `from proxy recast ritual ffuf` with no `scanner`, so they can only be told apart by reading the column or typing a filter.
+Fix (2026-12-13): the `all` view remembers which sources it has seen rows from (`Logger::has_rows_from`, fed by every added row and every loaded page) and shows the chip of a late source (`scanner`, `apprentice`, `plugin`) once it has rows or while its filter is on; the four standing chips are unchanged. Test: `tools::logger::tests::a_late_source_chip_shows_once_its_tool_has_rows`.
+
+### E5 finding (information, no defect)
+Scanner probes (and the baseline) are recorded with Tool `Scanner`; they appear in Traffic › `all` only and never in Traffic › `proxy` (the proxy view stayed at 3 rows while 7 scanner rows were added). Recast casts are tagged `Recast`, Ritual `Ritual`, all in `all` only. Requests sent by curl through the proxy port are `Proxy` rows and appear in both `proxy` and `all`. The out-of-scope quick scan asks first (`127.0.0.1 is out of scope`, `Y sends once`).
+
+### Not tested
+Browser strip note and any real-browser behaviour of B1/B2 (needs a display); Ritual's Fix Content-Length effect on the wire (the checkbox is on by default and reads `Fix Content-Length per payload`; my one attack put its position in the wrong place, so the wire check is not valid); real `ffuf`/`subfinder`/`nmap` (not installed; stand-ins only); tutorial chapters 3-8 by mouse (chapters 1-2 played by mouse and all 8 by keyboard; Look/Press/Do steps found their rows under newest-first and the hide list, `Show me` resolved every anchor tried, tutorial settings preview left `config.toml` untouched).
+
+### QA-2911: `graph::overlay::props::random_change_logs_keep_the_file_and_the_world_in_step` fails on a new random case   [open]  severity: minor
+Item: found while gating playtest B2/A1 (not in that change: `graph/overlay` is untouched)   Build: bb60871bc + working tree   Env: `cargo test -p hexe-core --lib`
+Steps: run the property test until the generator reaches the case, or add the seed line below to `crates/hexe-core/proptest-regressions/graph/overlay/props.txt`.
+Expected: the reloaded overlay equals the world.
+Actual: after `ops = [Host(2), Host(0), Relate(0, 2), Merge(0, 2), Despawn(2), Host(0), Port(2)]` the file keeps the relation `("host:ip:10.0.0.1", "host:name:a.test")` and the world has none (`props.rs:542`). Seed: `cc 092ca8eee19468f6b276025d0a4b2bfc5de6fab31a51a11a4fedfe3781bd5541`. It passed in five earlier runs of the same suite on this branch, so it is the random case, not a regression of this branch. The seed is not committed here (it would make the suite red for every lane until the overlay is fixed).
+
+### QA-2912: the run-confirm dialog wraps a command inside a path   [open]  severity: trivial
+Item: split from QA-2909 (b), playtest G1   Build: fix/playtest-2026-12   Env: lens 120x40
+Steps: 1. A service action whose argv holds a long path (`-w /tmp/qa-pb1/words.txt`). 2. Run it; read the command block of the confirm dialog.
+Expected: a long token breaks after `/` (as `ui/overlay.rs` `command_rows` does since the browser dialog) or moves whole to the next row.
+Actual: the row ends inside a path segment (`/tmp/qa-pb1/w` / `ords.txt`). The text is exact and nothing is lost; only the break point is awkward. Not fixed with the playtest follow-ups because the block is drawn by the shared dialog renderer and the Jobs form, which another lane is editing.
+Still open after the batch 2 integration pass (2026-12-13): not reproduced from the code alone. `ui::overlay::command_rows` (the shared dialog's command block) already moves a token that fits a row whole to the next row and breaks a longer one after `/` and `=`, so the block that cut `/tmp/qa-pb1/w` / `ords.txt` is another one (the Jobs form's review, or a dialog message drawn with `word_wrap`); it needs the real app at 120x40 with that argv to say which.
+
+### QA-2913: the Map card's SMB facts read the oldest nxc result, not the newest   [fixed]  severity: minor
+Item: found while building playtest I2 (the same mistake in the TLS facts is fixed there)   Build: fix/playtest-2026-12   Env: code reading, `hexe-core/src/graph/card.rs` `smb_facts`
+`AssetStore::smb_results` returns the results newest first; the card takes `.into_iter().last()`, which is the oldest. After a second nxc run on a service the card's `SMB` fact (signing, SMBv1, logins, shares) keeps showing the first run's reading. Expected: the newest record, or the fold the store's doc names (`SmbSummary::from_records`), as the classic Services detail uses. Not changed with I2: which of the two is right for a card is a small design point (a later run may hold only part of what an earlier one read).
+Fixed (batch 2 fix round, 2026-12-13): the card reads the newest record, as its TLS facts do (`graph::card::newest`). Regression: `graph::card_tests::the_smb_fact_reads_the_newest_nxc_result` (two runs through the store, the second one's signing state is on the card).
+
+### QA-2914: the hosts-file copy of a service row writes names the card never showed   [fixed]  severity: major (security)
+Item: playtest I3 review (batch 2)   Build: 419d97e07   Env: code reading, `hexe-tui/src/tools/target/cert_names.rs` `copy_hosts_line`
+The card lists 12 certificate names (`CARD_CERT_NAMES`) and `+N more`, which could not be opened; `target.services.copy_hosts_line` / `copy_hosts_command` on the tree's service or host row copy up to 64 (`MAX_LINE_NAMES`). A hostile server's certificate can name unrelated hosts (a public code host, a bank) as entry 13 and later; each is a valid host name, so nothing refuses it, and the user pastes a line into the hosts file that points those names at the scanned address without having seen them.
+Fixed: (1) the all-names copy opens a preview first (the shared review dialog): the count and the address in the title, every name of the line one row each, every name left out with its reason, `[ Copy ]` / `[ Cancel ]` by keys and mouse; it scrolls when taller than the terminal with the buttons kept on screen, and it copies the line it showed. One name with nothing left out, and a name row's own copy, stay direct. (2) `+N more` on the card opens every name, `show fewer` folds them; the section holds all names (`HostsLine::left_out` names what is not in a line). Spec and tree schema: `docs/ux/map.md` §21. Regression: `tools::target::surface::tests::cert_names::{an_all_names_copy_shows_every_name_before_it_copies, the_preview_scrolls_at_80x24, the_preview_lists_the_line_and_what_is_left_out, more_names_open_and_fold}`, core `assets::hosts_line::tests::wildcards_are_skipped_with_a_note`.
+
+### QA-2915: Ritual's `Encode payloads` switch is stuck where raw is every point's default, and its toast is untrue   [fixed]  severity: minor
+Item: playtest K2 review (batch 2)   Build: 419d97e07   Env: code reading, `hexe-tui/src/tools/ritual/mod.rs` `step_encode_all` / `encode_all`
+With only points whose own default is `Encoding::None` (a header value, a JWT claim, a GraphQL field, a multipart name, raw JSON) the row reads `‹ default ›`; a step toasts `Payloads go in raw at every point` and the row still reads `default` (default and none are the same there), so it looks broken. With layered points the toast's "every point" is untrue too (they keep their layers), and with only layered points nothing changes at all.
+Fixed: `EncodeAll` gained `Empty`, `Raw` and `Layers`; in those the row is a muted word without step marks (`raw (the default here)`, `fixed layers`, `default`), a step and the two palette actions say why, the menu rows are greyed with the reason, and the toasts count layered points and say `already` when nothing changed (`docs/ux/ritual.md`, K2). Regression: `tools::ritual::tests::k2_the_switch_is_fixed_where_raw_is_every_points_default`.
+
+### QA-2930: PS3 upgrade — a kept `.pre-pieces` copy can be stale, and one damaged v8 blob blocks the upgrade for good   [part 1 fixed e89828a5 + aff5ee51; part 2 decided: verification stays strict, the failure toast counts the rows (decision "PS3 review decisions" (6)); open for the user]  severity: minor (data safety, by design today)
+Item: PS3 review   Build: c90b3f53   Env: `history::tests::pieces::a_failed_check_aborts_the_migration_and_leaves_the_file_untouched`
+1. `migrate_pieces::backup` keeps any non-empty `<file>.pre-pieces` (decision "never overwritten"). After a failed attempt the file can change before the next one (an older hexe build used again, a manual repair): the migration then runs with a copy that does not hold the current traffic. The cited test shows it: the copy kept for the successful second attempt still holds the flipped byte. Expected: a copy of what is being migrated (write a new one under a fresh name when the old one differs, e.g. by size/mtime, or always copy and keep both).
+2. `verify` compares the reassembled message with the old `blobs.hash`. A v8 blob whose bytes no longer match their own hash (bit rot; a v8 build still shows the row) fails the whole upgrade on every launch, and the app keeps history in memory only, so new traffic is lost at each quit. Expected: compare against the SHA-256 of the bytes the rewrite read (that is what proves the piece store exact) and count rows whose source no longer matches its stored hash as a warning, not an abort; or let the user decide.
+(Filed as QA-2607 on feat/piece-store; renumbered at the piece-store merge, where the scanner's QA-2607 already held that number.)
+
+### QA-PS3-1: PS3 upgrade — an error inside the v8 → v9 step was taken for a damaged file   [fixed e89828a5 + aff5ee51]  severity: major (data safety)
+Item: PS3 review   Build: c90b3f53   Env: `history::tests::pieces::a_damaged_value_in_a_v8_file_fails_the_upgrade_not_the_file` (was `#[ignore]`)
+Actual: one v8 blob stored as TEXT made the rewrite fail with `Corrupt`; the app then set `history.sqlite` aside as damaged. Fixed: every error raised while a file of ours from before the piece store is set up, backed up or rewritten is `MigrationFailure::Step` (with a `FailureCause`), never `Corrupt`; the app keeps history in memory, leaves the file where it is and says "History kept in memory only · upgrade failed, history.sqlite unchanged · see log". App test: `engine::tests::a_failed_history_upgrade_keeps_the_file_and_history_in_memory`.
+
+## PS3 real-app test (qa-tester, build 9c37a4ef, 2026-12-07)
+
+Env for all entries below: tmux 120×40 (also 80×24, 300×80, 20×8, 60×15), `TERM=xterm-256color`, Linux, release builds of `main` (e8bdd229, schema v8) and `feat/piece-store` (9c37a4ef), loopback target `scripts/qa/ps3_target.py`, traffic `scripts/qa/ps3_traffic.py` / `ps3_big.py`.
+Passed: upgrade of a real v8 project (367 rows: HTML, JSON, gzip, PNG, cookies, 2 Recast casts, a Ritual run, a Canary token with live hits, a finding with a highlighted response) 1,867,776 B → 774,144 B in 0.06 s, backup 1,662,976 B 0600 with the same 367 rows / blob hashes / finding and opening in the old build; a 1,545-row v8 project (251.4 MB) → 130.8 MB in about 4.6 s. Head search (10 needles) and body search (14 needles: header, HTML, JSON, 2 characters, mixed case, absent, cookie, canary, inside gzip) give the same counts before and after the upgrade and on a fresh v9 project; detail views (gzip hex, PNG hex to the last byte, POST, JSON) identical; Recast send/cast by key and mouse, attempts in history; Canary hits, retroactive `base32` form, live hit; finding evidence identical; sort by header click; delete one / 181 / 174 rows; quit and reopen (no second upgrade); second instance refused by the lock; SIGKILL at 0.25 / 1.2 / 3.0 s leaves an intact v8 file (a leftover `.pre-pieces.tmp` is replaced on the next start); Ctrl+Q and SIGHUP during the upgrade wait for it and exit clean; resizes to 20×8 / 300×80 during the upgrade; the old build refuses the v9 file (history in memory, file untouched).
+Not testable here: a read-only project folder (hexe chmods its project folder to 0700 at open, and the lock needs a writable folder); a full disk (not allowed); a needle across a line break (the filter field is one line in both builds). Stand-ins: a 0400 `history.sqlite` and a folder where `history.sqlite.pre-pieces.tmp` must go.
+
+### QA-PS3-2: PS3 upgrade failure warning is hidden by later startup warnings and truncated to nothing at 80 columns   [fixed 85d5d959]  severity: major
+Item: PS3   Build: 9c37a4ef   Env: tmux 80×24 / 120×40 / 300×80, Linux
+Steps: 1. Copy a v8 project; create the directory `history.sqlite.pre-pieces.tmp` in it (or `chmod 400 history.sqlite`). 2. Start hexe on it inside tmux with the default `allow-passthrough off`. 3. Read the status bar every 50 ms.
+Expected: the warning "History kept in memory only · could not write a backup, history.sqlite unchanged · see log" is readable, since it is the only place that says this session's traffic will not be kept.
+Actual: (a) It is replaced within 20 ms by "Pictures need tmux: set -g allow-passthrough on", so it never appears on screen; with the 0400 file, "Findings … in memory only" and "Assets in memory only (database unavailable)" replace it the same way. (b) When nothing replaces it (`allow-passthrough on`), it shows for 6 s cut to "History kept in me…" at 80 columns and "…could not write a backup, hi…" at 120 columns. Only 300 columns show it whole. (c) It is not in the event log, and nothing on screen persists: Traffic shows `0/0`. The user sees an empty history (which looks like their traffic is gone), and anything captured in that session is lost on quit. The log has the reason.
+Fix (85d5d959): the engine sends the history warning after all its other start-up notices; the tmux note is a background toast that waits behind a weightier one; the text now leads with "History in memory only · upgrade failed · history.sqlite unchanged · …". (c) is not done: the Dashboard's Event log pane is static text and no warning reaches it today, so writing there needs a new surface (follow-up; the log file keeps the reason). Tests: `engine::tests::a_failed_history_upgrade_keeps_the_file_and_history_in_memory` (last warning of the start), `app::tests::the_tmux_note_waits_behind_a_start_up_warning`.
+
+### QA-PS3-3: PS3 upgrade toasts: the start toast is replaced at once, and the end toast never shows the backup name below about 150 columns   [fixed 85d5d959]  severity: minor
+Item: PS3   Build: 9c37a4ef   Env: tmux 80×24 / 120×40 / 300×80
+Steps: 1. Open a v8 project of 1,545 rows (251 MB) with the PS3 build. 2. Record the status bar every 50 ms.
+Expected: "Upgrading history (one time) · backup: history.sqlite.pre-pieces" readable at the start, then progress, then the end toast with sizes and the backup name.
+Actual: the start toast is never seen. `Upgrade::notice` issues it on `BackupStarted` through `start()`, which does not set `last_progress`, so the first `Rows` report after the backup becomes a progress toast immediately ("Upgrading history · 22 of 1545 rows" at 0.44 s). The end toast reads "History upgraded · 251.4 MB → 130.8 MB · backup in the…" at 120 columns and "History upgraded · 251.4 MB → 130…" at 80 columns (the 367-row project: "…1.9 MB → 774.1 kB · backup in the pro…"). It lasts about 4 s and is not in the event log. Progress toasts replace each other correctly (rows, then "compressing N of M pieces", 2 s apart). Suggest: start the throttle clock in `start()`, and put the file name first or shorten the text ("History upgraded · 251 → 131 MB · copy: history.sqlite.pre-pieces").
+Fix (85d5d959): the throttle clock starts with the start toast (2 s readable); end toast "History upgraded · 251.4 → 130.8 MB · backup: history.sqlite.pre-pieces" (71 characters).
+
+### QA-PS3-4: PS3 upgrade killed during the post-commit VACUUM leaves a v9 file twice the size of the v8 one, which is never compacted   [fixed 97d9826a]  severity: minor
+Item: PS3   Build: 9c37a4ef   Env: tmux 120×40, Linux
+Steps: 1. Copy the 251,428,864 B v8 project. 2. Start the PS3 build and `kill -9` it 4.3 s later (after "history schema migrated to=9" in the log, before "history moved to the piece store"; that window is about 2.1 s of the 4.5 s upgrade). 3. Inspect the file, then start hexe again, capture one request and quit.
+Expected: a v9 file of about 130.8 MB (as after a finished upgrade), or one that is compacted later.
+Actual: the data is intact (v9, `quick_check` ok, 1,545 rows, backup present), but `history.sqlite` is 504,139,776 B with `auto_vacuum = 0` (NONE) and 90,439 of 123,081 pages free. It stays that size: the migration does not run again, and the packer's `incremental_vacuum` does nothing without `auto_vacuum = INCREMENTAL`. Suggest: at open, a v9 file with `auto_vacuum = NONE` (or a large freelist) gets the one-time `auto_vacuum = INCREMENTAL` + `VACUUM` (or that step runs inside the migration's transaction).
+Fix (97d9826a): a file opened with more than a quarter of its pages and 8 MiB free: with `auto_vacuum = NONE` (this case) the open finishes the compaction (`INCREMENTAL` + `VACUUM`, toast "Compacting history (one time)"); with `INCREMENTAL` the packer's job hands the pages back in the background. Tests: `history::tests::pieces::an_unfinished_compaction_is_finished_at_the_next_open`, `…::a_file_opened_with_many_free_pages_hands_them_back`.
+
+### QA-PS3-5: PS3 — deleting history rows frees no disk until new traffic is captured   [fixed 97d9826a]  severity: minor
+Item: PS3   Build: 9c37a4ef   Env: tmux 120×40
+Steps: 1. In the upgraded 367-row project, delete 1 row, then 181 marked rows, then 174 marked rows (Mark rows mode, `a`, Delete, `y`/mouse on [ Delete ]). 2. Quit, reopen, wait 8 s with no traffic, quit. 3. Reopen, send one request, quit.
+Expected: the file shrinks over time once rows are deleted (decision "PS3 review decisions" (4)).
+Actual: after steps 1 and 2 the file stays at 790,528 B with 80 of 193 pages free. It only shrinks to 471,040 B (0 free) after step 3, because `incremental_vacuum` only runs when the packer has drained pending pieces. A user who deletes rows and then stops capturing never gets the space back. Not a regression (v8 never shrank), but the stated design is not met. Searches after the deletes are correct.
+Fix (97d9826a): delete and clear wake the packer's job, which hands the freed pages back in the background. Test: `history::tests::pieces::deleting_rows_hands_their_space_back_without_new_traffic`.
+
+### QA-PS3-6: PS3 — the proxy does not listen while the history is being upgraded   [won't fix: documented]  severity: minor
+Item: PS3   Build: 9c37a4ef   Env: tmux 120×40
+Steps: 1. Start the PS3 build on the 251 MB v8 project. 2. 1.5 s later, `curl -x http://127.0.0.1:<proxy port> http://127.0.0.1:<target>/`.
+Expected: the proxy accepts connections (or the toast says it will start after the upgrade).
+Actual: `curl: (7) Failed to connect … port 18431`. The log shows "proxy listening" only after "history moved to the piece store" (about 5 s here; proportional to the project size, so a multi-GB project leaves the browser without its proxy for a minute or more). The toasts do not mention it. Requests sent after the upgrade are recorded normally.
+Decision (2026-12-07): kept as it is; documented in `docs/design/piece-store.md` §8 item 6 and `docs/design/decisions.md` (the upgrade is one-time, seconds per 100 MB).
+
+### QA-PS3-7: Ritual — "Fix Content-Length per payload" is off by default, so a body payload that changes the length times out (seen during the PS3 test, not PS3)   [open] (not PS3)  severity: minor
+Item: Ritual (main e8bdd229, same on 9c37a4ef)   Env: tmux 120×40
+Steps: 1. Send `POST /login` (`user=alice&pass=hunter40`, Content-Length 24) to Ritual. 2. Double-click `hunter40`, Alt+A, payloads `one`…`five`, F4, add the host to scope.
+Expected: five responses (as with Options › "Fix Content-Length per payload" on).
+Actual: each request keeps `Content-Length: 24` for a 19–21 byte body; the server waits for the rest, and all five end "timed out" after 30 s with 3 retries. With the option on, all five return 200 in 1 ms. This may be a deliberate default, but nothing tells the user why the attack hangs.
+
+## PS4 real-app test (qa-tester, build e91bf6cc5, 2026-12-07)
+
+Env: tmux 120x40 and 200x40, `DISPLAY` unset, Linux, release build of `feat/piece-store`, loopback target with a changing CSRF token/timestamp page, a JSON list with one changed item, a counter page, gzip and binary bodies. No PS4 issues found (no QA-PS4-n filed).
+Passed: 200 recorded rows, then more after reopening and after clearing. About 45 detail views (hex, rebuilt from the screen) byte-identical to what the target sent, including repeated-endpoint rows. Head and body search counts (changing part, changed/shared edge, shared part, absent) equal a grep over the raw responses, also after deleting 56 rows (31 at the start, 25 in the middle) and after quit/reopen. A repeated-endpoint row sent to Recast and cast twice: both responses landed and were found by body search. Mark-all delete (mouse confirm), new traffic after it, quit by mouse and reopen: all exact. Gzip bodies are searched as stored (compressed).
+Skipped: upgrade from old main (build slot waited about 31 min for the first build; the old-main build was not finished). Not PS4, not filed: in the Logger "all" view the detail Response pane title shows no raw/hex/render labels.
+
+## Piece-store integration real-app test, 2026-12-13
+
+Env: tmux 120x40 (private socket), `DISPLAY` unset, Linux, **debug** builds (timings are slower than release), lens shell, loopback target `scripts/qa/psm_target.py`, traffic `psm_traffic.py` / `psm_fresh.py`. Old build A = `main` da346ad3 (schema v8), new build B = `playtest/piece-store-integration` c076ddb3b (schema v9). Helper scripts: `scripts/qa/psm_*.py`.
+Corpus written by A through the proxy: 5,547 rows (5,533 proxy: 1,801 pages, 960 templates, 960 JSON, 360 JS, 360 images, 120 fonts, 360 gzip, 240 brotli-stored, 304 POST logins, 61 uploads with a 2 MB POST, six bodies of 1-20 MB; plus 2 Recast casts, 5 Ritual rows, 7 scan rows), 1 finding with evidence, 1 canary with 6 hits, 2 Recast tabs. `history.sqlite` 75,403,264 B (blobs 58.3 MB raw), no WAL after a clean quit.
+Verdict: no blocker. Upgrade, every kill -9 point, search, Recast/Ritual/Comparer/Map/finding/canary and new traffic all pass. Every one of the 5,547 rows was re-read from the v9 file by an independent reader (zstd CLI, SHA-256 against the v8 blob hashes): 0 mismatches, also after each recovery.
+
+### QA-2931: Traffic list sorted by Size does not put the largest response first   [open]  severity: minor
+Item: Traffic sort (not piece-store; same in A and B)   Build: A da346ad3 and B c076ddb3b   Env: tmux 120x40
+Steps: 1. Open the corpus project (a /big/20 row of 20 MB exists). 2. Traffic › proxy with no filter; click the `Size` header twice (▼).
+Expected: `/big/20` (20.0M), then `/big/10`, first.
+Actual: the first rows are `/api/27`, `/api/62` (425 B) in both builds; ▲ starts at 167 B `/upload/52`, not at the 9-byte `/nothere`. With the filter `/big/` the order is right (20.0M, 10.0M, 5120K, 5120K, 2048K, 1024K), so the unfiltered sort seems to order only part of the list. A and B agree, so this is not a piece-store regression.
+
+### QA-2932: an older hexe on an upgraded (v9) project looks empty, and its warning is on screen for about 0.1 s   [open]  severity: minor
+Item: PS-merge downgrade (4c)   Build: A da346ad3 opening a file written by B   Env: tmux 120x40
+Steps: 1. Upgrade a project with B, quit. 2. Hash `history.sqlite`. 3. Open the project with A. 4. Watch the status line every 50 ms; quit; hash again.
+Expected: a clear, lasting refusal.
+Actual: A does not crash and does not write the file (sha256 equal before and after; only an empty `-shm`/`-wal` and the lock file appear; `recast.json` unchanged). The reason is in the log (`history database unavailable; keeping history in memory reason=history schema version 9 is newer than this build supports (8)`). On screen the warning "History in memory only (database unavailable) · see log" shows for about 0.1 s and is replaced by the tmux note; then Traffic says "No traffic yet" and `0/0`, and anything captured is lost at quit. This is the QA-PS3-2 problem (fixed in B, not in A); only a build that has the fix can help, so it matters only for a user who goes back to an old build.
+
+### QA-2933: `history.sqlite.pre-pieces` is logically identical to the v8 file, not byte-identical   [open]  severity: minor
+Item: PS-merge upgrade backup   Build: B c076ddb3b   Env: tmux 120x40
+Steps: 1. Upgrade a copy of the v8 project. 2. `cmp` the original `history.sqlite` and `history.sqlite.pre-pieces`.
+Expected (from the test brief): byte-identical copy.
+Actual: sizes 75,403,264 vs 74,498,048 B, first difference at byte 19 (it is a `VACUUM INTO` copy, as `piece-store.md` section 8 says). All 27 tables hold the same rows (`scripts/qa/psm_cmp_backup.py`: every table equal, user_version 8), A opens it as a normal v8 project (5,533 proxy flows, same body-search counts), and its mode is 0600. Only the wording "byte-identical" is wrong; if a byte-exact copy is wanted, a file copy of the closed database would be needed.
+
+### QA-2934: kill -9 right after a burst loses the rows the recorder had not written   [open]  severity: minor
+Item: PS-merge 4b   Build: B c076ddb3b (not compared with A)   Env: tmux 120x40
+Steps: 1. Upgraded project open in B. 2. Send 5,529 requests through the proxy (all answered). 3. `kill -9` hexe 0.3 s after the last answer. 4. Count rows in the file.
+Expected: every answered exchange is in the file, or the loss is known.
+Actual: 10,683 rows in the file of 11,076 expected (393 of 5,529 missing, 7 %); the file is valid (integrity ok, every piece hash and refcount right, nothing pending lost). This is the recorder's in-memory queue, not the piece store, and a clean quit loses nothing (recorded = received in the log). Not tried on A.
+
+### QA-2935: upgrade needs about 2.8 times the project size in free disk, and nothing checked or said so   [open]  severity: minor
+Item: PS-merge upgrade   Build: B c076ddb3b   Env: tmux 120x40
+Steps: 1. Upgrade the 75.4 MB project while sampling the folder every 0.1 s (`psm_watch.py`).
+Expected: the toast or docs name the space needed; a full disk fails cleanly.
+Actual: peak 207.7 MB at 4.15 s = old file 75.4 + backup 74.5 + new file growing to 103.5 + WAL 29.6 (then 29.5 MB + 74.5 backup left). Nothing in the UI mentions the need and no free-space check was seen. A full disk could not be tried (not allowed here); the PS3 notes say a failed upgrade keeps the file and runs in memory.
+
+### Results by group (build B c076ddb3b, upgrade of the A project)
+- Upgrade (step 2): 4.3 s wall in a debug build (backup copy 0.2-0.5 s, rewrite to 1.3 s, compressing 1.3-4.0 s with "compressing N of 6538 pieces", commit 4.05 s, VACUUM to 4.26 s). Toasts: "Upgrading history (one time) · backup: history.sqlite.pre-pieces", then "Upgrading history · compressing 3584 of 6538 pieces", then "History upgraded · 75.4 → 29.5 MB · backup: history.sqlite.pre-pieces". The UI stayed responsive (palette opened 1.3 s in); the proxy port is closed until the upgrade ends (documented). Schema 8 → 9. Nothing was left pending after the upgrade (no background packing needed); file 29,466,624 B at once, `-wal` 0.
+- Integrity (step 3): 34 sampled rows (every kind, six large bodies, the 2 MB POST, recast/ritual/scanner rows) and all 5,547 rows byte-identical by SHA-256; row counts equal (5,547 / 5,533 proxy; Traffic › all 5,547); default `assets` hide: 5,053 of 5,533 (360 images + 120 fonts hidden), same as A; sort by Status/Size and `x` clear work; head search (`Set-Cookie: sid=s3` 248) and body search counts equal the expected counts from the raw v8 bytes and equal A on the same data: BodyNeedle50 6, BrNeedle7 23 (stored brotli), `token 00000042` 1, hunter114 1, `nav` 3,006, CanaryTok777abc 1, absent 0. Body search covers the stored (compressed) bytes: a needle inside a gzip body finds 0 (GzNeedle5 0 of 5,533; 33 rows contain it once decoded), as in A. Send to Recast from old rows (cast by Ctrl+Space and by mouse; gzip response shown as hex), Ritual from an old row, Scry compare of two old gzip rows (decoded diff), finding evidence request and response, canary hits (6 kept) and the retroactive `base32` form (swept the old row #5547: 2 hits), quick scan on an old row (7/12 requests, same as in A), Map host and endpoint cards, Copy as curl (OSC 52): pass. New traffic after the upgrade (929 and 2,608 more rows): recorded, searchable, pieces valid.
+- Interruptions (step 4), each on a fresh v8 copy; after every reopen all 5,547 rows re-verified:
+  - 4a: kill -9 at 0.3 s: `history.sqlite` untouched (same SHA-256 as the original), partial `history.sqlite.pre-pieces.tmp` + journal left; reopen removed it, new full backup, upgraded normally. At 0.6 s: file untouched, complete backup. At 2.2 s and 2.7 s: file untouched (v8, integrity ok, 167 free pages) with an uncommitted 28.9 MB `-wal`; reopen upgraded from scratch. At 3.0 s: committed v9 file of 103,493,632 B with 17,962 free pages (integrity ok, user_version 9) and a 29 MB WAL; reopen showed "Compacting history (one time)" and ended at 29,466,624 B. No data loss, backup always present and complete once the copy step ended.
+  - 4b: kill -9 during a burst of unique content: 256 pending (codec 2) pieces in the file, integrity ok, all piece hashes and refcounts right. Reopen packed them (0 pending), nothing lost beyond QA-2934.
+  - 4c: A on a v9 project: no crash, history.sqlite byte-identical (3c4755ee...), refusal reason only in the log (QA-2932). The backup copied into a fresh folder opens in A with all rows.
+- Size (step 5), same corpus, dbstat (bytes): v8 75,403,264 -> v9 29,466,624 (ratio 2.56). Stored bodies 62.47 MB -> 25.65 MB (pieces 25.52 + head lines 0.23); search index (FTS5) 8.58 MB -> 0.77 MB (-91 %); message pointers/recipes 0.91 -> 0.15 MB; entries rows and their indexes 2.51 -> 2.38 MB; other 0.25 MB. About 22 MB of the v9 bodies is the incompressible random half of the large downloads and the 2 MB upload (stored as is, `codec 0`); the repeated HTML/JSON/JS/templates went from about 40 MB to about 3.5 MB. After 2,608 more unique requests (60 MB of bodies): packer drained about 2 s after the burst ended, the UI answered the palette meanwhile; file 70.4 MB, `pieces` 54.5 MB raw + 0.5 MB packed.
+- Not tested: a full or nearly full disk (not allowed here); a project over a few hundred MB, release-build timings (debug build only), a read-only project folder, Windows/macOS, other terminals, a corrupt v8 blob (QA-2930), the upgrade with a second hexe or the proxy in use by a browser, HTTPS and WebSocket traffic.
+
+## Playtest batch 2 real-app test, 2026-12-13
+
+Build 6c398d724 (binary built from that tree), lens shell, private tmux server, no DISPLAY, `HEXE_KEYCHAIN=memory`, throwaway config/data/log dirs, loopback targets only (python echo server that logs method/path/Content-Length/X-Tok/body, `openssl s_server` with a self-signed certificate carrying 17 names: a wildcard, `bad name!.test`, `<b>x</b>.test`, an address, `evil.example.com`, 11 plain; a second `s_server -tls1_1`). 160x45, 120x40, 80x24 and resize storms; keyboard and SGR mouse.
+
+Stand-ins (not the real tools): `sslscan` is not installed, so a small script of mine named `sslscan` on PATH did real handshakes and read the real certificate of my `s_server` and printed sslscan-2.x XML; the Map hosts/services came from an nmap XML file I wrote for my two open loopback ports (`Import scan…`, a real feature). Nothing was seeded in the project files. Clipboard: no display, so OSC 52 only; verified through my private tmux server (`set-clipboard on`, `tmux show-buffer`).
+
+Passed: D1/D2 (navigation `Accept: text/html` + `Sec-Fetch-Mode: navigate` gets the themed HTML page, API/curl gets `text/plain`, same status codes and `X-Hexe-Error`; CONNECT gets only `200 Connection established`; hostile host `h<b>x&"q.test` is escaped in title, heading and details; verify on: the TLS page names Settings › Proxy and the restart), D3 (a `-tls1_1`-only server: clear message, says the setting does not help), A1 (QA-2906 holds: Kind change empties the secret with `Kind changed · enter the new NTLM hash`, Save refused, going back restores `••••••••`), B2 (an exclude rule saves; its browser effect untested), B3 (selection stays on its row while 3 and then 11,000 rows arrive; `new ↑` chip scrolls to the top), E4 (11,018 rows: `11.0k`, `10.9k new ↑`, `11007/11.0k`), B6 (palette New project: Enter creates `2026-12-13`, the second time the row says `2026-12-13 is taken` and creates `2026-12-13-2`), B4 (Go menu lists `v HEXE's browser` first among Tools; the tutorial last card without a display says `HEXE's own browser cannot start here: no graphical display.` and offers `Set up my own browser`; with a display untested), C1 (port in use: invalid port text, busy typed port, port that turns busy after the probe all say `Port N is in use too` and propose the next; Remember on writes `listen = "127.0.0.1:28083"` to config.toml, off or Keep stopped writes nothing; the status line keeps `Enter use · Esc keep stopped` at 80x24 once the toast has gone), E8 (Traffic filter, palette, help: word delete both ways, `Alt+d`, select-all then type, CJK/emoji/combining (drawn `·`), bracketed paste with newlines/tabs dropped, 30,000-repeat paste), K3 (menu by right-click, keyboard and palette; undo; empty and last line), K2 (per-point encode and the switch; on the wire the header got `a%20b&c=d` and the body `user=a b&c=d` raw with `Content-Length` 12 when the points were URL(path) and none; header-only point reads `raw (the default here)`), K4 (dirs, spaces, `~/`, `/`, `+15 more · type to narrow`, no match), I2/I3 (names section, `+5 more` unfolds and `show fewer`, row menu by right-click and `Alt+m`, preview before an all-names copy at 160x45 and 80x24, wildcard and refused names left out, first use right after the scan reads the result and opens the preview, `Copy command` wording, Cancel by Esc and by mouse, Copy by Enter and by mouse; the clipboard held exactly the previewed line/command), QA-2908 (at 120 columns `Length →11 · menu: Fix length`), QA-2913/2914/2915 fixes hold.
+
+### QA-2916: K4 path field: Tab after "nothing matches" moves the pane focus but the field stays open and live   [fixed 221ee16e8]  severity: minor
+Item: playtest K4   Build: 6c398d724   Env: tmux 160x45, lens
+Steps: 1. Settings › Wordlists, add a wordlist, name `x`, Enter (path field). 2. Type a path with no match, e.g. `/tmp/zzz`, press Tab (hint `No file or folder starts with that`). 3. Press Tab again. 4. Type a letter. 5. Press Shift+Tab, type a letter.
+Expected: either Tab leaves the field (and the field closes or is saved), or the focus stays on it.
+Actual: the second Tab moves the pane focus to the Sections list (its title becomes the heavy `━ ▸ Sections`) and Shift+Tab leaves neither pane focused, yet the field is still drawn open with its caret and every typed letter still goes into it. Only Esc/Enter end it. The bottom hint still reads `Tab completes, else moves on · Shift+Tab out`, which promises more than happens.
+Fix (221ee16e8): leaving any Settings inline input by Tab or Shift+Tab ends it as a click elsewhere does (an edited value is saved if valid; a new wordlist is dropped with the toast `New wordlist dropped · not saved`), then the focus moves. Test: `tools::settings::tests::wordlists::qa2916_tab_and_shift_tab_out_of_the_path_field_close_it`. Not changed: under the lens shell Shift+Tab from the fields pane still leaves neither Settings pane marked focused (the focus goes to the rail); that is the shell's order, not this field.
+
+### QA-2917: startup picker: Enter on the empty New project row does nothing and says nothing   [fixed 8066b5be8]  severity: minor
+Item: playtest B6   Build: 6c398d724   Env: tmux 80x24, `hexe` without `--project`
+Steps: 1. Start hexe with no `--project` (the `Open a project` picker). 2. Down, Down to `New project  type a name, or a path`. 3. Enter with the line empty (also after a second Enter).
+Expected: the date-named project is created (as Palette › New project does), or a message says a name is needed.
+Actual: nothing happens, no message, no project directory. The placeholder stays `Type to filter, a new name, or a path`. B6's `Create project <date>` row exists only in the in-app New project picker, so the first place a user meets "New project" does not have it.
+Fix (8066b5be8): the startup rows end with New project's own empty-line row, built by the same function: `Create project <date>` (`<date>-N` when taken), by Enter, click or double click. At 60 columns and for a taken date at 80 the detail is cut with `…`. Test: `startup::tests::enter_or_a_click_on_the_empty_new_project_row_creates_the_date_named_project`.
+
+### QA-2918: Recast menu offers `Fix Content-Length` and `Fix length` as siblings   [fixed 652ea23d9]  severity: minor (UX)
+Item: playtest B7 (fix round)   Build: 6c398d724   Env: tmux 160x45, Recast, right-click on the Request title
+Steps: 1. Recast tab, right-click the `Request` border. 2. Read the first rows.
+Expected: two different things are told apart at a glance.
+Actual: `Fix Content-Length  Alt+K` (one edit now) and `✓ Fix length` (the per-tab switch that fixes it on every cast) sit on adjacent rows with near-identical names. Only the checkmark and the key column tell them apart; the switch does not say `on cast` or `this tab`, which the status line says after the click (`Content-Length is cast as written · this tab`). Suggest `Fix Content-Length now` / `Fix Content-Length on cast`, or `Keep length as written` for the switch.
+Fix (652ea23d9): the one-off edit is `Fix Content-Length now` (menus, palette, help, Settings › Keymap); the switch's row is `✓ Auto length  on` / `Auto length  off`, its palette row `Auto length: fix Content-Length on cast (this tab)`, and the cue reads `Length 3→17 · menu: Auto length` at 120 columns (none at 80x24). Test: `shell::ui_tests::the_length_cue_names_its_switch_where_there_is_room`.
+
+### QA-2919: the all-names preview does not account for every name, and its first-use message outlives the dialog   [fixed 0036d9f3a]  severity: trivial
+Item: playtest I3   Build: 6c398d724   Env: tmux 160x45
+Steps: 1. TLS result with 17 names incl. one IP address SAN. 2. Palette › Copy hosts-file line on the service row.
+Expected: names in the line plus names left out equal the names on the card.
+Actual: title `13 names`, `Left out (3)` lists the wildcard and the two non-host names; the address `127.0.0.1` is in neither list (13 + 3 = 16 of 17). The status line keeps `Reading this service's TLS result · the copy follows` while the dialog is open.
+Fix (0036d9f3a): an address is listed as left out (`address, not a name`), a name repeated in another case too (`same name again, in the line once`), so line + left out = the certificate's names; the reading message is taken away when the results land and when the preview closes either way. Tests: `assets::hosts_line::tests::every_name_is_in_the_line_or_left_out`, `…cert_names::the_preview_counts_add_up_to_the_certificates_names`, `…cert_names::the_reading_message_goes_when_the_preview_opens_and_closes`.
+
+### QA-2920: terminal reply bytes leak to the shell after a panic right after the first frame   [open]  severity: trivial
+Item: terminal restore   Build: 6c398d724   Env: tmux, `HEXE_TEST_PANIC=1`
+Steps: run with `HEXE_TEST_PANIC=1`; read the shell after exit.
+Expected: clean prompt after the crash report line.
+Actual: the terminal is restored (stty cooked, exit 101, crash report written) but the shell shows `^[[6;32;16t^[[4;1440;2560t^[[?1;2;4c`, the answers to the start-up probes that arrived after the restore. Only seen with an exit within a few ms of start; a normal quit after 3 s was clean. `kill -9` leaves the tty raw (unavoidable); the next start recovers.
+
+### QA-2936: a 50 MiB request body through the proxy keeps about 450 MB resident   [open]  severity: minor
+Item: abuse (huge bodies)   Build: 6c398d724   Env: tmux, curl through the proxy
+Steps: 1. `curl -x … --data-binary @50MiB.bin http://127.0.0.1:<port>/big` (answered 200 in 1.4 s). 2. Watch RSS (the status bar's `ram`).
+Expected: a small multiple of the body.
+Actual: RSS 150 MB before, 580 to 700 MB after one such request and it stays there; viewing it (raw, hex, End) is quick (1 s). No crash, UI responsive.
+
+### QA-2937: HTTP/2 stream reset instead of an HTTP error for a path with `<` `>` through the MITM listener   [open]  severity: trivial
+Item: playtest D1 (abuse)   Build: 6c398d724   Env: curl 8.14 `-k` through the proxy
+Steps: `curl -sk -x http://127.0.0.1:<port> https://127.0.0.1:<tls port>/<x>` (curl does not encode `<>`).
+Expected: the same 502 page/text as for `/x`.
+Actual: `curl: (92) HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR`; with `--http1.1` the 502 text arrives. Browsers percent-encode these, so only tools are hit.
+
+### Re-tested, no change needed
+QA-2906, QA-2908 (120 columns), QA-2913, QA-2914, QA-2915 hold in the real app (see above). QA-2912: not reproduced; the Map run-confirm dialog (a `-w /…/wl/words.txt` argument, a 90-character output path, 160 columns) breaks after `/` and moves the whole word to the next row, so the dialog that cut `/tmp/qa-pb1/w` / `ords.txt` is still another one (the Jobs form); stays open.
+
+### Not tested
+D2's out-of-scope and excluded pages and B2's real effect (they are served by HEXE's browser listener, which exists only while the browser runs; it needs a display and I may not use one); B4 with a display (browser first on the last card); I1 with the real `sslscan` (not installed; stand-in above); issues of more than one severity on the card (the TLS 1.1 server gives two `Low`; I could not make a server with a Medium/High issue); tutorial played by mouse past the last-card jump (Skip clicks only); Recast history/tab chords and the external editor round-trip (outside this batch); kill -9 of a child tool; E4's exact 9,999/10,000 boundary.

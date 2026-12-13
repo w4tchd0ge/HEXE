@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 1101
+expression: app.styled()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Extensions ▾
+    · 0-1 @accent | 1-12 accent_fg@accent b | 12-120 text_muted@surface
+─ Extensions (1) ─────────────────────────────────────│━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 0-1 border | 2-16 text | 17-55 border | 55-56 border_focus | 57-66 accent b | 67-120 border_focus
+▸ ● ENABLED  Acme                                     │Acme
+    · 0-2 selection_fg@selection | 2-13 selection_fg@selection b | 13-54 selection_fg@selection | 54-55 border | 55-59 accent b
+                                                      │id       acme
+    · 54-55 border | 55-57 text_muted | 64-68 text
+                                                      │version  1.0  api      1.0
+    · 54-55 border | 55-62 text_muted | 64-67 text | 69-72 text_muted | 78-81 text
+                                                      │source   native  state    ENABLED
+    · 54-55 border | 55-61 text_muted | 64-70 text | 72-77 text_muted | 81-88 ok b
+                                                      │surfaces command, view
+    · 54-55 border | 55-63 text_muted | 64-77 text
+                                                      │commands ◇ c0      Command 0   unbound
+    · 54-55 border | 55-63 text_muted | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c1      Command 1   unbound
+    · 54-55 border | 64-119 selection_fg@selection
+                                                      │         ◇ c2      Command 2   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c3      Command 3   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c4      Command 4   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c5      Command 5   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c6      Command 6   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c7      Command 7   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c8      Command 8   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c9      Command 9   unbound
+    · 54-55 border | 64-83 text | 86-93 text_muted
+                                                      │         ◇ c10     Command 10  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ◇ c11     Command 11  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ◇ c12     Command 12  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ◇ c13     Command 13  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ◇ c14     Command 14  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ◇ c15     Command 15  unbound
+    · 54-55 border | 64-84 text | 86-93 text_muted
+                                                      │         ✗ c16     refused  too many commands (16 per plugin)
+    · 54-55 border | 64-65 danger | 66-81 text_muted | 83-116 danger
+                                                      │         ✗ c17     refused  too many commands (16 per plugin)
+    · 54-55 border | 64-65 danger | 66-81 text_muted | 83-116 danger
+                                                      │         ✗ c18     refused  too many commands (16 per plugin)
+    · 54-55 border | 64-65 danger | 66-81 text_muted | 83-116 danger
+                                                      │         +1 more refused
+    · 54-55 border | 64-79 text_muted
+                                                      │         bind in keymap.toml: [plugincmd-acme]  c1 = "<chord>"
+    · 54-55 border | 64-117 text_muted
+                                                      │views    ✗ notes      refused · no panes
+    · 54-55 border | 55-60 text_muted | 64-65 danger | 66-71 text | 77-95 text_muted
+                                                      │
+    · 54-55 border
+                                                      │Acme sample
+    · 54-55 border | 55-66 text_muted
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+ Extensions › Details │ Intercept off                            F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-65 text_muted@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

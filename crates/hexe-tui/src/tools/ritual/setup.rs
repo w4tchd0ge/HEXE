@@ -312,7 +312,7 @@ pub struct AttackSetup {
 impl Default for AttackSetup {
     fn default() -> Self {
         Self {
-            attack_type: AttackType::Sniper,
+            attack_type: AttackType::Single,
             sets: vec![SetSetup::default()],
             // QC3: Ritual sends the baseline row first unless unticked.
             options: AttackOptions {
@@ -376,10 +376,10 @@ impl AttackSetup {
         }
         let n = u128::try_from(points).unwrap_or(u128::MAX);
         let total = match self.attack_type {
-            AttackType::Sniper => values.first().copied().unwrap_or(0).checked_mul(n),
-            AttackType::BatteringRam => Some(values.first().copied().unwrap_or(0)),
-            AttackType::Pitchfork => Some(values.iter().copied().min().unwrap_or(0)),
-            AttackType::ClusterBomb => values.iter().try_fold(1u128, |acc, &c| acc.checked_mul(c)),
+            AttackType::Single => values.first().copied().unwrap_or(0).checked_mul(n),
+            AttackType::Mirror => Some(values.first().copied().unwrap_or(0)),
+            AttackType::Paired => Some(values.iter().copied().min().unwrap_or(0)),
+            AttackType::Combinations => values.iter().try_fold(1u128, |acc, &c| acc.checked_mul(c)),
         };
         // Checked, never wrapped or saturated: an overflow is "too many",
         // as is anything above the engine's cap (CQ-11).
@@ -458,10 +458,10 @@ pub fn cycle<T: Copy + PartialEq>(all: &[T], item: T, delta: i32) -> T {
 
 /// Attack types in cycle order.
 pub const ATTACK_TYPES: [AttackType; 4] = [
-    AttackType::Sniper,
-    AttackType::BatteringRam,
-    AttackType::Pitchfork,
-    AttackType::ClusterBomb,
+    AttackType::Single,
+    AttackType::Mirror,
+    AttackType::Paired,
+    AttackType::Combinations,
 ];
 
 /// Number bases in cycle order.
@@ -555,7 +555,9 @@ impl RuleKind {
             Self::Suffix => "Add suffix",
             Self::Replace => "Match/replace",
             Self::Skip => "Skip if matches",
-            Self::UrlEncode => "URL-encode all",
+            // K2: a rule changes the payload itself, before it reaches a
+            // point; the point's own encoding (Positions) comes after it.
+            Self::UrlEncode => "URL-encode payload (rule)",
             Self::UrlDecode => "URL-decode",
             Self::Base64Encode => "Base64-encode",
             Self::Base64Decode => "Base64-decode",
@@ -784,12 +786,12 @@ mod tests {
             ..AttackSetup::default()
         };
         assert_eq!(s.estimate(0), Estimate::NoPoints);
-        assert_eq!(s.estimate(2), Estimate::Exact(6), "sniper: 3 × 2 points");
-        s.attack_type = AttackType::BatteringRam;
+        assert_eq!(s.estimate(2), Estimate::Exact(6), "single: 3 × 2 points");
+        s.attack_type = AttackType::Mirror;
         assert_eq!(s.estimate(2), Estimate::Exact(3));
-        s.attack_type = AttackType::Pitchfork;
+        s.attack_type = AttackType::Paired;
         assert_eq!(s.estimate(2), Estimate::Exact(3));
-        s.attack_type = AttackType::ClusterBomb;
+        s.attack_type = AttackType::Combinations;
         assert_eq!(s.estimate(2), Estimate::Exact(12));
         s.sets[1].kind = SetKind::Wordlist;
         assert_eq!(s.estimate(2), Estimate::Unknown);
@@ -818,7 +820,7 @@ mod tests {
             ..SetSetup::default()
         };
         let s = AttackSetup {
-            attack_type: AttackType::ClusterBomb,
+            attack_type: AttackType::Combinations,
             sets: vec![big.clone(), big],
             ..AttackSetup::default()
         };
@@ -828,7 +830,7 @@ mod tests {
     #[test]
     fn ensure_sets_grows_but_never_shrinks() {
         let mut s = AttackSetup {
-            attack_type: AttackType::Pitchfork,
+            attack_type: AttackType::Paired,
             ..AttackSetup::default()
         };
         s.ensure_sets(3);
@@ -890,7 +892,7 @@ mod tests {
         assert_eq!(s.problem(), None);
         assert!(matches!(s.payload_set(), PayloadSet::Bytes(r) if r == ByteRange::all()));
         assert_eq!(s.rules.len(), 1);
-        assert_eq!(rule_label(&s.rules[0]), "URL-encode all");
+        assert_eq!(rule_label(&s.rules[0]), "URL-encode payload (rule)");
         // Not offered by the type picker.
         assert!(!SetKind::ALL.contains(&SetKind::Bytes));
         assert_eq!(SetKind::Bytes.label(), "Byte range");

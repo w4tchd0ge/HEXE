@@ -1,6 +1,7 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+━ ▸ Request · 245 B · 10 + 12 points ━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 POST /api/v1/cart HTTP/1.1                              │
   2 Host: 127.0.0.1:9000                                    │
   3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.│
@@ -11,7 +12,6 @@
   7 Content-Length: 45                                      │
   8                                                         │
   9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}           │
-                                                            │
                                                             │
                                                             │
                                                             │
@@ -35,6 +35,6 @@
                                                             │
                                                             │
                                                             │
-                                                            │
-     path.segment  path[2]=cart   3/10                      │
- INSERTION  3/10 path.segment                                   Tab next · Enter checks · s repeat · m mark · Esc leave
+  [ method ]  [ path ]  [ /suffix ]  [ +header ]  ▸ 4       │
+ path.segment  path[2]=cart   3/10                          │
+ INSERTION  3/22 path.segment            Tab next · Enter checks · palette › structural · s repeat · m mark · Esc leave

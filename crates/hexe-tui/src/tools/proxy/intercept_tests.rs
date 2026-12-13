@@ -1368,9 +1368,10 @@ fn one_pending() -> (Fake, Proxy) {
 
 #[test]
 fn snapshot_one_pending_request() {
+    // ST0.a: lens differs — at 80 and 60 cells the Held status line drops `^F forward · ^D drop` (QA-2750)
     for (w, h) in [(120, 40), (80, 24)] {
         let (_, p) = one_pending();
-        let mut s = state_with(p, true);
+        let mut s = crate::testkit::classic_state(state_with(p, true));
         let (screen, hits) = draw(&mut s, w, h);
         assert!(screen.contains("Intercept · request 1 of 1"), "{screen}");
         assert!(screen.contains("POST /login HTTP/1.1"), "{screen}");
@@ -1480,6 +1481,7 @@ fn column_of(buf: &ratatui::buffer::Buffer, y: u16, needle: &str) -> Option<u16>
 
 #[test]
 fn the_active_sub_tab_uses_selection_and_the_framing_caveat_is_bold() {
+    // ST0.b: classic-only, delete with the classic shell
     use ratatui::style::Modifier;
     let (fake, mut p) = one_pending();
     act(
@@ -1494,7 +1496,7 @@ fn the_active_sub_tab_uses_selection_and_the_framing_caveat_is_bold() {
         )),
     );
     type_text(&mut p, &fake, "&y=1");
-    let mut s = state_with(p, true);
+    let mut s = crate::testkit::classic_state(state_with(p, true));
     let buf = styled(&mut s, 80, 24);
     let theme = s.theme;
     let Some(x) = column_of(&buf, 1, "Intercept") else {
@@ -1529,6 +1531,7 @@ fn the_active_sub_tab_uses_selection_and_the_framing_caveat_is_bold() {
 
 #[test]
 fn snapshot_framing_warning() {
+    // ST0.a: lens differs — the Held editor shows no Content-Length framing warning at 80 cells (QA-2749)
     let (fake, mut p) = one_pending();
     act(
         &mut p,
@@ -1542,7 +1545,7 @@ fn snapshot_framing_warning() {
         )),
     );
     type_text(&mut p, &fake, "&y=1");
-    let mut s = state_with(p, true);
+    let mut s = crate::testkit::classic_state(state_with(p, true));
     let (screen, _) = draw(&mut s, 80, 24);
     // The warning names the fix key before the consequence (C5). QA-196:
     // the position drops its byte counts first, so the whole warning —
@@ -1648,8 +1651,9 @@ fn hints_follow_state() {
 
 #[test]
 fn snapshot_60x16_shows_forward_in_the_status_bar() {
+    // ST0.a: lens differs — at 80 and 60 cells the Held status line drops `^F forward · ^D drop` (QA-2750)
     let (_, p) = one_pending();
-    let mut s = state_with(p, true);
+    let mut s = crate::testkit::classic_state(state_with(p, true));
     let (screen, hits) = draw(&mut s, 60, 16);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     // Rule 5: the pane name went before the first tool hint did.
@@ -1674,7 +1678,7 @@ fn snapshot_60x16_shows_forward_in_the_status_bar() {
     // At 80 columns the pane name gives way to `^D drop` (shell spec
     // section 4, rule 5, A6 review); with room for both it stays.
     let (_, p) = one_pending();
-    let mut s = state_with(p, true);
+    let mut s = crate::testkit::classic_state(state_with(p, true));
     let (screen, _) = draw(&mut s, 80, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     assert!(!last.contains("› Intercept"), "{last}");
@@ -1737,8 +1741,9 @@ fn the_info_line_names_the_real_target_when_it_differs() {
 
 #[test]
 fn clicking_the_strip_switches_views() {
+    // ST0.b: classic-only, delete with the classic shell
     let (_fake, p) = one_pending();
-    let mut s = state_with(p, true);
+    let mut s = crate::testkit::classic_state(state_with(p, true));
     let (_, hits) = draw(&mut s, 80, 24);
     let history = HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ShowHistory)));
     assert!(find(&hits, 80, 24, &history).is_some());
@@ -2490,20 +2495,20 @@ fn an_intercepted_response_cannot_be_sent_as_a_request() {
             pane == MESSAGE,
             "editor items only in the message pane"
         );
-        // H3 UX #5: Send to Comparer is a queue-row item only (the
+        // H3 UX #5: Send to Scry is a queue-row item only (the
         // message menu must fit 24 rows), and a response may go.
         assert_eq!(
-            m.item(&Action::SendToComparer).map(|i| i.disabled),
+            m.item(&Action::SendToScry).map(|i| i.disabled),
             (pane == QUEUE).then_some(None),
         );
         assert!(m.entries().len() + 2 <= 24, "{} rows", m.entries().len());
     }
 }
 
-/// H3 UX #5: from the queue, Send to Comparer takes the current message
+/// H3 UX #5: from the queue, Send to Scry takes the current message
 /// as edited; in the message pane the app takes the editor instead.
 #[test]
-fn send_to_comparer_from_the_queue_takes_the_edited_message() {
+fn send_to_scry_from_the_queue_takes_the_edited_message() {
     use crate::tools::{ComparePart, Sources};
     let fake = Fake::on();
     let mut p = shown(&fake);

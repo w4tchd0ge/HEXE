@@ -1,0 +1,53 @@
+---
+source: crates/hexe-tui/src/tools/scry/tests.rs
+assertion_line: 735
+expression: "app.styled_at(Depth::None)"
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ Scry ▾
+    · 0-1 @surface r | 1-6 accent@surface br | 6-80 text_muted@surface
+━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ─────────────────────────
+    · 0-1 border_focus | 2-10 accent b | 11-15 text_muted | 16-40 border_focus | 40-42 border | 43-49 text | 50-54 text_muted | 55-80 border
+ ▸ #1  18 B  keep this and that  a      │   #1  18 B  keep this and that  a
+    · 1-40 text br | 40-41 border | 44-72 text | 74-75 text_muted
+   #2  13 B  keep that too  b           │ ▸ #2  13 B  keep that too  b
+    · 3-26 text | 28-29 text_muted | 40-41 border | 42-80 text r
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+  Compare: Words  Bytes    ◂  1/2  ▸  Removed    Text  Hex
+    · 2-10 text_muted | 10-11 r | 11-17 text br | 18-28 text b | 30-33 text | 35-36 text b | 37-38 r | 38-49 text r | 49-54 text br | 55-58 text_muted
+─ Item 1 diff · #1 · 18 B ──────────────│─ Item 2 diff · #2 · 13 B ─────────────
+    · 0-1 border | 2-13 text | 14-25 text_muted | 26-42 border | 43-54 text | 55-66 text_muted | 67-80 border
+ keep this and that                     │ keep that too
+    · 1-5 plain | 6-15 plain bur | 15-19 plain | 40-41 border | 42-51 plain | 51-52 r | 52-55 plain r
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+ Scry │ Intercept off ✓ 2 differences · A… · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-6 accent@surface b | 6-22 text_muted@surface | 22-43 ok@surface b | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

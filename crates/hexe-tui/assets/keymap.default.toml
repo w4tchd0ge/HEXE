@@ -2,7 +2,7 @@
 #
 # Format: one [context] table per context (global, proxy, recast, ritual,
 # editor, text_input, list, history, menu, palette, oracle, interactions,
-# payloads, results, target, sitemap, scope, transmuter, comparer, logger,
+# payloads, results, target, sitemap, scope, transmuter, scry, logger,
 # findings, finding_list, finding_detail, jobs, settings, settings_sections,
 # settings_fields), mapping an action id to a chord
 # or a list of chords. An empty list unbinds.
@@ -80,6 +80,11 @@
 # roadmap's f7 suggestion is not taken), alt+v and shift+f6 were unbound.
 "shell.view_menu" = "alt+v"  # provisional
 "list.column_menu" = "shift+f6"  # provisional
+# The findings menu under the lens shell's stats bar (the scanner's active
+# and passive issues; its `findings N` opens it too). PROVISIONAL key
+# (keybindings.md section 3.11): every Space-menu letter and every
+# ctrl+shift letter is taken; alt+o was unbound.
+"shell.findings_menu" = "alt+o"  # provisional
 "focus.next" = "tab"
 "focus.prev" = "backtab"
 # Resizable split panes ([layout]): grow / shrink the focused pane and swap the
@@ -128,7 +133,7 @@
 # Send to Transmuter: the editor selection, or the whole message. No-ALT remap:
 # ctrl+shift+t (Transmuter) primary (kitty — not ctrl+shift+d, which arrives as
 # ctrl+d = Drop on legacy terminals), alt+shift+d fallback (the old cross-tool
-# chord). The Transmuter / Comparer / WebSocket-message view chords and Recast's
+# chord). The Transmuter / Scry / WebSocket-message view chords and Recast's
 # reopen-tab also use ctrl+shift+t in their own panes, so this global send-to is
 # reached by the menu or palette there.
 "transmuter.send_to" = ["ctrl+shift+t", "alt+shift+d"]
@@ -137,10 +142,10 @@
 "transmuter.show_panels" = []
 "transmuter.recipe.from_panels" = []
 "transmuter.recipe.on_selection" = []
-# Send to Comparer: the editor selection, else the whole message, else the
+# Send to Scry: the editor selection, else the whole message, else the
 # selected row's request (no default key). Menus and palette only.
-"comparer.send_to" = []
-"comparer.send_response_to" = []
+"scry.send_to" = []
+"scry.send_response_to" = []
 # Quick Cast (QC1, the P0.1 selection verb scan.quick_cast): select bytes in
 # any request editor (or leave a caret) and pick a saved Cast, e.g. every byte
 # %00–%ff (it runs at once as a new Ritual tab), or a check for the selection's
@@ -282,7 +287,7 @@
 # remote endpoint it asks for the observation consent first. Palette and the
 # lens's activity badge only. provisional (keybindings.md section 3.11).
 "apprentice.observe_toggle" = []
-# Scry (docs/ux/comparer.md, Scry section). PROVISIONAL defaults: mark the
+# Scry (docs/ux/scry.md §10). PROVISIONAL defaults: mark the
 # shown response as anchor A (again on the same one clears it), then compare
 # it with whatever response is shown later. Modified F12 (plain f7-f12 stay
 # free for you). Clear anchor A is palette and menu only.
@@ -330,8 +335,8 @@
 "recast.cancel" = []
 "recast.paste_as_tab" = []
 # Content-Length (C5): alt+k fixes it in the request now (one undo step).
-# "Fix Content-Length on cast" is a per-tab switch (palette, the request
-# menu): the fix is then applied in the editor, where you see it, just
+# "Auto length" (fix Content-Length on cast) is a per-tab switch (palette,
+# the request menu's `Auto length` row): the fix is then applied in the editor, where you see it, just
 # before each cast. Off by default; a mismatch always shows in the border.
 # No-ALT remap: ctrl+shift+k primary, alt+k fallback.
 "editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]
@@ -352,8 +357,8 @@
 "recast.group_rename" = []
 "recast.group_delete" = []
 "recast.group_marked" = []
-# Collapse or expand the shown item's group on the bench (a click on the
-# heading does it too); take the shown item out of its group (it stays open).
+# Collapse or expand the shown item's group in Recast's switcher; take the
+# shown item out of its group (it stays open).
 "recast.group_collapse" = "ctrl+shift+f5" # provisional
 "recast.group_remove_item" = []
 
@@ -388,10 +393,14 @@
 "ritual.view_next" = ["ctrl+shift+.", "alt+right"]
 "ritual.view_prev" = ["ctrl+shift+,", "alt+left"]
 # Palette only (and clicks on the view strip, the attack type, the header
-# and the filter chips). Auto § marks parameters, cookies and path segments;
-# header values only through "Auto § including headers".
+# and the filter chips). Auto points marks parameters, cookies and path segments;
+# header values only through "Auto points including headers".
 "ritual.auto_points_headers" = []
 "ritual.attack_type" = []
+# The Positions list's "Encode payloads" row (left/right, enter, a click) sets
+# every point at once; these two are the same from the palette and the menu.
+"ritual.encode_default" = []
+"ritual.encode_none" = []
 "ritual.show_positions" = []
 "ritual.show_payloads" = []
 "ritual.show_options" = []
@@ -412,7 +421,7 @@
 "editor.redo" = ["ctrl+y", "ctrl+shift+z"]
 # No-ALT remap: expand / shrink take ctrl+shift+up / ctrl+shift+down (legacy
 # terminals do send these), alt+up / alt+down fallback. Line wrap uses
-# ctrl+shift+n: ctrl+shift+w is Compare words in the Comparer's read-only
+# ctrl+shift+n: ctrl+shift+w is Compare words in the Scry's read-only
 # editor panes, ctrl+shift+z is redo, and ctrl+shift+q arrives as ctrl+q = Quit
 # on legacy terminals; ctrl+shift+n is free and collapses harmlessly to a
 # new-tab chord. Line numbers: alt+l only (ctrl+shift+l is Redraw the screen
@@ -420,6 +429,12 @@
 "editor.expand_selection" = ["ctrl+shift+up", "alt+up"]
 "editor.shrink_selection" = ["ctrl+shift+down", "alt+down"]
 "editor.select_all" = "ctrl+a"
+# Delete line: the caret's whole line with its line end, or every line the
+# selection touches, one undo step. No default key yet (in the editor's menu
+# and the palette): ctrl+k was asked for, but it is kept for Transform
+# selection and ctrl+shift+k (Fix Content-Length, Ritual's cancel) arrives as
+# ctrl+k without the kitty protocol. Bind it here if you want one.
+"editor.delete_line" = []
 "editor.toggle_wrap" = ["ctrl+shift+n", "alt+z"]
 "editor.toggle_line_numbers" = "alt+l"
 # Insert an Oracle payload at the caret (or over the selection), one
@@ -471,7 +486,7 @@
 # The Proxy WebSockets history table (B5). Bare letters, as in [history]:
 # t cycles the direction (both, to server, to client), m the message type
 # (all, data, control), e keeps edited or dropped messages, b shows the
-# message as bytes (hex; alt+t too, as in Transmuter and Comparer), x clears
+# message as bytes (hex; alt+t too, as in Transmuter and Scry), x clears
 # the filters. / edits the text filter (from [list]). The filter chips do
 # the same by mouse.
 "websockets.direction" = "t"
@@ -483,7 +498,7 @@
 
 [websocket_message]
 # The WebSockets message viewer (a read-only editor, so no bare letters):
-# ctrl+shift+t switches text / hex, as in Transmuter and Comparer (No-ALT
+# ctrl+shift+t switches text / hex, as in Transmuter and Scry (No-ALT
 # remap; alt+t fallback).
 "websockets.hex" = ["ctrl+shift+t", "alt+t"]
 
@@ -644,8 +659,8 @@
 "target.creds.recheck" = "r"
 
 [transmuter]
-# The Transmuter tool (docs/ux/transmuter.md; formerly Decoder, and
-# [decoder] / decoder.* are still read as aliases). Panels are editors, so
+# The Transmuter tool (docs/ux/transmuter.md; older keymaps' [decoder] /
+# decoder.* names are still read as aliases). Panels are editors, so
 # every key is a ctrl+shift chord (No-ALT remap; the old alt chords are the
 # fallbacks): k decode (ctrl+shift+d arrives as ctrl+d = Drop on legacy
 # terminals, so decode borrows the free ctrl+shift+k), e encode, h hash,
@@ -728,26 +743,26 @@
 "nav.page_up" = "pageup"
 "nav.page_down" = "pagedown"
 
-[comparer]
+[scry]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
-# The Comparer tool (docs/ux/comparer.md). The item lists are lists and the
+# The Scry tool (docs/ux/scry.md). The item lists are lists and the
 # compared items are read-only editors, so every key is a ctrl+shift chord
 # (No-ALT remap; the old alt chords are the fallbacks): w compares words,
 # b bytes; ctrl+shift+. / ctrl+shift+, step through the differences (the
 # tool's main sequence, interaction.md section 3; alt+right / alt+left
 # fallback); t switches text and hex. Enter in an item list compares words too.
 # Swap, Remove, Clear and Show in Traffic are palette and menu only.
-"comparer.words" = ["ctrl+shift+w", "alt+w"]
-"comparer.bytes" = ["ctrl+shift+b", "alt+b"]
-"comparer.next_diff" = ["ctrl+shift+.", "alt+right"]
-"comparer.prev_diff" = ["ctrl+shift+,", "alt+left"]
-"comparer.view_cycle" = ["ctrl+shift+t", "alt+t"]
+"scry.words" = ["ctrl+shift+w", "alt+w"]
+"scry.bytes" = ["ctrl+shift+b", "alt+b"]
+"scry.next_diff" = ["ctrl+shift+.", "alt+right"]
+"scry.prev_diff" = ["ctrl+shift+,", "alt+left"]
+"scry.view_cycle" = ["ctrl+shift+t", "alt+t"]
 # Scry's layouts: side by side or one unified pane (palette and the diff menu).
-"comparer.layout" = []
-"comparer.swap" = []
-"comparer.remove" = []
-"comparer.clear" = []
-"comparer.show_in_traffic" = []
+"scry.layout" = []
+"scry.swap" = []
+"scry.remove" = []
+"scry.clear" = []
+"scry.show_in_traffic" = []
 
 [logger]
 # The Logger tool (docs/ux/logger.md). The log table is a history table, so
@@ -813,6 +828,13 @@
 "jobs.results" = []
 "jobs.output" = []
 "jobs.toggle_wrap" = ["ctrl+shift+n", "alt+z"]
+# The lower pane's text (Output, Results) is selected by mouse like an
+# editor, or with shift+arrows; ctrl+a selects all of it and the global
+# ctrl+c copies the selection as shown (with none, the Results cursor's
+# row). On a result row that names a URL, enter and the global ctrl+r open
+# it in Recast (never sent), ctrl+i in Ritual; Copy URL is in the menu and
+# the palette.
+"editor.select_all" = "ctrl+a"
 
 [extensions]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
@@ -899,6 +921,9 @@
 "settings.prev_value_big" = "shift+left"
 "settings.reset" = "delete"
 "settings.reveal" = "v"
+# PC2: move the selected item of a plugin list (the list editor).
+"settings.move_up" = "alt+up"
+"settings.move_down" = "alt+down"
 
 [canary]
 # The Canary tool (M7). Go to Canary is ctrl+shift+m in [global] (shadowed by
@@ -969,7 +994,7 @@
 "scanner.rerun" = "r"  # provisional
 "scanner.rerun_edit" = "shift+r"  # provisional
 "scanner.open_traffic" = "t"  # provisional
-# Scry (docs/ux/comparer.md, Scry section): mark the selected scan or issue as
+# Scry (docs/ux/scry.md §10): mark the selected scan or issue as
 # A, then B (again unmarks; moves down); then scry.compare opens Scry on the
 # two. Not space (the Space menu here, U6): m, as ritual.mark in [results]
 # and insertion.mark in [insertion]. Context menu, Space menu and palette
@@ -987,6 +1012,11 @@
 "scanner.source_passive" = []
 "scanner.clear_passive" = []
 "scanner.passive_sweep_cancel" = []
+# Late out-of-band hits (SC3, docs/ux/scanner-oast.md section 8): open the
+# newest late issue, open an issue's interaction in Oracle. No default chords
+# (keybindings.md section 3.11); palette, row menu, toast and clicks reach them.
+"scanner.open_late" = []
+"scanner.open_oracle" = []
 
 [insertion]
 # Insertion-reveal mode (M6): a MODAL context that swaps the host editor out
@@ -1006,6 +1036,14 @@
 "insertion.quick_scan" = "s"
 "insertion.mark" = "m"
 "insertion.clear_marks" = "x"
+# SC4: jump between the value points and the Structural strip. No default
+# chord yet (the user's keymap pass decides, keybindings.md section 3.11);
+# insertion.next / prev reach the strip too.
+"insertion.structural" = []
+# SC7: jump between the other points and the Inside strip (points inside
+# an encoded value). No default chord yet (keybindings.md section 3.11);
+# insertion.next / prev reach the strip too.
+"insertion.inside" = []
 
 [apprentice]
 # The Apprentice window (AP2, docs/ux/apprentice.md section 8): its handoff
@@ -1125,7 +1163,7 @@
 # Lens shell rows: lenses t h m f s j, the Apprentice a, and the bench
 # items 1-9. Classic shell rows: the tools d p g t s f o n l (a letter may be
 # shared between the two sets: they are never drawn together). Both shells:
-# r i u c e x, and the Learn block k b w y (Q7, Q8: no letter of those names is
+# r i u c e x, HEXE's browser o, and the Learn block k b w y (Q7, Q8: no letter of those names is
 # free, so they draw as a key cell before the name). PROVISIONAL letters
 # (docs/ux/keybindings.md section 3.11).
 "nav.up" = "up"
@@ -1151,6 +1189,11 @@
 "tutorial.practice" = "b"  # provisional (Q8: no letter of the name is free)
 "example.open" = "w"
 "example.close" = "y"
+# HEXE's browser (playtest B4): a visible row. Every letter of its name is
+# another row's here, so `v` draws as a key cell before the name, like the
+# Learn rows. No chord outside the menu yet: docs/ux/keybindings.md section
+# 3.11 lists it open.
+"browser.launch" = "v"  # provisional
 "bench.open.1" = "1"
 "bench.open.2" = "2"
 "bench.open.3" = "3"
@@ -1211,7 +1254,7 @@
 "ritual.send_to" = "i"
 "insertion.toggle" = "c"
 "scan.quick_cast" = "z"  # provisional (keybindings.md section 3.11)
-"comparer.send_to" = "d"
+"scry.send_to" = "d"
 "transmuter.send_to" = "x"
 "pipe.to_shell" = "v"  # provisional (keybindings.md section 3.11)
 "act.copy_as" = "y"
@@ -1359,21 +1402,34 @@
 "map.show_in_traffic" = "t"  # provisional (keybindings.md section 3.11)
 "target.run_action" = "r"  # provisional (keybindings.md section 3.11)
 
-[scry]
-# The Scry comparison overlay (docs/ux/comparer.md, Scry section): anchor A
+[scry_overlay]
+# The Scry comparison overlay (docs/ux/scry.md §10): anchor A
 # against B. It holds focus and is not text entry, so bare keys drive it. n / N
-# (or ] / [, and the Comparer's ctrl+shift+. / ctrl+shift+,) step through the
+# (or ] / [, and the Scry's ctrl+shift+. / ctrl+shift+,) step through the
 # differences; u switches side by side and unified; b words and bytes; d
 # decoded and raw response bodies; tab /
-# backtab request and response; c adds both to the Comparer tab; the arrows,
+# backtab request and response; c adds both to the Scry tab; the arrows,
 # j / k, page keys and home / end scroll; esc closes (anchor A is kept).
-"scry.next_diff" = ["n", "]", "ctrl+shift+.", "alt+right"]
-"scry.prev_diff" = ["shift+n", "[", "ctrl+shift+,", "alt+left"]
-"scry.layout" = "u"
-"scry.mode" = "b"
-"scry.decoded" = "d"  # provisional: decoded or raw response bodies (QA-2420)
-"scry.part" = ["tab", "backtab"]
-"scry.to_comparer" = "c"
+"scry_overlay.next_diff" = ["n", "]", "ctrl+shift+.", "alt+right"]
+"scry_overlay.prev_diff" = ["shift+n", "[", "ctrl+shift+,", "alt+left"]
+"scry_overlay.layout" = "u"
+"scry_overlay.mode" = "b"
+"scry_overlay.decoded" = "d"  # provisional: decoded or raw response bodies (QA-2420)
+"scry_overlay.part" = ["tab", "backtab"]
+"scry_overlay.to_tab" = "c"
+"nav.up" = ["up", "k"]
+"nav.down" = ["down", "j"]
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+"nav.top" = ["home", "g"]
+"nav.bottom" = ["end", "shift+g"]
+
+[findings_menu]
+# The findings menu (lens shell): f cycles the filter (all, active,
+# passive); the arrows, j / k, page keys and home / end move; enter opens a
+# finding's detail; esc goes back to the list, then closes. recast.send_to
+# (ctrl+r, global) sends the evidence request to a new Recast item.
+"findings_menu.filter" = "f"
 "nav.up" = ["up", "k"]
 "nav.down" = ["down", "j"]
 "nav.page_up" = "pageup"

@@ -230,11 +230,20 @@ pub(super) fn render_cx<'a>(theme: &'a Theme, km: &'a Keymap) -> RenderCx<'a> {
 }
 
 pub(super) fn draw_tool(tool: &Scanner, w: u16, h: u16) -> String {
+    draw_tool_in(tool, w, h, Theme::dark())
+}
+
+/// [`draw_tool`] under the classic shell (framed panes). ST0.b:
+/// classic-only, delete with the classic shell.
+pub(super) fn draw_tool_classic(tool: &Scanner, w: u16, h: u16) -> String {
+    draw_tool_in(tool, w, h, crate::testkit::classic_theme())
+}
+
+fn draw_tool_in(tool: &Scanner, w: u16, h: u16, theme: Theme) -> String {
     let km = match Keymap::defaults() {
         Ok(k) => k,
         Err(e) => panic!("{e}"),
     };
-    let theme = Theme::dark();
     let cx = render_cx(&theme, &km);
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -466,7 +475,7 @@ fn loaded(app: &mut App, request: RequestId, result: Result<Option<Box<HistoryRe
     app.settle();
 }
 
-fn scry(app: &App) -> &crate::scry::Scry {
+fn scry(app: &App) -> &crate::scry::ScryOverlay {
     app.state
         .scry
         .as_deref()

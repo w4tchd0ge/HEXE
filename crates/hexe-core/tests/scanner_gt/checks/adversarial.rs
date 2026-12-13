@@ -1053,6 +1053,7 @@ fn deeply_nested_json_is_bounded() {
                 DiscoverOptions {
                     headers: true,
                     host: true,
+                    structural: false,
                 },
             );
             assert!(

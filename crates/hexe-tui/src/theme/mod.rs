@@ -22,6 +22,7 @@ pub mod accent;
 pub mod color;
 pub mod detect;
 pub mod file;
+pub mod page;
 pub mod palette;
 pub mod styles;
 
@@ -330,7 +331,7 @@ impl Theme {
         st
     }
 
-    /// A Comparer difference over `st` (H3): `bg` on `warn` (modified),
+    /// A Scry difference over `st` (H3): `bg` on `warn` (modified),
     /// `danger` (removed) or `ok` (added), modified also underlined. In 16
     /// colours the colour is the
     /// foreground, reversed for one-sided changes and underlined for
@@ -804,7 +805,7 @@ impl Resolved {
             depth,
             variant: self.palette.variant(),
             palette: self.palette,
-            shell: crate::shell::Shell::Classic,
+            shell: crate::shell::Shell::Lens,
             glyphs: crate::shell::glyphs::Glyphs::Unicode,
             accent_note: None,
         }
@@ -1025,7 +1026,7 @@ pub struct ThemeInputs {
 }
 
 /// Bare inputs, before any config is read: they build [`Theme::default`],
-/// whose shell is classic. The config's own default is lens (U7, see
+/// whose shell is lens, as is the config's own default (U7, see
 /// `UiConfig::shell`); [`crate::app::AppState::from_config`] applies it.
 impl Default for ThemeInputs {
     fn default() -> Self {
@@ -1035,7 +1036,7 @@ impl Default for ThemeInputs {
             overrides: ThemeOverrides::default(),
             env: TermEnv::default(),
             background: None,
-            shell: crate::shell::Shell::Classic,
+            shell: crate::shell::Shell::Lens,
             glyphs: crate::shell::glyphs::GlyphSetting::default(),
             hints: crate::terminal::profile::ThemeHints::default(),
             accent: accent::AccentChoice::default(),

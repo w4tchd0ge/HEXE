@@ -1,0 +1,40 @@
+ Jobs ▾ tools  scans · 0 tasks                                                                                          
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ──────────────────────────────────────────────
+                                                            │                                                           
+                                                            │ Nothing seen yet.                                         
+                                                            │ Passive checks read in-scope traffic only, and the scope  
+                                                            │ is empty.                                                 
+                                                            │ Add a target in Map › scope.                              
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                        No scans yet                        │                                                           
+                      Reveal points: F9                     │                                                           
+                      then pick a check                     │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                    No issue selected                                                   
+                                                 Select a row in Issues                                                 
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+ Scan tasks │ Intercept off                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 

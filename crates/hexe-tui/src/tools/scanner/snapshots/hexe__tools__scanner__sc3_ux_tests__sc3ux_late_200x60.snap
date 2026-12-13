@@ -1,0 +1,54 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc3_ux_tests.rs
+assertion_line: 132
+expression: "draw_tool(&late(), 200, 60)"
+---
+━ ▸ Scan tasks · 1 late ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) · External service interaction (out-of-band) ─────────────────────────────────────────
+  #     Check                      Point                              Requests  Issues  State       │   sev  conf src       × check                              target                 point           
+▸   1 ✓ External service interact… param.value q                      2/10      1 MED   ! late      │ ▸ med    95 active    · ! late · External service interac… 127.0.0.1:9000 /search param.value q   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+                                                                                                    │                                                                                                   
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Result         Matched · late · the Oracle was called 4 min 12 s after the scan ended                                                                                                                   
+Evidence       dns   c0ffee00000… from 203.0.113.9  +4m12s                                                                                                                                              
+Evidence       http  c0ffee00000… from 203.0.113.9  +4m12s                                                                                                                                              
+Note           Another request or a person may have fetched it. Late hits are leads.                                                                                                                    
+Request        #14 GET /search?q=widgets                                                                                                                                                                
+Point          param.value q = widgets                                                                                                                                                                  
+Check          External service interaction (out-of-band) · low                                                                                                                                         
+Recipe         none                                                                                                                                                                                     
+Max requests   10                                                                                                                                                                                       
+Calibrate      off                                                                                                                                                                                      
+Shared cookies on                                                                                                                                                                                       
+Target         http://127.0.0.1:9000

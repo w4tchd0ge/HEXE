@@ -392,7 +392,7 @@ status line and rail frame are not touched.
 handle; the gutter is the shared border line between two panes. Everything
 else is identical, and a view's `classic` and `lens` forms share a stored
 tree where the panes are the same (Recast, Dashboard, Extensions, Findings,
-Canary, Comparer, Jobs, Settings…); forms are separate only where the lens
+Canary, Scry, Jobs, Settings…); forms are separate only where the lens
 arranges differently (Proxy and Logger history: the exchange column and the
 peek; Apprentice inbox).
 
@@ -482,7 +482,7 @@ no width state exists either).
 Tables in scope: Proxy history, Logger, WebSockets, Ritual results,
 Scanner tasks and issues, Findings, Canary lists and hits, Target tables
 (services, URLs, Scope rule rows), Jobs, Oracle interactions, Extensions,
-Comparer lists. The list is the PL4 pass's, per view; a table with one
+Scry lists. The list is the PL4 pass's, per view; a table with one
 column or a fixed layout is listed as `fixed` in its view's tests.
 
 ---
@@ -657,7 +657,7 @@ right-click menu, reset, and the mouse/keyboard parity of section 15.
 | **Target › Scope, Credentials** | one pane each | n/a | n/a | |
 | **Scanner** | `tasks`, `issues`, `detail` | top row↔detail + the **turn**; tasks↔issues gutter (today literal 42/58, 50/50 from 120) and boundary 1 | swap, deck | |
 | **Transmuter** | `input`, `output` (as many as panels) | gutter between each pair; `PaneSet` stops being rebuilt per panel count (the tree carries them) | swap, turn, deck | persisted per **panel** count class |
-| **Comparer** | `item1`, `item2`, `diff1`, `diff2` | lists row↔diffs + the **turn**; item1↔item2 and diff1↔diff2 gutters | swap (including swapping the two items' places), deck | the "unresized" default formula stays the default |
+| **Scry** | `item1`, `item2`, `diff1`, `diff2` | lists row↔diffs + the **turn**; item1↔item2 and diff1↔diff2 gutters | swap (including swapping the two items' places), deck | the "unresized" default formula stays the default |
 | **Findings** | `list`, `detail`, `viewer` | list↔(detail, viewer) + the **turn**; detail↔viewer gutter (today literal 55/45) | swap, deck | |
 | **Tools / Jobs** | `table`, `output` | gutter recorded (cheap win); `rects_in` is used so a turn keeps the lens separator | swap, turn, deck | persisted per view |
 | **Oracle › Interactions** | `table`, `detail` | as today; restores when Oracle starts off | swap, turn, deck | payload bar: **fixed** row |
@@ -794,7 +794,7 @@ Folded}`) and carry the copy of section 6.
 **Migration with no visible change first.** (1) Build the tree and `fit`
 with golden tests that reproduce every current layout: `PaneSet::rects`
 (flat path, with `STACK_BELOW`, `MIN_PANE_*`, `deck::too_short`), the
-`SplitPct` users (Proxy, Logger, Scanner, Findings, Canary, Comparer, Cast
+`SplitPct` users (Proxy, Logger, Scanner, Findings, Canary, Scry, Cast
 Settings) and `shell/levels.rs` columns. (2) Re-express `PaneSet` as a
 **thin adapter** over a `ViewLayout` (static `Split` becomes the default
 tree; runtime `ratio`/`orientation` become shares and axis); the eight
@@ -836,7 +836,7 @@ warning channel. Settings rows are `config::edit` rows like any other.
 cells", the code's `SETTINGS_COLUMN_MIN` (`tools/recast/render.rs:272`); the
 brief in `CLAUDE.md` says "from 200 cells". They differ by the rail; the
 number in docs is stale (PL6 should quote the code). (b) The spec uses the shipped name "Cast Settings".
-(c) "Unverified" items affecting this spec: Comparer/Canary/Scope column
+(c) "Unverified" items affecting this spec: Scry/Canary/Scope column
 internals (section 10 assumes a flex column per table; PL4 must confirm per
 table), and whether render-view decks or image panes are panes (taken as
 internal, section 1).

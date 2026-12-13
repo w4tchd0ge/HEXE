@@ -127,6 +127,9 @@ impl CanaryConfig {
             label: self.label.clone(),
             active: self.active,
             forms,
+            // A canary read from `canary.toml` is a user canary; scan-owned
+            // tracer canaries (SC8.c) are never written there.
+            owner: None,
         })
     }
 }
@@ -213,10 +216,16 @@ pub fn load(path: &Path) -> Result<Vec<Canary>, FileError> {
         .collect())
 }
 
-/// Writes `canaries` to `path` atomically (0600).
+/// Writes `canaries` to `path` atomically (0600). A scan-owned canary (the
+/// stored-input tracer's, SC8.c) is never written: it belongs to its scan
+/// task, which keeps its plants in the task book.
 pub fn save(path: &Path, canaries: &[Canary]) -> Result<(), FileError> {
     let file = CanaryFile {
-        canaries: canaries.iter().map(CanaryConfig::from_canary).collect(),
+        canaries: canaries
+            .iter()
+            .filter(|c| !c.is_scan_owned())
+            .map(CanaryConfig::from_canary)
+            .collect(),
     };
     let text = encode(&file)?;
     fsutil::write_atomic(path, text.as_bytes()).map_err(|e| FileError::Io(e.to_string()))

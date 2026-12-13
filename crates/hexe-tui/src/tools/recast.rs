@@ -147,6 +147,9 @@ const CLOSED_KEPT: usize = 10;
 const NOT_PASTED: &str = "Not a request or curl command";
 /// Toast for history steps in a tab that never sent.
 const NO_HISTORY: &str = "No history yet · {recast.cast} casts it";
+/// Toast for typing, a plain paste or Edit target with no tab: nothing is
+/// created without the create action.
+const EMPTY: &str = "Recast is empty · {recast.tab_new} new request";
 /// Toast for Send with no tab.
 const NO_REQUEST: &str = "No request yet · {recast.send_to} sends one here";
 /// Toast for Send while the tab is sending.
@@ -225,18 +228,14 @@ const PANES: &[PaneSpec] = &[
     PaneSpec {
         title: "Request",
         context: Context::Editor,
-        empty: &[
-            "No request yet",
-            "{recast.send_to} on any message sends it here",
-            "Or paste a request or curl command",
-            "{recast.tab_new} opens a blank request",
-        ],
+        // With no item the shared Bench empty state is drawn, not the panes.
+        empty: &[],
         hints: REQUEST_HINTS,
     },
     PaneSpec {
         title: "Response",
         context: Context::Editor,
-        empty: &["No response yet", "Appears after you send the request"],
+        empty: &[],
         hints: RESPONSE_HINTS,
     },
 ];
@@ -501,18 +500,13 @@ pub struct Recast {
     pub(crate) settings: crate::tools::cast_settings::Pane,
     /// The `[ Group… ]` dialog while open (Q3).
     pub(crate) group_dialog: Option<group::GroupDialog>,
-    /// Bench items marked in Mark rows (Q3: `Group N items…`).
+    /// Items marked in Mark rows (Q3: `Group N items…`).
     pub(crate) marks: BTreeSet<TabId>,
-    /// Q3: collapsed bench groups (this session) and the change-mark jobs
+    /// Q3: collapsed groups (this session) and the change-mark jobs
     /// running off the UI thread.
     pub(crate) group_ui: group::GroupUi,
     /// Q4: the response's share above Cast Settings (§C.1 gutter, 55 %).
     pub(crate) settings_split: SplitPct,
-    /// New tabs start with the automatic `Content-Length` fix on (the
-    /// example project, QA-2050: an edited body is cast with its length
-    /// right, as Cast Settings shows and the editor's one-undo rewrite
-    /// before each cast makes visible).
-    pub(crate) auto_length: bool,
     /// The scope a hand-followed redirect is checked against when there is
     /// no engine (tests).
     #[cfg(test)]
@@ -575,7 +569,6 @@ impl Default for Recast {
             marks: BTreeSet::new(),
             group_ui: group::GroupUi::default(),
             settings_split: SplitPct::new(render::RESPONSE_PCT),
-            auto_length: false,
             name_due: BTreeMap::new(),
             #[cfg(test)]
             test_scope: None,
@@ -647,10 +640,7 @@ impl Recast {
     }
 
     /// Opens `tab`, activates it and gives it its editors.
-    fn open(&mut self, mut tab: RecastTab) -> TabId {
-        if self.auto_length {
-            tab.options_mut().update_content_length = true;
-        }
+    fn open(&mut self, tab: RecastTab) -> TabId {
         let id = self.set.open(tab);
         self.adopt(id);
         id
@@ -824,7 +814,7 @@ impl Recast {
         self.send(Some(target), cx);
     }
 
-    /// With the tab's opt-in fix on (C5), rewrites `Content-Length` in the
+    /// With the tab's fix on (C5; the default, B7), rewrites `Content-Length` in the
     /// request editor (one undo step) so the pane shows exactly what is
     /// sent. The engine applies the same fix again, which is then a no-op.
     fn fix_length_before_send(&mut self, id: TabId) {
@@ -835,15 +825,17 @@ impl Recast {
         let Some(ui) = self.tabs.get_mut(&id) else {
             return;
         };
+        // B7: only what the border also says (`shown_mismatch`): an HTTP/2
+        // request with no length frames its body itself and gets none.
         if auto
-            && ui.request.message().content_length_mismatch().is_some()
+            && shown_mismatch(ui.request.message()).is_some()
             && ui.request.fix_content_length() == EditorOutcome::Edited
         {
             self.commit_edit(id);
         }
     }
 
-    /// Flips the active tab's opt-in `Content-Length` fix on cast.
+    /// Flips the active tab's `Content-Length` fix on cast (on by default).
     fn toggle_auto_length(&mut self, cx: &mut ToolCx) {
         let Some(tab) = self.set.active_mut() else {
             cx.toast_keys(NO_REQUEST, ToastLevel::Info);
@@ -1094,7 +1086,7 @@ impl Recast {
             .set
             .active()
             .is_some_and(|t| t.title_by() == hexe_core::recast::TitleBy::Apprentice);
-        Menu::new(vec![
+        let mut entries: Vec<Entry> = vec![
             Item::new(Action::RecastRenameTab)
                 .label("Rename tab")
                 .into(),
@@ -1114,7 +1106,16 @@ impl Recast {
                 .into(),
             Entry::Separator,
             Item::new(Action::RecastNewTab).label("New tab").into(),
-        ])
+        ];
+        // Q3 (mouse parity, `recast.md` §B.5): under the lens the item's
+        // group verbs follow (point_at showed that item first). They were
+        // the menu of the rail's item rows until the Bench became one row
+        // per tool.
+        if self.lens {
+            entries.push(Entry::Separator);
+            entries.extend(self.group_menu_entries());
+        }
+        Menu::new(entries)
     }
 
     fn start_rename(&mut self, cx: &mut ToolCx) {
@@ -1419,14 +1420,6 @@ impl Recast {
         true
     }
 
-    /// A paste or typing into the request pane with no tab opens one.
-    fn ensure_tab(&mut self) -> TabId {
-        match self.set.active_id() {
-            Some(id) => id,
-            None => self.open(RecastTab::blank()),
-        }
-    }
-
     // ---- modals -----------------------------------------------------------
 
     fn handle_modal(&mut self, action: &Action, cx: &mut ToolCx) {
@@ -1544,11 +1537,16 @@ impl Recast {
 /// `[layout.recast]` key, lens placements and menu rows
 /// (`docs/arch/tabs-and-views.md` section 6.3).
 pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
+    // What creates the first request from inside the empty tool.
+    const BENCH_HINTS: &[Hint] = &[
+        Hint::new(Action::RecastNewTab, "new request"),
+        Hint::new(Action::RecastPasteAsTab, "paste a request"),
+    ];
     use crate::action::Action;
     use crate::action::Category;
     use crate::config::schema::SectionId;
     use crate::keymap::Context;
-    use crate::tools::descriptor::{GoList, PaletteEntry, TabDescriptor};
+    use crate::tools::descriptor::{BenchEntry, GoList, PaletteEntry, TabDescriptor};
     use std::borrow::Cow;
 
     const PALETTE: &[PaletteEntry] = &[
@@ -1564,7 +1562,11 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Recast),
         settings_section: Some(SectionId::Editors),
         lens: Cow::Borrowed(&[]),
-        bench: true,
+        bench: Some(BenchEntry::new(
+            "Recast is empty",
+            "Requests you send here with {recast.send_to}, or start from scratch.",
+            BENCH_HINTS,
+        )),
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -1769,15 +1771,6 @@ impl ToolView for Recast {
             }
             return;
         }
-        // Q3: a bench row or group heading on the rail (mouse parity): that
-        // item is shown, so the menu's rows act on it.
-        if let Some(i) = self.bench_tab_at(at) {
-            if let Some(id) = self.set.tabs().get(i).map(RecastTab::id) {
-                self.set.activate(id);
-                self.target_edit = None;
-            }
-            return;
-        }
         let Some(pane) = self.pane_at(at) else {
             return;
         };
@@ -1801,13 +1794,6 @@ impl ToolView for Recast {
             // A tab label; the bar's cast spot (also a label, QA-1843) has
             // no menu.
             return matches!(**press, Action::RecastSelectTab(_)).then(|| self.tab_menu());
-        }
-        // Q3: the bench's menu on a group heading or a member (point_at
-        // showed that item first).
-        if let MenuTarget::Pointer(p) = at {
-            if self.bench_tab_at(p).is_some() {
-                return Some(Menu::new(self.bench_menu_entries()));
-            }
         }
         // The target bar, `+`, `‹ ›` and the status bar have no menu.
         if let MenuTarget::Pointer(p) = at {
@@ -1845,18 +1831,24 @@ impl ToolView for Recast {
             );
             // C5, next to Send where the bytes leave: only for requests a
             // length concerns (a body or a Content-Length), or with the
-            // switch on, so a plain GET's menu stays short. The palette
+            // switch off (B7: on is the default, and the way back on must
+            // be here), so a plain GET's menu stays short. The palette
             // always has both.
             let msg = editor.message();
             let auto = tab.options().update_content_length;
-            if auto || !msg.body().is_empty() || msg.header("content-length").is_some() {
+            if !auto || !msg.body().is_empty() || msg.header("content-length").is_some() {
                 entries.extend([
                     Item::new(Action::FixContentLength)
                         .enabled_if(msg.content_length_mismatch().is_some(), "length matches")
                         .into(),
+                    // QA-2918: the switch is `Auto length` with its state
+                    // in words; the one-off edit above it is `Fix
+                    // Content-Length now`. They read `Fix Content-Length`
+                    // and `Fix length`, told apart by a tick alone.
                     Item::new(Action::RecastAutoContentLength)
-                        .label("Fix Content-Length on cast")
+                        .label(super::border::KEEP_LENGTH_ROW)
                         .checked(auto)
+                        .note(if auto { "on" } else { "off" })
                         .into(),
                 ]);
             }
@@ -1869,7 +1861,7 @@ impl ToolView for Recast {
             let anchored = self.shows_anchor(tab);
             entries.push(Entry::Separator);
             entries.push(
-                Item::new(Action::Scry(crate::scry::ScryCmd::Anchor))
+                Item::new(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Anchor))
                     .label(if anchored {
                         "Clear anchor A"
                     } else {
@@ -1884,7 +1876,7 @@ impl ToolView for Recast {
                 "this is A"
             };
             entries.push(
-                Item::new(Action::Scry(crate::scry::ScryCmd::Compare))
+                Item::new(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare))
                     .label("Compare with A")
                     .enabled_if(has && self.scry_anchor.is_some() && !anchored, why)
                     .into(),
@@ -2318,10 +2310,6 @@ impl crate::tools::Modal for Recast {
 }
 
 impl crate::tools::Lifecycle for Recast {
-    fn example_project(&mut self) {
-        self.auto_length = true;
-    }
-
     fn deadline(&self) -> Option<Instant> {
         [
             self.tick_due,
@@ -2506,22 +2494,13 @@ impl crate::tools::Resizable for Recast {
 }
 
 impl crate::tools::Marks for Recast {
-    fn bench_items(&self) -> Vec<super::BenchItem> {
-        render::bench_items(self)
-    }
-
-    fn bench_active(&self) -> Option<usize> {
-        // The bench lists a group's members together (Q3), so the active
-        // tab's place in it is not its tab index.
-        let at = self.set.active_index()?;
-        group::bench_shown(&self.set, &self.group_ui.collapsed)
-            .iter()
-            .position(|(i, _, _)| *i == at)
+    fn bench_count(&self) -> usize {
+        self.set.len()
     }
 
     fn marks_supported(&self) -> bool {
-        // Q3: Mark rows over the bench (`shell.md` L22) groups the marked
-        // items; the shown item is the cursor. The bench is lens-only.
+        // Q3: Mark rows over Recast's items (`shell.md` L22) groups the
+        // marked ones; the shown item is the cursor. Lens-only.
         self.lens
             && !self.set.is_empty()
             && self.modal.is_none()
@@ -3029,8 +3008,13 @@ impl Recast {
                 Handled::Yes
             }
             Action::RecastEditTarget => {
-                self.ensure_tab();
-                self.start_target_edit();
+                // A target belongs to a request: with none, say how to make
+                // one (creating stays an explicit action).
+                if self.set.is_empty() {
+                    cx.toast_keys(EMPTY, ToastLevel::Info);
+                } else {
+                    self.start_target_edit();
+                }
                 Handled::Yes
             }
             Action::CastRequest => {
@@ -3089,6 +3073,15 @@ impl Recast {
             Action::FixContentLength if self.set.active().is_some() => {
                 self.route_editor(REQUEST, action, cx)
             }
+            // The empty tool: a whole request or a curl command is an import
+            // the user asked for and opens as an item; any other text
+            // creates nothing.
+            Action::Paste(text) if self.set.is_empty() => {
+                if !self.smart_paste(text, true, cx) {
+                    cx.toast_keys(EMPTY, ToastLevel::Info);
+                }
+                Handled::Yes
+            }
             // Smart paste replaces the request without the editor, so it is
             // not offered while the read-only brief is shown (the editor
             // refuses the paste and the pane switches to raw).
@@ -3096,16 +3089,14 @@ impl Recast {
                 if focus == REQUEST && self.request_is_blank() && !self.brief_shown() =>
             {
                 if !self.smart_paste(text, true, cx) {
-                    self.ensure_tab();
                     return self.route_editor(REQUEST, action, cx);
                 }
                 Handled::Yes
             }
-            Action::Key(chord)
-                if focus == REQUEST && self.set.is_empty() && chord.text().is_some() =>
-            {
-                self.ensure_tab();
-                self.route_editor(REQUEST, action, cx)
+            // Typing into the empty tool creates nothing either.
+            Action::Key(chord) if self.set.is_empty() && chord.text().is_some() => {
+                cx.toast_keys(EMPTY, ToastLevel::Info);
+                Handled::Yes
             }
             Action::FocusNext | Action::FocusPrev => {
                 handle_pane_navigation(&mut self.panes, action)

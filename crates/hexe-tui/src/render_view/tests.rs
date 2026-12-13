@@ -438,9 +438,17 @@ fn draw(p: &RenderPane) -> (String, HitMap) {
     draw_with(p, image::ImageCx::default())
 }
 
+/// The frameless (lens) pane whose content area is the one the framed pane
+/// `r` had (47 × 10 cells at (17, 4) for the usual 50 × 14 at (15, 2)): one
+/// cell of padding on the left instead of a border and padding, no right
+/// border column, no bottom border.
+fn as_framed(r: Rect) -> Rect {
+    Rect::new(r.x + 1, r.y, r.width - 2, r.height - 1)
+}
+
 /// [`draw`] with pictures drawn from `images` (R3).
 fn draw_with(p: &RenderPane, images: image::ImageCx<'_>) -> (String, HitMap) {
-    draw_in(p, images, Rect::new(15, 2, 50, 14))
+    draw_in(p, images, as_framed(Rect::new(15, 2, 50, 14)))
 }
 
 /// [`draw_with`] with the pane at `rect` of the 80 × 24 screen.

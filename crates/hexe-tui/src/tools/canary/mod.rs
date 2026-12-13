@@ -50,6 +50,7 @@ use crate::engine::{EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
+use crate::line_input::LineInput;
 use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
@@ -160,7 +161,7 @@ enum FieldKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Field {
     kind: FieldKind,
-    text: String,
+    text: LineInput,
 }
 
 impl Field {
@@ -366,7 +367,9 @@ impl Canary {
             return;
         };
         let matcher = engine.canary();
-        self.apply_snapshots(matcher.canaries(), matcher.hits());
+        // The user's canaries only: the ones a scan planted (SC8.c) are
+        // the stored-input tracer's.
+        self.apply_snapshots(matcher.tab_canaries(), matcher.tab_hits());
     }
 
     /// Takes fresh snapshots, keeping the selected hit and the scroll.
@@ -519,7 +522,9 @@ impl Canary {
                 .map_or(String::new(), |c| c.label.clone()),
             _ => String::new(),
         };
-        self.field = Some(Field { kind, text });
+        let mut input = LineInput::capped(MAX_FIELD);
+        input.insert(&text);
+        self.field = Some(Field { kind, text: input });
     }
 
     fn copy_token(&mut self, cx: &mut ToolCx) {
@@ -721,26 +726,10 @@ impl Canary {
             Action::Key(KeyChord { mods, key }) if *mods == Mods::NONE && *key == Key::Enter => {
                 self.submit_field(cx);
             }
-            Action::Key(KeyChord {
-                mods,
-                key: Key::Backspace,
-            }) if *mods == Mods::NONE => {
-                field.text.pop();
-            }
-            Action::Key(chord) => {
-                if let Some(c) = chord.text() {
-                    if field.text.chars().count() < MAX_FIELD && !c.is_control() {
-                        field.text.push(c);
-                    }
-                }
-            }
-            Action::Paste(t) => {
-                for c in t.chars().filter(|c| !c.is_control()) {
-                    if field.text.chars().count() >= MAX_FIELD {
-                        break;
-                    }
-                    field.text.push(c);
-                }
+            // The shared one-line input (E8): typing, word deletes,
+            // select all, a paste.
+            Action::Key(_) | Action::Paste(_) | Action::SelectAll => {
+                field.text.handle(action);
             }
             // A click inside the dialog (not on its buttons) keeps it.
             Action::Click(at) | Action::DoubleClick(at)
@@ -896,7 +885,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Canary),
         settings_section: None,
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -1058,14 +1047,14 @@ impl ToolView for Canary {
         let mut entries: Vec<Entry> = Vec::new();
         if matches!(focus, HITS | DETAIL) && self.selected_hit().is_some() {
             entries.extend(crate::menu::send_entries(None));
-            // Comparer after Recast / Ritual, as in Traffic (UA2 review):
+            // Scry after Recast / Ritual, as in Traffic (UA2 review):
             // offered here, its pivot row is not listed above.
             let record = self.hit_record();
             let request = record.is_none().then_some("loading");
             let response = request.or(record
                 .is_some_and(|r| r.response.is_none())
                 .then_some("no response"));
-            entries.extend(crate::menu::comparer_row_entries(request, response));
+            entries.extend(crate::menu::scry_row_entries(request, response));
             entries.push(Entry::Separator);
         }
         entries.extend(actions.into_iter().map(|a| Entry::Item(Item::new(a))));
@@ -1183,7 +1172,7 @@ impl crate::tools::Sources for Canary {
         Some(super::CompareSource {
             bytes,
             label: format!("Canary {id} · {what}"),
-            // The hit's exchange, so the Comparer item leads back to it.
+            // The hit's exchange, so the Scry item leads back to it.
             origin: Some(super::CompareOrigin {
                 id,
                 source: Some(record.summary.source.clone()),

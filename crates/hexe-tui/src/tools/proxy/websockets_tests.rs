@@ -301,7 +301,8 @@ pub(crate) fn shown_state() -> AppState {
 
 #[test]
 fn websockets_view_snapshots() {
-    let mut app = App::with_state(state_with(shown()), 120, 40);
+    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
     app.settle();
     let screen = app.screen();
     assert!(screen.contains("WebSockets history · 12"), "{screen}");
@@ -331,7 +332,8 @@ fn websockets_view_snapshots() {
 /// there); the viewer's hint names it.
 #[test]
 fn alt_t_toggles_hex_from_table_and_viewer() {
-    let mut app = App::with_state(state_with(shown()), 120, 40);
+    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
     app.settle();
     let hex_on = |app: &App| app.screen().contains("00000000");
     assert!(!hex_on(&app), "{}", app.screen());
@@ -396,8 +398,9 @@ fn chips_and_sub_tab_are_buttons() {
 
 #[test]
 fn ws_view_keys_reach_the_view() {
+    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
     // `t` (websockets.direction) in the table cycles the direction chip.
-    let mut app = App::with_state(state_with(shown()), 120, 40);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
     app.settle();
     app.keys("t").settle();
     assert!(

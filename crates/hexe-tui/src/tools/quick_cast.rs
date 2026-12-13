@@ -43,6 +43,11 @@ pub const NEEDS_SELECTION: &str = super::QUICK_CAST_NEEDS_SELECTION;
 pub const ASK_LABEL: &str = "Ask Apprentice…";
 /// The menu's footer: picking a row fires it, scope-checked (UX).
 pub const FOOTER: &str = "Enter starts at once · scope checked";
+/// Why the Ritual-run rows are disabled at an append point (SC4 §5.4).
+pub const APPEND_BLOCKED: &str = "ritual has no append point yet";
+/// The cue on a check row whose scan hints hold at the point (SC8.a): the
+/// word itself, so it reads in 16 colours and without colour.
+pub const SUGGESTED: &str = "suggested";
 /// The prefix of a check row shown flat (the tutorial's dropdown).
 const SCAN_PREFIX: &str = "Quick scan for ";
 
@@ -88,6 +93,25 @@ pub struct AskBlocked {
 /// `flat` (the tutorial's Scan step, whose callout keeps the room at 80×24
 /// and whose steps name a check row): a point's dropdown keeps its checks
 /// flat at the top as `Quick scan for …` rows and nothing else.
+/// The payload-shape note at a point whose payload is not a value
+/// (insertion-structural.md §5.5, UX should-fix 5): a muted line under the
+/// checks' section header. Only `header.append` has one today.
+pub const HEADER_LINE_NOTE: &str = "payload is a whole header line";
+
+/// The muted payload-shape row for `point`, if its payload has a shape.
+/// A layered point's names its layers (SC7 §4.2): the user must know the
+/// payload is encoded for them, not typed encoded.
+fn shape_note(point: &InsertionPoint) -> Option<Entry> {
+    if super::insertion::inside::is_layered(point) {
+        return Some(Entry::Header(format!(
+            "payload goes inside {}",
+            super::insertion::inside::layers_text(point, false)
+        )));
+    }
+    matches!(point.context, hexe_core::insertion::Context::HeaderAppend)
+        .then(|| Entry::Header(HEADER_LINE_NOTE.to_owned()))
+}
+
 /// The Quick Cast menu's last row (TX-T9).
 pub const RECIPE_LABEL: &str = "Transmute with recipe…";
 
@@ -104,7 +128,13 @@ pub fn menu(
     let (caret, blocked, label) = match at {
         At::Point { point, target } => (
             point.span.is_empty(),
-            target.is_none().then_some("no target"),
+            // SC4 §5.4: a Cast runs through Ritual, which cannot place an
+            // append point yet; its rows say so instead of firing.
+            if super::insertion::structural::is_append_point(point) {
+                Some(APPEND_BLOCKED)
+            } else {
+                target.is_none().then_some("no target")
+            },
             point.context.taxonomy(),
         ),
         At::Selection(source) => (
@@ -116,8 +146,14 @@ pub fn menu(
         ),
     };
     let point = matches!(at, At::Point { .. });
+    let shape = match at {
+        At::Point { point, .. } => shape_note(point),
+        At::Selection(_) => None,
+    };
     if let (At::Point { point, .. }, true) = (at, flat) {
-        entries.extend(check_rows(checks, SCAN_PREFIX, |i, _| {
+        entries.extend(shape.clone());
+        // No cue here: the prefixed rows have no room for it at 80×24.
+        entries.extend(check_rows(checks, SCAN_PREFIX, None, |i, _| {
             Action::InsertionScan { check: i }
         }));
         if checks.is_empty() {
@@ -159,12 +195,25 @@ pub fn menu(
     }
     entries.push(Entry::Item(asking));
     if !checks.is_empty() {
-        let rows = if point {
-            check_rows(checks, "", |i, _| Action::InsertionScan { check: i })
-        } else {
-            check_rows(checks, "", |_, c| Action::QuickCastScan {
-                check: c.id().to_owned(),
-            })
+        let rows = match at {
+            At::Point { point, .. } => {
+                let mut rows: Vec<Entry> = shape.into_iter().collect();
+                rows.extend(check_rows(checks, "", Some(point), |i, _| {
+                    Action::InsertionScan { check: i }
+                }));
+                rows
+            }
+            At::Selection(source) => {
+                // `any`: the list is every loaded check, in no hint order.
+                let classified = (!any)
+                    .then(|| InsertionPoint::from_selection(&source.message, source.span).ok())
+                    .flatten();
+                check_rows(checks, "", classified.as_ref(), |_, c| {
+                    Action::QuickCastScan {
+                        check: c.id().to_owned(),
+                    }
+                })
+            }
         };
         let head = if any && !point {
             ANY_HEADER.to_owned()
@@ -178,6 +227,12 @@ pub fn menu(
         )));
     } else if point {
         entries.push(Entry::Separator);
+        // SC7 §4.3: a layered point's no-match still names its layers.
+        if let At::Point { point, .. } = at {
+            if super::insertion::inside::is_layered(point) {
+                entries.extend(shape_note(point));
+            }
+        }
         entries.push(no_checks());
     }
     // TX-T9: a saved recipe over the selection, previewed before anything
@@ -207,6 +262,19 @@ fn point_title(point: &InsertionPoint, checks: usize) -> String {
         n => format!("{n} checks match"),
     };
     format!("{} · {count}", point.context.taxonomy())
+}
+
+/// The disabled row closing a structural point's checks (SC4 §5.3): how
+/// many intrusive checks match but are off in Settings. Activating it opens
+/// Settings › Scanner, where `Intrusive checks` is (UX should-fix 6).
+pub fn intrusive_hidden_row(n: usize) -> Entry {
+    Entry::Item(
+        Item::new(Action::Settings(crate::action::SettingsCmd::OpenSection(
+            crate::config::schema::SectionId::Scanner,
+        )))
+        .label(format!("+ {n} intrusive"))
+        .disabled_explained("off in Settings"),
+    )
 }
 
 /// The dropdown's row when no check matches the point. The reason is the
@@ -242,19 +310,38 @@ fn cast_rows(casts: &CastRegistry, caret: bool, blocked: Option<&'static str>) -
 }
 
 /// `<prefix><name>` check rows, severity-tagged, each running `action`.
+/// A check whose scan hints hold at `hints` (the point the list is for)
+/// carries the [`SUGGESTED`] cue (SC8.a).
 fn check_rows(
     checks: &[Check],
     prefix: &str,
+    hints: Option<&InsertionPoint>,
     action: impl Fn(usize, &Check) -> Action,
 ) -> Vec<Entry> {
     checks
         .iter()
         .enumerate()
         .map(|(i, check)| {
+            let mut item = Item::new(action(i, check));
+            if hints.is_some_and(|p| check.hinted(p)) {
+                item = item.cue(SUGGESTED);
+            }
             Entry::Item(
-                Item::new(action(i, check))
-                    .label(format!("{prefix}{}", fit_label(check.name())))
-                    .tag(severity_tag(check.severity())),
+                item
+                    // SC5 §2.1: a trailing `…` says a params form follows.
+                    .label(format!(
+                        "{prefix}{}{}",
+                        fit_label(check.name()),
+                        if check.params().is_empty() { "" } else { "…" }
+                    ))
+                    // SC4 §5.3: an intrusive check (offered only while
+                    // `[scanner] intrusive_checks` is on) is marked as one,
+                    // in the house `! intrusive` tag; running it asks first.
+                    .tag(if check.is_intrusive() {
+                        "! intrusive"
+                    } else {
+                        severity_tag(check.severity())
+                    }),
             )
         })
         .collect()
@@ -369,6 +456,10 @@ mod qc2_flow_tests;
 #[cfg(test)]
 #[path = "quick_cast_qc4_tests.rs"]
 mod qc4_flow_tests;
+
+#[cfg(test)]
+#[path = "quick_cast_sc8_tests.rs"]
+mod sc8_hint_tests;
 
 #[cfg(test)]
 mod tests {

@@ -43,6 +43,11 @@ fn filler(arg: &ArgSpec) -> Value {
         ArgKind::Choice { default, .. } => Value::String(default.to_owned()),
         ArgKind::Text { .. } => Value::String("abcdefghijklmnop".to_owned()),
         ArgKind::Toggle { .. } => Value::String("0123456789abcdef".to_owned()),
+        // The PC2 kinds: no built-in operation declares one.
+        ArgKind::Float { .. }
+        | ArgKind::Path { .. }
+        | ArgKind::List { .. }
+        | ArgKind::Map { .. } => arg.default_value(),
     }
 }
 
@@ -545,6 +550,11 @@ fn valid_args(spec: &'static OpSpec) -> BoxedStrategy<Value> {
                     (min..=max).prop_map(|n| Value::Number(n.into())).boxed()
                 }
                 ArgKind::Bytes { .. } | ArgKind::Toggle { .. } => Just(a.default_value()).boxed(),
+                // The PC2 kinds: no built-in operation declares one.
+                ArgKind::Float { .. }
+                | ArgKind::Path { .. }
+                | ArgKind::List { .. }
+                | ArgKind::Map { .. } => Just(a.default_value()).boxed(),
             };
             prop::option::of(value.prop_map(move |v| (key.clone(), v))).boxed()
         })

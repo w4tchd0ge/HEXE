@@ -1,65 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 2281
+assertion_line: 2307
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
-┏ ▸ Jobs · 1 running · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
-┃   Status        #   Action                       Target                                                                                                                     UTC      Duration Exit   ┃
-┃ ▸ ● 412/4614    #7  ffuf: common paths           http://127.0.0.1:8080/FUZZ                                                                             38 req/s · ETA 1:51 22:20:22 2m 58s   —      ┃
-┃   ◷ queued      #6  nmap                         192.0.2.7                                                                                                                  —        —        —      ┃
-┃   ! interrupted #5  nmap                         scanme.example                                                                                                             22:18:22 1m 03s   —      ┃
-┃   ■ cancelled   #4  nmap                         10.0.0.0/24                                                                                                                22:17:22 1m 03s   —      ┃
-┃   ✗ failed      #3  subfinder                    example.com                                                                                                                22:16:22 1m 03s   1      ┃
-┃   ✗ timed out   #2  ffuf                         https://app.test/FUZZ                                                                                                      22:15:22 1m 03s   sig 15 ┃
-┃   ✓ done        #1  nmap                         10.0.0.1                                                                                                                   22:14:22 1m 03s   0      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┃                                                                                                                                                                                                      ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Output ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  Output   Results   #7 ffuf: common paths · running · 412/4614 · 38 req/s · 0:12 · ETA 1:51 · 3 lines · http://127.0.0.1:8080/FUZZ                                                                   │
-│ $ ffuf -u http://127.0.0.1:8080/FUZZ -w /usr/share/seclists/common.txt -noninteractive -of json -o /tmp/job/out.json                                                                                 │
-│         /'___\  /'___\           /'___\                                                                                                                                                              │
-│  :: Method           : GET                                                                                                                                                                           │
-│  :: URL              : http://127.0.0.1:8080/FUZZ                                                                                                                                                    │
-│ :: Progress: [412/4614] :: Job [1/1] :: 38 req/sec :: Duration: [0:00:12] :: Errors: 0 ::                                                                                                            │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Tools › Jobs │ 127.0.0.1:8080 · Intercept off                                                                                     Del cancel · n run · Enter results · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ tools  scans                                                                                                                                                                  7 jobs 
+                 │━ ▸ Jobs · 1 running · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+  Traffic      – │   Status        #   Action                       Target                                                                                                      UTC      Duration Exit  
+  Held         0 │ ▸ ● 412/4614    #7  ffuf: common paths           http://127.0.0.1:8080/FUZZ                                                              38 req/s · ETA 1:51 22:20:22 2m 58s   —     
+  Map          0 │   ◷ queued      #6  nmap                         192.0.2.7                                                                                                   —        —        —     
+  Findings     – │   ! interrupted #5  nmap                         scanme.example                                                                                              22:18:22 1m 03s   —     
+  Signals      0 │   ■ cancelled   #4  nmap                         10.0.0.0/24                                                                                                 22:17:22 1m 03s   —     
+▸ Jobs         2 │   ✗ failed      #3  subfinder                    example.com                                                                                                 22:16:22 1m 03s   1     
+                 │   ✗ timed out   #2  ffuf                         https://app.test/FUZZ                                                                                       22:15:22 1m 03s   sig 15
+                 │   ✓ done        #1  nmap                         10.0.0.1                                                                                                    22:14:22 1m 03s   0     
+  Bench          │                                                                                                                                                                                      
+  Recast       0 │                                                                                                                                                                                      
+  Ritual       0 │                                                                                                                                                                                      
+  Scanner      0 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │─ Output ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │  Output   Results   #7 ffuf: common paths · running · 412/4614 · 38 req/s · 0:12 · ETA 1:51 · 3 lines · http://127.0.0.1:8080/FUZZ                                                   
+                 │ $ ffuf -u http://127.0.0.1:8080/FUZZ -w /usr/share/seclists/common.txt -noninteractive -of json -o /tmp/job/out.json                                                                 
+                 │         /'___\  /'___\           /'___\                                                                                                                                              
+                 │  :: Method           : GET                                                                                                                                                           
+                 │  :: URL              : http://127.0.0.1:8080/FUZZ                                                                                                                                    
+                 │ :: Progress: [412/4614] :: Job [1/1] :: 38 req/sec :: Duration: [0:00:12] :: Errors: 0 ::                                                                                            
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Apprentice   0 │                                                                                                                                                                                      
+  ○ off          │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Proxy          │                                                                                                                                                                                      
+  ○ 127.0.0.1    │                                                                                                                                                                                      
+    :8080        │                                                                                                                                                                                      
+  Intercept off  │                                                                                                                                                                                      
+ Jobs › 1/7 │ Intercept off                                                                     Del cancel · F8 mode · n run · Enter results · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

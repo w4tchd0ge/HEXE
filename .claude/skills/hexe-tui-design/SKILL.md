@@ -51,7 +51,7 @@ Answer these in a few lines, ideally in the tool's UX doc:
 
 1. **Purpose and workflow.** What is the user holding (a request, a host, a
    finding, a payload set)? Where did it come from, where does it go next
-   (Send to Recast/Ritual/Comparer, pivot, scan)? The next step must be one key
+   (Send to Recast/Ritual/Scry, pivot, scan)? The next step must be one key
    or one click away and named in the status bar.
 2. **Density.** Data panes (history, results, sitemap, interactions) are dense:
    one row per item, aligned columns, no blank lines. Decision surfaces (confirm

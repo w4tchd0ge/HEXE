@@ -360,7 +360,7 @@ fn the_close_dialog_runs_through_the_app() {
     ));
     app.keys("esc");
     assert!(app.state.overlay.is_none());
-    assert!(!app.screen().contains("+ New tab"), "kept");
+    assert!(!app.screen().contains("Recast is empty"), "kept");
     // Destructive: Cancel is selected, so Enter keeps the tab (UX request
     // 9, shell spec section 8).
     app.act(Action::RecastCloseTab);
@@ -373,12 +373,15 @@ fn the_close_dialog_runs_through_the_app() {
     }
     app.keys("enter");
     assert!(app.state.overlay.is_none());
-    assert!(!app.screen().contains("+ New tab"), "Enter kept it");
+    assert!(!app.screen().contains("Recast is empty"), "Enter kept it");
     // The close chord again closes (it arrives as a plain key: the
     // dialog's own key context is empty).
     app.act(Action::RecastCloseTab).keys("ctrl+w");
     assert!(app.state.overlay.is_none());
-    assert!(app.screen().contains("+ New tab"), "Ctrl+W Ctrl+W closed");
+    assert!(
+        app.screen().contains("Recast is empty"),
+        "Ctrl+W Ctrl+W closed"
+    );
     assert_eq!(app.toast(), "Closed Recast #1 · Alt+Shift+T reopens");
 }
 
@@ -386,7 +389,8 @@ fn the_close_dialog_runs_through_the_app() {
 fn target_bar_edits_parse_and_report_errors() {
     let mut r = Recast::default();
     let mut c = cx();
-    // Editing the target with no tab opens a blank one.
+    // The target belongs to a request: open one, then edit its target.
+    r.handle(&Action::RecastNewTab, &mut c);
     r.handle(&Action::RecastEditTarget, &mut c);
     assert_eq!(r.set.len(), 1);
     assert_eq!(r.focus_chain(), [Context::TextInput, Context::Recast]);
@@ -485,8 +489,18 @@ fn smart_paste_of_curl_into_an_empty_editor_sets_the_target() {
     r.handle(&Action::Paste("curl http://d.test/".into()), &mut c);
     assert_eq!(active(&r).target().map(|t| t.host.as_str()), Some("d.test"));
 
-    // Anything else is a plain paste (and opens a tab when there is none).
+    // Anything else pasted into the empty tool creates nothing and says
+    // the create key.
     let mut r = Recast::default();
+    let mut c = cx();
+    assert_eq!(
+        r.handle(&Action::Paste("hello".into()), &mut c),
+        Handled::Yes
+    );
+    assert!(r.set.is_empty());
+    assert_eq!(toasts(&c.take_requests()), [EMPTY]);
+    // In a blank tab it is a plain paste.
+    r.handle(&Action::RecastNewTab, &mut c);
     r.handle(&Action::Paste("hello".into()), &mut c);
     assert_eq!(r.set.len(), 1);
     assert_eq!(active(&r).request().as_bytes(), b"hello");
@@ -494,10 +508,52 @@ fn smart_paste_of_curl_into_an_empty_editor_sets_the_target() {
     // A non-blank request takes pastes as text.
     r.handle(&Action::Paste(curl.into()), &mut c);
     assert!(active(&r).request().as_bytes().starts_with(b"hellocurl"));
-    // Typing with no tab opens one.
+    // Typing or Edit target with no tab creates nothing either, whichever
+    // pane had the focus.
+    for pane in [REQUEST, RESPONSE] {
+        let mut r = Recast::default();
+        r.panes.set_focus(pane);
+        let mut c = cx();
+        assert_eq!(r.handle(&key('G'), &mut c), Handled::Yes);
+        assert_eq!(r.handle(&Action::RecastEditTarget, &mut c), Handled::Yes);
+        assert!(r.set.is_empty());
+        assert!(r.target_edit.is_none());
+        assert_eq!(toasts(&c.take_requests()), [EMPTY, EMPTY]);
+    }
+}
+
+/// A project with saved Recast items opens with them: they replace the
+/// empty state and the Bench row counts them.
+#[test]
+fn saved_tabs_load_and_replace_the_empty_state() {
+    let mut saved = Recast::default();
+    send_to(&mut saved, "/saved/one", 80);
+    send_to(&mut saved, "/saved/two", 80);
+    let json = match serde_json::to_string(saved.set()) {
+        Ok(j) => j,
+        Err(e) => panic!("{e}"),
+    };
+    let set: RecastSet = match serde_json::from_str(&json) {
+        Ok(s) => s,
+        Err(e) => panic!("{e}"),
+    };
+    // Before the restore: empty.
+    let mut app = App::with_state(app_with(Recast::default()), 160, 40);
+    app.lens();
+    assert!(app.screen().contains("Recast is empty"), "{}", app.screen());
+    // The engine hands the saved set over at attach.
     let mut r = Recast::default();
-    r.handle(&key('G'), &mut c);
-    assert_eq!(active(&r).request().as_bytes(), b"G");
+    r.on_restored(Some(set), &mut cx());
+    assert_eq!(crate::tools::Marks::bench_count(&r), 2);
+    let mut app = App::with_state(app_with(r), 160, 40);
+    app.lens();
+    let screen = app.screen();
+    assert!(!screen.contains("Recast is empty"), "{screen}");
+    assert!(screen.contains("/saved/two"), "{screen}");
+    assert!(
+        screen.lines().any(|l| l.starts_with("▸ Recast       2 ")),
+        "{screen}"
+    );
 }
 
 #[test]
@@ -945,6 +1001,7 @@ async fn sends_through_the_real_engine_and_records_a_recast_row() {
         jobs: Default::default(),
         keychain: Default::default(),
         plugins_dir: None,
+        data_dir: None,
         checks_dir: None,
         casts_dir: None,
         recipes_dir: None,
@@ -985,7 +1042,8 @@ async fn sends_through_the_real_engine_and_records_a_recast_row() {
     let screen = draw(&state, 120, 40);
     assert!(screen.contains("echo:/via-engine"), "{screen}");
     assert!(screen.contains("200 OK"), "{screen}");
-    assert!(screen.contains("Request · 1/1"), "{screen}");
+    // The context line's attempts: the one cast, answered.
+    assert!(screen.contains("attempts 1 200"), "{screen}");
 
     let Some(store) = engine.handle().history().cloned() else {
         panic!("no history store");
@@ -1022,11 +1080,20 @@ fn draw(state: &AppState, w: u16, h: u16) -> String {
 /// Draws just the Recast tool (no app around it) at `w`×`h`, with the
 /// default keymap's legacy labels.
 fn draw_tool(r: &Recast, w: u16, h: u16) -> String {
+    draw_tool_in(r, w, h, crate::theme::Theme::dark())
+}
+
+/// [`draw_tool`] under the classic shell (framed panes). ST0.b:
+/// classic-only, delete with the classic shell.
+fn draw_tool_classic(r: &Recast, w: u16, h: u16) -> String {
+    draw_tool_in(r, w, h, crate::testkit::classic_theme())
+}
+
+fn draw_tool_in(r: &Recast, w: u16, h: u16, theme: crate::theme::Theme) -> String {
     let km = match Keymap::defaults() {
         Ok(k) => k,
         Err(e) => panic!("{e}"),
     };
-    let theme = crate::theme::Theme::dark();
     let cx = super::super::RenderCx {
         theme: &theme,
         labels: crate::keymap::label::Labeler::new(&km, false, crate::config::KeyLabels::Physical),
@@ -1219,6 +1286,7 @@ fn snapshot_empty_state() {
 /// the request border, widest form that fits first.
 #[tokio::test]
 async fn snapshot_hooks_and_variables_both_applied() {
+    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
     let attempt = |hooks: &[&str]| {
         let mut r = one_tab();
         begin(&mut r);
@@ -1234,19 +1302,19 @@ async fn snapshot_hooks_and_variables_both_applied() {
         r
     };
     let r = attempt(&["pentest"]);
-    let widest = draw_tool(&r, 200, 40);
+    let widest = draw_tool_classic(&r, 200, 40);
     assert!(
         widest.contains("hook pentest + {{variables}} applied on cast · sent bytes in Logger"),
         "{widest}"
     );
-    let wide = draw_tool(&r, 120, 40);
+    let wide = draw_tool_classic(&r, 120, 40);
     assert!(
         wide.contains("hook pentest + vars applied on cast"),
         "{wide}"
     );
     insta::assert_snapshot!("recast_hooks_and_vars_120x40", wide);
-    insta::assert_snapshot!("recast_hooks_and_vars_80x24", draw_tool(&r, 80, 24));
-    let several = draw_tool(&attempt(&["pentest", "a", "b"]), 200, 40);
+    insta::assert_snapshot!("recast_hooks_and_vars_80x24", draw_tool_classic(&r, 80, 24));
+    let several = draw_tool_classic(&attempt(&["pentest", "a", "b"]), 200, 40);
     assert!(
         several.contains("pentest and 2 hooks + {{variables}} applied on cast"),
         "{several}"
@@ -1323,7 +1391,8 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
     use hexe_core::vars::WithheldWhy as W;
     let attempt = |withheld: &[&str], why| withheld_attempt(withheld, why, |_| {});
     let r = attempt(&["token"], Some(W::HostOutOfScope));
-    let classic = draw_tool(&r, 120, 40);
+    // ST0.b: classic-only, delete with the classic shell (the framed halves).
+    let classic = draw_tool_classic(&r, 120, 40);
     assert!(
         classic.contains("! {{token}} not filled · host not in scope"),
         "{classic}"
@@ -1345,17 +1414,17 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
         // An attempt recorded before the reason was kept.
         (None, "! {{token}} not filled "),
     ] {
-        let screen = draw_tool(&attempt(&["token"], why), 120, 40);
+        let screen = draw_tool_classic(&attempt(&["token"], why), 120, 40);
         assert!(screen.contains(says), "{why:?}: {screen}");
     }
     let three = attempt(&["token", "base", "ua"], Some(W::NoScopeRule));
-    let several = draw_tool(&three, 160, 40);
+    let several = draw_tool_classic(&three, 160, 40);
     assert!(
         several.contains("! {{token}} and 2 more not filled · no scope rule"),
         "{several}"
     );
     // Narrower, the reason goes first, the names stay.
-    let several = draw_tool(&three, 120, 40);
+    let several = draw_tool_classic(&three, 120, 40);
     assert!(
         several.contains("! {{token}} and 2 more not filled "),
         "{several}"
@@ -1400,17 +1469,18 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
 /// `· +1 note` when they do not.
 #[tokio::test]
 async fn snapshot_a_downgraded_and_withheld_cast_keeps_both_notes() {
+    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
     use hexe_core::vars::WithheldWhy as W;
     let r = withheld_attempt(&["token"], Some(W::HostOutOfScope), |i| {
         i.downgraded_h2 = true;
     });
-    let wide = draw_tool(&r, 160, 40);
+    let wide = draw_tool_classic(&r, 160, 40);
     assert!(
         wide.contains("! {{token}} not filled · host not in scope · sent as HTTP/1.1"),
         "{wide}"
     );
     insta::assert_snapshot!("recast_withheld_and_downgraded_160x40", wide);
-    let narrow = draw_tool(&r, 100, 40);
+    let narrow = draw_tool_classic(&r, 100, 40);
     assert!(narrow.contains("not filled"), "{narrow}");
     assert!(
         narrow.contains("· +1 note") || narrow.contains("· sent as HTTP/1.1"),
@@ -1421,7 +1491,7 @@ async fn snapshot_a_downgraded_and_withheld_cast_keeps_both_notes() {
         i.hooks = vec!["auth".to_owned()];
         i.written = Some(i.request.clone());
     });
-    let screen = draw_tool(&hooked, 160, 40);
+    let screen = draw_tool_classic(&hooked, 160, 40);
     assert!(
         screen.contains("! {{token}} not filled · no scope rule · hook auth applied"),
         "{screen}"
@@ -1429,7 +1499,7 @@ async fn snapshot_a_downgraded_and_withheld_cast_keeps_both_notes() {
     let filled = withheld_attempt(&["token"], Some(W::NoScopeRule), |i| {
         i.written = Some(i.request.clone());
     });
-    let screen = draw_tool(&filled, 160, 40);
+    let screen = draw_tool_classic(&filled, 160, 40);
     assert!(
         screen.contains("! {{token}} not filled · no scope rule · vars applied"),
         "{screen}"
@@ -1762,10 +1832,10 @@ async fn snapshot_render_picture_low_colour() {
     }
 }
 
-/// H3 UX #4: Send response to Comparer takes the tab's response from any
+/// H3 UX #4: Send response to Scry takes the tab's response from any
 /// pane; before a send it says to send first.
 #[tokio::test]
-async fn send_response_to_comparer_takes_the_tabs_response() {
+async fn send_response_to_scry_takes_the_tabs_response() {
     use crate::tools::ComparePart;
     let mut r = one_tab();
     assert_eq!(r.compare_source(ComparePart::Response), None);
@@ -1845,6 +1915,7 @@ async fn snapshot_error() {
 
 #[tokio::test]
 async fn snapshot_history_title() {
+    // ST0.b: classic-only, delete with the classic shell (the request title's `3/7`; the lens shows the attempts on the context line)
     let mut r = one_tab();
     for n in 0..7 {
         begin(&mut r);
@@ -1854,19 +1925,20 @@ async fn snapshot_history_title() {
         r.handle(&Action::RecastHistoryPrev, &mut cx());
     }
     let s = app_with(r);
-    let screen = draw(&s, 120, 40);
+    let screen = draw(&crate::testkit::classic_state(s), 120, 40);
     assert!(screen.contains("Request · 3/7"), "{screen}");
     insta::assert_snapshot!("recast_history_3_of_7_120x40", screen);
 }
 
 #[test]
 fn snapshot_tab_strip_overflow() {
+    // ST0.b: classic-only, delete with the classic shell (the tab strip)
     let mut r = Recast::default();
     for n in 0..15 {
         send_to(&mut r, &format!("/page/{n}"), 80);
     }
     r.handle(&Action::RecastSelectTab(7), &mut cx());
-    let s = app_with(r);
+    let s = crate::testkit::classic_state(app_with(r));
     let screen = draw(&s, 120, 40);
     let strip = screen.lines().nth(1).unwrap_or_default().to_owned();
     assert!(strip.starts_with("‹ "), "{strip}");
@@ -1908,33 +1980,21 @@ fn mouse_hits_resolve_to_recast_actions() {
     if let Err(e) = term.draw(|f| hits = crate::ui::render(&s, f)) {
         panic!("{e}");
     }
-    let at = |x, y| hits.hit(x, y).cloned();
-    let button = |a: Action| Some(HitTarget::Button(Box::new(a)));
+    let shown = |want: HitTarget| hits.regions().iter().any(|(_, t)| *t == want);
+    let button = |a: Action| HitTarget::Button(Box::new(a));
     // Labels: press selects, double click renames, middle click closes.
-    assert_eq!(
-        at(1, 1),
-        Some(HitTarget::Label {
-            press: Box::new(Action::RecastSelectTab(0)),
-            double: Box::new(Action::RecastRenameTab),
-            middle: Box::new(Action::RecastCloseTabAt(0)),
-        })
-    );
-    let strip = draw(&s, 120, 40)
-        .lines()
-        .nth(1)
-        .unwrap_or_default()
-        .to_owned();
-    let plus = strip.find(" + ").map(|i| strip[..i].chars().count());
-    let plus = u16::try_from(plus.unwrap_or(0)).unwrap_or(0);
-    assert_eq!(at(plus + 1, 1), button(Action::RecastNewTab));
-    assert_eq!(at(3, 2), button(Action::RecastEditTarget));
-    assert_eq!(
-        at(5, 6),
-        Some(HitTarget::Pane {
-            tool: ToolId::Recast.tab(),
-            pane: REQUEST
-        })
-    );
+    assert!(shown(HitTarget::Label {
+        press: Box::new(Action::RecastSelectTab(0)),
+        double: Box::new(Action::RecastRenameTab),
+        middle: Box::new(Action::RecastCloseTabAt(0)),
+    }));
+    // The action bar's `[ + New ]`, the target and the request pane.
+    assert!(shown(button(Action::RecastNewTab)));
+    assert!(shown(button(Action::RecastEditTarget)));
+    assert!(shown(HitTarget::Pane {
+        tool: ToolId::Recast.tab(),
+        pane: REQUEST
+    }));
 }
 
 // ---- QA (D-UI review) -----------------------------------------------------
@@ -2100,6 +2160,7 @@ fn smart_paste_asks_for_a_missing_target_even_with_warnings() {
 
     // Target set by hand, raw paste without Host: kept, no prompt.
     let mut r = Recast::default();
+    r.handle(&Action::RecastNewTab, &mut c);
     r.handle(&Action::RecastEditTarget, &mut c);
     for _ in 0..10 {
         r.handle(&named(Key::Backspace), &mut c);
@@ -2145,6 +2206,7 @@ fn target_bar_ipv6_ports_and_junk() {
     // Pasted into the bar: a control character never gets in.
     let mut r = Recast::default();
     let mut c = cx();
+    r.handle(&Action::RecastNewTab, &mut c);
     r.handle(&Action::RecastEditTarget, &mut c);
     r.handle(&Action::Paste("\u{1b}[2Jhttps://".into()), &mut c);
     assert!(r
@@ -2491,10 +2553,17 @@ fn double_and_middle_click_on_the_strip() {
         crate::hit::tests::FakeClock::new(),
         crate::hit::ClickConfig::default(),
     );
+    // The first tab's label on the context line.
+    let Some(label) = hits.regions().iter().find_map(|(r, t)| match t {
+        HitTarget::Label { press, .. } if **press == Action::RecastSelectTab(0) => Some(*r),
+        _ => None,
+    }) else {
+        panic!("no label for the first tab")
+    };
     let ev = |kind| MouseEvent {
         kind,
-        column: 2,
-        row: 1,
+        column: label.x + 1,
+        row: label.y,
         modifiers: KeyModifiers::NONE,
     };
     let left = MouseEventKind::Down(MouseButton::Left);
@@ -2614,7 +2683,8 @@ fn identical_tab_titles_get_a_query_hint() {
     for i in 0..2 {
         send_to(&mut r, &format!("/echo?i={i}"), 80);
     }
-    let strip = draw_tool(&r, 120, 30)
+    // ST0.b: classic-only, delete with the classic shell (the tab strip).
+    let strip = draw_tool_classic(&r, 120, 30)
         .lines()
         .next()
         .unwrap_or_default()
@@ -2762,14 +2832,15 @@ fn toasts_fit_44_cells_with_any_labels() {
 /// says `draft`, sizes read `1,234 B`.
 #[tokio::test]
 async fn target_bar_titles_and_sizes() {
+    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
     let mut r = Recast::default();
     r.handle(&Action::RecastNewTab, &mut cx());
-    let screen = draw_tool(&r, 100, 30);
+    let screen = draw_tool_classic(&r, 100, 30);
     let bar = screen.lines().nth(1).unwrap_or_default();
     assert!(bar.contains("not set · Ctrl+L or click to set it"), "{bar}");
     assert!(bar.trim_end().ends_with("^L edit"), "{bar}");
     let r = one_tab();
-    let screen = draw_tool(&r, 100, 30);
+    let screen = draw_tool_classic(&r, 100, 30);
     let bar = screen.lines().nth(1).unwrap_or_default();
     assert!(bar.contains("https://shop.test:443"), "{bar}");
     assert!(bar.trim_end().ends_with("^L edit"), "{bar}");
@@ -2791,7 +2862,7 @@ async fn target_bar_titles_and_sizes() {
     r.handle(&key('!'), &mut c);
     let label = history_label(active(&r), active_ui(&r));
     assert_eq!(label.as_deref(), Some("draft (from 1/1)"));
-    let screen = draw_tool(&r, 120, 30);
+    let screen = draw_tool_classic(&r, 120, 30);
     assert!(screen.contains("Request · draft (from 1/1)"), "{screen}");
     assert!(!screen.contains("forked"), "{screen}");
 }
@@ -2800,6 +2871,7 @@ async fn target_bar_titles_and_sizes() {
 /// border, so no content row is lost.
 #[tokio::test]
 async fn editors_wrap_and_draw_status_in_the_border() {
+    // ST0.b: classic-only, delete with the classic shell (status in the bottom border)
     let mut r = one_tab();
     begin(&mut r);
     complete(&mut r, RESPONSE_BYTES, 9);
@@ -2809,7 +2881,7 @@ async fn editors_wrap_and_draw_status_in_the_border() {
         assert!(o.wrap && !o.show_status, "{o:?}");
     }
     assert!(ui.response.options().read_only);
-    let screen = draw_tool(&r, 80, 24);
+    let screen = draw_tool_classic(&r, 80, 24);
     let bottom = screen.lines().last().unwrap_or_default();
     assert!(
         bottom.contains("Ln 1, Col 1") || bottom.contains("1:1"),
@@ -3045,7 +3117,23 @@ fn evidence_of_a_never_sent_draft_is_the_request_alone() {
 const STALE: &[u8] =
     b"POST /api/login HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice&pass=x";
 
-/// One tab whose request declares 3 bytes over a 17-byte body.
+/// Switches the active tab's fix on cast off (B7: it is on by default), so
+/// a stale length is warned about instead of promised a fix.
+fn length_as_written(r: &mut Recast) {
+    assert!(
+        active(r).options().update_content_length,
+        "B7: a new tab fixes Content-Length on cast"
+    );
+    let mut c = cx();
+    r.handle(&Action::RecastAutoContentLength, &mut c);
+    assert_eq!(
+        toasts(&c.take_requests()),
+        ["Content-Length is cast as written · this tab"]
+    );
+}
+
+/// One tab whose request declares 3 bytes over a 17-byte body, its fix on
+/// cast switched off.
 pub(crate) fn stale_tab() -> Recast {
     let mut r = Recast::default();
     let req = AppRequest::SendToRecast {
@@ -3053,7 +3141,71 @@ pub(crate) fn stale_tab() -> Recast {
         target: Target::new(Scheme::Https, "shop.test", 443),
     };
     r.receive(&req, &mut cx());
+    length_as_written(&mut r);
     r
+}
+
+/// [`stale_tab`] with the fix on cast left on (the default, B7).
+pub(crate) fn stale_tab_fixing() -> Recast {
+    tab_with(STALE)
+}
+
+/// QA-2908: the form the status line holds names the switch, by its key
+/// or by the menu row, and is shorter than every other form that does.
+#[test]
+fn the_held_length_form_names_the_switch() {
+    use crate::tools::border;
+    use hexe_core::http::{DeclaredLength, LengthMismatch};
+    let m = LengthMismatch {
+        declared: DeclaredLength::Value(3),
+        body: 17,
+    };
+    // Without a key: the menu's row by its one name, then without the
+    // leading word (QA-2908: what fits at 120 columns). The cue and the
+    // menu row share the name (B7 UX review).
+    assert_eq!(
+        border::length_hold(&m, None),
+        [
+            "Length 3→17 · menu: Auto length",
+            "3→17 · menu: Auto length",
+        ]
+    );
+    assert_eq!(border::KEEP_LENGTH_ROW, "Auto length");
+    for h in border::length_hold(&m, None) {
+        assert!(h.ends_with(&format!("menu: {}", border::KEEP_LENGTH_ROW)));
+    }
+    assert_eq!(
+        border::length_hold(&m, Some("M-L")),
+        ["Length 3→17 · M-L keeps it"]
+    );
+    for key in [None, Some("M-L")] {
+        let held = border::length_hold(&m, key);
+        let forms = border::length_caveats(&m, true, key);
+        // Longest first, each shorter than the forms it follows, every
+        // one naming the switch.
+        for pair in held.windows(2) {
+            assert!(pair[0].chars().count() > pair[1].chars().count());
+        }
+        let first = held.first().cloned().unwrap_or_default();
+        for f in forms.iter().take(border::LENGTH_HOLD_LEAD) {
+            assert!(f.chars().count() > first.chars().count(), "{f} / {first}");
+        }
+        for h in &held {
+            assert!(h.contains("menu: Auto") || h.contains("M-L"), "{h}");
+        }
+    }
+    // The other declared lengths keep their numbers in the last form.
+    for (declared, last) in [
+        (DeclaredLength::Missing, "+17 · menu: Auto length"),
+        (DeclaredLength::Repeated, "→17 · menu: Auto length"),
+        (DeclaredLength::Invalid, "→17 · menu: Auto length"),
+    ] {
+        let m = LengthMismatch { declared, body: 17 };
+        assert_eq!(
+            border::length_hold(&m, None).last().map(String::as_str),
+            Some(last)
+        );
+    }
 }
 
 fn fixed() -> Vec<u8> {
@@ -3064,8 +3216,9 @@ fn fixed() -> Vec<u8> {
 
 #[test]
 fn a_stale_content_length_shows_and_is_fixed_only_on_request() {
+    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
     let mut r = stale_tab();
-    let screen = draw_tool(&r, 140, 24);
+    let screen = draw_tool_classic(&r, 140, 24);
     assert!(
         screen.contains("! Content-Length 3 ≠ body 17 · M-K fixes"),
         "{screen}"
@@ -3075,7 +3228,7 @@ fn a_stale_content_length_shows_and_is_fixed_only_on_request() {
     // Narrower, a shorter form keeps the key (C5 UX review #3). QA-196: the
     // position drops its byte counts first, so an even fuller caveat with
     // the `M-K fixes` key survives at 80 columns.
-    let narrow = draw_tool(&r, 80, 24);
+    let narrow = draw_tool_classic(&r, 80, 24);
     assert!(narrow.contains("! Length 3 ≠ 17 · M-K fixes"), "{narrow}");
     // Never fixed behind the user's back: the bytes are as sent to Recast.
     assert_eq!(active(&r).request().as_bytes(), STALE);
@@ -3085,7 +3238,7 @@ fn a_stale_content_length_shows_and_is_fixed_only_on_request() {
     assert_eq!(r.handle(&Action::FixContentLength, &mut cx()), Handled::Yes);
     assert_eq!(active(&r).request().as_bytes(), &fixed()[..]);
     assert_eq!(active_ui(&r).request.message().as_bytes(), &fixed()[..]);
-    assert!(!draw_tool(&r, 120, 30).contains("Content-Length 3"));
+    assert!(!draw_tool_classic(&r, 120, 30).contains("Content-Length 3"));
     assert_eq!(r.hints(), RESPONSE_HINTS);
     // Again: nothing to fix, and it says so.
     let mut c = cx();
@@ -3156,16 +3309,31 @@ fn the_fix_on_send_switch_is_per_tab_shown_and_saved() {
         ["Content-Length is fixed on cast · this tab"]
     );
     assert!(active(&r).options().update_content_length);
-    let screen = draw_tool(&r, 120, 30);
-    assert!(screen.contains("Request · auto length"), "{screen}");
-    assert!(screen.contains("Content-Length 3 → 17 on cast"), "{screen}");
+    // B7: off is the marked state now (the lens names it on the rule).
+    assert!(
+        draw_tool(&stale_tab(), 120, 30).contains("Request · 81 B · length as written"),
+        "off is named in the title"
+    );
+    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
+    let screen = draw_tool_classic(&r, 120, 30);
+    assert!(!screen.contains("length as written"), "{screen}");
+    assert!(
+        screen.contains("Length 3 → 17 on cast · menu: Auto length"),
+        "{screen}"
+    );
     // The switch shows the fix; it does not apply it before the send.
     assert_eq!(active(&r).request().as_bytes(), STALE);
     assert_eq!(r.hints(), REQUEST_HINTS);
     insta::assert_snapshot!("recast_length_auto_120x30", screen);
-    // A second tab keeps its own (off) switch.
+    // A second tab has its own switch: on, the default (B7), whatever
+    // the first tab's is.
     r.handle(&Action::RecastNewTab, &mut cx());
-    assert!(!active(&r).options().update_content_length);
+    assert!(active(&r).options().update_content_length);
+    // On a plain new tab the menu stays short: no length rows.
+    let Some(menu) = r.context_menu(&MenuTarget::Keyboard) else {
+        panic!("a menu");
+    };
+    assert!(!menu.actions().contains(&Action::RecastAutoContentLength));
     // The menu shows both, the switch checked on the tab that has it.
     r.handle(&Action::RecastTabPrev, &mut cx());
     let Some(menu) = r.context_menu(&MenuTarget::Keyboard) else {
@@ -3196,13 +3364,16 @@ async fn sends_as_written_unless_the_tab_fixes_on_send() {
         target: target(addr.port()),
     };
     r.receive(&req, &mut c);
-    // Off: sent byte for byte, stale length and all.
+    // Off (switched off for this tab): sent byte for byte, stale length
+    // and all.
+    length_as_written(&mut r);
     r.handle(&Action::CastRequest, &mut c);
     settle(&mut r, &mut rx).await;
     assert_eq!(active(&r).history()[0].request.as_bytes(), STALE);
     assert_eq!(active_ui(&r).request.message().as_bytes(), STALE);
 
-    // On: the editor shows the fixed request (undoable) and that is sent.
+    // On (the default): the editor shows the fixed request (undoable) and
+    // that is sent.
     r.handle(&Action::RecastAutoContentLength, &mut c);
     r.handle(&Action::CastRequest, &mut c);
     assert_eq!(active_ui(&r).request.message().as_bytes(), &fixed()[..]);
@@ -3234,19 +3405,27 @@ fn request_border(screen: &str) -> String {
 
 #[test]
 fn narrow_borders_keep_the_fix_key_longest() {
+    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
     // C5 UX review #3: shorter forms before any cut, the key last to go.
     let mut r = tab_with(
         b"POST /api/login HTTP/1.1\r\nHost: shop.test\r\n\r\n{\"user\":\"alice\",\"pass\":\"xx\"}",
     );
-    let screen = draw_tool(&r, 80, 24);
+    // B7: by default the border promises the fix instead of warning.
+    let border = request_border(&draw_tool_classic(&r, 140, 24));
+    assert!(
+        border.contains("Length 28 added on cast · menu: Auto length") && !border.contains('!'),
+        "{border}"
+    );
+    length_as_written(&mut r);
+    let screen = draw_tool_classic(&r, 80, 24);
     let border = request_border(&screen);
     assert!(border.contains("! No length · M-K"), "{border}");
     insta::assert_snapshot!("recast_length_missing_80x24", screen);
     // A little wider, the key keeps its verb.
-    let border = request_border(&draw_tool(&r, 100, 24));
+    let border = request_border(&draw_tool_classic(&r, 100, 24));
     assert!(border.contains("! No length · M-K fixes"), "{border}");
     // Wide enough: the full copy.
-    let wide = request_border(&draw_tool(&r, 140, 24));
+    let wide = request_border(&draw_tool_classic(&r, 140, 24));
     assert!(
         wide.contains("! No Content-Length · body 28 B · M-K fixes"),
         "{wide}"
@@ -3255,9 +3434,9 @@ fn narrow_borders_keep_the_fix_key_longest() {
     // before the caveat is cut, so the short form with its `M-K fixes` key
     // fits even here.
     r = stale_tab();
-    let border = request_border(&draw_tool(&r, 80, 24));
+    let border = request_border(&draw_tool_classic(&r, 80, 24));
     assert!(border.contains("! Length 3 ≠ 17 · M-K fixes"), "{border}");
-    let border = request_border(&draw_tool(&r, 100, 24));
+    let border = request_border(&draw_tool_classic(&r, 100, 24));
     assert!(border.contains("! Length 3 ≠ 17 · M-K fixes"), "{border}");
 }
 
@@ -3290,21 +3469,125 @@ fn length_caveats_narrow_longest_first() {
         crate::tools::border::length_caveats(&m(DeclaredLength::Repeated), false, k).last(),
         Some(&"! 2× length · M-K".to_owned())
     );
+    // B7: with the fix on cast on (the default) every form that has the
+    // room names the switch that keeps the length as written: its key
+    // when it has one, else the request menu's row.
+    let k = Some("M-L");
     assert_eq!(
-        crate::tools::border::length_caveats(&m(DeclaredLength::Missing), true, k)[0],
-        "Content-Length: 17 added on cast"
+        crate::tools::border::length_caveats(&m(DeclaredLength::Missing), true, k),
+        [
+            "Content-Length: 17 added on cast · M-L keeps it as written",
+            "Length 17 added on cast · M-L keeps it",
+            "Content-Length: 17 added on cast",
+            "Length 17 added on cast",
+            "Length +17",
+        ]
     );
+    assert_eq!(
+        crate::tools::border::length_caveats(&m(DeclaredLength::Value(3)), true, None),
+        [
+            "Content-Length 3 → 17 on cast · menu: Auto length keeps it as written",
+            "Length 3 → 17 on cast · menu: Auto length",
+            "Content-Length 3 → 17 on cast",
+            "Length 3 → 17 on cast",
+            "Length 3→17",
+        ]
+    );
+    // Repeated lengths: the cast leaves one.
+    assert_eq!(
+        crate::tools::border::length_caveats(&m(DeclaredLength::Repeated), true, k)[1],
+        "Length → one, 17 on cast · M-L keeps it"
+    );
+}
+
+/// B7 review: the pre-cast cue names the switch. The action ships without
+/// a key, so the cue names the request menu's row (the same words as the
+/// row); a key the user binds shows instead. A hand-set length and a
+/// repeated one both get the cue, and the fix does what it says.
+#[test]
+fn the_cast_cue_says_how_to_keep_the_length_as_written() {
+    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
+    let raw = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice";
+    let mut r = tab_with(raw);
+    let screen = draw_tool_classic(&r, 200, 24);
+    assert!(
+        screen.contains("Content-Length 3 → 10 on cast · menu: Auto length keeps it as written"),
+        "{screen}"
+    );
+    // The row it names is in the request's menu, ticked.
+    assert_eq!(crate::tools::border::KEEP_LENGTH_ROW, "Auto length");
+    // Narrower: the switch is still named before the bare forms.
+    let border = request_border(&draw_tool_classic(&r, 140, 24));
+    assert!(
+        border.contains("Length 3 → 10 on cast · menu: Auto length"),
+        "{border}"
+    );
+    // Turned off: the length is cast as written and the cue is the warning.
+    length_as_written(&mut r);
+    let id = active(&r).id();
+    r.fix_length_before_send(id);
+    assert_eq!(active_ui(&r).request.message().as_bytes(), raw);
+
+    // Repeated lengths: the cue says one is left, and one is.
+    let dup = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\nContent-Length: 99\r\n\r\nuser=alice";
+    let mut r = tab_with(dup);
+    let screen = draw_tool_classic(&r, 200, 24);
+    assert!(
+        screen.contains("Content-Length → one, 10 on cast · menu: Auto length"),
+        "{screen}"
+    );
+    let id = active(&r).id();
+    r.fix_length_before_send(id);
+    assert_eq!(
+        active_ui(&r).request.message().as_bytes(),
+        b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 10\r\n\r\nuser=alice"
+    );
+
+    // An unusual `Transfer-Encoding` spelling: no cue, nothing rewritten.
+    let te = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\nTransfer-Encoding : chunked\r\n\r\n4\r\nuser\r\n0\r\n\r\n";
+    let mut r = tab_with(te);
+    assert!(!draw_tool_classic(&r, 200, 24).contains("on cast"));
+    let id = active(&r).id();
+    r.fix_length_before_send(id);
+    assert_eq!(active_ui(&r).request.message().as_bytes(), te);
+}
+
+/// B7: on by default, the fix touches nothing the opt-in fix left alone:
+/// no body and no length, a `Transfer-Encoding`, an HTTP/2 request with no
+/// length. The border promises nothing either.
+#[test]
+fn the_default_fix_leaves_bodiless_chunked_and_http2_requests_alone() {
+    let cases: [&[u8]; 3] = [
+        b"GET /a HTTP/1.1\r\nHost: shop.test\r\n\r\n",
+        b"POST /a HTTP/1.1\r\nHost: shop.test\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nuser\r\n0\r\n\r\n",
+        b"POST /a HTTP/2\r\nHost: shop.test\r\n\r\nuser=alice",
+    ];
+    for raw in cases {
+        let mut r = tab_with(raw);
+        assert!(active(&r).options().update_content_length);
+        let id = active(&r).id();
+        r.fix_length_before_send(id);
+        assert_eq!(active_ui(&r).request.message().as_bytes(), raw);
+        // ST0.a: lens differs — the status line's short cue drops `on cast`, QA-2759
+        let screen = draw_tool_classic(&r, 140, 24);
+        assert!(!screen.contains("on cast"), "{screen}");
+        assert_eq!(r.hints(), REQUEST_HINTS);
+    }
 }
 
 #[test]
 fn http2_requests_need_no_content_length() {
+    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
     // QA C5 low finding: HTTP/2 frames the body, so a missing length is
     // normal there; a wrong one still warns.
     let r = tab_with(b"POST /a HTTP/2\r\nHost: shop.test\r\n\r\nuser=alice");
-    assert!(!draw_tool(&r, 140, 24).contains("Content-Length"));
+    assert!(!draw_tool_classic(&r, 140, 24).contains("Content-Length"));
     assert_eq!(r.hints(), REQUEST_HINTS);
-    let r = tab_with(b"POST /a HTTP/2\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice");
-    assert!(draw_tool(&r, 140, 24).contains("! Content-Length 3 ≠ body 10"));
+    let mut r =
+        tab_with(b"POST /a HTTP/2\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice");
+    assert!(draw_tool_classic(&r, 140, 24).contains("Length 3 → 10 on cast"));
+    length_as_written(&mut r);
+    assert!(draw_tool_classic(&r, 140, 24).contains("! Content-Length 3 ≠ body 10"));
     assert_eq!(r.hints(), REQUEST_LENGTH_HINTS);
 }
 

@@ -592,7 +592,10 @@ async fn b_a_real_upstream_certificate_error_is_shown_not_hidden() {
         !dom.contains(MARKER),
         "the invalid origin's page never shows"
     );
-    assert!(dom.contains("hexe: "), "HEXE's error page is shown: {dom}");
+    assert!(
+        dom.contains("Secure connection to"),
+        "HEXE's error page is shown: {dom}"
+    );
     assert!(
         dom.to_ascii_lowercase().contains("certificate") || dom.contains("tls"),
         "it names the certificate failure: {dom}"

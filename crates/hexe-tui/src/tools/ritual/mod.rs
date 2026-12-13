@@ -7,10 +7,11 @@
 //! tab strip    │ 1 POST /login ↻ │ 2 GET /a │ +
 //! view strip    Positions  Payloads  Options  Results     37/300 ⏸ Pause ■ Cancel
 //! Positions    Target https://a.test:443            ^L edit
-//!              ┏ ▸ Template · 2 § ━━━━━━━━━┓┌ Positions ───────────┐
-//!              ┃ POST /login HTTP/1.1      ┃│ Attack ‹ Sniper ›    │
-//!              ┃ user=§admin§&pass=§x§     ┃│ Add § Clear § Auto § │
-//!              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│ 1 user  body param … │
+//!              ┏ ▸ Template · 2 ¤ ━━━━━━━━━┓┌ Positions ────────────────┐
+//!              ┃ POST /login HTTP/1.1      ┃│ Attack ‹ Single ›         │
+//!              ┃ user=¤admin¤&pass=¤x¤     ┃│ [Add point] [Clear points]│
+//!              ┃                           ┃│ [Auto points]             │
+//!              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│ 1 user  body param …      │
 //! Payloads     one form: set, type, items/fields, processing rules, count
 //! Options      one form: concurrency, delay, timeout, retries, redirects,
 //!              Content-Length, grep match / extract
@@ -58,6 +59,8 @@ mod oracle_tests;
 mod qc3_tests;
 mod render;
 mod results;
+#[cfg(test)]
+mod sc7_tests;
 pub(crate) mod setup;
 #[cfg(test)]
 mod task_tests;
@@ -70,8 +73,7 @@ use std::time::{Duration, Instant};
 use hexe_core::history::HistoryId;
 use hexe_core::http::{HttpMessage, Span};
 use hexe_core::insertion::{
-    discover_with, DiscoverOptions, Encoding, InsertionPoint, InsertionPoints,
-    DEFAULT_URL_ENCODE_CHARS,
+    DiscoverOptions, Encoding, InsertionPoint, InsertionPoints, DEFAULT_URL_ENCODE_CHARS,
 };
 use hexe_core::net::Target;
 use hexe_core::ritual::{AttackConfig, AttackEnd, AttackProgress, ProcessingRule, RecipeRule};
@@ -123,6 +125,9 @@ const SLOT_ROWS: usize = 10;
 
 /// Toasts stay within 44 cells (shell spec section 5).
 const TOAST_CELLS: u16 = 44;
+/// Toast for typing, a paste or Edit target with no attack: nothing is
+/// created without the create action.
+const EMPTY: &str = "Ritual is empty · {ritual.tab_new} new attack";
 
 /// How often deferred editor re-highlighting is checked while pending.
 const TICK_EVERY: Duration = Duration::from_millis(100);
@@ -133,7 +138,7 @@ const RELOAD_AFTER: Duration = Duration::from_millis(300);
 const RELOAD_TRIES: u8 = 10;
 
 const HINT_START: Hint = Hint::new(Action::Ritual(RitualCmd::Start), "start");
-const HINT_ADD: Hint = Hint::new(Action::Ritual(RitualCmd::AddPoint), "add §");
+const HINT_ADD: Hint = Hint::new(Action::Ritual(RitualCmd::AddPoint), "add point");
 const HINT_VIEW: Hint = Hint::with_key(Action::Ritual(RitualCmd::ViewNext), "view", "ctrl+shift+.");
 const HINT_NEW: Hint = Hint::new(Action::Ritual(RitualCmd::TabNew), "new tab");
 const HINT_SORT: Hint = Hint::new(Action::Ritual(RitualCmd::SortNext), "sort");
@@ -147,7 +152,10 @@ const HINT_BASELINE: Hint =
 const HINT_OUTLIER: Hint =
     Hint::new(Action::Ritual(RitualCmd::OutlierNext), "outlier").over_palette();
 const HINT_MARK: Hint = Hint::new(Action::Ritual(RitualCmd::Mark), "mark/unmark");
-const HINT_COMPARE: Hint = Hint::new(Action::Scry(crate::scry::ScryCmd::Compare), "compare");
+const HINT_COMPARE: Hint = Hint::new(
+    Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare),
+    "compare",
+);
 
 const TEMPLATE_HINTS: &[Hint] = &[HINT_ADD, HINT_START, HINT_VIEW, HINT_NEW];
 const FORM_HINTS: &[Hint] = &[HINT_START, HINT_VIEW, HINT_NEW];
@@ -331,7 +339,11 @@ pub struct Tab {
     template: Editor,
     /// Validated insertion points in the template.
     points: InsertionPoints,
-    /// Selected row of the point list (0 = attack type, then points).
+    /// The points before the reveal's last *Add point to Ritual* replaced
+    /// a carrier (SC7 §5: one undo step); cleared by any other change.
+    points_undo: Option<Vec<InsertionPoint>>,
+    /// Selected row of the point list ([`ROW_ATTACK`], [`ROW_ENCODE`],
+    /// then the points from [`FIRST_POINT`]).
     point_row: usize,
     /// The last positions problem (overlap, stale point), shown in the
     /// Positions pane until the next change.
@@ -432,6 +444,7 @@ impl Tab {
             target,
             template: Editor::new(request).with_options(host_options(false)),
             points: InsertionPoints::empty(),
+            points_undo: None,
             point_row: 0,
             pos_error: None,
             setup: AttackSetup::default(),
@@ -498,12 +511,13 @@ impl Tab {
         self.setup.ensure_sets(self.points.len());
         let need = self.setup.sets_needed(self.points.len());
         self.set = self.set.min(need.saturating_sub(1));
-        self.point_row = self.point_row.min(self.points.len());
+        self.point_row = self.point_row.min(self.points.len() + ROW_ENCODE);
     }
 
     /// Re-anchors the points after the template changed from `before`
     /// (one edit, recovered by diffing); returns how many were dropped.
     fn follow_edit(&mut self, before: &HttpMessage) -> usize {
+        self.points_undo = None;
         let after = self.template.message().clone();
         let (old, new_len) = diff(before.as_bytes(), after.as_bytes());
         let mut kept = Vec::with_capacity(self.points.len());
@@ -586,7 +600,7 @@ impl Tab {
             return Err("Set the target first".to_owned());
         };
         if self.points.is_empty() {
-            return Err("Add a § first".to_owned());
+            return Err("Add a point first".to_owned());
         }
         let n = self.points.len();
         for (i, s) in self.setup.used_sets(n).iter().enumerate() {
@@ -872,12 +886,12 @@ fn replace_dialog(n: usize) -> Dialog {
 }
 
 /// `Sent to Ritual #3 · <Go to Ritual key> shows it` (with a point:
-/// `Ritual #3 · 1 § · …`); the key part is dropped while unbound.
+/// `Ritual #3 · 1 ¤ · …`); the key part is dropped while unbound.
 fn sent_toast(id: u32, points: usize) -> String {
     let key = ToolId::Ritual.select_placeholder();
     match points {
         0 => format!("Sent to Ritual #{id} · {key} shows it"),
-        n => format!("Ritual #{id} · {n} § · {key} shows it"),
+        n => format!("Ritual #{id} · {n} ¤ · {key} shows it"),
     }
 }
 
@@ -951,8 +965,9 @@ impl Ritual {
         let result = point.and_then(|p| t.points.insert(&msg, p));
         match result {
             Ok(i) => {
+                t.points_undo = None;
                 t.pos_error = None;
-                t.point_row = i + 1;
+                t.point_row = i + FIRST_POINT;
                 t.sync_overlays();
                 t.template.set_cursor(span.end);
             }
@@ -963,6 +978,106 @@ impl Ritual {
         }
     }
 
+    /// SC7 §5: a point from the insertion reveal. Added to the tab
+    /// holding `request` (the active one first) unless `new_tab`, else a
+    /// new tab. Overlapped ordinary points (the carrier Auto placed) are
+    /// replaced as one undo step; an overlapped layered point refuses it
+    /// (Ritual's points never overlap). Never sends.
+    fn add_revealed_point(
+        &mut self,
+        request: &HttpMessage,
+        target: &Target,
+        point: &InsertionPoint,
+        new_tab: bool,
+        cx: &mut ToolCx,
+    ) {
+        let holds = |t: &Tab| t.template.message().as_bytes() == request.as_bytes();
+        let existing = if new_tab {
+            None
+        } else {
+            self.tabs
+                .get(self.active)
+                .filter(|t| holds(t))
+                .map(|_| self.active)
+                .or_else(|| self.tabs.iter().rposition(holds))
+        };
+        let i = match existing {
+            Some(i) => {
+                self.active = i;
+                i
+            }
+            None => self.open(request.clone(), Some(target.clone())),
+        };
+        let Some(t) = self.tabs.get_mut(i) else {
+            return;
+        };
+        let msg = t.template.message().clone();
+        let overlaps = |p: &InsertionPoint| {
+            p.span.start < point.span.end && point.span.start < p.span.end || (p.span == point.span)
+        };
+        let hit: Vec<&InsertionPoint> = t.points.iter().filter(|p| overlaps(p)).collect();
+        if hit
+            .iter()
+            .any(|p| crate::tools::insertion::inside::is_layered(p))
+        {
+            let text = "Not added · overlaps another point";
+            t.pos_error = Some(text.to_owned());
+            Self::toast_err(cx, text);
+            return;
+        }
+        let replaced: Vec<String> = hit
+            .iter()
+            .map(|p| crate::tools::insertion::inside::described(p))
+            .collect();
+        let before = t.points.as_slice().to_vec();
+        let mut kept: Vec<InsertionPoint> =
+            before.iter().filter(|p| !overlaps(p)).cloned().collect();
+        kept.push(point.clone());
+        match InsertionPoints::new(&msg, kept) {
+            Ok(set) => {
+                t.points = set;
+                t.points_undo = (!replaced.is_empty()).then_some(before);
+                t.pos_error = None;
+                t.sync_overlays();
+                if let Some(at) = t.points.iter().position(|p| p == point) {
+                    t.point_row = at + FIRST_POINT;
+                }
+                let name = clean(&point.name);
+                let text = match replaced.first() {
+                    Some(old) => format!("Ritual #{} · replaced {} with {name}", t.id, clean(old)),
+                    None => format!("Ritual #{} · added {name}", t.id),
+                };
+                cx.toast(text, ToastLevel::Success);
+            }
+            Err(e) => {
+                let text = format!("Not added · {}", short_error(&e));
+                t.pos_error = Some(text.clone());
+                Self::toast_err(cx, &text);
+            }
+        }
+    }
+
+    /// SC7 §5: undoes the reveal's last carrier replacement (one step).
+    fn undo_points(&mut self, cx: &mut ToolCx) -> bool {
+        let Some(t) = self.tab_mut() else {
+            return false;
+        };
+        let Some(before) = t.points_undo.take() else {
+            return false;
+        };
+        let msg = t.template.message().clone();
+        match InsertionPoints::new(&msg, before) {
+            Ok(set) => {
+                t.points = set;
+                t.pos_error = None;
+                t.sync_overlays();
+                cx.toast("Positions restored", ToastLevel::Info);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
     fn clear_points(&mut self, cx: &mut ToolCx) {
         let Some(t) = self.tab_mut() else {
             cx.toast("No Ritual tab", ToastLevel::Info);
@@ -970,6 +1085,7 @@ impl Ritual {
         };
         let n = t.points.len();
         t.points.clear();
+        t.points_undo = None;
         t.pos_error = None;
         t.sync_overlays();
         // Say what went (`ritual.md` §5): Alt+X sits next to Alt+C/Alt+Z.
@@ -992,33 +1108,46 @@ impl Ritual {
             return;
         };
         let msg = t.template.message().clone();
-        let found = discover_with(
+        // hexe's detectors and the plugins' (SC7 review M1): plain points
+        // are placed, layered ones (they overlap their carrier) counted.
+        let found = hexe_core::plugin::discover_all_points_with_builtins(
+            cx.plugins(),
             &msg,
             DiscoverOptions {
                 headers,
                 host: false,
+                structural: false,
             },
         );
         let n = found.points.len();
         if n == 0 {
             // Nothing found: the hand-placed points stay.
-            cx.toast("Nothing to mark · select text, add §", ToastLevel::Info);
+            cx.toast("Nothing to mark · select text, add point", ToastLevel::Info);
             return;
         }
+        // SC7 §5: layered points overlap their carrier, so Auto never
+        // places them (rule 7); it counts them.
+        let layered = found.layered.len();
         match InsertionPoints::new(&msg, found.points) {
             Ok(points) => {
                 let replaced = t.points.len();
                 t.points = points;
+                t.points_undo = None;
                 t.pos_error = None;
                 t.sync_overlays();
                 let mut text = format!("Marked {}", setup::plural(n as u64, "position"));
                 if replaced > 0 {
                     text.push_str(&format!(" · replaced {replaced}"));
                 }
+                if layered > 0 {
+                    text.push_str(&format!(
+                        " · {layered} inside encoded values (send from the reveal)"
+                    ));
+                }
                 cx.toast(text, ToastLevel::Success);
             }
             Err(e) => {
-                let text = format!("Auto § failed · {e}");
+                let text = format!("Auto points failed · {e}");
                 t.pos_error = Some(text.clone());
                 Self::toast_err(cx, &text);
             }
@@ -1036,48 +1165,182 @@ impl Ritual {
 
     /// Cycles the encoding of point `i`.
     fn cycle_encoding(&mut self, i: usize, delta: i32) {
+        let Some(p) = self.tab().and_then(|t| t.points.get(i)) else {
+            return;
+        };
+        let choices = encoding_choices(p);
+        let cur = choices.iter().position(|e| *e == p.encoding).unwrap_or(0);
+        let n = i64::try_from(choices.len()).unwrap_or(1).max(1);
+        let next = (i64::try_from(cur).unwrap_or(0) + i64::from(delta)).rem_euclid(n);
+        if let Ok(c) = usize::try_from(next) {
+            self.set_encoding(i, c);
+        }
+    }
+
+    /// Sets point `i`'s encoding to choice `c` of [`encoding_choices`].
+    fn set_encoding(&mut self, i: usize, c: usize) {
         let Some(t) = self.tab_mut() else {
             return;
         };
-        let Some(p) = t.points.get(i) else {
+        let Some(enc) = t
+            .points
+            .get(i)
+            .and_then(|p| encoding_choices(p).into_iter().nth(c))
+        else {
             return;
         };
-        let all = [
-            p.context.default_encoding(),
-            Encoding::None,
-            Encoding::UrlForm,
-            Encoding::UrlPath,
-            Encoding::JsonString,
-            Encoding::Cookie,
-            Encoding::url_chars(DEFAULT_URL_ENCODE_CHARS),
-        ];
-        let mut unique: Vec<Encoding> = Vec::new();
-        for e in all {
-            if !unique.contains(&e) {
-                unique.push(e);
-            }
-        }
-        let cur = unique.iter().position(|e| *e == p.encoding).unwrap_or(0);
-        let n = i64::try_from(unique.len()).unwrap_or(1);
-        let next = (i64::try_from(cur).unwrap_or(0) + i64::from(delta)).rem_euclid(n);
-        let Some(enc) = usize::try_from(next).ok().and_then(|j| unique.get(j)) else {
-            return;
-        };
+        t.points_undo = None;
         let mut points = t.points.as_slice().to_vec();
         if let Some(p) = points.get_mut(i) {
-            p.encoding = enc.clone();
+            p.encoding = enc;
         }
         if let Ok(set) = InsertionPoints::new(t.template.message(), points) {
             t.points = set;
         }
     }
 
+    /// K2, the whole-attack switch: every point takes its own default
+    /// encoding, or none (`none`). Layered points keep their layers. The
+    /// toast says what is in effect afterwards, also when nothing changed
+    /// (every point's default may be raw already) and when layered points
+    /// stayed as they were (QA-2915).
+    fn set_encode_all(&mut self, none: bool, cx: &mut ToolCx) {
+        let Some(t) = self.tab_mut() else {
+            cx.toast("No Ritual tab", ToastLevel::Info);
+            return;
+        };
+        let before = encode_all(&t.points);
+        if let Some(why) = before.fixed_why() {
+            cx.toast(why, ToastLevel::Info);
+            return;
+        }
+        let mut points = t.points.as_slice().to_vec();
+        let mut layered = 0usize;
+        let mut plain = 0usize;
+        let mut changed = false;
+        for p in &mut points {
+            if matches!(p.encoding, Encoding::Chain(_)) {
+                layered += 1;
+                continue;
+            }
+            plain += 1;
+            let next = if none {
+                Encoding::None
+            } else {
+                p.context.default_encoding()
+            };
+            changed |= p.encoding != next;
+            p.encoding = next;
+        }
+        let Ok(set) = InsertionPoints::new(t.template.message(), points) else {
+            return;
+        };
+        if changed {
+            t.points = set;
+            t.points_undo = None;
+        }
+        // "every point" is said only when it is every point.
+        let kept = match layered {
+            0 => String::new(),
+            1 => " · 1 layered point keeps its layers".to_owned(),
+            n => format!(" · {n} layered points keep their layers"),
+        };
+        let at = |verb: &str| match (layered, plain) {
+            (0, _) => format!("{verb} at every point"),
+            (_, 1) => format!("{verb} at 1 point{kept}"),
+            (_, n) => format!("{verb} at {n} points{kept}"),
+        };
+        let text = match (none, changed) {
+            (true, true) => at("Payloads go in raw"),
+            (true, false) => at("Payloads already go in raw"),
+            (false, true) => format!("Payloads are encoded for each point's place{kept}"),
+            (false, false) => format!("Every point already has its default encoding{kept}"),
+        };
+        cx.toast(text, ToastLevel::Info);
+    }
+
+    /// Steps the whole-attack switch: `default` and `none` swap; from
+    /// `mixed` forward is `none`, back is `default`. A step always
+    /// changes something: where it could not (no points, only layered
+    /// points, or raw is every point's default) the switch is drawn
+    /// without its marks and a step says why (QA-2915).
+    fn step_encode_all(&mut self, forward: bool, cx: &mut ToolCx) {
+        let Some(now) = self.tab().map(|t| encode_all(&t.points)) else {
+            return;
+        };
+        let none = match now {
+            EncodeAll::Default => true,
+            EncodeAll::None => false,
+            EncodeAll::Mixed => forward,
+            EncodeAll::Empty | EncodeAll::Raw | EncodeAll::Layers => {
+                if let Some(why) = now.fixed_why() {
+                    cx.toast(why, ToastLevel::Info);
+                }
+                return;
+            }
+        };
+        self.set_encode_all(none, cx);
+    }
+
     fn remove_point(&mut self, i: usize) {
         if let Some(t) = self.tab_mut() {
             t.points.remove(i);
+            t.points_undo = None;
             t.pos_error = None;
             t.sync_overlays();
         }
+    }
+
+    /// The Positions list's menu (K2): the selected point's encoding
+    /// choices (the current one ticked), then the whole-attack switch.
+    fn points_menu(&self, t: &Tab) -> Vec<Entry> {
+        let mut entries = Vec::new();
+        let point = t
+            .point_row
+            .checked_sub(FIRST_POINT)
+            .and_then(|i| t.points.get(i).map(|p| (i, p)));
+        if let Some((i, p)) = point {
+            if matches!(p.encoding, Encoding::Chain(_)) {
+                entries.push(Entry::Header(
+                    "Encoding: the point's layers (fixed)".to_owned(),
+                ));
+            } else {
+                entries.push(Entry::Header(format!(
+                    "Encode payloads at {}",
+                    clean(&p.name.chars().take(32).collect::<String>())
+                )));
+                for (c, e) in encoding_choices(p).iter().enumerate() {
+                    entries.push(
+                        Item::new(Action::Ritual(RitualCmd::SetEncoding(i, c)))
+                            .label(encoding_word(e, p))
+                            .checked(*e == p.encoding)
+                            .into(),
+                    );
+                }
+            }
+            entries.push(Entry::Separator);
+        }
+        let all = encode_all(&t.points);
+        // Greyed with the reason where the switch has nothing to change;
+        // where raw is every point's default both rows are what is on.
+        let why = all.fixed_menu_why();
+        entries.extend([
+            Item::new(Action::Ritual(RitualCmd::EncodeDefault))
+                .label("Every point: its default encoding")
+                .checked(matches!(all, EncodeAll::Default | EncodeAll::Raw))
+                .enabled_if(why.is_none(), why.unwrap_or_default())
+                .into(),
+            Item::new(Action::Ritual(RitualCmd::EncodeNone))
+                .label("Every point: no encoding (raw)")
+                .checked(matches!(all, EncodeAll::None | EncodeAll::Raw))
+                .enabled_if(why.is_none(), why.unwrap_or_default())
+                .into(),
+            Entry::Separator,
+            Item::new(Action::Ritual(RitualCmd::AddPoint)).into(),
+            Item::new(Action::Ritual(RitualCmd::AutoPoints)).into(),
+            Item::new(Action::Ritual(RitualCmd::Start)).into(),
+        ]);
+        entries
     }
 
     /// Selects point `i`'s bytes in the template and focuses it.
@@ -1114,6 +1377,22 @@ impl Ritual {
             cx.toast_keys("Attack running · {ritual.cancel} cancels", ToastLevel::Info);
             return;
         }
+        // SC7 §5: a layered point whose carrier changed would send a
+        // half-built carrier; refused like an out-of-range point.
+        let stale = t
+            .points
+            .iter()
+            .filter(|p| crate::tools::insertion::inside::is_stale(p))
+            .count();
+        if stale > 0 {
+            let text = if stale == 1 {
+                "1 position is stale · re-add it from the reveal".to_owned()
+            } else {
+                format!("{stale} positions are stale · re-add them from the reveal")
+            };
+            cx.toast(text, ToastLevel::Warn);
+            return;
+        }
         let config = match t.config() {
             Ok(c) => c,
             Err(e) => {
@@ -1121,7 +1400,7 @@ impl Ritual {
                 let set_problem = e.starts_with("Set ") || e.starts_with("Still");
                 if no_target {
                     self.set_view(RitualView::Positions);
-                    self.start_target_edit();
+                    self.start_target_edit(cx);
                     cx.toast("Set the target first · Enter sets it", ToastLevel::Info);
                 } else if let Some(b) = t.oracle_refusal(&e) {
                     // `what · next step`, no set prefix (`ritual.md` §6.1).
@@ -1133,7 +1412,7 @@ impl Ritual {
                     cx.toast(fit(&clean(&e), TOAST_CELLS), ToastLevel::Warn);
                 } else {
                     cx.toast_keys(
-                        "Add a § first · {ritual.add_point} adds one",
+                        "Add a point first · {ritual.add_point} adds one",
                         ToastLevel::Info,
                     );
                 }
@@ -1744,9 +2023,12 @@ impl Ritual {
         cx.toast(format!("Closed Ritual #{}", t.id), ToastLevel::Info);
     }
 
-    fn start_target_edit(&mut self) {
+    /// Edits the shown attack's target. With no attack it says how to make
+    /// one: creating stays an explicit action.
+    fn start_target_edit(&mut self, cx: &mut ToolCx) {
         if self.tabs.is_empty() {
-            self.open(HttpMessage::request(Vec::new()), None);
+            cx.toast_keys(EMPTY, ToastLevel::Info);
+            return;
         }
         self.set_view(RitualView::Positions);
         self.target_edit = Some(match self.tab().and_then(|t| t.target.as_ref()) {
@@ -1849,6 +2131,17 @@ impl Ritual {
             }
             return Some(Handled::Yes);
         }
+        // Playtest A4: a paste of several lines into an open item field
+        // is a list, one item per line; the line input would drop the
+        // line breaks and glue them into one item. One line still goes
+        // into the field.
+        if let (Action::Paste(pasted), Field::ItemAdd | Field::Item(_)) = (action, field) {
+            let lines = form::paste_lines(pasted);
+            if lines.len() > 1 {
+                Self::paste_item_lines(t, fi, field, input, &lines, page, cx);
+                return Some(Handled::Yes);
+            }
+        }
         let outcome = match action {
             Action::Key(_)
             | Action::Paste(_)
@@ -1944,6 +2237,69 @@ impl Ritual {
     /// Commits a typed value; a `Saved recipe` name is checked against the
     /// library list first (TX-T9 U2: a typo is said at once, and a recipe's
     /// shown name is taken for its library name).
+    /// A paste of several `lines` while the item field `field` is open
+    /// (playtest A4): the first line joins what the field holds and is
+    /// committed as that item, the others follow it as items of their
+    /// own. `+ Add item` opens again, empty; an edited item closes.
+    fn paste_item_lines(
+        t: &mut Tab,
+        fi: usize,
+        field: Field,
+        mut input: LineInput,
+        lines: &[&str],
+        page: usize,
+        cx: &mut ToolCx,
+    ) {
+        let (first, rest) = match lines.split_first() {
+            Some((first, rest)) => (*first, rest),
+            None => return,
+        };
+        input.insert(first);
+        let text = input.text().to_owned();
+        if let Err(e) = Self::commit_field(t, field, &text, cx) {
+            // The list is full: nothing was added, the field stays.
+            if let Some(f) = t.forms.get_mut(fi) {
+                f.edit = Some((field, LineInput::selected(&text)));
+            }
+            cx.toast(fit(&clean(&e), TOAST_CELLS), ToastLevel::Warn);
+            return;
+        }
+        let (at, mut added) = match field {
+            Field::Item(i) => (i.saturating_add(1), 0),
+            _ => (usize::MAX, 1),
+        };
+        added += t.form().insert_items(at, rest);
+        if let Some(shown) = t.field_error.take() {
+            cx.request(AppRequest::DismissToast(shown));
+        }
+        let rows = t.rows();
+        if let Some(f) = t.forms.get_mut(fi) {
+            if field == Field::ItemAdd {
+                f.edit = Some((Field::ItemAdd, LineInput::new("")));
+            }
+            f.clamp(&rows, page);
+        }
+        let skipped = rest.len().saturating_add(1).saturating_sub(match field {
+            Field::Item(_) => added.saturating_add(1),
+            _ => added,
+        });
+        if skipped == 0 {
+            cx.toast(
+                format!("Added {}", setup::plural(added as u64, "item")),
+                ToastLevel::Success,
+            );
+        } else {
+            cx.toast(
+                format!(
+                    "Added {} · the list is full, {} left out",
+                    setup::plural(added as u64, "item"),
+                    setup::plural(skipped as u64, "line")
+                ),
+                ToastLevel::Warn,
+            );
+        }
+    }
+
     fn commit_field(t: &mut Tab, field: Field, text: &str, _cx: &ToolCx) -> Result<(), String> {
         if field == Field::RuleAdd && t.rule_kind == RuleKind::Recipe {
             // QA-TX9-T2: checked against the list read when the field
@@ -2139,7 +2495,8 @@ impl Ritual {
         let Some(t) = self.tab_mut() else {
             return Handled::No;
         };
-        let n = t.points.len();
+        // The last row: the two fixed rows, then one per point.
+        let n = t.points.len() + ROW_ENCODE;
         let row = t.point_row.min(n);
         let page_i = page;
         match action {
@@ -2150,17 +2507,23 @@ impl Ritual {
             Action::ScrollTop => t.point_row = 0,
             Action::ScrollBottom => t.point_row = n,
             Action::Confirm => match row {
-                0 => self.cycle_attack_type(1),
-                r => self.reveal_point(r - 1),
+                ROW_ATTACK => self.cycle_attack_type(1),
+                ROW_ENCODE => self.step_encode_all(true, cx),
+                r => self.reveal_point(r - FIRST_POINT),
             },
             Action::Key(chord) if chord.mods == Mods::NONE => match (chord.key, row) {
-                (Key::Left, 0) => self.cycle_attack_type(-1),
-                (Key::Right, 0) => self.cycle_attack_type(1),
-                (Key::Left, r) => self.cycle_encoding(r - 1, -1),
-                (Key::Right, r) => self.cycle_encoding(r - 1, 1),
-                (Key::Char(' ') | Key::Enter, 0) => self.cycle_attack_type(1),
-                (Key::Char(' ') | Key::Enter, r) => self.reveal_point(r - 1),
-                (Key::Delete | Key::Backspace, r) if r > 0 => self.remove_point(r - 1),
+                (Key::Left, ROW_ATTACK) => self.cycle_attack_type(-1),
+                (Key::Right, ROW_ATTACK) => self.cycle_attack_type(1),
+                (Key::Left, ROW_ENCODE) => self.step_encode_all(false, cx),
+                (Key::Right, ROW_ENCODE) => self.step_encode_all(true, cx),
+                (Key::Left, r) => self.cycle_encoding(r - FIRST_POINT, -1),
+                (Key::Right, r) => self.cycle_encoding(r - FIRST_POINT, 1),
+                (Key::Char(' ') | Key::Enter, ROW_ATTACK) => self.cycle_attack_type(1),
+                (Key::Char(' ') | Key::Enter, ROW_ENCODE) => self.step_encode_all(true, cx),
+                (Key::Char(' ') | Key::Enter, r) => self.reveal_point(r - FIRST_POINT),
+                (Key::Delete | Key::Backspace, r) if r >= FIRST_POINT => {
+                    self.remove_point(r - FIRST_POINT);
+                }
                 _ => return Handled::No,
             },
             Action::Click(at) | Action::DoubleClick(at) => {
@@ -2173,8 +2536,9 @@ impl Ritual {
                     self.click_acted = !double && again;
                     if act {
                         match r {
-                            0 => self.cycle_attack_type(1),
-                            r => self.reveal_point(r - 1),
+                            ROW_ATTACK => self.cycle_attack_type(1),
+                            ROW_ENCODE => self.step_encode_all(true, cx),
+                            r => self.reveal_point(r - FIRST_POINT),
                         }
                     }
                 }
@@ -2444,7 +2808,7 @@ impl Ritual {
         if !t.results.mark_with_baseline() {
             return Handled::Yes;
         }
-        Handled::Instead(Action::Scry(crate::scry::ScryCmd::Compare))
+        Handled::Instead(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare))
     }
 
     /// Selects the next / previous outlier (wrapping).
@@ -2537,7 +2901,7 @@ impl Ritual {
             }
             t.sync_overlays();
             let (id, n) = (t.id, t.points.len());
-            cx.toast(format!("Sent to Ritual #{id} · {n} §"), ToastLevel::Success);
+            cx.toast(format!("Sent to Ritual #{id} · {n} ¤"), ToastLevel::Success);
         }
     }
 
@@ -2623,6 +2987,23 @@ impl Ritual {
                 }
                 self.cycle_attack_type(if fwd { 1 } else { -1 });
             }
+            RitualCmd::EncodeAllStep(fwd) => {
+                if let Some(t) = self.tab_mut() {
+                    t.point_row = ROW_ENCODE;
+                }
+                self.step_encode_all(fwd, cx);
+            }
+            RitualCmd::EncodingStep(i, fwd) => {
+                if let Some(t) = self.tab_mut() {
+                    t.point_row = (i + FIRST_POINT).min(t.points.len() + ROW_ENCODE);
+                }
+                self.cycle_encoding(i, if fwd { 1 } else { -1 });
+            }
+            RitualCmd::SetEncoding(i, c) => self.set_encoding(i, c),
+            RitualCmd::EncodeDefault | RitualCmd::EncodeNone => {
+                self.set_view(RitualView::Positions);
+                self.set_encode_all(cmd == RitualCmd::EncodeNone, cx);
+            }
             RitualCmd::FormStep(row, fwd) => {
                 let Some(t) = self.tabs.get_mut(self.active) else {
                     return Handled::Yes;
@@ -2655,7 +3036,7 @@ impl Ritual {
                 return Handled::Instead(Action::TabPrev)
             }
             RitualCmd::TabNext | RitualCmd::TabPrev => {}
-            RitualCmd::EditTarget => self.start_target_edit(),
+            RitualCmd::EditTarget => self.start_target_edit(cx),
             RitualCmd::ViewNext | RitualCmd::ViewPrev => {
                 let v = self.view().step(cmd == RitualCmd::ViewNext);
                 self.set_view(v);
@@ -2745,6 +3126,9 @@ impl Ritual {
         }
         let view = self.view();
         let focus = self.panes().focus();
+        if matches!(action, Action::Undo) && view == RitualView::Positions && self.undo_points(cx) {
+            return Handled::Yes;
+        }
         match action {
             Action::SendToRitual => {
                 self.send_to_new_tab(cx);
@@ -2808,13 +3192,13 @@ impl Ritual {
         }
         if self.tabs.is_empty() {
             return match action {
-                // Typing or pasting into the empty template opens a tab.
-                Action::Paste(_) | Action::Key(_) if focus == TEMPLATE => {
+                // Typing or pasting into the empty tool creates nothing.
+                Action::Paste(_) | Action::Key(_) => {
                     if matches!(action, Action::Key(c) if c.text().is_none()) {
                         return Handled::No;
                     }
-                    self.open(HttpMessage::request(Vec::new()), None);
-                    self.route_editor(SLOT_TEMPLATE, action, cx)
+                    cx.toast_keys(EMPTY, ToastLevel::Info);
+                    Handled::Yes
                 }
                 _ => handle_pane_navigation(self.panes_mut(), action),
             };
@@ -2857,7 +3241,7 @@ impl Ritual {
         let response = request.or(t
             .filter(|t| t.response.message().is_empty())
             .map(|_| "no response"));
-        entries.extend(menu::comparer_row_entries(request, response));
+        entries.extend(menu::scry_row_entries(request, response));
         entries.extend([
             Entry::Separator,
             Item::new(Action::Copy)
@@ -2932,11 +3316,13 @@ impl Ritual {
 /// `[layout.ritual]` key, lens placements and menu rows
 /// (`docs/arch/tabs-and-views.md` section 6.3).
 pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
+    // What creates the first attack from inside the empty tool.
+    const BENCH_HINTS: &[Hint] = &[Hint::new(Action::Ritual(RitualCmd::TabNew), "new attack")];
     use crate::action::Action;
     use crate::action::Category;
     use crate::config::schema::SectionId;
     use crate::keymap::Context;
-    use crate::tools::descriptor::{GoList, PaletteEntry, TabDescriptor};
+    use crate::tools::descriptor::{BenchEntry, GoList, PaletteEntry, TabDescriptor};
     use crate::tools::ToolId;
     use std::borrow::Cow;
 
@@ -2963,7 +3349,11 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Ritual),
         settings_section: Some(SectionId::Editors),
         lens: Cow::Borrowed(&[]),
-        bench: true,
+        bench: Some(BenchEntry::new(
+            "Ritual is empty",
+            "Attacks built from a request you send here with {ritual.send_to}.",
+            BENCH_HINTS,
+        )),
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -3222,6 +3612,9 @@ impl ToolView for Ritual {
                     None => m,
                 })
             }
+            // K2: the point list's menu names the encoding choices of the
+            // selected point and the whole-attack switch.
+            (RitualView::Positions, POINTS) => Some(Menu::new(self.points_menu(t))),
             (RitualView::Results, _) => {
                 let ed = if focus == REQUEST {
                     &t.request
@@ -3298,6 +3691,17 @@ impl ToolView for Ritual {
             self.arm_tick(cx.now());
             return true;
         }
+        if let AppRequest::AddPointToRitual {
+            request,
+            target,
+            point,
+            new_tab,
+        } = request
+        {
+            self.add_revealed_point(request, target, point, *new_tab, cx);
+            self.arm_tick(cx.now());
+            return true;
+        }
         let AppRequest::SendToRitual {
             request,
             target,
@@ -3327,7 +3731,7 @@ impl ToolView for Ritual {
             let (id, n) = (t.id, t.points.len());
             match problem {
                 Some(_) => cx.toast(
-                    format!("Ritual #{id} · selection is not a §"),
+                    format!("Ritual #{id} · selection is not a point"),
                     ToastLevel::Warn,
                 ),
                 None => cx.toast_keys(sent_toast(id, n), ToastLevel::Success),
@@ -3766,12 +4170,8 @@ impl crate::tools::Resizable for Ritual {
 }
 
 impl crate::tools::Marks for Ritual {
-    fn bench_items(&self) -> Vec<super::BenchItem> {
-        render::bench_items(self)
-    }
-
-    fn bench_active(&self) -> Option<usize> {
-        (self.active < self.tabs.len()).then_some(self.active)
+    fn bench_count(&self) -> usize {
+        self.tabs.len()
     }
 }
 
@@ -3838,7 +4238,7 @@ fn scry_entries(t: &Tab) -> Vec<Entry> {
     entries.push(mark.into());
     let ready = res.marked() == 2 || (res.marked() == 1 && res.selected_marked().is_none());
     entries.push(
-        Item::new(Action::Scry(crate::scry::ScryCmd::Compare))
+        Item::new(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare))
             .label(if res.marked() == 1 {
                 "Compare A with this row"
             } else {
@@ -3889,7 +4289,7 @@ fn why_no_payload(has_row: bool) -> &'static str {
 fn short_error(e: &hexe_core::insertion::InsertionError) -> String {
     use hexe_core::insertion::InsertionError as E;
     match e {
-        E::Overlap { .. } => "overlaps another §".to_owned(),
+        E::Overlap { .. } => "overlaps another point".to_owned(),
         E::NotOnBoundary { .. } => "splits a character or line break".to_owned(),
         E::OutOfBounds { .. } => "outside the request".to_owned(),
         E::StaleTemplate { .. } => "does not match the template".to_owned(),
@@ -3898,9 +4298,181 @@ fn short_error(e: &hexe_core::insertion::InsertionError) -> String {
 }
 
 /// Labels for an insertion point in the list: `name`, `context · encoding`.
-fn point_label(p: &InsertionPoint) -> (String, String) {
+/// The first row of the Positions list: the attack type.
+pub(super) const ROW_ATTACK: usize = 0;
+/// The second row (K2): the encoding of every point at once.
+pub(super) const ROW_ENCODE: usize = 1;
+/// The row of the first point.
+pub(super) const FIRST_POINT: usize = 2;
+
+/// What the whole-attack encoding switch shows (K2). The first three are
+/// states it steps between; in the last three a step could change
+/// nothing, so the row says what is in effect and why it is fixed
+/// (QA-2915).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum EncodeAll {
+    /// Every point has its own default encoding (and for at least one
+    /// that is not raw).
+    Default,
+    /// No point encodes: payloads go in raw (and at least one point's
+    /// default would encode).
+    None,
+    /// Some points were set by hand.
+    Mixed,
+    /// No points yet: a new point gets its default.
+    Empty,
+    /// Raw is every point's default, and every point has it (a header
+    /// value, a JWT claim, a GraphQL field, a multipart name, raw JSON):
+    /// `default` and `none` are the same thing here.
+    Raw,
+    /// Every point is layered: its layers are its encoding, fixed.
+    Layers,
+}
+
+impl EncodeAll {
+    /// The switch's word.
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Default | Self::Empty => "default",
+            Self::None => "none",
+            Self::Mixed => "mixed",
+            Self::Raw => "raw (the default here)",
+            Self::Layers => "fixed layers",
+        }
+    }
+
+    /// Why a step would change nothing (the toast); `None` when the
+    /// switch steps.
+    pub(super) fn fixed_why(self) -> Option<&'static str> {
+        match self {
+            Self::Default | Self::None | Self::Mixed => None,
+            Self::Empty => Some("No positions yet · nothing to set"),
+            Self::Raw => Some(
+                "Payloads go in raw at every point · it is each point's default here · \
+                 a point's own row sets another encoding",
+            ),
+            Self::Layers => Some("Every point has fixed layers · nothing to switch"),
+        }
+    }
+
+    /// [`Self::fixed_why`] as a menu row's reason (short: the menu cuts
+    /// the label to make room for it).
+    pub(super) fn fixed_menu_why(self) -> Option<&'static str> {
+        match self {
+            Self::Default | Self::None | Self::Mixed => None,
+            Self::Empty => Some("no positions"),
+            Self::Raw => Some("raw by default"),
+            Self::Layers => Some("fixed layers"),
+        }
+    }
+
+    /// [`Self::fixed_why`] as the hint under the list while the switch
+    /// row is selected.
+    pub(super) fn fixed_hint(self) -> Option<&'static str> {
+        match self {
+            Self::Default | Self::None | Self::Mixed => None,
+            Self::Empty => Some("no positions yet"),
+            Self::Raw => Some("raw is every point's default here"),
+            Self::Layers => Some("every point has fixed layers"),
+        }
+    }
+}
+
+/// The state of the whole-attack switch for `points` (layered points have
+/// fixed layers and do not count).
+pub(super) fn encode_all(points: &InsertionPoints) -> EncodeAll {
+    if points.is_empty() {
+        return EncodeAll::Empty;
+    }
+    let plain: Vec<&InsertionPoint> = points
+        .iter()
+        .filter(|p| !matches!(p.encoding, Encoding::Chain(_)))
+        .collect();
+    if plain.is_empty() {
+        return EncodeAll::Layers;
+    }
+    let at_default = plain
+        .iter()
+        .all(|p| p.encoding == p.context.default_encoding());
+    let raw = plain.iter().all(|p| p.encoding == Encoding::None);
+    match (at_default, raw) {
+        (true, true) => EncodeAll::Raw,
+        (true, false) => EncodeAll::Default,
+        (false, true) => EncodeAll::None,
+        (false, false) => EncodeAll::Mixed,
+    }
+}
+
+/// The encodings point `p` can take, its default first (K2: the order
+/// `←`/`→`, a click on `‹` `›` and the point's menu share). Empty for a
+/// layered point, whose layers are fixed (SC7 §5).
+pub(super) fn encoding_choices(p: &InsertionPoint) -> Vec<Encoding> {
+    if matches!(p.encoding, Encoding::Chain(_)) {
+        return Vec::new();
+    }
+    let all = [
+        p.context.default_encoding(),
+        Encoding::None,
+        Encoding::UrlForm,
+        Encoding::UrlPath,
+        Encoding::JsonString,
+        Encoding::Cookie,
+        Encoding::url_chars(DEFAULT_URL_ENCODE_CHARS),
+    ];
+    let mut unique: Vec<Encoding> = Vec::new();
+    for e in all {
+        if !unique.contains(&e) {
+            unique.push(e);
+        }
+    }
+    unique
+}
+
+/// An encoding as the point's menu names it: the label, `(default)` on the
+/// one a new point of this kind gets.
+fn encoding_word(e: &Encoding, p: &InsertionPoint) -> String {
+    if *e == p.context.default_encoding() {
+        format!("{} (default)", e.label())
+    } else {
+        e.label().to_owned()
+    }
+}
+
+/// A point's row (K2): its name, where it is, and the encoding to draw in
+/// the row's `‹ … ›` control (`None`: the second text already says it all
+/// and nothing can be stepped).
+pub(super) fn point_parts(p: &InsertionPoint) -> (String, String, Option<&'static str>) {
+    let (name, kind) = point_label(p);
+    if matches!(p.encoding, Encoding::Chain(_)) || crate::tools::insertion::inside::is_stale(p) {
+        return (name, kind, None);
+    }
     (
-        clean(&p.name.chars().take(64).collect::<String>()),
+        name,
+        p.context.display_label().to_owned(),
+        Some(p.encoding.label()),
+    )
+}
+
+fn point_label(p: &InsertionPoint) -> (String, String) {
+    use crate::tools::insertion::inside;
+    let name = clean(&p.name.chars().take(64).collect::<String>());
+    if inside::is_stale(p) {
+        // SC7 §5: the carrier changed under a layered point.
+        return (name, "! carrier changed · re-add".to_owned());
+    }
+    if inside::is_layered(p) {
+        // SC7 §5: the chain is the encoding, `cookie.value · base64›json`.
+        return (
+            name,
+            format!(
+                "{} · {}",
+                p.context.taxonomy(),
+                inside::layer_words(p).join("›")
+            ),
+        );
+    }
+    (
+        name,
         format!("{} · {}", p.context.display_label(), p.encoding.label()),
     )
 }

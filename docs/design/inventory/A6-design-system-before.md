@@ -222,7 +222,7 @@ Total **19** across 4 files (no `Color::Rgb`/named colour literal in any tool re
 
 ### 4.2 Padding / margins
 
-`Padding::` 0, `.margin()` 0, `Margin` 0. Padding is manual: `tools/proxy/render.rs:469 padded()` (classic 1 left + 1 right, lens 1 left only), reused by `tools/ritual/render.rs:754`; 27 `padded(` calls in 12 files (target/render 4, comparer 4, ritual 5, findings 3, …). Other panes draw text flush to `block.inner()` (~45 `.inner(` sites with no padding: `tools/oracle/render.rs`, `tools/extensions/render.rs`, `tools/jobs/render.rs`, `ui/onboarding.rs:330`, …) → inconsistent left gutter between tools.
+`Padding::` 0, `.margin()` 0, `Margin` 0. Padding is manual: `tools/proxy/render.rs:469 padded()` (classic 1 left + 1 right, lens 1 left only), reused by `tools/ritual/render.rs:754`; 27 `padded(` calls in 12 files (target/render 4, scry 4, ritual 5, findings 3, …). Other panes draw text flush to `block.inner()` (~45 `.inner(` sites with no padding: `tools/oracle/render.rs`, `tools/extensions/render.rs`, `tools/jobs/render.rs`, `ui/onboarding.rs:330`, …) → inconsistent left gutter between tools.
 
 ### 4.3 Layout constraints (non-test; 77 total)
 
@@ -244,7 +244,7 @@ Total **19** across 4 files (no `Color::Rgb`/named colour literal in any tool re
 | `tools/transmuter/render.rs` | 1 | Fill(1) |
 Most layout is manual `Rect` arithmetic (lens columns `shell/levels.rs:136`).
 
-Default split ratios: `PaneSet` `Split::Cols/Rows` — Recast 50/50 (`tools/recast.rs:543`), Target map 40/60, services 55/45, surface 50/50 (`tools/target/mod.rs:861-866`), Ritual positions 60/40, results 50/25/25 (`tools/ritual/mod.rs:692-697`), Comparer 25×4 (`tools/comparer/mod.rs:259`), Extensions 45/55, Intercept 75/25, WS 55/45, Oracle 55/45, dashboard 45/55, apprentice 50/50. `SplitPct` defaults: detail 55 (proxy/logger/findings), rr 50, list 50, Comparer lists 35, Recast response 55 (`tools/recast/render.rs:301`). Split clamp `MIN_PANE_COLS 6` / `MIN_PANE_ROWS 3` (`tools/mod.rs:687-690`).
+Default split ratios: `PaneSet` `Split::Cols/Rows` — Recast 50/50 (`tools/recast.rs:543`), Target map 40/60, services 55/45, surface 50/50 (`tools/target/mod.rs:861-866`), Ritual positions 60/40, results 50/25/25 (`tools/ritual/mod.rs:692-697`), Scry 25×4 (`tools/scry/mod.rs:259`), Extensions 45/55, Intercept 75/25, WS 55/45, Oracle 55/45, dashboard 45/55, apprentice 50/50. `SplitPct` defaults: detail 55 (proxy/logger/findings), rr 50, list 50, Scry lists 35, Recast response 55 (`tools/recast/render.rs:301`). Split clamp `MIN_PANE_COLS 6` / `MIN_PANE_ROWS 3` (`tools/mod.rs:687-690`).
 
 ### 4.4 Notable fixed widths
 
@@ -281,7 +281,7 @@ Default split ratios: `PaneSet` `Split::Cols/Rows` — Recast 50/50 (`tools/reca
 | 70 | `SHORT_BELOW` | `ui/tutorial.rs:92`, `ui/live.rs:337` | short text |
 | 70 | `NARROW` | `tools/apprentice/mod.rs:1196` (`render.rs:280`) | |
 | 72 | `HIT_TIME_FROM` | `tools/canary/render.rs:281` | |
-| 80 | `STACK_BELOW` | `tools/mod.rs:92`; `tools/layout/mod.rs:155`, `tools/proxy/mod.rs:581`, `tools/logger/mod.rs:425`, `tools/target/render.rs:78,93,117`, `tools/comparer/render.rs:49`, `tools/settings/render.rs:434`, `tools/settings/mod.rs:3269`, `tools/ritual/render.rs:107`, `tools/findings/mod.rs:636,692,3864-3895` | side-by-side ⇄ stacked |
+| 80 | `STACK_BELOW` | `tools/mod.rs:92`; `tools/layout/mod.rs:155`, `tools/proxy/mod.rs:581`, `tools/logger/mod.rs:425`, `tools/target/render.rs:78,93,117`, `tools/scry/render.rs:49`, `tools/settings/render.rs:434`, `tools/settings/mod.rs:3269`, `tools/ritual/render.rs:107`, `tools/findings/mod.rs:636,692,3864-3895` | side-by-side ⇄ stacked |
 | 80 | literal | `tools/target/card_render.rs:950` | two-column card (literal, not STACK_BELOW) |
 | 100 | `TWO_COLUMNS` | `shell/levels.rs:22,64`; `tutorial/app_tutorial.rs:865` | lens list│exchange |
 | 100 | `WIDE` | `ui/status_bar.rs:53,844,1055` | proxy listener / wide hints |
@@ -294,7 +294,7 @@ Default split ratios: `PaneSet` `Split::Cols/Rows` — Recast 50/50 (`tools/reca
 | 140 | `DOC_COLUMN_FROM` | `tools/settings/render.rs:25,830` | doc column |
 | 150 | `THREE_COLUMNS` | `shell/levels.rs:24,62`; `shell/app_rail.rs:175,193` | rail shown |
 | 160 | `URLS_WIDE` | `tools/target/services/mod.rs:358,365` | |
-| 182 | `SETTINGS_COLUMN_MIN` | `tools/recast/render.rs:290,358` | Recast cast-settings 3rd column (spec said Inspector at 200; no 200 breakpoint exists) |
+| 182 | `SETTINGS_COLUMN_MIN` | `tools/recast/render.rs:290,358` | Recast cast-settings 3rd column (spec said the pane at 200; no 200 breakpoint exists) |
 
 ## 5. Glyphs
 

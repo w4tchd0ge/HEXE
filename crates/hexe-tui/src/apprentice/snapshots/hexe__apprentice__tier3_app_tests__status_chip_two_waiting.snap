@@ -2,4 +2,4 @@
 source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
 expression: row
 ---
- Proxy  Run ● 2 waiting for you │ 127.0.0.1:8080 · Intercept off       / filter · . pivot · ^R Recast · ^T intercept · ^P palette
+ HTTP history  Run ● 2 waiting for you │ Intercept off     / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

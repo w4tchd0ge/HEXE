@@ -1,52 +1,54 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 610
+assertion_line: 612
 expression: styled
 ---
- ◆ example :9000 │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #20 · proxy · MM-DD HH:MM UTC
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface | 25-29 text_muted@surface | 29-31 key@surface | 31-40 text_disabled@surface | 40-71 text_muted@surface | 71-74 text@surface | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
-                 │    # Method Path                           Status  Size      │─ Request · 288 B ─────────────────────────────────────────── brief  raw  hex ─
-    · 17-18 border | 22-74 text_muted | 80-82 border | 83-90 text | 91-98 text_muted | 99-142 border | 143-148 text_muted | 150-153 text | 155-158 text_muted | 159-160 border
-▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
-    · 0-1 text_muted | 2-16 text | 17-18 border | 22-23 text_muted | 24-32 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-88 http.method | 89-90 plain | 90-96 http.path | 96-97 http.delimiter | 97-98 http.query_name | 98-99 http.delimiter | 99-104 http.query_value | 104-105 http.delimiter | 105-109 http.query_name | 109-110 http.delimiter | 110-114 http.query_value | 114-115 http.delimiter | 115-119 http.query_name | 119-120 http.delimiter | 120-121 http.query_value | 122-130 http.version
-  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │  2 Host: 127.0.0.1:9000
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-45 text | 65-68 ok | 70-74 text | 75-79 text_disabled | 80-81 border | 83-84 text_muted | 85-89 http.header_name | 89-90 http.header_separator | 91-105 http.header_value
-  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-    · 2-16 text | 17-18 border | 22-23 text_muted | 24-47 text | 65-68 ok | 70-74 text | 75-78 text_disabled | 80-81 border | 83-84 text_muted | 85-95 http.header_name | 95-96 http.header_separator | 97-142 http.header_value
-  Findings     0 │    4 POST   /login                            302   462 ▉    │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
-    · 2-10 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-37 text | 65-68 info | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-91 http.header_name | 91-92 http.header_separator | 93-156 http.header_value
-  Signals      0 │    5 GET    /account                          200   815 █▋   │  5 Proxy-Connection: Keep-Alive
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-39 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-101 http.header_name | 101-102 http.header_separator | 103-113 http.header_value
-  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-38 text | 38-62 text_muted | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-91 http.header_name | 91-92 http.header_separator | 93-96 http.cookie_name | 96-97 http.header_value | 97-106 http.cookie_value | 106-107 http.header_value | 108-113 http.cookie_name | 113-114 http.header_value | 114-138 http.cookie_value
-                 │    7 GET    /api/v1/users/42                  200   418 ▉    │  7
-    · 17-18 border | 22-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted
-                 │    8 GET    /api/v1/users/1                   403   339 ▋    │  8
-    · 17-18 border | 22-23 text_muted | 24-46 text | 65-68 warn | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted
-  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │
-    · 2-7 text_muted | 17-18 border | 22-23 text_muted | 24-49 text | 65-68 warn | 71-74 text | 75-76 text_disabled | 80-81 border
-  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │
-    · 2-16 text_disabled | 17-18 border | 21-23 text_muted | 24-45 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   11 POST   /api/v1/cart                      201   329 ▋    │
-    · 17-18 border | 21-23 text_muted | 24-43 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border
-                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │
-    · 17-18 border | 21-23 text_muted | 24-45 text | 45-64 text_muted | 65-68 danger | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   13 GET    /admin                            401   743 █▌   │
-    · 17-18 border | 21-23 text_muted | 24-37 text | 65-68 warn | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │
-    · 17-18 border | 21-23 text_muted | 24-38 text | 38-64 text_muted | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   15 PUT    /api/v1/users/42                  200   418 ▉    │
-    · 17-18 border | 21-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border
-                 │   16 DELETE /api/v1/users/42                  200   363 ▊    │
-    · 17-18 border | 21-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border
-                 │   17 GET    /favicon.ico                      404   678 █▍   │
-    · 17-18 border | 21-23 text_muted | 24-43 text | 65-68 warn | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   18 GET    /api/v1/orders                    200   936 █▉   │
-    · 17-18 border | 21-23 text_muted | 24-45 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │   19 GET    /account                          200   815 █▋   │
-    · 17-18 border | 21-23 text_muted | 24-39 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │
-    · 17-18 border | 18-77 text | 80-81 border
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4 · 4 new                                                            ◆ example :9000 │ 14:00
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-136 accent@surface | 136-138 text_muted@surface | 138-152 text@surface | 152-154 border@surface | 154-160 text@surface
+ ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface | 25-29 text_muted@surface | 29-32 key@surface | 32-54 text_muted@surface | 54-65 key@surface | 65-74 text@surface | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
+                 │   #▼ Method Path                           Status  Size      │─ Request · 288 B ─────────────────────────────────────────── brief  raw  hex ─
+    · 17-18 border | 21-23 text | 24-74 text_muted | 80-82 border | 83-90 text | 91-98 text_muted | 99-142 border | 143-148 text_muted | 150-153 text | 155-158 text_muted | 159-160 border
+▸ Traffic     20 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
+    · 0-1 text_muted | 2-16 text | 17-18 border | 18-77 text | 80-81 border | 83-84 text_muted | 85-88 http.method | 89-90 plain | 90-96 http.path | 96-97 http.delimiter | 97-98 http.query_name | 98-99 http.delimiter | 99-104 http.query_value | 104-105 http.delimiter | 105-109 http.query_name | 109-110 http.delimiter | 110-114 http.query_value | 114-115 http.delimiter | 115-119 http.query_name | 119-120 http.delimiter | 120-121 http.query_value | 122-130 http.version
+  Held         0 │   19 GET    /account                          200   815 █▋   │  2 Host: 127.0.0.1:9000
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-39 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-89 http.header_name | 89-90 http.header_separator | 91-105 http.header_value
+  Map          1 │   18 GET    /api/v1/orders                    200   936 █▉   │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    · 2-16 text | 17-18 border | 21-23 text_muted | 24-45 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-95 http.header_name | 95-96 http.header_separator | 97-142 http.header_value
+  Findings     0 │   17 GET    /favicon.ico                      404   678 █▍   │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+    · 2-10 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-43 text | 65-68 warn | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted | 85-91 http.header_name | 91-92 http.header_separator | 93-156 http.header_value
+  Signals      0 │   16 DELETE /api/v1/users/42                  200   363 ▊    │  5 Proxy-Connection: Keep-Alive
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-101 http.header_name | 101-102 http.header_separator | 103-113 http.header_value
+  Jobs         0 │   15 PUT    /api/v1/users/42                  200   418 ▉    │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-91 http.header_name | 91-92 http.header_separator | 93-96 http.cookie_name | 96-97 http.header_value | 97-106 http.cookie_value | 106-107 http.header_value | 108-113 http.cookie_name | 113-114 http.header_value | 114-138 http.cookie_value
+                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │  7
+    · 17-18 border | 21-23 text_muted | 24-38 text | 38-64 text_muted | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted
+                 │   13 GET    /admin                            401   743 █▌   │  8
+    · 17-18 border | 21-23 text_muted | 24-37 text | 65-68 warn | 71-74 text | 75-77 text_disabled | 80-81 border | 83-84 text_muted
+  Bench          │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │
+    · 2-7 text_muted | 17-18 border | 21-23 text_muted | 24-45 text | 45-64 text_muted | 65-68 danger | 71-74 text | 75-77 text_disabled | 80-81 border
+  Recast       0 │   11 POST   /api/v1/cart                      201   329 ▋    │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-43 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border
+  Ritual       0 │   10 GET    /api/v1/orders                    200   936 █▉   │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-45 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
+  Scanner      0 │    9 GET    /api/v1/users/9001                404   342 ▋    │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-49 text | 65-68 warn | 71-74 text | 75-76 text_disabled | 80-81 border
+                 │    8 GET    /api/v1/users/1                   403   339 ▋    │
+    · 17-18 border | 22-23 text_muted | 24-46 text | 65-68 warn | 71-74 text | 75-76 text_disabled | 80-81 border
+                 │    7 GET    /api/v1/users/42                  200   418 ▉    │
+    · 17-18 border | 22-23 text_muted | 24-47 text | 65-68 ok | 71-74 text | 75-76 text_disabled | 80-81 border
+                 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │
+    · 17-18 border | 22-23 text_muted | 24-38 text | 38-62 text_muted | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
+                 │    5 GET    /account                          200   815 █▋   │
+    · 17-18 border | 22-23 text_muted | 24-39 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
+                 │    4 POST   /login                            302   462 ▉    │
+    · 17-18 border | 22-23 text_muted | 24-37 text | 65-68 info | 71-74 text | 75-76 text_disabled | 80-81 border
+                 │    2 GET    /static/app.js                    200  2031 ████ │
+    · 17-18 border | 22-23 text_muted | 24-45 text | 65-68 ok | 70-74 text | 75-79 text_disabled | 80-81 border
+                 │    1 GET    /                                 200   914 █▊   │
+    · 17-18 border | 22-23 text_muted | 24-32 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
+                 │                                                              │
+    · 17-81 border
                  │                                                              │─ Response · 891 B · 0 ms ────────────────────────────────── raw  hex  render ─
     · 17-82 border | 83-91 text | 92-106 text_muted | 107-141 border | 142-145 text | 147-158 text_muted | 159-160 border
                  │                                                              │  1 HTTP/1.1 200 OK
@@ -73,23 +75,21 @@ expression: styled
     · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-95 markup.attr_name | 95-96 markup.punctuation | 96-100 markup.attr_value | 100-101 markup.punctuation
                  │                                                              │ 11 <head>
     · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-91 markup.punctuation
-                 │                                                              │ 12 <meta charset="utf-8">
-    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-98 markup.attr_name | 98-99 markup.punctuation | 99-106 markup.attr_value | 106-107 markup.punctuation
-  Apprentice   0 │                                                              │ 13 <title>Search · Acme demo shop</title>
-    · 2-12 text | 15-16 text_disabled | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-91 markup.tag_name | 91-92 markup.punctuation | 92-115 markup.text | 115-117 markup.punctuation | 117-122 markup.tag_name | 122-123 markup.punctuation
-  ○ off          │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">
-    · 2-7 text_muted | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-94 markup.attr_name | 94-95 markup.punctuation | 95-107 markup.attr_value | 108-112 markup.attr_name | 112-113 markup.punctuation | 113-131 markup.attr_value | 131-132 markup.punctuation
-                 │                                                              │ 15 </head>
-    · 17-81 border | 82-84 text_muted | 85-87 markup.punctuation | 87-91 markup.tag_name | 91-92 markup.punctuation
-                 │                                                              │ 16 <body>    ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
-    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-91 markup.punctuation | 95-97 border_focus@surface | 97-120 accent@surface b | 120-150 border_focus@surface | 150-157 text_muted@surface | 157-159 border_focus@surface
-  Proxy          │                                                              │ 17 <header><h┃ ? lists every key for this place.                            ┃"
-    · 2-7 text_muted | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-92 markup.tag_name | 92-94 markup.punctuation | 94-95 markup.tag_name | 95-97 border_focus@surface | 97-158 text@surface | 158-159 border_focus@surface | 159-160 markup.attr_value
-  ● 127.0.0.1    │                                                              │    >Account</┃                                                              ┃
-    · 2-3 ok | 4-13 text | 17-81 border | 85-86 markup.punctuation | 86-93 markup.text | 93-95 markup.punctuation | 95-159 border_focus@surface
-    :NNNNN       │                                                              │ 18 <main><h2>┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
-    · 4-10 text | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-92 markup.punctuation | 92-94 markup.tag_name | 94-95 markup.punctuation | 95-97 border_focus@surface | 97-158 accent@surface | 158-159 border_focus@surface
-  Intercept off  │                                                              │ 19 <p>Results┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛<
-    · 2-15 text | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-87 markup.tag_name | 87-88 markup.punctuation | 88-95 markup.text | 95-159 border_focus@surface | 159-160 markup.punctuation
+  Apprentice   0 │                                                              │ 12 <meta charset="utf-8">
+    · 2-12 text | 15-16 text_disabled | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-98 markup.attr_name | 98-99 markup.punctuation | 99-106 markup.attr_value | 106-107 markup.punctuation
+  ○ off          │                                                              │ 13 <title>Search · Acme demo shop</title>
+    · 2-7 text_muted | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-91 markup.tag_name | 91-92 markup.punctuation | 92-115 markup.text | 115-117 markup.punctuation | 117-122 markup.tag_name | 122-123 markup.punctuation
+                 │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">
+    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-94 markup.attr_name | 94-95 markup.punctuation | 95-107 markup.attr_value | 108-112 markup.attr_name | 112-113 markup.punctuation | 113-131 markup.attr_value | 131-132 markup.punctuation
+                 │                                                              │ 15 </head>   ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
+    · 17-81 border | 82-84 text_muted | 85-87 markup.punctuation | 87-91 markup.tag_name | 91-92 markup.punctuation | 95-97 border_focus@surface | 97-120 accent@surface b | 120-150 border_focus@surface | 150-157 text_muted@surface | 157-159 border_focus@surface
+  Proxy          │                                                              │ 16 <body>    ┃ ? lists every key for this place.                            ┃
+    · 2-7 text_muted | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-91 markup.punctuation | 95-97 border_focus@surface | 97-158 text@surface | 158-159 border_focus@surface
+  ● 127.0.0.1    │                                                              │ 17 <header><h┃                                                              ┃"
+    · 2-3 ok | 4-13 text | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-92 markup.tag_name | 92-94 markup.punctuation | 94-95 markup.tag_name | 95-159 border_focus@surface | 159-160 markup.attr_value
+    :NNNNN       │                                                              │    >Account</┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
+    · 4-10 text | 17-81 border | 85-86 markup.punctuation | 86-93 markup.text | 93-95 markup.punctuation | 95-97 border_focus@surface | 97-158 accent@surface | 158-159 border_focus@surface
+  Intercept off  │ assets hides 1: images, media, CSS, fonts, source maps       │ 18 <main><h2>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛
+    · 2-15 text | 17-18 border | 19-73 text_muted | 80-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-92 markup.punctuation | 92-94 markup.tag_name | 94-95 markup.punctuation | 95-159 border_focus@surface
  Tutorial │ example project · nothing leaves this machine                                                                                   ▶? help◀· Esc leave
     · 0-1 @surface | 1-10 accent@surface b | 10-140 text@surface | 140-141 text@surface b | 141-143 key@surface b | 143-147 text@surface b | 147-148 text_muted@surface b | 148-150 text_muted@surface | 150-154 key@surface b | 154-160 text@surface

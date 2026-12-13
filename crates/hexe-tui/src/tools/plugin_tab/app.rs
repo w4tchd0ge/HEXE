@@ -172,7 +172,11 @@ impl AppState {
     ) {
         use crate::tools::extensions::actions::ExtensionsCmd;
         let action = crate::action::Action::Extensions(cmd);
-        if cmd == ExtensionsCmd::Load {
+        // PC3: the keymap line of the command selected in Extensions.
+        if matches!(
+            cmd,
+            ExtensionsCmd::Load | ExtensionsCmd::CopyCommandKey | ExtensionsCmd::Rescan
+        ) {
             self.run_in(ToolId::Extensions, &action);
             return;
         }
@@ -182,14 +186,17 @@ impl AppState {
                 return;
             }
             self.select_tool(ToolId::Extensions.tab());
-            self.toast(
-                format!(
+            let say = match cmd {
+                ExtensionsCmd::DeleteProjectStore | ExtensionsCmd::DeleteUserStore => {
+                    crate::tools::extensions::pick_a_plugin_for(cmd)
+                }
+                _ => format!(
                     "{}: {}",
                     action.title(),
                     crate::tools::extensions::PICK_A_PLUGIN
                 ),
-                ToastLevel::Info,
-            );
+            };
+            self.toast(say, ToastLevel::Info);
             return;
         };
         match cmd {
@@ -231,8 +238,7 @@ impl AppState {
         }) {
             rows.push(crate::help::PluginHelpRow {
                 title: "Keys here are the plugin's suggestions · yours win".to_owned(),
-                keys: Vec::new(),
-                aside: None,
+                ..Default::default()
             });
         }
         for a in tab.actions() {
@@ -248,6 +254,7 @@ impl AppState {
                     (false, false) => None,
                 },
                 keys: shown,
+                ..Default::default()
             });
         }
         // The keys that were asked for and are not live: never silent.
@@ -270,8 +277,7 @@ impl AppState {
             };
             rows.push(crate::help::PluginHelpRow {
                 title: format!("{label} · {why}"),
-                keys: Vec::new(),
-                aside: None,
+                ..Default::default()
             });
         }
         let open = crate::action::Action::PluginViewActions;
@@ -283,6 +289,7 @@ impl AppState {
                 .map(|c| labels.full(c))
                 .collect(),
             aside: Some("the [ ⋯ ] button · the palette".to_owned()),
+            ..Default::default()
         });
         Some(crate::help::PluginHelp {
             heading: format!(
@@ -331,6 +338,13 @@ impl AppState {
                     self.toast(text, ToastLevel::Warn);
                 }
                 crate::engine::plugins::PluginsFailure::Other(_) => self.plugin_closing = None,
+                // PC6: a directory plugin's enable, grant, revoke or
+                // autoload; the consent dialog may be waiting on it.
+                crate::engine::plugins::PluginsFailure::Package(f) => {
+                    self.plugin_closing = None;
+                    let f = (**f).clone();
+                    self.plugin_package_failure(f);
+                }
             },
             EngineNotice::PluginView {
                 plugin,
@@ -395,6 +409,16 @@ impl AppState {
             );
             return;
         }
+        self.carry_out_effects(plugin, effects);
+    }
+
+    /// Carries out `effects` a plugin asked for in its answer to something
+    /// the user did (a view's event, PC3: a command), through the paths
+    /// hexe's own actions use: a preloaded Recast tab (never sent, rule
+    /// 9), the exchange opened where exchanges are read, a finding draft
+    /// in the Extensions activity log, a toast that says which plugin
+    /// speaks. One Recast tab and one exchange per answer.
+    pub(crate) fn carry_out_effects(&mut self, plugin: &str, effects: &[ViewEffect]) {
         let marker = plugin_tab::marker(&self.theme);
         // Every toast about a plugin starts with the marker and its id:
         // a plugin cannot post one that reads as hexe's own.

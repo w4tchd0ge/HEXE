@@ -10,6 +10,10 @@
 use std::time::Duration;
 
 use crate::http::{HttpError, HttpMessage, Span};
+use crate::insertion::{
+    discover_with, Context, ContextQuery, DiscoverOptions, Discovery, Encoding, HeaderClass,
+    InsertionPoint,
+};
 use crate::net::Target;
 
 use super::vars::Vars;
@@ -63,13 +67,12 @@ pub struct Capture {
     pub required: bool,
 }
 
-/// A context-addressed location a [`Rewrite`] patches.
-///
-/// The addressing scheme is the spec's hierarchical context taxonomy (F3). That
-/// type does not exist on `main` yet, so this is a newtype over its dotted
-/// string label, swappable for the real taxonomy once F3 lands.
-// TODO(F3): replace the inner `String` with the hierarchical context-label type
-// and route resolution through the pluggable insertion detectors.
+/// A context-addressed location a [`Rewrite`] patches: a dotted label of
+/// the insertion taxonomy ([`crate::insertion::Context`]), by context
+/// (`method`, `path.full`, `header.append`), by name (`body.form.csrf`,
+/// `cookie.session`, `body.json.role`) or by a qualifier naming the point
+/// (`param.value:id`, `header.value:X-CSRF`). Resolved against the rendered
+/// request at send time (SC4.b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PointLabel(pub String);
 
@@ -219,24 +222,70 @@ impl Step {
             return Ok(msg);
         }
         let mut edits: Vec<(Span, Vec<u8>)> = Vec::with_capacity(self.rewrites.len());
+        let points = RewritePoints::new(&msg);
+        let head = msg.body_span().start;
         for rw in &self.rewrites {
-            match resolve_point(&msg, &rw.point) {
-                // Every resolvable point is a header value: the head.
-                Some(span) => edits.push((
-                    span,
-                    vars.interpolate_checked(rw.value.as_bytes(), usize::MAX)
-                        .map_err(StepError::UnsafeValue)?,
-                )),
-                None => {
-                    // F3 not landed: an unresolved label is skipped, not faked.
-                    tracing::debug!(point = %rw.point.as_str(), "rewrite point unresolved (pending F3 taxonomy)");
-                }
+            let Some(point) = points.resolve(&rw.point) else {
+                // An unknown or absent label is skipped, never faked; the
+                // caller reports it through `unresolved_rewrites`.
+                tracing::debug!(point = %rw.point.as_str(), "rewrite point unresolved");
+                continue;
+            };
+            let in_head = point.span.start < head;
+            // A value is context-encoded like a payload. In the head a
+            // variable holding CR/LF is refused (QA-1840) and the encoded
+            // value checked again (a literal line break in a raw header
+            // value); in the body the encoding takes care of it.
+            let value = vars
+                .interpolate_checked(rw.value.as_bytes(), if in_head { usize::MAX } else { 0 })
+                .map_err(StepError::UnsafeValue)?;
+            let encoded = point.encode(&value);
+            // QA-2631: an empty method leaves ` /a HTTP/1.1`; refused.
+            if matches!(point.context, Context::Method) && encoded.is_empty() {
+                return Err(StepError::UnsafeValue(rw.point.as_str().to_owned()));
             }
+            // SC4 review item 7: no appended `Content-Length` /
+            // `Transfer-Encoding` (an ambiguous body length).
+            if matches!(point.encoding, Encoding::HeaderLine)
+                && crate::insertion::names_framing_header(&value)
+            {
+                return Err(StepError::UnsafeValue(rw.point.as_str().to_owned()));
+            }
+            if in_head && splits_line(&point.encoding, &encoded) {
+                return Err(StepError::UnsafeValue(rw.point.as_str().to_owned()));
+            }
+            edits.push((point.span, encoded));
         }
+        // A body rewrite changes the body length; a `Content-Length` that
+        // was right before it must stay right after it, or the server reads
+        // a short/long body and the kept connection desyncs. A template
+        // whose length was already off (a deliberate framing test) is left
+        // as written, and HTTP/2 and HTTP/3 frame the body themselves.
+        let body_edited = edits.iter().any(|(span, _)| span.start >= head);
+        let framed = matches!(
+            msg.version(),
+            Some(crate::http::HttpVersion::Http2 | crate::http::HttpVersion::Http3)
+        );
+        let length_was_right = msg.content_length_mismatch().is_none();
         // Spans are against `msg`'s current bytes; `replace_spans` shifts the
         // rest itself. Overlapping points are rejected there.
         msg.replace_spans(edits).map_err(StepError::Rewrite)?;
+        if body_edited && !framed && length_was_right {
+            msg = msg
+                .with_updated_content_length()
+                .map_err(StepError::Rewrite)?;
+        }
         Ok(msg)
+    }
+
+    /// The rewrites whose label resolves to no point in `request` (SC4.b:
+    /// an unknown or absent label is skipped **and reported**, never faked).
+    pub fn unresolved_rewrites(&self, request: &HttpMessage) -> Vec<&PointLabel> {
+        self.rewrites
+            .iter()
+            .filter(|rw| RewritePoints::new(request).resolve(&rw.point).is_none())
+            .map(|rw| &rw.point)
+            .collect()
     }
 
     /// Runs this step's captures over `response` into `vars`.
@@ -329,24 +378,140 @@ fn json_scalar(value: &serde_json::Value) -> Vec<u8> {
     }
 }
 
-/// Resolves a [`PointLabel`] to a byte span in `request`.
-///
-/// Pending F3, only header-value labels are resolvable (the one taxonomy
-/// mapping that is unambiguous from parsed headers): `header.value:Name`,
-/// `header:Name` or `header.Name` address the first `Name` header's value.
-/// Every other label returns `None` and its rewrite is skipped.
-fn resolve_point(request: &HttpMessage, point: &PointLabel) -> Option<Span> {
-    let label = point.as_str();
-    let rest = label
-        .strip_prefix("header.value:")
-        .or_else(|| label.strip_prefix("header:"))
-        .or_else(|| label.strip_prefix("header."))?;
-    let name = rest.trim();
-    if name.is_empty() {
-        return None;
+/// True if a rewrite label names no point (QA-2632): it ends in `.` or `:`
+/// (an empty name) or its base before `:` has no segment (`.`, `...`, `:`).
+/// `ContextQuery::parse` drops empty segments, and a query with none is a
+/// prefix of every context, so such a label would address the first point.
+fn degenerate_label(label: &str) -> bool {
+    if label.ends_with('.') || label.ends_with(':') {
+        return true;
     }
-    request.header(name).map(|h| h.value)
+    let base = label.split_once(':').map_or(label, |(base, _)| base);
+    base.split('.').all(|seg| seg.trim().is_empty())
 }
+
+/// True if an encoded rewrite value would break a head line: any CR or LF,
+/// except the one line ending a [`Encoding::HeaderLine`] adds itself.
+fn splits_line(encoding: &Encoding, encoded: &[u8]) -> bool {
+    let body = match encoding {
+        Encoding::HeaderLine => encoded.strip_suffix(b"\r\n").unwrap_or(encoded),
+        _ => encoded,
+    };
+    body.iter().any(|b| matches!(b, b'\r' | b'\n'))
+}
+
+/// The points of one request a [`PointLabel`] can address (SC4.b, roadmap
+/// N2): every value point (headers and `Host` included) and every
+/// structural point, discovered once.
+struct RewritePoints<'a> {
+    request: &'a HttpMessage,
+    discovery: Discovery,
+}
+
+impl<'a> RewritePoints<'a> {
+    fn new(request: &'a HttpMessage) -> Self {
+        let discovery = discover_with(
+            request,
+            DiscoverOptions {
+                headers: true,
+                host: true,
+                structural: true,
+            },
+        );
+        Self { request, discovery }
+    }
+
+    /// Resolves a [`PointLabel`] to the first point it addresses, in this
+    /// order:
+    ///
+    /// 1. A structural label (`method`, `path.full`, `path.suffix`,
+    ///    `header.append`, `param.append`, `body.form.append`,
+    ///    `body.json.append`, `body.json.raw`) — its first such point.
+    /// 2. A header by name: `header.value:Name`, `header:Name` or
+    ///    `header.Name` address the first `Name` header's value (any header,
+    ///    framing ones included, as before).
+    /// 3. A value point by taxonomy ([`ContextQuery::matches_point`]: the
+    ///    label, or one level deeper by name, `body.form.csrf`), by a
+    ///    qualifier naming it (`param.value:id`), or a JSON value by its
+    ///    json-path (`body.json.user.role`).
+    /// 4. A name or key point (`param.name`, `body.form.name`,
+    ///    `body.json.key`) by its label.
+    ///
+    /// Anything else is `None`.
+    fn resolve(&self, label: &PointLabel) -> Option<InsertionPoint> {
+        let label = label.as_str().trim();
+        if label.is_empty() || degenerate_label(label) {
+            return None;
+        }
+        if let Some(ctx) = Context::from_taxonomy(label).filter(Context::is_structural) {
+            let want = ctx.taxonomy();
+            return self
+                .discovery
+                .structural
+                .iter()
+                .find(|p| p.context.taxonomy() == want)
+                .cloned();
+        }
+        if let Some(point) = self.header_by_name(label) {
+            return Some(point);
+        }
+        let query = ContextQuery::parse(label);
+        let named = label
+            .split_once(':')
+            .map(|(base, name)| (ContextQuery::parse(base), name));
+        let json_path = label
+            .strip_prefix("body.json.")
+            .filter(|rest| !rest.is_empty() && !matches!(*rest, "key" | "value"));
+        let by_value = self.discovery.points.iter().find(|p| {
+            query.matches_point(p)
+                || named.as_ref().is_some_and(|(base, name)| {
+                    // `param.value:id`: a qualifier names an unqualified point.
+                    p.context.taxonomy().find(':').is_none()
+                        && base.matches(&p.context)
+                        && p.name == *name
+                })
+                || json_path.is_some_and(|path| p.context.json_path() == Some(path))
+        });
+        if let Some(point) = by_value {
+            return Some(point.clone());
+        }
+        self.discovery
+            .structural
+            .iter()
+            .find(|p| query.matches(&p.context))
+            .cloned()
+    }
+
+    /// `header.value:Name`, `header:Name`, `header.Name`: the first `Name`
+    /// header's value, if the request has one.
+    fn header_by_name(&self, label: &str) -> Option<InsertionPoint> {
+        let rest = label
+            .strip_prefix("header.value:")
+            .or_else(|| label.strip_prefix("header:"))
+            .or_else(|| label.strip_prefix("header."))?;
+        let name = rest.trim();
+        if name.is_empty() {
+            return None;
+        }
+        let header = self.request.header(name)?;
+        let header_name = self.request.span_bytes(header.name);
+        let context = if header_name.eq_ignore_ascii_case(b"host") {
+            Context::HeaderHost
+        } else {
+            Context::HeaderValue(HeaderClass::classify(header_name))
+        };
+        InsertionPoint::new(self.request, header.value, context, name, Encoding::None).ok()
+    }
+}
+
+#[cfg(test)]
+mod sc4_tests;
+
+#[cfg(test)]
+mod sc4_adv_tests;
+
+#[cfg(test)]
+mod sc4_fix_tests;
 
 #[cfg(test)]
 mod tests {

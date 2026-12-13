@@ -92,11 +92,202 @@ async fn insert(store: &HistoryStore, xs: Vec<ProxyExchange>) -> Vec<HistorySumm
         .unwrap()
 }
 
-/// Rolls a freshly-opened (v7) file back to the pre-F1 schema: inline
+/// Rolls a freshly-opened (v9, piece store) file back to v8: whole messages
+/// in `blobs` keyed by their SHA-256, `messages` pointing at them by hash,
+/// and the per-row head index (`entries_fts.heads`), as the v8 store wrote
+/// them. Sets `user_version` to 8.
+fn downgrade_to_v8(conn: &rusqlite::Connection) {
+    use sha2::{Digest, Sha256};
+    conn.execute_batch(
+        "CREATE TABLE blobs (
+             hash     BLOB    PRIMARY KEY,
+             len      INTEGER NOT NULL,
+             bytes    BLOB    NOT NULL,
+             refcount INTEGER NOT NULL);
+         CREATE TABLE messages_v8 (
+             id        INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+             req_hash  BLOB    NOT NULL,
+             resp_hash BLOB);
+         CREATE VIRTUAL TABLE entries_fts_v8 USING fts5(url, host, heads, tokenize = 'trigram');",
+    )
+    .unwrap();
+    type Stored = (i64, Vec<u8>, Option<Vec<u8>>, i64, Option<i64>);
+    let rows: Vec<Stored> = conn
+        .prepare(
+            "SELECT m.id, m.req_recipe, m.resp_recipe, e.req_len, e.resp_len \
+             FROM messages m JOIN entries e ON e.id = m.id ORDER BY m.id",
+        )
+        .unwrap()
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let put = |bytes: &[u8]| -> Vec<u8> {
+        let hash = Sha256::digest(bytes).to_vec();
+        conn.execute(
+            "INSERT INTO blobs (hash, len, bytes, refcount) VALUES (?, ?, ?, 1) \
+             ON CONFLICT(hash) DO UPDATE SET refcount = refcount + 1",
+            rusqlite::params![hash, bytes.len() as i64, bytes],
+        )
+        .unwrap();
+        hash
+    };
+    // The head text the v8 store indexed (`entry::head_text`).
+    let head = |m: &HttpMessage| {
+        let end = m.body_span().start.min(entry::HEAD_INDEX_BYTES);
+        String::from_utf8_lossy(&m.as_bytes()[..end]).into_owned()
+    };
+    for (id, req, resp, req_len, resp_len) in rows {
+        let request = piecestore::read_recipe(conn, &req, req_len as u64).unwrap();
+        let response =
+            resp.map(|r| piecestore::read_recipe(conn, &r, resp_len.unwrap_or(0) as u64).unwrap());
+        let req_hash = put(&request);
+        let resp_hash = response.as_deref().map(put);
+        conn.execute(
+            "INSERT INTO messages_v8 (id, req_hash, resp_hash) VALUES (?, ?, ?)",
+            rusqlite::params![id, req_hash, resp_hash],
+        )
+        .unwrap();
+        let mut heads = head(&HttpMessage::request(request));
+        if let Some(response) = response {
+            heads.push('\n');
+            heads.push_str(&head(&HttpMessage::response(response)));
+        }
+        let (url, host): (String, String) = conn
+            .query_row(
+                "SELECT url, host FROM entries_fts WHERE rowid = ?",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        conn.execute(
+            "INSERT INTO entries_fts_v8 (rowid, url, host, heads) VALUES (?, ?, ?, ?)",
+            rusqlite::params![id, url, host, heads],
+        )
+        .unwrap();
+    }
+    conn.execute_batch(
+        "DROP TABLE messages;
+         DROP TABLE pieces;
+         DROP TABLE head_pieces;
+         DROP TABLE head_fts;
+         DROP TABLE entries_fts;
+         ALTER TABLE messages_v8 RENAME TO messages;
+         ALTER TABLE entries_fts_v8 RENAME TO entries_fts;
+         CREATE INDEX messages_req_hash  ON messages(req_hash);
+         CREATE INDEX messages_resp_hash ON messages(resp_hash);
+         PRAGMA user_version = 8;",
+    )
+    .unwrap();
+}
+
+/// How often each piece is named by the stored recipes: `(head lines, body
+/// pieces)`, by row id.
+fn piece_uses(
+    conn: &rusqlite::Connection,
+) -> (
+    std::collections::HashMap<i64, i64>,
+    std::collections::HashMap<i64, i64>,
+) {
+    let mut head = std::collections::HashMap::new();
+    let mut body = std::collections::HashMap::new();
+    let mut stmt = conn
+        .prepare("SELECT req_recipe, resp_recipe FROM messages")
+        .unwrap();
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Option<Vec<u8>>>(1)?))
+        })
+        .unwrap();
+    for row in rows {
+        let (req, resp) = row.unwrap();
+        for recipe in std::iter::once(req).chain(resp) {
+            let (ids, heads) =
+                crate::pieces::decode_recipe(&recipe, piecestore::MAX_RECIPE_PIECES).unwrap();
+            for (at, id) in ids.into_iter().enumerate() {
+                let uses = if at < heads { &mut head } else { &mut body };
+                *uses.entry(id as i64).or_insert(0) += 1;
+            }
+        }
+    }
+    (head, body)
+}
+
+/// Asserts the piece store is internally consistent: every piece's stored
+/// `refcount` equals the number of times the recipes name it, no piece is
+/// kept without a reference (refcount ≤ 0), no recipe names a missing piece,
+/// every head line has its index row and no other line has one, and each
+/// piece's hash is the SHA-256 of its (unpacked) bytes.
+fn assert_piece_integrity(conn: &rusqlite::Connection) {
+    use sha2::{Digest, Sha256};
+    let (mut head, mut body) = piece_uses(conn);
+    for (table, uses) in [("head_pieces", &mut head), ("pieces", &mut body)] {
+        let mut stmt = conn
+            .prepare(&format!("SELECT id, refcount FROM {table}"))
+            .unwrap();
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))
+            .unwrap();
+        for row in rows {
+            let (id, refcount) = row.unwrap();
+            assert!(
+                refcount >= 1,
+                "no orphan piece is kept ({table} {id}: refcount {refcount})"
+            );
+            assert_eq!(
+                Some(refcount),
+                uses.remove(&id),
+                "{table} {id}: refcount equals the real reference count"
+            );
+        }
+        assert!(uses.is_empty(), "{table}: a recipe names a missing piece");
+    }
+    let lines: i64 = conn
+        .query_row("SELECT count(*) FROM head_pieces", [], |r| r.get(0))
+        .unwrap();
+    let indexed: i64 = conn
+        .query_row("SELECT count(*) FROM head_fts", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(lines, indexed, "one index row per head line");
+    let mut stmt = conn.prepare("SELECT hash, bytes FROM head_pieces").unwrap();
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?))
+        })
+        .unwrap();
+    for row in rows {
+        let (hash, bytes) = row.unwrap();
+        assert_eq!(hash, Sha256::digest(&bytes).to_vec(), "head line hash");
+    }
+    let mut stmt = conn
+        .prepare("SELECT hash, codec, len, bytes FROM pieces")
+        .unwrap();
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, Vec<u8>>(0)?,
+                r.get::<_, u8>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, Vec<u8>>(3)?,
+            ))
+        })
+        .unwrap();
+    for row in rows {
+        let (hash, codec, len, bytes) = row.unwrap();
+        let codec = piecestore::codec_of(i64::from(codec)).unwrap();
+        let raw = crate::pieces::unpack_exact(&bytes, codec, len as usize).unwrap();
+        assert_eq!(hash, Sha256::digest(&raw).to_vec(), "body piece hash");
+    }
+}
+
+/// Rolls a freshly-opened file back to the pre-F1 schema: inline
 /// `messages`, no `blobs`, no v2 columns. The caller then sets a lower
 /// `user_version` so reopening replays the migrations under test (including
-/// v7) on a genuinely older file.
+/// v7 and the piece store's v9) on a genuinely older file.
 fn downgrade_before_v7(conn: &rusqlite::Connection) {
+    downgrade_to_v8(conn);
     conn.execute_batch(
         "CREATE TABLE messages_old (
              id       INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
@@ -307,6 +498,136 @@ async fn oversize_flag_follows_inline_limit() {
         big.response.unwrap().as_bytes(),
         "oversize bodies are still stored inline"
     );
+}
+
+/// Playtest B8: a view's hide list. Classes read the stored kind, the media
+/// type (SVG is an image, though its kind is XML) and the request path
+/// (`.map`, query string ignored); scripts, HTML and JSON are not in the
+/// default set, a row without a response is kept, and other filters compose.
+#[tokio::test]
+async fn the_hide_set_drops_its_classes_and_nothing_else() {
+    let store = mem().await;
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+    let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+    let rows = vec![
+        exchange(1, "h", "GET", "/", 200, "text/html", b"<html></html>"),
+        exchange(2, "h", "GET", "/api", 200, "application/json", b"{}"),
+        exchange(3, "h", "GET", "/app.js", 200, "text/javascript", b"x()"),
+        exchange(4, "h", "GET", "/a.png", 200, "image/png", png),
+        exchange(5, "h", "GET", "/logo.svg", 200, "image/svg+xml", svg),
+        exchange(6, "h", "GET", "/s.css", 200, "text/css", b"a{}"),
+        exchange(7, "h", "GET", "/f.woff2", 200, "font/woff2", b"wOF2"),
+        exchange(8, "h", "GET", "/v.mp4", 200, "video/mp4", b"\0\0\0"),
+        exchange(9, "h", "GET", "/a.ogg", 200, "audio/ogg", b"OggS"),
+        exchange(
+            10,
+            "h",
+            "GET",
+            "/app.js.map?v=3",
+            200,
+            "application/json",
+            b"{}",
+        ),
+        exchange(11, "h", "GET", "/s.css.MAP", 200, "text/plain", b"{}"),
+        // `.map` in the query or in the middle of the path is not a map.
+        exchange(12, "h", "GET", "/find?file=x.map", 200, "text/html", b"<p>"),
+        exchange(
+            13,
+            "h",
+            "GET",
+            "/x.map/list",
+            200,
+            "application/json",
+            b"[]",
+        ),
+    ];
+    // No response: kept, whatever the path says.
+    let pending = NewEntry::new(
+        ToolSource::Proxy,
+        Target::new(Scheme::Https, "h", 443),
+        HttpMessage::request(&b"GET /pending.png HTTP/1.1\r\n\r\n"[..]),
+        None,
+    );
+    insert(&store, rows).await;
+    store.insert(vec![pending]).await.unwrap();
+    let hide = |h: HideSet| HistoryQuery {
+        hide: h,
+        ..HistoryQuery::default()
+    };
+    assert_eq!(ids(&store, hide(HideSet::NONE)).await.len(), 14);
+    assert_eq!(
+        ids(&store, hide(HideSet::DEFAULT)).await,
+        vec![1, 2, 3, 12, 13, 14],
+        "images incl. SVG, media, CSS, fonts and source maps go; scripts stay"
+    );
+    assert!(!HideSet::DEFAULT.contains(HideClass::Script));
+    // The rule over a summary agrees with the SQL, row by row.
+    let all = store.query(HistoryQuery::default()).await.unwrap();
+    for set in [
+        HideSet::DEFAULT,
+        HideSet::of(HideClass::ALL),
+        HideSet::of([HideClass::Image]),
+    ] {
+        let kept: Vec<i64> = all
+            .iter()
+            .filter(|r| !set.hides(r))
+            .map(|r| r.id.0)
+            .collect();
+        assert_eq!(ids(&store, hide(set)).await, kept, "{set:?}");
+    }
+    assert_eq!(
+        ids(&store, hide(HideSet::of([HideClass::Script]))).await,
+        vec![1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    );
+    assert_eq!(
+        ids(&store, hide(HideSet::of([HideClass::SourceMap]))).await,
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14]
+    );
+    // It composes: the JSON kind filter still finds only the visible JSON.
+    let json = HistoryQuery {
+        mime: vec![MimeKind::Json],
+        hide: HideSet::DEFAULT,
+        ..HistoryQuery::default()
+    };
+    assert_eq!(ids(&store, json).await, vec![2, 13]);
+    // Names round-trip.
+    for c in HideClass::ALL {
+        assert_eq!(HideClass::parse(c.as_str()), Some(c));
+    }
+    assert_eq!(HideClass::parse("Image"), None);
+    assert!(HideSet::of([]).is_empty());
+}
+
+/// Playtest B8 review: the path ends at whichever of `?` and `#` comes
+/// first, in the SQL and in [`HideSet::hides`] alike (`a.map#x?y` is a
+/// map; `a#x.map` and `a?b#c.map` are not).
+#[tokio::test]
+async fn the_source_map_path_ends_at_the_first_of_query_and_fragment() {
+    let store = mem().await;
+    let json = "application/json";
+    let rows = vec![
+        exchange(1, "h", "GET", "/a.map#x?y", 200, json, b"{}"),
+        exchange(2, "h", "GET", "/a.map?x#y", 200, json, b"{}"),
+        exchange(3, "h", "GET", "/a#x.map", 200, json, b"{}"),
+        exchange(4, "h", "GET", "/a?b#c.map", 200, json, b"{}"),
+        exchange(5, "h", "GET", "/a#b?c.map", 200, json, b"{}"),
+        exchange(6, "h", "GET", "/b.map#frag", 200, json, b"{}"),
+    ];
+    insert(&store, rows).await;
+    let set = HideSet::of([HideClass::SourceMap]);
+    let q = HistoryQuery {
+        hide: set,
+        ..HistoryQuery::default()
+    };
+    let all = store.query(HistoryQuery::default()).await.unwrap();
+    assert_eq!(all.len(), 6);
+    let kept: Vec<i64> = all
+        .iter()
+        .filter(|r| !set.hides(r))
+        .map(|r| r.id.0)
+        .collect();
+    assert_eq!(kept, vec![3, 4, 5]);
+    assert_eq!(ids(&store, q).await, kept);
 }
 
 #[tokio::test]
@@ -1704,7 +2025,10 @@ async fn a_base_is_the_view_its_total_counts() {
 mod g1_qa;
 mod g3_qa;
 mod pending;
+mod pieces;
 mod qa;
+mod template;
+mod walk;
 
 // ---- facets (U3) ------------------------------------------------------------
 
@@ -1968,6 +2292,12 @@ async fn a_body_scan_pass_stops_mid_way_when_cancelled() {
     let whole = started.elapsed();
     assert_eq!(full.scanned, 0);
     let cancel = FacetCancel::new();
+    // Another needle (PS3): the first pass's hit set is kept, so the same
+    // filter again would be answered at once and never be mid-way.
+    let q = HistoryQuery {
+        text: Some("needle-that-is-not-there".into()),
+        ..q
+    };
     let pass = tokio::spawn({
         let store = store.clone();
         let cancel = cancel.clone();
@@ -2272,16 +2602,29 @@ async fn identical_bodies_share_one_content_addressed_blob() {
     let raw = rusqlite::Connection::open(&path).unwrap();
     let count = |sql: &str| raw.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
     assert_eq!(count("SELECT count(*) FROM entries"), 2);
-    assert_eq!(count("SELECT count(*) FROM messages"), 2, "one pointer/row");
     assert_eq!(
-        count("SELECT count(*) FROM blobs"),
+        count("SELECT count(*) FROM messages"),
         2,
-        "one req blob + one resp blob, deduped across both rows"
+        "one recipe pair/row"
+    );
+    // Layout (PS3): a message is pieces now, one per head line plus the
+    // body's; the blank line is the same piece in request and response.
+    assert_eq!(
+        (
+            count("SELECT count(*) FROM head_pieces"),
+            count("SELECT count(*) FROM pieces")
+        ),
+        (5, 1),
+        "the pieces of one request and one response, deduped across both rows"
     );
     assert_eq!(
-        count("SELECT max(refcount) FROM blobs"),
-        2,
-        "each shared body refcounted twice"
+        (
+            count("SELECT min(refcount) FROM head_pieces"),
+            count("SELECT max(refcount) FROM head_pieces"),
+            count("SELECT refcount FROM pieces")
+        ),
+        (2, 4, 2),
+        "each shared piece refcounted once per use"
     );
 
     // Both rows still read their full bytes through the hash join.
@@ -2294,11 +2637,17 @@ async fn identical_bodies_share_one_content_addressed_blob() {
     // Deleting one keeps the shared blobs (refcount 2 → 1); deleting the
     // second garbage-collects the orphans.
     store.delete(vec![rows[0].id]).await.unwrap();
-    assert_eq!(count("SELECT count(*) FROM blobs"), 2);
-    assert_eq!(count("SELECT min(refcount) FROM blobs"), 1);
+    assert_eq!(count("SELECT count(*) FROM head_pieces"), 5);
+    assert_eq!(count("SELECT count(*) FROM pieces"), 1);
+    assert_eq!(count("SELECT min(refcount) FROM head_pieces"), 1);
+    assert_eq!(count("SELECT refcount FROM pieces"), 1);
     assert!(store.get(rows[1].id).await.unwrap().is_some());
     store.delete(vec![rows[1].id]).await.unwrap();
-    assert_eq!(count("SELECT count(*) FROM blobs"), 0, "orphan blobs freed");
+    assert_eq!(
+        count("SELECT (SELECT count(*) FROM head_pieces) + (SELECT count(*) FROM pieces)"),
+        0,
+        "orphan pieces freed"
+    );
 }
 
 /// F1: a pre-v2 file (inline `messages`, no `blobs`, no v2 columns) migrates
@@ -2349,12 +2698,12 @@ async fn migrates_pre_v2_file_dedupes_blobs_and_backfills_uuid() {
     let raw = rusqlite::Connection::open(&path).unwrap();
     let dup_refs: i64 = raw
         .query_row(
-            "SELECT refcount FROM blobs WHERE bytes = ?",
-            [dup_req],
+            "SELECT refcount FROM head_pieces WHERE bytes = ?",
+            [&b"GET /dup HTTP/1.1\r\n"[..]],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(dup_refs, 2, "identical request bodies share one blob");
+    assert_eq!(dup_refs, 2, "identical requests share their pieces");
 
     // FTS5 trigram search (heads) and body search both still work.
     let heads = HistoryQuery {
@@ -2368,59 +2717,6 @@ async fn migrates_pre_v2_file_dedupes_blobs_and_backfills_uuid() {
         ..HistoryQuery::default()
     };
     assert_eq!(store.count(body).await.unwrap(), 2, "body scan via blobs");
-}
-
-/// Counts how many `messages` rows reference `hash` as a request or response.
-fn blob_references(conn: &rusqlite::Connection, hash: &[u8]) -> i64 {
-    conn.query_row(
-        "SELECT (SELECT count(*) FROM messages WHERE req_hash = ?1) \
-         + (SELECT count(*) FROM messages WHERE resp_hash = ?1)",
-        [hash],
-        |r| r.get(0),
-    )
-    .unwrap()
-}
-
-/// Asserts the content-addressed store is internally consistent: every blob's
-/// stored `refcount` equals the number of `messages` references to it, no blob
-/// is orphaned (refcount ≤ 0), and no `messages` row dangles (references a hash
-/// with no `blobs` row).
-fn assert_blob_integrity(conn: &rusqlite::Connection) {
-    let dangling_req: i64 = conn
-        .query_row(
-            "SELECT count(*) FROM messages m \
-             LEFT JOIN blobs b ON b.hash = m.req_hash WHERE b.hash IS NULL",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(dangling_req, 0, "no request hash dangles");
-    let dangling_resp: i64 = conn
-        .query_row(
-            "SELECT count(*) FROM messages m \
-             LEFT JOIN blobs b ON b.hash = m.resp_hash \
-             WHERE m.resp_hash IS NOT NULL AND b.hash IS NULL",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(dangling_resp, 0, "no response hash dangles");
-    let mut stmt = conn.prepare("SELECT hash, refcount FROM blobs").unwrap();
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, i64>(1)?)))
-        .unwrap();
-    for row in rows {
-        let (hash, refcount) = row.unwrap();
-        assert!(
-            refcount >= 1,
-            "no orphan blob is kept (refcount {refcount})"
-        );
-        assert_eq!(
-            refcount,
-            blob_references(conn, &hash),
-            "refcount equals the real reference count"
-        );
-    }
 }
 
 /// F1 (QA-1040): the v7 migration preserves the NULL-vs-empty response
@@ -2499,19 +2795,19 @@ async fn migration_preserves_null_vs_empty_and_intra_row_dedupe() {
     let x_hash: [u8; 32] = Sha256::digest(x).into();
     let x_refs: i64 = raw
         .query_row(
-            "SELECT refcount FROM blobs WHERE hash = ?",
+            "SELECT refcount FROM head_pieces WHERE hash = ?",
             [&x_hash],
             |r| r.get(0),
         )
         .unwrap();
     assert_eq!(x_refs, 3, "migration refcount counts every reference");
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
 
     // Deleting the two X-referencing rows decrements then GCs the shared blob.
     store.delete(vec![HistoryId(3)]).await.unwrap();
     assert_eq!(
         raw.query_row(
-            "SELECT refcount FROM blobs WHERE hash = ?",
+            "SELECT refcount FROM head_pieces WHERE hash = ?",
             [&x_hash],
             |r| r.get::<_, i64>(0)
         )
@@ -2519,17 +2815,17 @@ async fn migration_preserves_null_vs_empty_and_intra_row_dedupe() {
         1,
         "one reference remains after deleting the intra-row sharer"
     );
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
     store.delete(vec![HistoryId(4)]).await.unwrap();
     let x_present: i64 = raw
         .query_row(
-            "SELECT count(*) FROM blobs WHERE hash = ?",
+            "SELECT count(*) FROM head_pieces WHERE hash = ?",
             [&x_hash],
             |r| r.get(0),
         )
         .unwrap();
     assert_eq!(x_present, 0, "shared blob GC'd with its last reference");
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
 }
 
 /// F1 (QA-1041): on the live insert path a body shared within a row and across
@@ -2552,13 +2848,14 @@ async fn live_cross_kind_dedupe_refcounts_and_gcs() {
 
     let raw = rusqlite::Connection::open(&path).unwrap();
     assert_eq!(
-        raw.query_row("SELECT count(*) FROM blobs", [], |r| r.get::<_, i64>(0))
+        raw.query_row("SELECT count(*) FROM head_pieces", [], |r| r
+            .get::<_, i64>(0))
             .unwrap(),
         2,
         "X and Y, each stored once"
     );
     assert_eq!(
-        raw.query_row("SELECT min(refcount) FROM blobs", [], |r| r
+        raw.query_row("SELECT min(refcount) FROM head_pieces", [], |r| r
             .get::<_, i64>(0))
             .unwrap(),
         2,
@@ -2568,19 +2865,21 @@ async fn live_cross_kind_dedupe_refcounts_and_gcs() {
     let ra = store.get(rows[0].id).await.unwrap().unwrap();
     assert_eq!(ra.request.as_bytes(), body_x);
     assert_eq!(ra.response.unwrap().as_bytes(), body_y);
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
 
     store.delete(vec![rows[0].id]).await.unwrap();
     assert_eq!(
-        raw.query_row("SELECT count(*) FROM blobs", [], |r| r.get::<_, i64>(0))
+        raw.query_row("SELECT count(*) FROM head_pieces", [], |r| r
+            .get::<_, i64>(0))
             .unwrap(),
         2,
         "both bodies still referenced by row B"
     );
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
     store.delete(vec![rows[1].id]).await.unwrap();
     assert_eq!(
-        raw.query_row("SELECT count(*) FROM blobs", [], |r| r.get::<_, i64>(0))
+        raw.query_row("SELECT count(*) FROM head_pieces", [], |r| r
+            .get::<_, i64>(0))
             .unwrap(),
         0,
         "both blobs GC'd once the last row is gone"
@@ -2650,7 +2949,7 @@ async fn refcount_integrity_under_random_insert_delete() {
         for (s, w) in summaries.iter().zip(want) {
             expected.insert(s.id.0, w);
         }
-        assert_blob_integrity(&raw);
+        assert_piece_integrity(&raw);
 
         // Delete a random live subset.
         if !expected.is_empty() && round % 2 == 0 {
@@ -2668,7 +2967,7 @@ async fn refcount_integrity_under_random_insert_delete() {
                 .delete(to_delete.into_iter().map(HistoryId).collect())
                 .await
                 .unwrap();
-            assert_blob_integrity(&raw);
+            assert_piece_integrity(&raw);
         }
     }
 
@@ -2682,7 +2981,7 @@ async fn refcount_integrity_under_random_insert_delete() {
             "row {id} response (NULL vs empty preserved)"
         );
     }
-    assert_blob_integrity(&raw);
+    assert_piece_integrity(&raw);
 }
 
 /// Playtest B7 (QA-2327): a damaged database is set aside, never deleted,

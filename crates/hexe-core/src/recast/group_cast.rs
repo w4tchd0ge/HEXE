@@ -453,7 +453,7 @@ impl RecastEngine {
                 return Err(GroupCastError::EmptyRequest(title));
             }
             let opts = tab.options().clone();
-            // The opt-in length fix runs after rendering (a `{{var}}`
+            // The tab's length fix runs after rendering (a `{{var}}`
             // changes the body length), in the engine.
             let prepare_opts = TabOptions {
                 update_content_length: false,

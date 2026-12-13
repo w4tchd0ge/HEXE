@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
+assertion_line: 817
 expression: wide.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ tools  scans · 2 tasks                                                                                                                             passive 1 · active 1  source: all 
                  │─ Scan tasks ──────────────────────────────────────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │  #     Check                  Point                         Requests  Issues  State       │   sev  conf src       × check                     target                 point           
@@ -9,14 +11,13 @@ expression: wide.screen()
   Map          0 │    2 ✓ Reflected input        param.value q                 6/40      1 MED   done        │ ▸ low   100 passive   · HSTS missing              shop.test              –               
   Findings     – │                                                                                           │                                                                                          
   Signals      0 │                                                                                           │                                                                                          
-▸ Jobs         0 │                                                                                           │                                                                                          
+  Jobs         0 │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
   Bench          │                                                                                           │                                                                                          
-  #1 Reflecte… ✓ │                                                                                           │                                                                                          
-  #2 Reflecte… ✓ │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
+  Recast       0 │                                                                                           │                                                                                          
+  Ritual       0 │                                                                                           │                                                                                          
+▸ Scanner      2 │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          

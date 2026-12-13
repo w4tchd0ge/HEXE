@@ -257,6 +257,16 @@ pub(crate) fn mock_target() -> Target {
     t
 }
 
+/// A Target with an empty map built (no engine): the lens draws its
+/// `No hosts yet` empty state instead of `Loading the map…`.
+pub(crate) fn empty_target() -> Target {
+    let mut t = Target::default();
+    t.tree.set_map(SiteMap::new());
+    t.lens = true;
+    t.surface_refresh();
+    t
+}
+
 fn labels(t: &Target) -> Vec<String> {
     t.surface
         .rows()
@@ -1164,6 +1174,7 @@ fn a_run_row_from_a_stale_menu_never_fires_at_another_service() {
 mod card;
 mod card_wake;
 mod card_world;
+mod cert_names;
 mod methods;
 mod offthread;
 mod u8_qa;

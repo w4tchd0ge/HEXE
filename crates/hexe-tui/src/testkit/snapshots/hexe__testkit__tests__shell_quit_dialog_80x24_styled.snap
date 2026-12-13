@@ -2,51 +2,37 @@
 source: crates/hexe-tui/src/testkit/tests.rs
 expression: app.styled()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-    · 0-3 @surface | 3-13 border@surface | 13-14 @accent | 14-20 border@accent b | 20-21 @surface | 21-79 border@surface | 79-80 border@surface b
- Intercept   HTTP history   WebSockets history
-    · 1-10 border | 12-13 @selection | 13-26 border@selection b | 28-46 border
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-    · 0-80 border
-│                                                                              │
-    · 0-80 border
-│                                                                              │
-    · 0-80 border
-│                                No traffic yet                                │
-    · 0-1 border | 33-47 border b | 79-80 border
-│                     Point your browser at 127.0.0.1:8080                     │
-    · 0-80 border
-│             Get the CA certificate at http://127.0.0.1:8080/cert             │
-    · 0-80 border
-│          ┏ Quit hexe? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
-    · 0-1 border | 11-13 border_focus@surface | 13-24 accent@surface b | 24-69 border_focus@surface | 79-80 border
-│          ┃                                                        ┃          │
-    · 0-1 border | 11-69 border_focus@surface | 79-80 border
-│          ┃          The proxy on 127.0.0.1:8080 will stop         ┃          │
-    · 0-1 border | 11-22 border_focus@surface | 22-68 text@surface | 68-69 border_focus@surface | 79-80 border
-│          ┃            Enter or Ctrl+Q quits · Esc stays           ┃          │
-    · 0-1 border | 11-24 border_focus@surface | 24-68 text_muted@surface | 68-69 border_focus@surface | 79-80 border
-│          ┃                                                        ┃          │
-    · 0-1 border | 11-69 border_focus@surface | 79-80 border
-└──────────┃                 [ Quit ]   [ Cancel ]                  ┃──────────┘
-    · 0-11 border | 11-29 border_focus@surface | 29-37 accent_fg@accent b | 37-40 @surface | 40-68 accent@surface | 68-69 border_focus@surface | 69-80 border
-┌ Request ─┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────┐
-    · 0-11 border | 11-69 border_focus@surface | 69-80 border
-│                                      ││                                      │
-    · 0-80 border
-│                                      ││                                      │
-    · 0-80 border
-│          No request selected         ││         No response selected         │
-    · 0-1 border | 11-30 border b | 39-41 border | 50-70 border b | 79-80 border
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-    · 0-80 border
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-    · 0-1 border | 6-12 border b | 13-21 border | 22-27 border b | 28-80 border
-│                                      ││                                      │
-    · 0-80 border
-│                                      ││                                      │
-    · 0-80 border
-└──────────────────────────────────────┘└──────────────────────────────────────┘
-    · 0-80 border
- Proxy › Quit hexe? │ Intercept off
-    · 0-1 @surface | 1-7 border@surface b | 7-80 border@surface
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @accent | 1-9 border@accent b | 9-15 border@surface | 15-16 @selection | 16-22 border@selection b | 22-23 @surface | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
+
+
+
+
+
+
+           ┏ Quit hexe? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 11-13 border_focus@surface | 13-24 accent@surface b | 24-69 border_focus@surface
+           ┃                                                        ┃
+    · 11-69 border_focus@surface
+           ┃          The proxy on 127.0.0.1:8080 will stop         ┃
+    · 11-22 border_focus@surface | 22-68 text@surface | 68-69 border_focus@surface
+           ┃            Enter or Ctrl+Q quits · Esc stays           ┃
+    · 11-24 border_focus@surface | 24-68 text_muted@surface | 68-69 border_focus@surface
+           ┃                                                        ┃
+    · 11-69 border_focus@surface
+           ┃                 [ Quit ]   [ Cancel ]                  ┃
+    · 11-29 border_focus@surface | 29-37 accent_fg@accent b | 37-40 @surface | 40-68 accent@surface | 68-69 border_focus@surface
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 11-69 border_focus@surface
+
+
+
+
+
+
+
+
+ Traffic › Quit hexe? │ Intercept off
+    · 0-1 @surface | 1-9 border@surface b | 9-80 border@surface

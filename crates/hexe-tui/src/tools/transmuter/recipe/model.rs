@@ -847,8 +847,31 @@ pub fn value_text(spec: &ArgSpec<'_>, value: Option<&Value>) -> String {
         (ArgKind::Bytes { default, .. } | ArgKind::Toggle { default, .. }, v) => {
             one_line(source_of(v).map_or(*default, |(_, s)| s))
         }
+        // The PC2 kinds read as the shared field widget shows them
+        // (`ui::kit::form`): a number, a path, `3 items · a, b`.
+        (
+            ArgKind::Float { .. }
+            | ArgKind::Path { .. }
+            | ArgKind::List { .. }
+            | ArgKind::Map { .. },
+            v,
+        ) => {
+            let field = hexe_core::field::FieldSpec::from(spec);
+            let value = v
+                .and_then(|v| field.parse_json(v).ok())
+                .unwrap_or_else(|| field.default_value());
+            match crate::ui::kit::form::value_text(&field, &value, 48) {
+                unset if unset == "unset" => String::new(),
+                text => text,
+            }
+        }
     }
 }
+
+/// What the recipe form says when a list or a table argument is typed
+/// into: it has no editor for them here (the shared list and map editor
+/// is Settings'). The step keeps its value.
+pub const UNSUPPORTED_FIELD: &str = "unsupported in this form";
 
 /// The built-in registry (the model tests' registry; the view reads the
 /// engine's live one, TX-T10).

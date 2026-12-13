@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+assertion_line: 368
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┏ ▸ WebSockets history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                           No WebSocket messages yet                          ┃
-┃            Open a page that uses WebSockets through 127.0.0.1:8080           ┃
-┃                 Shift+F10 menu · intercept WebSocket messages                ┃
-┃                           Alt+Shift+H HTTP history                           ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Message ─────────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                              No message selected                             │
-│                       Select one in WebSockets history                       │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Proxy │ Intercept off             / filter · t direction · m type · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…   both ways all types edited hex   0 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                            No WebSocket messages yet                           
+             Open a page that uses WebSockets through 127.0.0.1:8080            
+                  Shift+F10 menu · intercept WebSocket messages                 
+                            Alt+Shift+H HTTP history                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 0/0 │ Intercept off    / filter · F8 mode · ^G go to · ^P palette · Space menu

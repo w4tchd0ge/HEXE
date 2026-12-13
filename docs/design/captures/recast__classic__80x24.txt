@@ -1,4 +1,4 @@
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  1 POST /api/login  +
  Target https://shop.test:443                                           ^L edit
 ┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ─ 200 · 97 B ┐

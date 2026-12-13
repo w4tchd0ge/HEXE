@@ -63,7 +63,7 @@ Not implementable code; recorded as **N/A-code**. Which bets/differentiators hav
 | **insertion mode** (Ctrl-reveal of attack points) | §12 | Implemented (name+model) | `insertion/mod.rs` (`InsertionPoint`, `discover`, `from_selection` = `ctrl+i`) | Matches spec meaning; shared by Ritual+Scanner (rule 7). |
 | **payload library** (shareable collection of checks/payloads) | §12 | Partial | `ritual/payload.rs`, `oast/payload.rs` | "payload" exists; a shareable *library* of checks/payloads not evidenced here. **UNVERIFIED** as a library. |
 | **Transmutations** (input-transform tab; recipes = chains) | §12 | Implemented (name) | `transmuter/` (`b64.rs`, `unicode.rs`, `html.rs`); recipes via `ops`/Cauldron (CLAUDE.md) | Name = Transmuter (witch rename); meaning matches. |
-| **Recast** (Repeater equiv; bound-tab sends) | §12 | Implemented (name) | `recast/` (`template.rs`, `persist.rs`), `tools::recast` | Meaning matches (`CastRequest`). |
+| **Recast** (re-send requests; bound-tab sends) | §12 | Implemented (name) | `recast/` (`template.rs`, `persist.rs`), `tools::recast` | Meaning matches (`CastRequest`). |
 | **Oracle** (self-hosted OAST) | §12 | Implemented (name) | `ritual/oracle.rs`, `tools/oracle/table.rs`, `oast/` | Meaning matches; OAST kept generic under `oast`. |
 | **Canary** (cross-surface token reflection) | §12 | Missing | only `CANARY_SID`/`CANARY_TOK` test literals in `tests/l11_session.rs:33` | No feature module/type named Canary. |
 | **Apprentice** (local-LLM agent over MCP) | §12 | Missing | none | 0 matches. |

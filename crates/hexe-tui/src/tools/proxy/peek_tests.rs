@@ -75,7 +75,7 @@ fn list_rows(app: &App) -> usize {
 }
 
 fn path_cells(app: &App) -> usize {
-    let header = line(app, 1);
+    let header = line(app, 2);
     let chars: Vec<char> = header.chars().collect();
     let find = |w: &str| {
         let w: Vec<char> = w.chars().collect();
@@ -89,9 +89,9 @@ fn path_cells(app: &App) -> usize {
 
 // ---- acceptance (mock 4) -------------------------------------------------------
 
-/// 80×24, peek closed: 3 rows of chrome (context line, column header,
-/// status line), all 20 requests, Path 40 cells. Open: 5 rows of chrome
-/// (plus the peek rule and the dashed rule), 10 requests, Path 38, both
+/// 80×24, peek closed: 4 rows of chrome (stats bar, context line, column
+/// header, status line), all 20 requests, Path 40 cells. Open: 6 rows of
+/// chrome (plus the peek rule and the dashed rule), 9 requests, Path 38, both
 /// whole messages in brief view (mock 4, header correction applied).
 #[test]
 fn acceptance_at_80x24() {
@@ -107,7 +107,7 @@ fn acceptance_at_80x24() {
 
     app.keys("v").settle();
     let screen = app.screen();
-    assert_eq!(list_rows(&app), 10, "{screen}");
+    assert_eq!(list_rows(&app), 9, "{screen}");
     assert_eq!(path_cells(&app), 38, "{screen}");
     // The peek rule (L18): the exchange header, size and time, the switch.
     let rule = line(&app, 12);
@@ -157,12 +157,13 @@ fn peek_snapshots_at_other_sizes_and_depths() {
     assert!(app.screen().contains("─ Response"), "{}", app.screen());
     app.resize(60, 16).settle();
     let screen = app.screen();
-    // 14 body rows: the peek takes min(10, 14 − 6) = 8 content rows.
+    // 13 body rows under the stats bar: the peek takes min(10, 13 − 6) = 7
+    // content rows.
     let rule = screen
         .lines()
         .position(|l| l.starts_with("─ #11"))
         .unwrap_or_else(|| panic!("{screen}"));
-    assert_eq!(rule, 6, "list header + 4 rows above the rule:\n{screen}");
+    assert_eq!(rule, 7, "list header + 4 rows above the rule:\n{screen}");
     // U4 review (MUST): the selected row is on screen, with its cue.
     assert!(
         screen
@@ -199,7 +200,7 @@ fn the_selection_stays_visible_over_a_short_peek() {
             .filter(|l| l.starts_with('▸'))
             .count();
         assert_eq!(rows, 1, "one selected row in view:\n{screen}");
-        assert!(rule >= 6, "the list keeps 4 rows:\n{screen}");
+        assert!(rule >= 7, "the list keeps 4 rows:\n{screen}");
     };
     let mut app = app_at(60, 16);
     app.keys("v").settle();
@@ -371,17 +372,17 @@ fn the_comment_rides_the_peek_rule() {
     // exchange header, right-aligned.
     app.resize(120, 40).settle();
     assert!(
-        line(&app, 0).trim_end().ends_with("csrf missing"),
+        line(&app, 1).trim_end().ends_with("csrf missing"),
         "{}",
         app.screen()
     );
     app.keys("enter").settle();
     assert!(
-        line(&app, 0).trim_end().ends_with("csrf missing"),
+        line(&app, 1).trim_end().ends_with("csrf missing"),
         "{}",
         app.screen()
     );
-    assert!(!line(&app, 1).contains("csrf"), "{}", app.screen());
+    assert!(!line(&app, 2).contains("csrf"), "{}", app.screen());
 }
 
 /// Too short: below the room for three content rows the peek says so and
@@ -491,14 +492,14 @@ fn message_rules_show_the_status_only_off_screen() {
     app.lens();
     app.keys("enter").settle();
     let screen = app.screen();
-    let rule = line(&app, 1);
+    let rule = line(&app, 2);
     assert!(rule.contains("Response · "), "{screen}");
     assert!(!rule.contains("201"), "line 1 on screen: {rule}");
     insta::assert_snapshot!("exchange_raw_top_80x24", screen);
     // Scrolled past line 1: the status joins the rule.
     let (x, y) = app.find_text("HTTP/1.1 201 Created");
     app.wheel(x, y, 3).settle();
-    let rule = line(&app, 1);
+    let rule = line(&app, 2);
     assert!(rule.contains("Response · 201"), "{rule}\n{}", app.screen());
     insta::assert_snapshot!("exchange_raw_scrolled_80x24", app.screen());
     // The request's brief view: read-only, folded, Copy = the shown bytes.

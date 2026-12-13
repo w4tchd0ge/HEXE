@@ -17,7 +17,7 @@ Read-only, from source. `T` = `crates/hexe-tui/assets/keymap.default.toml`; `M` 
 | Inner-shadows-outer (per chain) | **54**, all listed as intended in `M:1259` | — |
 | Lines tagged `provisional` | 84 | — |
 
-Per-context bound ids / chords (TOML header line): global 62: 43/70 · proxy 266: 1/2 · recast 275: 15/26 · ritual 330: 14/25 · editor 370: 10/16 · text_input 400: 1/1 · list 403: 8/12 · history 418: 9/9 · websockets 438: 7/8 · websocket_message 453: 1/2 · menu 459: 6/6 · palette 472: 5/5 · oracle 479: 3/5 · interactions 488: 4/4 · results 496: 9/9 · payloads 516: 5/5 · target 526: **0/0** · sitemap 532: 8/10 · scope 549: 6/6 · services 560: 13/15 · service_urls 587: 6/6 · credentials 602: 6/6 · transmuter 615: 5/10 · comparer 636: 6/11 · logger 657: 1/2 · findings 674: 4/6 · finding_list 692: 6/6 · jobs 703: 7/8 · extensions 722: 6/6 · finding_detail 735: 6/6 · settings 749: 2/2 · settings_sections 758: 23/23 · settings_fields 792: 8/10 · canary 808: 2/4 · canary_list 816: 5/5 · canary_forms 825: 11/11 · canary_hits 840: 14/14 · scanner 859: 10/12 · insertion 884: 8/15 · apprentice 903: 17/22 · apprentice_prompt 935: 4/5 · apprentice_inbox 952: 5/7 · apprentice_run 971: 17/22 · go_menu 1012: 40/40 · mode_menu 1065: 8/8 · leader 1077: 45/45 · mark_rows 1136: 4/5 · resize 1146: 12/16 · recast_group 1165: 3/3 · cast_settings 1173: 15/20 · rail 1199: 1/1 · tutorial 1204: 3/3 · tip 1218: **0/0** · map_tree 1227: 3/3 · map_card 1240: 4/4 · scry 1252: 13/24.
+Per-context bound ids / chords (TOML header line): global 62: 43/70 · proxy 266: 1/2 · recast 275: 15/26 · ritual 330: 14/25 · editor 370: 10/16 · text_input 400: 1/1 · list 403: 8/12 · history 418: 9/9 · websockets 438: 7/8 · websocket_message 453: 1/2 · menu 459: 6/6 · palette 472: 5/5 · oracle 479: 3/5 · interactions 488: 4/4 · results 496: 9/9 · payloads 516: 5/5 · target 526: **0/0** · sitemap 532: 8/10 · scope 549: 6/6 · services 560: 13/15 · service_urls 587: 6/6 · credentials 602: 6/6 · transmuter 615: 5/10 · scry 636: 6/11 · logger 657: 1/2 · findings 674: 4/6 · finding_list 692: 6/6 · jobs 703: 7/8 · extensions 722: 6/6 · finding_detail 735: 6/6 · settings 749: 2/2 · settings_sections 758: 23/23 · settings_fields 792: 8/10 · canary 808: 2/4 · canary_list 816: 5/5 · canary_forms 825: 11/11 · canary_hits 840: 14/14 · scanner 859: 10/12 · insertion 884: 8/15 · apprentice 903: 17/22 · apprentice_prompt 935: 4/5 · apprentice_inbox 952: 5/7 · apprentice_run 971: 17/22 · go_menu 1012: 40/40 · mode_menu 1065: 8/8 · leader 1077: 45/45 · mark_rows 1136: 4/5 · resize 1146: 12/16 · recast_group 1165: 3/3 · cast_settings 1173: 15/20 · rail 1199: 1/1 · tutorial 1204: 3/3 · tip 1218: **0/0** · map_tree 1227: 3/3 · map_card 1240: 4/4 · scry 1252: 13/24.
 
 ## 2. Contexts and chains
 
@@ -32,7 +32,7 @@ Chains, outermost → innermost (`global` implied first; `M:453-650`):
 - **Oracle:** oracle · oracle>editor · oracle>interactions>list · oracle>payloads>list(>text_input)
 - **Logger:** logger>history>list(>text_input) · logger>editor (no mark_rows chain for Logger)
 - **Findings:** findings · findings>editor · findings>finding_list>list(>text_input) · findings>finding_detail>list(>text_input)
-- **Transmuter** · transmuter>editor; **Comparer** · comparer>list · comparer>editor
+- **Transmuter** · transmuter>editor; **Scry** · scry>list · scry>editor
 - **Jobs** · jobs>list · jobs>text_input; **Extensions** · extensions>list
 - **Settings:** settings>settings_sections>list · settings>settings_fields>list · settings>settings_fields>text_input
 - **Canary:** canary · canary>canary_list>list · canary>canary_forms · canary>canary_hits>list · canary>editor
@@ -60,7 +60,7 @@ go_menu `t` lens.traffic/tab.select.5 (T:1030/1059), `s` lens.signals/scanner.sh
 | sitemap (Map tree) | `right l left h * a e x` | services.* equivalents | T:541-547 | yes (tool resolves by row kind, U8) |
 | service_urls | `g` group, `s` sort, `n` next-new, `space` mark | list nav.top; services show_in_site_map/scan/leader.open | T:595-599 | yes (L6); `g` ≠ top only here |
 | transmuter | `ctrl+shift+e/h/s/t` | render.toggle / proxy.show_history / scanner.show / transmuter.send_to | T:626-629 | yes |
-| comparer | `ctrl+shift+w/b/t` | proxy.show_websockets / findings.create_from / transmuter.send_to | T:645-649 | yes |
+| scry | `ctrl+shift+w/b/t` | proxy.show_websockets / findings.create_from / transmuter.send_to | T:645-649 | yes |
 | websocket_message | `ctrl+shift+t` → websockets.hex | transmuter.send_to | T:457 | yes |
 | settings | `ctrl+e` → settings.open_file | editor.external | T:755 | yes |
 | settings_fields, canary_hits, scanner, insertion, apprentice_inbox, cast_settings, tutorial, mark_rows | `enter` → own open/edit/act | nav.confirm | T:799, 856, 866, 898, 965, 1184, 1212, 1144 | yes |
@@ -76,10 +76,10 @@ Kitty-only per `C:289`: ctrl+shift+letter, ctrl+punctuation, `ctrl+i`, `ctrl+m`,
 
 | Pressed | Meant | Arrives as → fires | Where | Fallback |
 |---|---|---|---|---|
-| `ctrl+shift+t` | transmuter.send_to (T:122), recast.tab_reopen (T:290), transmuter/comparer view_cycle (T:629/649), websockets.hex (T:457) | `ctrl+t` → **proxy.intercept_toggle** (T:168) | everywhere | alt+shift+d / alt+shift+t / alt+t |
+| `ctrl+shift+t` | transmuter.send_to (T:122), recast.tab_reopen (T:290), transmuter/scry view_cycle (T:629/649), websockets.hex (T:457) | `ctrl+t` → **proxy.intercept_toggle** (T:168) | everywhere | alt+shift+d / alt+shift+t / alt+t |
 | `ctrl+shift+w` | proxy.show_websockets (T:110) | `ctrl+w` → **recast/ritual.tab_close** (T:289/353) | Recast, Ritual | alt+shift+w |
 | `ctrl+shift+m` | canary.show (T:147), ritual.pause (T:347) | `enter` (= ctrl+m) → nav.confirm, scanner.open, **apprentice.send**, settings.edit, mark.act, insertion.open… or a newline in editors | everywhere | alt+shift+m / alt+p |
-| `ctrl+shift+i`, `ctrl+i` | proxy.show_intercept (T:108), ritual.send_to (T:115) | `tab` → focus.next / insertion.next / resize.next / scry.part | everywhere | alt+shift+i / alt+i |
+| `ctrl+shift+i`, `ctrl+i` | proxy.show_intercept (T:108), ritual.send_to (T:115) | `tab` → focus.next / insertion.next / resize.next / scry_overlay.part | everywhere | alt+shift+i / alt+i |
 | `ctrl+enter` | ritual.start (T:346), cast_settings.apply (T:1195) | `enter` → nav.confirm / cast_settings.activate / newline in editor | Ritual, Cast Settings | f4 / alt+enter |
 | `shift+enter` | apprentice.newline (T:948) | `enter` → **apprentice.send** | Apprentice prompt | alt+enter |
 | `ctrl+shift+r` | recast.switch_to (T:104) | `ctrl+r` → recast.send_to | everywhere | alt+shift+r |
@@ -113,13 +113,13 @@ The collapse guard test `no_default_chord_collapses_into_a_consequential_action`
 | sort | `s` next column + `shift+s` direction (history T:429-430, results T:501-502) | finding_list: `s` = set status (T:698) but `shift+s` = sort direction (T:701); services `s` = show in site map, `shift+s` = **stop batch** (T:581/585); apprentice_run `s` start / `shift+s` stop |
 | send to Recast | `ctrl+r` (T:103), `r` in leader | `r` elsewhere = run action, rerun scan/job, reload plugin, recheck creds, resume run, resize mode, new Recast item |
 | pivot | `.` (list T:416, leader T:1119) | `.` = mark.act in mark_rows (T:1144) |
-| next/prev view | `ctrl+>`/`ctrl+<` + `alt+right/left` (ritual, oracle, findings, canary, scanner, apprentice_inbox) | transmuter/comparer `ctrl+shift+t`/`alt+t` cycle; cast_settings & apprentice_run `right`/`l`; Recast uses the same chord for *history* |
+| next/prev view | `ctrl+>`/`ctrl+<` + `alt+right/left` (ritual, oracle, findings, canary, scanner, apprentice_inbox) | transmuter/scry `ctrl+shift+t`/`alt+t` cycle; cast_settings & apprentice_run `right`/`l`; Recast uses the same chord for *history* |
 | mark | `m` (results T:511, scanner T:882, insertion T:900) | `space` marks in mark_rows/service_urls; `m` = WS kind filter (T:447), merge duplicate (T:745), message (T:1006) |
 | wrap | `ctrl+shift+n`/`alt+z` (editor T:392, jobs T:720) | `alt+z` = apprentice.zoom (T:921, 1010) |
 
 ## 7. Actions with no key
 
-Bindable, palette-only: **329**. Explicit `[]` (deliberate, 80) e.g. `tab.select.1-9` (T:91-99), `comparer.send_to` (T:125), `apprentice.start`/`start_tier2` (T:233-234), `render.raw/show` (T:217-218), `recast.cancel` (T:300), `tip.ok`/`tip.dismiss_forever` (`[tip]` T:1218 is empty). **No entry at all (249)** — largest groups: history sort/highlight/filter/column/unfold/copy_folded (57, `tools/proxy/actions.rs:261+`), target site-map/services/urls filters, sorts, copy, replay, example_request (46, `tools/target/actions.rs:513+`), findings status/severity/filter/sort/export/import (34, `tools/findings/actions.rs:269+`), apprentice views/tier3 views/attach/stop (32), ritual sort/filter/show_* (29), oast filters/new_client (9), render save_default.* (9), logger filters/clear (8), map.back/forward/focus_card/reveal_value, shell.lens_menu/view_menu/rail_toggle/rail_focus (`A:969`), view.brief/raw/hex (`A:638`), app.project_new/open/recent/save_as, browser.* (6), tutorial.back/skip/leave/show_me/take_back/reset, hooks.show/reload, vars.*, editor.url_/base64_ encode/decode (`A:688`), proxy.restart/forward_all/intercept_responses, recast.tab_close_others, scanner.go_parent, insertion.leave.
+Bindable, palette-only: **329**. Explicit `[]` (deliberate, 80) e.g. `tab.select.1-9` (T:91-99), `scry.send_to` (T:125), `apprentice.start`/`start_tier2` (T:233-234), `render.raw/show` (T:217-218), `recast.cancel` (T:300), `tip.ok`/`tip.dismiss_forever` (`[tip]` T:1218 is empty). **No entry at all (249)** — largest groups: history sort/highlight/filter/column/unfold/copy_folded (57, `tools/proxy/actions.rs:261+`), target site-map/services/urls filters, sorts, copy, replay, example_request (46, `tools/target/actions.rs:513+`), findings status/severity/filter/sort/export/import (34, `tools/findings/actions.rs:269+`), apprentice views/tier3 views/attach/stop (32), ritual sort/filter/show_* (29), oast filters/new_client (9), render save_default.* (9), logger filters/clear (8), map.back/forward/focus_card/reveal_value, shell.lens_menu/view_menu/rail_toggle/rail_focus (`A:969`), view.brief/raw/hex (`A:638`), app.project_new/open/recent/save_as, browser.* (6), tutorial.back/skip/leave/show_me/take_back/reset, hooks.show/reload, vars.*, editor.url_/base64_ encode/decode (`A:688`), proxy.restart/forward_all/intercept_responses, recast.tab_close_others, scanner.go_parent, insertion.leave.
 Not bindable (payload/pointer, 125): 82 `mouse.*`, `input.*`, `graph.pivot`, `plugin.menu_item`, `insertion.scan`, `cast.run/scan/form`, `hooks.toggle`, `recast.history_select`, `recast.send_url_to`, `proxy.forward_item/drop_item/forward_all_at/intercept_set`, `tutorial.card/chapter/question_row`, `terminal.select/use_row/toggle`, `tip.box/all`, `walkthrough.go/platform`, `target.batch_*`/`run_entry`/`run_wordlist`/`services.rescan_host`, `render.go_to_link/copy_link`. (Classification by match-arm shape; a handful may be off by one way or the other.)
 Note: a live tip's `Don't show again` has no key at all (KB:492, T:1224-1225).
 
@@ -144,10 +144,10 @@ Only `[apprentice_prompt]` (in front of `text_input`, T:947-950): `enter` sends,
 | Global | palette `ctrl+shift+p`/`ctrl+p`; help `?`/`f1`; quit `ctrl+q`; Go menu `ctrl+g`; Mode menu `f8`; Space menu `alt+;` (`space` in lists); send to Recast `ctrl+r`; send to Ritual `ctrl+i`/`alt+i`; context menu `shift+f10`/`alt+m`; intercept `ctrl+t` (T:63-170, 190-191) |
 | Proxy | forward `ctrl+f`, drop `ctrl+d`, intercept `ctrl+t`, history `ctrl+shift+h`/`alt+shift+h`, peek `v`, comment `c`, delete `delete`, clear filter `x` (T:109, 168-170, 425-436) |
 | Recast | cast `ctrl+space`/`f5`, history `ctrl+>`/`ctrl+<`/`alt+right/left`, new tab `ctrl+n`, close `ctrl+w`, reopen `ctrl+shift+t`, rename `f2`, edit target `ctrl+l`, group cast `shift+f5`, Cast Settings `shift+f7` (T:276-320, 162) |
-| Ritual | start `ctrl+enter`/`f4`, pause `ctrl+shift+m`/`alt+p`, cancel `ctrl+shift+k`/`alt+k`, add § `ctrl+shift+a`/`alt+a`, auto § `ctrl+shift+u`, results `m b o s x` (T:346-359, 501-514) |
+| Ritual | start `ctrl+enter`/`f4`, pause `ctrl+shift+m`/`alt+p`, cancel `ctrl+shift+k`/`alt+k`, add point `ctrl+shift+a`/`alt+a`, auto points `ctrl+shift+u`, results `m b o s x` (T:346-359, 501-514) |
 | Target/Map | include/exclude `a`/`e`, undo `u`, run `r`, nmap `n`, import `i`, peek `v`, traffic `t`, space menu `space` (T:541-599, 1236-1250) |
 | Scanner | open `enter`, cancel `delete`, rerun `r`/`shift+r`, traffic `t`, mark `m`, clear `x`; insertion mode `f9`/`alt+g` then `tab`/`enter`/`s` (T:157, 866-901) |
-| Transmuter / Comparer | decode `ctrl+shift+k`/`alt+d`, encode `ctrl+shift+e`/`alt+e`, hash, smart `ctrl+shift+s`/`alt+s`, view `ctrl+shift+t`/`alt+t`; Comparer words/bytes `alt+w`/`alt+b`, diff `alt+right/left` (T:625-649) |
+| Transmuter / Scry | decode `ctrl+shift+k`/`alt+d`, encode `ctrl+shift+e`/`alt+e`, hash, smart `ctrl+shift+s`/`alt+s`, view `ctrl+shift+t`/`alt+t`; Scry words/bytes `alt+w`/`alt+b`, diff `alt+right/left` (T:625-649) |
 | Findings | create `ctrl+shift+b`/`alt+f`, new `ctrl+n`/`n`, save `ctrl+s`, status `s`, delete `delete`, Go `alt+shift+f` (T:181-183, 681-701) |
 | Oracle / Canary | copy payload `ctrl+shift+y`/`alt+c`, Go `ctrl+shift+o`/`alt+shift+c`, poll `f5`; Canary Go `ctrl+shift+m`/`alt+shift+m`, new `n`, copy `y`, toggle `space`, forms `1-9`/`0` (T:142-147, 484, 819-857) |
 | Jobs / Extensions | new `n`, cancel `delete`, rerun `r`, copy `c`; load `l` enable `e` disable `d` reload `r` unload `x` (T:713-733) |
@@ -156,7 +156,7 @@ Only `[apprentice_prompt]` (in front of `text_input`, T:947-950): `enter` sends,
 
 ## 11. Changes since the 2026-11-24 keymap.md
 
-- **+2 contexts:** `[apprentice_run]` (T:971, 17 ids: Tier-3 panel, all bare letters) and `[scry]` (T:1252, 13 ids). 54 → 56.
+- **+2 contexts:** `[apprentice_run]` (T:971, 17 ids: Tier-3 panel, all bare letters) and `[scry_overlay]` (T:1252, 13 ids). 54 → 56.
 - **New bindings:** `scry.anchor` `shift+f12`, `scry.compare` `ctrl+f12` (T:262-263); `[results]` `ritual.mark` `m`, `compare_baseline` `b`, `outlier_next/prev` `o`/`shift+o` (T:511-514); `[scanner]` `scanner.mark` `m` (T:882). No binding removed or changed (the old doc's `ctrl+shift+.` spellings are the same chords as `ctrl+>` here). TOML header line numbers shifted (~+19 to +90).
 - Old report said `findings.create_from` had no chord in KB §3.11 — true of the doc, still stale: TOML binds `ctrl+shift+b`/`alt+f` (T:181) while KB:495 says "none". Also T:54 says "alt+f in editors" is editor find; no editor-find action exists and `alt+f` is Create finding.
 - Matrix is now complete (188 chords, all 56 contexts) instead of 98 picked keys.

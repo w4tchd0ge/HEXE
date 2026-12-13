@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1225
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings         ›
  Interactions 0    Payloads 0           oast.fun ✗ stopped [ Start new client ] 
 ┏ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃dns http smtp  payload:all                                                    ┃

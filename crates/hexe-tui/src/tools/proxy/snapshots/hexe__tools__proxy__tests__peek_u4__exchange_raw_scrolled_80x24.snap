@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 498
+assertion_line: 504
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
 ━ ▸ Request · 275 B ━━ brief  raw  hex ━│─ Response · 201 ─── raw  hex  render ─
   1 POST /api/v1/cart HTTP/1.1          │ 10 line 1                             
@@ -25,5 +26,4 @@ expression: app.screen()
                                         │ 27 line 18                            
                                         │ 28 line 19                            
                                         │ 29 line 20                            
-                                        │ 30 line 21                            
  11/20 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu

@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Map ▾ surface  scope  creds                                                                              0 credentials
 ━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Checking the keychain…
@@ -21,7 +22,6 @@
                                                    No credentials yet
                                        a adds one · secrets go to the OS keychain
                                    Service actions that log in pick one when they run
-
 
 
 

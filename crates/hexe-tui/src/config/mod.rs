@@ -25,6 +25,7 @@
 pub mod edit;
 pub mod editors;
 pub mod keymap;
+pub mod registry;
 pub mod render;
 pub mod schema;
 pub mod settings;
@@ -807,6 +808,14 @@ fn load_settings(
                 message: one_line(e.message()),
             })?;
     settings.apprentice.secret_in_config = secret_in_config;
+    // `[plugins]` holds only plugin tables (PC2): anything else directly
+    // under it is reserved for hexe and ignored with a warning.
+    for message in std::mem::take(&mut settings.plugins.problems) {
+        warnings.push(ConfigWarning {
+            file: path.to_path_buf(),
+            message,
+        });
+    }
     // `[layout.*]` is read leniently (PL2): what it ignored is a warning.
     for message in std::mem::take(&mut settings.layout.problems) {
         warnings.push(ConfigWarning {

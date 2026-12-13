@@ -425,7 +425,7 @@ fn links_at_the_caret_can_be_reached_and_copied() {
             .lines()
             .nth(2)
             .map(|l| l.trim_end_matches(['┃', ' '])),
-        Some("┃ [2]: /docs")
+        Some(" [2]: /docs")
     );
     // An unknown link says so.
     assert!(p.run(RenderCmd::GoToLink(99), &mut cx));

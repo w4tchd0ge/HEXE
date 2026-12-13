@@ -1,0 +1,32 @@
+# Mass assignment. Adds an unexpected member carrying a unique marker value to a
+# JSON object or form body; when that marker value comes back in the response,
+# the extra member was accepted and stored, not ignored or rejected. State-
+# changing (it writes a field) -> intrusive. Only the marker member is added by
+# default; real privileged field names (role, is_admin) are opt-in.
+[check]
+id = "mass-assignment"
+name = "Unexpected object member accepted"
+kind = "single"
+severity = "medium"
+tags = ["mass-assignment", "access-control"]
+class = "intrusive"
+contexts = ["body.json.append", "body.form.append"]
+# One payload per shape: the JSON member at `body.json.append`, the
+# `name=value` pair at `body.form.append` (each is sent only where it fits).
+payloads = ['"hexeMassKey":"hexeMassVal9"', "hexeMassKey=hexeMassVal9"]
+description = "An extra member added to the request object was accepted and reflected with its value, so the endpoint binds client-supplied fields it should ignore (mass assignment / over-posting)."
+verify = "Confirm a privileged field (role, is_admin, owner) can be set the same way; the marker only proves the object is not allow-listed."
+remediation = "Bind an explicit allow-list of fields on the server; ignore or reject unknown members instead of merging them."
+references = ["CWE-915"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = true
+  max_confidence = 0.8       # firm: the member comes back with its value
+  patterns = ["hexeMassVal9"]
+
+[check.run]
+calibrate = false
+max_requests = 6

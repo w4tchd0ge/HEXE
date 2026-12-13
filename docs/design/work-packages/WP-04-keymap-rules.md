@@ -12,7 +12,7 @@ follow the verb table, one key-label notation, and no literal chord strings in c
 
 ## Files likely touched
 - `crates/hexe-tui/src/action.rs` (`Consequence` enum + `Action::consequence()`; new action ids:
-  `recast.send_and_open`, `ritual.send_and_open`, `*.show_in_traffic` for findings/canary/comparer/
+  `recast.send_and_open`, `ritual.send_and_open`, `*.show_in_traffic` for findings/canary/scry/
   oast/ritual/jobs, `*.cancel` for jobs/scans, `settings.reset`, `editor.find*`,
   `mouse.capture_toggle`, `lens.view_next/prev`, `app.event_log` — ids and palette entries only;
   behaviour lands in the owning WPs, unimplemented ones are hidden from the palette until then)

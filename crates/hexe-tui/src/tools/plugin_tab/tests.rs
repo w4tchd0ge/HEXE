@@ -135,6 +135,10 @@ fn opened(w: u16, h: u16, lens: bool, spec: ViewSpec) -> (App, TabId) {
     let mut app = App::sized(w, h);
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (`lens`
+        // false is the classic half of a shell-comparing test).
+        app.classic();
     }
     let view = spec.id.as_str().to_owned();
     app.notice(views(vec![row(PLUGIN, spec)]));
@@ -153,6 +157,12 @@ fn shown(w: u16, h: u16, lens: bool, spec: ViewSpec, m: ViewModel) -> (App, TabI
     (app, id)
 }
 
+/// [`shown`] under the classic shell. ST0.b: classic-only, delete with the
+/// classic shell.
+fn classic_shown(w: u16, h: u16, spec: ViewSpec, m: ViewModel) -> (App, TabId) {
+    shown(w, h, false, spec, m)
+}
+
 fn tab(app: &App, id: TabId) -> &PluginTab {
     app.state.plugin_tab(id).expect("a plugin tab")
 }
@@ -161,7 +171,8 @@ fn tab(app: &App, id: TabId) -> &PluginTab {
 
 #[test]
 fn list_and_detail_classic_80x24() {
-    let (app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    // ST0.b: classic-only, delete with the classic shell
+    let (app, _) = classic_shown(80, 24, notes_spec(), notes_model(1));
     let screen = app.screen();
     assert!(screen.contains("◇ Host notes"), "tab bar: {screen}");
     assert!(
@@ -182,7 +193,8 @@ fn list_and_detail_classic_80x24() {
 
 #[test]
 fn list_and_detail_classic_120x30() {
-    let (app, _) = shown(120, 30, false, notes_spec(), notes_model(1));
+    // ST0.b: classic-only, delete with the classic shell
+    let (app, _) = classic_shown(120, 30, notes_spec(), notes_model(1));
     assert_screen!(app, "plugin_list_detail_classic");
 }
 
@@ -191,7 +203,7 @@ fn list_and_detail_lens_80x24_stacks() {
     let (app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
     let screen = app.screen();
     // The context line: the chip, the plugin id, the status, the count.
-    let first = screen.lines().next().unwrap_or_default().to_owned();
+    let first = screen.lines().nth(1).unwrap_or_default().to_owned();
     assert!(first.contains("◇ Host notes"), "{first}");
     assert!(first.contains("host-notes · 5 hosts, 2 flagged"), "{first}");
     // A bare count: the pane rule below has the noun.
@@ -270,6 +282,7 @@ fn table_model() -> ViewModel {
 
 #[test]
 fn table_pane_classic_80x24_shrinks_then_drops_columns_from_the_right() {
+    // ST0.b: classic-only, delete with the classic shell
     // More columns than fit even at six cells each: they drop whole from
     // the right, counted in the header; the first never does.
     let columns: Vec<Column> = (0..12).map(|c| Column::new(format!("h{c:02}"))).collect();
@@ -277,7 +290,7 @@ fn table_pane_classic_80x24_shrinks_then_drops_columns_from_the_right() {
         .map(|c| StyledLine::plain(format!("value-{c:02}")))
         .collect();
     let wide = ViewModel::new(1, vec![PaneModel::table(columns, vec![cells; 3])]);
-    let (narrow, _) = shown(80, 24, false, table_spec(), wide);
+    let (narrow, _) = classic_shown(80, 24, table_spec(), wide);
     let screen = narrow.screen();
     assert!(screen.contains("h00"), "{screen}");
     assert!(screen.contains("value…"), "{screen}");
@@ -300,7 +313,7 @@ fn table_pane_classic_80x24_shrinks_then_drops_columns_from_the_right() {
 
     // At 80 the widest columns shrink (their cells end in `…`) and every
     // column still shows.
-    let (app, _) = shown(80, 24, false, table_spec(), table_model());
+    let (app, _) = classic_shown(80, 24, table_spec(), table_model());
     let screen = app.screen();
     assert!(screen.contains("Host"), "{screen}");
     assert!(screen.contains("Region"), "{screen}");
@@ -324,7 +337,8 @@ fn table_pane_classic_80x24_shrinks_then_drops_columns_from_the_right() {
 
 #[test]
 fn table_pane_classic_120x30() {
-    let (app, _) = shown(120, 30, false, table_spec(), table_model());
+    // ST0.b: classic-only, delete with the classic shell
+    let (app, _) = classic_shown(120, 30, table_spec(), table_model());
     let screen = app.screen();
     assert!(screen.contains("Region"), "every column fits: {screen}");
     assert!(!screen.contains(" cols"), "{screen}");
@@ -384,7 +398,8 @@ fn details_model() -> ViewModel {
 
 #[test]
 fn key_value_and_text_panes_classic_80x24() {
-    let (app, _) = shown(80, 24, false, details_spec(), details_model());
+    // ST0.b: classic-only, delete with the classic shell
+    let (app, _) = classic_shown(80, 24, details_spec(), details_model());
     let screen = app.screen();
     assert!(screen.contains("empty"), "{screen}");
     assert!(screen.contains("…"), "the long label is cut: {screen}");
@@ -503,6 +518,8 @@ fn the_error_pane_replaces_the_body() {
     let mut faulted = row(PLUGIN, notes_spec());
     faulted.fault = Some(format!("{fault} {}", "and more ".repeat(60)));
     let mut app = App::sized(120, 30);
+    // ST0.b: classic-only, delete with the classic shell (`plugin_error_classic`).
+    app.classic();
     app.notice(views(vec![faulted]));
     let id = tab_of(&app, PLUGIN, VIEW);
     app.act(Action::SelectTab(id)).settle();
@@ -682,6 +699,9 @@ fn the_navigation_menu_lists_four_plugin_tabs_then_more() {
         let mut app = App::sized(80, 24);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         app.notice(views(rows.clone()));
         let menu = app.state.quick_rows(QuickKind::Go);
@@ -740,7 +760,8 @@ fn status_left(app: &App) -> String {
 #[test]
 fn the_status_line_drops_the_plugin_before_the_pane() {
     // Room for everything.
-    let (app, _) = shown(120, 30, false, notes_spec(), notes_model(1));
+    // ST0.b: classic-only, delete with the classic shell (the classic halves).
+    let (app, _) = classic_shown(120, 30, notes_spec(), notes_model(1));
     assert_eq!(status_left(&app), "◇ host-notes: Host notes › Hosts");
     let (app, _) = shown(160, 40, true, notes_spec(), notes_model(1));
     assert_eq!(status_left(&app), "◇ host-notes: Host notes › Hosts");
@@ -751,7 +772,11 @@ fn the_status_line_drops_the_plugin_before_the_pane() {
     for lens in [false, true] {
         let mut seen = [false; 3];
         for w in (60..=170).rev() {
-            let (app, _) = shown(w, 20, lens, notes_spec(), notes_model(1));
+            let (app, _) = if lens {
+                shown(w, 20, true, notes_spec(), notes_model(1))
+            } else {
+                classic_shown(w, 20, notes_spec(), notes_model(1))
+            };
             let left = status_left(&app);
             let form = [
                 "◇ host-notes: Host notes › Hosts",
@@ -933,7 +958,7 @@ fn a_clamped_pane_ends_in_a_fixed_notice() {
         // dropped: `1/5000+`, a bare `5000+`.
         assert!(screen.contains(" 1/5000+ "), "the position cue: {screen}");
         if lens {
-            let first = screen.lines().next().unwrap_or_default();
+            let first = screen.lines().nth(1).unwrap_or_default();
             assert!(first.trim_end().ends_with(" 5000+"), "{first}");
             assert!(!first.contains("rows"), "{first}");
         }
@@ -998,6 +1023,8 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     // Nothing became active by itself, and the built-ins' tab row is the
     // same with the two plugin tabs after it.
     assert_eq!(app.active(), ToolId::Proxy);
+    // The tab bar: ST0.b: classic-only, delete with the classic shell.
+    app.classic();
     let bar = app.screen().lines().next().unwrap_or_default().to_owned();
     let settings = bar.find("Apprentice").expect("the last built-in");
     let notes = bar.find("◇ Host notes").expect("the first plugin tab");
@@ -1041,7 +1068,7 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     assert_eq!(rows[0].0, Action::SelectTab(a));
     assert_eq!(rows[0].1, "◇ Plugin · host-notes: Go to Host notes");
     let mut palette = crate::palette::Palette::new().with_runtime(rows);
-    palette.query = "host-notes".to_owned();
+    palette.query = "host-notes".into();
     assert_eq!(palette.selected_action(), Some(Action::SelectTab(a)));
     // The navigation menu: after Extensions, with the plugin id, no key.
     let menu = app
@@ -1061,7 +1088,7 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
 
 #[test]
 fn unregistering_the_active_plugin_tab_focuses_extensions() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
     assert_eq!(app.active_tab(), id);
     // The plugin was disabled or unloaded: the set no longer has the view.
     app.notice(views(Vec::new()));
@@ -1087,10 +1114,11 @@ fn unregistering_the_active_plugin_tab_focuses_extensions() {
 
 #[test]
 fn stale_targets_and_actions_for_a_removed_plugin_tab_do_nothing() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), notes_model(1));
-    // Where a row and the tab label were, in the last frame with the tab.
+    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
+    // Where a row and the tab's title were, in the last frame with the tab
+    // (the title is on the context line).
     let row_at = app.find(|t| matches!(t, HitTarget::Row { tool, row: 2, .. } if *tool == id));
-    let label_at = app.find(|t| *t == HitTarget::Tab(id));
+    let label_at = app.find_text("◇ Host notes");
     app.notice(views(Vec::new()));
     app.settle();
     assert_eq!(app.active(), ToolId::Extensions);
@@ -1133,7 +1161,7 @@ fn stale_targets_and_actions_for_a_removed_plugin_tab_do_nothing() {
 
 #[test]
 fn a_changed_declaration_replaces_the_tab_and_keeps_the_focus() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
     // The same set again: the tab stays as it is, model and all.
     app.notice(views(vec![row(PLUGIN, notes_spec())]));
     assert_eq!(tab_of(&app, PLUGIN, VIEW), id);
@@ -1151,7 +1179,7 @@ fn a_changed_declaration_replaces_the_tab_and_keeps_the_focus() {
 
 #[test]
 fn a_model_for_another_view_or_an_older_rev_is_ignored() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), notes_model(5));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(5));
     let mut other = notes_model(9);
     other.panes[0] = PaneModel::list(vec![StyledLine::plain("someone else's row")]);
     app.notice(model("other.plugin", VIEW, other.clone()));
@@ -1207,6 +1235,7 @@ fn refused_views_are_said_once() {
             fault: None,
             operations: Vec::new(),
             refused_operations: Vec::new(),
+            pkg: None,
         },
     ]));
     app.act(Action::SelectTab(ToolId::Extensions.tab()))
@@ -1235,6 +1264,7 @@ fn enabled_row(id: &str, name: &str) -> crate::engine::plugins::PluginRow {
         fault: None,
         operations: Vec::new(),
         refused_operations: Vec::new(),
+        pkg: None,
     }
 }
 
@@ -1277,12 +1307,12 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         // The Findings lens: its switcher ends in the hinted view, and
         // only that one (the unknown hint is in no switcher).
         app.act(Action::SelectTab(ToolId::Findings.tab())).settle();
-        let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(top.contains("◇ Host notes"), "{w}x{h}: {top}");
         assert!(!top.contains("Audit"), "{top}");
         // A click on it goes to the tab: the one `Go to <Title>` route.
         let (x, y) = app.find_text("◇ Host notes");
-        assert_eq!(y, 0);
+        assert_eq!(y, 1, "the context line, under the stats bar");
         app.click(x + 2, y).settle();
         assert_eq!(app.active_tab(), id, "{}", app.screen());
         // The tab counts as that lens: the lens menu checks Findings.
@@ -1296,7 +1326,7 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         app.keys("esc").settle();
         // No other lens lists it.
         app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
-        let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(!top.contains('◇'), "{top}");
         // The place with the unknown hint is no lens's.
         app.act(Action::SelectTab(other)).settle();
@@ -1313,7 +1343,7 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         // When the plugin goes, the switcher loses the item.
         app.notice(views(Vec::new()));
         app.act(Action::SelectTab(ToolId::Findings.tab())).settle();
-        let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(!top.contains('◇'), "{top}");
     }
     // Under the wide lens shell the rail marks the lens of a hinted tab.
@@ -1337,6 +1367,7 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
 /// title is drawn under it.
 #[test]
 fn twenty_eight_tabs_scroll_keep_the_active_one_and_hit_the_right_tab() {
+    // ST0.b: classic-only, delete with the classic shell
     // Two plugins with six views each: within the cap of eight per plugin.
     let rows: Vec<ViewRow> = ["acme.one", "acme.two"]
         .into_iter()
@@ -1356,6 +1387,7 @@ fn twenty_eight_tabs_scroll_keep_the_active_one_and_hit_the_right_tab() {
         .collect();
     for w in [60u16, 80, 120] {
         let mut app = App::sized(w, 24);
+        app.classic();
         app.notice(views(rows.clone()));
         assert_eq!(app.state.tools.plugin_tabs(), 12);
         // Every tab, in tab-bar order, with the title its label shows.
@@ -1455,6 +1487,7 @@ fn twenty_eight_tabs_scroll_keep_the_active_one_and_hit_the_right_tab() {
     // Unloading one plugin while one of its tabs is active: the strip
     // follows to Extensions and the other plugin's six tabs stay.
     let mut app = App::sized(80, 24);
+    app.classic();
     app.notice(views(rows.clone()));
     let gone = tab_of(&app, "acme.two", "v5");
     app.act(Action::SelectTab(gone)).settle();
@@ -1476,6 +1509,9 @@ fn the_navigation_menu_groups_plugin_tabs_under_a_heading() {
         let mut app = App::sized(80, 24);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         // No plugin tab: no heading.
         let menu = app.state.quick_rows(QuickKind::Go);
@@ -1601,6 +1637,46 @@ fn the_space_menu_lists_the_views_actions_on_a_plugin_tab_only() {
     assert_eq!(last.action, Action::PluginViewActions);
 }
 
+/// PC3 acceptance 7: on a plugin tab with plugin commands registered, the
+/// view's own group comes first and whole, then `◇ Plugins`.
+#[test]
+fn a_plugin_tabs_group_sits_above_the_plugin_commands() {
+    use crate::engine::plugin_commands::{CommandRow, CommandsUpdate};
+    use crate::shell::quick_menu::QuickKind;
+    let (mut app, id) = shown(120, 40, true, keyed_spec(), actions_model(1));
+    sent(&mut app, id);
+    let cmd = |id: &str, title: &str| CommandRow {
+        plugin: "acme.oast".to_owned(),
+        id: id.to_owned(),
+        title: title.to_owned(),
+        hint: String::new(),
+        key: None,
+        generation: 1,
+        fault: None,
+        loading: false,
+    };
+    app.notice(EngineNotice::PluginCommands(Box::new(CommandsUpdate {
+        commands: vec![cmd("scan", "Scan hosts"), cmd("clean", "Clear callbacks")],
+        refused: Vec::new(),
+    })));
+    let menu = app.state.quick_rows(QuickKind::Space);
+    let titles: Vec<&str> = menu
+        .group_headings
+        .iter()
+        .map(|(_, _, t)| t.as_str())
+        .collect();
+    let view = titles.iter().position(|t| *t == "◇ host-notes");
+    let cmds = titles.iter().position(|t| *t == "◇ Plugins");
+    assert!(view.is_some() && view < cmds, "{titles:?}");
+    let names: Vec<&str> = menu.rows.iter().map(|r| r.name.as_str()).collect();
+    for name in ["Refresh", "Add note", "Export"] {
+        assert!(names.contains(&name), "{names:?}");
+    }
+    app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu))
+        .settle();
+    assert_screen!(app, "pc3_space_with_plugin_tab");
+}
+
 /// TV5: a view's row in the Extensions detail is a hit target: a click
 /// (or Enter) goes to its tab; with the plugin disabled there is no tab
 /// and a toast says so.
@@ -1610,6 +1686,9 @@ fn extensions_view_rows_go_to_their_tabs_by_click_and_enter() {
         let mut app = App::sized(120, 30);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         let audit = spec("audit", "Audit", &[("Trail", PaneKind::Text)], &[100]);
         app.notice(views(vec![row(PLUGIN, notes_spec()), row(PLUGIN, audit)]));
@@ -1721,14 +1800,15 @@ fn hostile_titles_and_cells_never_reach_a_cell_raw() {
     }
     // An empty title falls back to the view id.
     let blank = spec(VIEW, " \u{200b}\n ", &[("", PaneKind::List)], &[100]);
-    let (app, id) = opened(80, 24, false, blank);
+    let (app, id) = opened(80, 24, true, blank);
     assert_eq!(app.state.tools.get(id).unwrap().desc.title, "·");
     let empty = spec(VIEW, "   ", &[("", PaneKind::List)], &[100]);
     let mut app2 = App::sized(80, 24);
     app2.notice(views(vec![row("other.plugin", empty)]));
     let id2 = tab_of(&app2, "other.plugin", VIEW);
     assert_eq!(app2.state.tools.get(id2).unwrap().desc.title, VIEW);
-    // A long title is cut for the tab bar with `…`.
+    // A long title is cut for the tab bar with `…`. ST0.b: classic-only,
+    // delete with the classic shell (the tab bar).
     let long = spec(
         VIEW,
         &"Wide title ".repeat(5),
@@ -1746,7 +1826,7 @@ fn hostile_titles_and_cells_never_reach_a_cell_raw() {
 
 #[test]
 fn keys_and_the_mouse_move_the_local_state_only() {
-    let (mut app, id) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
     assert_eq!(tab(&app, id).selected(0), 0);
     assert_eq!(app.chain().first(), Some(&crate::keymap::Context::List));
     // The list keys move the selection.
@@ -1801,7 +1881,7 @@ fn the_wheel_scrolls_the_window_and_keys_bring_the_selection_back() {
         &[("Hosts", PaneKind::List), ("Log", PaneKind::Text)],
         &[40, 60],
     );
-    let (mut app, id) = shown(80, 24, false, s, m);
+    let (mut app, id) = shown(80, 24, true, s, m);
     let (lx, ly) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 1, .. } if *tool == id));
     // The wheel moves the window, not the selection.
     app.wheel(lx, ly, 2).settle();
@@ -1923,7 +2003,7 @@ fn table_columns_shrink_then_drop_and_the_first_stays() {
 
 #[test]
 fn plain_glyphs_draw_the_tilde_marker() {
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(160, 40, true, notes_spec(), notes_model(1));
     app.plain_glyphs();
     let screen = app.screen();
     assert!(screen.contains("~ Host notes"), "{screen}");
@@ -1936,7 +2016,7 @@ fn plain_glyphs_draw_the_tilde_marker() {
 /// the marker of the glyphs in use, never a literal `◇`.
 #[test]
 fn plain_glyphs_mark_the_toasts_and_the_menu_headings_too() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
     app.plain_glyphs();
     app.act(run(id, "export"));
     assert!(app.toast().starts_with("~ hos"), "{}", app.toast());
@@ -2070,7 +2150,7 @@ fn a_plugins_toast_text_gets_the_row_rule() {
     assert!(crate::ui::width(&notice("◇", "hexe.demo", &"│".repeat(60))) <= TOAST_CELLS);
 
     // Through the app: a `Notify` with a hostile host name.
-    let (mut app, _) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
     app.notice(effects(vec![ViewEffect::Notify(
         "noted pipe│bar.test".to_owned(),
     )]));
@@ -2098,7 +2178,7 @@ fn config_from(text: &str) -> crate::config::Config {
 /// and nobody else's.
 #[test]
 fn a_plugin_tab_reads_and_writes_only_its_own_layout() {
-    let (mut app, id) = shown(120, 30, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
     let declared = tab(&app, id).panes().current_ratio();
     assert_eq!(declared, [40, 60]);
     // The declared split is the default: nothing to save.
@@ -2353,7 +2433,7 @@ fn an_unloaded_plugins_layout_table_is_kept_byte_for_byte_and_is_no_warning() {
     );
     assert!(config.warnings.is_empty(), "{:?}", config.warnings);
 
-    let (mut app, id) = shown(120, 30, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
     assert!(app.state.config_loaded(&Arc::new(config), true));
     // Another plugin's tab saves its layout...
     app.act(Action::PaneGrow).settle();
@@ -2382,9 +2462,11 @@ fn an_unloaded_plugins_layout_table_is_kept_byte_for_byte_and_is_no_warning() {
 
 #[tokio::test]
 async fn loading_the_demo_plugin_adds_its_tab_and_unloading_removes_it() {
+    // ST0.b: classic-only, delete with the classic shell (the tab bar; the lens half is below)
     use crate::tools::extensions::actions::ExtensionsCmd;
     let mut rig = RealEngine::start().await;
     let mut app = App::sized(200, 30);
+    app.classic();
     app.attach(&rig);
     // Nothing is loaded at start: no plugin tab appears on its own.
     app.pump(&mut rig, std::time::Duration::from_millis(300))
@@ -2528,6 +2610,9 @@ fn hostile_text_in_menus_the_palette_extensions_and_the_error_pane_is_escaped() 
         let mut app = App::sized(120, 30);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         app.notice(views(vec![faulted.clone()]));
         let id = tab_of(&app, PLUGIN, VIEW);
@@ -2544,6 +2629,7 @@ fn hostile_text_in_menus_the_palette_extensions_and_the_error_pane_is_escaped() 
                 fault: faulted.fault.clone(),
                 operations: Vec::new(),
                 refused_operations: Vec::new(),
+                pkg: None,
             },
         ]));
         app.act(Action::SelectTab(id)).settle();
@@ -2655,6 +2741,7 @@ fn plugin_row() -> crate::engine::plugins::PluginRow {
         fault: None,
         operations: Vec::new(),
         refused_operations: Vec::new(),
+        pkg: None,
     }
 }
 
@@ -2667,12 +2754,7 @@ fn the_strip_shows_the_actions_as_buttons() {
         (160, 40, true),
     ] {
         let (app, id) = shown(w, h, lens, notes_spec(), actions_model(1));
-        let first = app
-            .screen()
-            .lines()
-            .nth(if lens { 0 } else { 1 })
-            .unwrap_or_default()
-            .to_owned();
+        let first = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(first.contains("[ Refresh ]"), "{w}x{h} {lens}: {first}");
         assert!(first.contains("[ Add note ]"), "{first}");
         assert!(first.contains("[ Export ]"), "{first}");
@@ -2704,12 +2786,7 @@ fn buttons_give_way_from_the_right_and_the_more_button_stays() {
         .collect();
     for lens in [false, true] {
         let (app, id) = shown(80, 24, lens, notes_spec(), m.clone());
-        let row = app
-            .screen()
-            .lines()
-            .nth(if lens { 0 } else { 1 })
-            .unwrap_or_default()
-            .to_owned();
+        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(row.contains("[ Action 0 ]"), "{row}");
         assert!(!row.contains("[ Action 11 ]"), "{row}");
         assert!(row.contains("[ ⋯ ]"), "{row}");
@@ -2727,16 +2804,11 @@ fn buttons_give_way_from_the_right_and_the_more_button_stays() {
     // 60x16: the marker and `[ ⋯ ]` at least.
     for lens in [false, true] {
         let (app, _) = shown(60, 16, lens, notes_spec(), m.clone());
-        let row = app
-            .screen()
-            .lines()
-            .nth(if lens { 0 } else { 1 })
-            .unwrap_or_default()
-            .to_owned();
+        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(row.contains('◇') && row.contains("[ ⋯ ]"), "{row}");
     }
     // A view with no action has no button at all.
-    let (app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
     assert!(!app.screen().contains("[ ⋯ ]"), "{}", app.screen());
 }
 
@@ -2851,6 +2923,7 @@ fn the_actions_menu_lists_every_action_and_runs_the_chosen_one() {
                 fault: None,
                 operations: Vec::new(),
                 refused_operations: Vec::new(),
+                pkg: None,
             },
         ]));
         app.act(Action::SelectTab(ToolId::Extensions.tab()))
@@ -2922,7 +2995,7 @@ fn the_row_menu_leads_with_the_plugins_actions_by_mouse_and_keys() {
 
 #[test]
 fn keys_and_the_mouse_become_events() {
-    let (mut app, id) = shown(80, 24, false, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
     // Shown: the plugin was told.
     assert_eq!(sent(&mut app, id), [ViewEvent::Opened]);
     // The selection moving is a Select, once per move.
@@ -3003,7 +3076,7 @@ fn keys_and_the_mouse_become_events() {
 
 #[test]
 fn nothing_is_sent_to_a_faulted_plugin() {
-    let (mut app, id) = shown(80, 24, false, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed("boom".to_owned())));
     app.settle();
     sent(&mut app, id);
@@ -3184,7 +3257,7 @@ fn snapshots_of_the_menus_the_waiting_state_and_the_keys_block() {
 
 #[test]
 fn a_notice_from_a_plugin_is_attributed_escaped_and_cut() {
-    let (mut app, _) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
     app.notice(effects(vec![ViewEffect::Notify(
         "noted shop.test".to_owned(),
     )]));
@@ -3219,7 +3292,7 @@ fn a_notice_from_a_plugin_is_attributed_escaped_and_cut() {
 
 #[test]
 fn effects_run_only_for_the_tab_on_screen() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
     let shown_before = app.toasts_shown();
     // Another tab is on screen: the plugin cannot make hexe act.
     app.act(Action::SelectTab(ToolId::Proxy.tab()));
@@ -3262,7 +3335,7 @@ fn effects_run_only_for_the_tab_on_screen() {
 
 #[test]
 fn send_to_recast_opens_a_preloaded_tab_and_sends_nothing() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
     let raw = b"POST /cart HTTP/1.1\r\nHost: shop.test\r\n\r\nqty=1".to_vec();
     let request = |host: &str, port: u16, tls: bool| {
         ViewEffect::SendToRecast(RecastRequest {
@@ -3308,7 +3381,7 @@ fn a_plugins_finding_title_is_no_template() {
     // QA-2550: the title was spliced into a toast that was then filled
     // with live keys and values, so `{app.quit}` read as hexe's own key
     // and `{ca_path}` as the CA's path. It is the plugin's text, as is.
-    let (mut app, _) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
     for title in ["{app.quit}", "{ca_path}", "{nav.up} · x"] {
         app.notice(effects(vec![ViewEffect::EmitFinding(
             hexe_core::plugin::PluginFinding {
@@ -3329,7 +3402,7 @@ fn a_plugins_finding_title_is_no_template() {
 
 #[test]
 fn open_exchange_and_emit_finding_take_hexes_own_paths() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
     // A finding is a draft in the Extensions activity log, said in a
     // toast that names the plugin.
     app.notice(effects(vec![ViewEffect::EmitFinding(
@@ -3364,7 +3437,7 @@ fn open_exchange_and_emit_finding_take_hexes_own_paths() {
 
 #[test]
 fn a_refused_event_is_said_to_the_user_who_is_looking() {
-    let (mut app, _) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
     let dropped = || EngineNotice::PluginViewDropped {
         plugin: PLUGIN.to_owned(),
         view: VIEW.to_owned(),
@@ -3383,7 +3456,7 @@ fn a_refused_event_is_said_to_the_user_who_is_looking() {
 #[test]
 fn a_plugin_tab_has_its_own_keymap_context_behind_the_panes() {
     use crate::keymap::Context;
-    let (mut app, id) = shown(80, 24, false, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
     let ctx = tab(&app, id).keymap_context().expect("a context");
     assert_eq!(ctx.name(), "plugin-host-notes-hosts");
     assert_eq!(app.chain(), [Context::List, ctx]);
@@ -3655,7 +3728,7 @@ fn space_opens_the_space_menu_on_a_plugin_tab() {
 
 #[test]
 fn the_palette_lists_the_actions_of_the_tab_on_screen_only() {
-    let (mut app, id) = shown(100, 24, false, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, keyed_spec(), actions_model(1));
     let rows = app.state.plugin_palette_rows();
     let label = |a: &Action| rows.iter().find(|(x, _)| x == a).map(|(_, l)| l.clone());
     assert_eq!(
@@ -3783,12 +3856,7 @@ fn hostile_action_labels_reasons_and_keys_are_cleaned() {
         // An empty label reads as the id.
         assert_eq!(actions[2].label, "three");
         assert_eq!(actions[2].blocked.as_deref(), Some("no·pe OK"));
-        let row = app
-            .screen()
-            .lines()
-            .nth(if lens { 0 } else { 1 })
-            .unwrap_or_default()
-            .to_owned();
+        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(row.contains("[ Save Quit hexe ]"), "{row}");
         // A long label is cut inside its button.
         assert!(row.contains("…"), "{row}");
@@ -3828,7 +3896,7 @@ fn copy_copies_what_the_pane_shows() {
         StyledLine::plain("api.shop.test").then("  3", StyleRole::Muted),
         StyledLine::plain("evil\u{202e}.test"),
     ]);
-    let (mut app, _) = shown(100, 24, false, notes_spec(), m);
+    let (mut app, _) = shown(100, 24, true, notes_spec(), m);
     let copied = |app: &mut App| {
         let n = app.toasts_shown();
         app.act(Action::Copy);
@@ -4077,6 +4145,9 @@ async fn keys_and_the_mouse_drive_the_demo_view_end_to_end() {
         let mut app = App::sized(200, 30);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         app.attach(&rig);
         app.act(Action::SelectTab(ToolId::Extensions.tab()));
@@ -4204,7 +4275,13 @@ async fn the_demo_views_actions_are_disabled_with_a_reason_when_nothing_is_selec
     app.attach(&rig);
     app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.act(Action::Extensions(ExtensionsCmd::Load));
-    app.wait_for_screen(&mut rig, "◇ Hosts seen").await;
+    // The tab registers (the lens has no tab bar to show its label).
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(20);
+    while app.state.tools.plugin_tabs() == 0 {
+        assert!(tokio::time::Instant::now() < deadline, "no plugin tab");
+        app.pump(&mut rig, std::time::Duration::from_millis(50))
+            .await;
+    }
     let id = tab_of(&app, "hexe.demo", "hosts");
     app.act(Action::SelectTab(id));
     app.wait_for_screen(&mut rig, "[ Note this host ]").await;
@@ -4278,7 +4355,7 @@ fn a_plugin_cannot_suggest_its_way_onto_the_keys_that_get_you_out() {
 /// resizes them through the `HitMap` and tells the plugin nothing.
 #[test]
 fn dragging_the_gutter_resizes_the_panes_and_says_nothing() {
-    let (mut app, id) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
     sent(&mut app, id);
     let before = app.state.tools.view(id).unwrap().panes().current_ratio();
     let (x, y) =
@@ -4307,7 +4384,7 @@ fn hinted_spec() -> ViewSpec {
 fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
     for (w, h) in [(80, 24), (160, 40)] {
         let (mut app, id) = shown(w, h, true, hinted_spec(), notes_model(1));
-        let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(
             top.contains("◇ Host notes  in Findings"),
             "{w}x{h}: {top:?}"
@@ -4317,7 +4394,7 @@ fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
         assert_screen!(app, "plugin_hinted_crumb_lens");
         // By mouse: the crumb is a button running `Go to Findings`.
         let (x, y) = app.find_text("in Findings");
-        assert_eq!(y, 0);
+        assert_eq!(y, 1, "the context line, under the stats bar");
         let target = app.hits().hit(x + 4, y).cloned();
         assert_eq!(
             target,
@@ -4413,12 +4490,12 @@ fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
     // At every width the app draws (60 and up) the crumb is there.
     for w in [60, 80, 100] {
         let (app, _) = shown(w, 24, true, hinted_spec(), actions_model(1));
-        let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(top.contains("in Findings"), "{w}: {top:?}");
     }
     // At 80 it stands between the chip and the plugin id.
     let (app, _) = shown(80, 24, true, hinted_spec(), notes_model(1));
-    let top: String = app.screen().lines().next().unwrap_or_default().to_owned();
+    let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(top.contains("in Findings   host-notes"), "{top:?}");
 }
 
@@ -4470,13 +4547,13 @@ fn the_busy_toast_is_attributed_to_the_plugin() {
 fn a_busy_refusal_forgets_the_closing_reason() {
     use crate::tools::extensions::actions::ExtensionsCmd;
     // The control: asked for and carried out, it says `disabled`.
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Disable)).settle();
     app.notice(views(Vec::new())).settle();
     assert_eq!(app.toast(), "◇ host-notes: disabled · its tab closed");
 
     // Refused as busy: the tab stays; when it later goes, nobody asked.
-    let (mut app, id) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 24, true, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Disable)).settle();
     app.notice(busy(PLUGIN)).settle();
     assert_eq!(app.toast(), "◇ host-notes: busy · still starting");
@@ -4487,7 +4564,7 @@ fn a_busy_refusal_forgets_the_closing_reason() {
     // A reason is never kept past the tab it was about either: the tab
     // goes while the user is elsewhere (no toast), comes back, and its
     // next close is not blamed on the old request.
-    let (mut app, id) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 24, true, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Unload)).settle();
     app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
     let toasts = app.toasts_shown();
@@ -4558,7 +4635,7 @@ fn elsewhere_a_lifecycle_command_only_goes_to_extensions_and_says_to_pick() {
     app.act(Action::Extensions(ExtensionsCmd::Load)).settle();
     assert_eq!(app.active(), ToolId::Proxy);
     // On a plugin tab the command is for the plugin that owns the tab.
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Reload)).settle();
     assert_ne!(app.toast(), "Reload plugin: select a plugin here first");
 }
@@ -4621,6 +4698,9 @@ fn the_debug_aids_say_they_are_test_aids() {
         let mut app = App::sized(100, 24);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         app.notice(views(vec![row(faulty::FAULTY_ID, view.spec.clone())]));
         let id = tab_of(&app, faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID);

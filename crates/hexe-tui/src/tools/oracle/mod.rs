@@ -68,6 +68,7 @@ use crate::engine::{EngineHandle, EngineNotice, OastHealth, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
+use crate::line_input::LineInput;
 use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
@@ -438,7 +439,7 @@ pub struct Field {
     /// What it edits.
     pub kind: FieldKind,
     /// The text typed.
-    pub text: String,
+    pub text: LineInput,
 }
 
 impl Field {
@@ -667,7 +668,7 @@ impl Oracle {
                     self.show_view(View::Payloads, api);
                     self.field = Some(Field {
                         kind: FieldKind::Custom,
-                        text: String::new(),
+                        text: LineInput::capped(MAX_CUSTOM * 4),
                     });
                 }
             }
@@ -731,7 +732,11 @@ impl Oracle {
                     Some(p) => {
                         self.field = Some(Field {
                             kind: FieldKind::Note(p.record.payload.id().clone()),
-                            text: p.record.note.clone().unwrap_or_default(),
+                            text: {
+                                let mut input = LineInput::capped(MAX_NOTE);
+                                input.insert(p.record.note.as_deref().unwrap_or_default());
+                                input
+                            },
                         });
                     }
                     None => cx.toast("No payload selected", ToastLevel::Info),
@@ -1052,26 +1057,11 @@ impl Oracle {
             Action::Key(KeyChord { mods, key }) if *mods == Mods::NONE && *key == Key::Enter => {
                 self.submit_field(api, cx);
             }
-            Action::Key(KeyChord {
-                mods,
-                key: Key::Backspace,
-            }) if *mods == Mods::NONE => {
-                field.text.pop();
-            }
-            Action::Key(chord) => {
-                if let Some(c) = chord.text() {
-                    if field.text.chars().count() < max && !c.is_control() {
-                        field.text.push(c);
-                    }
-                }
-            }
-            Action::Paste(t) => {
-                for c in t.chars().filter(|c| !c.is_control()) {
-                    if field.text.chars().count() >= max {
-                        break;
-                    }
-                    field.text.push(c);
-                }
+            // The shared one-line input (E8): typing, word deletes,
+            // select all, a paste.
+            Action::Key(_) | Action::Paste(_) | Action::SelectAll => {
+                field.text.limit(max);
+                field.text.handle(action);
             }
             // Focus changes and clicks elsewhere close it.
             Action::FocusNext | Action::FocusPrev | Action::Click(_) => {
@@ -1633,7 +1623,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Oracle),
         settings_section: Some(SectionId::Oracle),
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };

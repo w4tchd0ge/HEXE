@@ -55,7 +55,7 @@ transmutations & recipes [E, partial]
   └─ NO TUI surface for the recipe engine            [N]  ← quick win
 
 recast [E single-cast only]
-  ├─ single cast (Repeater)                          [E]  recast/engine.rs:302
+  ├─ single cast (Recast)                            [E]  recast/engine.rs:302
   ├─ → storage (source=recast)                       [E]
   ├─ → send-plan (binding, 4 modes)                  [N, blocking §8]
   └─ capture/rewrite between bound tabs == check step engine minus payloads/detect [N]

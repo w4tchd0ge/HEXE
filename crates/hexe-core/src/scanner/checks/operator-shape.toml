@@ -1,0 +1,37 @@
+# Type/operator confusion at a JSON value. Replaces a scalar (e.g. a password
+# string) with a JSON object; when the object is accepted and changes the
+# result (a login that should fail now succeeds), the field is compared without
+# checking its type — the shape an operator-injection payload would take. The
+# marker is an empty object, never a working operator. Safe (read-only probe).
+[check]
+id = "operator-shape"
+name = "JSON scalar accepted as an object"
+kind = "single"
+severity = "medium"
+tags = ["type-confusion", "nosql", "injection"]
+class = "active"
+contexts = ["body.json.raw"]
+payloads = ["{}", '{"hexeShape":true}']
+description = "Sending a JSON object where a scalar was expected changed the response (e.g. an auth decision), so the value is used without a type check — the shape a NoSQL operator-injection payload exploits."
+verify = "Confirm with a real operator object (e.g. an inequality) in a controlled test; the empty object only shows the type is not enforced."
+remediation = "Validate the JSON type of every field before use; reject non-scalar values where a scalar is required."
+references = ["CWE-843"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status"]
+  max_confidence = 0.5       # medium / tentative: a type quirk, confirm by hand
+  [[check.detect.of]]
+  type = "signature"
+  body_only = true
+  max_confidence = 0.5
+  # The auth result flipping to success.
+  patterns = ["welcome|\"role\""]
+
+[check.run]
+calibrate = true
+control = "repeat"
+control_samples = 1
+max_requests = 6

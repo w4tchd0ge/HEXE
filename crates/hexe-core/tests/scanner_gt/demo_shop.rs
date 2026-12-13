@@ -101,6 +101,7 @@ async fn sc1_checks_against_the_demo_shop() {
             DiscoverOptions {
                 headers: true,
                 host: true,
+                structural: false,
             },
         )
         .points;

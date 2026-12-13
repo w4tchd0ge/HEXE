@@ -3,8 +3,9 @@
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
 use rusqlite::types::Value;
@@ -13,7 +14,13 @@ use tokio::sync::broadcast;
 
 use super::entry::{derive, Derived, NewEntry};
 use super::facets::{FacetBuilder, FacetCancel, FacetRow, HistoryFacets, FACET_MEMORY_BATCH};
+use super::migrate_pieces::MigrationProgress;
+use super::piecestore::{
+    apply_packed, opt_blob, pack_batch, pending_batch, read_prefix_with, read_recipe,
+    read_recipe_with, work_ahead, HeadMemo, PieceCache, PieceTx,
+};
 use super::schema;
+use super::textsearch::{register_text_hit, HitSlot, Scan, TextSearch};
 use super::{
     EntryTimings, Highlight, HistoryCursor, HistoryError, HistoryEvent, HistoryId, HistoryOutcome,
     HistoryQuery, HistoryRecord, HistoryResult, HistorySummary, HistoryTally, MimeKind, ToolSource,
@@ -21,6 +28,7 @@ use super::{
 use super::{SortColumn, SortDir};
 use crate::http::HttpMessage;
 use crate::net::Scheme;
+use crate::pieces::template::endpoint_key;
 use crate::scope::SharedScope;
 
 /// Store settings.
@@ -53,8 +61,77 @@ impl Default for StoreOptions {
 /// its SQLite work on `spawn_blocking` and needs a tokio runtime.
 #[derive(Clone)]
 pub struct HistoryStore {
+    /// Shared by the handles only: when the last one goes, the background
+    /// packer is told to stop.
+    _handle: Arc<Handle>,
     pub(super) inner: Arc<Inner>,
 }
+
+/// What the store's handles share besides the store (see
+/// [`HistoryStore`]'s `_handle`).
+struct Handle {
+    stop: Arc<AtomicBool>,
+}
+
+impl Drop for Handle {
+    /// Never waits (it may run on an async worker): the packer looks at
+    /// `stop` before every piece and every step, and holds the store only
+    /// through a strong reference of its own while it works, so the
+    /// connections live until it lets go and are then closed on its
+    /// blocking thread.
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The background packer's state (`piecestore`: packing is deferred). At
+/// most one job runs; a job that finds nothing more to do ends, and the
+/// next write that leaves pending pieces starts another.
+struct Packer {
+    /// Set when the last handle is dropped: the job lets go of the store.
+    stop: Arc<AtomicBool>,
+    /// Background packing is switched off
+    /// ([`HistoryStore::set_background_packing`]).
+    off: AtomicBool,
+    /// Pieces may be pending.
+    dirty: AtomicBool,
+    /// Free pages are worth handing back though nothing is pending: rows
+    /// were deleted, or the file opened with many (QA-PS3-4, QA-PS3-5).
+    reclaim: AtomicBool,
+    /// A job is scheduled or running.
+    scheduled: Mutex<bool>,
+    /// When the store was opened, and the last write since then (ms).
+    opened: Instant,
+    last_write_ms: AtomicU64,
+}
+
+/// A write this recent means a burst may be under way: the packer waits
+/// this long before its next batch.
+const PACK_DEBOUNCE: Duration = Duration::from_millis(20);
+/// The packer's pause after a failed batch, and how many it takes before
+/// the job gives up (the next write, or the next open, starts another).
+const PACK_RETRY_PAUSE: Duration = Duration::from_millis(500);
+const PACK_RETRIES: u32 = 3;
+/// Pages one `incremental_vacuum` step hands back (256 KiB of 4 KiB
+/// pages: a hold of the writer of a few milliseconds).
+const RECLAIM_PAGES: i64 = 64;
+/// Steps between passive checkpoints, so the log the moved pages go
+/// through starts over instead of growing by all of them.
+const RECLAIM_CHECKPOINT_EVERY: u32 = 16;
+/// Most steps of one reclaim (64 GiB of 4 KiB pages; it ends when nothing
+/// is free long before).
+const RECLAIM_STEPS: u32 = 1 << 20;
+/// A file opened with more free pages than this share of its pages
+/// (one in four) and [`RECLAIM_AT_OPEN_BYTES`] gives them back
+/// (QA-PS3-4): in the background when it is laid out for it, else by
+/// finishing the compaction an interrupted upgrade left undone.
+const RECLAIM_AT_OPEN_SHARE: i64 = 4;
+/// See [`RECLAIM_AT_OPEN_SHARE`].
+const RECLAIM_AT_OPEN_BYTES: i64 = 8 * 1024 * 1024;
+/// The write-ahead log is cut back to this size when it starts over, so
+/// the pages a reclaim moved through it do not stay on the disk as a
+/// large log.
+pub(super) const WAL_SIZE_LIMIT: i64 = 8 * 1024 * 1024;
 
 pub(super) struct Inner {
     /// The only connection that writes.
@@ -76,7 +153,24 @@ pub(super) struct Inner {
     /// [`HistoryStore::set_insert_observer`]). The Canary matcher (M7) rides
     /// this hook; the store itself knows nothing of canaries.
     observer: std::sync::RwLock<Option<Arc<dyn InsertObserver>>>,
+    /// The writer's memory of piece rows (see [`PieceCache`]). Locked after
+    /// `writer`, never before it.
+    pieces: Mutex<PieceCache>,
+    /// The background packer.
+    packer: Packer,
+    /// Text search: the write generation and the cached hit sets.
+    text: TextSearch,
+    /// The hit set each connection's running statement tests against
+    /// (`hexe_text_hit`): the writer's, the reader's, the bulk reader's.
+    hits: [HitSlot; 3],
 }
+
+/// Index into [`Inner::hits`]: the writer connection.
+const WRITER: usize = 0;
+/// Index into [`Inner::hits`]: the read connection.
+const READER: usize = 1;
+/// Index into [`Inner::hits`]: the bulk read connection.
+const BULK: usize = 2;
 
 /// Which page [`HistoryStore::exchanges`] reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -281,28 +375,92 @@ pub(crate) const CLOSE_PENDING: &str =
     "UPDATE entries SET outcome = 'failed', error = ?, completed_us = NULL \
      WHERE status IS NULL AND outcome = 'pending'";
 
+#[cfg(test)]
+impl HistoryStore {
+    /// Text-search hit sets kept right now.
+    pub(crate) fn text_sets_kept(&self) -> usize {
+        self.inner.text.cached()
+    }
+
+    /// The packer's job is asked to hand free pages back.
+    pub(crate) fn reclaim_wanted(&self) -> bool {
+        self.inner.packer.reclaim.load(Ordering::SeqCst)
+    }
+
+    /// Rows in the head map, `None` when it is not built or past its caps.
+    pub(crate) fn head_map_rows(&self) -> Option<usize> {
+        self.inner.text.head_map_rows()
+    }
+
+    /// Pieces the writer remembers right now.
+    pub(crate) fn pieces_remembered(&self) -> usize {
+        self.inner
+            .pieces
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
+    }
+
+    /// Template bytes the writer read back so far (PS4 refinement).
+    pub(crate) fn template_bytes_read(&self) -> u64 {
+        self.inner
+            .pieces
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .template_read
+    }
+}
+
 impl HistoryStore {
     /// Opens (creating if needed) the history file at `path`, enables WAL
     /// and migrates the schema.
     pub async fn open(path: impl Into<PathBuf>, options: StoreOptions) -> HistoryResult<Self> {
+        Self::open_with_progress(path, options, |_| {}).await
+    }
+
+    /// [`Self::open`], reporting what a migration to the piece store
+    /// (schema v9) is doing. A file from an older build that holds
+    /// messages is first copied to `<name>.pre-pieces` beside it (a fresh
+    /// copy on every attempt; without one nothing is migrated and the open
+    /// fails), then rewritten and checked in one transaction, then
+    /// compacted. `progress` is called on the blocking thread, only when
+    /// such a migration runs (or the compaction of one stopped earlier is
+    /// finished: [`MigrationProgress::Compacting`] alone), with counts,
+    /// sizes and paths, never traffic.
+    pub async fn open_with_progress(
+        path: impl Into<PathBuf>,
+        options: StoreOptions,
+        progress: impl Fn(MigrationProgress) + Send + 'static,
+    ) -> HistoryResult<Self> {
         let path = path.into();
-        run_blocking(move || Self::open_file(path, options)).await
+        let store =
+            run_blocking(move || Self::open_file(path, options, &mut |p| progress(p))).await?;
+        store.schedule_pack();
+        Ok(store)
     }
 
     /// A private in-memory database (lost when the last handle drops).
     pub async fn open_in_memory(options: StoreOptions) -> HistoryResult<Self> {
         run_blocking(move || {
             let scope = schema::ScopeSlot::default();
+            let hits: [HitSlot; 3] = Default::default();
             let mut conn = Connection::open_in_memory()?;
             schema::configure(&conn, options.busy_timeout)?;
             schema::register_in_scope(&conn, scope.clone())?;
+            register_text_hit(&conn, hits[WRITER].clone())?;
             schema::migrate(&mut conn)?;
-            Ok(Self::from_parts(conn, None, None, options, None, scope))
+            Ok(Self::from_parts(
+                conn, None, None, options, None, scope, hits,
+            ))
         })
         .await
     }
 
-    fn open_file(path: PathBuf, options: StoreOptions) -> HistoryResult<Self> {
+    fn open_file(
+        path: PathBuf,
+        options: StoreOptions,
+        progress: &mut dyn FnMut(MigrationProgress),
+    ) -> HistoryResult<Self> {
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
             | OpenFlags::SQLITE_OPEN_CREATE
             | OpenFlags::SQLITE_OPEN_NO_MUTEX;
@@ -319,11 +477,66 @@ impl HistoryStore {
             })
         };
         let scope = schema::ScopeSlot::default();
+        let hits: [HitSlot; 3] = Default::default();
+        let before_bytes = file_bytes(&path);
         let mut writer = open()?;
-        schema::configure(&writer, options.busy_timeout)?;
-        schema::register_in_scope(&writer, scope.clone())?;
-        schema::enable_wal(&writer)?;
-        schema::migrate(&mut writer)?;
+        // A new file is laid out for incremental vacuuming before its first
+        // table, so the space the packer frees goes back to the disk
+        // (`reclaim`). An existing file is left alone here (on one the
+        // pragma asks for a write); the migration sets it before its
+        // compaction.
+        //
+        // A file due for the upgrade that cannot even be set up or read (a
+        // read-only folder refuses the files SQLite needs) failed its
+        // upgrade; it is not a damaged file (QA-PS3-1). The header says
+        // so before SQLite touches the file; SQLite's own answer wins
+        // when it can give one. A lock stays a lock: the project is open
+        // elsewhere, and the app says so.
+        let header_due = schema::header_needs_pieces_upgrade(&path);
+        let mut setup = |writer: &mut Connection| -> HistoryResult<schema::Migrated> {
+            // Its page-cache pragma already reads the file.
+            schema::configure(writer, options.busy_timeout)?;
+            schema::register_in_scope(writer, scope.clone())?;
+            register_text_hit(writer, hits[WRITER].clone())?;
+            let pages: i64 = writer.query_row("PRAGMA page_count", [], |r| r.get(0))?;
+            if pages == 0 {
+                writer.pragma_update(None, "auto_vacuum", "INCREMENTAL")?;
+            }
+            schema::enable_wal(writer)?;
+            writer.pragma_update(None, "journal_size_limit", WAL_SIZE_LIMIT)?;
+            schema::migrate_with(writer, Some(&path), &mut *progress)
+        };
+        let migrated = setup(&mut writer).map_err(|e| {
+            let due = schema::pieces_upgrade_due(&writer).unwrap_or(header_due);
+            if due && !e.is_locked() {
+                super::migrate_pieces::upgrade_failed(e)
+            } else {
+                e
+            }
+        })?;
+        // A file not migrated now may hold free pages an earlier run left
+        // (a stopped compaction, deletes): QA-PS3-4.
+        let reclaim_due = migrated.rewritten == 0 && free_space_at_open(&writer, progress);
+        if migrated.rewritten > 0 {
+            // The old layout's pages are free now. Compacting is done here,
+            // while this is the file's only connection: the read
+            // connections below and the other stores on the file (findings,
+            // assets) open later. A failure leaves a valid, larger file.
+            progress(MigrationProgress::Compacting);
+            compact(&writer);
+            let after_bytes = file_bytes(&path);
+            tracing::info!(
+                rows = migrated.rewritten,
+                before_bytes,
+                after_bytes,
+                "history moved to the piece store"
+            );
+            progress(MigrationProgress::Finished {
+                before_bytes,
+                after_bytes,
+                backup: migrated.backup,
+            });
+        }
         // Nothing can still be on its way in a file just opened (the
         // project lock allows one hexe): a row left pending by a quit or a
         // crash is closed, never pending forever.
@@ -337,22 +550,38 @@ impl HistoryStore {
         let reader = open()?;
         schema::configure(&reader, options.busy_timeout)?;
         schema::register_in_scope(&reader, scope.clone())?;
+        register_text_hit(&reader, hits[READER].clone())?;
         reader.pragma_update(None, "query_only", "ON")?;
         let bulk = open()?;
         schema::configure(&bulk, options.busy_timeout)?;
         schema::register_in_scope(&bulk, scope.clone())?;
+        register_text_hit(&bulk, hits[BULK].clone())?;
         bulk.pragma_update(None, "query_only", "ON")?;
         // A single sequential pass gains little from a big page cache.
         bulk.pragma_update(None, "cache_size", -2_048)?;
+        // Pieces a previous run left unpacked (it quit or crashed first).
+        let pending: bool = writer.query_row(
+            "SELECT EXISTS (SELECT 1 FROM pieces WHERE codec = 2)",
+            [],
+            |r| r.get(0),
+        )?;
         tracing::debug!("history database opened");
-        Ok(Self::from_parts(
+        let store = Self::from_parts(
             writer,
             Some(reader),
             Some(bulk),
             options,
             Some(path),
             scope,
-        ))
+            hits,
+        );
+        store.inner.packer.dirty.store(pending, Ordering::SeqCst);
+        store
+            .inner
+            .packer
+            .reclaim
+            .store(reclaim_due, Ordering::SeqCst);
+        Ok(store)
     }
 
     fn from_parts(
@@ -362,10 +591,26 @@ impl HistoryStore {
         options: StoreOptions,
         path: Option<PathBuf>,
         scope: schema::ScopeSlot,
+        hits: [HitSlot; 3],
     ) -> Self {
         let (events, _) = broadcast::channel(options.event_capacity.max(1));
+        let stop = Arc::new(AtomicBool::new(false));
         Self {
+            _handle: Arc::new(Handle {
+                stop: Arc::clone(&stop),
+            }),
             inner: Arc::new(Inner {
+                packer: Packer {
+                    stop,
+                    // The crate's own tests pack when they say so
+                    // (`pack_pending`), so none depends on timing.
+                    off: AtomicBool::new(cfg!(test)),
+                    dirty: AtomicBool::new(false),
+                    reclaim: AtomicBool::new(false),
+                    scheduled: Mutex::new(false),
+                    opened: Instant::now(),
+                    last_write_ms: AtomicU64::new(0),
+                },
                 writer: Mutex::new(writer),
                 reader: reader.map(Mutex::new),
                 bulk: bulk.map(Mutex::new),
@@ -374,6 +619,9 @@ impl HistoryStore {
                 path,
                 scope,
                 observer: std::sync::RwLock::new(None),
+                pieces: Mutex::new(PieceCache::default()),
+                text: TextSearch::default(),
+                hits,
             }),
         }
     }
@@ -477,7 +725,58 @@ impl HistoryStore {
     /// [`HistoryEvent::Added`]. Returns their summaries in input order.
     pub async fn insert(&self, entries: Vec<NewEntry>) -> HistoryResult<Vec<HistorySummary>> {
         let inner = Arc::clone(&self.inner);
-        run_blocking(move || inner.insert(entries)).await
+        let done = run_blocking(move || inner.insert(entries)).await;
+        self.schedule_pack();
+        done
+    }
+
+    /// Packs every body piece that is still stored as it came, now, and
+    /// returns how many became zstd. Inserts never compress (it would
+    /// dominate their cost): new body pieces are left *pending* and packed
+    /// by a background pass shortly after. This drains that to-do list in
+    /// the caller's time instead: before a clean shutdown, in a benchmark,
+    /// in a test. Safe to call at any time and alongside the background
+    /// pass; with nothing pending it does nothing.
+    pub async fn pack_pending(&self) -> HistoryResult<u64> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || inner.pack_all()).await
+    }
+
+    /// Switches the background packing pass on or off (on by default). Off,
+    /// pending pieces stay as they are (readable as ever) until
+    /// [`Self::pack_pending`] or a later run packs them.
+    pub fn set_background_packing(&self, on: bool) {
+        self.inner.packer.off.store(!on, Ordering::SeqCst);
+        if on {
+            self.schedule_pack();
+        }
+    }
+
+    /// Starts the background packer if pieces may be pending (or free
+    /// pages are worth handing back) and none is running. Needs a tokio
+    /// runtime (without one nothing is started; the next call tries again).
+    fn schedule_pack(&self) {
+        let p = &self.inner.packer;
+        if p.off.load(Ordering::SeqCst)
+            || !(p.dirty.load(Ordering::SeqCst) || p.reclaim.load(Ordering::SeqCst))
+        {
+            return;
+        }
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        {
+            let mut scheduled = p.scheduled.lock().unwrap_or_else(PoisonError::into_inner);
+            if *scheduled {
+                return;
+            }
+            *scheduled = true;
+        }
+        let store = Arc::downgrade(&self.inner);
+        let stop = Arc::clone(&p.stop);
+        // Detached: the job ends by itself (nothing pending, or the store
+        // is gone).
+        drop(runtime.spawn_blocking(move || pack_job(&store, &stop)));
     }
 
     /// Gives the pending row `id` ([`HistoryOutcome::Pending`]) its end: the
@@ -491,7 +790,9 @@ impl HistoryStore {
         entry: NewEntry,
     ) -> HistoryResult<Option<HistorySummary>> {
         let inner = Arc::clone(&self.inner);
-        run_blocking(move || inner.complete(id, &entry)).await
+        let done = run_blocking(move || inner.complete(id, &entry)).await;
+        self.schedule_pack();
+        done
     }
 
     /// Rows matching `query` (filters, sort, cursor, offset, limit), without
@@ -659,16 +960,31 @@ impl HistoryStore {
         .await
     }
 
-    /// Deletes rows; returns how many existed.
+    /// Deletes rows; returns how many existed. The space they held goes
+    /// back to the disk in the background (QA-PS3-5).
     pub async fn delete(&self, ids: Vec<HistoryId>) -> HistoryResult<usize> {
         let inner = Arc::clone(&self.inner);
-        run_blocking(move || inner.delete(&ids)).await
+        let done = run_blocking(move || inner.delete(&ids)).await;
+        self.reclaim_after(&done);
+        done
     }
 
     /// Deletes every row; returns how many there were. Ids are not reused.
+    /// The space they held goes back to the disk in the background.
     pub async fn clear(&self) -> HistoryResult<usize> {
         let inner = Arc::clone(&self.inner);
-        run_blocking(move || inner.clear()).await
+        let done = run_blocking(move || inner.clear()).await;
+        self.reclaim_after(&done);
+        done
+    }
+
+    /// After a delete that removed rows, the packer's job hands the freed
+    /// pages back ([`Inner::reclaim`]), off the caller's thread.
+    fn reclaim_after(&self, done: &HistoryResult<usize>) {
+        if matches!(done, Ok(n) if *n > 0) && self.inner.path.is_some() {
+            self.inner.packer.reclaim.store(true, Ordering::SeqCst);
+            self.schedule_pack();
+        }
     }
 }
 
@@ -705,23 +1021,25 @@ impl Inner {
             .collect::<HistoryResult<_>>()?;
         let limit = self.options.inline_body_limit;
         let mut summaries = Vec::with_capacity(entries.len());
-        {
-            let mut conn = lock(&self.writer);
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Cutting and hashing also happen before the lock, on several
+        // threads for a batch. Nothing is packed here (`piecestore`).
+        let messages: Vec<&[u8]> = entries
+            .iter()
+            .flat_map(|e| {
+                std::iter::once(e.request.as_bytes())
+                    .chain(e.response.as_ref().map(HttpMessage::as_bytes))
+            })
+            .collect();
+        let ahead = work_ahead(&messages);
+        self.write_tx(|tx, pieces| {
             {
+                let mut plans = ahead.plans.into_iter();
                 let mut ins_entry = tx.prepare_cached(INSERT_ENTRY)?;
                 let mut ins_msg = tx.prepare_cached(
-                    "INSERT INTO messages (id, req_hash, resp_hash) VALUES (?, ?, ?)",
-                )?;
-                // Content-addressed, deduped: a body already present just
-                // gains a reference (spec §3). Two identical requests/
-                // responses share one `blobs` row.
-                let mut ins_blob = tx.prepare_cached(
-                    "INSERT INTO blobs (hash, len, bytes, refcount) VALUES (?, ?, ?, 1) \
-                     ON CONFLICT(hash) DO UPDATE SET refcount = refcount + 1",
+                    "INSERT INTO messages (id, req_recipe, resp_recipe) VALUES (?, ?, ?)",
                 )?;
                 let mut ins_fts = tx.prepare_cached(
-                    "INSERT INTO entries_fts (rowid, url, host, heads) VALUES (?, ?, ?, ?)",
+                    "INSERT INTO entries_fts (rowid, url, host) VALUES (?, ?, ?)",
                 )?;
                 for ((e, d), uuid) in entries.iter().zip(&derived).zip(&uuids) {
                     let oversize = e.request.len() > limit
@@ -765,18 +1083,24 @@ impl Inner {
                         e.listener_port.map(i64::from),
                     ])?;
                     let id = tx.last_insert_rowid();
-                    let req_hash = store_blob(&mut ins_blob, e.request.as_bytes())?;
-                    let resp_hash = match e.response.as_ref() {
-                        Some(r) => Some(store_blob(&mut ins_blob, r.as_bytes())?),
+                    // Content-addressed pieces: a head line or body piece
+                    // already present just gains a reference.
+                    let request = pieces.store_planned(e.request.as_bytes(), plans.next(), None)?;
+                    let response = match e.response.as_ref() {
+                        Some(r) => Some(pieces.store_planned(
+                            r.as_bytes(),
+                            plans.next(),
+                            endpoint_key(e.request.as_bytes()),
+                        )?),
                         None => None,
                     };
-                    ins_msg.execute(params![id, req_hash, resp_hash])?;
-                    ins_fts.execute(params![id, d.url, e.target.host, d.heads])?;
+                    ins_msg.execute(params![id, request, response])?;
+                    ins_fts.execute(params![id, d.url, e.target.host])?;
                     summaries.push(summary_of(HistoryId(id), e, d, oversize, uuid.clone()));
                 }
             }
-            tx.commit()?;
-        }
+            Ok(())
+        })?;
         tracing::debug!(rows = summaries.len(), "history rows inserted");
         // The insert observer (Canary, M7) runs here: after the commit, outside
         // the DB lock, with the raw bytes still in hand (`entries` outlives the
@@ -828,9 +1152,7 @@ impl Inner {
         } else {
             e.outcome
         };
-        let summary = {
-            let mut conn = lock(&self.writer);
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let summary = self.write_tx(|tx, pieces| {
             let t = &e.timings;
             let changed = tx.execute(
                 "UPDATE entries SET completed_us = ?, connect_us = ?, tls_us = ?, ttfb_us = ?, \
@@ -863,50 +1185,53 @@ impl Inner {
                 ],
             )?;
             if changed == 0 {
-                // Deleted meanwhile, or not pending: nothing is touched.
                 return Ok(None);
             }
             let old: (Vec<u8>, Option<Vec<u8>>) = tx.query_row(
-                "SELECT req_hash, resp_hash FROM messages WHERE id = ?",
+                "SELECT req_recipe, resp_recipe FROM messages WHERE id = ?",
                 [id.0],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
-            {
-                // The new messages gain their references first, so a
-                // request that did not change is never collected between.
-                let mut ins_blob = tx.prepare_cached(
-                    "INSERT INTO blobs (hash, len, bytes, refcount) VALUES (?, ?, ?, 1) \
-                     ON CONFLICT(hash) DO UPDATE SET refcount = refcount + 1",
-                )?;
-                let req_hash = store_blob(&mut ins_blob, e.request.as_bytes())?;
-                let resp_hash = match e.response.as_ref() {
-                    Some(r) => Some(store_blob(&mut ins_blob, r.as_bytes())?),
-                    None => None,
-                };
-                tx.execute(
-                    "UPDATE messages SET req_hash = ?, resp_hash = ? WHERE id = ?",
-                    params![req_hash, resp_hash, id.0],
-                )?;
-            }
-            for h in std::iter::once(old.0).chain(old.1) {
-                tx.execute(
-                    "UPDATE blobs SET refcount = refcount - 1 WHERE hash = ?",
-                    [&h],
-                )?;
-                tx.execute("DELETE FROM blobs WHERE hash = ? AND refcount <= 0", [&h])?;
+            // The new messages gain their references first and the counts
+            // are written gains before losses, so a piece that did not
+            // change (the request, most head lines) is never collected
+            // between.
+            let request = pieces.store_message(e.request.as_bytes())?;
+            let response = match e.response.as_ref() {
+                Some(r) => Some(pieces.store_planned(
+                    r.as_bytes(),
+                    None,
+                    endpoint_key(e.request.as_bytes()),
+                )?),
+                None => None,
+            };
+            tx.execute(
+                "UPDATE messages SET req_recipe = ?, resp_recipe = ? WHERE id = ?",
+                params![request, response, id.0],
+            )?;
+            pieces.release(&old.0);
+            if let Some(old) = &old.1 {
+                pieces.release(old);
             }
             tx.execute("DELETE FROM entries_fts WHERE rowid = ?", [id.0])?;
             tx.execute(
-                "INSERT INTO entries_fts (rowid, url, host, heads) VALUES (?, ?, ?, ?)",
-                params![id.0, d.url, e.target.host, d.heads],
+                "INSERT INTO entries_fts (rowid, url, host) VALUES (?, ?, ?)",
+                params![id.0, d.url, e.target.host],
             )?;
             let summary = tx.query_row(
                 &format!("SELECT {SUMMARY_COLS} FROM entries e WHERE e.id = ?"),
                 [id.0],
                 summary_from_row,
             )?;
-            tx.commit()?;
-            summary
+            // The row's bytes change in place: kept text-search results
+            // evaluate it again (noted before and after the commit).
+            self.text.row_changed(id.0);
+            Ok(Some(summary))
+        })?;
+        self.text.row_changed(id.0);
+        let Some(summary) = summary else {
+            // Deleted meanwhile, or not pending: nothing was touched.
+            return Ok(None);
         };
         // The row's one observer call (Canary, hooks, graph): now, with its
         // end in hand, as an ordinary insert gets it.
@@ -935,20 +1260,30 @@ impl Inner {
     {
         let conn = self.read();
         let mut stmt = conn.prepare_cached(
-            "SELECT e.id, e.source, rb.bytes, sb.bytes FROM entries e \
-             JOIN messages m ON m.id = e.id \
-             JOIN blobs rb ON rb.hash = m.req_hash \
-             LEFT JOIN blobs sb ON sb.hash = m.resp_hash \
+            "SELECT e.id, e.source, e.req_len, e.resp_len, m.req_recipe, m.resp_recipe \
+             FROM entries e JOIN messages m ON m.id = e.id \
              WHERE e.outcome != 'pending' \
              ORDER BY e.id ASC",
         )?;
         let mut rows = stmt.query([])?;
         let mut n = 0u64;
+        let mut memo = HeadMemo::default();
+        // The pieces are read while this statement is stepping, so a row
+        // and its pieces come from the same snapshot of the file.
         while let Some(row) = rows.next()? {
             let id = HistoryId(row.get(0)?);
             let source = ToolSource::from_db(&row.get::<_, String>(1)?);
-            let request: Vec<u8> = row.get(2)?;
-            let response: Option<Vec<u8>> = row.get(3)?;
+            let request =
+                read_recipe_with(&conn, recipe_of(row, 4)?, recorded(row.get(2)?), &mut memo)?;
+            let response = match opt_blob(row, 5)? {
+                Some(recipe) => Some(read_recipe_with(
+                    &conn,
+                    recipe,
+                    recorded(row.get(3)?),
+                    &mut memo,
+                )?),
+                None => None,
+            };
             f(id, source, request, response);
             n += 1;
         }
@@ -963,42 +1298,51 @@ impl Inner {
         // A page also ends once it holds this many message bytes (plan §19:
         // large bodies keep the sweep's memory bounded, not 200 × cap).
         const PAGE_BYTES: usize = 8 << 20;
-        let cap_i = i64::try_from(cap).unwrap_or(i64::MAX);
         let mut after = 0i64;
         let mut n = 0u64;
         loop {
             let page = {
                 let conn = self.read();
+                // Only the recipes come back with the row: under the piece
+                // store (schema v9) a message is a recipe of pieces, never
+                // one stored value. Each message is put together below
+                // from as many pieces as `cap` needs, so a huge body is
+                // never loaded for a capped read.
                 let mut stmt = conn.prepare_cached(
                     "SELECT e.id, e.source, e.scheme, e.host, e.port, \
-                     CASE WHEN rb.len <= ?2 THEN rb.bytes END, \
-                     CASE WHEN rb.len > ?2 THEN rb.rowid END, \
-                     CASE WHEN sb.len <= ?2 THEN sb.bytes END, \
-                     CASE WHEN sb.len > ?2 THEN sb.rowid END \
+                     e.req_len, e.resp_len, m.req_recipe, m.resp_recipe \
                      FROM entries e \
                      JOIN messages m ON m.id = e.id \
-                     JOIN blobs rb ON rb.hash = m.req_hash \
-                     LEFT JOIN blobs sb ON sb.hash = m.resp_hash \
                      WHERE e.outcome != 'pending' AND e.id > ?1 \
-                     ORDER BY e.id ASC LIMIT ?3",
+                     ORDER BY e.id ASC LIMIT ?2",
                 )?;
-                let mut rows = stmt.query(rusqlite::params![after, cap_i, PAGE])?;
-                let mut blob = None;
+                let mut rows = stmt.query(rusqlite::params![after, PAGE])?;
+                // The pieces are read while the statement is still
+                // stepping, so a row and its pieces come from the same
+                // snapshot of the file.
+                let mut memo = HeadMemo::default();
                 let mut page = Vec::new();
                 let mut held = 0usize;
                 while held < PAGE_BYTES {
                     let Some(r) = rows.next()? else {
                         break;
                     };
-                    let request = match (r.get::<_, Option<Vec<u8>>>(5)?, r.get(6)?) {
-                        (Some(bytes), _) => bytes,
-                        (None, Some(rowid)) => blob_start(&conn, &mut blob, rowid, cap)?,
-                        (None, None) => Vec::new(),
-                    };
-                    let response = match (r.get::<_, Option<Vec<u8>>>(7)?, r.get(8)?) {
-                        (Some(bytes), _) => Some(bytes),
-                        (None, Some(rowid)) => Some(blob_start(&conn, &mut blob, rowid, cap)?),
-                        (None, None) => None,
+                    let request = read_prefix_with(
+                        &conn,
+                        recipe_of(r, 7)?,
+                        recorded(r.get(5)?),
+                        cap,
+                        &mut memo,
+                    )?;
+                    let response = match opt_blob(r, 8)? {
+                        Some(recipe) => Some(read_prefix_with(
+                            &conn,
+                            recipe,
+                            recorded(r.get(6)?),
+                            cap,
+                            &mut memo,
+                        )?),
+                        None => None,
                     };
                     held = held
                         .saturating_add(request.len())
@@ -1044,45 +1388,40 @@ impl Inner {
             ExchangePage::From(id) => ("e.id >= ?1", "ASC", Some(id.0)),
         };
         let conn = self.read();
-        // A message that fits its cap comes back with the row. Of a longer
-        // one only the `blobs` rowid does (the length is its own column, so
-        // the bytes are not touched), and its start is read below through
-        // SQLite's incremental blob I/O: `substr()` would load the whole
-        // value first. A response past the sniff limit is not read at all
-        // (the rule the live path follows, see `RESPONSE_SNIFF_MAX`).
+        // Only the recipes come back with the row. The start of a message
+        // is read below from as many pieces as its cap needs, so a huge
+        // body is never loaded for a capped read. A response past the
+        // sniff limit is not read at all (the rule the live path follows,
+        // see `RESPONSE_SNIFF_MAX`).
         let mut stmt = conn.prepare_cached(&format!(
-            "SELECT e.id, e.source, e.host, e.port, e.started_us, \
-             CASE WHEN rb.len <= ?2 THEN substr(rb.bytes, 1, ?2) END, \
-             CASE WHEN rb.len > ?2 THEN rb.rowid END, \
-             CASE WHEN sb.len <= ?4 THEN substr(sb.bytes, 1, ?4) END, \
-             CASE WHEN sb.len > ?4 AND sb.len <= ?5 THEN sb.rowid END, \
-             e.outcome = 'pending' \
+            "SELECT e.id, e.source, e.host, e.port, e.started_us, e.req_len, e.resp_len, \
+             m.req_recipe, m.resp_recipe, e.outcome = 'pending' \
              FROM entries e \
              JOIN messages m ON m.id = e.id \
-             JOIN blobs rb ON rb.hash = m.req_hash \
-             LEFT JOIN blobs sb ON sb.hash = m.resp_hash \
-             WHERE {filter} ORDER BY e.id {order} LIMIT ?3"
+             WHERE {filter} ORDER BY e.id {order} LIMIT ?2"
         ))?;
         let head_cap = crate::graph::observe::RESPONSE_HEAD_CAP;
-        let cap = i64::try_from(request_cap).unwrap_or(i64::MAX);
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);
-        let head = i64::try_from(head_cap).unwrap_or(i64::MAX);
-        let sniff = i64::try_from(crate::graph::observe::RESPONSE_SNIFF_MAX).unwrap_or(i64::MAX);
-        let mut rows = stmt.query(rusqlite::params![bound, cap, limit, head, sniff])?;
-        // One handle, moved from row to row. It is used while the statement
-        // is still stepping, so both read the same snapshot of the file.
-        let mut blob = None;
+        let sniff = u64::try_from(crate::graph::observe::RESPONSE_SNIFF_MAX).unwrap_or(u64::MAX);
+        let mut rows = stmt.query(rusqlite::params![bound, limit])?;
+        // The pieces are read while the statement is still stepping, so
+        // both read the same snapshot of the file.
         let mut out = Vec::new();
+        let mut memo = HeadMemo::default();
         while let Some(r) = rows.next()? {
-            let request = match (r.get(5)?, r.get(6)?) {
-                (Some(bytes), _) => bytes,
-                (None, Some(rowid)) => blob_start(&conn, &mut blob, rowid, request_cap)?,
-                (None, None) => Vec::new(),
-            };
-            let response_head = match (r.get(7)?, r.get(8)?) {
-                (Some(bytes), _) => bytes,
-                (None, Some(rowid)) => blob_start(&conn, &mut blob, rowid, head_cap)?,
-                (None, None) => Vec::new(),
+            let request = read_prefix_with(
+                &conn,
+                recipe_of(r, 7)?,
+                recorded(r.get(5)?),
+                request_cap,
+                &mut memo,
+            )?;
+            let resp_len = recorded(r.get(6)?);
+            let response_head = match opt_blob(r, 8)? {
+                Some(recipe) if resp_len <= sniff => {
+                    read_prefix_with(&conn, recipe, resp_len, head_cap, &mut memo)?
+                }
+                _ => Vec::new(),
             };
             out.push(StoredExchange {
                 id: HistoryId(r.get(0)?),
@@ -1098,9 +1437,202 @@ impl Inner {
         Ok(out)
     }
 
+    /// Runs `work` in one immediate write transaction with the pieces'
+    /// write side: the reference counts are written before the commit, the
+    /// writer's piece cache learns from it only after the commit and is
+    /// emptied when anything fails (the transaction rolled back).
+    fn write_tx<T>(
+        &self,
+        work: impl FnOnce(&rusqlite::Transaction<'_>, &mut PieceTx<'_>) -> HistoryResult<T>,
+    ) -> HistoryResult<T> {
+        let mut conn = lock(&self.writer);
+        let mut cache = self.pieces.lock().unwrap_or_else(PoisonError::into_inner);
+        let done = (|| {
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let mut pieces = PieceTx::new(&tx, &cache);
+            let out = work(&tx, &mut pieces)?;
+            pieces.flush()?;
+            let changes = pieces.finish();
+            tx.commit()?;
+            Ok((out, changes))
+        })();
+        match done {
+            Ok((out, changes)) => {
+                let p = &self.packer;
+                if changes.pending > 0 {
+                    p.dirty.store(true, Ordering::SeqCst);
+                }
+                let now = u64::try_from(p.opened.elapsed().as_millis()).unwrap_or(u64::MAX);
+                p.last_write_ms.store(now, Ordering::Relaxed);
+                cache.apply(changes);
+                Ok(out)
+            }
+            Err(e) => {
+                cache.clear();
+                Err(e)
+            }
+        }
+    }
+
+    /// One step of the packer: reads a batch of pending pieces (on the
+    /// read connection), packs it holding no lock, and writes it back in
+    /// one short transaction. `stop` is asked before each piece; once it
+    /// says yes nothing more is packed or written. Returns how many pieces
+    /// the batch held and how many became zstd.
+    fn pack_step(&self, stop: &(dyn Fn() -> bool + Sync)) -> HistoryResult<(usize, u64)> {
+        let batch = {
+            let conn = self.read();
+            pending_batch(&conn)?
+        };
+        if batch.is_empty() || stop() {
+            return Ok((0, 0));
+        }
+        let done = pack_batch(&batch, stop);
+        if done.is_empty() {
+            return Ok((0, 0));
+        }
+        let mut conn = lock(&self.writer);
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (packed, _) = apply_packed(&tx, &done)?;
+        tx.commit()?;
+        Ok((batch.len(), packed))
+    }
+
+    /// Packs until nothing is pending ([`HistoryStore::pack_pending`]).
+    fn pack_all(&self) -> HistoryResult<u64> {
+        let mut packed = 0u64;
+        loop {
+            // Every piece of a batch is settled (or was collected
+            // meanwhile), so the next batch is another one.
+            let (seen, zstd) = self.pack_step(&|| false)?;
+            if seen == 0 {
+                self.reclaim(&|| false, false)?;
+                return Ok(packed);
+            }
+            packed += zstd;
+        }
+    }
+
+    /// Hands the file's free pages back to the disk after packing (a file
+    /// laid out for it: `auto_vacuum = INCREMENTAL`, new files and migrated
+    /// ones), [`RECLAIM_PAGES`] at a time, each step a short hold of the
+    /// writer with a breath between, and stops when `stop` says so or, with
+    /// `yield_to_writes` (the background pass), when a write came in just
+    /// now (the next drain goes on). Then a passive checkpoint,
+    /// so the main file shrinks. Returns how many pages were handed back.
+    fn reclaim(&self, stop: &dyn Fn() -> bool, yield_to_writes: bool) -> HistoryResult<u64> {
+        if self.path.is_none() {
+            return Ok(0);
+        }
+        let free = |conn: &Connection| -> HistoryResult<i64> {
+            Ok(conn.query_row("PRAGMA freelist_count", [], |r| r.get(0))?)
+        };
+        {
+            let conn = lock(&self.writer);
+            let mode: i64 = conn.query_row("PRAGMA auto_vacuum", [], |r| r.get(0))?;
+            // 2: incremental. Any other file keeps its free pages for the
+            // next inserts, as before.
+            if mode != 2 || free(&conn)? == 0 {
+                return Ok(0);
+            }
+        }
+        let p = &self.packer;
+        let mut handed = 0u64;
+        for step in 1..=RECLAIM_STEPS {
+            if stop() {
+                break;
+            }
+            let now = u64::try_from(p.opened.elapsed().as_millis()).unwrap_or(u64::MAX);
+            if yield_to_writes
+                && now.saturating_sub(p.last_write_ms.load(Ordering::Relaxed))
+                    < PACK_DEBOUNCE.as_millis() as u64
+            {
+                // A burst may be under way: the next drain goes on.
+                break;
+            }
+            let (before, after) = {
+                let conn = lock(&self.writer);
+                let before = free(&conn)?;
+                if before == 0 {
+                    break;
+                }
+                // The pragma frees one page per step (a row each): run
+                // it to the end, not one step as `execute_batch` does.
+                let mut stmt =
+                    conn.prepare_cached(&format!("PRAGMA incremental_vacuum({RECLAIM_PAGES})"))?;
+                let mut rows = stmt.query([])?;
+                while rows.next()?.is_some() {}
+                (before, free(&conn)?)
+            };
+            if after >= before {
+                break;
+            }
+            handed += before.abs_diff(after);
+            if step % RECLAIM_CHECKPOINT_EVERY == 0 {
+                let conn = lock(&self.writer);
+                conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))?;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        if handed > 0 {
+            let conn = lock(&self.writer);
+            conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()))?;
+            tracing::debug!(pages = handed, "history free space handed back");
+        }
+        Ok(handed)
+    }
+
+    /// Which of [`Self::hits`] belongs to the connection [`Self::read`]
+    /// hands out.
+    fn read_slot(&self) -> usize {
+        if self.reader.is_some() {
+            READER
+        } else {
+            WRITER
+        }
+    }
+
+    /// Works out the rows `q`'s text filter matches, on `conn` (whose hit
+    /// slot is `slot`), for the statement that follows on it.
+    fn text_ready(
+        &self,
+        conn: &Connection,
+        slot: usize,
+        q: &HistoryQuery,
+        cancel: Option<&FacetCancel>,
+    ) -> HistoryResult<()> {
+        let Some(slot) = self.hits.get(slot) else {
+            return Ok(());
+        };
+        self.text
+            .prepare(conn, slot, q.text.as_deref(), q.search_bodies, &|| {
+                cancel.is_some_and(FacetCancel::is_cancelled)
+            })
+    }
+
+    /// [`Self::text_ready`] inside a read transaction on `conn`, returned
+    /// for the caller to hold while its statement runs: the hit set and
+    /// the statement then read the same snapshot of the file. `None`
+    /// without a text filter (nothing to prepare, no transaction).
+    fn text_snapshot<'c>(
+        &self,
+        conn: &'c Connection,
+        slot: usize,
+        q: &HistoryQuery,
+        cancel: Option<&FacetCancel>,
+    ) -> HistoryResult<Option<rusqlite::Transaction<'c>>> {
+        if q.text.as_deref().is_none_or(str::is_empty) {
+            return Ok(None);
+        }
+        let tx = conn.unchecked_transaction()?;
+        self.text_ready(&tx, slot, q, cancel)?;
+        Ok(Some(tx))
+    }
+
     fn query(&self, q: &HistoryQuery) -> HistoryResult<Vec<HistorySummary>> {
         let (sql, params) = q.compile_page(&format!("SELECT {SUMMARY_COLS} FROM entries e"))?;
         let conn = self.read();
+        let _snapshot = self.text_snapshot(&conn, self.read_slot(), q, None)?;
         let mut stmt = conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(params_from_iter(params), summary_from_row)?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
@@ -1110,6 +1642,7 @@ impl Inner {
         let filter = q.compile_filter();
         let sql = format!("SELECT count(*) FROM entries e{}", filter.where_sql);
         let conn = self.read();
+        let _snapshot = self.text_snapshot(&conn, self.read_slot(), q, None)?;
         let mut stmt = conn.prepare_cached(&sql)?;
         let n: i64 = stmt.query_row(params_from_iter(filter.params), |r| r.get(0))?;
         Ok(u64::try_from(n).unwrap_or(0))
@@ -1135,8 +1668,11 @@ impl Inner {
         let (sql, params) = q.compile_page(&format!("SELECT {SUMMARY_COLS} FROM entries e"))?;
         let (tally_sql, tally_params) = q.compile_tally(at)?;
         let mut conn = self.read();
-        // One read transaction: both statements see the same snapshot.
+        // One read transaction: both statements (and the text filter's
+        // hit set) see the same snapshot.
+        let slot = self.read_slot();
         let tx = conn.transaction()?;
+        self.text_ready(&tx, slot, q, None)?;
         let rows = {
             let mut stmt = tx.prepare_cached(&sql)?;
             let rows = stmt.query_map(params_from_iter(params), summary_from_row)?;
@@ -1161,7 +1697,9 @@ impl Inner {
             Some(bulk) => {
                 let mut conn = lock(bulk);
                 set_progress(&conn, cancel)?;
-                let out = facets_snapshot(&mut conn, q, cap, cancel);
+                let out = facets_snapshot(&mut conn, q, cap, cancel, &|tx| {
+                    self.text_ready(tx, BULK, q, Some(cancel))
+                });
                 clear_progress(&conn);
                 out.map_err(|e| cancelled_or(e, cancel))
             }
@@ -1190,6 +1728,8 @@ impl Inner {
         let mut complete = true;
         let mut lo: i64 = 0;
         let end = top.unwrap_or(0);
+        // What the text filter's scan remembers from batch to batch.
+        let mut scan: Option<Scan> = None;
         while lo < end && complete {
             if cancel.is_cancelled() {
                 return Err(HistoryError::Cancelled);
@@ -1207,6 +1747,19 @@ impl Inner {
             let conn = self.read();
             set_progress(&conn, cancel)?;
             let batch = (|| -> HistoryResult<()> {
+                // The hits of this batch's rows only: the pass holds the
+                // connection for a batch, never for a scan of the store.
+                if let Some(slot) = self.hits.get(self.read_slot()) {
+                    self.text.prepare_window(
+                        &conn,
+                        slot,
+                        q.text.as_deref(),
+                        q.search_bodies,
+                        (lo, hi),
+                        &mut scan,
+                        &|| cancel.is_cancelled(),
+                    )?;
+                }
                 let mut stmt = conn.prepare_cached(&sql)?;
                 let mut rows = stmt.query(params_from_iter(filter.params))?;
                 while let Some(r) = rows.next()? {
@@ -1257,6 +1810,7 @@ impl Inner {
     ) -> HistoryResult<HistoryTally> {
         let (sql, params) = q.compile_tally(at)?;
         let conn = self.read();
+        let _snapshot = self.text_snapshot(&conn, self.read_slot(), q, None)?;
         read_tally(&conn, &sql, params)
     }
 
@@ -1265,21 +1819,21 @@ impl Inner {
         ids: &[HistoryId],
         cap: usize,
     ) -> HistoryResult<Vec<(HistorySummary, Bytes)>> {
-        // `substr` of a BLOB counts bytes and returns a BLOB.
         let sql = format!(
-            "SELECT {SUMMARY_COLS}, substr(rb.bytes, 1, ?) FROM entries e \
-             JOIN messages m ON m.id = e.id JOIN blobs rb ON rb.hash = m.req_hash \
-             WHERE e.id = ?"
+            "SELECT {SUMMARY_COLS}, m.req_recipe FROM entries e \
+             JOIN messages m ON m.id = e.id WHERE e.id = ?"
         );
-        let cap = i64::try_from(cap).unwrap_or(i64::MAX);
         let conn = self.read();
         let mut stmt = conn.prepare_cached(&sql)?;
         let mut out = Vec::with_capacity(ids.len());
+        let mut memo = HeadMemo::default();
         for id in ids {
-            let mut rows = stmt.query(params![cap, id.0])?;
+            let mut rows = stmt.query([id.0])?;
             if let Some(row) = rows.next()? {
                 let summary = summary_from_row(row)?;
-                let head: Vec<u8> = row.get(SUMMARY_COL_COUNT)?;
+                // Only the pieces the first `cap` bytes need are read.
+                let recipe = recipe_of(row, SUMMARY_COL_COUNT)?;
+                let head = read_prefix_with(&conn, recipe, summary.request_len, cap, &mut memo)?;
                 out.push((summary, Bytes::from(head)));
             }
         }
@@ -1293,17 +1847,16 @@ impl Inner {
         port: u16,
         path: &str,
     ) -> HistoryResult<Option<HttpMessage>> {
-        let sql = "SELECT sb.bytes FROM entries e JOIN messages m ON m.id = e.id \
-             JOIN blobs sb ON sb.hash = m.resp_hash \
+        let sql = "SELECT m.resp_recipe, e.resp_len FROM entries e JOIN messages m ON m.id = e.id \
              WHERE e.url = ?1 AND e.host = ?2 COLLATE NOCASE AND e.port = ?3 \
              AND e.scheme = ?4 AND e.status >= 200 AND e.status < 300 \
-             AND m.resp_hash IS NOT NULL ORDER BY e.started_us DESC LIMIT 1";
+             AND m.resp_recipe IS NOT NULL ORDER BY e.started_us DESC LIMIT 1";
         let conn = self.read();
         let mut stmt = conn.prepare_cached(sql)?;
         let mut rows = stmt.query(params![path, host, i64::from(port), scheme.as_str()])?;
         match rows.next()? {
             Some(row) => {
-                let resp: Vec<u8> = row.get(0)?;
+                let resp = read_recipe(&conn, recipe_of(row, 0)?, recorded(row.get(1)?))?;
                 Ok(Some(HttpMessage::response(Bytes::from(resp))))
             }
             None => Ok(None),
@@ -1312,9 +1865,8 @@ impl Inner {
 
     fn get(&self, id: HistoryId) -> HistoryResult<Option<HistoryRecord>> {
         let sql = format!(
-            "SELECT {SUMMARY_COLS}, rb.bytes, sb.bytes FROM entries e \
-             JOIN messages m ON m.id = e.id JOIN blobs rb ON rb.hash = m.req_hash \
-             LEFT JOIN blobs sb ON sb.hash = m.resp_hash WHERE e.id = ?"
+            "SELECT {SUMMARY_COLS}, m.req_recipe, m.resp_recipe FROM entries e \
+             JOIN messages m ON m.id = e.id WHERE e.id = ?"
         );
         let conn = self.read();
         let mut stmt = conn.prepare_cached(&sql)?;
@@ -1323,8 +1875,18 @@ impl Inner {
             return Ok(None);
         };
         let summary = summary_from_row(row)?;
-        let request: Vec<u8> = row.get(SUMMARY_COL_COUNT)?;
-        let response: Option<Vec<u8>> = row.get(SUMMARY_COL_COUNT + 1)?;
+        // Read while the statement is open: the row and its pieces come
+        // from the same snapshot.
+        let recipe = recipe_of(row, SUMMARY_COL_COUNT)?;
+        let request = read_recipe(&conn, recipe, summary.request_len)?;
+        let response = match opt_blob(row, SUMMARY_COL_COUNT + 1)? {
+            Some(recipe) => Some(read_recipe(
+                &conn,
+                recipe,
+                summary.response_len.unwrap_or(0),
+            )?),
+            None => None,
+        };
         Ok(Some(HistoryRecord {
             summary,
             request: HttpMessage::request(Bytes::from(request)),
@@ -1351,41 +1913,41 @@ impl Inner {
 
     fn delete(&self, ids: &[HistoryId]) -> HistoryResult<usize> {
         let mut deleted = Vec::new();
-        {
-            let mut conn = lock(&self.writer);
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            {
-                let mut sel_hashes =
-                    tx.prepare_cached("SELECT req_hash, resp_hash FROM messages WHERE id = ?")?;
-                let mut del_fts = tx.prepare_cached("DELETE FROM entries_fts WHERE rowid = ?")?;
-                let mut del_msg = tx.prepare_cached("DELETE FROM messages WHERE id = ?")?;
-                let mut del_entry = tx.prepare_cached("DELETE FROM entries WHERE id = ?")?;
-                // Content-addressed bodies are refcounted: dropping a row
-                // drops its references and any blob that no longer has one.
-                let mut dec_blob =
-                    tx.prepare_cached("UPDATE blobs SET refcount = refcount - 1 WHERE hash = ?")?;
-                let mut gc_blob =
-                    tx.prepare_cached("DELETE FROM blobs WHERE hash = ? AND refcount <= 0")?;
-                for id in ids {
-                    let hashes: Option<(Vec<u8>, Option<Vec<u8>>)> = sel_hashes
-                        .query_row([id.0], |r| Ok((r.get(0)?, r.get(1)?)))
-                        .ok();
-                    del_fts.execute([id.0])?;
-                    del_msg.execute([id.0])?;
-                    if del_entry.execute([id.0])? > 0 {
-                        deleted.push(*id);
-                        if let Some((req, resp)) = hashes {
-                            for h in std::iter::once(req).chain(resp) {
-                                dec_blob.execute([&h])?;
-                                gc_blob.execute([&h])?;
-                            }
-                        }
+        self.write_tx(|tx, pieces| {
+            let mut sel_recipes =
+                tx.prepare_cached("SELECT req_recipe, resp_recipe FROM messages WHERE id = ?")?;
+            let mut del_fts = tx.prepare_cached("DELETE FROM entries_fts WHERE rowid = ?")?;
+            let mut del_msg = tx.prepare_cached("DELETE FROM messages WHERE id = ?")?;
+            let mut del_entry = tx.prepare_cached("DELETE FROM entries WHERE id = ?")?;
+            for id in ids {
+                let recipes: Option<(Vec<u8>, Option<Vec<u8>>)> = sel_recipes
+                    .query_row([id.0], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .ok();
+                del_fts.execute([id.0])?;
+                let had_messages = del_msg.execute([id.0])? > 0;
+                if del_entry.execute([id.0])? > 0 {
+                    deleted.push(*id);
+                    // The head map drops the row (noted before and after
+                    // the commit, as for `complete`).
+                    self.text.row_changed(id.0);
+                }
+                // Pieces are refcounted: dropping a row's recipes drops
+                // their references, and (when the counts are written) any
+                // piece that no longer has one.
+                if let (true, Some((request, response))) = (had_messages, recipes) {
+                    pieces.release(&request);
+                    if let Some(response) = &response {
+                        pieces.release(response);
                     }
                 }
             }
-            tx.commit()?;
-        }
+            Ok(())
+        })?;
         let n = deleted.len();
+        for id in &deleted {
+            self.text.row_changed(id.0);
+        }
+        self.text.rows_removed(n);
         tracing::debug!(rows = n, "history rows deleted");
         if n > 0 {
             self.notify(HistoryEvent::Deleted(deleted));
@@ -1394,20 +1956,117 @@ impl Inner {
     }
 
     fn clear(&self) -> HistoryResult<usize> {
-        let n = {
-            let mut conn = lock(&self.writer);
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let n = self.write_tx(|tx, pieces| {
             tx.execute("DELETE FROM entries_fts", [])?;
+            tx.execute("INSERT INTO head_fts (head_fts) VALUES ('delete-all')", [])?;
             tx.execute("DELETE FROM messages", [])?;
-            tx.execute("DELETE FROM blobs", [])?;
+            // Ids are AUTOINCREMENT: an emptied table never hands out an
+            // old piece id again.
+            tx.execute("DELETE FROM pieces", [])?;
+            tx.execute("DELETE FROM head_pieces", [])?;
+            pieces.forget_all();
             let n = tx.execute("DELETE FROM entries", [])?;
-            tx.commit()?;
-            n
-        };
+            // Before and after the commit: a search whose snapshot follows
+            // it never uses a head map from before it.
+            self.text.cleared();
+            Ok(n)
+        })?;
+        self.text.cleared();
         tracing::debug!(rows = n, "history cleared");
         self.notify(HistoryEvent::Cleared);
         Ok(n)
     }
+}
+
+/// The recipe in column `at` of `row`.
+fn recipe_of<'r>(row: &'r Row<'_>, at: usize) -> HistoryResult<&'r [u8]> {
+    row.get_ref(at)?
+        .as_blob()
+        .map_err(|_| super::piecestore::damaged("a stored recipe is not bytes"))
+}
+
+/// A row's recorded message length (`req_len` / `resp_len`); 0 when absent.
+fn recorded(len: Option<i64>) -> u64 {
+    len.and_then(|l| u64::try_from(l).ok()).unwrap_or(0)
+}
+
+/// The size of the database file at `path` with its write-ahead log.
+fn file_bytes(path: &Path) -> u64 {
+    let len = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+    let mut wal = path.as_os_str().to_owned();
+    wal.push("-wal");
+    len(path).saturating_add(len(Path::new(&wal)))
+}
+
+/// Gives the pages a migration freed back to the file system: checkpoint,
+/// `VACUUM`, checkpoint. Best effort: a failure (no disk space for the
+/// rebuilt copy, a busy file) is logged by class and leaves a valid file.
+fn compact(conn: &Connection) {
+    let checkpoint =
+        |conn: &Connection| conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+    let done = checkpoint(conn)
+        .and_then(|()| conn.execute_batch("VACUUM"))
+        .and_then(|()| checkpoint(conn));
+    if let Err(e) = done {
+        tracing::warn!(
+            class = ?e.sqlite_error_code(),
+            "history could not be compacted after its migration"
+        );
+    }
+}
+
+/// Whether the free pages of a file just opened (and not migrated now)
+/// are worth handing back (QA-PS3-4): more than a quarter of its pages and
+/// [`RECLAIM_AT_OPEN_BYTES`]. A file laid out for incremental vacuuming
+/// leaves that to the packer's job (returns true); any other v9 file is one
+/// whose upgrade was stopped during its compaction, which is finished here,
+/// as the upgrade would have (a full `VACUUM`, on the open's blocking
+/// thread, before anything else uses the file). Best effort: a failure is
+/// logged and the file opens as it is.
+fn free_space_at_open(conn: &Connection, progress: &mut dyn FnMut(MigrationProgress)) -> bool {
+    let read = || -> rusqlite::Result<(i64, i64, i64, i64)> {
+        let pragma = |name: &str| conn.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0));
+        Ok((
+            pragma("page_count")?,
+            pragma("freelist_count")?,
+            pragma("page_size")?,
+            pragma("auto_vacuum")?,
+        ))
+    };
+    let (pages, free, page_size, mode) = match read() {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::warn!(class = ?e.sqlite_error_code(), "history free space not read");
+            return false;
+        }
+    };
+    if !reclaim_due(pages, free, page_size) {
+        return false;
+    }
+    // 2: incremental.
+    if mode == 2 {
+        tracing::info!(free_pages = free, pages, "history free space to hand back");
+        return true;
+    }
+    tracing::info!(
+        free_pages = free,
+        pages,
+        "history compaction left undone by an earlier run; finishing it"
+    );
+    progress(MigrationProgress::Compacting);
+    if let Err(e) = conn.pragma_update(None, "auto_vacuum", "INCREMENTAL") {
+        tracing::warn!(class = ?e.sqlite_error_code(), "history could not be compacted");
+        return false;
+    }
+    compact(conn);
+    false
+}
+
+/// [`free_space_at_open`]'s threshold: `free` of `pages` pages of
+/// `page_size` bytes is more than a quarter and more than 8 MiB.
+pub(super) fn reclaim_due(pages: i64, free: i64, page_size: i64) -> bool {
+    free.saturating_mul(RECLAIM_AT_OPEN_SHARE) > pages
+        && free.saturating_mul(page_size) > RECLAIM_AT_OPEN_BYTES
 }
 
 /// Runs `f` on the blocking pool. Fails (instead of panicking) without a
@@ -1425,6 +2084,92 @@ where
         .map_err(|e| HistoryError::Worker(e.to_string()))?
 }
 
+/// The background packer's job, on a blocking thread: packs batch after
+/// batch until nothing is pending, yielding to writers (a pause after a
+/// recent write, short transactions), and ends at once when the store's
+/// last handle is dropped (`stop`). It holds the store (a strong
+/// reference) only for one step at a time, never while it sleeps. Once
+/// nothing is pending it hands the freed pages back to the disk
+/// ([`Inner::reclaim`]). A failed batch is logged by its class and tried
+/// again a few times; then the job ends and a later write or open starts a
+/// new one.
+fn pack_job(store: &std::sync::Weak<Inner>, stop: &AtomicBool) {
+    let stopped = || stop.load(Ordering::SeqCst);
+    let mut failures = 0u32;
+    loop {
+        let pause = {
+            if stopped() {
+                return;
+            }
+            let Some(inner) = store.upgrade() else { return };
+            let p = &inner.packer;
+            let give_up = |p: &Packer| {
+                *p.scheduled.lock().unwrap_or_else(PoisonError::into_inner) = false;
+            };
+            if p.off.load(Ordering::SeqCst) {
+                give_up(p);
+                return;
+            }
+            let now = u64::try_from(p.opened.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let since_write = now.saturating_sub(p.last_write_ms.load(Ordering::Relaxed));
+            if failures == 0 && since_write < PACK_DEBOUNCE.as_millis() as u64 {
+                // A burst may be under way: let it pass.
+                Some(PACK_DEBOUNCE)
+            } else {
+                match inner.pack_step(&stopped) {
+                    Ok((0, _)) => {
+                        // A delete from here on asks again.
+                        p.reclaim.store(false, Ordering::SeqCst);
+                        if let Err(e) = inner.reclaim(&stopped, true) {
+                            tracing::warn!(
+                                locked = e.is_locked(),
+                                "history free space could not be handed back"
+                            );
+                        }
+                        // Nothing pending, unless a write or a delete came
+                        // in since.
+                        let mut scheduled =
+                            p.scheduled.lock().unwrap_or_else(PoisonError::into_inner);
+                        let more = p.dirty.swap(false, Ordering::SeqCst)
+                            | p.reclaim.load(Ordering::SeqCst);
+                        if stopped() || !more {
+                            *scheduled = false;
+                            return;
+                        }
+                        None
+                    }
+                    Ok(_) => {
+                        failures = 0;
+                        // A breath between batches, for a waiting writer.
+                        Some(Duration::from_millis(1))
+                    }
+                    Err(e) => {
+                        failures += 1;
+                        tracing::warn!(
+                            locked = e.is_locked(),
+                            corrupt = e.is_corrupt(),
+                            attempt = failures,
+                            "background piece packing failed"
+                        );
+                        if failures >= PACK_RETRIES {
+                            give_up(p);
+                            return;
+                        }
+                        Some(PACK_RETRY_PAUSE)
+                    }
+                }
+            }
+        };
+        // Sleeps hold nothing, in slices, so a drop is noticed.
+        let mut left = pause.unwrap_or_default();
+        while !left.is_zero() && !stopped() {
+            let slice = left.min(Duration::from_millis(20));
+            std::thread::sleep(slice);
+            left -= slice;
+        }
+    }
+}
+
 /// Locks a connection. A poisoned mutex only means another closure panicked
 /// mid-operation; its transaction rolled back on drop, so the connection is
 /// still consistent.
@@ -1437,6 +2182,7 @@ fn facets_snapshot(
     q: &HistoryQuery,
     cap: u64,
     cancel: &FacetCancel,
+    text_ready: &dyn Fn(&Connection) -> HistoryResult<()>,
 ) -> HistoryResult<HistoryFacets> {
     let q = HistoryQuery {
         after: None,
@@ -1450,6 +2196,8 @@ fn facets_snapshot(
          e.resp_len FROM entries e",
     )?;
     let tx = conn.transaction()?;
+    // The text filter's hit set, from this pass's snapshot.
+    text_ready(&tx)?;
     let mut b = FacetBuilder::new();
     let mut complete = true;
     let every = u64::try_from(FACET_MEMORY_BATCH).unwrap_or(256);
@@ -1593,42 +2341,6 @@ fn micros_dur(us: i64) -> Duration {
 
 fn len_i64(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
-}
-
-/// Content-addresses `bytes`: upserts the deduped [`blobs`] row (first copy
-/// `refcount = 1`, later copies bump it) and returns its SHA-256 hash, which
-/// the `messages` row references.
-fn store_blob(stmt: &mut rusqlite::CachedStatement<'_>, bytes: &[u8]) -> HistoryResult<[u8; 32]> {
-    use sha2::{Digest, Sha256};
-    let hash: [u8; 32] = Sha256::digest(bytes).into();
-    stmt.execute(params![&hash, len_i64(bytes.len()), bytes])?;
-    Ok(hash)
-}
-
-/// The first `cap` bytes of the stored message in the `blobs` row `rowid`,
-/// read through SQLite's incremental blob I/O, so only the pages that hold
-/// them are read (`blobs` is a rowid table and its bytes are stored as
-/// they came). `handle` is the caller's one handle, opened on first use and
-/// moved to each next row.
-fn blob_start<'c>(
-    conn: &'c Connection,
-    handle: &mut Option<rusqlite::blob::Blob<'c>>,
-    rowid: i64,
-    cap: usize,
-) -> rusqlite::Result<Vec<u8>> {
-    let blob = match handle.take() {
-        // A handle whose move failed is dropped here (SQLite aborts it).
-        Some(mut blob) => {
-            blob.reopen(rowid)?;
-            handle.insert(blob)
-        }
-        None => {
-            handle.insert(conn.blob_open(rusqlite::MAIN_DB, c"blobs", c"bytes", rowid, true)?)
-        }
-    };
-    let mut out = vec![0; blob.len().min(cap)];
-    blob.read_at_exact(&mut out, 0)?;
-    Ok(out)
 }
 
 /// A fresh random v4 UUID (RFC 4122), lowercase hyphenated, from the

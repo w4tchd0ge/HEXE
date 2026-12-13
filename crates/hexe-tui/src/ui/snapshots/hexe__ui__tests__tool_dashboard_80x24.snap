@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-┏ ▸ Tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                 No tasks yet                                 ┃
-┃                   Scans, attacks and tool runs report here                   ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Event log ───────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                Welcome to hexe                               │
-│                       Proxy starting on 127.0.0.1:8080                       │
-│                  CA certificate: http://127.0.0.1:8080/cert                  │
-│                           CA file: not created yet                           │
-│                   Ctrl+P lists every action · ? shows keys                   │
-│                Hold Shift to use your terminal's own selection               │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Dashboard › Tasks │ Intercept off                ? help · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Dashboard ▾                                                                    
+━ ▸ Tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                                                
+                                                                                
+                                                                                
+                                  No tasks yet                                  
+                    Scans, attacks and tool runs report here                    
+                                                                                
+                                                                                
+                                                                                
+─ Event log ────────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                 Welcome to hexe                                
+                        Proxy starting on 127.0.0.1:8080                        
+                   CA certificate: http://127.0.0.1:8080/cert                   
+                            CA file: not created yet                            
+                    Ctrl+P lists every action · ? shows keys                    
+                 Hold Shift to use your terminal's own selection                
+                                                                                
+                                                                                
+                                                                                
+ Dashboard › Tasks │ Intercept off  ? help · ^G go to · ^P palette · M-; menu

@@ -1,0 +1,51 @@
+---
+source: crates/hexe-tui/src/tools/quick_cast_sc8_tests.rs
+assertion_line: 123
+expression: "app.styled_at(Depth::None)"
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-50 text_disabled@surface | 50-80 text_muted@surface
+
+
+                ┏ param.value · 15 checks match ━━━━━━━━━━━━━━━┓
+    · 16-64 border_focus@surface
+                ┃  Saved Casts                                 ┃
+    · 16-19 border_focus@surface | 19-63 text_muted@surface b | 63-64 border_focus@surface
+                ┃  No sa┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 16-19 border_focus@surface | 19-24 text_disabled@surface | 24-80 border_focus@surface
+                ┃───────┃▸ Open redirect to a tester-chosen h…  suggested  med ┃
+    · 16-17 border_focus@surface | 17-24 border@surface | 24-25 border_focus@surface | 25-79 text@surface br | 79-80 border_focus@surface
+                ┃  New C┃  Time-based blind injection (template)          high ┃
+    · 16-19 border_focus@surface | 19-24 text@surface | 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+                ┃  New C┃  Input delays the response (time-based)         high ┃
+    · 16-19 border_focus@surface | 19-24 text@surface | 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+                ┃  Ask A┃  Path traversal (template)                      high ┃
+    · 16-19 border_focus@surface | 19-24 text@surface | 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+                ┃───────┃  Response follows a condition in the inp…       high ┃
+    · 16-17 border_focus@surface | 17-24 border@surface | 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+              Ge┃▸ Check┃  Database error text after an unbalanced…        med ┃
+    · 14-16 text_muted | 16-17 border_focus@surface | 17-24 text@surface br | 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                ┗ Enter ┃  Template-engine error text after an unb…        med ┃
+    · 16-18 border_focus@surface | 18-24 text_muted@surface | 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                  Select┃  XML-parser error text after an unbalanc…        med ┃
+    · 18-24 text_muted | 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Stack trace or file path disclosed afte…        med ┃
+    · 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Neighbouring object readable by changin…        med ┃
+    · 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Reflected input: unencoded syntax chara…        low ┃
+    · 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Input reflected in a response header            low ┃
+    · 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Different spelling reaches the same acc…        low ┃
+    · 24-27 border_focus@surface | 27-75 text@surface | 75-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Reflected input                                info ┃
+    · 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+                        ┃  Unhandled boundary input (server error)        info ┃
+    · 24-27 border_focus@surface | 27-74 text@surface | 74-79 danger@surface b | 79-80 border_focus@surface
+                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 24-80 border_focus@surface
+ Traffic › Menu │ Intercept off              Enter run · Esc close · ^P palette
+    · 0-1 @surface | 1-9 accent@surface b | 9-55 text_muted@surface | 55-57 border@surface | 57-67 text_muted@surface | 67-69 border@surface | 69-80 text_muted@surface

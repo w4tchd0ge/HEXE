@@ -1,53 +1,50 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
-assertion_line: 188
 expression: palette
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-    · 3-12 default | 13-14 r | 14-20 default br | 21-74 default | 79-80 default b
- Intercept   HTTP history   WebSockets history
-    · 1-10 default | 13-25 default bu | 28-46 default
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-    · 0-80 default
-│ ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-    · 0-3 default | 4-19 default b | 20-80 default
-│ ┃› rec                                                                     ┃ │
-    · 0-3 default | 3-4 default b | 5-80 default
-│ ┃  Recast: Toggle Cast Settings                              Shift+F7  F19 ┃ │
-    · 0-3 default | 5-8 default b | 8-33 default | 63-76 default b | 77-80 default
-│ ┃▸ Navigation: Go to Recast (tool 3)     Alt+Shift+R  Ctrl+Shift+R (kitty) ┃ │
-    · 0-3 default | 3-5 default br | 5-23 default r | 23-26 default br | 26-43 default r | 43-56 default br | 56-77 default r | 77-80 default
-│ ┃  Message: Send to Recast                                          Ctrl+R ┃ │
-    · 0-21 default | 22-25 default b | 25-28 default | 70-76 default b | 77-80 default
-│ ┃  Recast: Cast request                               Ctrl+Space in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Next request in history                   Alt+Shift+. in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Previous request in history               Alt+Shift+, in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Next Recast tab                                 Alt+. in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Previous Recast tab                             Alt+, in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-└─┃  Recast: New Recast tab                                 Ctrl+N in Recast ┃─┘
-    · 0-3 default | 5-8 default b | 8-80 default
-┌ ┃  Recast: Close Recast tab                               Ctrl+W in Recast ┃─┐
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Tab menu…                                    Shift+F4 in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Rename Recast tab                                  F2 in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Edit target                                    Ctrl+L in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Change request template                         Alt+T in Recast ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛ │
-    · 0-80 default
-└──────────────────────────────────────┘└──────────────────────────────────────┘
-    · 0-80 default
- Proxy › Command palette │ Intercept off                  Enter run · Esc close
-    · 1-6 default b | 7-79 default
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 1-68 default
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 r | 1-9 default br | 9-14 default | 16-21 default bu | 23-30 default | 33-34 default b | 35-79 default
+
+  ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 2-3 default | 4-19 default b | 20-78 default
+  ┃› rec                                                                     ┃
+    · 2-3 default | 3-4 default b | 5-78 default
+  ┃  Recast: Toggle Cast Settings                              Shift+F7  F19 ┃
+    · 2-3 default | 5-8 default b | 8-33 default | 63-76 default b | 77-78 default
+  ┃▸ Navigation: Go to Recast (tool 3)     Alt+Shift+R  Ctrl+Shift+R (kitty) ┃
+    · 2-3 default | 3-5 default br | 5-23 default r | 23-26 default br | 26-43 default r | 43-56 default br | 56-77 default r | 77-78 default
+  ┃  Message: Send to Recast                                          Ctrl+R ┃
+    · 2-21 default | 22-25 default b | 25-28 default | 70-76 default b | 77-78 default
+  ┃  Recast: Cast request                               Ctrl+Space in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Next request in history                   Alt+Shift+. in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Previous request in history               Alt+Shift+, in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Next Recast tab                                 Alt+. in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Previous Recast tab                             Alt+, in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: New Recast tab                                 Ctrl+N in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Close Recast tab                               Ctrl+W in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Tab menu…                                    Shift+F4 in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Rename Recast tab                                  F2 in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Edit target                                    Ctrl+L in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Change request template                         Alt+T in Recast ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃
+    · 2-3 default | 5-8 default b | 8-78 default
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
+    · 2-78 default
+
+ Traffic › Command palette │ Intercept off                Enter run · Esc close
+    · 1-8 default b | 9-79 default

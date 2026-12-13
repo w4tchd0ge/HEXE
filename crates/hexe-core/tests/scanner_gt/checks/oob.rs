@@ -68,7 +68,8 @@ pub fn fixtures() -> Vec<Fixture> {
         oob(
             "var_dns_only",
             Case::Variant("dns-only"),
-            Expect::Fire(Some(grade(Severity::Medium, Band::Firm))),
+            // Plan §20.3: dns alone is low · firm (as `external-interaction`).
+            Expect::Fire(Some(grade(Severity::Low, Band::Firm))),
             OastMode::Prompt(&[InteractionKind::Dns]),
         ),
         oob(

@@ -460,7 +460,7 @@ pub fn selection_action(
 /// E6 (UX interaction §12 request 2): the context menu of a Render view.
 /// The editor's message group first, in its order: the host's `send`
 /// items (Send to Recast, Ritual: they act on the message, as in
-/// Raw), Send to Transmuter and Send to Comparer (the rendered selection if
+/// Raw), Send to Transmuter and Send to Scry (the rendered selection if
 /// there is one, else the response bytes, [`RenderPane::source`]); then
 /// Copy (the selected text) and Select all; then the raw response and the
 /// renderer switch.
@@ -472,7 +472,7 @@ pub fn menu_entries(p: &RenderPane, send: Vec<crate::menu::Entry>) -> Vec<crate:
         Item::new(Action::SendToTransmuter)
             .enabled_if(has, "empty")
             .into(),
-        Item::new(Action::SendToComparer)
+        Item::new(Action::SendToScry)
             .enabled_if(has, "empty")
             .into(),
         Entry::Separator,
@@ -504,7 +504,7 @@ pub fn menu_entries(p: &RenderPane, send: Vec<crate::menu::Entry>) -> Vec<crate:
     out
 }
 
-/// What Send to Transmuter / Send to Comparer take from a Render view (E6).
+/// What Send to Transmuter / Send to Scry take from a Render view (E6).
 #[derive(Debug, Clone)]
 pub struct RenderSource {
     /// The selected text as shown, or the whole response.
@@ -1492,7 +1492,7 @@ impl RenderPane {
         Some(select::text(r, a, b)).filter(|t| !t.is_empty())
     }
 
-    /// What Send to Transmuter / Comparer take while the Render view is
+    /// What Send to Transmuter / Scry take while the Render view is
     /// shown: the selected text as shown, else the response's bytes;
     /// `None` when not rendering or there is nothing to send.
     pub fn source(&self) -> Option<RenderSource> {

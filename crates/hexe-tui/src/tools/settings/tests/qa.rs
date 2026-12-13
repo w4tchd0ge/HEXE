@@ -68,20 +68,18 @@ fn the_problems_footer_shows_the_whole_message() {
 /// comment in raw text cannot hide the unsafe value from the guard.
 #[test]
 fn undo_onto_an_unsafe_value_asks_again() {
+    // Verification is off by default (playtest B1): the unsafe value is
+    // reached by undoing the write that turned it on.
     let dir = dir_with(None);
     let (mut app, fake) = app_on(dir.path(), 80, 24);
     open(&mut app, SectionId::Proxy);
     select(&mut app, "Verify upstream TLS");
-    app.keys("space tab enter");
-    fake.run(&mut app);
-    assert!(file(dir.path()).contains("upstream_tls_verify = false"));
-    // Reset to the (safe) default never asks.
-    app.act(Action::Settings(SettingsCmd::Reset));
-    app.settle();
+    // Turning it on never asks.
+    app.keys("space");
     assert!(app.state.overlay.is_none());
     fake.run(&mut app);
-    assert!(!file(dir.path()).contains("upstream_tls_verify"));
-    // Undo of the reset lands on `false` again: it asks; Esc writes nothing.
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
+    // Undo lands on off again: it asks; Esc writes nothing.
     app.keys("ctrl+z");
     let Some(Overlay::Dialog(d)) = &app.state.overlay else {
         panic!("undo did not ask: {:?}", app.state.overlay);
@@ -89,7 +87,7 @@ fn undo_onto_an_unsafe_value_asks_again() {
     assert_eq!(d.title, "Stop verifying upstream certificates?");
     app.keys("esc");
     fake.run(&mut app);
-    assert!(!file(dir.path()).contains("upstream_tls_verify"));
+    assert!(file(dir.path()).contains("upstream_tls_verify = true"));
     // QA-170: the cancelled undo stays on the stack: Ctrl+Z asks again,
     // and confirming applies it (no "changed meanwhile").
     app.keys("ctrl+z");
@@ -103,7 +101,7 @@ fn undo_onto_an_unsafe_value_asks_again() {
     assert_eq!(d.title, "Stop verifying upstream certificates?");
     app.keys("tab enter");
     fake.run(&mut app);
-    assert!(file(dir.path()).contains("upstream_tls_verify = false"));
+    assert!(!file(dir.path()).contains("upstream_tls_verify"));
     assert!(!app.toast().contains("meanwhile"), "{}", app.toast());
 
     let s = schema::find(&["proxy"], "upstream_tls_verify").unwrap();

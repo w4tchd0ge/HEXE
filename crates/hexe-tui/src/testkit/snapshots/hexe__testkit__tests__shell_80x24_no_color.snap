@@ -2,51 +2,35 @@
 source: crates/hexe-tui/src/testkit/tests.rs
 expression: shell
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-    · 3-12 default | 13-14 r | 14-20 default br | 21-74 default | 79-80 default b
- Intercept   HTTP history   WebSockets history
-    · 1-10 default | 13-25 default bu | 28-46 default
-┏ ▸ HTTP history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 0-1 default | 2-16 default b | 17-80 default
-┃                                                                              ┃
-    · 0-80 default
-┃                                                                              ┃
-    · 0-80 default
-┃                                No traffic yet                                ┃
-    · 0-1 default | 33-47 default b | 79-80 default
-┃                     Point your browser at 127.0.0.1:8080                     ┃
-    · 0-80 default
-┃             Get the CA certificate at http://127.0.0.1:8080/cert             ┃
-    · 0-80 default
-┃                           Ctrl+T toggles intercept                           ┃
-    · 0-1 default | 28-34 default b | 35-80 default
-┃                 Select a row · . pivots to every next action                 ┃
-    · 0-32 default | 33-34 default b | 35-80 default
-┃                                                                              ┃
-    · 0-80 default
-┃                                                                              ┃
-    · 0-80 default
-┃                                                                              ┃
-    · 0-80 default
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 0-80 default
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-    · 0-80 default
-│                                      ││                                      │
-    · 0-80 default
-│                                      ││                                      │
-    · 0-80 default
-│          No request selected         ││         No response selected         │
-    · 0-1 default | 11-30 default b | 39-41 default | 50-70 default b | 79-80 default
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-    · 0-80 default
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-    · 0-1 default | 6-12 default b | 13-21 default | 22-27 default b | 28-80 default
-│                                      ││                                      │
-    · 0-80 default
-│                                      ││                                      │
-    · 0-80 default
-└──────────────────────────────────────┘└──────────────────────────────────────┘
-    · 0-80 default
- Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette
-    · 1-6 default b | 7-22 default | 36-37 default b | 38-46 default | 47-48 default b | 49-56 default | 57-59 default b | 60-68 default | 69-71 default b | 72-79 default
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 1-68 default
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 r | 1-9 default br | 9-14 default | 16-21 default bu | 23-30 default | 33-34 default b | 35-79 default
+
+
+
+
+
+
+
+
+                                 No traffic yet
+    · 33-47 default b
+                      Point your browser at 127.0.0.1:8080
+    · 22-58 default
+              Get the CA certificate at http://127.0.0.1:8080/cert
+    · 14-66 default
+                            Ctrl+T toggles intercept
+    · 28-34 default b | 35-52 default
+                  Select a row · . pivots to every next action
+    · 18-32 default | 33-34 default b | 35-62 default
+
+
+
+
+
+
+
+
+ HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu
+    · 1-29 default | 34-35 default b | 36-44 default | 45-47 default b | 48-55 default | 56-58 default b | 59-68 default | 69-74 default b | 75-79 default

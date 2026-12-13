@@ -168,7 +168,7 @@ const DISCOVERY_REQ: &str = "POST /api/v1/item?id=7&flag HTTP/1.1\r\nHost: h\r\n
      Cookie: s=abc; t=\r\nContent-Type: application/x-www-form-urlencoded\r\n\
      Content-Length: 7\r\n\r\na=1&b=2";
 
-/// Default discovery (Auto §, `ritual.md` §5): parameters, cookies and
+/// Default discovery (Auto points, `ritual.md` §5): parameters, cookies and
 /// path segments, but no header values.
 #[test]
 fn discovery_finds_params_cookies_path_but_no_headers() {
@@ -203,6 +203,7 @@ fn discovery_with_headers_adds_header_values() {
         DiscoverOptions {
             headers: true,
             host: false,
+            structural: false,
         },
     );
     let got = described(&d);
@@ -241,6 +242,7 @@ fn discovery_never_marks_hop_by_hop_host_or_length() {
             DiscoverOptions {
                 headers: true,
                 host: false,
+                structural: false,
             }
         )),
         ["user-agent", "accept"]
@@ -544,6 +546,7 @@ fn cookie_and_query_discovery_with_odd_separators() {
         DiscoverOptions {
             headers: true,
             host: false,
+            structural: false,
         },
     );
     let names: Vec<_> = d
@@ -679,6 +682,7 @@ proptest! {
         let d = discover_with(&msg, DiscoverOptions {
             headers: true,
             host: false,
+            structural: false,
         });
         let set = InsertionPoints::new(&msg, d.points.clone());
         prop_assert!(set.is_ok(), "{:?}", set.err());
@@ -747,6 +751,7 @@ fn discover_tags_every_point_with_its_hierarchical_label() {
         DiscoverOptions {
             headers: true,
             host: false,
+            structural: false,
         },
     );
     assert_eq!(taxonomy_of(&d, "path[0]").as_deref(), Some("path.segment"));
@@ -822,18 +827,23 @@ fn context_query_matches_broad_and_narrow() {
     assert!(!host.matches(&custom));
     assert!(!host.matches(&standard));
 
-    // A broad `header` query matches every header context.
+    // A broad `header` query matches every header *value* context. Names
+    // are structural (SC4 engine decision 3, 9c5cb6ce): a value payload
+    // never lands in a header name, so only the exact `header.name` does.
     let broad = ContextQuery::parse("header");
     assert!(broad.matches(&custom));
     assert!(broad.matches(&standard));
     assert!(broad.matches(&Context::HeaderHost));
-    assert!(broad.matches(&Context::HeaderName(HeaderClass::Standard)));
+    assert!(!broad.matches(&Context::HeaderName(HeaderClass::Standard)));
+    assert!(ContextQuery::parse("header.name").matches(&Context::HeaderName(HeaderClass::Standard)));
 
-    // `body.json` matches both keys and values; `.value` narrows it.
+    // `body.json` matches values; keys are structural (decision 3), so only
+    // the exact `body.json.key` reaches them. `.value` narrows to values.
     let any_json = ContextQuery::parse("body.json");
     let value = Context::BodyJsonValue("x".to_owned());
     assert!(any_json.matches(&value));
-    assert!(any_json.matches(&Context::BodyJsonKey));
+    assert!(!any_json.matches(&Context::BodyJsonKey));
+    assert!(ContextQuery::parse("body.json.key").matches(&Context::BodyJsonKey));
     assert!(ContextQuery::parse("body.json.value").matches(&value));
     assert!(!ContextQuery::parse("body.json.value").matches(&Context::BodyJsonKey));
 
@@ -943,6 +953,7 @@ fn discovery_emits_the_host_point_only_when_asked() {
             DiscoverOptions {
                 headers,
                 host: true,
+                structural: false,
             },
         );
         assert_eq!(hosts(&with), ["site.test"], "headers={headers}");
@@ -953,6 +964,7 @@ fn discovery_emits_the_host_point_only_when_asked() {
             DiscoverOptions {
                 headers,
                 host: false,
+                structural: false,
             },
         );
         assert!(hosts(&without).is_empty(), "headers={headers}");

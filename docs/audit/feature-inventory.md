@@ -16,7 +16,7 @@ Generated 2026-11-14 by parallel read-only audit; code = ground truth, spec = ta
 | Scanner: matchers / engine | §5 | **Missing** — no `evaluate(ctx)->Verdict`, no calibration, no matcher expression, no scanner engine; only reserved plugin metadata; `docs/design/scanner.md`'s 3-channel Detector **diverges** from spec's 6 matchers |
 | Checks (single/sequence) | §6 | **Missing** — no check model/loader/engine; only `CheckMeta` reserved metadata |
 | Transmutations & recipes | §7 | **Partial** — 5 of ~10 ops + live workbench; missing prepend/append/null_pad/replace-as-transform/stochastic-case; recipes exist but **divergent** JSON/Cauldron format (not spec TOML); no `hexe:transmutation:v1:` share string |
-| Recast | §8 | **Partial** — single-cast Repeater only; no tab binding, no four send modes, no capture/rewrite |
+| Recast | §8 | **Partial** — single cast only; no tab binding, no four send modes, no capture/rewrite |
 | Oracle / OAST | §9 | **Partial** — interactsh client + correlation + poll/store + UI; self-hosted `hexe-oracle` server **unbuilt**; `callback` matcher missing (no scanner engine) |
 | Canary | §10 | **Missing** — no canary module, no `cnry_` token, no aho-corasick dep |
 | Apprentice (MCP + LLM) | §11 | **Missing** — zero MCP/LLM/agent code, single proxy listener (no port 8081); but deterministic request-layer scope enforcement **does** exist in code (operator-scoped) |
@@ -99,7 +99,7 @@ Status ∈ {Implemented, Partial, Missing, Divergent}. Code claims cite `path:li
 
 ## Cross-cutting observations
 
-- **The central bet (Decision 1) holds at the table level**: proxy/Recast/Ritual traffic is genuinely one `entries` table discriminated by `source`, with FTS over all rows — not siloed logs. This is the Burp-differentiator the spec protects, and it is real today for the surfaces that exist.
+- **The central bet (Decision 1) holds at the table level**: proxy/Recast/Ritual traffic is genuinely one `entries` table discriminated by `source`, with FTS over all rows — not siloed logs. This is the differentiator the spec protects, and it is real today for the surfaces that exist.
 - **The two load-bearing enablers are absent**: (a) content-addressed/deduped blobs and (b) the `parent_id`/`origin_ref`/`session_id` lineage columns. Without (b) the "graph is a view over the store" model (§2/§4) has no edge substrate; without (a) the resend/mutation economy the spec relies on (scanner/Recast firing near-identical requests) is not realized.
 - **Decision 2 (shared send primitive) is not started**: Recast and Ritual are independent engines sharing only `net::Client`; no send-plan type, no send modes, no Recast bound-tab sequence.
 - **Scanner and Apprentice are not built** (Scanner = reserved plugin metadata only, `plugin/scanner.rs:1-11`; Apprentice = entirely absent), so two of the four named store producers and most of §4 cannot yet be exercised.
@@ -192,7 +192,7 @@ spec per user decision 2026-11-10 (`scanner.md` §11 q1), but neither is built.
 | `hexe_core::scanner` engine module | §5/§6 | **Missing** | No such module. Only `crates/hexe-core/src/plugin/scanner.rs` (`plugin/mod.rs:47`), which states "The scanner engine is not built (Phase H)" (`plugin/scanner.rs:5`). | Reserved metadata only: `ScanClass`, `CheckMeta`, `DetectorMeta`, `DetectorKind`, marker traits `ContentDetector`/`TimingDetector`/`OobDetector`. No runnable engine. |
 | TUI Scanner tab | §5 | **Missing (placeholder)** | `crates/hexe-tui/src/tools/scanner.rs:1` ("placeholder panes until H1") | Two empty panes ("Scan tasks", "Issues"); no logic. |
 | `check` single/sequence model (§6) | §6 | **Missing** | none (DESIGN `scanner.md:143` `PassiveCheck`/`ActiveCheck`) | Out of §5 scope but confirms no check framework exists. |
-| Scan runner (producer/workers/coordinator) | §5 (design) | **Missing / DESIGN** | DESIGN reuses Ritual `runner.rs` shape (`scanner.md:58`) | **`crates/hexe-core/src/ritual/runner.rs` is the Intruder-style attack runner, NOT the scanner check/matcher framework.** Ritual consumes the same `InsertionPoints` but has no detection/verdict layer — it reports raw results, grep rules only (`ritual/grep.rs`). |
+| Scan runner (producer/workers/coordinator) | §5 (design) | **Missing / DESIGN** | DESIGN reuses Ritual `runner.rs` shape (`scanner.md:58`) | **`crates/hexe-core/src/ritual/runner.rs` is the Ritual attack runner, NOT the scanner check/matcher framework.** Ritual consumes the same `InsertionPoints` but has no detection/verdict layer — it reports raw results, grep rules only (`ritual/grep.rs`). |
 | `actions/scan.rs` | — | n/a | `crates/hexe-core/src/actions/scan.rs:1` | **Not the §5 scanner.** This is "Scan with nmap…" (L9) launching external nmap profiles. Named "scan" but unrelated to checks/matchers. |
 
 ## Cross-cutting DIVERGENT flags (both sides disagree)
@@ -221,7 +221,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
   "there is no engine to drive them yet" comment; the scanner is deferred to Phase H.
   There is no `kind = single|sequence` model, no TOML check loader, no step/detect/
   capture/rewrite machinery, no send-plan type.
-- **Recast is single-cast only** (the Repeater). It sends exactly one tab's request
+- **Recast is single-cast only**. It sends exactly one tab's request
   through `net::Client`. There is no tab binding, no bound-group sequence, no four
   send modes, no capture/rewrite (`{{csrf}}`) passing between tabs.
 - **No shared send-plan primitive.** HTTP *sending of one request* is shared once
@@ -239,7 +239,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 | Check model with `kind = "single" \| "sequence"` discriminator | §6 | **Missing** | `crates/hexe-core/src/plugin/scanner.rs:33` (`CheckMeta`) | `CheckMeta` is reserved registration *metadata* (id/name/class/default_enabled/api_version) only; module header (`scanner.rs:1-12`) states "The scanner engine is not built (Phase H)… there is no engine to drive them yet." No `kind` field, no single/sequence concept. |
 | `single` = degenerate one-step sequence; one execution path | §6 | **Missing** | — | No check/sequence engine of any kind. **UNVERIFIED** that any shared execution path exists. |
 | Any check TOML model / loader | §6 | **Missing** | — | No `[check]` TOML schema or deserializer found. Recipe TOML (`recipe/`, §7) exists but is payload-transform only, unrelated to checks. |
-| Sequence: ordered steps | §6 | **Missing** | — | No `[[check.step]]` type. Ritual's `AttackPlan` (`ritual/attack.rs`: Sniper/Pitchfork/Cluster-bomb) orders *payload assignments across one request*, not multi-step request sequences. |
+| Sequence: ordered steps | §6 | **Missing** | — | No `[[check.step]]` type. Ritual's `AttackPlan` (`ritual/attack.rs`: Single/Paired/Combinations) orders *payload assignments across one request*, not multi-step request sequences. |
 | Step `source = "insertion" \| "template"`; exactly one insertion step | §6 | **Missing** | `crates/hexe-core/src/insertion/` (insertion-point model, F1) | Insertion-point model exists and is shared with Ritual, but there is no step/source concept layered on it. |
 | `detect.on` naming a step's response; matcher | §6 | **Missing** | `crates/hexe-core/src/plugin/scanner.rs` (`DetectorMeta`, `ContentDetector`/`TimingDetector`/`OobDetector` traits, `DetectorKind`) | Only reserved marker traits (no body). No matcher engine, no `detect.of`/signature/diff evaluation. (Ritual `grep.rs` flags responses but is display/result-row only — see capture row.) |
 | Capture (`regex`/`json`/`header`) → later `{{name}}` | §6 | **Missing** (partial analog) | `crates/hexe-core/src/ritual/grep.rs:1-16` (`GrepExtract`, `ExtractRule`) | Ritual grep-extract pulls values from each attack response for *result-row display only* (capped lossy UTF-8); extracted values are **not** fed into any later request. No json/header capture modes; no variable binding. Closest existing code, but not the capture→rewrite mechanism. |
@@ -257,7 +257,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 | Axis 1: `parallel` + `sync` (simultaneity) | §6 | **Missing** (partial) | `ritual/runner.rs:94` `AttackOptions.concurrency` (1..=`MAX_CONCURRENCY`), worker pool `runner.rs:16,1141` | Ritual runs N requests concurrently via a worker pool (volume parallelism), but workers start independently — **no `sync` barrier**, no simultaneity guarantee. Not the spec's `parallel`. |
 | `sync = "single_packet" \| "last_byte"` (race sync) | §6 | **Missing** | — | No single-packet/last-byte synchronization anywhere (`grep single_packet\|last_byte` finds only an unrelated terminal decode local and test `Barrier`s). **DIVERGENT risk**: the headline race feature is absent. |
 | Axis 2: `repeat` + `rate` (volume/throughput) | §6 | **Missing** (partial) | `ritual/runner.rs:77` `Delay` (`None`/`Fixed`/`Random{min,max}`) | `Delay` spaces request *starts* (a rate approximation), and payload-set size gives repeat-like volume. But there is no `repeat`/`rate` (req/sec) field pair on any shared plan; it is Ritual-internal attack config only. |
-| Send mode `single` | §6 / §8 | **Implemented** (Recast) | `crates/hexe-core/src/recast/engine.rs:302` (`RecastEngine::send(set, tab)`) | Single-request cast of one tab works. This is the Repeater. |
+| Send mode `single` | §6 / §8 | **Implemented** (Recast) | `crates/hexe-core/src/recast/engine.rs:302` (`RecastEngine::send(set, tab)`) | Single-request cast of one tab works. |
 | Send mode `sequence.shared_conn` | §6 / §8 | **Missing** | connection reuse exists: `ritual/runner.rs` `reuse_connections`, `net::Connection` (`client.rs:147`, `is_reusable` `:324`) | Keep-alive reuse exists at the connection layer, but there is no multi-step "sequence over one connection" send mode. |
 | Send mode `sequence.multi_conn` | §6 / §8 | **Missing** | `net::Client::connect` (`client.rs:187`) can open fresh connections | Primitive exists; no sequence mode consuming it. |
 | Send mode `parallel.single_packet` (race) | §6 / §8 | **Missing** | — | Not implemented (see `sync` row). |
@@ -266,7 +266,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 
 | Feature | Spec § | Status | Code references | Notes/divergences |
 |---|---|---|---|---|
-| Repeater-equivalent single cast | §8 | **Implemented** | `recast/mod.rs`, `recast/engine.rs:302` (`send`), `recast/tab.rs` (`RecastTab`, `TabOptions`, `SendSpec`), `recast/set.rs` (`RecastSet`); TUI `crates/hexe-tui/src/tools/recast/` | Full single-tab Repeater: editable request draft, per-tab target, send history + cursor, protocol/redirect/`Content-Length` options, curl import/export, smart paste. Sends one request via shared `net::Client`. |
+| Single cast (re-send one request) | §8 | **Implemented** | `recast/mod.rs`, `recast/engine.rs:302` (`send`), `recast/tab.rs` (`RecastTab`, `TabOptions`, `SendSpec`), `recast/set.rs` (`RecastSet`); TUI `crates/hexe-tui/src/tools/recast/` | Full single-tab re-send: editable request draft, per-tab target, send history + cursor, protocol/redirect/`Content-Length` options, curl import/export, smart paste. Sends one request via shared `net::Client`. |
 | Bind multiple request tabs into a group | §8 | **Missing** | — | `grep -ni bind\|bound` over `recast/` and TUI recast = only unrelated hits (Ctrl+W keybind, TcpListener::bind in tests). No bound-group model. |
 | Four send modes on Recast | §8 | **Missing** | — | Only `single` cast exists (above). No sequence.shared_conn / sequence.multi_conn / parallel.single_packet selector in core or TUI. |
 | Capture/rewrite passing `{{csrf}}` between bound tabs (= sequence step engine minus payloads/detect) | §8 | **Missing** | — | The shared step engine the spec says Recast and the scanner both consume ("Binding is implemented once") **does not exist**; neither consumer has it. |
@@ -320,7 +320,7 @@ Status ∈ {Implemented, Partial, Missing, Divergent}. Citations are
 | Live payload workbench tab ("CyberChef-in-terminal") | §7 | Implemented | `crates/hexe-tui/src/tools/transmuter/mod.rs:1` (G2 stacked-panel live chain, Smart decode, JWT) | Panel-stack live chain rather than an explicit named-recipe chain editor, but the workbench intent is met; recipes are the separate Cauldron tool. |
 | v1 scope = payload-only (no request-structure mutation) | §7 | Implemented | All transforms/ops are `bytes -> bytes`; no content-type/body-rewrap op present | Consistent with the locked v1 scope. |
 
-## §9 — Oracle (OAST / self-hosted collaborator)
+## §9 — Oracle (OAST / self-hosted interaction server)
 
 | Feature | Spec § | Status | Code references | Notes/divergences |
 |---|---|---|---|---|
@@ -420,7 +420,7 @@ Not implementable code; recorded as **N/A-code**. Which bets/differentiators hav
 | **insertion mode** (Ctrl-reveal of attack points) | §12 | Implemented (name+model) | `insertion/mod.rs` (`InsertionPoint`, `discover`, `from_selection` = `ctrl+i`) | Matches spec meaning; shared by Ritual+Scanner (rule 7). |
 | **payload library** (shareable collection of checks/payloads) | §12 | Partial | `ritual/payload.rs`, `oast/payload.rs` | "payload" exists; a shareable *library* of checks/payloads not evidenced here. **UNVERIFIED** as a library. |
 | **Transmutations** (input-transform tab; recipes = chains) | §12 | Implemented (name) | `transmuter/` (`b64.rs`, `unicode.rs`, `html.rs`); recipes via `ops`/Cauldron (CLAUDE.md) | Name = Transmuter (witch rename); meaning matches. |
-| **Recast** (Repeater equiv; bound-tab sends) | §12 | Implemented (name) | `recast/` (`template.rs`, `persist.rs`), `tools::recast` | Meaning matches (`CastRequest`). |
+| **Recast** (re-send requests; bound-tab sends) | §12 | Implemented (name) | `recast/` (`template.rs`, `persist.rs`), `tools::recast` | Meaning matches (`CastRequest`). |
 | **Oracle** (self-hosted OAST) | §12 | Implemented (name) | `ritual/oracle.rs`, `tools/oracle/table.rs`, `oast/` | Meaning matches; OAST kept generic under `oast`. |
 | **Canary** (cross-surface token reflection) | §12 | Missing | only `CANARY_SID`/`CANARY_TOK` test literals in `tests/l11_session.rs:33` | No feature module/type named Canary. |
 | **Apprentice** (local-LLM agent over MCP) | §12 | Missing | none | 0 matches. |

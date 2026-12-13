@@ -1307,7 +1307,7 @@ fn deep_json_and_escape_bodies_render_without_overflow() {
 
 #[test]
 fn empty_insertion_point_survives_unrelated_edits() {
-    // A zero-width insertion point (Ritual "§§" with nothing between)
+    // A zero-width insertion point (Ritual "¤¤" with nothing between)
     // used to be dropped by any edit anywhere in the message.
     let raw = b"GET /a?x= HTTP/1.1\r\nHost: h\r\n\r\n";
     let mut e = Editor::new(HttpMessage::detect(raw.to_vec()));

@@ -344,6 +344,9 @@ impl Keymap {
     /// replaced by a reload): each is registered again, against this
     /// keymap's `[global]`, pane contexts and user tables.
     pub fn adopt_plugin_views(&mut self, old: &Keymap) {
+        // PC3: the plugin commands registered now, too (their chords are
+        // `[global]` ones the views are measured against).
+        self.set_plugin_commands(old.plugin_cmds.live.clone());
         for (slot, keys) in &old.plugin_views {
             let mut keys = keys.clone();
             keys.bound.clear();

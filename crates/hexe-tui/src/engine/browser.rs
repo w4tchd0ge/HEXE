@@ -27,7 +27,7 @@ use std::time::{Duration, SystemTime};
 
 use hexe_core::browser::launch::{self, LaunchPlan, PlanInput};
 use hexe_core::browser::listener::{ListenerOptions, ManagedListener, FIRST_EXCHANGE_ID};
-use hexe_core::browser::locate::Env;
+use hexe_core::browser::locate::{self, Env, Unavailable};
 use hexe_core::browser::policy::{BrowserStats, LandingInfo, OwnListeners, Refusal};
 use hexe_core::browser::process::{Scrollback, TERM_GRACE};
 use hexe_core::browser::{profile, trust, BrowserSettings, ProfileMode};
@@ -111,6 +111,25 @@ pub enum BrowserNotice {
     Closed(String),
     /// `browser.reset_profile` answered.
     ProfileReset(Result<(), String>),
+    /// [`EngineHandle::browser_probe`] answered: a browser HEXE can start
+    /// was found, or a few words on why not (`no Chromium found on this
+    /// machine`). Nothing was started.
+    Probed(Result<(), String>),
+}
+
+#[cfg_attr(test, allow(dead_code))]
+/// Why HEXE's browser cannot be offered, in a few words for the tutorial's
+/// last card and the walkthrough (the launch itself says it in full).
+fn offer_reason(why: &Unavailable) -> String {
+    match why {
+        Unavailable::NotFound { .. } => "no Chromium found on this machine".to_owned(),
+        Unavailable::BadBinary { .. } => "[browser] binary cannot be used".to_owned(),
+        Unavailable::Confined { kind, .. } => format!("a {kind} build cannot be used"),
+        Unavailable::NoDisplay => "no graphical display".to_owned(),
+        Unavailable::Root => "HEXE runs as root".to_owned(),
+        Unavailable::TooOld { .. } => "the browser found is too old".to_owned(),
+        Unavailable::NoVersion { .. } => "the browser found cannot be used".to_owned(),
+    }
 }
 
 /// The engine's managed-browser state.
@@ -120,7 +139,7 @@ pub(super) struct BrowserSlot {
     next: AtomicU64,
     settings: StdMutex<BrowserSettings>,
     /// The running browser's listener, for hot reloads.
-    live: StdMutex<Option<Arc<ManagedListener>>>,
+    pub(super) live: StdMutex<Option<Arc<ManagedListener>>>,
 }
 
 #[derive(Default)]
@@ -239,6 +258,32 @@ impl EngineHandle {
             l.set_block_out_of_scope(settings.block_out_of_scope);
         }
         *slot.settings.lock().unwrap_or_else(PoisonError::into_inner) = settings;
+    }
+
+    // Not called under test (the answer depends on the machine).
+    #[cfg_attr(test, allow(dead_code))]
+    /// Looks for a browser HEXE could start, without planning a launch
+    /// (no listener, no profile, nothing run): the file checks of
+    /// [`locate::locate`] on the blocking pool. Answered by
+    /// [`BrowserNotice::Probed`]; the tutorial's last card and the
+    /// walkthrough lead with HEXE's browser or say why not (playtest B4).
+    pub fn browser_probe(&self) {
+        let inner = self.inner.clone();
+        tokio::spawn(async move {
+            let settings = inner.browser.settings();
+            let found = tokio::task::spawn_blocking(move || {
+                locate::locate(&settings.binary, &Env::current())
+                    .map(|_| ())
+                    .map_err(|why| offer_reason(&why))
+            })
+            .await
+            // A failed task says nothing either way: the offer stays.
+            .unwrap_or(Ok(()));
+            inner
+                .ui
+                .deliver(EngineNotice::Browser(BrowserNotice::Probed(found)))
+                .await;
+        });
     }
 
     /// Plans a launch (see the module docs); answered by
@@ -425,6 +470,7 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<(LaunchPlan, ManagedListener),
             client: super::client_config(inner),
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: own,
+            pages: inner.pages.clone(),
         },
     )
     .await

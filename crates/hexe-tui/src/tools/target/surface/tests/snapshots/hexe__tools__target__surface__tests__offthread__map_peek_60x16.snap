@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 assertion_line: 574
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
    Host, service, path                    Req Status Sev.   
        ▶ /static  2 files                   2 ▄▄▄▄▄▄       ▀
@@ -14,7 +15,6 @@ expression: app.screen()
                                                             
                                                             
                           Loading…                          
-                                                            
                                                             
                                                             
                                                             

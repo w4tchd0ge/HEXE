@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/ua1.rs
 assertion_line: 68
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ surface  scope  creds                                                                                                                                                          1 URL 
                  │━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ URL ──────────────────────────────────────────────────────────────
   Traffic      – │ URLs · 1 · sort path                                                                                            │ URL         https://shop.acme.test/backup                          
@@ -14,10 +15,9 @@ expression: app.screen()
                  │                                                                                                                 │   [ Send to Recast ]                                               
                  │                                                                                                                 │   [ Show in Site map ]                                             
   Bench          │                                                                                                                 │                                                                    
-  nothing pinned │                                                                                                                 │                                                                    
-                 │                                                                                                                 │                                                                    
-                 │                                                                                                                 │                                                                    
-                 │                                                                                                                 │                                                                    
+  Recast       0 │                                                                                                                 │                                                                    
+  Ritual       0 │                                                                                                                 │                                                                    
+  Scanner      0 │                                                                                                                 │                                                                    
                  │                                                                                                                 │                                                                    
                  │                                                                                                                 │                                                                    
                  │                                                                                                                 │                                                                    

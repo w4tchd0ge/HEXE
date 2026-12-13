@@ -170,7 +170,7 @@ pub enum OverlayKind {
     },
     /// Any other marker, patched over the syntax style.
     Custom(Style),
-    /// A Comparer difference (H3), styled by the theme
+    /// A Scry difference (H3), styled by the theme
     /// ([`Theme::diff_mark`](crate::theme::Theme::diff_mark)); `current` is
     /// the difference being shown.
     Change {
@@ -246,6 +246,9 @@ pub struct EditorView {
     pub text: Rect,
     /// The status row, if shown.
     pub status: Option<Rect>,
+    /// The rows a host reserved under the text ([`Editor::set_footer_rows`]),
+    /// if any; the editor leaves them blank for the host to draw.
+    pub footer: Option<Rect>,
     /// Screen position of the caret, if visible.
     pub cursor: Option<Position>,
 }
@@ -258,6 +261,7 @@ impl Default for EditorView {
             gutter: Rect::new(0, 0, 0, 23),
             text: Rect::new(0, 0, 80, 23),
             status: Some(Rect::new(0, 23, 80, 1)),
+            footer: None,
             cursor: None,
         }
     }
@@ -328,6 +332,9 @@ pub struct Editor {
     /// placeholders): kept apart so a tool replacing its overlays (the
     /// insertion reveal) never erases them. Sorted by start; display only.
     marks: Vec<Overlay>,
+    /// Rows reserved under the text and above the status row for a host's
+    /// strip (SC4 insertion Structural strip); zero by default.
+    footer_rows: u16,
 }
 
 /// Summary only: the derived form would print every syntax run.
@@ -366,6 +373,13 @@ thread_local! {
     pub(crate) static TOKENIZE_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
+// Counts `Editor::geometry` calls on the current thread (playtest A2: a
+// drag event works its geometry out once).
+#[cfg(test)]
+thread_local! {
+    pub(crate) static GEOMETRY_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 /// Records one full body re-tokenization (test instrumentation).
 #[cfg(test)]
 pub(crate) fn note_tokenize() {
@@ -392,6 +406,7 @@ struct Geometry {
     gutter: Rect,
     text: Rect,
     status: Option<Rect>,
+    footer: Option<Rect>,
 }
 
 impl Editor {
@@ -426,6 +441,7 @@ impl Editor {
             body_start: 0,
             line_marks: None,
             marks: Vec::new(),
+            footer_rows: 0,
         };
         ed.refresh();
         ed
@@ -544,6 +560,12 @@ impl Editor {
     /// The change marks, if any.
     pub fn line_marks(&self) -> Option<&[usize]> {
         self.line_marks.as_deref().map(Vec::as_slice)
+    }
+
+    /// Reserves `rows` under the text, above the status row, for the host to
+    /// draw in ([`EditorView::footer`]); `0` gives them back to the text.
+    pub fn set_footer_rows(&mut self, rows: u16) {
+        self.footer_rows = rows;
     }
 
     /// Sets the host's marks (see the `marks` field): spans clamped to the
@@ -1006,12 +1028,22 @@ impl Editor {
     }
 
     fn geometry(&self, area: Rect) -> Geometry {
+        #[cfg(test)]
+        GEOMETRY_CALLS.with(|c| c.set(c.get() + 1));
         let status = (self.opts.show_status && area.height >= MIN_STATUS_HEIGHT).then(|| Rect {
             y: area.bottom().saturating_sub(1),
             height: 1,
             ..area
         });
-        let body_h = area.height - u16::from(status.is_some());
+        let above_status = area.height - u16::from(status.is_some());
+        // A host footer never takes the last text row.
+        let footer_h = self.footer_rows.min(above_status.saturating_sub(1));
+        let body_h = above_status - footer_h;
+        let footer = (footer_h > 0).then(|| Rect {
+            y: area.y + body_h,
+            height: footer_h,
+            ..area
+        });
         let gutter_w = if self.opts.line_numbers {
             let digits = self.line_count().to_string().len().max(3);
             u16::try_from(digits + 1)
@@ -1024,6 +1056,7 @@ impl Editor {
             gutter: Rect::new(area.x, area.y, gutter_w, body_h),
             text: Rect::new(area.x + gutter_w, area.y, area.width - gutter_w, body_h),
             status,
+            footer,
         }
     }
 
@@ -1254,9 +1287,15 @@ impl Editor {
     /// Scrolls so the caret is visible (vertically and, without wrap,
     /// horizontally).
     fn ensure_visible(&mut self) {
-        let h = self.page_rows();
-        let width = usize::from(self.geometry(self.view.area).text.width).max(1);
-        let lay = self.layout();
+        self.ensure_visible_in(self.geometry(self.view.area));
+    }
+
+    /// [`ensure_visible`](Self::ensure_visible) for a geometry `g` the
+    /// caller already has.
+    fn ensure_visible_in(&mut self, g: Geometry) {
+        let h = usize::from(g.text.height).max(1);
+        let width = usize::from(g.text.width).max(1);
+        let lay = self.layout_for(g.text.width);
         let row = lay.row_of(self.cursor);
         let top = lay.clamp(self.top);
         let new_top = if row.at < top {

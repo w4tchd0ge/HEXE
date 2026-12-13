@@ -283,6 +283,14 @@ fn buttons(
     let back = (walk.step != Step::Authorized).then_some("[ ◂ Back ]");
     let mut right = Vec::new();
     let facts = state.walk_facts();
+    // Playtest B4: HEXE's own browser, before the step's own controls.
+    if walk.offers_browser(&facts) {
+        right.push((
+            "[ Open HEXE's browser ]".to_owned(),
+            WalkCmd::Browser,
+            false,
+        ));
+    }
     if let Some((_, what)) = onboarding::copy_text(walk.step, walk.platform, &facts) {
         right.push((format!("[ Copy {what} ]"), WalkCmd::Copy, false));
     }
@@ -316,10 +324,17 @@ pub fn render(
         walk.step.index() + 1,
         Step::ALL.len()
     );
+    // The `b` key is named where the line still leaves the border's
+    // scroll cue its cells (the body names it at every width).
+    let offers = walk.offers_browser(&state.walk_facts()) && rect.width >= 78;
     let keys = if walk.step == Step::Authorized && !walk.acknowledged {
         " Enter I understand · Esc: ask again next start "
+    } else if walk.step == Step::TrustCa && offers {
+        " b HEXE's browser · Tab platform · c copy · Enter next · Esc close "
     } else if walk.step == Step::TrustCa {
         " Tab platform · c copy · Enter next · Esc close "
+    } else if walk.step == Step::Proxy && offers {
+        " b HEXE's browser · c copy · Enter next · Esc close "
     } else if walk.step == Step::Check {
         " Enter done · Esc close "
     } else {

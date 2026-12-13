@@ -154,6 +154,10 @@ pub enum WalkCmd {
     Platform(Platform),
     /// Copy what the step offers (commands, the proxy address).
     Copy,
+    /// Open HEXE's own browser instead of setting one up (playtest B4;
+    /// the certificate and proxy steps): closes the walkthrough and runs
+    /// `browser.launch`.
+    Browser,
     /// Close the walkthrough.
     Close,
 }
@@ -178,6 +182,7 @@ impl WalkCmd {
             WalkCmd::Go(_) => ("walkthrough.go", "Go to step", C::Mouse),
             WalkCmd::Platform(_) => ("walkthrough.platform", "Show platform", C::Mouse),
             WalkCmd::Copy => ("walkthrough.copy", "Copy", C::Mouse),
+            WalkCmd::Browser => ("walkthrough.browser", "Open HEXE's browser", C::Mouse),
             WalkCmd::Close => ("walkthrough.close", "Close walkthrough", C::Mouse),
         }
     }
@@ -249,6 +254,39 @@ pub enum Listener {
     Stopped(String),
 }
 
+/// Whether HEXE's own browser can be offered before the manual setup
+/// (playtest B4): the tutorial's last card and the certificate and proxy
+/// steps lead with it, or say why it is not there.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum BrowserOffer {
+    /// Not looked for yet (no engine): offered; the launch says more.
+    #[default]
+    Unknown,
+    /// A browser HEXE can start was found.
+    Available,
+    /// None can be started: why, in a few words.
+    Unavailable(String),
+}
+
+impl BrowserOffer {
+    /// True unless a look found no browser to start.
+    pub fn offered(&self) -> bool {
+        !matches!(self, BrowserOffer::Unavailable(_))
+    }
+}
+
+/// The offer line that leads the certificate and proxy steps.
+fn browser_offer_block(offer: &BrowserOffer) -> Block {
+    match offer {
+        BrowserOffer::Unavailable(why) => Block::Note(format!(
+            "HEXE's own browser is not available here ({why}). Set up your own browser:"
+        )),
+        _ => Block::Text(
+            "HEXE's own browser needs no setup: b opens it. Or set up your own:".to_owned(),
+        ),
+    }
+}
+
 /// The live facts the content is built from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Facts {
@@ -260,6 +298,8 @@ pub struct Facts {
     pub run: Listener,
     /// What the proxy has seen.
     pub seen: ProxySeen,
+    /// Whether HEXE's own browser is offered first (playtest B4).
+    pub browser: BrowserOffer,
 }
 
 /// One piece of a step's body, before wrapping.
@@ -662,7 +702,9 @@ pub fn content(step: Step, platform: Platform, facts: &Facts, acknowledged: bool
                 .ca_file
                 .clone()
                 .unwrap_or_else(|| "not created yet (hexe creates it at start)".to_owned());
+            // Playtest B4: HEXE's own browser first; the manual way second.
             let mut v = vec![
+                browser_offer_block(&facts.browser),
                 Block::Field("CA file", file),
                 Block::Note(caution(platform).to_owned()),
                 Block::Blank,
@@ -693,6 +735,7 @@ pub fn content(step: Step, platform: Platform, facts: &Facts, acknowledged: bool
             let addr = browser_address(&facts.listener);
             let (host, port) = host_port(&addr);
             let mut v = vec![
+                browser_offer_block(&facts.browser),
                 Block::Field("HTTP proxy", format!("{host} · port {port}")),
                 Block::Note(
                     "Use it for HTTPS too. hexe changes no proxy settings itself.".to_owned(),
@@ -946,9 +989,25 @@ impl Walkthrough {
                     return Outcome::Copy(text, what);
                 }
             }
+            WalkCmd::Browser => {
+                if self.offers_browser(facts) {
+                    return Outcome::Run(Action::Browser(
+                        crate::tools::jobs::browser::BrowserCmd::Launch,
+                    ));
+                }
+            }
             WalkCmd::Close => return Outcome::Close,
         }
         Outcome::Open
+    }
+
+    /// True on the steps that set a browser up by hand, once the
+    /// statement is acknowledged and while HEXE's own browser can be
+    /// offered instead (playtest B4).
+    pub fn offers_browser(&self, facts: &Facts) -> bool {
+        self.acknowledged
+            && matches!(self.step, Step::TrustCa | Step::Proxy)
+            && facts.browser.offered()
     }
 
     /// Handles an action while the walkthrough is open; it traps
@@ -983,6 +1042,7 @@ impl Walkthrough {
                     Key::Home => self.scroll = 0,
                     Key::End => self.scroll = self.max_scroll,
                     Key::Char('c' | 'C' | 'y') => return self.command(WalkCmd::Copy, facts),
+                    Key::Char('b' | 'B') => return self.command(WalkCmd::Browser, facts),
                     Key::Char(d @ '1'..='4') => {
                         let i = d.to_digit(10).and_then(|n| usize::try_from(n).ok());
                         if let Some(s) = i.and_then(|i| Step::at(i.saturating_sub(1))) {

@@ -1,34 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 563
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
- 1 Oracle #12  +                                                                                    
- Target http://oast.fun:80                                                                  ^L edit 
-┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ──────────────────────────────────────┐
-┃  1 GET /x HTTP/1.1                             ┃│                                                │
-┃  2 Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g0000┃│                                                │
-┃    1.oast.fun                                  ┃│                                                │
-┃  3 User-Agent: curl/8.5.0                      ┃│                                                │
-┃  4 Accept: */*                                 ┃│                                                │
-┃  5                                             ┃│                                                │
-┃  6                                             ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                 No response yet                │
-┃                                                ┃│       Appears after you send the request       │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┃                                                ┃│                                                │
-┗━ Ln 1, Col 1 · 0/112 B ━━━━━━━ No body · CRLF ━┛└────────────────────────────────────────────────┘
- Recast │ 127.0.0.1:8080 · Intercept off · OAST ✓              Recast #1 · Send adds a hit from you
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Recast ▾ 1 Oracle #12  to http://oast.fun:80                                                       
+ [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 112 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ──────────────────────────────────────
+  1 GET /x HTTP/1.1                               │                                                 
+  2 Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.│                                                 
+    oast.fun                                      │                                                 
+  3 User-Agent: curl/8.5.0                        │                                                 
+  4 Accept: */*                                   │                                                 
+  5                                               │                                                 
+  6                                               │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                 No response yet                 
+                                                  │       Appears after you send the request        
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+                                                  │                                                 
+ Recast │ Intercept off   Recast #1 · Send adds a hit from you · ^G go to · ^P palette · M-; menu

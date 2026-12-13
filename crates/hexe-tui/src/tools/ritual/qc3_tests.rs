@@ -650,12 +650,16 @@ async fn marks_and_compare_with_baseline_open_scry() {
     app.tick(30_000);
     let screen = app.screen();
     assert!(screen.contains("Results · 2 marked"), "{screen}");
-    assert!(screen.contains("^F12 compare · m mark/unmark"), "{screen}");
+    // The lens status line puts `F8 mode` after the first hint.
+    assert!(
+        screen.contains("^F12 compare · F8 mode · m mark/unmark"),
+        "{screen}"
+    );
     // The badges in the second lead cell (the first is the outlier `▌`).
     assert!(screen.contains("A 66 %41"), "{screen}");
     assert!(screen.contains("B 67 %42"), "{screen}");
     snapshot(&app, "ritual_quick_cast_marked");
-    app.act(Action::Scry(crate::scry::ScryCmd::Compare));
+    app.act(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare));
     let labels = |app: &App| {
         let s = app
             .state
@@ -691,7 +695,7 @@ async fn marks_and_compare_with_baseline_open_scry() {
         Action::SendToRecast,
         Action::Ritual(RitualCmd::CompareBaseline),
         Action::Ritual(RitualCmd::Mark),
-        Action::Scry(crate::scry::ScryCmd::Compare),
+        Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare),
     ] {
         assert!(actions.contains(&want), "{want:?} in {actions:?}");
     }

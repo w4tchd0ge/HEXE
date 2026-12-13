@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
-   Da┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓nner  Transmuter  Comparer     ›
- 1 GE┃    Cast request              Ctrl+Space ┃                                
- Targ┃─────────────────────────────────────────┃                        ^L edit 
-┌ Req┃    Send to Recast                Ctrl+R ┃se ────────────────────────────┐
-│  1 ┃    Send to Ritual                 Alt+I ┃                               │
-│  2 ┃    Send to Transmuter       Alt+Shift+D ┃                               │
-│  3 ┃    Quick Cast…                          ┃                               │
-│  4 ┃    Selection                          ▸ ┃                               │
-│  5 ┃    Send to Comparer                     ┃                               │
-│    ┃    Create finding from this       Alt+F ┃                               │
-│    ┃    Add as evidence to…                  ┃                               │
-│    ┃─────────────────────────────────────────┃                               │
-│    ┃    Cut                 nothing selected ┃     No response yet           │
-│    ┃    Copy                nothing selected ┃rs after you send the request  │
-│    ┃    Paste                         Ctrl+V ┃                               │
-│    ┃    Select all                    Ctrl+A ┃                               │
-│    ┃    Expand selection        Ctrl+Shift+↑ ┃                               │
-│    ┃    Convert selection   nothing selected ┃                               │
-│    ┃    Insert Oracle payload              ▸ ┃                               │
-│    ┃─────────────────────────────────────────┃                               │
-│    ┃    Copy URL                             ┃                               │
-│    ┃    Copy as curl command                 ┃                               │
-└─ Ln┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 4 more ┛───────────────────────────────┘
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁ │ findings 0            
+ Rec┃    Cast request              Ctrl+Space ┃                                 
+ [ C┃─────────────────────────────────────────┃ ]  [ Cast Settings ]  [ + New ] 
+─ Re┃    Send to Recast                Ctrl+R ┃onse ────────────────────────────
+  1 ┃    Send to Ritual                 Alt+I ┃                                 
+  2 ┃    Send to Transmuter       Alt+Shift+D ┃                                 
+  3 ┃    Quick Cast…                          ┃                                 
+  4 ┃    Selection                          ▸ ┃                                 
+  5 ┃    Send to Scry                         ┃                                 
+    ┃    Create finding from this       Alt+F ┃                                 
+    ┃    Add as evidence to…                  ┃                                 
+    ┃─────────────────────────────────────────┃                                 
+    ┃    Cut                 nothing selected ┃      No response yet            
+    ┃    Copy                nothing selected ┃ars after you send the request   
+    ┃    Paste                         Ctrl+V ┃                                 
+    ┃    Select all                    Ctrl+A ┃                                 
+    ┃    Expand selection        Ctrl+Shift+↑ ┃                                 
+    ┃    Delete line                          ┃                                 
+    ┃    Convert selection   nothing selected ┃                                 
+    ┃    Insert Oracle payload              ▸ ┃                                 
+    ┃─────────────────────────────────────────┃                                 
+    ┃    Copy URL                             ┃                                 
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 5 more ┛                                 
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -764,7 +764,7 @@ mod tests {
         (port, hits)
     }
 
-    /// A Sniper attack on `127.0.0.1:port` with `n` payloads; the
+    /// A Single attack on `127.0.0.1:port` with `n` payloads; the
     /// template's Host header names another host.
     fn config(port: u16, n: usize) -> AttackConfig {
         let msg =
@@ -782,7 +782,7 @@ mod tests {
             Target::new(Scheme::Http, "127.0.0.1", port),
             msg,
             points,
-            AttackType::Sniper,
+            AttackType::Single,
             vec![PayloadSetConfig {
                 set: PayloadSet::SimpleList(items),
                 processing: Vec::new(),

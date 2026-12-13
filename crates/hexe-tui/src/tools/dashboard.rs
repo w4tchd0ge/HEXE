@@ -76,7 +76,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: None,
         settings_section: None,
         lens: Cow::Borrowed(&[]),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };

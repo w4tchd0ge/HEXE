@@ -22,7 +22,7 @@ check = "response holds a foreign account"
 [[task]]
 id = "group"
 task = "Cast two requests as a group"
-hint = "Mark both on the bench, then group them."
+hint = "Mark both in Recast, then group them."
 anchors = ["hint:shell.go_menu", "region:status line"]
 check = "group attempts is at least 2"
 

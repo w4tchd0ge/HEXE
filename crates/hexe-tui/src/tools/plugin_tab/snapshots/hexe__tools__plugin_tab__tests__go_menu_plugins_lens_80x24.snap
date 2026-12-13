@@ -1,27 +1,28 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1508
 expression: app.screen()
 ---
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
-                                                                                
-            ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ a┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓static scope 
             ┃  Lenses                     Tools and pages         ┃             
             ┃▸ Traffic              –     Recast                  ┃             
             ┃  Held                 0     Ritual                  ┃             
             ┃  Map                  0     Transmuter              ┃             
-            ┃  Findings             –     Comparer                ┃             
-            ┃  Signals              0     Settings                ┃             
-            ┃  Jobs                 0     Extensions              ┃             
-            ┃  Apprentice           0                             ┃             
-            ┃                             Plugins                 ┃             
-            ┃  Learn                      ◇ Host notes  host-notes┃             
-            ┃  k Start the tutorial                               ┃             
-            ┃  b Practice tasks           Bench                   ┃             
-            ┃  w Open example project     nothing pinned          ┃             
+            ┃  Findings             –     Scry                    ┃             
+            ┃  Signals              0     v HEXE's browser        ┃             
+            ┃  Jobs                 0     Settings                ┃             
+            ┃  Apprentice           0     Extensions              ┃             
+            ┃                                                     ┃             
+            ┃  Learn                      Plugins                 ┃             
+            ┃  k Start the tutorial       ◇ Host notes  host-notes┃             
+            ┃  b Practice tasks                                   ┃             
+            ┃  w Open example project     Bench                   ┃             
+            ┃                             1 Recast               0┃             
+            ┃                             2 Ritual               0┃             
+            ┃                             3 Scanner              0┃             
             ┃                                                     ┃             
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

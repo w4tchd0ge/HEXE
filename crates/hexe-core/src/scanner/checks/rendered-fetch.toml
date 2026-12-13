@@ -1,0 +1,34 @@
+# Rendered fetch (SC3, out-of-band). Stores a fresh Oracle URL (a host name
+# under your own Oracle server) in a value that is kept and shown later (a
+# profile link, an avatar URL, a comment) and reports when something fetches
+# it (as a URL, then as a bare host name): a renderer, a link preview, a PDF or mail generator. Such fetches often
+# come after the scan: HEXE keeps listening after the run, and a late call
+# reopens the task as a `late` issue. Intrusive: the value stays stored on the
+# target. Needs an Oracle backend; a miss is inconclusive, never "safe".
+[check]
+id = "rendered-fetch"
+name = "Stored URL fetched when rendered (out-of-band)"
+kind = "single"
+severity = "medium"
+class = "intrusive"
+tags = ["out-of-band", "oast", "stored", "ssrf-candidate"]
+contexts = [
+  "param.value", "body.form.value", "body.json.value", "body.multipart.value",
+  "header.value:custom", "cookie.value",
+]
+payloads = ["{{oast.url}}", "{{oast.host}}"]
+description = "A URL stored through this input was fetched by the target or a service it hands the value to (a renderer, a preview, a generator)."
+verify = "Open the interaction in Oracle: the time and the caller's address tell which component fetched it. A late call may come from a person or a crawler who saw the stored value."
+remediation = "Do not fetch user-supplied URLs server-side when rendering; if needed, fetch through an allow-listing proxy that blocks internal addresses."
+references = ["CWE-918"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = false
+max_requests = 4
+oast_wait_secs = 10

@@ -34,6 +34,8 @@ pub struct ReflectMatcher {
     where_: ReflectWhere,
     decoded: bool,
     case_insensitive: bool,
+    /// Look for the value part of a shaped payload (SC5).
+    value_part: bool,
 }
 
 impl ReflectMatcher {
@@ -45,7 +47,18 @@ impl ReflectMatcher {
             where_,
             decoded,
             case_insensitive,
+            value_part: false,
         }
+    }
+
+    /// Looks for the value part of a shaped payload instead of the whole
+    /// payload: the value of a `Name: value` header line, of a `"key":value`
+    /// JSON member (a string's inside, without its quotes) or of a
+    /// `name=value` pair. A payload with no such part is searched whole.
+    #[must_use]
+    pub fn value_part(mut self, on: bool) -> Self {
+        self.value_part = on;
+        self
     }
 
     /// The default reflect matcher: body + headers, no decoded form, case
@@ -57,13 +70,21 @@ impl ReflectMatcher {
     /// The forms to search for: the transformed (as-sent) payload, plus the raw
     /// pre-encoding form when `decoded` is set and it differs.
     fn needles<'a>(&self, ctx: &'a MatchCtx<'_>) -> Vec<&'a [u8]> {
+        let part = |p: &'a [u8]| -> &'a [u8] {
+            if self.value_part {
+                value_of(p)
+            } else {
+                p
+            }
+        };
         let mut out: Vec<&[u8]> = Vec::new();
-        if !ctx.payload.transformed.is_empty() {
-            out.push(&ctx.payload.transformed);
+        let transformed = part(&ctx.payload.transformed);
+        if !transformed.is_empty() {
+            out.push(transformed);
         }
-        if self.decoded && !ctx.payload.raw.is_empty() && ctx.payload.raw != ctx.payload.transformed
-        {
-            out.push(&ctx.payload.raw);
+        let raw = part(&ctx.payload.raw);
+        if self.decoded && !raw.is_empty() && raw != transformed {
+            out.push(raw);
         }
         out
     }
@@ -92,6 +113,45 @@ impl ReflectMatcher {
             }
         }
         None
+    }
+}
+
+/// The value part of a shaped payload: after the first `:` of a header line
+/// or a `"key":value` member (trimmed, a JSON string's quotes dropped), or
+/// after the first `=` of a pair; else the whole payload.
+fn value_of(payload: &[u8]) -> &[u8] {
+    let json_member = payload.first() == Some(&b'"');
+    let split = if json_member {
+        payload
+            .windows(2)
+            .skip(1)
+            .position(|w| w == b"\":")
+            .map(|i| i + 3)
+    } else {
+        let colon = payload.iter().position(|&b| b == b':');
+        let eq = payload.iter().position(|&b| b == b'=');
+        match (colon, eq) {
+            (Some(c), Some(e)) => Some(c.min(e) + 1),
+            (Some(i), None) | (None, Some(i)) => Some(i + 1),
+            (None, None) => None,
+        }
+    };
+    let Some(at) = split else {
+        return payload;
+    };
+    let value = payload.get(at..).unwrap_or_default().trim_ascii();
+    let value = if json_member {
+        value
+            .strip_prefix(b"\"")
+            .and_then(|v| v.strip_suffix(b"\""))
+            .unwrap_or(value)
+    } else {
+        value
+    };
+    if value.is_empty() {
+        payload
+    } else {
+        value
     }
 }
 
@@ -145,5 +205,20 @@ impl Matcher for ReflectMatcher {
             });
         }
         Verdict::new(self.meta.id.clone(), matched, confidence, evidence)
+    }
+}
+
+#[cfg(test)]
+mod value_part_tests {
+    use super::value_of;
+
+    #[test]
+    fn value_parts() {
+        assert_eq!(value_of(b"X-Hexe: hexeCP1"), b"hexeCP1");
+        assert_eq!(value_of(br#""hexeK":"hexeV1""#), b"hexeV1");
+        assert_eq!(value_of(br#""k": 12"#), b"12");
+        assert_eq!(value_of(b"a=b"), b"b");
+        assert_eq!(value_of(b"plain"), b"plain");
+        assert_eq!(value_of(b"X:"), b"X:");
     }
 }

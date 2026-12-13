@@ -163,6 +163,59 @@ fn the_focused_button_is_bold_not_only_coloured() {
     );
 }
 
+/// Playtest G1: a button's shortcut letter reads on the selected button
+/// (it was `accent` on the `accent` fill: invisible) and on an unselected
+/// one, in both variants and at every colour depth. Selected, it keeps
+/// the button's own colours; it is always bold and underlined, which is
+/// all that marks it with no colour.
+#[test]
+fn a_buttons_shortcut_letter_reads_selected_and_unselected() {
+    use crate::theme::{Depth, Theme, Variant};
+    use ratatui::style::Color;
+    let mark = Modifier::BOLD | Modifier::UNDERLINED;
+    for variant in [Variant::Dark, Variant::Light] {
+        for depth in [Depth::TrueColor, Depth::C256, Depth::C16, Depth::None] {
+            let what = format!("{variant:?} {depth:?}");
+            let mut app = shown(cast_dialog(), 80, 24);
+            app.state.theme = Theme::builtin(variant, depth);
+            // Unselected (Cancel is the default button).
+            app.act(Action::FocusNext).act(Action::FocusPrev);
+            let (x, y) = app.find_text("[ Turn enforcement off ]");
+            let letter = app.buffer()[(x + 2, y)].clone();
+            assert_eq!(letter.symbol(), "T", "{what}");
+            assert!(letter.modifier.contains(mark), "{what}: {letter:?}");
+            // The terminal's own default colours (`Reset`) always differ.
+            assert!(
+                letter.fg != letter.bg || letter.fg == Color::Reset,
+                "{what}: unselected {letter:?}"
+            );
+            // Selected: Tab, Tab.
+            app.act(Action::FocusNext).act(Action::FocusNext);
+            let letter = app.buffer()[(x + 2, y)].clone();
+            let label = app.buffer()[(x + 3, y)].clone();
+            assert!(letter.modifier.contains(mark), "{what}: {letter:?}");
+            assert_eq!(
+                (letter.fg, letter.bg),
+                (label.fg, label.bg),
+                "{what}: the letter keeps the selected button's colours"
+            );
+            assert!(
+                letter.fg != letter.bg || letter.fg == Color::Reset,
+                "{what}: selected {letter:?}"
+            );
+            if depth == Depth::TrueColor {
+                // The fill is the accent; the letter is not drawn in it.
+                assert_eq!(letter.bg, app.state.theme.accent, "{what}");
+                assert_ne!(letter.fg, app.state.theme.accent, "{what}");
+            }
+            if depth == Depth::None {
+                assert_eq!((letter.fg, letter.bg), (Color::Reset, Color::Reset));
+                assert!(letter.modifier.contains(Modifier::REVERSED), "{what}");
+            }
+        }
+    }
+}
+
 /// The setting round-trips through the J5 writer: written `false` by key
 /// path, read back by the loader, and the default is `true`.
 #[test]

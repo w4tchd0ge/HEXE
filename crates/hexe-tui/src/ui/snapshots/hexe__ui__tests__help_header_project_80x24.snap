@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 1721
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0     ◆ acme 
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                             ┃
 ┃ Project acme · ~/.local/share/hexe/projects/acme                             ┃
@@ -11,6 +10,7 @@ expression: screen
 ┃                                                                              ┃
 ┃ History table                                                                ┃
 ┃   Open Space menu ···················································· Space ┃
+┃   Peek / close peek ······················································ v ┃
 ┃   Sort history by next column ············································ s ┃
 ┃   Reverse history sort order ······································· Shift+S ┃
 ┃   Highlight history item (next colour) ··································· h ┃
@@ -20,10 +20,9 @@ expression: screen
 ┃   Clear history filters ·················································· x ┃
 ┃                                                                              ┃
 ┃ Proxy                                                                        ┃
-┃   Fix Content-Length (intercept) ··············· Alt+K  Ctrl+Shift+K (kitty) ┃
+┃   Fix Content-Length now (intercept) ··········· Alt+K  Ctrl+Shift+K (kitty) ┃
 ┃                                                                              ┃
 ┃ History table (mouse)                                                        ┃
-┃   Sort by a column, again to reverse ·························· Click header ┃
-┃   Turn a filter chip on or off ·································· Click chip ┃
-┗ ↓ 669 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
- Proxy › Keyboard shortcuts │ Intercept off │ ◆ acme     Esc close · ^P palette
+┃   Newest first: Move to top is the newest request, Move to bottom the oldest ┃
+┗ ↓ 689 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic › Keyboard shortcuts │ Intercept off │ ◆ acme   Esc close · ^P palette

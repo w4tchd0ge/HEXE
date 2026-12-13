@@ -138,8 +138,8 @@ pub enum PivotAction {
     SendToRecast(HistoryId),
     /// Preload a Ritual tab with this request.
     SendToRitual(HistoryId),
-    /// Open this request in Comparer.
-    SendToComparer(HistoryId),
+    /// Open this request in Scry.
+    SendToScry(HistoryId),
     /// Reveal insertion points on this request (scanner insertion mode).
     RevealInsertion(HistoryId),
     /// Open the Transmuter with this text preloaded (e.g. a JWT to decode).
@@ -281,7 +281,7 @@ impl Pivot {
 /// (menu-layout §7.2): Send / Scan / Related / Evidence / Enrich / Orchestrate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PivotGroup {
-    /// "Send" — open in Recast / Ritual / Comparer.
+    /// "Send" — open in Recast / Ritual / Scry.
     Send,
     /// "Scan" — quick scan / insertion mode.
     Scan,

@@ -3,18 +3,18 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 636
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Recast ▾ 1 GET /search  to http://127.0.0.1:9000                               
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 134 B ━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=pric│                                       
     e HTTP/1.1                          │                                       
-  2 Host: 127.0.0.1:9000                │                                       
-  3 User-Agent: Mozilla/5.0             │            No response yet            
-  4 Accept: */*                         │  Appears after you send the request   
+  2 Host: 127.0.0.1:9000                │            No response yet            
+  3 User-Agent: Mozilla/5.0             │  Appears after you send the request   
+  4 Accept: */*                         │                                       
   5 Cookie: sid=c0ffee1234              │                                       
   6                                     │                                       
-  7                                     │                                       
-                                        │─ Cast Settings  sel  req  resp  opts ─
+  7                                     │─ Cast Settings  sel  req  resp  opts ─
                                         │   Selection   12 B · line 1, col 15 · 
                                         │               param.value q           
                                         │   as sent     %3Cscript%3E            

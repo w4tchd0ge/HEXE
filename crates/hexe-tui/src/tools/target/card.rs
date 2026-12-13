@@ -33,6 +33,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
+use hexe_core::assets::hosts_line::NameKind;
 use hexe_core::findings::{FindingId, Severity};
 use std::time::Instant;
 
@@ -245,7 +246,27 @@ pub enum Act {
     /// The `Tags` / `Note` row (EG5b, spec P5b): opens its dialog on the
     /// card's entity.
     Edit(crate::entity_edit::GraphEditCmd),
+    /// A name of the service's TLS certificate (playtest I2, I3): `Enter`
+    /// opens the row's menu (copy the hosts-file line, the command that
+    /// adds it, the name).
+    CertName {
+        /// The name as the certificate has it: **unescaped** (it is what
+        /// is checked and copied, never drawn).
+        name: String,
+        /// What it is (only a host name goes into a hosts-file line).
+        kind: NameKind,
+    },
+    /// The row under the certificate names when there are more than the
+    /// card lists at first (QA-2914): `+N more` shows every name, `show
+    /// fewer` (when `open`) folds them again.
+    Names {
+        /// Every name is listed.
+        open: bool,
+    },
 }
+
+/// The row that folds an opened list of certificate names again.
+pub const NAMES_FEWER: &str = "show fewer";
 
 /// The muted note of an empty `Tags` / `Note` row while it is selected
 /// (spec P5b).
@@ -279,6 +300,14 @@ pub enum Line {
         warn: bool,
         /// Drawn `text_muted` (tags, a quiet note; EG5).
         muted: bool,
+    },
+    /// A TLS issue (playtest I2; not selectable): the label column, the
+    /// severity word in its colour, what the tool said.
+    Issue {
+        /// How bad it is.
+        severity: Severity,
+        /// The escaped text.
+        text: String,
     },
     /// A selectable row.
     Row {
@@ -348,6 +377,13 @@ pub struct Shown {
     /// Why an edit of its tags or note would be refused now (EG5b review:
     /// the menu's `Edit` rows are disabled with it).
     pub edit_block: Option<hexe_core::graph::view::EditBlock>,
+    /// Every certificate name is listed (the `+N more` row was opened,
+    /// QA-2914).
+    pub names_open: bool,
+    /// The certificate names past the first
+    /// [`hexe_core::graph::CARD_CERT_NAMES`] while the list is folded:
+    /// the lines `+N more` stands for, in order.
+    pub names_folded: Vec<Line>,
 }
 
 impl Shown {
@@ -383,7 +419,45 @@ impl Shown {
             tagged: self.tagged,
             untagged_busy_host: self.untagged_busy_host,
             edit_block: self.edit_block,
+            names_open: self.names_open,
+            names_folded: self.names_folded.clone(),
             keys: out_keys,
+            lines,
+        }
+    }
+
+    /// The same card with every certificate name listed (`open`) or the
+    /// list folded to its first rows again (QA-2914); the keys and the
+    /// section marks are found again.
+    pub fn with_names(&self, open: bool) -> Shown {
+        // The whole list first: the fold row out, the folded names back
+        // where it stood.
+        let mut whole = Vec::with_capacity(self.lines.len() + self.names_folded.len());
+        for l in &self.lines {
+            if matches!(l.act(), Some(Act::Names { .. })) {
+                whole.extend(self.names_folded.iter().cloned());
+            } else {
+                whole.push(l.clone());
+            }
+        }
+        let (lines, names_folded) = fold_names(whole, open);
+        let rule_at = |want: &str| {
+            lines
+                .iter()
+                .position(|l| matches!(l, Line::Rule { title, .. } if *title == want))
+        };
+        Shown {
+            key: self.key.clone(),
+            next_at: self.next_at.and_then(|_| rule_at("Next")),
+            facts_at: self.facts_at.and_then(|_| rule_at("Facts")),
+            requests: self.requests.clone(),
+            building: self.building,
+            tagged: self.tagged,
+            untagged_busy_host: self.untagged_busy_host,
+            edit_block: self.edit_block,
+            names_open: open,
+            names_folded,
+            keys: line_keys(&lines),
             lines,
         }
     }
@@ -428,6 +502,9 @@ pub struct LandCx {
     /// The tree row is a folder: a path never requested itself, with
     /// requests below it (QA-EG5-5).
     pub folder: bool,
+    /// The user opened this card's certificate names (`+N more`): a
+    /// re-read keeps every name listed (QA-2914).
+    pub names_open: bool,
 }
 
 /// `193 B`, `1.2 kB`.
@@ -476,6 +553,52 @@ fn base_kind(k: EntitySectionKind) -> SectionKind {
         EntitySectionKind::Base(k) => k,
         _ => SectionKind::Facts,
     }
+}
+
+/// Folds the certificate names of `lines` (every name a line, no fold
+/// row): with more than [`hexe_core::graph::CARD_CERT_NAMES`] of them the
+/// rest is taken out and a `+N more` row stands for it, or with `open`
+/// every name stays and a [`NAMES_FEWER`] row follows the last. Returns
+/// the lines and the names taken out (QA-2914: a name that can be copied
+/// can be seen).
+fn fold_names(lines: Vec<Line>, open: bool) -> (Vec<Line>, Vec<Line>) {
+    let cap = hexe_core::graph::CARD_CERT_NAMES;
+    let is_name = |l: &Line| matches!(l.act(), Some(Act::CertName { .. }));
+    let total = lines.iter().filter(|l| is_name(l)).count();
+    if total <= cap {
+        return (lines, Vec::new());
+    }
+    let fold_row = |text: String, open: bool| Line::Row {
+        segs: vec![Seg::new(text, Role::Muted)],
+        act: Act::Names { open },
+        key: None,
+        more: None,
+        mask: None,
+        tail: None,
+    };
+    let mut out = Vec::with_capacity(lines.len() + 1);
+    let mut folded = Vec::new();
+    let mut seen = 0;
+    for l in lines {
+        if !is_name(&l) {
+            out.push(l);
+            continue;
+        }
+        seen += 1;
+        if open || seen <= cap {
+            out.push(l);
+        } else {
+            folded.push(l);
+        }
+        if seen == total {
+            out.push(if open {
+                fold_row(NAMES_FEWER.to_owned(), true)
+            } else {
+                fold_row(format!("+{} more", total - cap), false)
+            });
+        }
+    }
+    (out, folded)
 }
 
 /// Turns `card` into display lines (escaped once, here).
@@ -721,6 +844,9 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
             "nothing recorded here yet".to_owned(),
         ));
     }
+    // QA-2914: the names past the twelfth fold under `+N more`, which
+    // opens them (the section holds every name).
+    let (lines, names_folded) = fold_names(lines, cx.names_open);
     let keys = line_keys(&lines);
     let tagged = card
         .facts()
@@ -747,6 +873,8 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
             && !tagged
             && requests_seen >= BUSY_HOST_REQUESTS,
         edit_block: card.edit_block,
+        names_open: cx.names_open,
+        names_folded,
     }
 }
 
@@ -1440,6 +1568,7 @@ pub fn line_keys(lines: &[Line]) -> Vec<String> {
                 format!("{owner}{CONT}{cont_n}")
             }
             Line::Fact { label, .. } => format!("{section}\u{1f}fact\u{1f}{label}"),
+            Line::Issue { text, .. } => format!("{section}\u{1f}issue\u{1f}{text}"),
             Line::Row { segs, act, .. } => {
                 let first = segs.first().map_or("", |s| s.text.as_str());
                 let what = match act {
@@ -1455,6 +1584,8 @@ pub fn line_keys(lines: &[Line]) -> Vec<String> {
                     Act::Run(p) => format!("run\u{1f}{}", pivot_key(p)),
                     Act::Canary(id) => format!("canary\u{1f}{id}"),
                     Act::Edit(cmd) => format!("edit\u{1f}{cmd:?}"),
+                    Act::CertName { name, .. } => format!("cert\u{1f}{name}"),
+                    Act::Names { .. } => "names".to_owned(),
                     Act::Disabled(_) | Act::Job | Act::Import => format!("row\u{1f}{first}"),
                 };
                 format!("{section}\u{1f}{what}")
@@ -1481,7 +1612,7 @@ fn pivot_key(p: &Pivot) -> String {
     match &p.action {
         PivotAction::SendToRecast(_) => "send-recast".to_owned(),
         PivotAction::SendToRitual(_) => "send-ritual".to_owned(),
-        PivotAction::SendToComparer(_) => "send-comparer".to_owned(),
+        PivotAction::SendToScry(_) => "send-scry".to_owned(),
         PivotAction::RevealInsertion(_) => "insertion".to_owned(),
         PivotAction::OpenRequest(_) => "open-request".to_owned(),
         PivotAction::ShowInTraffic(_) => "show-in-traffic".to_owned(),
@@ -1857,6 +1988,45 @@ fn row_line(
             mask: None,
             tail: None,
         },
+        CardRow::TlsIssue { severity, text } => Line::Issue {
+            severity: *severity,
+            text: clean(text),
+        },
+        // Playtest I2: the name in the accent of a name (it is what the
+        // row is for), what it is beside it; a name a hosts file cannot
+        // hold says so and stays selectable (its menu says why).
+        CardRow::CertName {
+            name,
+            kind,
+            subject,
+        } => {
+            let mut segs = vec![Seg::new(clean(name), Role::Name)];
+            let mut notes: Vec<&str> = Vec::new();
+            if *subject {
+                notes.push("subject");
+            }
+            match kind {
+                NameKind::Host => {}
+                NameKind::Wildcard => notes.push("wildcard"),
+                NameKind::Address => notes.push("address"),
+                NameKind::Other => notes.push("not a host name"),
+            }
+            if !notes.is_empty() {
+                let role = if *kind == NameKind::Other {
+                    Role::Warn
+                } else {
+                    Role::Muted
+                };
+                segs.push(Seg::new(format!("  {}", notes.join(" · ")), role));
+            }
+            row(
+                segs,
+                Act::CertName {
+                    name: name.clone(),
+                    kind: *kind,
+                },
+            )
+        }
         CardRow::Next(p) => next_line(p, cx, building, req_total),
     }
 }
@@ -2668,6 +2838,41 @@ impl CardState {
     /// The answer for `key` failed.
     pub fn failed(&mut self, key: EntityRef, why: String) {
         self.error = Some((key, why));
+    }
+
+    /// True when the user opened the certificate names of `key`'s card
+    /// (on screen or among the last cards): a re-read keeps them open.
+    pub fn names_open(&self, key: &EntityRef) -> bool {
+        self.shown
+            .iter()
+            .chain(self.cache.iter())
+            .any(|s| s.key == *key && s.names_open)
+    }
+
+    /// Opens the certificate names (the selected `+N more` row) or folds
+    /// them again (`show fewer`); `None` off such a row, else whether
+    /// every name is listed now (QA-2914). The selection lands on the
+    /// first name that came into view, or on `+N more` after a fold.
+    pub fn toggle_names(&mut self) -> Option<bool> {
+        let at = self.sel?;
+        let Some(Act::Names { open }) = self.selected_line()?.act() else {
+            return None;
+        };
+        let open = !*open;
+        let new = self.shown.as_ref()?.with_names(open);
+        let sel = if open {
+            // The row `+N more` stood on is the first name it hid.
+            Some(at)
+        } else {
+            new.lines
+                .iter()
+                .position(|l| matches!(l.act(), Some(Act::Names { .. })))
+        };
+        self.land(new);
+        if let Some(i) = sel {
+            self.select(i);
+        }
+        Some(open)
     }
 
     /// Lands `shown` (built for the standing node).

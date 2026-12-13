@@ -41,15 +41,15 @@ s.send("\x1b[112;6u", .4)
 s.send("diff", .5)
 s.show("palette 'diff'")
 t = s.text()
-for k in ("Compare words", "Compare bytes", "Next difference", "Previous difference", "Send to Comparer", "Send response to Comparer"):
+for k in ("Compare words", "Compare bytes", "Next difference", "Previous difference", "Send to Scry", "Send response to Scry"):
     check("palette diff finds " + k, k in t)
 s.send("\x1b", .3)
 # swap via palette
 s.send("\x1b[112;6u", .4); s.send("Swap", .4); s.send("\r", .5)
 s.show("after swap")
-s.send("\x1b[112;6u", .4); s.send("Remove Comparer", .4); s.send("\r", .5)
+s.send("\x1b[112;6u", .4); s.send("Remove Scry", .4); s.send("\r", .5)
 s.show("after remove")
-s.send("\x1b[112;6u", .4); s.send("Clear Comparer", .4); s.send("\r", .5)
+s.send("\x1b[112;6u", .4); s.send("Clear Scry", .4); s.send("\r", .5)
 s.show("after clear")
 check("Cleared toast", s.has("Cleared"), s.sc.lines()[-1])
 s.kill()

@@ -1,35 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 1195
+assertion_line: 1306
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
- Intercept   HTTP history   WebSockets history                                                      
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│                                                                                                  │
-│                                                                                                  │
-│                                                                                                  │
-│                                          No traffic yet                                          │
-│                               Point your browser at 127.0.0.1:8080                               │
-│                    ┏ Attack a host out of scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                    │
-│                    ┃                                                        ┃                    │
-│                    ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                    │
-│                    ┃  aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  ┃                    │
-│                    ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                    │
-│                    ┃  3 requests will be sent there                         ┃                    │
-│                    ┃  Add to scope adds the host · then press Start again   ┃                    │
-└────────────────────┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃────────────────────┘
-┌ Request ───────────┃                                                        ┃────────────────────┐
-│                    ┃    [ Start attack ]   [ Add to scope ]   [ Cancel ]    ┃                    │
-│                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                    │
-│                                                ││                                                │
-│               No request selected              ││                                                │
-│           Select one in HTTP history           ││              No response selected              │
-│          Ctrl+R Recast · Alt+I Ritual          ││           Select one in HTTP history           │
-│                                                ││                                                │
-│                                                ││                                                │
-│                                                ││                                                │
-│                                                ││                                                │
-└────────────────────────────────────────────────┘└────────────────────────────────────────────────┘
- Proxy › Attack a host out of scope? │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope │                                           
+                                                        │─ Request ─────────────────────────────────
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │            No request selected            
+                                                        │        Select one in HTTP history         
+                     ┏ Attack a host out of scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Alt+I Ritual        
+                     ┃                                                        ┃                     
+                     ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                     
+                     ┃  aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  ┃                     
+                     ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                     
+          Point your ┃  3 requests will be sent there                         ┃                     
+  Get the CA certific┃  Add to scope adds the host · then press Start again   ┃─────────────────────
+                Ctrl+┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃                     
+      Select a row · ┃                                                        ┃                     
+                     ┃    [ Start attack ]   [ Add to scope ]   [ Cancel ]    ┃                     
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+                                                        │                                           
+                                                        │           No response selected            
+                                                        │        Select one in HTTP history         
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+ Traffic › Attack a host out of scope? │ Intercept off

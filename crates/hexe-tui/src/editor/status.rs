@@ -633,8 +633,12 @@ mod tests {
         s.charset = Some("utf-8".into());
         assert!(shown(&s, 80).ends_with("utf-8"), "{}", shown(&s, 80));
         // The classic borders keep their layout.
+        // ST0.b: classic-only, delete with the classic shell (this check).
         s.charset = None;
-        assert!(text(&s, 80).ends_with('·'), "{}", text(&s, 80));
+        let classic = Theme::dark().with_shell(crate::shell::Shell::Classic);
+        let line = s.line(80, &classic);
+        let t: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+        assert!(t.trim_end().ends_with('·'), "{t}");
     }
 
     /// E6 (UX interaction §12 request 3): a selection on a read-only

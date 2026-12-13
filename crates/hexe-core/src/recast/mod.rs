@@ -19,9 +19,10 @@
 //!   [`ToolSource::Recast`](crate::history::ToolSource::Recast).
 //!
 //! Sending is never implicit (rule 9): [`RecastTab::from_message`] only
-//! builds a tab. Bytes go on the wire exactly as stored; `Content-Length` is
-//! rewritten only when [`TabOptions::update_content_length`] is on (C5), and
-//! the bytes actually sent are what the history records.
+//! builds a tab. Bytes go on the wire exactly as stored, except that
+//! `Content-Length` is rewritten to the body length while
+//! [`TabOptions::update_content_length`] is on (C5; the default, switched off
+//! per tab), and the bytes actually sent are what the history records.
 //!
 //! The whole set is serde-serialisable for project files; message bytes are
 //! stored as base64 strings.

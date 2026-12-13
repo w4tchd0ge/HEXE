@@ -1,0 +1,12 @@
+traffic   80x24  median  1587.4 us over 300 frames
+traffic  120x40  median  2931.6 us over 300 frames
+traffic  200x60  median  4964.2 us over 300 frames
+recast    80x24  median  1251.7 us over 300 frames
+recast   120x40  median  2059.0 us over 300 frames
+recast   200x60  median  4044.4 us over 300 frames
+ritual    80x24  median  1288.5 us over 300 frames
+ritual   120x40  median  2095.6 us over 300 frames
+ritual   200x60  median  4074.9 us over 300 frames
+scanner   80x24  median  1451.0 us over 300 frames
+scanner  120x40  median  2269.6 us over 300 frames
+scanner  200x60  median  4322.1 us over 300 frames

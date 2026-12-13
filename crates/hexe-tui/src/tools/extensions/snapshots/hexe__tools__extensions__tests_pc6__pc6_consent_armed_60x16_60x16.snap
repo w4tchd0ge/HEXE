@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 365
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ E┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+─ ┃  Acme OAST 0.3.0 · api 1.6                           ┃──
+  ┃  Oracle provider for Acme's interaction server       ┃  
+▸ ┃  It asks to:                                         ┃s 
+  ┃   • read past exchanges from your history, beyond    ┃  
+  ┃     what its hooks saw                               ┃  
+  ┃   • be your Oracle backend: it sees every payload    ┃d 
+─ ┃     and every interaction                            ┃──
+Ac┃                                            ↓ 2 more  ┃  
+id┃  [ Cancel ]                                          ┃  
+ve┃  [ Enable without these ]                            ┃  
+so┃  [ Grant and enable ]                                ┃  
+st┃  Tab move · Enter pick · Esc cancels                 ┃ts
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+ Extensions › Enable b.asks? │ Intercept off

@@ -25,9 +25,9 @@ context, but the hyperskills skill is what findings are judged against.
 
 ## 1. What hexe is (the owner's words)
 
-hexe is my terminal-native web security testing tool, a Burp Suite
-alternative written in Rust with ratatui. I'm building it because Burp is
-unfriendly to work in, so the interface is the point of the project. Three
+hexe is my terminal-native web security testing tool, an alternative to
+other proxy software, written in Rust with ratatui. I'm building it because
+other proxy software is unfriendly to work in, so the interface is the point of the project. Three
 design decisions are deliberate, and where they differ from the skill's
 defaults, they win:
 

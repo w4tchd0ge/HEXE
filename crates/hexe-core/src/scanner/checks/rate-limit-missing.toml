@@ -1,0 +1,61 @@
+# Rate limit missing (SC6, intrusive: repeated attempts can lock an account).
+# The baseline, then the same attempt with a benign marker repeated at a fixed
+# rate (10 requests in all, at most 10 a second). No answer that throttles (a
+# 429, a Retry-After header, a lockout or "too many attempts" text that the
+# baseline did not already show) is a lead that the endpoint takes attempts
+# without a limit. Needs `account_safe = true`: the run is refused before any
+# send otherwise. An account already locked at the baseline is not reported.
+[check]
+id = "rate-limit-missing"
+name = "Repeated attempts are never throttled"
+kind = "sequence"
+severity = "low"
+tags = ["rate-limit", "authentication", "brute-force"]
+class = "intrusive"
+contexts = ["param.value", "body.form.value", "body.json.value"]
+payloads = ["hexeRate{{nonce}}"]
+description = "The same attempt was sent ten times in a few seconds and no answer throttled it (no 429, no Retry-After, no lockout or too-many-attempts message): the endpoint may accept unlimited guesses."
+verify = "Ten attempts is below many real limits: check the documented limit, try a longer run on a test account, and look for a CAPTCHA or delay that only appears later or per IP."
+remediation = "Limit attempts per account and per client (a counter with a lockout or growing delay, a CAPTCHA after a few failures) and answer throttled requests with 429 and Retry-After."
+references = ["CWE-307", "CWE-799"]
+
+[check.params.account_safe]
+label = "The account may be locked out by repeated attempts (type true)"
+required = true
+one_of = ["true"]
+
+[check.detect]
+on = "attempts"
+mode = "all"
+  # Nothing throttles: no 429, Retry-After or throttling text that is new
+  # since the baseline (help text on every page is not a limit).
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  new_only = true
+  body_only = false
+  case_insensitive = true
+  patterns = [
+    '^HTTP/[0-9.]+ 429',
+    '(?m)^retry-after:',
+    'too many (requests|attempts|login attempts|failed attempts|tries)',
+    'rate.?limit',
+    '\b(locked|blocked|suspended)\b',
+    'try again (later|in)',
+  ]
+  # An account locked before the scan is no missing limit.
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ['account (has been |is )?(temporarily )?(locked|blocked|disabled|suspended)', 'locked out']
+
+[check.run]
+calibrate = false
+max_requests = 10              # the baseline counts
+
+[[check.step]]
+id = "attempts"
+source = "insertion"
+repeat = 9
+rate = 5.0

@@ -516,7 +516,8 @@ fn enter_with_nothing_typed_does_nothing_and_while_answering_keeps_the_text() {
 
 #[test]
 fn esc_stops_first_then_hides_and_the_chip_says_answering() {
-    let mut app = open(120, 40, answering());
+    // Wide enough for the lens line to keep the chip beside its hints.
+    let mut app = open(200, 50, answering());
     app.keys("esc");
     assert!(
         matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
@@ -1416,10 +1417,9 @@ fn a_narrow_status_line_keeps_send_and_halt() {
     let mut app = open(160, 45, ready());
     app.type_text("hello");
     let line = status(&app);
-    assert!(
-        line.contains("Enter send · Sh-F9 halt · Esc hide"),
-        "{line}"
-    );
+    // The lens line puts `M-Z open` after the primary action.
+    assert!(line.contains("Enter send · "), "{line}");
+    assert!(line.contains("Sh-F9 halt · Esc hide"), "{line}");
 }
 
 /// Item 4 + 5: the consent dialog says data leaves the machine and the

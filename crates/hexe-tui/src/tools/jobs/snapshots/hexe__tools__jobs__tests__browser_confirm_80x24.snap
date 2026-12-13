@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 2430
 expression: app.screen()
 ---
-‹  Transmut┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ensions   ›
-┌ Jobs ────┃  Browser /usr/lib/chromium/chromium · Chromium         ┃n a tool ─┐
-│          ┃  156.0.8078.79 built on Debian                         ┃          │
-│          ┃  Proxy 127.0.0.1:41873 (this browser only)             ┃          │
-│          ┃  Profile                                               ┃          │
-│          ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃          │
-│          ┃  ile · kept with the project                           ┃          │
-│          ┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    ┃          │
-│          ┃  profile only (key pin) · Chromium shows a flag        ┃          │
-│          ┃  warning bar                                           ┃          │
-└──────────┃  Outside scope refused (3 include rules)               ┃──────────┘
-┌ Output ──┃  ! /usr/bin/chromium is a launcher script that adds    ┃──────────┐
-│          ┃  flags of its own; HEXE starts the browser binary      ┃          │
-│          ┃  directly                                              ┃          │
-│          ┃  $ /usr/bin/setpriv --pdeathsig KILL --                ┃          │
-│          ┃    /usr/lib/chromium/chromium --user-data-dir=/home/   ┃          │
-│          ┃    u/.local/share/hexe/projects/acme/browser/profile   ┃          │
-│          ┃    --proxy-server=http://127.0.0.1:41873               ┃          │
-│          ┃    --ignore-certificate-errors-spki-list=q83vEjRWeJA=  ┃          │
-│          ┃     --disable-quic '--proxy-bypass-list=<-loopback>'   ┃          │
-│          ┃    http://hexe/                                        ┃          │
-│          ┃             Enter launches it · Esc cancels            ┃          │
-└──────────┃                [ Launch ]   [ Cancel ]                 ┃──────────┘
- Tools › Op┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ intercept ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+ Jobs ▾ too┃  Browser /usr/lib/chromium/chromium · Chromium         ┃    0 jobs 
+─ Jobs ────┃  156.0.8078.79 built on Debian                         ┃un a tool ─
+           ┃  Proxy 127.0.0.1:41873 (this browser only)             ┃           
+           ┃  Profile                                               ┃           
+           ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃           
+           ┃  ile · kept with the project                           ┃           
+           ┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    ┃           
+           ┃  profile only (key pin) · Chromium shows a flag        ┃           
+           ┃  warning bar                                           ┃           
+           ┃  Outside scope refused (3 include rules)               ┃           
+─ Output ──┃  ! /usr/bin/chromium is a launcher script that adds    ┃───────────
+           ┃  flags of its own; HEXE starts the browser binary      ┃           
+           ┃  directly                                              ┃           
+           ┃  $ /usr/bin/setpriv --pdeathsig KILL --                ┃           
+           ┃    /usr/lib/chromium/chromium --user-data-dir=/home/   ┃           
+           ┃    u/.local/share/hexe/projects/acme/browser/profile   ┃           
+           ┃    --proxy-server=http://127.0.0.1:41873               ┃           
+           ┃    --ignore-certificate-errors-spki-list=q83vEjRWeJA=  ┃           
+           ┃     --disable-quic '--proxy-bypass-list=<-loopback>'   ┃           
+           ┃    http://hexe/                                        ┃           
+           ┃             Enter launches it · Esc cancels            ┃           
+           ┃                [ Launch ]   [ Cancel ]                 ┃           
+ Jobs › Ope┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

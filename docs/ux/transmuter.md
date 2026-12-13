@@ -1,7 +1,7 @@
 # Transmuter spec (G2, G2-UI)
 
-*Formerly **Decoder** (renamed in the witch-theme renames; old keymap names
-`[decoder]` / `decoder.*` still load as aliases, see `KEYBINDINGS.md`).*
+*Older keymap names `[decoder]` / `decoder.*` (from before the witch-theme
+renames) still load as aliases, see `KEYBINDINGS.md`.*
 
 Owner: ux-engineer. Status: **built; reviewed at `26e31d5` (§8), changes
 requested.** Follows

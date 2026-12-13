@@ -108,7 +108,7 @@ bar shares the strip's row, right of the tabs, so the body loses no row.
 ### 1.2 80×24, classic
 
 ```
-‹ Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Canary    ›
+‹ Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Canary    ›
  Panels  Recipe   prefs-dark •                payload-safe  Open…  Save  Share…
 ┏━ ▸ Recipe · 4 steps ━━━━━━━━━━━━━━━━━┓┌─ Input · 24 B ───────────────────────┐
 ┃ ≡ 1 [x] ✓ Base64 decode       17 B   ┃│ eyJ0aGVtZSI6ImxpZ2h0In0=             │
@@ -586,7 +586,7 @@ status/meta and every field widget.
 - **Operations row**: Add after step N, Add at the end · Describe
   operation · Clear search.
 - **Output**: the read-only editor menu · Copy output, Use output as
-  input, Send to Transmuter panels, Send to Comparer · Show final output
+  input, Send to Transmuter panels, Send to Scry · Show final output
   (when previewing) · View ▸ text, hex.
 
 ---
@@ -691,7 +691,7 @@ refusal in every payload picker (§9.2), read:
   `Selection · read-only`, `[ Copy ]` (default), `[ Open in Transmuter ]`,
   `[ Cancel ]`. *Open in Transmuter* loads that recipe and the selection
   into the recipe view (undoable). Nothing is ever sent (rule 9).
-- Recast Cast Settings `[ Transmute… ]` (`recast.md` C.5) and the Inspector
+- Recast Cast Settings `[ Transmute… ]` (`recast.md` C.5) and its
   picker list the same saved recipes as rows (design §6).
 
 ### 9.2 As an encoding step (Payload profile)
@@ -984,7 +984,7 @@ sent.
   recipe is gone fails to load with `no saved recipe "x" in the library
   (renamed or deleted?)` in the load warning, never a silent no-op.
 - **Not in T9** (follow-ups, §13 below): Canary match forms naming a
-  recipe (the `canary.toml` form format changes), the Inspector's
+  recipe (the `canary.toml` form format changes), the Cast Settings pane's
   Transmute… recipe rows (its picker builds a transform chain, not a
   recipe), the Quick Cast configurator's Recipe field.
 

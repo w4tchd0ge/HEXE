@@ -16,8 +16,8 @@ use hexe_core::insertion::{discover_with, DiscoverOptions, InsertionPoint};
 use hexe_core::net::{Client, ClientConfig, Scheme, Target};
 use hexe_core::oast::{MemoryBackend, OastBackend as _, OastClient, PayloadOptions};
 use hexe_core::scanner::{
-    builtin_check_files, Check, CheckRegistry, ClientProbe, InsertionTarget, NoFileResolver,
-    RunReport, ScanError, ScanRunner,
+    builtin_check_files, Check, CheckParams, CheckRegistry, ClientProbe, InsertionTarget,
+    LateWatch, NoFileResolver, RunReport, ScanError, ScanRunner,
 };
 use hexe_core::scope::{Scope, ScopeRule, SharedScope};
 use hexe_core::send::{SendEngine, SendParams};
@@ -141,6 +141,23 @@ pub enum Evidence {
     Timing,
     /// At least one out-of-band interaction on the issue.
     Oast,
+    /// A probe txn, and the issue's out-of-band interactions include every
+    /// one of these kinds (SC3: the `smtp` channel, dns-only, http-only).
+    OastKinds(&'static [hexe_core::oast::InteractionKind]),
+    /// The issue judged a response set (SC6 race and rate checks): it
+    /// carries a `set_summary` over at least `min_total` responses of which
+    /// at least `min_matched` matched, and names every one of them
+    /// (`hit.txns` covers the whole set).
+    Set {
+        /// The fewest responses the set may hold.
+        min_total: usize,
+        /// The fewest that matched.
+        min_matched: usize,
+    },
+    /// One issue carrying both evidence kinds (SC3 `canary-oracle`): a
+    /// response span of a probe txn covering these bytes **and** at least
+    /// one out-of-band interaction.
+    SpanAndOast(&'static str),
 }
 
 /// Builds a fresh app for one run (so stateful apps start clean).
@@ -187,6 +204,8 @@ pub struct Fixture {
     /// The client's `max_response_body` for this fixture (default: the
     /// client default).
     pub client_cap: Option<usize>,
+    /// Scan-time parameter values (`[check.params]`, SC5.a) the run passes.
+    pub params: Vec<(&'static str, String)>,
 }
 
 impl std::fmt::Debug for Fixture {
@@ -226,6 +245,7 @@ impl Fixture {
             issues: None,
             payload_excludes: None,
             client_cap: None,
+            params: Vec::new(),
         }
     }
 
@@ -275,6 +295,13 @@ impl Fixture {
     /// Caps the client's response body at `n` bytes.
     pub fn client_cap(mut self, n: usize) -> Self {
         self.client_cap = Some(n);
+        self
+    }
+
+    /// Passes the scan-time parameter `name = value` (SC5.a); `{out}` in the
+    /// value becomes `http://<out-of-scope listener>`.
+    pub fn param(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.params.push((name, value.into()));
         self
     }
 
@@ -352,9 +379,38 @@ pub fn budget(check: &str) -> usize {
         "boundary-input" => 12,
         "time-blind" | "time-delay" => 30,
         "oob-interaction" => 10,
+        // SC3 (plan §6).
+        "external-interaction" => 8,
+        "blind-injection-oast" => 20,
+        "rendered-fetch" | "mail-interaction" => 4,
+        "canary-oracle" => 2,
         "session-not-enforced" | "auth-header-not-enforced" | "csrf-token-not-validated" => 8,
         "origin-not-validated" => 6,
         "identifier-enumeration" => 12,
+        // SC4 (plan §7).
+        "host-override-headers" => 12,
+        "forbidden-bypass-header" | "forbidden-bypass-path" | "forbidden-bypass-method" => 12,
+        "method-override" => 8,
+        "parameter-pollution" => 4,
+        "mass-assignment" | "prototype-pollution-server" | "operator-shape" => 6,
+        // SC5 (plan §7).
+        "object-reference-neighbour" => 4,
+        "stored-reflection" | "cache-poisoning-confirm" | "persistent-mass-assignment" => 4,
+        "normalisation-collision" => 8,
+        "boolean-differential" => 12,
+        // SC6 (plan §7): every request counts, the race copies and the
+        // rate probes included (`rate-limit-missing`: the baseline too).
+        "limit-overrun" => 20,
+        "parallel-divergence" => 10,
+        "rate-limit-missing" => 10,
+        // SC7 (plan §8). The JWT checks: 4 + the request without the token
+        // (the public-page precondition).
+        "jwt-signature-not-verified" | "jwt-expired-accepted" => 5,
+        "xml-external-resolution" => 3,
+        "graphql-introspection-enabled" => 1,
+        "graphql-field-suggestions" => 2,
+        "graphql-alias-batching" => 3,
+        "upload-filename-reflection" | "upload-type-trust" => 4,
         _ => usize::MAX,
     }
 }
@@ -394,6 +450,8 @@ pub struct RunOpts {
     pub app: Option<App>,
     /// Cancel when this request (1-based) arrives (T9).
     pub cancel_at: Option<usize>,
+    /// Cancel before the run starts (SC6 T9: nothing may be sent).
+    pub cancel_before: bool,
     /// Client config override (T9 caps).
     pub client: Option<ClientConfig>,
     /// Send params override (T9 timeouts).
@@ -402,6 +460,8 @@ pub struct RunOpts {
     pub skip_offer_check: bool,
     /// Use this check instead of the built-in.
     pub check: Option<Check>,
+    /// Replace the fixture's scan-time parameters (SC5.a).
+    pub check_params: Option<Vec<(&'static str, String)>>,
 }
 
 /// A finished fixture run.
@@ -416,6 +476,35 @@ pub struct Run {
     pub target: InsertionTarget,
     /// Wall time of the run.
     pub elapsed: Duration,
+    /// What the run still listens for after its out-of-band wait (SC3 late
+    /// hits): `ScanRunner::run_watched`'s watch.
+    pub late: Option<LateWatch>,
+    /// The Oracle client the run minted through (out-of-band fixtures), for
+    /// fetching interactions that arrive after the run.
+    pub oast_client: Option<Arc<dyn OastClient>>,
+    /// The in-memory Oracle server of the run (out-of-band fixtures).
+    pub oast_backend: Option<MemoryBackend>,
+}
+
+/// The wildcard patch: `("oast_wait_secs = *", "oast_wait_secs = 1")`
+/// rewrites whatever wait the check ships (SC3 checks are not held to one
+/// spelling of their wait).
+pub const ANY_OAST_WAIT: &str = "oast_wait_secs = *";
+
+/// Applies one `(from, to)` patch to a check's TOML; `None` when `from` is
+/// not in it.
+fn apply_patch(text: &str, from: &str, to: &str) -> Option<String> {
+    if from == ANY_OAST_WAIT {
+        let re = regex::Regex::new(r"(?m)^(\s*)oast_wait_secs\s*=\s*\d+").ok()?;
+        if !re.is_match(text) {
+            return None;
+        }
+        return Some(
+            re.replace_all(text, format!("${{1}}{to}").as_str())
+                .into_owned(),
+        );
+    }
+    text.contains(from).then(|| text.replace(from, to))
 }
 
 /// The built-in check `id`, with `patches` applied to its TOML.
@@ -436,10 +525,8 @@ pub fn load_check(id: &str, patches: &[(&str, &str)]) -> Result<Check, RunError>
         }
         let mut text = (*src).to_owned();
         for (from, to) in patches {
-            if !text.contains(from) {
-                return Err(RunError::Harness(format!("patch `{from}` not in `{id}`")));
-            }
-            text = text.replace(from, to);
+            text = apply_patch(&text, from, to)
+                .ok_or_else(|| RunError::Harness(format!("patch `{from}` not in `{id}`")))?;
         }
         return Check::from_toml(text.as_bytes(), &NoFileResolver)
             .map_err(|e| RunError::Harness(format!("patched `{id}`: {e}")));
@@ -447,18 +534,54 @@ pub fn load_check(id: &str, patches: &[(&str, &str)]) -> Result<Check, RunError>
     Err(RunError::UnknownCheck(id.to_owned()))
 }
 
-/// The discovered point named `name` in `msg`.
+/// The discovered point named `name` in `msg`. `^<label>[#<name>]` names an
+/// SC7 detector point (see the body). `@<label>` names the first
+/// SC4 structural point with that taxonomy label, `@<label>#<name>` the one
+/// with that label and name (e.g. `@param.append#q`, `@body.json.raw#pass`).
 pub fn find_point(msg: &HttpMessage, name: &str) -> Option<InsertionPoint> {
-    discover_with(
+    // `^<label>[#<name>]`: a point the SC7 detectors find through the
+    // plugin boundary (`PluginRegistry::discover_all_points` with the
+    // built-in detectors registered), ordinary or layered.
+    if let Some(spec) = name.strip_prefix('^') {
+        let (label, want) = match spec.split_once('#') {
+            Some((l, n)) => (l, Some(n)),
+            None => (spec, None),
+        };
+        let reg = hexe_core::plugin::PluginRegistry::new();
+        let _handles = hexe_core::plugin::register_builtin_detectors(&reg).ok()?;
+        let d = reg.discover_all_points(
+            msg,
+            DiscoverOptions {
+                headers: true,
+                host: true,
+                structural: false,
+            },
+        );
+        return d
+            .points
+            .into_iter()
+            .chain(d.layered)
+            .find(|p| p.context.taxonomy() == label && want.is_none_or(|n| p.name == n));
+    }
+    let d = discover_with(
         msg,
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: name.starts_with('@'),
         },
-    )
-    .points
-    .into_iter()
-    .find(|p| p.name == name)
+    );
+    if let Some(spec) = name.strip_prefix('@') {
+        let (label, want) = match spec.split_once('#') {
+            Some((l, n)) => (l, Some(n)),
+            None => (spec, None),
+        };
+        return d
+            .structural
+            .into_iter()
+            .find(|p| p.context.taxonomy() == label && want.is_none_or(|n| p.name == n));
+    }
+    d.points.into_iter().find(|p| p.name == name)
 }
 
 /// How long a single run may take before the harness calls it hung.
@@ -500,10 +623,15 @@ pub async fn run(f: &Fixture, opts: RunOpts) -> Result<Run, RunError> {
 
     let mut ctx = Ctx::new(&f.id, f.scale);
     let cancel = CancellationToken::new();
+    if opts.cancel_before {
+        cancel.cancel();
+    }
     if let Some(n) = opts.cancel_at {
         ctx.cancel_at = Some((n, cancel.clone()));
     }
     let mut probe = None;
+    let mut oast_client = None;
+    let mut oast_backend = None;
     if let Some(mode) = f.oast {
         if mode != OastMode::Off {
             let backend = MemoryBackend::new(Some(OastSide::location()));
@@ -520,6 +648,8 @@ pub async fn run(f: &Fixture, opts: RunOpts) -> Result<Run, RunError> {
             let other = other_client
                 .generate_payload(None, PayloadOptions::default())
                 .map_err(|e| RunError::Harness(e.to_string()))?;
+            oast_client = Some(client.clone());
+            oast_backend = Some(backend.clone());
             ctx.oast = Some(OastSide {
                 backend,
                 mode,
@@ -576,14 +706,30 @@ pub async fn run(f: &Fixture, opts: RunOpts) -> Result<Run, RunError> {
         point,
     );
     let started = Instant::now();
-    let report = tokio::time::timeout(RUN_LIMIT, runner.run(&check, &target, "gt", &cancel))
-        .await
-        .map_err(|_| RunError::Harness(format!("run did not end within {RUN_LIMIT:?}")))?;
+    let mut params = CheckParams::new();
+    for (name, value) in opts.check_params.as_ref().unwrap_or(&f.params) {
+        // `{out}` names the out-of-scope listener (T6 for a parameter).
+        let value = value.replace("{out}", &format!("http://{}", server.out_addr));
+        params.set(*name, value.into_bytes());
+    }
+    let watched = tokio::time::timeout(
+        RUN_LIMIT,
+        runner.run_watched_with_params(&check, &target, &params, "gt", &cancel),
+    )
+    .await
+    .map_err(|_| RunError::Harness(format!("run did not end within {RUN_LIMIT:?}")))?;
+    let (report, late) = match watched {
+        Ok((r, w)) => (Ok(r), w),
+        Err(e) => (Err(e), None),
+    };
     Ok(Run {
         report,
         server,
         history,
         target,
         elapsed: started.elapsed(),
+        late,
+        oast_client,
+        oast_backend,
     })
 }

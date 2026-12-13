@@ -35,19 +35,13 @@ async fn the_attempt_that_is_a_is_badged_in_the_strip_and_the_rule() {
 }
 
 #[tokio::test]
-async fn another_tab_holding_a_is_badged_in_the_switcher_and_the_bench() {
+async fn another_tab_holding_a_is_badged_in_the_switcher() {
     let r = anchored();
     // Tab 2 is shown; tab 1 holds A.
     assert!(r.holds_anchor_elsewhere(TabId(1)));
     assert!(!r.holds_anchor_elsewhere(TabId(2)));
-    let bench = render::bench_items(&r);
-    assert!(
-        bench.first().is_some_and(|b| b.title.ends_with(" ·A")),
-        "{bench:?}"
-    );
-    assert!(bench.get(1).is_some_and(|b| !b.title.contains("·A")));
     let app = lens_at(r, 120, 40);
-    let line = app.screen().lines().next().unwrap_or_default().to_owned();
+    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(line.contains("·A"), "{line}");
 }
 

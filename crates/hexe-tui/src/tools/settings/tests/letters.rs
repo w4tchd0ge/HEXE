@@ -76,6 +76,9 @@ fn from_the_navigation_menu_the_next_key_is_a_section_letter() {
         let (mut app, _f) = app_on(dir.path(), 100, 30);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         // From another tool, then fields focus in Settings remembered.
         open(&mut app, SectionId::Proxy);

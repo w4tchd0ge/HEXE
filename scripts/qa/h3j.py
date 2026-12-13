@@ -32,7 +32,7 @@ t0 = time.time()
 data = b"".join(random.choice([b"j", b"k", b"\t", ALT("w"), ALT("b"), ALT("t"), RIGHT_ALT, LEFT_ALT, b"\x1b[5~", b"\x1b[6~", b"g", b"G"]) for _ in range(3000))
 os.write(s.fd, data); s.pump(3)
 check("alive after 3000 random keys", s.alive())
-s.send("\x1b[112;6u", .4); s.send("Clear Comparer", .4); s.send("\r", .6); print(s.sc.lines()[-1])
+s.send("\x1b[112;6u", .4); s.send("Clear Scry", .4); s.send("\r", .6); print(s.sc.lines()[-1])
 # resize storm
 for i in range(40): s.size(random.randint(5, 50), random.randint(15, 160)); s.pump(.03)
 s.size(24, 80); s.pump(.5)

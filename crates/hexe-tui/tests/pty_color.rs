@@ -94,7 +94,7 @@ fn run(color: Option<&str>, no_color: Option<&str>, colorterm: &str) -> Codes {
         None => spawn.env_remove("NO_COLOR"),
     };
     let mut run = spawn.spawn();
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
     let codes = codes(&run.raw());
     run.write(b"\x11");
     run.wait_for_text("Quit");

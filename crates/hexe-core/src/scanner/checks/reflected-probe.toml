@@ -8,7 +8,7 @@ name = "Reflected input"
 kind = "single"
 severity = "info"
 tags = ["reflection", "xss-candidate"]
-contexts = ["param.value", "body.form.value", "path.segment", "header.value:custom"]
+contexts = ["param.value", "body.form.value", "path.segment", "header.value:custom", "cookie.value"]
 payloads = ["hexeR3Fl3ct0rZ9", "hexeR3Fl3ct0rZ9<>\"'"]
 
 [check.detect]

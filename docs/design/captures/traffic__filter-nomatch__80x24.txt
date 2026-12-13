@@ -1,6 +1,6 @@
- Traffic ▾ proxy ▾   / nothing-matches     2xx 3xx 4xx 5xx scope clear  0 of 20
-    # Method Host             Path                            Status  Size
-
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   / nothing-matches  2xx 3xx 4xx 5xx ● assets clear  0 of 20
+   #▼ Method Host             Path                            Status  Size
 
 
 
@@ -11,8 +11,8 @@
 
                                 No matching items
                           20 items hidden by the filter
+              assets hidden: images, media, CSS, fonts, source maps
                             / edit · x clear filters
-
 
 
 

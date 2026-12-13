@@ -1,12 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 767
+assertion_line: 768
 expression: app.screen()
 ---
- ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
-                 │ [ Cast ]  [ Cast group ]  group login flow · 1 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │━ ▸ Request · 45 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
-  Held         0 │  1 GET /login HTTP/1.1                                                │                                                                      
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ Recast ▾ ▶ (3) 3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                                                   
+                 │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
   Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
   Findings     – │  3                                                                    │                                                                      
   Signals      0 │  4                                                                    │                                                                      
@@ -14,9 +15,9 @@ expression: app.screen()
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
   Bench          │                                                                       │                                                                      
-  ▶ (3) login f… │                                                                       │                                                                      
-▸   GET /login   │                                                                       │                                                                      
-  GET /api/v1/c… │                                                                       │                                                                      
+▸ Recast       4 │                                                                       │                                                                      
+  Ritual       0 │                                                                       │                                                                      
+  Scanner      0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -38,7 +39,6 @@ expression: app.screen()
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
-                 │                                                                       │                                                                      
   Apprentice   0 │                                                                       │                                                                      
   ○ off          │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -47,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                       │                                                                      
     :8080        │                                                                       │                                                                      
   Intercept off  │                                                                       │                                                                      
- Recast › login flow · 1 of 3 │ Intercept off                                 Collapsed login flow · Ctrl+Shift+F5 toggles · ^G go to · ^P palette · M-; menu
+ Recast › login flow · 3 of 3 │ Intercept off                                 Collapsed login flow · Ctrl+Shift+F5 toggles · ^G go to · ^P palette · M-; menu

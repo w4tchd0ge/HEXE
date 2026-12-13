@@ -31,7 +31,7 @@ that stops spending a scarce global chord on every rare action.
 
 | # | Area | Problem | Fix | Source |
 |---|---|---|---|---|
-| M1 | Layout | **Comparer never restacks below 80 cols** — lists *and* diffs stay side-by-side; a request line can't fit at 60–79 wide. | Gate `halves()` on `width >= STACK_BELOW`, else stack in reading order. | `tools/comparer/render.rs:35,49` |
+| M1 | Layout | **Scry never restacks below 80 cols** — lists *and* diffs stay side-by-side; a request line can't fit at 60–79 wide. | Gate `halves()` on `width >= STACK_BELOW`, else stack in reading order. | `tools/scry/render.rs:35,49` |
 | M2 | Layout | **Scanner issues table has no header and truncates by `chars()` not cells** — wide chars misalign. | Add a header row like Proxy/Logger; truncate on cell width (`cells()`/`fit()`). | `tools/scanner/render.rs:218,337` |
 | M3 | Mouse | **Recast target field has no hit region while editing** — clicking in the field (to place the caret) does nothing and it doesn't hover-light. | Push a hit region across the field width in the edit branch, as Proxy's search field does. | `tools/recast/render.rs:259–281` |
 | M4 | Keys | **Recast/Ritual tab-step has no terminal-portable fallback** (kitty `ctrl+,/.` + Alt only). | Add `ctrl+pageup`/`ctrl+pagedown` to all four. | `keymap.default.toml:197,254` |
@@ -55,7 +55,7 @@ that stops spending a scarce global chord on every rare action.
 
 ## NICE
 
-- Comparer/shell wide-screen: Logger detail stays stacked even at 200 cols — consider detail-beside-table at 120+ (as Graph does).
+- Scry/shell wide-screen: Logger detail stays stacked even at 200 cols — consider detail-beside-table at 120+ (as Graph does).
 - `▸` overloaded as a renderer-cycle control (`render_view/draw.rs:764`) and `◆` project marker painted accent (`settings/render.rs:972`) — both already carry a non-colour signal; move to `‹ ›` / `info`.
 - Page emphasis mapped to focus-accent orange (`render_view/draw.rs:110`) can read as interactive; use a distinct content token.
 - Ritual attack sub-tab titles single-step ellipsize; step them full→short→bare like deck titles.
@@ -103,7 +103,7 @@ config, and nearly every tool render — i.e. it overlaps most of the code fixes
 below. To avoid merge churn, the audit fixes land **after** it merges.
 
 1. **Resize lane merges first** (closes M9 and the split-ratio customization gap).
-2. **Batch A — real bugs (low risk):** M1 Comparer restack, M2 Scanner table
+2. **Batch A — real bugs (low risk):** M1 Scry restack, M2 Scanner table
    header + cell-width truncation, M3 Recast target-field hit region, M7 copy
    de-shout. Each with a regression/snapshot test.
 3. **Batch B — accent discipline (low risk, snapshot-backed):** M8 + the tier-1

@@ -150,6 +150,15 @@ pub struct Snapshot {
 pub enum EngineNotice {
     /// The proxy listener changed state.
     Listener(ListenerState),
+    /// The proxy could not listen on `addr` because other software holds
+    /// the port (playtest C1); sent before the listener's `Stopped`.
+    /// Never sent for the example project, which falls back by itself.
+    ProxyPortInUse {
+        /// The address that is taken.
+        addr: SocketAddr,
+        /// The next free port on that address, if one was found.
+        free: Option<u16>,
+    },
     /// The CA is loaded; its certificate is at `cert_path`.
     CaReady {
         /// The PEM certificate users import into their browser.
@@ -435,6 +444,18 @@ pub enum EngineNotice {
         /// What happened.
         update: ScanUpdate,
     },
+    /// A marker a scan planted surfaced in a later recorded response (the
+    /// stored-input tracer, SC8.c): the late issue, keyed by its **task**.
+    /// There is no request id: the task may have been reopened after a
+    /// restart, long after its run's id was gone. Delivered, never dropped.
+    ScanLate {
+        /// The task as it is now (reopened: matched, `late`).
+        task: Box<hexe_core::scanner::ScanTask>,
+        /// The issue, with the plant and the surfacing as its evidence.
+        issue: Box<ScanIssueView>,
+        /// How long after the plant the marker surfaced (ms).
+        late_by_ms: u64,
+    },
     /// A passive check booked an issue on a recorded row (SC2), or a stored
     /// passive issue after a load. Delivered (a coalesced flush waits for
     /// room; nothing the list must show is dropped).
@@ -462,6 +483,16 @@ pub enum EngineNotice {
         sweep: RequestId,
         /// What happened.
         update: PassiveSweepUpdate,
+    },
+    /// Reply to
+    /// [`EngineHandle::scan_issue_list`](super::EngineHandle::scan_issue_list):
+    /// the issue book's rows the query asked for, ranked (the findings
+    /// menu).
+    ScanIssueList {
+        /// The id the call returned.
+        request: RequestId,
+        /// The rows, severity then newest first.
+        rows: Vec<hexe_core::scanner::IssueSummary>,
     },
     /// The project's stored scan tasks, loaded at engine start (Q5; a task
     /// that was running when HEXE closed is `interrupted`).
@@ -744,6 +775,14 @@ pub enum EngineNotice {
     /// The loaded plugins changed without a request behind it (a contained
     /// hook panic disabled one, I2): the Extensions tab replaces its list.
     PluginsChanged(Vec<super::plugins::PluginRow>),
+    /// A plugin's refusal counts moved (PC6 §13.9, QA-2732): the rows with
+    /// their access info as they are now. Extensions takes only the access
+    /// info from them (selection, scroll and cursors stay).
+    PluginRefusals(Vec<super::plugins::PluginRow>),
+    /// At start, directory plugins with autoload on were not loaded
+    /// because their files changed (PC6, `plugin-views.md` §13.7): their
+    /// ids, for one Warn toast. Never a dialog.
+    PluginsAutoloadSkipped(Vec<String>),
     /// A plugin's hooks reported something for one proxied exchange (I2):
     /// the Extensions tab's activity log. All text is from the plugin.
     PluginActivity(Box<super::plugins::PluginActivity>),
@@ -791,6 +830,62 @@ pub enum EngineNotice {
         /// The [`ViewsApi::event`](super::plugin_views::ViewsApi::event)
         /// call that was refused.
         request: RequestId,
+    },
+    /// What plugins registered as settings and what they stored changed
+    /// (PC2): the sections, the refused ones, the values that do not fit,
+    /// each secret's state, the stores. Delivered, not coalesced; Settings
+    /// and Extensions follow it.
+    PluginSettings(Box<super::plugin_settings::SettingsUpdate>),
+    /// The set of plugin commands changed (PC3): after a load, enable,
+    /// disable, unload or fault. Delivered, not coalesced; the palette,
+    /// the Space menu, help, the keymap and Extensions follow it.
+    PluginCommands(Box<super::plugin_commands::CommandsUpdate>),
+    /// How one plugin command run ended (PC3). Delivered, in order.
+    PluginCommandDone {
+        /// The plugin's id.
+        plugin: String,
+        /// The command's id within the plugin.
+        command: String,
+        /// The [`CommandsApi::run`](super::plugin_commands::CommandsApi::run)
+        /// call this answers.
+        request: RequestId,
+        /// What it produced.
+        outcome: super::plugin_commands::CommandOutcome,
+    },
+    /// A plugin secret was stored in or removed from the keychain (PC2).
+    /// Never carries the value.
+    PluginSecretSaved {
+        /// The [`PluginSettingsApi::set_secret`](super::plugin_settings::PluginSettingsApi::set_secret) call.
+        request: RequestId,
+        /// The section's config key.
+        key: String,
+        /// The field's key.
+        field: String,
+        /// Done, or why not (plain words).
+        result: Result<(), String>,
+    },
+    /// A plugin secret read for the 30 s reveal (PC2); `None`: not set, or
+    /// the keychain did not answer. `Debug` never shows it.
+    PluginSecret {
+        /// The [`PluginSettingsApi::reveal_secret`](super::plugin_settings::PluginSettingsApi::reveal_secret) call.
+        request: RequestId,
+        /// The section's config key.
+        key: String,
+        /// The field's key.
+        field: String,
+        /// The secret.
+        value: Option<hexe_core::creds::Secret>,
+    },
+    /// A plugin's stored data was deleted (PC2), or why not.
+    PluginStoreDeleted {
+        /// The [`PluginSettingsApi::delete_store`](super::plugin_settings::PluginSettingsApi::delete_store) call.
+        request: RequestId,
+        /// The plugin's id (its stores are owned by the id).
+        plugin: String,
+        /// Which store.
+        scope: hexe_core::plugin::StoreScope,
+        /// Done, or why not.
+        result: Result<(), String>,
     },
     /// The Apprentice (M10) changed — server state, activity log or notes.
     /// Coalescing "re-read the snapshot" signal (the Canary pattern); the
@@ -973,6 +1068,35 @@ pub enum ScanUpdate {
     /// The scan's task as it is now (Q5): sent when it is created and when
     /// it ends, so the list keeps what it ran and its counts.
     Task(Box<hexe_core::scanner::ScanTask>),
+    /// The Oracle interactions behind the issue just sent for this scan
+    /// (SC3): `late` when they arrived after the run stopped waiting and
+    /// reopened the task.
+    Interactions(Box<ScanOastView>),
+}
+
+/// The out-of-band evidence of one scan issue (SC3, `docs/ux/scanner-oast.md`
+/// §2.3, §5): typed fields only, no server-controlled text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScanOastView {
+    /// `Some` for a late hit: how long after the run stopped waiting (ms).
+    pub late_by_ms: Option<u64>,
+    /// The interactions, oldest first (bounded by the issue's own cap).
+    pub rows: Vec<ScanOastRow>,
+}
+
+/// One Oracle interaction on an issue.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScanOastRow {
+    /// `dns`, `http` or `smtp`.
+    pub channel: &'static str,
+    /// Who made it (address, as text).
+    pub client: String,
+    /// The payload's label (validated `a-z0-9`).
+    pub label: String,
+    /// The Oracle's interaction id (to open it in Oracle).
+    pub interaction_id: String,
+    /// For a late hit: how long after the run stopped waiting (ms).
+    pub late_by_ms: Option<u64>,
 }
 
 /// What the Rerun with changes… form offers (Q5), computed off the UI

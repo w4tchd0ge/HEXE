@@ -1140,7 +1140,8 @@ fn apply_protocol(
     })
 }
 
-/// The tab's opt-in `Content-Length` update alone.
+/// The tab's `Content-Length` update alone (on unless the tab switched it
+/// off).
 fn apply_length_fix(
     request: &HttpMessage,
     options: &TabOptions,

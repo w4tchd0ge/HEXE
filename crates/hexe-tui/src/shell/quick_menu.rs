@@ -68,11 +68,9 @@ pub enum ShellCmd {
     RitualNew,
     /// Go to the Extensions tool.
     Extensions,
-    /// Open bench item `n` (zero-based; `bench.open.1` is 0).
+    /// Open Bench row `n`, a tool (zero-based; `bench.open.1` is 0).
+    /// Navigation only: it never creates an item.
     Bench(usize),
-    /// A click on the group heading drawn above bench item `n` (Q3):
-    /// shows the item and collapses or expands its group (mouse only).
-    BenchHeading(usize),
     /// Enter (or leave) the Mark rows mode on the focused list.
     MarkRows,
     /// Enter (or leave) the Resize panes mode.
@@ -127,6 +125,11 @@ pub enum ShellCmd {
     /// The project actions as one small menu (UX-03-08 #8: Open, New,
     /// Save as, Recent), the Space menu's `projects…`.
     Projects,
+    /// Open (or close) the findings menu under the stats bar's
+    /// `findings N` (lens shell): the scanner's active and passive issues.
+    FindingsMenu,
+    /// In the findings menu: the next filter (all, active, passive).
+    FindingsFilter,
 }
 
 impl ShellCmd {
@@ -163,6 +166,8 @@ impl ShellCmd {
             BenchShow,
             Back,
             Projects,
+            FindingsMenu,
+            FindingsFilter,
         ]);
         v
     }
@@ -183,7 +188,6 @@ impl ShellCmd {
                 (Some(id), Some(title)) => (*id, *title),
                 _ => ("bench.open", "Go to bench item"),
             },
-            BenchHeading(_) => ("mouse.bench_heading", "Collapse or expand group"),
             MarkRows => ("mode.mark_rows", "Mode: mark rows"),
             ResizePanes => ("mode.resize", "Mode: resize panes"),
             MarkToggle => ("mark.toggle", "Mark or unmark row"),
@@ -214,6 +218,8 @@ impl ShellCmd {
             CopyAs => ("act.copy_as", "Copy as…"),
             BenchShow => ("shell.bench", "Show the bench"),
             Back => ("shell.back", "Back to the list"),
+            FindingsMenu => ("shell.findings_menu", "Open the findings menu"),
+            FindingsFilter => ("findings_menu.filter", "Findings menu: next filter"),
         };
         (id, title, C::Navigation)
     }
@@ -366,8 +372,8 @@ pub struct Menu {
     /// A muted heading above each column (`Lenses`, `Tools and pages`).
     pub headings: Vec<String>,
     /// A heading inside column 1 before the row of that index (`Bench`),
-    /// with a blank row before it; and a muted note under it when empty.
-    pub inner_heading: Option<(String, Option<usize>, Option<String>)>,
+    /// with a blank row before it.
+    pub inner_heading: Option<(String, usize)>,
     /// A heading inside column 0 before the row of that index (`Learn`,
     /// Q7), with a blank row before it.
     pub left_heading: Option<(String, usize)>,
@@ -560,6 +566,17 @@ pub fn go_learn_rows(in_example: bool, paused: bool) -> Vec<(Action, &'static st
     ]
 }
 
+/// The navigation menu's row for HEXE's own browser (playtest B4): the
+/// visible, lettered way to `browser.launch`, which has no chord of its
+/// own (`keybindings.md` §3.11). It sits in the right column before
+/// Settings.
+pub fn go_browser_row() -> (Action, &'static str) {
+    (
+        Action::Browser(crate::tools::jobs::browser::BrowserCmd::Launch),
+        "HEXE's browser",
+    )
+}
+
 /// The `go to id…` prompt (U6, Space ▸ Find): a one-line field above the
 /// status line and the reason the last `Enter` did not go.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -645,7 +662,7 @@ pub fn space_act_rows() -> Vec<(Action, &'static str)> {
         (Action::SendToRitual, "ritual"),
         (Action::Insertion(InsertionCmd::Toggle), "pick scan points…"),
         (Action::QuickCast, "cast a check…"),
-        (Action::SendToComparer, "compare with…"),
+        (Action::SendToScry, "compare with…"),
         (Action::SendToTransmuter, "transmute…"),
         (Action::PipeToShell, "pipe to shell…"),
         (Action::Shell(ShellCmd::CopyAs), "copy as…"),

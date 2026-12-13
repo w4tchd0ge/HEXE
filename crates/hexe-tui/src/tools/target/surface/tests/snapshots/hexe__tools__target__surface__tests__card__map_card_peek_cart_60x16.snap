@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1491
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
    Host, service, path                    Req Status Sev.   
          /account  GET                      2 ▄▄▄▄▄▄       ▀
@@ -15,7 +16,6 @@ expression: app.screen()
   Requests  #11  201    193 B  proxy  +3                    
   Params    body.json.value  sku     A-1001  +2             
   Cookies   sid  ••• (10)  in 17 requests on this host      
-                                                            
                                                             
                                                             
  cart │ Intercept off       v close peek · r run · ^G go to

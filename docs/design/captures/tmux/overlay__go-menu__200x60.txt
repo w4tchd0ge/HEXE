@@ -20,7 +20,7 @@
                  │   18 GET    /api/v1/orders                    200   9┃▸ Traffic              20     Recast, new item        ┃
                  │   19 GET    /account                          200   8┃  Held                  0     Ritual, new item        ┃
                  │   20 GET    /search?q=shoes&sort=name&page=2  200   8┃  Map                   1     Transmuter              ┃
-                 │                                                      ┃  Findings              0     Comparer                ┃
+                 │                                                      ┃  Findings              0     Scry                    ┃
                  │                                                      ┃  Signals               0     Settings                ┃
                  │                                                      ┃  Jobs                  0     Extensions              ┃
                  │                                                      ┃  Apprentice            0                             ┃

@@ -16,7 +16,7 @@ The mocks below follow this. Apply it to the shell brief's mocks 1, 2, 4, 5, 6 a
 ## What I want
 
 1. **Quick menus on a chord.** `Ctrl+Shift+G` opens a navigation menu. A window appears, and one highlighted letter of each name goes there. The mouse works too.
-2. **Recast tools.** Buttons to cast the request and to group requests. A form of Burp's Inspector: a small pane to the side with information, and a way to transmute the highlighted bytes.
+2. **Recast tools.** Buttons to cast the request and to group requests. A small pane to the side with information, and a way to transmute the highlighted bytes.
 3. **A shortcut for entering modes**, for example insertion mode.
 4. **More scan options.** Today I can only clear finished scans. I want to rerun a scan, with adjusted settings if I like.
 5. **A tutorial.** A guided tour in an example project that teaches the shortcuts and the UI. It highlights where to press, puts a description above that area and darkens the rest. On first use HEXE asks whether I want it. Each tab can show its own short tour the first time I visit it. A setting turns it on or off.
@@ -33,7 +33,7 @@ The mocks below follow this. Apply it to the shell brief's mocks 1, 2, 4, 5, 6 a
 - Actions: `recast.cast` (`ctrl+space`, `f5`), `history_next` / `history_prev`, `tab_next` / `tab_prev` / `tab_new` / `tab_close` / `tab_reopen` / `tab_rename` / `tab_duplicate`, `edit_target` (`ctrl+l`), `cancel`, `paste_as_tab`, `auto_content_length`, `template_change`. There is no grouping.
 - Spec §8 defines bound groups with four send modes. `hexe_core::send` implements all four (`single`, `sequence.shared_conn`, `sequence.multi_conn`, `parallel.single_packet`) with capture, rewrite and the cookie jar. Recast consumes only `SendEngine::single_exchange`.
 
-**Inspector precedents**
+**Cast Settings precedents**
 - Transmuter has smart decode and chains. `graph::node_for_selection` resolves an editor selection to a param, cookie or value. Proxy draws a `derived · …` line from `graph().enrich(id)`.
 - Transform selection (Cauldron N4) is not built. There is no way to transform a selection in place.
 
@@ -78,7 +78,7 @@ Open. These defaults apply unless I say otherwise in this session:
 |---|---|---|---|
 | Traffic | `t` | Recast, new item | `r` |
 | Held | `h` | Transmuter | `u` |
-| Map | `m` | Comparer | `c` |
+| Map | `m` | Scry | `c` |
 | Findings | `f` | Settings | `e` |
 | Signals | `s` | Extensions | `x` |
 | Jobs | `j` | bench items | `1` to `9` |
@@ -92,8 +92,8 @@ Lenses show their live counts. Under the classic shell the same menu lists the t
 
 ### 2. Recast action bar
 
-- One row under the context line: `[ Cast ]`, `[ Cast group ]`, the group chip, then right-aligned `[ Group… ]`, `[ Inspector ]`, `[ + New ]` (mock 3).
-- `[ Cast ]` is the default button. `[ Inspector ]` is drawn bold and underlined while the Inspector is open.
+- One row under the context line: `[ Cast ]`, `[ Cast group ]`, the group chip, then right-aligned `[ Group… ]`, `[ Cast Settings ]`, `[ + New ]` (mock 3).
+- `[ Cast ]` is the default button. `[ Cast Settings ]` is drawn bold and underlined while the pane is open.
 - Each button is the same `Action` as its key, records a hit region and lights up on hover.
 - When the row is short, buttons give way from the right. `[ Cast ]` never drops.
 - The target stays in the context line (`#14 GET /search to http://127.0.0.1:9000`).
@@ -108,9 +108,9 @@ Lenses show their live counts. Under the classic shell the same menu lists the t
 - `[ Cast group ]` sends the whole group with its mode after the usual scope check. Each member records its own attempt. Values pass between members with the existing `{{var}}` capture and rewrite.
 - A group cast is explicit. Nothing is sent because an item was added to a group.
 
-### 4. The Inspector
+### 4. Cast Settings
 
-- A pane of the Recast view and of any opened exchange. It opens under the response. From 200 cells it is a third column. `[ Inspector ]` and one key toggle it.
+- A pane of the Recast view and of any opened exchange. It opens under the response. From 200 cells it is a third column. `[ Cast Settings ]` and one key toggle it.
 - Views on its rule: `selection`, `request`, `response`.
 - **`selection`** (shown when something is selected):
   - the length, the position, and what the bytes are in the insertion taxonomy (`param.value q`);
@@ -121,7 +121,7 @@ Lenses show their live counts. Under the classic shell the same menu lists the t
 - **Transmute…** opens a chain picker for the selection with a preview, and replaces the bytes on apply.
 - Below that, and in the `request` view: query params, body params, cookies, header names, and the number of insertion points. Selecting a row selects its span in the editor.
 - **`response`**: status, type, size, time, Set-Cookie, title.
-- Raw bytes stay authoritative. The Inspector reads spans and writes only through the editor's own edit path.
+- Raw bytes stay authoritative. Cast Settings reads spans and writes only through the editor's own edit path.
 - Decoding a large selection is bounded and runs off the UI thread.
 
 ### 5. Scan tasks
@@ -159,7 +159,7 @@ No new colour.
 | default button | `button(false, true)`; other buttons plain; an open toggle is bold and underlined |
 | group chip | label `text_muted`, values `text`, `▾` in `text_muted` |
 | editor selection | `selection`, as today |
-| Inspector | labels `text_muted`; names in the `name` role, values in `string`; notes `text_muted` |
+| Cast Settings | labels `text_muted`; names in the `name` role, values in `string`; notes `text_muted` |
 | scan form | field labels `text_muted`, values `text`, the selected field as a selected row |
 | tour dimming | as under a modal overlay: foreground to `border` or `text_disabled`, no bold |
 | tour callout tail | `▼` or `▲` in `border_focus`, set into the callout's edge |
@@ -179,7 +179,7 @@ Exact cell grids, one glyph per cell. The grids cannot show the highlighted lett
     4 POST   /┃  Lenses                  Tools and pages         ┃   -     0 ms
     5 GET    /┃▸ Traffic          23     Recast, new item        ┃   html  0 ms
     6 GET    /┃  Held              0     Transmuter              ┃█  html  0 ms
-    7 GET    /┃  Map               1     Comparer                ┃   json  0 ms
+    7 GET    /┃  Map               1     Scry                ┃   json  0 ms
     8 GET    /┃  Findings          0     Settings                ┃   json  0 ms
     9 GET    /┃  Signals           0     Extensions              ┃   json  0 ms
    10 GET    /┃  Jobs              0                             ┃▍  json  0 ms
@@ -226,13 +226,13 @@ Exact cell grids, one glyph per cell. The grids cannot show the highlighted lett
  Mode │ Intercept off                                  letter enter · Esc close
 ```
 
-### Mock 3: Recast with the action bar, a group and the Inspector, 160×45
+### Mock 3: Recast with the action bar, a group and Cast Settings, 160×45
 
-`%3Cscript%3E` on line 1 of the request is selected. `[ Inspector ]` is on. The group, the attempts and the Inspector's contents are illustrative; the request is from the captured session.
+`%3Cscript%3E` on line 1 of the request is selected. `[ Cast Settings ]` is on. The group, the attempts and the Cast Settings pane's contents are illustrative; the request is from the captured session.
 
 ```
  ◆ temporary     │ #14 GET /search to http://127.0.0.1:9000                                                                             attempts 1 200   2 200
-                 │ [ Cast ]  [ Cast group ]   group login flow · 3 of 3 · sequence, one connection ▾                       [ Group… ]  [ Inspector ]  [ + New ]
+                 │ [ Cast ]  [ Cast group ]   group login flow · 3 of 3 · sequence, one connection ▾                   [ Group… ]  [ Cast Settings ]  [ + New ]
   Traffic     25 │━ ▸ Request · 143 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 2852 B · 0 ms ────────────────────────────  raw  render ─
   Held         0 │ 1  GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │ 1  HTTP/1.1 200 OK
   Map          1 │ 2  Host: 127.0.0.1:9000                                               │ 2  Server: BaseHTTP/0.6 Python/3.13.18
@@ -256,7 +256,7 @@ Exact cell grids, one glyph per cell. The grids cannot show the highlighted lett
                  │                                                                       │
                  │                                                                       │
                  │                                                                       │
-                 │                                                                       │─ Inspector ───────────────────────────  selection  request response ─
+                 │                                                                       │─ Cast Settings ───────────────────────  selection  request response ─
                  │                                                                       │  Selection  12 B · line 1, col 15 · param.value q
                  │                                                                       │  as sent    %3Cscript%3E
                  │                                                                       │  url-decode <script>   8 B · nothing left to decode
@@ -344,11 +344,11 @@ Every row is dimmed except request #11. The callout's tail `▼` sits in its bot
 
 Add this phase to `PROJECT_CHECKLIST.md` and work it item by item with the definition of done in `CLAUDE.md`.
 
-- **Q0 Spec and notes.** The ux-engineer updates `docs/ux/shell.md` (quick menus, modes), `docs/ux/recast.md` (action bar, groups, Inspector), `docs/ux/keybindings.md` (the remap and what it frees) and the scanner section, and writes `docs/ux/tour.md`. Write the three design notes of Open 5. Append the decisions to `CLAUDE.md`. No code.
+- **Q0 Spec and notes.** The ux-engineer updates `docs/ux/shell.md` (quick menus, modes), `docs/ux/recast.md` (action bar, groups, Cast Settings), `docs/ux/keybindings.md` (the remap and what it frees) and the scanner section, and writes `docs/ux/tour.md`. Write the three design notes of Open 5. Append the decisions to `CLAUDE.md`. No code.
 - **Q1 Quick menus.** The overlay component, the navigation menu, the mode menu, the Space menu drawn the same way, and the keymap change: `findings.show` gives up `ctrl+shift+g`.
-- **Q2 Recast action bar.** Without groups first: `[ Cast ]`, `[ Inspector ]`, `[ + New ]`.
+- **Q2 Recast action bar.** Without groups first: `[ Cast ]`, `[ Cast Settings ]`, `[ + New ]`.
 - **Q3 Recast groups.** The group model, the dialog, the bench, persistence in the Recast project file, and Recast consuming the send plan for a group. Engine work: design note first.
-- **Q4 The Inspector.** Its three views, Edit decoded, Transmute…, Copy decoded. Build the selection transform so that Cauldron N4 can reuse it.
+- **Q4 Cast Settings.** Its three views, Edit decoded, Transmute…, Copy decoded. Build the selection transform so that Cauldron N4 can reuse it.
 - **Q5 Scan tasks.** The task keeps what it ran, Rerun, Rerun with changes, per-run options. Engine work: design note first.
 - **Q6 Tour engine.** Steps, anchors from the hit map, dimming, the callout, completion on an `Action`, Back, Skip, Esc. Mark rows and Resize panes as modes belong to Q1; do not build them here.
 - **Q7 Example project and demo site.** The bundled project, the loopback demo site, the six chapters. Engine work: design note first.
@@ -363,7 +363,7 @@ Acceptance, checked in the real app by keyboard and by mouse:
 4. `f8` then `i` enters insertion mode, and `f9` still does it directly.
 5. In Recast, clicking `[ Cast ]` sends the request exactly as `ctrl+space` does.
 6. A group of three requests cast as `sequence, one connection` records three attempts in order, and a value captured from the first reaches the second.
-7. Selecting `%3Cscript%3E` shows `<script>` in the Inspector. Edit decoded to `<b>` and apply: the request holds `%3Cb%3E`, and no other byte changed.
+7. Selecting `%3Cscript%3E` shows `<script>` in Cast Settings. Edit decoded to `<b>` and apply: the request holds `%3Cb%3E`, and no other byte changed.
 8. A finished scan can be rerun as it was, and rerun with another max-requests value. The check file is unchanged and both tasks are in the list.
 9. A fresh config asks about the tour once. The tour runs with the network unplugged. Each step completes by key and by mouse. `Esc` always leaves.
 10. With `[tutorial] enabled = false` nothing of the tour appears.
@@ -372,7 +372,7 @@ Acceptance, checked in the real app by keyboard and by mouse:
 
 - `CLAUDE.md` governs, as in the earlier briefs.
 - Send-to-tool never auto-sends. A group cast and a rerun are explicit, pass the scope check and confirm where a single cast or scan would.
-- Raw bytes stay authoritative. The Inspector and the tour never change a byte on their own.
+- Raw bytes stay authoritative. Cast Settings and the tour never change a byte on their own.
 - The tour must never trap the user or break the terminal. A panic inside it is contained like a plugin hook.
 - The demo site binds to loopback only and stops with the tour.
 - If something here conflicts with what you find in the code, or an open point blocks you, ask me. Do not guess.

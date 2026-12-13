@@ -1,12 +1,11 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 681
 expression: app.styled_at(depth)
 ---
- Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface r | 1-9 border@surface br | 9-11 border@surface | 11-17 border@surface bu | 17-21 border@surface | 21-30 border@surface b | 30-60 border@surface
-  ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 2-4 border_focus@surface | 4-20 accent@surface b | 20-58 border_focus@surface
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0
+    · 0-1 @surface | 1-60 border@surface
+ T┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s
+    · 0-1 @surface r | 1-2 border@surface br | 2-4 border_focus@surface | 4-20 accent@surface b | 20-58 border_focus@surface | 58-59 border@surface br | 59-60 @surface
   ┃ How much help do you want? You can change this in    ┃
     · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
   ┃ Settings.                                            ┃

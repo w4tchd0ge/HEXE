@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 assertion_line: 218
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ ◇ Host notes    host-notes · 5 hosts, 2 flagged                                                                                            5 
                  │━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes ────────────────────────────────────────────────────────────────────────────
   Traffic      – │▸ api.shop.test  3                                       │ host    api.shop.test                                                              
@@ -14,10 +15,9 @@ expression: app.screen()
                  │                                                         │                                                                                    
                  │                                                         │                                                                                    
   Bench          │                                                         │                                                                                    
-  nothing pinned │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
+  Recast       0 │                                                         │                                                                                    
+  Ritual       0 │                                                         │                                                                                    
+  Scanner      0 │                                                         │                                                                                    
                  │                                                         │                                                                                    
                  │                                                         │                                                                                    
                  │                                                         │                                                                                    

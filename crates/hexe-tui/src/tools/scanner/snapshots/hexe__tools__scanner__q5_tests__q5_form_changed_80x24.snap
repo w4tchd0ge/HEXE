@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 579
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Jobs ▾ tools  scans · 4 tasks                                        1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
   #     Check           Requests  │                                             
@@ -24,5 +26,4 @@ Check    ┗━━━━━━━━━━━━━━━━━━━━━━�
 Recipe         none                                                             
 Max requests   40                                                               
 Calibrate      on  2 control samples                                            
-Shared cookies on                                                               
  Rerun scan │ Intercept off             Tab next field · Enter run · Esc cancel

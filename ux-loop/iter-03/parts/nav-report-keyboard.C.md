@@ -1,6 +1,6 @@
 # Navigation report · keyboard-only · group C · iter-03
 
-Session `kbC3`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Comparer.
+Session `kbC3`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Scry.
 Start view = Traffic list right after `harness start` (120x40), row 20 preselected. The context line is now row 0 (`Traffic ▾ proxy ▾ / …`).
 "Way back" = Traffic list via `ctrl+g t` (2 actions) unless noted. It worked from every surface once overlays were closed with `esc`.
 Raw log: `ux-loop/harness/run/kbC3.log`.
@@ -103,10 +103,10 @@ Action count = keys from a fresh launch (one keyspec = one action).
 | recipe-import | yes | +3 (palette) | palette | yes, `esc` | not rechecked |
 | recipe-hmac-key | partial | +3 (palette `Add step: HMAC`) | palette | yes | inline `Key hex ▾ fill in`, no `HMAC key` modal |
 | recipe-failed | yes | ~10 (palette `New recipe`, `Add step: Base64 decode`, `tab text:%%%`) | trial-and-error | yes | not rechecked |
-| comparer | yes | 2 (`ctrl+g c`) | visible hint (Go to letter `C`) | yes (2) | yes |
-| comparer-list-menu | yes | ~17 (Send to Comparer ×2, `shift+f10`) | help screen | yes, `esc` | not rechecked |
-| comparer-diff-menu | yes | +4 (`alt+w tab tab shift+f10`) | visible hint (status `M-W words`) + help | yes, `esc` | not rechecked |
-| comparer-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
+| scry | yes | 2 (`ctrl+g c`) | visible hint (Go to letter `C`) | yes (2) | yes |
+| scry-list-menu | yes | ~17 (Send to Scry ×2, `shift+f10`) | help screen | yes, `esc` | not rechecked |
+| scry-diff-menu | yes | +4 (`alt+w tab tab shift+f10`) | visible hint (status `M-W words`) + help | yes, `esc` | not rechecked |
+| scry-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
 
 **Counts (95 ids): yes 68, partial 7, no 7, n/a 13.**
 
@@ -124,9 +124,9 @@ Action count = keys from a fresh launch (one keyspec = one action).
 - **Ritual**: `alt+i ctrl+g i alt+u alt+right down down enter text:aaa enter f4` → 6 results. `shift+f10`; `esc m j m` → `2 marked`. `alt+left alt+left up right×6` → Oracle payloads. `ctrl+l ctrl+a text:http://example.com enter f4` (from Payloads; field not visible there) → `Replace 6 results?`; `esc alt+left` shows `Target http://example.com:80`; `esc f4 tab enter` → out of scope.
 - **Insertion / Quick Cast**: `ctrl+r alt+shift+r f9 enter`; `down×6 enter` New Cast; `enter×9` → Ritual `Quick Cast: New Cast` 256 results. `alt+shift+r f9 enter down×5 enter` from file. Save: `down×8 right enter`, repeat with `down×7` (list grew) → `Overwrite the saved Cast?`. No-checks: `enter`/`esc tab` ×9. Quick Cast menu: `esc ctrl+home right×14 shift+right×5 shift+f10 down×7` (landed on `Selection ▸`), `left up enter`.
 - **Transmuter**: `ctrl+g u`, JWT text, `alt+t alt+t`, `alt+d`; `esc alt+t alt+d down×4 enter tab shift+f10` (menu was for Input), `esc tab shift+f10` (Output 1). Recipe: `alt+v down enter`, `enter enter`, `esc esc shift+f10`; palette Open/Save as/Edit recipe name/Copy share/Import/Export/Suggest/Add step: HMAC/New recipe/Add step: Base64 decode + `tab text:%%%`.
-- **Comparer**: `ctrl+g c`; `ctrl+g t shift+f10 down×5 enter`, `k k shift+f10 down×5 enter`, `ctrl+g c`, `shift+f10`, `esc alt+w tab tab shift+f10`.
+- **Scry**: `ctrl+g c`; `ctrl+g t shift+f10 down×5 enter`, `k k shift+f10 down×5 enter`, `ctrl+g c`, `shift+f10`, `esc alt+w tab tab shift+f10`.
 - **160x40**: `ctrl+r k ctrl+r`, palette `focus the rail`, `down`×7 → bench `GET /account` (status `Recast › Request`), `shift+f10` = editor menu; `esc f8 m a enter` → `Act on 2 marked · Group 2 items…`.
-- **80x24**: Apprentice sheet + lens views; Recast cast + Cast Settings + Group; insertion dropdown + New Cast; Ritual results; Transmuter recipe + Add operation; Comparer; `resize 79 24` (stacked Recast), `resize 62 24` (stacked Comparer).
+- **80x24**: Apprentice sheet + lens views; Recast cast + Cast Settings + Group; insertion dropdown + New Cast; Ritual results; Transmuter recipe + Add operation; Scry; `resize 79 24` (stacked Recast), `resize 62 24` (stacked Scry).
 
 ## 3. Friction log
 
@@ -156,9 +156,9 @@ Action count = keys from a fresh launch (one keyspec = one action).
 
 **F-KC-08** `focus-unclear` · The Ritual target field (`Target … ^L edit`) is drawn only in the Positions view, yet `ctrl+l` works from Payloads. My URL went into an invisible field. I found it only later, as `Target http://example.com:80` in Positions.
 
-**F-KC-09** `focus-unclear` · Ritual template positions are marked only by a dark-red background (`area bg=#5f0000`, colour-only). The header says `Template · 6 §`, but no `§` appears in the text.
+**F-KC-09** `focus-unclear` · Ritual template positions are marked only by a dark-red background (`area bg=#5f0000`, colour-only). The header says `Template · 6 ¤`, but no `¤` appears in the text.
 
-**F-KC-10** `inconsistent-binding` · Classic names remain: Ritual `The requests stay in Proxy › HTTP history`; Comparer items `#1 · Proxy #20 · request`; Recast `alt+t` toast `Target sends them`.
+**F-KC-10** `inconsistent-binding` · Classic names remain: Ritual `The requests stay in Proxy › HTTP history`; Scry items `#1 · Proxy #20 · request`; Recast `alt+t` toast `Target sends them`.
 
 **F-KC-11** `dead-end` · No Recast tab menu (rename/duplicate/close others): `alt+v` lists items only, and `shift+f10` there just closes the list. The `Follow redirect?` modal never appears: the palette follows at once.
 
@@ -210,5 +210,5 @@ Better:
 - recast-cast-group-confirm: no → yes (shown for an out-of-scope member). recast-not-sent: no → yes. recast-template-picker: no → yes.
 - New Cast form names itself in the status line (`Recast › New Cast`) (half of F-KC-17).
 - Transmuter status shows `M-T view`, `M-D decode`, `M-E encode`: JWT/decode discovery went from palette to visible hint.
-- Comparer: status `M-W words · M-B bytes` and a visible `Compare: Words Bytes …` bar (was F-KC-22). The list menu title now reads `#1 · Proxy #20 · request` (list-menu partial → yes).
-- Unchanged: about menu, Tier 2 confirm, Tier 3 opens on Plan, Space menu over the window, Ritual colour-only §, tab menu, bench menu, recipe share, panel menu position, Group dialog hints, 79-col Cast Settings drop, classic names.
+- Scry: status `M-W words · M-B bytes` and a visible `Compare: Words Bytes …` bar (was F-KC-22). The list menu title now reads `#1 · Proxy #20 · request` (list-menu partial → yes).
+- Unchanged: about menu, Tier 2 confirm, Tier 3 opens on Plan, Space menu over the window, Ritual colour-only ¤, tab menu, bench menu, recipe share, panel menu position, Group dialog hints, 79-col Cast Settings drop, classic names.

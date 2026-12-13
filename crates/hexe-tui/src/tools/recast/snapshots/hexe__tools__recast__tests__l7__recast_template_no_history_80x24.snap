@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 3891
 expression: "draw(&app_with(r), 80, 24)"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- 1 GET /account  +                                                              
- Target https://192.0.2.10:443                                          ^L edit 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Recast ▾ 1 GET /account  to https://192.0.2.10:443                             
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
  No history for this origin · plain request · browse it to carry your session   
-┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
-┃  1 GET /account?tab=1 HTTP/1.1       ┃│                                      │
-┃  2 Host: app.example                 ┃│                                      │
-┃  3 Accept: */*                       ┃│                                      │
-┃  4 Connection: close                 ┃│                                      │
-┃  5                                   ┃│                                      │
-┃  6                                   ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│            No response yet           │
-┃                                      ┃│  Appears after you send the request  │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━ Ln 1, Col 1 · 0/82 B ━━━━━ No body ━┛└──────────────────────────────────────┘
- Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette
+━ ▸ Request · 82 B ━━━ brief  raw  hex ━│─ Response ────────────────────────────
+  1 GET /account?tab=1 HTTP/1.1         │                                       
+  2 Host: app.example                   │                                       
+  3 Accept: */*                         │                                       
+  4 Connection: close                   │                                       
+  5                                     │                                       
+  6                                     │                                       
+                                        │                                       
+                                        │                                       
+                                        │            No response yet            
+                                        │  Appears after you send the request   
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

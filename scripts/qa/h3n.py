@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H3: editor selection in a read-only Proxy request pane -> Send to Comparer (selection); double-click token."""
+"""H3: editor selection in a read-only Proxy request pane -> Send to Scry (selection); double-click token."""
 import sys, os, subprocess, time, shutil
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "h3lib.py")).read())
 shutil.rmtree(QA + "/data", ignore_errors=True)
@@ -17,10 +17,10 @@ try:
     s.send("\x1b[H", .1)
     for _ in range(4): s.send("\x1b[1;2C", .1)
     print([l for l in s.sc.lines() if "selected" in l])
-    s.send("\x1b[112;6u", .4); s.send("Send to Comparer", .4); s.send("\r", .6); print(s.sc.lines()[-1].strip())
+    s.send("\x1b[112;6u", .4); s.send("Send to Scry", .4); s.send("\r", .6); print(s.sc.lines()[-1].strip())
     # double click on token 'esc'
     s.dbl(10, y, t=.5); print([l for l in s.sc.lines() if "selected" in l])
-    s.send("\x1b[112;6u", .4); s.send("Send to Comparer", .4); s.send("\r", .6)
+    s.send("\x1b[112;6u", .4); s.send("Send to Scry", .4); s.send("\r", .6)
     s.send(ALT("8"), .6)
     for l in s.sc.lines()[1:6]: print(l[:120])
 finally:

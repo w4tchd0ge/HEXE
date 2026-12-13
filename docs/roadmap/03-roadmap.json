@@ -97,7 +97,7 @@
         {
           "id": "X6",
           "title": "Panel layout: build the move half (PL3) + migrate remaining views onto the tree (PL4)",
-          "summary": "Two layout systems coexist (shared tree vs hand-rolled SplitPct). Build PL3 (swap/reorder/re-dock by mouse + keyboard, decks) and migrate Proxy/Logger/Findings/Comparer/Recast and ~30 views onto the tree so each resizes, moves and restores, retiring the reserved dead_code fields.",
+          "summary": "Two layout systems coexist (shared tree vs hand-rolled SplitPct). Build PL3 (swap/reorder/re-dock by mouse + keyboard, decks) and migrate Proxy/Logger/Findings/Scry/Recast and ~30 views onto the tree so each resizes, moves and restores, retiring the reserved dead_code fields.",
           "gap": "Panel layout — resize and move every panel (Phase PL)",
           "after": [],
           "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/mod.rs:1091", "PROJECT_CHECKLIST.md:384"]

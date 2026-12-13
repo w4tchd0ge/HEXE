@@ -62,6 +62,7 @@ pub fn editor_status_fit(
                 status: status.clone(),
                 caveats: caveats.to_vec(),
                 advice: false,
+                hold: None,
             });
         }
         return;
@@ -107,31 +108,96 @@ pub fn has_caveat(status: &EditorStatus, caveats: &[String]) -> bool {
     !caveats.is_empty() || status.hint.is_some()
 }
 
+/// The request menu's row for the per-tab fix on cast, as the length caveat
+/// names it when the switch has no key (the row's label in Recast's menu).
+/// One name in both places (B7 UX review): the cue says `menu: Auto
+/// length` and the menu has a row `Auto length` (with `on` or `off`).
+/// The longer `Fix Content-Length on cast` did not fit the status line at
+/// 120 columns beside the pinned hints (QA-2908), and `Fix length` sat
+/// next to the one-off edit `Fix Content-Length` under a near-identical
+/// name (QA-2918; that row is now `Fix Content-Length now`).
+pub const KEEP_LENGTH_ROW: &str = "Auto length";
+
+/// How many leading forms of [`length_caveats`] (fix on cast) name the
+/// switch: the ones the status line keeps before [`length_hold`].
+pub const LENGTH_HOLD_LEAD: usize = 2;
+
+/// The short length cues that still name the switch, with the fix on
+/// cast, longest first: the forms the lens status line holds before its
+/// tool hints give way (QA-2908; [`crate::hit::EditorSegment::hold`]).
+/// With a key: `Length 3→17 · M-L keeps it`. Without one the menu's row
+/// is named ([`KEEP_LENGTH_ROW`], always by that one name), then without
+/// the leading word (the row's name says what the numbers are), so the
+/// cue still says where to turn the fix off at 120 columns: `Length 3→17
+/// · menu: Auto length`, `3→17 · menu: Auto length`. A pane border never
+/// draws them: there the numbers, the selection and the detection come
+/// first.
+pub fn length_hold(m: &LengthMismatch, key: Option<&str>) -> Vec<String> {
+    let forms = length_caveats(m, true, key);
+    let Some(tiny) = forms.last() else {
+        return Vec::new();
+    };
+    match key {
+        Some(k) => vec![format!("{tiny} · {k} keeps it")],
+        None => {
+            let numbers = tiny.strip_prefix("Length ").unwrap_or(tiny);
+            vec![
+                format!("{tiny} · menu: {KEEP_LENGTH_ROW}"),
+                format!("{numbers} · menu: {KEEP_LENGTH_ROW}"),
+            ]
+        }
+    }
+}
+
 /// The border caveat for a `Content-Length` that does not match the body
 /// (C5), longest form first, for [`editor_status_fit`]. With the host's
-/// fix on cast (`auto`), what the cast will write; otherwise a `! `
-/// warning naming the fix key (`key`, when bound), which is the last part
-/// to go as the forms narrow (C5 UX review #3).
+/// fix on cast (`auto`), what the cast will write and how to keep the
+/// length as written (playtest B7: the fix is the default, so a hand-set
+/// or repeated length is rewritten unless the tab's switch is turned off):
+/// `key` is then the live binding of that switch
+/// ([`crate::action::Action::RecastAutoContentLength`]), and when it has
+/// none the request menu's row is named. Otherwise a `! ` warning naming
+/// the fix key (`key`, when bound), which is the last part to go as the
+/// forms narrow (C5 UX review #3).
 pub fn length_caveats(m: &LengthMismatch, auto: bool, key: Option<&str>) -> Vec<String> {
     let body = m.body;
     if auto {
-        return match m.declared {
-            DeclaredLength::Value(n) => vec![
+        let (long, short, tiny) = match m.declared {
+            DeclaredLength::Value(n) => (
                 format!("Content-Length {n} → {body} on cast"),
                 format!("Length {n} → {body} on cast"),
                 format!("Length {n}→{body}"),
-            ],
-            DeclaredLength::Missing => vec![
+            ),
+            DeclaredLength::Missing => (
                 format!("Content-Length: {body} added on cast"),
                 format!("Length {body} added on cast"),
                 format!("Length +{body}"),
-            ],
-            DeclaredLength::Invalid | DeclaredLength::Repeated => vec![
+            ),
+            // Repeated: the first is rewritten, the others removed.
+            DeclaredLength::Repeated => (
+                format!("Content-Length → one, {body} on cast"),
+                format!("Length → one, {body} on cast"),
+                format!("Length →{body}"),
+            ),
+            DeclaredLength::Invalid => (
                 format!("Content-Length → {body} on cast"),
                 format!("Length → {body} on cast"),
                 format!("Length →{body}"),
+            ),
+        };
+        // How to keep it, widest first; the bare forms are what is left
+        // when the line is short.
+        let keep = match key {
+            Some(k) => vec![
+                format!("{long} · {k} keeps it as written"),
+                format!("{short} · {k} keeps it"),
+            ],
+            None => vec![
+                format!("{long} · menu: {KEEP_LENGTH_ROW} keeps it as written"),
+                format!("{short} · menu: {KEEP_LENGTH_ROW}"),
             ],
         };
+        return keep.into_iter().chain([long, short, tiny]).collect();
     }
     // (long, short, shortest without "fixes")
     let (long, short, tiny) = match m.declared {
@@ -492,9 +558,11 @@ mod tests {
     /// Classic keeps its border title as it was (no lens cut).
     #[test]
     fn classic_titles_are_not_cut() {
+        // ST0.b: classic-only, delete with the classic shell
         let area = Rect::new(0, 0, 12, 3);
         let mut buf = Buffer::empty(area);
-        crate::tools::pane_block("Response body", false, &Theme::default()).render(area, &mut buf);
+        crate::tools::pane_block("Response body", false, &crate::testkit::classic_theme())
+            .render(area, &mut buf);
         assert!(!row(&buf, 0).contains('…'), "{}", row(&buf, 0));
     }
 

@@ -1,0 +1,57 @@
+# External interaction (SC3, out-of-band). Replaces a URL- or host-shaped
+# value with a fresh Oracle address (a host name under your own Oracle server,
+# nothing else) and reports when the target looks it up or fetches it: the
+# value names a place the server goes to. Offered on values that already look
+# like a URL or a host (the `[check.when] value` shape below), the Referer and
+# forwarding headers, and Host. Needs an Oracle backend; without one the run is
+# inconclusive and sends nothing. A miss is inconclusive too, never "safe".
+[check]
+id = "external-interaction"
+name = "Server fetches a URL from input (out-of-band)"
+kind = "single"
+severity = "low"
+tags = ["out-of-band", "oast", "ssrf-candidate", "blind"]
+contexts = [
+  "param.value", "body.form.value", "body.json.value", "body.multipart.value",
+  "header.value:custom", "cookie.value",
+  "header.Referer", "header.X-Forwarded-Host", "header.X-Forwarded-Server", "header.X-Host",
+  "header.Forwarded", "header:Host",
+]
+payloads = ["{{oast.url}}", "{{oast.host}}"]
+description = "The application looked up or fetched an address it was given in a URL- or host-shaped input: the server goes where the request tells it."
+verify = "Open the interaction in Oracle: a fetch from the target's own address confirms it; a lookup from a public resolver, a link-preview service or a security product on the path does not."
+remediation = "Do not fetch or resolve addresses taken from requests. If the feature needs it, allow-list destinations server-side and block internal address ranges."
+references = ["CWE-918"]
+
+# Suggested (listed first) where the value is a URL with a scheme or a
+# scheme-relative one, also URL-encoded. Narrower than `[check.when]` below
+# (a bare host name is tested, but not suggested). Hints only order the list.
+[check.hints]
+value = '(?i)^(?:[a-z][a-z0-9+.\-]*(?::|%3a)(?://|%2f%2f)|(?://|%2f%2f))[^/\s]'
+
+# The value must already look like a URL (any scheme, also URL-encoded) or a
+# host name (`cdn.shop.test`, `shop.test:8080/path`, an IPv4 literal): free
+# text is not something the server fetches, nor is a dotted version (`1.2.3`:
+# a host name's last label has a letter).
+[check.when]
+value = '(?i)^(?:[a-z][a-z0-9+.\-]*(?::|%3a)(?://|%2f%2f)\S+|(?://|%2f%2f)\S+|(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+[a-z0-9\-]*[a-z][a-z0-9\-]*)\.?(?::[0-9]{1,5})?(?:/\S*)?)$'
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+  max_confidence = 0.85      # a lookup alone: a resolver or a prefetch can do that
+
+# An HTTP request to the planted host: the target fetched it.
+[[check.raise]]
+severity = "medium"
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["http"]
+
+[check.run]
+calibrate = false
+max_requests = 8
+oast_wait_secs = 10

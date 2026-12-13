@@ -50,6 +50,7 @@ use hexe_core::plugin::view::{config_key, ViewEvent, ViewModel, ViewSpec, MAX_PL
 use hexe_core::plugin::{PluginHost, PluginRegistry, ViewCallError, ViewId};
 
 use super::notice::{EngineNotice, NoticeTx, RequestId};
+use super::plugin_commands::{commands_update, CommandOutcome, CommandsUpdate};
 use super::plugins::{PluginRow, PluginsSlot};
 use super::EngineHandle;
 
@@ -60,6 +61,9 @@ const WATCH_EVERY: Duration = Duration::from_millis(250);
 /// How long the coordinator waits before it asks a busy plugin host
 /// again (an announcement made without it, QA-2553).
 const HOST_RETRY: Duration = Duration::from_millis(250);
+/// How often the coordinator compares the registry's refusal counter
+/// (PC6, QA-2732): a refusal shows within about this long.
+const REFUSAL_POLL: Duration = Duration::from_millis(500);
 /// The coordinator thread's name (logs, debuggers).
 pub const THREAD_NAME: &str = "hexe-plugin-views";
 /// The name of every worker thread (the one place providers are called).
@@ -142,7 +146,27 @@ enum Ask {
     Model,
     /// Its answer to what the user did.
     Event(ViewEvent),
+    /// PC2: tell the plugin which of its settings changed (the keys). Not
+    /// about a view: the job's view is a placeholder nothing is told of.
+    Settings(Vec<String>),
+    /// PC3: run one of the plugin's commands. Not about a view either.
+    Command(CommandAsk),
 }
+
+/// PC3: a command to run, with what the user had selected and which
+/// registration of it was asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CommandAsk {
+    id: String,
+    cx: hexe_core::plugin::MenuContext,
+    generation: u64,
+}
+
+/// The view id a settings job carries (never announced, never shown).
+// A valid view id (`[a-z0-9_]`), or the job could not be built.
+const SETTINGS_JOB_VIEW: &str = "settings_changed";
+/// The view id a command job carries (never announced, never shown).
+const COMMAND_JOB_VIEW: &str = "run_command";
 
 /// One call to make: a model to fetch or an event to hand over.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -166,6 +190,35 @@ impl Job {
 
     fn is_event(&self) -> bool {
         matches!(self.ask, Ask::Event(_))
+    }
+
+    /// PC2: `keys` of `plugin`'s settings changed.
+    fn settings(plugin: String, keys: Vec<String>) -> Option<Self> {
+        Some(Self {
+            plugin,
+            view: ViewId::new(SETTINGS_JOB_VIEW).ok()?,
+            request: None,
+            ask: Ask::Settings(keys),
+        })
+    }
+
+    fn is_settings(&self) -> bool {
+        matches!(self.ask, Ask::Settings(_))
+    }
+
+    /// PC3: run command `ask` of `plugin`.
+    fn command(plugin: String, ask: CommandAsk, request: RequestId) -> Option<Self> {
+        Some(Self {
+            plugin,
+            view: ViewId::new(COMMAND_JOB_VIEW).ok()?,
+            request: Some(request),
+            ask: Ask::Command(ask),
+        })
+    }
+
+    /// A job about no view (settings, a command): no view waits on it.
+    fn is_viewless(&self) -> bool {
+        matches!(self.ask, Ask::Settings(_) | Ask::Command(_))
     }
 }
 
@@ -231,6 +284,14 @@ struct State {
     pending: Vec<Pending>,
     /// The set last announced.
     last: Option<ViewsUpdate>,
+    /// PC3: the commands last announced.
+    last_commands: Option<CommandsUpdate>,
+    /// PC6 (QA-2732): the registry's refusal counter last said, and when
+    /// it was last compared.
+    refusal_epoch: u64,
+    refusals_checked: Option<Instant>,
+    /// The counter moved: say the new counts.
+    refusals_due: bool,
 }
 
 impl State {
@@ -271,8 +332,30 @@ impl State {
 
     /// Queues `job` on its plugin's worker unless the same view is queued
     /// already (the request id of the newer ask replaces the older).
-    fn enqueue(&mut self, job: Job) {
+    fn enqueue(&mut self, mut job: Job) {
         let at = self.workers.iter().position(|w| w.plugin == job.plugin);
+        // PC2: changed keys join a notification that still waits.
+        if let Ask::Settings(keys) = &mut job.ask {
+            let queued = at
+                .and_then(|at| self.workers.get_mut(at))
+                .and_then(|w| w.jobs.iter_mut().find(|q| q.is_settings()));
+            if let Some(Job {
+                ask: Ask::Settings(waiting),
+                ..
+            }) = queued
+            {
+                for k in keys.drain(..) {
+                    if !waiting.contains(&k) {
+                        waiting.push(k);
+                    }
+                }
+                return;
+            }
+            if self.queued() < MAX_QUEUED {
+                self.push(job);
+            }
+            return;
+        }
         if let Some(q) = at.and_then(|at| self.workers.get_mut(at)).and_then(|w| {
             w.jobs
                 .iter_mut()
@@ -329,10 +412,11 @@ impl State {
     fn push(&mut self, job: Job) {
         let at = self.workers.iter().position(|w| w.plugin == job.plugin);
         // Behind a call that is already overdue: waiting too.
-        let overdue = at
-            .and_then(|at| self.workers.get(at))
-            .and_then(|w| w.running.as_ref())
-            .is_some_and(|r| r.flagged);
+        let overdue = !job.is_viewless()
+            && at
+                .and_then(|at| self.workers.get(at))
+                .and_then(|w| w.running.as_ref())
+                .is_some_and(|r| r.flagged);
         if overdue {
             let p = self.pending(&job.plugin, job.view.as_str());
             if p.flag.is_none() {
@@ -367,6 +451,10 @@ struct Shared {
     host: Arc<StdMutex<PluginHost>>,
     /// Worker threads alive, abandoned ones included.
     threads: Arc<AtomicUsize>,
+    /// PC2: the settings and stores service, when the engine runs one.
+    settings: Option<Arc<super::plugin_settings::SettingsSvc>>,
+    /// PC6: the scanned packages, for the rows a refusal update carries.
+    packages: Option<super::plugin_packages::Packages>,
 }
 
 impl Shared {
@@ -378,6 +466,8 @@ impl Shared {
             registry,
             host,
             threads: Arc::new(AtomicUsize::new(0)),
+            settings: None,
+            packages: None,
         }
     }
 
@@ -471,7 +561,18 @@ fn refresh(shared: &Shared) {
 /// Starts the coordinator thread and the forwarder for the plugins in
 /// `slot`, reporting to `ui`. Must be called inside the runtime.
 pub fn spawn(slot: &PluginsSlot, ui: NoticeTx) -> ViewsSlot {
-    let shared = Arc::new(Shared::new(slot.registry(), slot.host()));
+    let mut shared = Shared::new(slot.registry(), slot.host());
+    shared.settings = slot.settings();
+    shared.packages = Some(slot.packages());
+    let shared = Arc::new(shared);
+    if let Some(svc) = &shared.settings {
+        let weak: Weak<Shared> = Arc::downgrade(&shared);
+        svc.on_refresh(Arc::new(move || {
+            if let Some(shared) = weak.upgrade() {
+                refresh(&shared);
+            }
+        }));
+    }
     // Weak in both hooks: the registry and the slot outlive nothing of
     // ours, and neither may keep the service alive.
     let weak: Weak<Shared> = Arc::downgrade(&shared);
@@ -510,7 +611,21 @@ fn run(shared: &Arc<Shared>) {
             if st.closed {
                 return;
             }
-            if st.refresh || st.dirty || (st.wants_thread() && !st.starved) {
+            // PC6 (QA-2732): a plugin refused something since the last
+            // look (a hook reading a secret it was not granted): at most
+            // one comparison per REFUSAL_POLL, so a busy plugin cannot
+            // make this spin.
+            let now = Instant::now();
+            if st
+                .refusals_checked
+                .is_none_or(|at| now.saturating_duration_since(at) >= REFUSAL_POLL)
+            {
+                st.refusals_checked = Some(now);
+                if shared.registry.refusal_epoch() != st.refusal_epoch {
+                    st.refusals_due = true;
+                }
+            }
+            if st.refresh || st.dirty || st.refusals_due || (st.wants_thread() && !st.starved) {
                 break;
             }
             if st.retry {
@@ -526,13 +641,38 @@ fn run(shared: &Arc<Shared>) {
                     st.refresh = true;
                 }
             } else {
-                st = shared.work.wait(st).unwrap_or_else(PoisonError::into_inner);
+                // Wakes for everything as before, and at least every
+                // REFUSAL_POLL to compare the refusal counter.
+                let (guard, _) = shared
+                    .work
+                    .wait_timeout(st, REFUSAL_POLL)
+                    .unwrap_or_else(PoisonError::into_inner);
+                st = guard;
             }
+        }
+        if st.refusals_due {
+            st.refusals_due = false;
+            drop(st);
+            refusals(shared);
+            continue;
         }
         if st.refresh {
             st.refresh = false;
             drop(st);
             announce(shared);
+            // PC2: the settings that changed since the last look go to
+            // their plugins' workers (never told on this thread).
+            let changes = shared.registry.take_settings_changes();
+            if !changes.is_empty() {
+                let mut st = shared.lock();
+                for (plugin, keys) in changes {
+                    if let Some(job) = Job::settings(plugin, keys) {
+                        st.enqueue(job);
+                    }
+                }
+                drop(st);
+                shared.work.notify_all();
+            }
             continue;
         }
         if st.dirty {
@@ -658,6 +798,48 @@ fn work(weak: &Weak<Shared>, registry: &PluginRegistry, id: u64, live: Live) {
         // A model, or the answer to an event: its model (if the view
         // changed) and what it asks hexe to do. Both come back clamped.
         let (result, effects) = match &job.ask {
+            // PC2: contained by the registry; a panic is the plugin's
+            // fault and the coordinator settles it.
+            Ask::Settings(keys) => {
+                let told = registry.settings_changed(&job.plugin, keys);
+                let Some(shared) = weak.upgrade() else {
+                    return;
+                };
+                let mut st = shared.lock();
+                st.refresh |= !told;
+                let idle = match st.workers.iter_mut().find(|w| w.id == id) {
+                    Some(w) => {
+                        w.running = None;
+                        w.jobs.is_empty()
+                    }
+                    None => {
+                        drop(st);
+                        shared.work.notify_all();
+                        return;
+                    }
+                };
+                // A plugin without a view keeps no thread waiting.
+                let viewless = !st
+                    .last
+                    .as_ref()
+                    .is_some_and(|set| set.views.iter().any(|v| v.plugin == job.plugin));
+                if idle && viewless {
+                    st.workers.retain(|w| w.id != id);
+                }
+                drop(st);
+                shared.out.notify_one();
+                shared.work.notify_all();
+                if idle && viewless {
+                    return;
+                }
+                continue;
+            }
+            Ask::Command(ask) => {
+                if !run_command_job(weak, registry, id, &job, ask) {
+                    return;
+                }
+                continue;
+            }
             Ask::Model => (registry.view_model(&job.plugin, &job.view).map(Some), None),
             Ask::Event(event) => match registry.view_event(&job.plugin, &job.view, event.clone()) {
                 Ok(answer) => (Ok(answer.model), Some(answer.effects)),
@@ -770,6 +952,32 @@ fn work(weak: &Weak<Shared>, registry: &PluginRegistry, id: u64, live: Live) {
     }
 }
 
+/// Says the refusal counts as they are now ([`EngineNotice::PluginRefusals`],
+/// PC6 §13.9, QA-2732): the rows of every plugin with their access info,
+/// read from the registry and the last scan (no rescan, no hashing). Like
+/// [`announce`] it never waits for the plugin host: while a load holds it
+/// the counter is left unread and compared again after [`REFUSAL_POLL`].
+fn refusals(shared: &Shared) {
+    let epoch = shared.registry.refusal_epoch();
+    let read = |host: &PluginHost| -> Vec<PluginRow> {
+        host.views().iter().map(PluginRow::from_view).collect()
+    };
+    let loaded = match shared.host.try_lock() {
+        Ok(host) => read(&host),
+        Err(TryLockError::Poisoned(poisoned)) => read(&poisoned.into_inner()),
+        Err(TryLockError::WouldBlock) => return,
+    };
+    let rows = match &shared.packages {
+        Some(pk) => super::plugin_packages::merge_rows(loaded, &shared.registry, pk),
+        None => loaded,
+    };
+    let mut st = shared.lock();
+    st.refusal_epoch = epoch;
+    st.announce.push_back(EngineNotice::PluginRefusals(rows));
+    drop(st);
+    shared.out.notify_one();
+}
+
 /// Settles pending faults, retires the workers of plugins that have no
 /// callable view any more, and queues [`EngineNotice::PluginViews`] when
 /// the set of views changed (and [`EngineNotice::PluginsChanged`] when a
@@ -839,7 +1047,32 @@ fn announce(shared: &Shared) {
         .filter_map(|v| row(v, None))
         .collect();
     // The plugins a worker may still call.
-    let callable: Vec<String> = views.iter().map(|v| v.plugin.clone()).collect();
+    let mut callable: Vec<String> = views.iter().map(|v| v.plugin.clone()).collect();
+    // PC2: a plugin with a settings section is told of changes on its
+    // worker, view or not (a disabled one is never called: the registry
+    // answers for it).
+    callable.extend(
+        shared
+            .registry
+            .registered_settings()
+            .into_iter()
+            .map(|s| s.plugin_id),
+    );
+    // PC3: a plugin with a command runs it on its worker, view or not.
+    let commands = commands_update(&shared.registry, &rows);
+    callable.extend(
+        commands
+            .commands
+            .iter()
+            .filter(|c| c.fault.is_none())
+            .map(|c| c.plugin.clone()),
+    );
+    // PC2: the settings sections, refusals, problems and stores.
+    let names: Vec<(String, String)> = rows
+        .iter()
+        .map(|r| (r.id.clone(), r.name.clone()))
+        .collect();
+    let settings = shared.settings.as_ref().and_then(|svc| svc.update(&names));
     for v in shared.registry.faulted_views() {
         let fault = fault_of(&v.plugin_id);
         views.extend(row(v, Some(fault)));
@@ -865,6 +1098,18 @@ fn announce(shared: &Shared) {
         st.workers.retain(|w| callable.contains(&w.plugin));
         if settled > 0 {
             st.announce.push_back(EngineNotice::PluginsChanged(rows));
+        }
+        if let Some(update) = settings {
+            st.announce
+                .push_back(EngineNotice::PluginSettings(Box::new(update)));
+        }
+        // PC3: the commands, when they changed (an empty set before any
+        // was announced is no news).
+        let known = st.last_commands.clone().unwrap_or_default();
+        if known != commands {
+            st.last_commands = Some(commands.clone());
+            st.announce
+                .push_back(EngineNotice::PluginCommands(Box::new(commands)));
         }
         // Before anything was announced the UI knows of no view: an empty
         // set is no news then.
@@ -926,10 +1171,14 @@ fn watch(shared: &Shared, now: Instant) {
         }
         r.flagged = true;
         w.overdue = true;
-        keys.push((r.job.plugin.clone(), r.job.view.as_str().to_owned()));
+        // PC2: a settings notification is no view's wait.
+        if !r.job.is_viewless() {
+            keys.push((r.job.plugin.clone(), r.job.view.as_str().to_owned()));
+        }
         keys.extend(
             w.jobs
                 .iter()
+                .filter(|j| !j.is_viewless())
                 .map(|j| (j.plugin.clone(), j.view.as_str().to_owned())),
         );
     }
@@ -1028,6 +1277,116 @@ async fn deliver_announced(shared: &Shared, ui: &NoticeTx) -> bool {
         if !ui.deliver(notice).await {
             return false;
         }
+    }
+}
+
+/// PC3: runs command job `job` on worker `id` and says how it ended
+/// ([`EngineNotice::PluginCommandDone`]). An answer is sent with its
+/// effects only while the same registration of the command is still
+/// enabled: one that comes after the plugin was disabled, unloaded or
+/// reloaded is [`CommandOutcome::Dropped`] (no effect, no toast). False
+/// when the worker is retired and its thread ends.
+fn run_command_job(
+    weak: &Weak<Shared>,
+    registry: &PluginRegistry,
+    id: u64,
+    job: &Job,
+    ask: &CommandAsk,
+) -> bool {
+    // A run asked of a registration that is gone (the plugin was reloaded
+    // while the job waited in the queue) is never handed to the new
+    // instance: the user asked the old one.
+    let asked =
+        |r: &PluginRegistry| r.command_generation(&job.plugin, &ask.id) == Some(ask.generation);
+    let result = if asked(registry) {
+        registry.run_command(&job.plugin, &ask.id, &ask.cx)
+    } else {
+        Err(ViewCallError::Gone)
+    };
+    let current = asked(registry);
+    let outcome = match result {
+        Ok(answer) if current => CommandOutcome::Done(answer.effects),
+        Ok(_) | Err(ViewCallError::Gone) => CommandOutcome::Dropped,
+        Err(ViewCallError::Panicked(msg)) => CommandOutcome::Failed(msg),
+    };
+    let panicked = matches!(outcome, CommandOutcome::Failed(_));
+    let Some(shared) = weak.upgrade() else {
+        return false;
+    };
+    let mut st = shared.lock();
+    // The plugin is faulted now: the coordinator settles it and says so.
+    st.refresh |= panicked;
+    let Some(at) = st.workers.iter().position(|w| w.id == id) else {
+        // Abandoned while the call ran: the app clears its busy mark when
+        // the command leaves the set it knows.
+        drop(st);
+        shared.work.notify_all();
+        return false;
+    };
+    let idle = match st.workers.get_mut(at) {
+        Some(w) => {
+            w.running = None;
+            w.jobs.is_empty()
+        }
+        None => true,
+    };
+    if let Some(request) = job.request {
+        st.announce.push_back(EngineNotice::PluginCommandDone {
+            plugin: job.plugin.clone(),
+            command: ask.id.clone(),
+            request,
+            outcome,
+        });
+    }
+    // A plugin without a view keeps no thread waiting.
+    let viewless = !st
+        .last
+        .as_ref()
+        .is_some_and(|set| set.views.iter().any(|v| v.plugin == job.plugin));
+    let retire = idle && viewless;
+    if retire {
+        st.workers.retain(|w| w.id != id);
+    }
+    drop(st);
+    shared.out.notify_one();
+    shared.work.notify_all();
+    !retire
+}
+
+impl ViewsSlot {
+    /// PC3: queues command `command` of `plugin` (registration
+    /// `generation`) on the plugin's worker. Never runs plugin code here.
+    pub(super) fn run_command(
+        &self,
+        plugin: &str,
+        command: &str,
+        cx: hexe_core::plugin::MenuContext,
+        generation: u64,
+        request: RequestId,
+    ) {
+        let ask = CommandAsk {
+            id: command.to_owned(),
+            cx,
+            generation,
+        };
+        let Some(job) = Job::command(plugin.to_owned(), ask, request) else {
+            return;
+        };
+        let mut st = self.shared.lock();
+        if st.queued() >= MAX_QUEUED {
+            st.announce.push_back(EngineNotice::PluginCommandDone {
+                plugin: plugin.to_owned(),
+                command: command.to_owned(),
+                request,
+                outcome: CommandOutcome::Busy,
+            });
+            drop(st);
+            self.shared.out.notify_one();
+            return;
+        }
+        st.push(job);
+        drop(st);
+        self.shared.work.notify_all();
     }
 }
 
@@ -2406,5 +2765,96 @@ mod tests {
         let mut other = event(invoke("x"), "a");
         other.plugin = "q".to_owned();
         assert!(st.enqueue_event(other));
+    }
+
+    /// A command that counts its runs (PC3 review).
+    struct Counting(AtomicU64);
+
+    impl hexe_core::plugin::CommandProvider for Counting {
+        fn commands(&self) -> Vec<hexe_core::plugin::CommandDecl> {
+            vec![hexe_core::plugin::CommandDecl::new("scan", "Scan")]
+        }
+
+        fn run(&self, _id: &str, _cx: &hexe_core::plugin::MenuContext) -> ViewResponse {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            ViewResponse::default()
+        }
+    }
+
+    /// PC3 review: a run queued for a registration that was replaced (the
+    /// plugin reloaded while the job waited) is never handed to the new
+    /// instance; one for the current registration runs.
+    #[test]
+    fn a_command_asked_of_an_old_registration_never_runs_on_the_new_one() {
+        let registry = PluginRegistry::new();
+        let provider = Arc::new(Counting(AtomicU64::new(0)));
+        let _reg = registry
+            .register_command("acme.oast", provider.clone())
+            .unwrap();
+        let generation = registry.command_generation("acme.oast", "scan").unwrap();
+        let ask = |generation| CommandAsk {
+            id: "scan".to_owned(),
+            cx: hexe_core::plugin::MenuContext {
+                surface: hexe_core::plugin::MenuSurface::ListRow,
+                selection: None,
+            },
+            generation,
+        };
+        let stale = ask(generation + 1000);
+        let job = Job::command("acme.oast".to_owned(), stale.clone(), 1).unwrap();
+        // No coordinator: the worker ends after the call either way.
+        assert!(!run_command_job(&Weak::new(), &registry, 1, &job, &stale));
+        assert_eq!(
+            provider.0.load(Ordering::SeqCst),
+            0,
+            "stale run reached the plugin"
+        );
+        let fresh = ask(generation);
+        let job = Job::command("acme.oast".to_owned(), fresh.clone(), 2).unwrap();
+        assert!(!run_command_job(&Weak::new(), &registry, 1, &job, &fresh));
+        assert_eq!(provider.0.load(Ordering::SeqCst), 1);
+    }
+
+    /// QA-2732: a refusal recorded while a plugin runs (a hook reading a
+    /// secret it does not hold) reaches the UI unasked, with the count,
+    /// within the poll; no grant, revoke or list request is needed.
+    #[tokio::test]
+    async fn a_refusal_is_said_without_being_asked() {
+        let slot = PluginsSlot::new(None);
+        let _probe = probe(&slot);
+        let (ui, mut rx) = notice::channel(64);
+        let _views = spawn(&slot, ui);
+        // As a hook would: the gate refuses and counts, three times.
+        for _ in 0..3 {
+            assert!(slot
+                .registry()
+                .gate("test.probe", &hexe_core::plugin::Capability::Secrets)
+                .is_err());
+        }
+        // The poll may land between two of them: the counts only grow,
+        // and the last one says all three.
+        let total = |rows: &[PluginRow]| -> u32 {
+            rows.iter()
+                .find(|r| r.id == "test.probe")
+                .and_then(|r| r.pkg.as_deref())
+                .map_or(0, |p| p.refused.iter().map(|r| r.count).sum())
+        };
+        let mut last = 0;
+        while last < 3 {
+            if let EngineNotice::PluginRefusals(rows) = next(&mut rx).await {
+                let now = total(&rows);
+                assert!(now > last, "a notice with no news: {rows:?}");
+                last = now;
+            }
+        }
+        assert_eq!(last, 3);
+        // Nothing new: nothing more is said.
+        loop {
+            match tokio::time::timeout(Duration::from_millis(1200), rx.recv()).await {
+                Err(_) | Ok(None) => break,
+                Ok(Some(EngineNotice::PluginRefusals(r))) => panic!("said twice: {r:?}"),
+                Ok(Some(_)) => {}
+            }
+        }
     }
 }

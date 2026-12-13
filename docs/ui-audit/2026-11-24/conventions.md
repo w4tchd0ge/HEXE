@@ -133,7 +133,7 @@ group and report "owner decision" ones without choosing. Default chords are the 
 | `●` `○` | Map: in scope / partly or out; Traffic: highlight colour dot; canary active; extension `● ENABLED` | Map and Traffic: no legend on screen (help has a "Site map legend") |
 | `◆` | project name | yes |
 | `+` | marked row (Mark rows mode) | status bar `N marked` |
-| `§` | Ritual position marker in the template | colour only in the text, count in the title |
+| `¤` | Ritual position marker in the template | colour only in the text, count in the title |
 | `↻` `■` | running / cancelled task or cast | row text or header says so |
 | `▲ ▼` | sort direction in a column header; `▼ ▶` tree fold | position |
 | `•` | unsent edits on a Recast tab; `•••` masked secret | no text for the tab dot |
@@ -176,7 +176,7 @@ and no faint (SGR 2) in any of the 1700 captures.
 
 **Meanings that rely on hue alone**
 - Row highlight colour (`●` in nine colours) in Traffic; in NO_COLOR every dot is the same.
-- Diff kinds in Comparer bodies (added / removed / modified backgrounds); the chips name them, the cells do not; without colour: underline or reverse only
+- Diff kinds in Scry bodies (added / removed / modified backgrounds); the chips name them, the cells do not; without colour: underline or reverse only
   (`theme/mod.rs:309-330`).
 - Severity in the Quick Cast and insertion checks menus is one colour for all levels (CONV-15); the word carries it.
 - Scope dots `●/○` use shape; the tutorial's "one bright letter" and "lit row" steps are colour only (capI).
@@ -211,7 +211,7 @@ local fix 19, owner decision 5 (03, 07, 08, 11, 18; 16 in part).
   state `M-Sh-A opens the window` (`apprentice-lens/120x40__inbox-off`); Ritual `^L edit` and `▶ Resume M-P  ■ Cancel M-K` (`ritual-view-strip/*`); Map card Next rows
   `^R`, `M-I` (`map-card/*`); Recast group dialog `Sh-Up/Sh-Down` (`dlg-recast-group/120x40__edit`). Minority, full in the status row's hints: the tutorial (`Ctrl+G go
   to`, `Ctrl+Space cast`, `tut-chapter/*`). One-offs: `⏎ add · Esc skip` (`dlg-import-followup/*`), `Alt+→` in a toast next to `M-Right view` as the hint for the same
-  key (`comparer/*`, `ritual-payloads/*`). Toasts built by `show_fit` use compact (`app.rs:1578`), hand-written ones full (`✓ Sent to Recast #1 · Alt+Shift+R shows
+  key (`scry/*`, `ritual-payloads/*`). Toasts built by `show_fit` use compact (`app.rs:1578`), hand-written ones full (`✓ Sent to Recast #1 · Alt+Shift+R shows
   it`).
 - Ruling: compact only in the status row's hint segment and mode bar; everything else, including toasts, buttons, tips, dialog bodies and the tutorial's own hint row
   when it replaces the status hints, uses one form consistently per row. No `⏎`. **Local fix.**
@@ -296,7 +296,7 @@ local fix 19, owner decision 5 (03, 07, 08, 11, 18; 16 in part).
   (c) leave. Recommend (a). **Owner decision.**
 
 **CONV-12 Pane title and count format** [polish]
-- Majority: `Title · N` or `Title · N things` (`Findings · 2`, `Credentials · 1`, `Request · 155 B`, `Pending · 3`, `Template · 3 §`). Minority: parentheses (`Issues
+- Majority: `Title · N` or `Title · N things` (`Findings · 2`, `Credentials · 1`, `Request · 155 B`, `Pending · 3`, `Template · 3 ¤`). Minority: parentheses (`Issues
   (6)`, `Include (1)`, `Exclude (0)`, `Hits (N)`, `Extensions (3)`); bare number after a label (`Results 9`, `Services 1`, `scope 1`); the Traffic context line shows a
   bare `20` at 120 columns and `20 flows` at 200; `scans · 2 tasks` inline instead of right.
 - Ruling: `Title · N` in pane titles, `N noun` right-aligned on the context line, bare numbers only inside switchers. **Local fix.**
@@ -321,7 +321,7 @@ local fix 19, owner decision 5 (03, 07, 08, 11, 18; 16 in part).
 
 **CONV-16 What a clickable control looks like** [minor]
 - Majority: `[ Label ]` (Held toolbar, Recast action bar, dialogs, Cast Settings, tips, tutorial). Minority: bare words in a toolbar row (`+ Include  + Exclude  Edit
-  Remove  Import…`, `+ Add  Edit  Test unlock  Delete`, `map-scope/*`, `map-creds/*`); `[Add §] [Clear §]` without inner spaces (`ritual-positions/*`); glyph + label +
+  Remove  Import…`, `+ Add  Edit  Test unlock  Delete`, `map-scope/*`, `map-creds/*`); `[Add point] [Clear points]` without inner spaces (`ritual-positions/*`); glyph + label +
   compact chord (`▶ Start F4`, `■ Cancel M-K`); chips with `▾` (`Decode as ▾`); a `+ Run a tool` badge on a pane border; `[ Cast ]` drawn enabled with no target set;
   Forward/Drop shown with nothing held.
 - Ruling: actions are `[ Label ]`; view switches and filters are chips (bare word, active one on `selection`); a control that cannot act now is `text_disabled`. **Local
@@ -349,7 +349,7 @@ local fix 19, owner decision 5 (03, 07, 08, 11, 18; 16 in part).
 
 **CONV-19 `▸` means four things; two warning glyphs** [polish]
 - `▸` = focused pane, row cursor, submenu, cycle (`HTML text ▸`, `◂ 1/17 ▸`), and `Run ▸` inside a label. On one screen a `▸` row cursor in an unfocused pane sits next
-  to the `▸` of the focused title (`settings/*`, `comparer/*`). Warnings are `!` everywhere except `⚠ Image failed` (`render-view/*binary-render`); `Response !` flags a
+  to the `▸` of the focused title (`settings/*`, `scry/*`). Warnings are `!` everywhere except `⚠ Image failed` (`render-view/*binary-render`); `Response !` flags a
   body with escapes and has no legend (`editor-widget/*hostile-ansi-raw`).
 - Ruling: leave `▸` (owner's look); the unfocused row cursor is already muted. Replace `⚠` with `!`; give `Response !` a hover or status text. **Local fix** for the
   last two.
@@ -571,9 +571,9 @@ Tally: 14 (GLOBAL-14 is in section 5); major 3 (01, 02, 05), minor 10, polish 1;
 **Mechanisms.** One predicate decides what may not be drawn raw: `is_hidden_char` (`hexe-core/src/http/display.rs:149-187`: controls, zero-width, bidi, tags, anything
 not 1 or 2 cells wide). Two renderings sit on it:
 1. **Escape model**, lossless: `\xNN` for bytes and controls, `\u{…}` for hidden characters, tab as `»`, in the `escape` colour, underlined. Editors, the render view,
-   Comparer, Transmuter, the opened exchange; and `ui/escape.rs:50-107` for prose built from untrusted text (Recast error pane, Jobs, Apprentice, run dialogs).
+   Scry, Transmuter, the opened exchange; and `ui/escape.rs:50-107` for prose built from untrusted text (Recast error pane, Jobs, Apprentice, run dialogs).
 2. **One-line labels**, lossy: each hidden character becomes `·`. Traffic rows, Map tree and card (`tools/target/surface.rs:1490-1520`), Recast tab titles
-   (`tools/recast.rs:2808`), Comparer items (`tools/comparer/mod.rs:290`), Oracle text, project picker, terminal title (`terminal.rs:365-378`, also cut to 128),
+   (`tools/recast.rs:2808`), Scry items (`tools/scry/mod.rs:290`), Oracle text, project picker, terminal title (`terminal.rs:365-378`, also cut to 128),
    Findings titles. At least nine copies of the same closure.
 Behind both, ratatui drops control characters from any string it is given, so an escape sequence cannot reach the terminal through a cell even on a path that forgot to
 sanitise.

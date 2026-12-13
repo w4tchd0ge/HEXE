@@ -25,7 +25,14 @@ mode = "any"
   type = "time"
   threshold_ms = 5000
   samples = 3
-  max_confidence = 0.85      # one delay shape: firm (a second, longer shape would confirm)
+  max_confidence = 0.85      # one delay shape: firm (the scaled shape confirms)
+
+# E9 delay scaling: after a match, one more shape asks for twice the delay.
+# The issue is certain only when the response time follows (at least 1.6x the
+# first delta); a constant-slow endpoint stays firm.
+[check.scale]
+payload = "hexeTIMING_DELAY_x2"
+factor = 2.0
 
 [check.run]
 calibrate = true

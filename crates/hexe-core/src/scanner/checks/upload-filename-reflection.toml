@@ -1,0 +1,27 @@
+# Upload filename reflection (SC7). The filename of a file part is replaced
+# with a marker; the check reports when the marker comes back in the
+# response. Intrusive: the upload stores a file on the target.
+[check]
+id = "upload-filename-reflection"
+name = "Uploaded file name is reflected"
+kind = "single"
+severity = "low"
+class = "intrusive"
+tags = ["upload", "reflection"]
+contexts = ["body.multipart.filename"]
+payloads = ["hexeUp7oadName"]   # alphanumeric: an encoded echo still shows it
+description = "The name given to an uploaded file came back in the response as sent."
+verify = "Find where the name is shown (this page, a file list, a download header) and try characters that matter there (quotes, angle brackets, path separators) by hand."
+remediation = "Store uploads under a server-chosen name; encode the original name for every place it is shown."
+references = ["CWE-79", "CWE-73"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  max_confidence = 0.8       # an echo of a marker: firm, where it is shown is unknown
+
+[check.run]
+calibrate = false
+max_requests = 4

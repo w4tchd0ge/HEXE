@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s6.rs
+assertion_line: 264
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services   Scope   Credentials   Graph                              
-┏ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ ! Keychain unavailable · no D-Bus session bus                                ┃
-┃ Check again  + Add  Edit  Test unlock  Delete                                ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                  No keychain, so credentials can't be stored                 ┃
-┃              No D-Bus session bus: headless, SSH or a bare tty?              ┃
-┃           Run it in a desktop session or: dbus-run-session -- hexe           ┃
-┃              with gnome-keyring or KeePassXC (Secret Service on)             ┃
-┃                                r checks again                                ┃
-┃                   + Add stays off until a keychain answers                   ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target › Credentials │ Intercept off     r check again · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds                                      0 credentials 
+━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ! Keychain unavailable · no D-Bus session bus                                  
+ Check again  + Add  Edit  Test unlock  Delete                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                   No keychain, so credentials can't be stored                  
+               No D-Bus session bus: headless, SSH or a bare tty?               
+            Run it in a desktop session or: dbus-run-session -- hexe            
+               with gnome-keyring or KeePassXC (Secret Service on)              
+                                 r checks again                                 
+                    + Add stays off until a keychain answers                    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off         r check again · ^G go to · ^P palette · Space menu

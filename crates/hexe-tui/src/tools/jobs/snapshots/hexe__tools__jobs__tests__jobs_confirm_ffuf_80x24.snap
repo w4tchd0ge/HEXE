@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 1113
+assertion_line: 1115
 expression: app.screen()
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
-┌ Jobs ───────────────────────────────────────────────────────── + Run a tool ─┐
-│                                                                              │
-│                                                                              │
-│                                  No jobs yet                                 │
-│                  n runs nmap, ffuf or subfinder on a target                  │
-│          ┏ Run ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
-│          ┃                                                        ┃          │
-│          ┃  ffuf -u 'https://app.test/api/v2/FUZZ?debug=1' -w '/  ┃          │
-│          ┃  x/my  lists/raft-large-words.txt' -noninteractive -o  ┃          │
-└──────────┃  f json -o '{output_file}'                             ┃──────────┘
-┌ Output ──┃  Not in scope: https://app.test/api/v2/FUZZ?debug=1 ·  ┃──────────┐
-│          ┃  runs only if you confirm (recorded)                   ┃          │
-│          ┃  Add to scope adds the host · nothing runs             ┃          │
-│          ┃   Tab, Enter runs it · A adds to scope · Esc cancels   ┃          │
-│          ┃                                                        ┃          │
-│          ┃        [ Run ]   [ Add to scope ]   [ Cancel ]         ┃          │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Tools › Run ffuf? │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                     0 jobs 
+─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+                                                                                
+                                                                                
+                                   No jobs yet                                  
+           ┏ Run ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  ffuf -u 'https://app.test/api/v2/FUZZ?debug=1' -w '/  ┃           
+           ┃  x/my  lists/raft-large-words.txt' -noninteractive -o  ┃           
+           ┃  f json -o '{output_file}'                             ┃           
+─ Output ──┃  Not in scope: https://app.test/api/v2/FUZZ?debug=1 ·  ┃───────────
+           ┃  runs only if you confirm (recorded)                   ┃           
+           ┃  Add to scope adds the host · nothing runs             ┃           
+           ┃   Tab, Enter runs it · A adds to scope · Esc cancels   ┃           
+           ┃                                                        ┃           
+           ┃        [ Run ]   [ Add to scope ]   [ Cancel ]         ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Jobs › Run ffuf? │ Intercept off

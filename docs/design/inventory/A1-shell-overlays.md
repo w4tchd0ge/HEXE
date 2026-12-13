@@ -71,7 +71,7 @@ Focus/keymap chain per overlay (app.rs:1690 `chain_inner`): Palette/Help/Project
 Apprentice → `[apprentice]` (prompt: `[apprentice_prompt]>[text_input]>[apprentice]`;
 Tier-3: `[apprentice_run]`, compose `[text_input]`); CastForm/GoToId → `[text_input]`;
 Menu → `[menu]`; Quick → `[go_menu]`/`[mode_menu]`/`[leader]`; Tutorial card →
-`[tutorial]`; Scry → `[scry]`; modes → `mode_chain`; insertion → `[insertion]`+tool
+`[tutorial]`; Scry → `[scry_overlay]`; modes → `mode_chain`; insertion → `[insertion]`+tool
 chain minus text-entry; focused rail → `[list]>[rail]`. `[tutorial]` is
 prepended on Look steps, `[tip]` while a tip/tour is up (app.rs:1667).
 
@@ -219,7 +219,7 @@ toast `<mode> is on · <esc> leaves it first`.
 |---|---|
 | R | `ui/quick_menu.rs:227 render` (layout `:164`, place `:212` centred at 42 % height); rows `shell/app_quick.rs:138 go_rows` |
 | Open | `shell.go_menu` = `ctrl+g`, `ctrl+shift+g` (global, works in text entry); rail Bench label; Space ▸ App `bench` when no rail |
-| Anatomy (lens) | left col heading `Lenses`: Traffic t · Held h · Map m · Findings f · Signals s · Jobs j · Apprentice a (counts as trail) · `Learn` heading: Start the tutorial k · Practice tasks b · Open example project w / Close example project y. Right col heading `Tools and pages`: Recast new item r · Ritual new item i · Transmuter u · Comparer c · Settings e · Extensions x (+ hooks-flag trail) · **`Plugins` heading + up to 4 `◇ Title` rows (no letter, plugin id trail) + `+N more` → palette** (TV3/TV5) · `Bench` heading: items 1–9 with state trail, group headings disabled `a group · its items follow`, `+ ` marked; empty → note `nothing pinned` |
+| Anatomy (lens) | left col heading `Lenses`: Traffic t · Held h · Map m · Findings f · Signals s · Jobs j · Apprentice a (counts as trail) · `Learn` heading: Start the tutorial k · Practice tasks b · Open example project w / Close example project y. Right col heading `Tools and pages`: Recast new item r · Ritual new item i · Transmuter u · Scry c · Settings e · Extensions x (+ hooks-flag trail) · **`Plugins` heading + up to 4 `◇ Title` rows (no letter, plugin id trail) + `+N more` → palette** (TV3/TV5) · `Bench` heading: items 1–9 with state trail, group headings disabled `a group · its items follow`, `+ ` marked; empty → note `nothing pinned` |
 | Anatomy (classic) | left heading `Tabs`: tab rows from descriptors (Dashboard d, Proxy p, Target t, Scanner s, Oracle o, Canary n, Tools/jobs l, Logger g, Findings f …) with counts where they count; Learn block; right col as lens but **no Bench** |
 
 | state | reach |
@@ -294,7 +294,7 @@ toast `<mode> is on · <esc> leaves it first`.
 | menu | source | open | states / notes |
 |---|---|---|---|
 | Pivot section | `menu.rs:1293 pivot_entries_for`, `:1328`; `app.rs:4276 run_pivot`, `:4393 complete_pivot` | `graph.pivot_open` `.` in lists; Space ▸ Find `.`; first section of any context menu with a graph node | loading → one disabled row **`Pivot · loading…`** (audit: `loading…`); groups Send/Scan/Related/Evidence/Enrich/Orchestrate as muted headers + `label (N)`/`(N+)`; disabled pivots omitted; UA2: pivots duplicating the tool's own rows (and `→ … in Traffic` when the tool has Show in Traffic) dropped; Orchestrate rows `starts_tool`, intrusive tag; empty → nothing |
-| Lens menu | `app.rs:3169 open_lens_menu` | click lens chip; `shell.lens_menu` | 7 lenses (shown ✓) · sep · places `Go to Recast/Ritual/Transmuter/Comparer/Dashboard/Extensions/Settings` · **plugin tabs `◇ Title`** (TV3) |
+| Lens menu | `app.rs:3169 open_lens_menu` | click lens chip; `shell.lens_menu` | 7 lenses (shown ✓) · sep · places `Go to Recast/Ritual/Transmuter/Scry/Dashboard/Extensions/Settings` · **plugin tabs `◇ Title`** (TV3) |
 | View menu | `app.rs:3243 open_view_menu` | click collapsed switcher / tab strip; `shell.view_menu` | anchored under crumb/switcher; nothing else → toast `No other views here` (`app.rs:3269`) |
 | Project menu | `app.rs:~6125` | right click project label (tab bar / rail / status) | New project…, Open project…, Recent projects, Save project as… (`only a temporary project`) |
 | Apprentice chip menu | `app.rs:6146` | right click status chip | Open window, Open lens, Halt (`the server is not running`) |
@@ -446,8 +446,8 @@ command block scrolling, too small to review.
 |---|---|
 | R/S | `scry/render.rs:615 render`; `AppState::scry` (app field, not Overlay); `scry/view.rs` DiffView |
 | Open | `scry.anchor` shift+f12 (mark A), `scry.compare` ctrl+f12 (open A vs current), other tools via `AppRequest::OpenScry`; `scry.clear_anchor` |
-| Anatomy | title `Scry · A: …  ↔  B: …`; part switch Request│Response (`mouse.scry_part`); summary (`A <n> · B <n> · …`, `decoded body`/`raw body — why`, `binary — showing byte diff`); side-by-side editors or `Unified · <part> · - A  + B`; hints req/resp · layout · words/bytes · decoded/raw · to Comparer |
-| Keys | `[scry]`: n/]/ctrl+shift+./alt+→ next diff; N/[/… prev; u layout; b mode; d decoded |
+| Anatomy | title `Scry · A: …  ↔  B: …`; part switch Request│Response (`mouse.scry_part`); summary (`A <n> · B <n> · …`, `decoded body`/`raw body — why`, `binary — showing byte diff`); side-by-side editors or `Unified · <part> · - A  + B`; hints req/resp · layout · words/bytes · decoded/raw · to Scry |
+| Keys | `[scry_overlay]`: n/]/ctrl+shift+./alt+→ next diff; N/[/… prev; u layout; b mode; d decoded |
 | States | loading `Loading from history…`; comparing `Comparing…`; identical `Identical <part>s` / `Identical · the same bytes on both sides`; missing `No <part> on either side / side A / side B` + `The switch above shows the <other>`; too large `Too large to compare (N MiB)`; failed `Not compared` + reason; load error `Could not load A or B / A / B`; `No lines to show`; binary; decoded vs raw fallback |
 | Chrome tie-ins | status anchor chip ` A ` set; Recast attempts strip `A` badge |
 

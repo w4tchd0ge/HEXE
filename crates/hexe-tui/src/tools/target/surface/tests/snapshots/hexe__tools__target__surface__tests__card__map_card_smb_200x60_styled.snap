@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1505
 expression: a.styled()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-200 text@surface
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 445 smb on fs01.corp.acme.test                                                                     service · in scope
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-112 text b | 181-199 text_muted
                  │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -25,12 +27,12 @@ expression: a.styled()
     · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-82 border | 83-87 text | 88-89 text_muted | 90-200 border
   Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │  #9 nxc: smb enumeration  Nov 18 11:36 · done
     · 2-7 text_muted | 17-18 border | 29-33 text | 35-39 text_muted | 66-67 text | 68-72 border | 72-74 warn | 75-79 severity.high b | 80-81 border | 83-85 text b | 86-106 text | 108-127 text_muted
-  nothing pinned │           debug  unseen · ffuf 403                           │─ Next ──────────────────────────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
-    · 2-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-82 border | 83-87 text | 88-188 border | 189-198 text_muted | 199-200 border
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  nxc: list shares · on 445
-    · 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border | 83-108 text
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │  nxc: spray · on 445  ! intrusive
-    · 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-102 text | 104-115 warn
+  Recast       0 │           debug  unseen · ffuf 403                           │─ Next ──────────────────────────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-82 border | 83-87 text | 88-188 border | 189-198 text_muted | 199-200 border
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  nxc: list shares · on 445
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border | 83-108 text
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  nxc: spray · on 445  ! intrusive
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-102 text | 104-115 warn
                  │         ▼ users                                5 ▄▄▄▄▄▄      │
     · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-81 border
                  │             1  GET                             1 ▄▄▄▄▄▄      │
@@ -61,8 +63,6 @@ expression: a.styled()
     · 17-18 border | 25-35 text | 80-81 border
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │
     · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

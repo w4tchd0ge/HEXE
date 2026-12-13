@@ -121,7 +121,8 @@ pub struct BrowserSettings {
     /// Kept per project, or throwaway.
     pub profile: ProfileMode,
     /// Refuse out-of-scope hosts (effective once the scope has an include
-    /// rule; browser self-traffic is refused regardless).
+    /// rule; browser self-traffic is refused regardless). Off by default
+    /// (user decision 2026-12-12, playtest B2): refusing is an opt-in.
     pub block_out_of_scope: bool,
     /// Appended flags, checked by [`guard::check_extra_flags`].
     pub extra_flags: Vec<String>,
@@ -134,7 +135,7 @@ impl Default for BrowserSettings {
         Self {
             binary: String::new(),
             profile: ProfileMode::Project,
-            block_out_of_scope: true,
+            block_out_of_scope: false,
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
         }

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 assertion_line: 270
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Apprentice ▾ inbox  thread  activity  cage  memory   1 new 
  your pentest data never leaves this box                    
  temporary project · handoffs are not kept                  
@@ -17,5 +18,4 @@ expression: app.screen()
  MEMORY.md                write · 2 changed line(s)         
                                                             
  Temporary project · its memory is deleted with it.         
- 2 file(s) · 343 B                                          
  T1 │ Intercept off   Right version · Sh-F9 halt · ^G go to

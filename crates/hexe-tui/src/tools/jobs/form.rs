@@ -1,5 +1,6 @@
-//! The Run a tool form (`docs/ux/jobs.md` §4): a tool (nmap, ffuf or
-//! subfinder), a target typed by the user and, for ffuf, a wordlist.
+//! The Run a tool form (`docs/ux/jobs.md` §4): a tool (nmap, ffuf,
+//! subfinder or sslscan), a target typed by the user and, for ffuf, a
+//! wordlist.
 //! Enter reviews: the exact command is shown in a confirmation before
 //! anything runs. The form lives in a `[text_input]` chain, so typing keys
 //! arrive as [`Action::Key`].
@@ -10,14 +11,38 @@ use crate::keymap::Mods;
 use crate::tools::recast::input::{InputOutcome, LineInput};
 
 /// The built-in tools the form offers: id, what the target is.
-pub const TOOLS: [(&str, &str); 3] = [
+pub const TOOLS: [(&str, &str); 4] = [
     (
         "nmap",
         "Host, IP or CIDR · top 1000 ports, service versions",
     ),
     ("ffuf", "URL with FUZZ where words go · needs a wordlist"),
     ("subfinder", "A domain · passive sources, no traffic to it"),
+    // Playtest I1.
+    (
+        "sslscan",
+        "host[:port] · TLS protocols, ciphers and the certificate",
+    ),
 ];
+
+/// The id of the TLS scanner, whose target is `host[:port]` only.
+pub const SSLSCAN: &str = "sslscan";
+
+/// Why `target` is not one for tool `id`, beyond what every tool refuses
+/// (playtest I1): sslscan scans one TLS endpoint, so a URL, a path or a
+/// CIDR block is not a target for it. `None`: fine.
+pub fn target_problem(id: &str, target: &str) -> Option<&'static str> {
+    if id != SSLSCAN {
+        return None;
+    }
+    if target.contains("://") {
+        return Some("sslscan takes host[:port], not a URL");
+    }
+    if target.contains('/') {
+        return Some("sslscan takes one host[:port], not a path or a range");
+    }
+    None
+}
 
 /// One tool the form offers (QA-2357: the built-ins, then every
 /// `[tools.<id>]` of the config).
@@ -180,6 +205,7 @@ impl RunForm {
         match self.tool_id() {
             "ffuf" => "https://app.test/FUZZ",
             "subfinder" => "example.com",
+            SSLSCAN => "host[:port]",
             "nmap" => "10.0.0.5, scanme.example or 10.0.0.0/24",
             _ => "a URL, host, IP or CIDR · one, no spaces",
         }
@@ -273,9 +299,29 @@ mod tests {
         assert_eq!(f.focus, FormFocus::Target);
         f.focus = FormFocus::Tool;
         f.handle(&key(Key::Right));
+        assert_eq!(f.tool_id(), "sslscan", "playtest I1: the fourth tool");
+        assert_eq!(f.placeholder(), "host[:port]");
+        f.handle(&key(Key::Right));
         assert_eq!(f.tool_id(), "nmap", "wraps");
         assert_eq!(f.handle(&key(Key::Enter)), FormOutcome::Review);
         assert_eq!(f.handle(&Action::Cancel), FormOutcome::Cancel);
+    }
+
+    /// Playtest I1: sslscan's target is one TLS endpoint.
+    #[test]
+    fn sslscan_takes_a_host_and_port_only() {
+        for ok in [
+            "example.com",
+            "example.com:8443",
+            "10.0.0.5:443",
+            "[::1]:443",
+        ] {
+            assert_eq!(target_problem(SSLSCAN, ok), None, "{ok}");
+        }
+        for bad in ["https://example.com/", "example.com/login", "10.0.0.0/24"] {
+            assert!(target_problem(SSLSCAN, bad).is_some(), "{bad}");
+            assert_eq!(target_problem("nmap", bad), None, "other tools: {bad}");
+        }
     }
 
     #[test]

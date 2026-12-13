@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice        
 ┌ Extensions (4) ───────────────────────┐┌ Details ──────────────────────────────────────┐
 │  ● ENABLED  Demo                      ││Demo slow start (HEXE_DEMO_PLUGINS)            │
 │  ○ DISABLED Demo (Rhai)               ││id       hexe.demo.slow_start                  │

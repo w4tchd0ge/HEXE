@@ -6,6 +6,7 @@ mod apprentice;
 mod cli;
 mod clipboard;
 mod config;
+mod consent;
 mod dialog;
 mod editor;
 mod engine;
@@ -16,13 +17,16 @@ mod hit;
 mod input;
 mod keymap;
 mod launch;
+mod line_input;
 mod logging;
 mod menu;
 mod onboarding;
 mod palette;
+mod port_prompt;
 mod project;
 mod project_picker;
 mod render_view;
+mod scan_params;
 mod scope_gate;
 mod scry;
 mod shell;
@@ -60,6 +64,13 @@ fn main() -> anyhow::Result<ExitCode> {
     // environment here, while no other thread exists, so nothing HEXE
     // spawns inherits it.
     engine::apprentice::take_env_api_key();
+    // The stats bar's clock: the local UTC offset can only be read while
+    // this is the only thread (unix), so now; on failure it shows UTC.
+    shell::stats_bar::set_local_offset(
+        time::UtcOffset::current_local_offset()
+            .ok()
+            .map(time::UtcOffset::whole_seconds),
+    );
     // Answer --help/--version before touching the terminal or the log dir.
     let (opts, launch) = match cli::parse(std::env::args_os().skip(1)) {
         Ok(Invocation::Help) => {
@@ -302,6 +313,8 @@ fn main() -> anyhow::Result<ExitCode> {
         info: session.info.clone(),
         // R10: the project's `[render]` override, layered over global config.
         project_render: project::render_override(session.project.as_ref()),
+        // PC2 (D11): what the project sets for plugins, read only.
+        project_plugins: project::plugins_override(session.project.as_ref()),
         switched: switched.is_some() && switch_notice.is_none(),
         notice: switch_notice.map(|n| {
             let level = if n.error {

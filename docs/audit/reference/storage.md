@@ -31,7 +31,7 @@ user_version`; findings and assets keep their schema version per-subsystem in a
 shared `subsystem_schema(name, version)` table, so the three migrate
 independently without clobbering one another. The only cross-schema table-name
 collision (`blobs`, in history and findings) is disambiguated — findings' is
-`findings_blobs`; every other findings/assets table name is already unique in
+`findings_blobs` (history has no `blobs` table since v9); every other findings/assets table name is already unique in
 the file. A foreign/newer file is still refused, never migrated
 (`history/schema.rs`, `findings/store.rs migrate`, `assets/store.rs migrate`,
 `oast/store.rs`).
@@ -74,14 +74,30 @@ One row per HTTP exchange. Columns: `id` (INTEGER AUTOINCREMENT, monotonic only)
 started (`:59-63`), host-NOCASE (v5 `:107`), `entries_url` (v6 R6 `:115`,
 used by `newest_response_for_url` — see `graph.md § reverse-enrichment` and R6).
 
-- **EXISTING (F1, schema v7) — `messages` + `blobs` tables** `history/schema.rs`:
-  `messages(id FK→entries, req_hash BLOB NOT NULL, resp_hash BLOB)` points at
-  `blobs(hash BLOB PK, len, bytes, refcount)` — **content-addressed, deduped**
-  request/response bodies (SHA-256), refcounted (orphans GC'd on delete). Was
-  one inline copy per entry id pre-v7.
-- **EXISTING — `entries_fts`** `history/schema.rs:69`: FTS5 virtual table over
-  `url, host, heads`, `trigram` tokenizer (case-insensitive substring; bodies
-  scanned, not indexed). Powers cross-surface search (used by `graph.md § sitemap`).
+- **REPLACED in v9 (PS3) — F1's `messages` + `blobs`** (v7–v8:
+  `messages(id, req_hash, resp_hash)` → whole-message `blobs(hash PK, len,
+  bytes, refcount)`, SHA-256 deduped). Schema v9 stores **pieces**
+  (`history/migrate_pieces.rs` `CREATE`, design `docs/design/piece-store.md`):
+  - `head_pieces(id AUTOINCREMENT, hash, refcount, bytes)` — one row per
+    distinct header line (start line and terminator included), raw.
+  - `pieces(id AUTOINCREMENT, hash, codec, len, refcount, bytes)` — body
+    chunks cut by a content-defined chunker; `codec` 0 raw, 1 zstd, 2 raw and
+    *pending* (the background packer's to-do list, partial index
+    `pieces_pending`). Both keyed by SHA-256 (indexed on its first 8 bytes,
+    compared in full), refcounted, collected at refcount 0; ids never reused.
+  - `messages(id FK→entries, req_recipe BLOB NOT NULL, resp_recipe BLOB)` —
+    a *recipe* is `varint(head count) ++ head-line ids ++ body ids`, ids as
+    LEB128 varints with runs of consecutive ids folded into one entry
+    (`pieces/recipe.rs`); reassembly is concatenation, checked against
+    `entries.req_len`/`resp_len`.
+  - The v8 → v9 migration copies the file to `<name>.pre-pieces` first
+    (`VACUUM INTO`), rewrites and re-reads every message against its old
+    SHA-256 in one transaction, and rolls back on any mismatch.
+- **EXISTING — `entries_fts`** `history/schema.rs`: FTS5 virtual table over
+  `url, host`, `trigram` tokenizer (case-insensitive substring). Since v9 the
+  header lines are indexed once each in the contentless **`head_fts`** (rowid
+  = `head_pieces.id`); bodies are scanned piece by piece, not indexed. Powers
+  cross-surface search (used by `graph.md § sitemap`).
 - **EXISTING — WebSocket tables** `ws_connections` + `websocket`
   `history/schema.rs:72-110`, linked to the upgrade exchange's entry row.
 - `SCHEMA_VERSION`/`MIGRATIONS` in `PRAGMA user_version` `history/schema.rs:24,119`;
@@ -113,7 +129,10 @@ Async wrapper over a mutex'd `rusqlite::Connection` on a blocking pool.
 | `query_seq(...)` / cursor | `store.rs:221`, `query.rs:124 HistoryCursor` | keyset pagination. |
 | `count` / `len` / `is_empty` | `store.rs:231,237,270` | row tallies. |
 | `tally` / `tally_matching` | `store.rs:247,260` | `(count, newest id)`. |
-| `get(HistoryId)` | `store.rs:275` | full `HistoryRecord` incl. message blobs. |
+| `get(HistoryId)` | `store.rs` | full `HistoryRecord`; since v9 the messages are reassembled from their recipes' pieces. |
+| `for_each_message_with_target(cap, f)` | `store.rs` | the scanner's passive history walk (SC2): each row's target and messages cut at `cap`, pages of 200 rows or 8 MiB. Since v9 each message is put together from its recipe, reading only the pieces `cap` needs (it never reads a `blobs` value: there is none). |
+| `open_with_progress(path, opts, f)` | `store.rs` | `open`, reporting a v8 → v9 migration (`MigrationProgress`: backup, rows, packing, verifying, finished with sizes). |
+| `pack_pending()` | `store.rs` | packs every pending body piece now (the background packer does it otherwise). |
 | `request_heads(...)` | `store.rs:284` | head bytes without full body. |
 | `newest_response_for_url(...)` | `store.rs:302` | exact scheme/host/port/url lookup (R6 image policy). Consumed by `graph.md § reverse-enrichment`. |
 | `set_comment(id, Option<String>)` | `store.rs:315` | the spec's per-row `note`. |
@@ -141,6 +160,10 @@ Canary is a token table + insert hook over this store. Contract: `(blob bytes)
 → hits recording which transmutation form matched`. Token forms precomputed;
 ad-hoc chains trigger a retroactive `query`+scan over existing rows.
 
+> **Superseded by schema v9 (PS3, see §1a):** messages are recipes of
+> shared pieces now, which dedupes inside and across messages, not only
+> whole identical ones. Kept for the record:
+>
 > **EXISTING (F1, schema v7) — content-addressed / deduped blobs (§3).** Each
 > unique request/response body is stored once in `blobs`, keyed by SHA-256;
 > `messages` references the hash (`store.rs store_blob`, insert path). Identical

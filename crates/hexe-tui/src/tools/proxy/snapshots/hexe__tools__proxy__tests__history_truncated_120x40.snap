@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  Intercept   HTTP history   WebSockets history                                                                          
 ┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃

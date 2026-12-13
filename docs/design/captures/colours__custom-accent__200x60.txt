@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
@@ -9,13 +10,12 @@
                  │                                                              │
                  │                                                              │
   Bench          │                                                              │
-  nothing pinned │                                                              │
-                 │                                                              │
-                 │                                                              │
+  Recast       0 │                                                              │
+  Ritual       0 │                                                              │
+  Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                              Select one in HTTP history
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
                  │                                                              │
                  │                                                              │
                  │                                                              │
@@ -25,12 +25,12 @@
                  │                                          ┃                                                                              ┃
                  │                                          ┃ Palette                                                                      ┃
                  │                                          ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
-                 │                        No traffic yet    ┃▸ Graphite            the dark workbench                                      ┃
-                 │             Point your browser at 127.0.0┃  Graphite light      the same on a light background                          ┃
-                 │     Get the CA certificate at http://127.┃  Nightshade          violet-cast dark                                        ┃
-                 │                   Ctrl+T toggles intercep┃  High contrast       white on black, strongest contrast                      ┃────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every ┃  High contrast light black on white, strongest contrast                      ┃
-                 │                                          ┃                                                                              ┃
+                 │                                          ┃▸ Graphite            the dark workbench                                      ┃
+                 │                        No traffic yet    ┃  Graphite light      the same on a light background                          ┃
+                 │             Point your browser at 127.0.0┃  Nightshade          violet-cast dark                                        ┃
+                 │     Get the CA certificate at http://127.┃  High contrast       white on black, strongest contrast                      ┃────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercep┃  High contrast light black on white, strongest contrast                      ┃
+                 │         Select a row · . pivots to every ┃                                                                              ┃
                  │                                          ┃ Accent                                                                       ┃
                  │                                          ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  █ Custom…     ┃
                  │                                          ┃ Custom  #3355cc    adjusted to #6087f5 for this palette                      ┃

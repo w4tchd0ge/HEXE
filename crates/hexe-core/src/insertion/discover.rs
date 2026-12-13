@@ -1,13 +1,19 @@
-//! Automatic insertion-point discovery (Ritual's Auto §, the Scanner).
+//! Automatic insertion-point discovery (Ritual's Auto points, the Scanner).
 //!
 //! By default only parameters, cookies, path segments and body values are
 //! points; header values are opt-in ([`DiscoverOptions::headers`]) and
-//! never include framing, routing or hop-by-hop headers.
+//! never include framing, routing or hop-by-hop headers. The SC4 structural
+//! points (method, whole path, path suffix, appended header / parameter /
+//! form field / JSON member, raw JSON value, parameter names and JSON keys)
+//! are opt-in too ([`DiscoverOptions::structural`]) and kept apart in
+//! [`Discovery::structural`], since they overlap the value points.
+
+use std::collections::{HashMap, HashSet};
 
 use super::{validate, Context, Encoding, HeaderClass, InsertionPoint};
 use crate::http::{
-    BodyKind, BodyParamFormat, BodyToken, BodyTokenKind, HttpMessage, Param, SkipReason, Span,
-    TokenizeStatus,
+    BodyKind, BodyParamFormat, BodyToken, BodyTokenKind, HttpMessage, Param, RequestLine,
+    SkipReason, Span, TokenizeStatus,
 };
 
 /// Headers whose values are never points: changing them breaks framing or
@@ -40,6 +46,13 @@ pub struct DiscoverOptions {
     /// request); the scanner reveal turns it on so Host-only checks are
     /// offered.
     pub host: bool,
+    /// SC4.a structural points (`method`, `path.full`, `path.suffix`,
+    /// `header.append`, `param.append`, `body.form.append`,
+    /// `body.json.append`, `body.json.raw`, plus the names and keys
+    /// `param.name`, `body.form.name`, `body.json.key`) in
+    /// [`Discovery::structural`]. Off by default; the scanner reveal shows
+    /// them as their own row.
+    pub structural: bool,
 }
 
 /// Why the body contributed no insertion points although it may hold some.
@@ -66,6 +79,11 @@ pub struct Discovery {
     pub multipart_truncated: bool,
     /// Why body points were not looked for, if they were not.
     pub body_skipped: Option<BodySkip>,
+    /// SC4.a structural points (only with [`DiscoverOptions::structural`]).
+    /// Each is valid on its own (rule 7: an empty or whole span); they may
+    /// overlap [`points`](Self::points) and each other, since a scan uses
+    /// one point at a time.
+    pub structural: Vec<InsertionPoint>,
 }
 
 /// Finds the default insertion points in `msg`: query and body parameter
@@ -87,8 +105,10 @@ pub fn discover_with(msg: &HttpMessage, options: DiscoverOptions) -> Discovery {
         }
     };
     let lossy = |s: Span| String::from_utf8_lossy(msg.span_bytes(s)).into_owned();
+    let mut structural = Structural::new(msg, options.structural);
 
     if let Some(line) = msg.request_line() {
+        line_structural(msg, line, &mut structural);
         for (i, seg) in line.path_segments.iter().enumerate() {
             push(
                 *seg,
@@ -131,7 +151,15 @@ pub fn discover_with(msg: &HttpMessage, options: DiscoverOptions) -> Discovery {
         }
     }
 
-    out.body_skipped = body_points(msg, &mut out.multipart_truncated, &mut push, &lossy);
+    header_append(msg, &mut structural);
+    out.body_skipped = body_points(
+        msg,
+        &mut out.multipart_truncated,
+        &mut push,
+        &mut structural,
+        &lossy,
+    );
+    out.structural = structural.points;
 
     points.sort_by_key(|p| (p.span.start, p.span.end));
     // Defensive: keep the set valid even if two views ever overlap.
@@ -152,9 +180,14 @@ fn body_points(
     msg: &HttpMessage,
     truncated: &mut bool,
     push: &mut impl FnMut(Span, Context, String, Encoding),
+    structural: &mut Structural<'_>,
     lossy: &impl Fn(Span) -> String,
 ) -> Option<BodySkip> {
     if msg.body_span().is_empty() {
+        // An empty declared form body still takes a new field.
+        if msg.parsed().body_param_format == Some(BodyParamFormat::UrlEncoded) {
+            form_structural(msg, &[], structural);
+        }
         return None;
     }
     let detection = msg.body_detection();
@@ -169,6 +202,8 @@ fn body_points(
     match p.body_param_format {
         Some(BodyParamFormat::UrlEncoded) => {
             form_points(&p.body_params, push, lossy);
+            let names: Vec<Span> = p.body_params.iter().map(|p| p.name).collect();
+            form_structural(msg, &names, structural);
             return None;
         }
         Some(BodyParamFormat::Multipart { .. }) if p.multipart.is_some() => {
@@ -188,7 +223,7 @@ fn body_points(
         _ => {}
     }
     match tokens.detection.kind {
-        BodyKind::Json => json_points(msg, &tokens.tokens, push),
+        BodyKind::Json => json_points(msg, &tokens.tokens, push, structural),
         // JSON sent as `text/plain` (or another `text/*`): the declared type
         // wins for display, but the body is JSON to the server that parses it,
         // so walk it as JSON when it sniffs and tokenizes as JSON. A real text
@@ -206,7 +241,7 @@ fn body_points(
                 &msg.body_limits(),
             );
             match json.status {
-                TokenizeStatus::Tokenized => json_points(msg, &json.tokens, push),
+                TokenizeStatus::Tokenized => json_points(msg, &json.tokens, push, structural),
                 TokenizeStatus::Skipped(SkipReason::TooLarge { .. }) => {
                     return Some(BodySkip::TooLarge)
                 }
@@ -216,9 +251,13 @@ fn body_points(
         BodyKind::FormUrlEncoded => {
             // Sniffed form body: names and values from the lexical tokens.
             let mut name = None;
+            let mut names = Vec::new();
             for t in &tokens.tokens {
                 match t.kind {
-                    BodyTokenKind::FormName => name = Some(t.span),
+                    BodyTokenKind::FormName => {
+                        name = Some(t.span);
+                        names.push(t.span);
+                    }
                     BodyTokenKind::FormValue => push(
                         t.span,
                         Context::BodyFormValue,
@@ -228,6 +267,7 @@ fn body_points(
                     _ => {}
                 }
             }
+            form_structural(msg, &names, structural);
         }
         BodyKind::Multipart { .. } => {
             if let Some(mp) = &tokens.multipart {
@@ -286,21 +326,56 @@ enum JsonFrame {
 /// before them, if any; each carries its full json-path
 /// ([`Context::BodyJsonValue`]) built from the container stack (e.g.
 /// `user.roles[0]`).
+///
+/// With structural points on, also: each closed object's
+/// [`Context::BodyJsonAppend`] point (just before its `}`, named and pathed
+/// by the object's json-path, root `""`), each leaf's whole
+/// [`Context::BodyJsonRaw`] value (quotes included, pathed by its
+/// container) and each key's [`Context::BodyJsonKey`] (quotes excluded).
 fn json_points(
     msg: &HttpMessage,
     toks: &[BodyToken],
     push: &mut impl FnMut(Span, Context, String, Encoding),
+    structural: &mut Structural<'_>,
 ) {
     let mut key: Option<Span> = None;
     let mut index = 0usize;
     let mut stack: Vec<JsonFrame> = Vec::new();
+    // Open objects: (open order, json-path, has a member yet). Only on the
+    // structural walk; the path only for the first
+    // [`MAX_STRUCTURAL_PER_FAMILY`] objects opened (QA-2636: later ones
+    // offer no append point, and pay no path).
+    let mut objects: Vec<(usize, Option<String>, bool)> = Vec::new();
+    let mut opened = 0usize;
+    let mut appends: Vec<(usize, InsertionPoint)> = Vec::new();
     for (i, t) in toks.iter().enumerate() {
         let (span, encoding) = match t.kind {
             BodyTokenKind::JsonPunctuation => {
                 match msg.span_bytes(t.span) {
-                    b"{" => stack.push(JsonFrame::Object { key: None }),
+                    b"{" => {
+                        if structural.on {
+                            let path =
+                                (opened < MAX_STRUCTURAL_PER_FAMILY).then(|| json_path(&stack));
+                            objects.push((opened, path, false));
+                            opened += 1;
+                        }
+                        stack.push(JsonFrame::Object { key: None });
+                    }
                     b"[" => stack.push(JsonFrame::Array { index: 0 }),
-                    b"}" | b"]" => {
+                    b"}" => {
+                        if matches!(stack.pop(), Some(JsonFrame::Object { .. })) {
+                            if let Some((order, Some(path), members)) = objects.pop() {
+                                let point = structural.point(
+                                    Span::new(t.span.start, t.span.start),
+                                    Context::BodyJsonAppend(path.clone()),
+                                    path,
+                                    Encoding::JsonMember { comma: members },
+                                );
+                                appends.extend(point.map(|p| (order, p)));
+                            }
+                        }
+                    }
+                    b"]" => {
                         stack.pop();
                     }
                     b"," => {
@@ -317,6 +392,20 @@ fn json_points(
                 key = Some(inner);
                 if let Some(JsonFrame::Object { key: frame_key }) = stack.last_mut() {
                     *frame_key = Some(String::from_utf8_lossy(msg.span_bytes(inner)).into_owned());
+                }
+                if let Some((_, _, members)) = objects.last_mut() {
+                    *members = true;
+                }
+                if closes_string(msg.span_bytes(t.span))
+                    && t.span.len() >= 2
+                    && !structural.full(&Context::BodyJsonKey)
+                {
+                    structural.add(
+                        inner,
+                        Context::BodyJsonKey,
+                        String::from_utf8_lossy(msg.span_bytes(inner)).into_owned(),
+                        Encoding::JsonString,
+                    );
                 }
                 continue;
             }
@@ -346,6 +435,17 @@ fn json_points(
             None => format!("json[{index}]"),
         };
         index += 1;
+        // The raw value (quotes included), pathed by its container (no
+        // path built once the family is full).
+        if structural.on && !structural.full(&Context::BodyJsonRaw(String::new())) {
+            let container = json_path(stack.get(..stack.len().saturating_sub(1)).unwrap_or(&[]));
+            structural.add(
+                t.span,
+                Context::BodyJsonRaw(container),
+                name.clone(),
+                Encoding::None,
+            );
+        }
         let path = json_path(&stack);
         // After reading an array element, advance to the next index.
         if let Some(JsonFrame::Array { index }) = stack.last_mut() {
@@ -353,6 +453,11 @@ fn json_points(
         }
         push(span, Context::BodyJsonValue(path), name, encoding);
     }
+    // Outer objects close last; list them in the order they open (root first).
+    appends.sort_by_key(|(order, _)| *order);
+    structural
+        .points
+        .extend(appends.into_iter().map(|(_, point)| point));
 }
 
 /// The json-path of the value currently at the top of `stack`
@@ -385,4 +490,205 @@ fn closes_string(token: &[u8]) -> bool {
         return false;
     };
     inner.iter().rev().take_while(|&&b| b == b'\\').count() % 2 == 0
+}
+
+/// The most structural points of one family (one [`Context`] kind:
+/// `param.name`, `param.append`, `body.form.name`, …) discovery returns. A
+/// hostile request with 100k parameters still yields at most this many per
+/// family, so the reveal, its strip (`×99+`) and the dropdown stay cheap on
+/// the UI thread; later instances are not offered.
+pub const MAX_STRUCTURAL_PER_FAMILY: usize = 256;
+
+/// The structural points being collected (only when the option is on).
+struct Structural<'a> {
+    msg: &'a HttpMessage,
+    on: bool,
+    points: Vec<InsertionPoint>,
+    /// Points kept per family, for [`MAX_STRUCTURAL_PER_FAMILY`].
+    per_family: HashMap<std::mem::Discriminant<Context>, usize>,
+}
+
+impl<'a> Structural<'a> {
+    fn new(msg: &'a HttpMessage, on: bool) -> Self {
+        Self {
+            msg,
+            on,
+            points: Vec::new(),
+            per_family: HashMap::new(),
+        }
+    }
+
+    /// True once `context`'s family holds [`MAX_STRUCTURAL_PER_FAMILY`].
+    fn full(&self, context: &Context) -> bool {
+        self.per_family
+            .get(&std::mem::discriminant(context))
+            .is_some_and(|&n| n >= MAX_STRUCTURAL_PER_FAMILY)
+    }
+
+    /// The checked point, if structural points are on and the span is valid.
+    fn point(
+        &self,
+        span: Span,
+        context: Context,
+        name: String,
+        encoding: Encoding,
+    ) -> Option<InsertionPoint> {
+        if !self.on {
+            return None;
+        }
+        InsertionPoint::new(self.msg, span, context, name, encoding).ok()
+    }
+
+    /// Adds a point (silently skipping an invalid span: rule 7, and one
+    /// past its family's [`MAX_STRUCTURAL_PER_FAMILY`]).
+    fn add(&mut self, span: Span, context: Context, name: String, encoding: Encoding) {
+        if self.full(&context) {
+            return;
+        }
+        let family = std::mem::discriminant(&context);
+        if let Some(p) = self.point(span, context, name, encoding) {
+            self.points.push(p);
+            *self.per_family.entry(family).or_insert(0) += 1;
+        }
+    }
+}
+
+/// The distinct names among `names` (by raw bytes, first occurrence order,
+/// at most [`MAX_STRUCTURAL_PER_FAMILY`]), or one empty name when there are
+/// none: one append point each, as `(label, raw bytes)`. The label is for
+/// display; the raw bytes are what the append repeats (SC4 review item 10).
+/// Linear (a hash set), so 100k names cost one pass, not a quadratic scan on
+/// the UI thread.
+fn distinct_names<'m>(msg: &'m HttpMessage, names: &[Span]) -> Vec<(String, &'m [u8])> {
+    let mut seen: HashSet<&[u8]> = HashSet::new();
+    let mut out: Vec<(String, &[u8])> = Vec::new();
+    for &n in names {
+        if out.len() >= MAX_STRUCTURAL_PER_FAMILY {
+            break;
+        }
+        let bytes = msg.span_bytes(n);
+        if seen.insert(bytes) {
+            out.push((String::from_utf8_lossy(bytes).into_owned(), bytes));
+        }
+    }
+    if out.is_empty() {
+        return vec![(String::new(), &[])];
+    }
+    out
+}
+
+/// Request-line structural points: `method`, `path.full`, `path.suffix`,
+/// `param.name` and `param.append`.
+fn line_structural(msg: &HttpMessage, line: &RequestLine, s: &mut Structural<'_>) {
+    if !s.on {
+        return;
+    }
+    if !line.method.is_empty() {
+        s.add(
+            line.method,
+            Context::Method,
+            "method".to_owned(),
+            Context::Method.default_encoding(),
+        );
+    }
+    if line.path.is_empty() {
+        return; // authority-form (`CONNECT h:443`) or no target: no path
+    }
+    s.add(
+        line.path,
+        Context::PathFull,
+        "path".to_owned(),
+        Context::PathFull.default_encoding(),
+    );
+    let end = Span::new(line.path.end, line.path.end);
+    s.add(
+        end,
+        Context::PathSuffix,
+        "path".to_owned(),
+        Context::PathSuffix.default_encoding(),
+    );
+    for p in line.query_params.iter().filter(|p| !p.name.is_empty()) {
+        s.add(
+            p.name,
+            Context::ParamName,
+            String::from_utf8_lossy(msg.span_bytes(p.name)).into_owned(),
+            Encoding::UrlForm,
+        );
+    }
+    // Where a new pair goes: the end of the query, or (no `?`) the end of
+    // the path, before any fragment.
+    let (at, lead) = match (line.query_delimiter, line.query) {
+        (_, Some(q)) if !q.is_empty() => {
+            let lead = if msg.span_bytes(q).ends_with(b"&") {
+                ""
+            } else {
+                "&"
+            };
+            (q.end, lead)
+        }
+        (Some(d), _) => (line.query.map_or(d.end, |q| q.end), ""),
+        (None, _) => (line.path.end, "?"),
+    };
+    let names: Vec<Span> = line.query_params.iter().map(|p| p.name).collect();
+    for (label, raw) in distinct_names(msg, &names) {
+        s.add(
+            Span::new(at, at),
+            Context::ParamAppend,
+            label,
+            Encoding::AppendPair {
+                name: raw.to_vec(),
+                lead: lead.to_owned(),
+            },
+        );
+    }
+}
+
+/// `header.append`: an empty point where the blank line ending the head
+/// starts, so the new line goes after the last header.
+fn header_append(msg: &HttpMessage, s: &mut Structural<'_>) {
+    if !s.on {
+        return;
+    }
+    if let Some(blank) = msg.parsed().blank_line {
+        s.add(
+            Span::new(blank.start, blank.start),
+            Context::HeaderAppend,
+            String::new(),
+            Encoding::HeaderLine,
+        );
+    }
+}
+
+/// Form-body structural points: each field's `body.form.name` and one
+/// `body.form.append` per distinct name at the end of the body.
+fn form_structural(msg: &HttpMessage, names: &[Span], s: &mut Structural<'_>) {
+    if !s.on {
+        return;
+    }
+    for &n in names {
+        s.add(
+            n,
+            Context::BodyFormName,
+            String::from_utf8_lossy(msg.span_bytes(n)).into_owned(),
+            Encoding::UrlForm,
+        );
+    }
+    let body = msg.body_span();
+    let bytes = msg.span_bytes(body);
+    let lead = if bytes.is_empty() || bytes.ends_with(b"&") {
+        ""
+    } else {
+        "&"
+    };
+    for (label, raw) in distinct_names(msg, names) {
+        s.add(
+            Span::new(body.end, body.end),
+            Context::BodyFormAppend,
+            label,
+            Encoding::AppendPair {
+                name: raw.to_vec(),
+                lead: lead.to_owned(),
+            },
+        );
+    }
 }

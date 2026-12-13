@@ -48,13 +48,18 @@ pub enum Field {
     RunAsWas,
     /// `[ Cancel ]`.
     Cancel,
+    /// The scan parameters (SC5 §3; only for a check that declares any,
+    /// after Recipe in Tab order; last here so the other fields' mouse
+    /// numbers stay).
+    Params,
 }
 
-/// The fields in Tab order.
-pub const ORDER: [Field; 10] = [
+/// Every field (the mouse numbers); see [`RerunForm::tab_order`].
+pub const ORDER: [Field; 11] = [
     Field::Check,
     Field::Point,
     Field::Recipe,
+    Field::Params,
     Field::MaxRequests,
     Field::Calibrate,
     Field::SharedCookies,
@@ -92,12 +97,17 @@ impl Field {
             Self::Run => "[ Run ]",
             Self::RunAsWas => "[ Run as it was ]",
             Self::Cancel => "[ Cancel ]",
+            Self::Params => "Parameters",
         }
     }
 
-    /// True for the three dropdowns.
+    /// True for the three dropdowns (and the Parameters row, which opens
+    /// the params form the same way).
     pub fn is_dropdown(self) -> bool {
-        matches!(self, Self::Check | Self::Point | Self::Recipe)
+        matches!(
+            self,
+            Self::Check | Self::Point | Self::Recipe | Self::Params
+        )
     }
 
     /// True for the three buttons.
@@ -143,6 +153,8 @@ pub struct FormEnv {
     pub scope: ScopeState,
     /// `[scanner] intrusive_checks`.
     pub intrusive_on: bool,
+    /// The project scope now (the params form's URL rule, SC5).
+    pub scope_now: Option<Arc<hexe_core::scope::Scope>>,
 }
 
 /// One row of an open dropdown.
@@ -228,11 +240,16 @@ pub struct RerunForm {
     pub env: FormEnv,
     /// The last refusal, shown on the message row until the next edit.
     pub said: Option<String>,
+    /// The scan parameters the rerun runs with (SC5 §3).
+    pub params: hexe_core::scanner::CheckParams,
+    /// The params form, open over this one (the Parameters row).
+    pub params_form: Option<Box<crate::scan_params::ParamsForm>>,
 }
 
 impl RerunForm {
     /// A form filled from task `task` that ran `spec`.
     pub fn new(task: ScanId, was: (usize, usize, u32), spec: Arc<ScanSpec>) -> Self {
+        let orig_params = spec.params.clone();
         let own = spec.check.as_ref().map(|c| *c.run_config());
         let o = spec.overrides;
         let calibrate = o.calibrate.or(own.map(|c| c.calibrate)).unwrap_or(true);
@@ -262,7 +279,42 @@ impl RerunForm {
             picker: None,
             env: FormEnv::default(),
             said: None,
+            params: orig_params,
+            params_form: None,
         }
+    }
+
+    /// The chosen check's declared parameters (empty: no Parameters row).
+    pub fn param_specs(&self) -> &[hexe_core::scanner::ParamSpec] {
+        self.chosen_check().map_or(&[], Check::params)
+    }
+
+    /// The fields in Tab order: the Parameters row after Recipe, only for a
+    /// check that declares parameters.
+    pub fn tab_order(&self) -> Vec<Field> {
+        let has = !self.param_specs().is_empty();
+        ORDER
+            .iter()
+            .copied()
+            .filter(|f| has || *f != Field::Params)
+            .collect()
+    }
+
+    /// The Parameters row's value: `name = value · …` (secrets `•••`).
+    pub fn params_text(&self) -> String {
+        crate::scan_params::params_line(self.param_specs(), &self.params).unwrap_or_default()
+    }
+
+    /// The parameter values the rerun sends: only declared names (a
+    /// parameter the check no longer declares is dropped).
+    fn kept_params(&self) -> hexe_core::scanner::CheckParams {
+        let mut out = hexe_core::scanner::CheckParams::new();
+        for p in self.param_specs() {
+            if let Some(v) = self.params.get(&p.name) {
+                out.set(p.name.clone(), v.to_vec());
+            }
+        }
+        out
     }
 
     /// The check the form would run (`None`: not available).
@@ -345,6 +397,7 @@ impl RerunForm {
         }
         spec.point = self.point.clone();
         spec.recipe = self.recipe.clone();
+        spec.params = self.kept_params();
         let max = self.max_value()?;
         let target = parse_target(self.target.text()).map_err(|e| format!("Target: {e}"))?;
         if target.host != spec.target.host {
@@ -385,6 +438,11 @@ impl RerunForm {
         }
         if let Err(e) = self.max_value() {
             return Some(e);
+        }
+        // SC5 §3: a required parameter without a value (the check may now
+        // declare one the task never had).
+        if let Some(missing) = check.missing_params(&self.kept_params()).first() {
+            return Some(format!("Parameters: {missing} is required"));
         }
         // SCOPE-MAN: out of scope no longer blocks the form; Run asks
         // (manual enforcement on) or runs held to that one target.
@@ -434,6 +492,13 @@ impl RerunForm {
             Field::Target => {
                 let was = target_text(&o.target);
                 (self.target.text().trim() != was).then_some(was)
+            }
+            Field::Params => {
+                let was = o
+                    .check
+                    .as_ref()
+                    .and_then(|c| crate::scan_params::params_line(c.params(), &o.params))?;
+                (self.params_text() != was).then_some(was)
             }
             _ => None,
         }
@@ -552,9 +617,14 @@ impl RerunForm {
             .unwrap_or(0)
     }
 
-    /// Opens `field`'s dropdown (no-op for other fields or with no rows).
+    /// Opens `field`'s dropdown (no-op for other fields or with no rows);
+    /// the Parameters row opens the params form instead.
     pub fn open_picker(&mut self, field: Field) {
         if !field.is_dropdown() {
+            return;
+        }
+        if field == Field::Params {
+            self.open_params();
             return;
         }
         self.focus = field;
@@ -614,14 +684,39 @@ impl RerunForm {
     }
 
     fn step_focus(&mut self, forward: bool) {
-        let at = usize::from(self.focus.index());
-        let n = ORDER.len();
+        let order = self.tab_order();
+        let n = order.len().max(1);
+        let at = order.iter().position(|f| *f == self.focus).unwrap_or(0);
         let next = if forward {
             (at + 1) % n
         } else {
             (at + n - 1) % n
         };
-        self.focus = ORDER[next];
+        if let Some(f) = order.get(next) {
+            self.focus = *f;
+        }
+    }
+
+    /// Opens the params form over this one, filled with the rerun's values.
+    pub fn open_params(&mut self) {
+        let Some(check) = self.chosen_check().cloned() else {
+            return;
+        };
+        let Some(scope) = self.env.scope_now.clone() else {
+            self.said = Some("Parameters · the scope is still loading".to_owned());
+            return;
+        };
+        let in_scope = matches!(self.env.scope, ScopeState::In);
+        let target = self.target.text().trim().to_owned();
+        self.focus = Field::Params;
+        self.params_form = crate::scan_params::ParamsForm::for_rerun(
+            &check,
+            target,
+            in_scope,
+            &self.params,
+            scope,
+        )
+        .map(Box::new);
     }
 
     fn adjust_max(&mut self, delta: i64) {
@@ -661,6 +756,20 @@ impl RerunForm {
     /// Feeds the form an action (keys while it is open, and its clicks).
     pub fn handle(&mut self, action: &Action) -> FormOutcome {
         use crate::action::ScannerCmd as S;
+        // The params form, open over this one, takes every action.
+        if let Some(pf) = self.params_form.as_mut() {
+            match pf.handle(action) {
+                crate::scan_params::Outcome::Done(values) => {
+                    self.params = values;
+                    self.params_form = None;
+                    self.said = None;
+                }
+                crate::scan_params::Outcome::Close => self.params_form = None,
+                crate::scan_params::Outcome::Refused(why) => self.said = Some(why),
+                crate::scan_params::Outcome::Edited | crate::scan_params::Outcome::Run(_) => {}
+            }
+            return FormOutcome::Stay;
+        }
         // The open dropdown takes the keys first.
         if let Some(p) = self.picker.as_mut() {
             let n = p.rows.len().max(1);

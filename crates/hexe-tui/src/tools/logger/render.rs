@@ -128,9 +128,7 @@ impl Chip {
 }
 
 /// Source chips always shown (ffuf because a discovered-URL replay logs
-/// `tool:ffuf` rows; QA-194). Scanner and extension chips appear only
-/// while on (nothing records from those tools yet; `source:` terms still
-/// accept them; docs/ux/logger.md §10 #13).
+/// `tool:ffuf` rows; QA-194).
 const SOURCES: [SourceChip; 4] = [
     SourceChip::Proxy,
     SourceChip::Recast,
@@ -138,7 +136,10 @@ const SOURCES: [SourceChip; 4] = [
     SourceChip::Ffuf,
 ];
 
-/// Sources whose chip shows only while on.
+/// Sources whose chip shows once the Logger has seen a row of theirs
+/// ([`Logger::has_rows_from`]; QA-2910: a quick scan's probes are rows
+/// like any other), or while it is on. `source:` terms accept them
+/// either way (docs/ux/logger.md §10 #13).
 const LATE_SOURCES: [SourceChip; 2] = [SourceChip::Scanner, SourceChip::Extension];
 
 /// Status chips.
@@ -795,10 +796,7 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
         .unwrap_or_else(|| "/".to_owned());
     let filter = &l.table.filter;
     let focused = focused(l, LOG, cx);
-    let field = |f: &'a crate::tools::proxy::filter::LineInput| Field::Text {
-        text: f.text(),
-        caret: f.caret(),
-    };
+    let field = |f: &'a crate::tools::proxy::filter::LineInput| Field::Line(f);
     line.filter = Some(match &l.input {
         Some(Input::Filter(f)) => FilterSlot::Editing {
             prefix: if filter.search_bodies {
@@ -826,7 +824,7 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
         },
         None => FilterSlot::Idle { key },
     });
-    let shown = chips(filter);
+    let shown = chips(l);
     // QA-1624: the source chips read like a second view switcher beside
     // `proxy`; a muted `from` says they filter by tool.
     let sources = shown
@@ -894,7 +892,7 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
             None => "",
         };
         line.badges.push(Badge {
-            text: format!("{unseen} new{arrow}"),
+            text: format!("{} new{arrow}", crate::ui::compact_count(unseen)),
             kind: BadgeKind::Accent,
             action: Some(Action::History(HistoryAction::Newest)),
         });
@@ -906,7 +904,7 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
             noun: "flows",
         });
         let at = t.selected().map_or(0, |i| i.saturating_add(1));
-        line.position = Some(format!("{at}/{m}"));
+        line.position = Some(crate::ui::position(at, m));
     }
     line
 }
@@ -923,13 +921,14 @@ fn chip_on(f: &HistoryFilter, c: Chip) -> bool {
 /// The filter bar's chips, before any are dropped for width: the source
 /// chips, the status chips, the palette-only toggles that are on, then
 /// `clear` while a filter is active.
-fn chips(f: &HistoryFilter) -> Vec<Chip> {
+fn chips(l: &Logger) -> Vec<Chip> {
+    let f = &l.table.filter;
     let mut v: Vec<Chip> = SOURCES.into_iter().map(Chip::Source).collect();
     v.extend(
         LATE_SOURCES
             .into_iter()
-            .map(Chip::Source)
-            .filter(|c| chip_on(f, *c)),
+            .filter(|s| l.has_rows_from(*s) || f.sources.contains(&s.source()))
+            .map(Chip::Source),
     );
     v.extend(STATUSES.into_iter().map(Chip::Status));
     v.extend(
@@ -967,8 +966,9 @@ fn chips_width(v: &[Chip], f: &HistoryFilter) -> u16 {
 /// The chips shown in a bar `width` cells wide that keeps `room` cells
 /// for the text: chips that are off drop from the end first; chips that
 /// are on (and `clear`) never drop, so an active filter stays visible.
-fn fit_chips(f: &HistoryFilter, width: u16, room: u16) -> Vec<Chip> {
-    let mut v = chips(f);
+fn fit_chips(l: &Logger, width: u16, room: u16) -> Vec<Chip> {
+    let f = &l.table.filter;
+    let mut v = chips(l);
     while chips_width(&v, f).saturating_add(room) > width {
         let Some(i) = v.iter().rposition(|c| *c != Chip::Clear && !chip_on(f, *c)) else {
             break;
@@ -998,7 +998,7 @@ fn render_filter_bar(
         }
         _ => MIN_TEXT,
     };
-    let shown = fit_chips(filter, bar.width, room);
+    let shown = fit_chips(l, bar.width, room);
     let cw = chips_width(&shown, filter).min(bar.width);
     let mut x = bar.x + bar.width - cw;
     for (i, chip) in shown.iter().enumerate() {
@@ -1159,7 +1159,7 @@ fn render_badge(l: &Logger, rect: Rect, frame: &mut Frame, hits: &mut HitMap, th
         Some(false) => " ↑",
         None => "",
     };
-    let text = format!(" {n} new{arrow} ");
+    let text = format!(" {} new{arrow} ", crate::ui::compact_count(n));
     let w = u16::try_from(columns::cells(&text)).unwrap_or(0);
     if w + 4 > rect.width {
         return;

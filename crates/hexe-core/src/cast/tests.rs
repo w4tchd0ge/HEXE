@@ -94,7 +94,7 @@ fn the_builtin_byte_cast_percent_encodes_every_byte() {
     assert_eq!(c.request_count(), PayloadCount::Exact(256));
     let msg = get();
     let config = c.compile(target(), &msg, span_of(&msg, b"abc")).unwrap();
-    assert_eq!(config.attack_type, AttackType::Sniper);
+    assert_eq!(config.attack_type, AttackType::Single);
     assert_eq!(config.points.len(), 1);
     assert!(config.options.update_content_length);
     let sent = requests(&config);
@@ -311,7 +311,7 @@ fn wrap_puts_the_same_payload_on_both_sides() {
     let mut wrap = with_insert("wrap");
     wrap.set = PayloadSet::list(["'", "\""]);
     let config = wrap.compile(target(), &msg, span_of(&msg, b"abc")).unwrap();
-    assert_eq!(config.attack_type, AttackType::BatteringRam);
+    assert_eq!(config.attack_type, AttackType::Mirror);
     assert_eq!(config.points.len(), 2);
     let sent = requests(&config);
     assert_eq!(sent.len(), 2);

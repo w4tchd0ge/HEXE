@@ -1,0 +1,61 @@
+# Blind injection, out-of-band (SC3). Plants a fresh Oracle label (a host name
+# under your own Oracle server) in a value and reports when the backend looks
+# it up or fetches it, or when the labelled value brings up database or
+# parser error text the original page does not show. The built-in payloads
+# are the label shape only; for live testing point `payloads` at your own
+# list of shapes for the backend you suspect (`payloads = "@oast/sql.txt"` in
+# a checks/ folder, each line with `{{oast.host}}` where the label goes).
+# No time member: a delay is `time-delay`'s job (plan §20.1). Needs an Oracle
+# backend; a miss is inconclusive, never "safe".
+[check]
+id = "blind-injection-oast"
+name = "Blind injection (out-of-band)"
+kind = "single"
+severity = "high"
+tags = ["injection", "blind", "out-of-band", "oast"]
+contexts = [
+  "param.value", "body.form.value", "body.json.value", "body.multipart.value",
+  "header.value:custom", "cookie.value",
+]
+payloads = ["{{oast.host}}", "{{oast.url}}"]
+description = "A value at this input reached code that resolved or fetched the planted Oracle name (or that failed with parser error text): the input is interpreted server-side, not only stored."
+verify = "Open the interaction in Oracle and check who made it: a lookup from the target's resolver or a fetch from its address confirms it. Error text alone is a lead: send the value again and see whether the error follows the input."
+remediation = "Do not build queries, templates, commands or URLs from input; use parameterised APIs and validate the value against what the field expects."
+references = ["CWE-74", "CWE-89", "CWE-918"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.5       # error text without a callback: tentative
+  weight = 0.6
+  case_insensitive = true
+  patterns = [
+    "You have an error in your SQL syntax",
+    "Warning: mysqli?_",
+    "ORA-[0-9]{5}",
+    "PostgreSQL.*ERROR",
+    "unterminated quoted string",
+    "quoted string not properly terminated",
+    "Unclosed quotation mark after the character string",
+    "SQLSTATE\\[",
+    "sqlite3?\\.(OperationalError|Exception)",
+    "XPathException",
+    "javax\\.naming\\.",
+  ]
+
+# A callback is the confirmation, whatever the error text did.
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = false
+max_requests = 20
+oast_wait_secs = 10

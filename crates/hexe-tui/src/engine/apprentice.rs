@@ -59,7 +59,7 @@ use hexe_core::graph::{CredRef, NodeId};
 use hexe_core::history::{
     EntryTimings, HistoryId, HistoryOutcome, HistoryQuery, HistoryStore, NewEntry, ToolSource,
 };
-use hexe_core::insertion::{discover, InsertionPoints};
+use hexe_core::insertion::{discover, discover_with, DiscoverOptions, InsertionPoints};
 use hexe_core::jobs::{JobEvent, JobImport};
 use hexe_core::net::{Client, Target};
 use hexe_core::oast::{OastQuery, PayloadOptions};
@@ -1031,6 +1031,8 @@ enum Held<'a> {
         check_id: &'a str,
         point: &'a str,
         request_id: i64,
+        /// The params line shown on the card (SC5 §6).
+        params: Option<&'a str>,
     },
 }
 
@@ -1091,6 +1093,48 @@ impl EngineApprenticeTools {
     /// The deterministic in-code scope cage over the project scope.
     fn cage(&self) -> ScopeCage {
         ScopeCage::new(self.scope.clone())
+    }
+
+    /// The agent's scan-time parameter values for `check` (SC5), or the
+    /// one reason they are refused (UX `scanner-params.md` §6): a name the
+    /// check does not declare, a missing required one, a line break, a value
+    /// too long or not a URL, a URL out of scope. Nothing is contacted.
+    fn check_params(
+        &self,
+        _t2: &Tier2,
+        check: &hexe_core::scanner::Check,
+        given: &std::collections::BTreeMap<String, String>,
+    ) -> Result<hexe_core::scanner::CheckParams, String> {
+        let specs = check.params();
+        let mut params = hexe_core::scanner::CheckParams::new();
+        for (name, value) in given {
+            let Some(spec) = specs.iter().find(|p| p.name == *name) else {
+                return Err(format!("{} has no parameter {name}", check.id()));
+            };
+            if let Some(problem) = hexe_core::scanner::value_problem(spec, value.as_bytes()) {
+                return Err(match problem {
+                    hexe_core::scanner::ParamProblem::LineBreak => {
+                        format!("{name} contains a line break")
+                    }
+                    other => format!("{name}: {}", other.message()),
+                });
+            }
+            let url = hexe_core::scanner::absolute_url(value.as_bytes(), "http");
+            if hexe_core::scanner::looks_like_url(value.as_bytes())
+                && !self.scope.get().url_in_scope(&url)
+            {
+                let shown = hexe_core::scope::UrlParts::parse(&url)
+                    .map(|u| format!("{}://{}:{}/", u.scheme.as_str(), u.host, u.port))
+                    .unwrap_or_default();
+                return Err(format!("{name} is out of scope · {shown}"));
+            }
+            params.set(name.clone(), value.clone().into_bytes());
+        }
+        let missing = check.missing_params(&params);
+        if !missing.is_empty() {
+            return Err(format!("{} needs {}", check.id(), missing.join(", ")));
+        }
+        Ok(params)
     }
 
     /// Builds, vets and **scope-seals** one worker tool run (AT11), with no
@@ -1251,6 +1295,16 @@ impl EngineApprenticeTools {
                 args.check_id
             )));
         }
+        // SC4 review item 8: a disabled check is never run.
+        if check.is_disabled() {
+            return Err(ToolError::Unavailable(format!(
+                "check `{}` is disabled",
+                args.check_id
+            )));
+        }
+        // SC5: the same parameter refusals as `run_check` (no card here).
+        self.check_params(t2, &check, &args.params)
+            .map_err(ToolError::BadArgs)?;
         let record = self
             .history
             .get(HistoryId(args.request_id))
@@ -1594,6 +1648,7 @@ impl EngineApprenticeTools {
                 check_id,
                 point,
                 request_id,
+                params,
             } => HandoffDraft::new(
                 Payload::Check(CheckPayload {
                     check_id: check_id.to_owned(),
@@ -1602,6 +1657,7 @@ impl EngineApprenticeTools {
                     cage: CageNote::InScope,
                     confirm_id: Some(confirm_id),
                     result: None,
+                    params: params.map(str::to_owned),
                 }),
                 "run_check",
                 true,
@@ -1873,20 +1929,43 @@ impl ApprenticeTools for EngineApprenticeTools {
             .await
             .map_err(|e| ToolError::Internal(e.to_string()))?
             .ok_or_else(|| ToolError::NotFound(format!("request {}", args.request_id)))?;
-        let discovery = discover(&record.request);
-        let truncated = discovery.points.len() > MAX_POINTS;
-        let points: Vec<PointView> = discovery
+        // SC4 (`insertion-structural.md` §9.7): the structural points too,
+        // marked, after the value points, read-only like the rest.
+        let discovery = discover_with(
+            &record.request,
+            DiscoverOptions {
+                structural: true,
+                ..DiscoverOptions::default()
+            },
+        );
+        let structural = discovery.structural.into_iter().map(|p| (p, true));
+        let all = discovery
             .points
             .into_iter()
-            .take(MAX_POINTS)
-            .map(|p| PointView {
+            .map(|p| (p, false))
+            .chain(structural);
+        let mut points: Vec<PointView> = Vec::new();
+        let mut truncated = false;
+        for (p, structural) in all {
+            if points.len() == MAX_POINTS {
+                truncated = true;
+                break;
+            }
+            points.push(PointView {
                 // A param name is traffic text: escaped like the digest
                 // (QA-EG5-4), plain names unchanged.
                 name: hexe_core::transmuter::selection::escape_display(p.name.as_bytes(), 128),
                 context: p.context.taxonomy(),
-                encoding: format!("{:?}", p.encoding).to_ascii_lowercase(),
-            })
-            .collect();
+                // A structural encoding carries the request's own name
+                // (`AppendPair`): its short label, never its fields.
+                encoding: if structural {
+                    p.encoding.label().to_owned()
+                } else {
+                    format!("{:?}", p.encoding).to_ascii_lowercase()
+                },
+                structural,
+            });
+        }
         Ok(InsertionSummary {
             request_id: args.request_id,
             returned: points.len(),
@@ -2088,6 +2167,33 @@ impl ApprenticeTools for EngineApprenticeTools {
                 args.check_id
             )));
         }
+        // SC4 review item 8: a disabled check is never run.
+        if check.is_disabled() {
+            return Err(ToolError::Unavailable(format!(
+                "check `{}` is disabled",
+                args.check_id
+            )));
+        }
+        // SC5: scan-time parameters are checked before anything else is
+        // asked or sent; a refusal is a Refusal card, never queued.
+        let params = match self.check_params(t2, &check, &args.params) {
+            Ok(p) => p,
+            Err(reason) => {
+                self.audit_call(
+                    t2,
+                    "run_check",
+                    Call::step("run_check", CallWord::Failed),
+                    format!("refused: {reason}"),
+                    true,
+                );
+                self.record(HandoffDraft::refusal(handoffs::tool_refusal(
+                    "run_check",
+                    &format!("Refused · {reason}"),
+                    None,
+                )));
+                return Err(ToolError::BadArgs(reason));
+            }
+        };
         let record = self
             .history
             .get(HistoryId(args.request_id))
@@ -2149,11 +2255,23 @@ impl ApprenticeTools for EngineApprenticeTools {
         // Held until this call returns (see `send_request`).
         let mut _in_flight = None;
         let held_handoff = if holds_check(t2.policy, mutating) {
-            let shown = format!("run_check {} @ request {}", check.id(), args.request_id);
+            // SC5 §6: the parameters are part of what is approved: shown
+            // with the request (a secret as `•••`); the call's values are
+            // fixed before it is queued, so nothing else can run.
+            let line = crate::scan_params::params_line(check.params(), &params);
+            let shown = match &line {
+                Some(p) => format!(
+                    "run_check {} @ request {} · params {p}",
+                    check.id(),
+                    args.request_id
+                ),
+                None => format!("run_check {} @ request {}", check.id(), args.request_id),
+            };
             let held = Held::Check {
                 check_id: check.id(),
                 point: &point.name,
                 request_id: args.request_id,
+                params: line.as_deref(),
             };
             let (id, approved, mark) = self
                 .await_confirm(t2, &method, &shown, template.as_bytes(), held)
@@ -2195,6 +2313,7 @@ impl ApprenticeTools for EngineApprenticeTools {
             Some(inner) => {
                 let mut spec = ScanSpec::new(target, template, point, check.clone());
                 spec.base_row = Some(args.request_id);
+                spec.params = params.clone();
                 let ran = super::scanner::run_agent_scan(
                     &inner, spec, &runner, &check, &insertion, cancel,
                 )
@@ -2206,7 +2325,9 @@ impl ApprenticeTools for EngineApprenticeTools {
                 let scan_id = format!("apprentice-check-{seq}");
                 (
                     None,
-                    runner.run(&check, &insertion, &scan_id, &cancel).await,
+                    runner
+                        .run_with_params(&check, &insertion, &params, &scan_id, &cancel)
+                        .await,
                 )
             }
         };
@@ -2429,7 +2550,9 @@ impl ApprenticeTools for EngineApprenticeTools {
                 })
             }
             "list" => {
-                let canaries: Vec<CanaryView> = engine.canaries().iter().map(canary_view).collect();
+                // The user's canaries (never the scan-owned ones, SC8.c).
+                let canaries: Vec<CanaryView> =
+                    engine.tab_canaries().iter().map(canary_view).collect();
                 let returned = canaries.len();
                 Ok(CanaryDigest {
                     action,
@@ -2449,7 +2572,7 @@ impl ApprenticeTools for EngineApprenticeTools {
                     ),
                     None => None,
                 };
-                let mut all = engine.hits();
+                let mut all = engine.tab_hits();
                 if let Some(id) = &filter {
                     all.retain(|h| &h.canary == id);
                 }
@@ -2581,6 +2704,7 @@ impl ApprenticeTools for EngineApprenticeTools {
                 check_id: profile.id(),
                 point: &point.name,
                 request_id: args.request_id,
+                params: None,
             };
             let (id, approved, mark) = self
                 .await_confirm(t2, &method, &shown, template.as_bytes(), held)
@@ -2971,6 +3095,7 @@ impl EngineApprenticeTools {
                             cage: CageNote::InScope,
                             confirm_id: None,
                             result: Some(result),
+                            params: None,
                         }),
                         "run_check",
                         true,
@@ -4696,6 +4821,14 @@ impl ApprenticeApi<'_> {
 mod handoff_tests;
 
 #[cfg(test)]
+#[path = "apprentice_sc5_tests.rs"]
+mod sc5_tests;
+
+#[cfg(test)]
+#[path = "apprentice_sc6_tests.rs"]
+mod sc6_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::testkit::engine::RealEngine;
@@ -5552,6 +5685,7 @@ mod tests {
                 client: super::super::client_config(&handle.inner),
                 first_exchange_id: FIRST_EXCHANGE_ID,
                 own_listeners: OwnListeners::default(),
+                pages: handle.inner.pages.clone(),
             },
         )
         .await
@@ -5704,6 +5838,7 @@ mod tests {
                 request_id: 1,
                 check_id: "reflected-input".to_owned(),
                 point: Some("id".to_owned()),
+                params: Default::default(),
             })
             .await
             .unwrap();
@@ -6502,6 +6637,7 @@ mod tests {
                 request_id: 1,
                 check_id: "reflected-input".to_owned(),
                 point: None,
+                params: Default::default(),
             })
             .await
             .is_err());
@@ -6711,6 +6847,7 @@ mod tests {
                 request_id: 1,
                 check_id: "reflected-input".to_owned(),
                 point: Some("id".to_owned()),
+                params: Default::default(),
             })
             .await
             .unwrap();

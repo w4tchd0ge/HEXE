@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
+assertion_line: 1432
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
-┏ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━┓┌ Detail · F-3 · v1 ───────────────────┐
-┃ / filter                             ┃│ Title       SQL injection in login   │
-┃ crit high med low info none          ┃│ Status      [Draft] Confirmed        │
-┃ draft conf fp fixed retest           ┃│ Severity    follows CVSS (Critical)  │
-┃   #▼     Sev      Title              ┃│ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/ │
-┃   F-5    Low      Missing HSTS hea…  ┃│ Asset       api.shop.test            │
-┃   F-4    Critical Default credenti…  ┃│             + add asset              │
-┃ ▸ F-3    Critical SQL injection in…  ┃│ Reference   CWE-89                   │
-┃   F-2    Medium   Reflected XSS in…  ┃│             + add reference          │
-┃   F-1    Info     Verbose error pa…  ┃│ Tags        none                     │
-┃                                      ┃│ Description The `user` p… · 2 lines  │
-┃                                      ┃└──────────────────────────── ↓ 3 more ┘
-┃                                      ┃┌ Description ─────────────────────────┐
-┃                                      ┃│ The `user` parameter is concatenated │
-┃                                      ┃│ into SQL.                            │
-┃                                      ┃│ See the evidence.                    │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
- Findings │ Intercept off    / filter · . pivot · n new · s status · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Findings ▾                                                          5 findings 
+━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-3 · v1 ──────── ↓ 2 more ─
+ / filter                               │ Title       SQL injection in login    
+ crit high med low info none            │ Status      [Draft] Confirmed         
+ draft conf fp fixed retest             │ Severity    follows CVSS (Critical)   
+   #▼     Sev      Title                │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV
+   F-5    Low      Missing HSTS header  │ Asset       api.shop.test             
+   F-4    Critical Default credentials… │             + add asset               
+ ▸ F-3    Critical SQL injection in lo… │ Reference   CWE-89                    
+   F-2    Medium   Reflected XSS in se… │             + add reference           
+   F-1    Info     Verbose error page … │ Tags        none                      
+                                        │ Description The `user` par… · 2 lines 
+                                        │ Risk        empty · Enter writes it   
+                                        │─ Description ─────────────────────────
+                                        │ The `user` parameter is concatenated i
+                                        │ nto SQL.                              
+                                        │ See the evidence.                     
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 3/5 │ Intercept off    / filter · F8 mode · ^G go to · ^P palette · Space menu

@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/scry/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Intercept   HTTP history   WebSockets history                                                                          
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│     ┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓     │
-│     ┃ Request  Response    Words  Bytes    Side by side  Unified    → Comparer                                 ┃     │
-│     ┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                      Too large to compare (9.0 MiB)                                      ┃     │
-│     ┃                                     Item A is over the 8.0 MiB limit                                     ┃     │
-└─────┃                                                                                                          ┃─────┘
-┌ Requ┃                                                                                                          ┃─────┐
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃                                                                                                          ┃     │
-│     ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · c to Comparer                 ┃     │
-│     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛     │
-│                                                          ││                                                          │
-└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
- Proxy › HTTP history │ 127.0.0.1:8080 · Intercept off                  ^R Recast · ^T intercept · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+      ┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+      ┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab                                 ┃      
+      ┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                      Too large to compare (9.0 MiB)                                      ┃      
+  Get ┃                                     Item A is over the 8.0 MiB limit                                     ┃──────
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃                                                                                                          ┃      
+      ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · c to Scry tab                 ┃      
+      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
+                                                         │                                                              
+                                                         │                                                              
+ HTTP history │ Intercept off         ^R recast · ^G go to · F8 mode · ^T intercept · M-V views · ^P palette · M-; menu

@@ -1,3 +1,4 @@
+ intercept on │ held 1 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Held ▾ proxy 127.0.0.1:8080                                                                                  1 pending
  [ Forward ] [ Drop ] [ Forward all ]                                             [ Intercept is on ] [ Responses off ]
 ━ ▸ Intercept · response 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -7,7 +8,6 @@
   3 Content-Length: 38
   4
   5 {"id":42,"name":"Alice","role":"user"}
-
 
 
 

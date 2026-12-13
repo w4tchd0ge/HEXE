@@ -1,0 +1,38 @@
+# Parallel divergence (SC6, intrusive: concurrent writes can leave state
+# behind). A benign marker at the point, then N copies released together. One
+# copy answered differently from the other copies (a status, length or type
+# outside the spread of the rest of the race) shows the endpoint behaves
+# differently under concurrency: a lead for a race, never a claim. The copies
+# are compared with each other, never with the original value, so a page
+# that echoes the marker is not a change.
+[check]
+id = "parallel-divergence"
+name = "Concurrent requests answered differently"
+kind = "sequence"
+severity = "info"
+tags = ["race-condition", "concurrency"]
+class = "intrusive"
+contexts = ["param.value", "body.form.value", "body.json.value"]
+payloads = ["hexeP4r{{nonce}}"]
+description = "Identical requests sent at the same instant did not all get the same answer: one came back with another status, length or type. The endpoint has state that concurrent requests can see half-changed."
+verify = "Repeat the race a few times and read the odd answer: a conflict, a negative count or an inconsistency message points at a race worth testing with the real action (limit-overrun). A load balancer or cache answering differently looks the same."
+remediation = "Guard the shared state the endpoint reads and writes (transactions with the right isolation, locks or optimistic versioning) so concurrent requests see a consistent view."
+references = ["CWE-362"]
+
+[check.detect]
+on = "race"
+mode = "any"
+  [[check.detect.of]]
+  type = "anomaly"
+  within_set = true            # each copy against the other copies
+  max_confidence = 0.5         # info / tentative: a lead
+
+[check.run]
+calibrate = false              # the race is its own reference
+max_requests = 10
+
+[[check.step]]
+id = "race"
+source = "insertion"
+parallel = 8
+sync = "single_packet"

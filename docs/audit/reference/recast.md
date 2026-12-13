@@ -1,6 +1,6 @@
 # Recast — reference (spec §8)
 
-Audit-phase reference for HEXE's Repeater equivalent. Covers what EXISTS today
+Audit-phase reference for Recast, HEXE's request re-sender. Covers what EXISTS today
 (single-cast engine) and what the spec (§8, resting on §6's shared send-plan
 primitive) calls for but is NEW (binding, four send modes, capture/rewrite).
 Read-only audit; citations `path:line` or symbol; unconfirmed facts marked
@@ -31,7 +31,7 @@ Read-only audit; citations `path:line` or symbol; unconfirmed facts marked
 - Serde-serialisable for project files (message bytes stored base64,
   `recast/persist.rs`); project file `recast.json`.
 
-### 1.2 Send path (the Repeater)
+### 1.2 Send path (single cast)
 
 - `RecastEngine::send(&self, set: &mut RecastSet, tab: TabId) -> Result<SendHandle, RecastError>` (`recast/engine.rs:302`). Snapshots the tab into a `SendSpec`, marks it in flight, runs the exchange on **tokio** via the shared `net::Client`.
 - Progress streams back as `RecastEvent` (`engine.rs:87`); the UI applies `Completed`/`Failed`/`Cancelled` to its set with `RecastSet::apply`, so the set stays lock-free UI-owned state. `SendHandle` (`:211`) carries `tab()`/`send_id()`/`cancel()`/`is_finished()`. `SendOutcome`/`SendSummary` report result.
@@ -104,7 +104,7 @@ is the piece the spec says is "implemented once" and shared with the scanner
 
 | Mode (spec §6/§8) | Status | Nearest existing primitive |
 |---|---|---|
-| `single` (current tab only) | **EXISTING** | `RecastEngine::send` (§1.2) — the Repeater |
+| `single` (current tab only) | **EXISTING** | `RecastEngine::send` (§1.2) — single cast |
 | `sequence.shared_conn` (bound steps in order, one keep-alive conn) | **EXISTING** (F2 engine) | `send::SendMode::SequenceSharedConn` (`send/engine.rs`) over `net::Connection` reuse; not yet wired to a Recast bound-tab UI |
 | `sequence.multi_conn` (bound steps, fresh conn each) | **EXISTING** (F2 engine) | `send::SendMode::SequenceMultiConn` (`send/engine.rs`); UI binding still NEW |
 | `parallel.single_packet` (race; all fired together, single-packet/last-byte sync) | **EXISTING** (F2 engine) | `send::SendMode::ParallelSinglePacket` + `Connection::prime_race`/`finish_race` + a shared `tokio::sync::Barrier` (`send/race.rs`) — real last-byte sync |
@@ -199,7 +199,7 @@ Direction: *consumer → provider*.
 
 | Area | EXISTING | NEW-per-spec |
 |---|---|---|
-| Single cast | full Repeater: draft edit, per-tab target, send history + cursor, redirect/protocol/`Content-Length` options, curl import/export, smart paste, L7 template | — |
+| Single cast | full single cast: draft edit, per-tab target, send history + cursor, redirect/protocol/`Content-Length` options, curl import/export, smart paste, L7 template | — |
 | Tabs | new/close/rename/move/duplicate/next/prev, reopen, project persistence | binding tabs into a bound group |
 | Send modes | `single` (consumed by Recast) + `sequence.shared_conn`, `sequence.multi_conn`, `parallel.single_packet` as the **F2 `send` engine** | Recast **bound-tab UI** driving the three multi-step/race modes |
 | Step passing | **F2 `send::Step`**: `{{var}}` interpolation, capture (`regex`/`json`/`header`) → `{{name}}`, rewrite points (`header.*` today), shared `CookieJar` (opt-out) | editor/UI surface for binding; F3 taxonomy for non-header `rewrite.point` |

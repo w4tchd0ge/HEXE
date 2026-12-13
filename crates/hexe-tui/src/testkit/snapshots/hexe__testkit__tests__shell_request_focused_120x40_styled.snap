@@ -1,0 +1,84 @@
+---
+source: crates/hexe-tui/src/testkit/tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
+                                                         │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 57-58 border | 58-59 border_focus | 60-69 accent b | 70-120 border_focus
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │                      No request selected
+    · 57-58 border | 80-99 text b
+                                                         │                  Select one in HTTP history
+    · 57-58 border | 76-102 text_muted
+                                                         │                 Ctrl+R Recast · Alt+I Ritual
+    · 57-58 border | 75-81 key b | 82-90 text_muted | 91-96 key b | 97-103 text_muted
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                     No traffic yet                      │
+    · 21-35 text b | 57-58 border
+          Point your browser at 127.0.0.1:8080           │
+    · 10-46 text_muted | 57-58 border
+  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
+    · 2-54 text_muted | 57-59 border | 60-68 text | 69-120 border
+                Ctrl+T toggles intercept                 │
+    · 16-22 key b | 23-40 text_muted | 57-58 border
+      Select a row · . pivots to every next action       │
+    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │                     No response selected
+    · 57-58 border | 79-99 text b
+                                                         │                  Select one in HTTP history
+    · 57-58 border | 76-102 text_muted
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+ Request │ Intercept off           ^R recast · F8 mode · M-I ritual · ^T intercept · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-9 text@surface | 9-35 text_muted@surface | 35-38 key@surface b | 38-45 text@surface | 45-47 border@surface | 47-50 key@surface b | 50-55 text@surface | 55-57 border@surface | 57-61 key@surface b | 61-68 text@surface | 68-70 border@surface | 70-73 key@surface b | 73-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

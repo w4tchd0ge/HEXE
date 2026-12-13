@@ -139,7 +139,7 @@ consumers. **After:** N5 (the already-built P0.1/P0.4/P0.6 primitives pass QA).
 
 ### X6 · Panel layout: build the move half (PL3) + migrate remaining views onto the tree (PL4)
 Two layout systems coexist — the shared tree (resize, PL1) for Scanner/Canary and
-hand-rolled `SplitPct` hooks for Proxy/Logger/Findings/Comparer/Recast and ~30
+hand-rolled `SplitPct` hooks for Proxy/Logger/Findings/Scry/Recast and ~30
 views. Build PL3 (swap/reorder/re-dock by mouse + keyboard, decks with user-set
 membership) and migrate every remaining view onto the tree so each resizes, moves,
 and restores — retiring the reserved `#[allow(dead_code)]` fields. **After:** PL1

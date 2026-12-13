@@ -122,6 +122,16 @@ bottom:
    match) · N ▸` — none at a caret; the check run last leads. On a point:
    the engine join; no match is a disabled `No checks match` row.
 
+**Suggested checks (SC8.a).** A check whose scan hints (`[check.hints]`: the
+name and value shapes it suits) hold at the point is listed first and its row
+says `suggested`, in `accent`, two cells left of the severity tag (`Open
+redirect to a tester-cho…  suggested  med`). The word is the cue, so it reads
+in 16 colours and without colour; a highlighted row keeps its one style. The
+label gives way to it (cut with `…`); a row left with under 12 label cells
+drops the cue. Hints only reorder: no check is hidden, nothing is sent to rank
+them. Not shown on the tutorial's flat rows, on a `needs Oracle` row or in
+the any-check list.
+
 Checks fire through the scope-attached quick scan, intrusive gating
 unchanged, the scan task naming the history row the request came from; in
 insertion mode `{insertion.quick_scan}` still repeats the last check. On a
@@ -234,6 +244,17 @@ step named; a payload the recipe fails on is an error row, never sent.
 - Main tutorial:  none
 - First visit:    none
 - Live tip:       none (the end toast of an attack with outliers says it every time: `N outliers · {ritual.outlier_next} next · {ritual.compare_baseline} vs baseline`)
+- Practice:       none
+- Last card/help: none
+- Data and test:  not needed
+
+### Tutorial checklist (suggested checks, SC8.a)
+
+(Proposed by the implementer, for UX to confirm.)
+
+- Main tutorial:  none (the tutorial's dropdown is flat and carries no cue)
+- First visit:    none
+- Live tip:       none (the row says `suggested` itself)
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed

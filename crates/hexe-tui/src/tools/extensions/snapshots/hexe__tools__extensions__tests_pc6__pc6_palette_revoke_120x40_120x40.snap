@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Extensions ▾                                                                                                           
+─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
+  ○ UNLOADED Acm┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+  ○ UNLOADED Acm┃› revoke                                                                              ┃                
+  ○ UNLOADED Acm┃▸ Extensions: Revoke history.read of g.refused                                        ┃                
+  ○ UNLOADED Acm┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
+  ○ UNLOADED Acme OAST                        changed │state    ENABLED · 2 of 3 allowed · 1 refused                    
+  ● ENABLED  Acme OAST                                │surfaces oracle, settings                                        
+▸ ● ENABLED  Acme OAST                        partial │access   ✓ history.read          granted  [ Revoke ]             
+  ● ENABLED  Acme OAST                        changed │         ✗ oracle.provider       refused  [ Grant… ]             
+  ✗ INVALID  bad-one                                  │           1 registration refused · needs oracle.provider        
+  ● ENABLED  Acme OAST                                │         ✓ net:oast.acme.example granted  [ Revoke ]             
+  ● ENABLED  mine                                     │autoload off · [ Turn on ]                                       
+  ○ UNLOADED later                                    │                                                                 
+                                                      │Oracle provider for Acme's interaction server                    
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions › Command palette │ Intercept off                                                     Enter run · Esc close

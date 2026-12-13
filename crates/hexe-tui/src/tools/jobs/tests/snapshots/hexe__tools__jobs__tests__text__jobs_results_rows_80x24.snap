@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/text.rs
+assertion_line: 492
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                      1 job 
+─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+   Status        #   Action           Target            UTC      Duration Exit  
+ ▸ ✓ done        #9  ffuf             https://app.test… 22:22:22 1m 03s   0     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Output   Results   #9 ffuf · done · 4 lines · https://app.test/FUZZ           
+ $ ffuf -u https://app.test/FUZZ -w /lists/common.txt                           
+ 4 results                                                                      
+ url    200   1234 B  https://app.test/admin                                    
+ url    302      0 B  https://app.test/login?next=%2F                           
+ note   calibrated                                                              
+ url    401     77 B  http://app.test:8080/api/v1/users                         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 1/1 │ Intercept off   ^R recast · F8 mode · ^G go to · ^P palette · Space menu

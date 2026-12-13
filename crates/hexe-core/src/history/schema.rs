@@ -1,11 +1,20 @@
 //! Connection setup (pragmas, SQL functions) and schema migrations.
 //!
 //! The schema version lives in `PRAGMA user_version`; [`MIGRATIONS`]`[n]`
-//! upgrades version `n` to `n + 1`; all pending steps run in one immediate
-//! transaction, so a failed upgrade leaves the file untouched. Files are
-//! stamped with [`APPLICATION_ID`] so a foreign SQLite file is refused rather
-//! than migrated.
+//! upgrades version `n` to `n + 1`, and the step after the last of them
+//! (v9, the piece store) is Rust ([`super::migrate_pieces::run`]: it cuts,
+//! hashes and packs). All pending steps, SQL and Rust alike, run in one
+//! immediate transaction, so a failed upgrade leaves the file untouched.
+//! A file that holds messages is copied beside itself before the v9 step
+//! ([`super::migrate_pieces::backup`]). Files are stamped with
+//! [`APPLICATION_ID`] so a foreign SQLite file is refused rather than
+//! migrated.
+//!
+//! [`TEXT_HIT`](super::textsearch::TEXT_HIT) is how a text filter reaches SQL: the store works out the
+//! matching rows before the statement ([`super::textsearch`]) and the
+//! statement tests membership.
 
+use std::path::Path;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
@@ -13,6 +22,7 @@ use rusqlite::functions::FunctionFlags;
 use rusqlite::{Connection, TransactionBehavior};
 
 use super::entry::find_ci;
+use super::migrate_pieces::{self, Progress};
 use super::{HistoryError, HistoryResult};
 use crate::net::Scheme;
 use crate::scope::{SharedScope, UrlParts};
@@ -20,7 +30,8 @@ use crate::scope::{SharedScope, UrlParts};
 /// `PRAGMA application_id` of hexe history files (`"hxhi"`).
 pub(crate) const APPLICATION_ID: i32 = 0x6878_6869;
 
-/// Schema migrations; index `n` upgrades version `n` → `n + 1`.
+/// The SQL schema migrations; index `n` upgrades version `n` → `n + 1`.
+/// The step after the last one is [`PIECES_STEP`].
 pub(crate) const MIGRATIONS: &[&str] = &[
     // v1: entries (metadata), messages (raw bytes), entries_fts (heads).
     "CREATE TABLE entries (
@@ -174,8 +185,12 @@ pub(crate) const MIGRATIONS: &[&str] = &[
      CREATE INDEX IF NOT EXISTS entries_host_method ON entries(host, method);",
 ];
 
+/// The step (0-based: it upgrades v8 → v9) that turns the `blobs` of
+/// whole messages into recipes of pieces; Rust, not SQL.
+pub(crate) const PIECES_STEP: usize = MIGRATIONS.len();
+
 /// Newest schema version this build understands.
-pub(crate) const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
+pub(crate) const SCHEMA_VERSION: i64 = PIECES_STEP as i64 + 1;
 
 /// Name of the ASCII case-insensitive byte-substring SQL function.
 pub(crate) const ICONTAINS: &str = "hexe_icontains";
@@ -281,15 +296,25 @@ pub(crate) fn enable_wal(conn: &Connection) -> HistoryResult<()> {
     Ok(())
 }
 
+/// What [`migrate_with`] did.
+#[derive(Debug, Default)]
+pub(crate) struct Migrated {
+    /// Rows the piece-store step rewrote (0: nothing to compact).
+    pub rewritten: u64,
+    /// The copy kept beside the file, if one was made or found.
+    pub backup: Option<std::path::PathBuf>,
+}
+
 /// Checks ownership and brings the schema up to [`SCHEMA_VERSION`].
 pub(crate) fn migrate(conn: &mut Connection) -> HistoryResult<()> {
-    // The v7 migration rewrites the inline message bodies into
-    // content-addressed blobs with this function; register it here so a
-    // bare `migrate` call (e.g. a plan test) works without `configure`.
-    register_sha256(conn)?;
-    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let app_id: i32 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
-    let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    migrate_with(conn, None, &mut |_| {}).map(|_| ())
+}
+
+/// The file's `application_id` and schema version, refused when it is not
+/// ours or newer than this build.
+fn ownership(conn: &Connection) -> HistoryResult<(i32, i64)> {
+    let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if app_id != 0 && app_id != APPLICATION_ID {
         return Err(HistoryError::ForeignDatabase(app_id));
     }
@@ -297,7 +322,7 @@ pub(crate) fn migrate(conn: &mut Connection) -> HistoryResult<()> {
     // application_id in the same transaction as the first migration, so an
     // unstamped file with a schema version or tables belongs to someone else.
     if app_id == 0 {
-        let tables: i64 = tx.query_row(
+        let tables: i64 = conn.query_row(
             "SELECT count(*) FROM sqlite_schema WHERE type = 'table'",
             [],
             |r| r.get(0),
@@ -312,13 +337,107 @@ pub(crate) fn migrate(conn: &mut Connection) -> HistoryResult<()> {
             supported: SCHEMA_VERSION,
         });
     }
-    let start = usize::try_from(version).unwrap_or(0);
-    for (step, sql) in MIGRATIONS.iter().enumerate().skip(start) {
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", step as i64 + 1)?;
-        tracing::info!(to = step + 1, "history schema migrated");
+    Ok((app_id, version))
+}
+
+/// [`migrate`] for the database file `file` (`None`: in memory, no copy),
+/// reporting the piece-store step's progress.
+///
+/// Before the transaction, a file of ours below v9 that holds message rows
+/// is copied beside itself ([`migrate_pieces::backup`]); if that fails,
+/// nothing is migrated. Then every pending step runs in one immediate
+/// transaction: any failure rolls all of them back.
+/// Whether `conn` holds a file of ours from before the piece store (its
+/// next open is the one-time upgrade). False when that cannot be read.
+pub(crate) fn needs_pieces_upgrade(conn: &Connection) -> bool {
+    pieces_upgrade_due(conn) == Some(true)
+}
+
+/// [`needs_pieces_upgrade`], or `None` when SQLite cannot read the file.
+pub(crate) fn pieces_upgrade_due(conn: &Connection) -> Option<bool> {
+    ownership(conn)
+        .ok()
+        .map(|(app_id, version)| before_pieces(app_id, version))
+}
+
+/// [`needs_pieces_upgrade`] from the file's header, for when SQLite cannot
+/// read it (a read-only folder refuses the files a read needs). The header
+/// holds the user version at byte 60 and the application id at byte 68.
+pub(crate) fn header_needs_pieces_upgrade(path: &Path) -> bool {
+    use std::io::Read;
+    let mut header = [0u8; 72];
+    let read = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut header));
+    if read.is_err() || !header.starts_with(b"SQLite format 3\0") {
+        return false;
     }
-    tx.pragma_update(None, "application_id", APPLICATION_ID)?;
-    tx.commit()?;
-    Ok(())
+    let at = |i: usize| {
+        header
+            .get(i..i + 4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map_or(0, i32::from_be_bytes)
+    };
+    before_pieces(at(68), i64::from(at(60)))
+}
+
+/// Ours, and at a schema version the piece-store step still has to run on.
+fn before_pieces(app_id: i32, version: i64) -> bool {
+    app_id == APPLICATION_ID
+        && usize::try_from(version).is_ok_and(|v| (1..=PIECES_STEP).contains(&v))
+}
+
+pub(crate) fn migrate_with(
+    conn: &mut Connection,
+    file: Option<&Path>,
+    progress: Progress<'_>,
+) -> HistoryResult<Migrated> {
+    // The v7 migration rewrites the inline message bodies into
+    // content-addressed blobs with this function; register it here so a
+    // bare `migrate` call (e.g. a plan test) works without `configure`.
+    register_sha256(conn)?;
+    let mut out = Migrated::default();
+    // A file of ours from before the piece store: every error from here
+    // on is an upgrade failure, never a damaged file (QA-PS3-1).
+    let mut upgrading = false;
+    if let Some(file) = file {
+        // `messages` exists from v1 on; from v7 on its bytes are in `blobs`
+        // (older files reach v8 first, in the same transaction).
+        upgrading = needs_pieces_upgrade(conn);
+        if upgrading {
+            let rows: bool = conn
+                .query_row("SELECT EXISTS (SELECT 1 FROM messages)", [], |r| r.get(0))
+                .map_err(|e| migrate_pieces::upgrade_failed(e.into()))?;
+            if rows {
+                out.backup = Some(migrate_pieces::backup(conn, file, progress)?);
+            }
+            // Before the rewrite, so the compaction after it lays the file
+            // out for incremental vacuuming (it takes effect at `VACUUM`).
+            conn.pragma_update(None, "auto_vacuum", "INCREMENTAL")
+                .map_err(|e| migrate_pieces::upgrade_failed(e.into()))?;
+        }
+    }
+    let done = (|| -> HistoryResult<u64> {
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (_, version) = ownership(&tx)?;
+        let start = usize::try_from(version).unwrap_or(0);
+        let mut rewritten = 0;
+        for step in start..=PIECES_STEP {
+            match MIGRATIONS.get(step) {
+                Some(sql) => tx.execute_batch(sql)?,
+                None => rewritten = migrate_pieces::run(&tx, progress)?,
+            }
+            tx.pragma_update(None, "user_version", step as i64 + 1)?;
+            tracing::info!(to = step + 1, "history schema migrated");
+        }
+        tx.pragma_update(None, "application_id", APPLICATION_ID)?;
+        tx.commit()?;
+        Ok(rewritten)
+    })();
+    match done {
+        Ok(rewritten) => {
+            out.rewritten = rewritten;
+            Ok(out)
+        }
+        Err(e) if upgrading => Err(migrate_pieces::upgrade_failed(e)),
+        Err(e) => Err(e),
+    }
 }

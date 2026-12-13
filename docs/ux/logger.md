@@ -15,7 +15,8 @@ Evidence: snapshots `crates/hexe-tui/src/tools/logger/snapshots/`
 ## 1. What it is
 
 The Logger: every HTTP request **from every tool** (Proxy, Recast,
-Ritual; Scanner and extensions once they exist), newest last, with a
+Ritual, Scanner; extensions once they exist), newest first (playtest B3,
+the user's answer of 2026-12-13: like Proxy history), with a
 Tool column, searchable, with the selected message below. Proxy history
 shows the proxy's requests only.
 
@@ -76,16 +77,21 @@ menu are Proxy history's (§3.1 there).
 
 ### 3.2 Rows and live traffic
 
-Proxy history's model unchanged (`proxy-history.md` §3.2 and §6): newest
-last, follow pins the viewport, new rows never move the selection, `N new`
-badge. While no filter is active new rows are placed without a query;
+Proxy history's model unchanged (`proxy-history.md` §3.2 and §6),
+newest-first order included (playtest B3; the user's answer of 2026-12-13
+extended it to the Logger): the table opens `#` descending, the newest row
+is the top row, follow pins the viewport there, new rows never move the
+selection, `N new ↑` badge; `Reverse history sort order` gives `#`
+ascending for the session. Pause and Clear are id ranges, so they do not
+depend on the order: Clear empties the list and the next request is the
+top row; rows recorded while paused stay out wherever they would sort. While no filter is active new rows are placed without a query;
 with a filter, a burst coalesces into one refresh per 250 ms. Tested at
 10,000 rows per burst.
 
 ### 3.3 Row actions
 
 Everything Proxy history offers, from the keyboard and the row menu:
-send to Recast / Ritual / **Transmuter** / Comparer (request or
+send to Recast / Ritual / **Transmuter** / Scry (request or
 response), copy URL / as curl / as HTTP, highlight, comment and delete.
 Delete removes the request from the **project** (Proxy history too for a
 proxy row); the dialog says which tool's request it is. Send to Transmuter
@@ -96,8 +102,12 @@ the selection, as everywhere.
 
 The field plus chips, as Proxy history, with:
 
-- **Source chips** first: `proxy recast ritual` (`scanner` and `ext`
-  appear only while on: nothing records from those tools yet). None on
+- **Source chips** first: `proxy recast ritual ffuf`; `scanner` and `ext`
+  join them once the Logger has seen a row of that tool this session (a
+  live row or a row of a loaded page; QA-2910: a quick scan's probes are
+  rows like any other), or while the chip is on. Rows of such a tool that
+  sit only in a part of the history never loaded do not bring the chip;
+  `source:scanner` in the filter reaches them all the same. None on
   means every tool; each one on adds its tool (union).
 - **Status chips** `2xx 3xx 4xx 5xx` after a two-space gap.
 - The palette-only quick toggles, while on, as chips after another

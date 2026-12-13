@@ -34,6 +34,7 @@ fn options(dir: &Path) -> EngineOptions {
         },
         keychain: Default::default(),
         plugins_dir: None,
+        data_dir: None,
         checks_dir: None,
         casts_dir: None,
         recipes_dir: None,

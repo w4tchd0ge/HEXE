@@ -519,8 +519,10 @@ fn empty_app(w: u16, h: u16) -> App {
 
 #[test]
 fn the_empty_state_has_both_buttons_and_n_opens_the_form() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let mut app = empty_app(w, h);
+        app.classic();
         let screen = app.screen();
         // The two buttons are the way to act; the old text lines that
         // repeated them are gone (L1/L4).
@@ -550,7 +552,8 @@ fn the_empty_state_has_both_buttons_and_n_opens_the_form() {
         assert!(!app.screen().contains("[ Review ]"), "{}", app.screen());
     }
     // A narrow pane stacks the buttons.
-    let app = empty_app(60, 16);
+    let mut app = empty_app(60, 16);
+    app.classic();
     let screen = app.screen();
     assert!(screen.contains("[ Scan with nmap… ]"), "{screen}");
     assert!(screen.contains("[ Import scan… ]"), "{screen}");
@@ -613,8 +616,10 @@ fn snapshots_the_form_and_the_confirm() {
 
 #[test]
 fn snapshots_the_rescan_menu() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let mut app = lab_app(w, h);
+        app.classic();
         let (x, y) = app.find_text("192.0.2.10");
         app.click(x, y);
         app.right_click(x, y);

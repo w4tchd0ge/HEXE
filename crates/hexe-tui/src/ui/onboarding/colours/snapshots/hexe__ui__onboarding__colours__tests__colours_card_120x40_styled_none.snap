@@ -1,10 +1,11 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
-assertion_line: 62
 expression: app.styled_at(depth)
 ---
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx scope ● assets │
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-26 key@surface b | 26-48 text_muted@surface | 48-56 key@surface br | 56-57 @surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
     · 57-59 border | 60-67 text | 68-120 border
                                                          │
@@ -23,12 +24,10 @@ expression: app.styled_at(depth)
     · 57-58 border
                                                          │                      No request selected
     · 57-58 border | 80-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ual
-    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface | 100-103 text_muted
-                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
-    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ry
+    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface | 100-102 text_muted
+                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual
+    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface | 100-103 text_muted
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃
     · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
                     ┃                                                                              ┃
@@ -39,16 +38,16 @@ expression: app.styled_at(depth)
     · 20-21 border_focus@surface | 21-43 text@surface br | 43-94 text_muted@surface | 94-99 @surface r | 99-100 border_focus@surface
                     ┃  Graphite            the dark workbench                                      ┃
     · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-          Point your┃  Graphite light      the same on a light background                          ┃
+                    ┃  Graphite light      the same on a light background                          ┃
+    · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+          Point your┃  Nightshade          violet-cast dark                                        ┃
     · 10-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-  Get the CA certifi┃  Nightshade          violet-cast dark                                        ┃
-    · 2-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-                Ctrl┃  High contrast       white on black, strongest contrast                      ┃────────────────────
-    · 16-20 key b | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface | 100-120 border
-      Select a row ·┃  High contrast light black on white, strongest contrast                      ┃
-    · 6-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-                    ┃                                                                              ┃
-    · 20-100 border_focus@surface
+  Get the CA certifi┃  High contrast       white on black, strongest contrast                      ┃────────────────────
+    · 2-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface | 100-120 border
+                Ctrl┃  High contrast light black on white, strongest contrast                      ┃
+    · 16-20 key b | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+      Select a row ·┃                                                                              ┃
+    · 6-20 text_muted | 20-100 border_focus@surface
                     ┃ Accent                                                                       ┃
     · 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
                     ┃ Default  Ember  Plum  Berry  Indigo  Teal  Moss  Custom…                     ┃

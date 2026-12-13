@@ -9,8 +9,7 @@
 
 ## Purpose
 
-HEXE's out-of-band (OAST) interaction layer — the self-hosted equivalent of a
-Collaborator: a payload carries a token, and when a blind SSRF / XXE / RCE makes
+HEXE's self-hosted out-of-band (OAST) interaction layer: a payload carries a token, and when a blind SSRF / XXE / RCE makes
 the target reach out of band (DNS / HTTP(S) / SMTP(S)), the hit is recorded and
 the token correlates it back to the exact probe that fired it.
 
@@ -99,7 +98,7 @@ stop correlating. The wire protocol will be HEXE's own, clean-room. So today the
 
 - **Clean-room, no third-party server protocol** (CLAUDE.md OAST): interactsh first
   (K2, open protocol, public or self-hosted), native `hexe-oracle` server second
-  (K3). No vendored Collaborator protocol.
+  (K3). No vendored third-party protocol.
 - **Correlation tag frozen (`hexe-oast-correlation-v1`)** — changing it orphans
   every payload already handed out, so it's immutable even across the trawl→HEXE
   rename.

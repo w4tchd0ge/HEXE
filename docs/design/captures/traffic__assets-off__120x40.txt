@@ -1,0 +1,40 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope assets  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+   #▼ Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
+   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
+   19 GET    /account                          200   441 │  2 Host: 127.0.0.1:9000
+   18 GET    /api/v1/orders                    200  2299 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+   17 GET    /favicon.ico                      404   182 │  4 Accept: */*
+   16 DELETE /api/v1/users/42                  200   266 │  5 Cookie: sid=c0ffee1234
+   15 PUT    /api/v1/users/42                  200   266 │  6 Content-Type: application/json
+   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │  7 Content-Length: 45
+   13 GET    /admin                            401   216 │  8
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+▸● 11 POST   /api/v1/cart                      201   193 │
+   10 GET    /api/v1/orders                    200  2299 │
+    9 GET    /api/v1/users/9001                404   196 │
+    8 GET    /api/v1/users/1                   403   219 │
+    7 GET    /api/v1/users/42                  200   266 │
+    6 GET    /search?q=hexe&sort=name&page=1   200  2844 │
+    5 GET    /account                          200   441 │
+    4 POST   /login                            302   217 │
+    3 GET    /static/site.css                  200  3770 │─ Response · 156 B · 56 ms ──────────────── raw  hex  render ─
+    2 GET    /static/app.js                    200  3784 │  1 HTTP/1.1 201 Created
+    1 GET    /                                 200   481 │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 24
+                                                         │  6
+                                                         │  7 {"ok": true, "items": 3}
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ 10/20 │ Intercept off   Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu

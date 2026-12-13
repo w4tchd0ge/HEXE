@@ -436,6 +436,7 @@ pub fn draw_tour(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let scene = Scene {
         screen: area,
+        context_row: state.context_row(),
         ..Scene::default()
     };
     let lit = step
@@ -456,7 +457,8 @@ pub fn draw_tour(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
     words.truncate(TOUR_LINES);
     // Frame (2) + words + the key line + buttons.
     let h = u16::try_from(words.len()).unwrap_or(2).saturating_add(4);
-    let Some((rect, tail_top)) = super::tutorial::place_clear(area, lit, &keep, w, h) else {
+    let room = super::tutorial::under_bar(state, area);
+    let Some((rect, tail_top)) = super::tutorial::place_clear(room, lit, &keep, w, h) else {
         return;
     };
     frame.render_widget(Clear, rect);

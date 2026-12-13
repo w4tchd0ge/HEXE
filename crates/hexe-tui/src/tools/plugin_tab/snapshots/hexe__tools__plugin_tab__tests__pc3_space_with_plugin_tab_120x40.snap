@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1669
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ ◇ Host notes    host-notes · 5 hosts, 2 flagged                            [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
+─ Hosts · 5 rows ───────────────────────────────│─ Notes ───────────────────────────────────────────────────────────────
+▸ api.shop.test  3                              │ host    api.shop.test                                                 
+  www.shop.test  1                              │ scope   in scope                                                      
+  cdn.shop.test  0                              │ notes   3                                                             
+  admin.shop.test  2                            │ owner   –                                                             
+  mail.shop.test  0                             │ first   token in the URL of /v1/export, seen twice on Monday and once 
+                                                │         more later                                                    
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
+  Go                       Act on selection         Find                     App                                        
+▸ Traffic                  recast       pick one    / filter                 modes…                                     
+  Held                0    ritual       pick one    ; search bodies          bench               0                      
+  Map                 0    pick scan points…        . pivot                  event log                                  
+  Findings                 z cast…      pick one    go to id…  in Traffic    extensions                                 
+  Signals             0    d compare…   pick one    palette                  , settings                                 
+  Jobs                0    x transmute  pick one                             variables…                                 
+  Apprentice          0    v pipe…      pick one                             hooks…                                     
+  views…  one view here    copy as…     pick one                             projects…                                  
+                           finding      pick one                             ? keys                                     
+                                                                             quit                                       
+                                                                                                                        
+                                                                             ◇ host-notes                               
+                                                                             Refresh                                    
+                                                                             Add note                                   
+                                                                             Export                                     
+                                                                                                                        
+                                                                             ◇ Plugins                                  
+                                                                             ◇ Scan hosts                               
+                                                                             ◇ Clear callbacks                          
+ ◇ host-notes: Host notes › Space │ Intercept off                                                letter run · Esc close

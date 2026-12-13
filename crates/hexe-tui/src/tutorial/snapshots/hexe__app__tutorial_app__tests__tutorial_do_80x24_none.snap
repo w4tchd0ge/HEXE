@@ -1,52 +1,52 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 610
+assertion_line: 612
 expression: styled
 ---
- Traffic ▾ proxy ▾  ▶/ filter…◀        2xx 3xx 4xx▶5xx◀ static scope   20 flows
-    · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-20 text_muted@surface | 20-21 text@surface b | 21-23 key@surface b | 23-30 text_disabled@surface b | 30-39 text@surface b | 39-50 text_muted@surface | 50-51 text@surface b | 51-54 text_muted@surface b | 54-56 text@surface b | 56-71 text_muted@surface | 71-74 text@surface | 74-80 text_muted@surface
- ┏ Tutorial · Traffic ━━━▲━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓    Type  Time
-    · 1-3 border_focus@surface | 3-22 accent@surface b | 22-44 border_focus@surface | 44-63 text_muted@surface | 63-65 border_focus@surface | 69-79 text_muted
- ┃ One request failed. Find it: press /, type export, then      ┃▊   html  0 ms
-    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
- ┃ Enter. Or click 5xx.                                         ┃███ js    0 ms
-    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-68 text_disabled | 69-79 text_muted
- ┃                                                              ┃██  css   0 ms
-    · 1-65 border_focus@surface | 65-67 text_disabled | 69-79 text_muted
- ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    -     0 ms
-    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 69-79 text_muted
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▋   html  0 ms
-    · 1-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
-    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
-    · 4-5 text_muted | 6-20 text | 20-44 text_muted | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 4-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
-    · 4-5 text_muted | 6-28 text | 54-57 warn | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
-    · 4-5 text_muted | 6-31 text | 54-57 warn | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-5 text_muted | 6-27 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
-    · 3-5 text_muted | 6-25 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
-    · 3-5 text_muted | 6-27 text | 27-51 text_muted | 54-57 danger | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   13 GET    /admin                                   401   743 █▌   html  0 ms
-    · 3-5 text_muted | 6-19 text | 54-57 warn | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
-    · 3-5 text_muted | 6-20 text | 20-46 text_muted | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 3-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
-    · 3-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
-    · 3-5 text_muted | 6-25 text | 54-57 warn | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-5 text_muted | 6-27 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   19 GET    /account                                 200   815 █▋   html  0 ms
-    · 3-5 text_muted | 6-21 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-35 text_muted@surface | 35-37 border@surface | 37-64 accent@surface | 64-66 text_muted@surface | 66-80 text@surface
+ Traffic ▾ proxy ▾  ▶/◀ 2xx 3xx 4xx▶5xx◀ static scope ● assets   19 of 20 flows
+    · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-20 text_muted@surface | 20-21 text@surface b | 21-22 key@surface b | 22-24 text@surface b | 24-35 text_muted@surface | 35-36 text@surface b | 36-39 text_muted@surface b | 39-41 text@surface b | 41-54 text_muted@surface | 54-65 key@surface | 65-74 text@surface | 74-80 text_muted@surface
+   #▼ Method Path                                  Status  Size      Type  Time
+    · 3-5 text | 6-79 text_muted
 ▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
     · 0-79 text
+ ┏ Tutorial · Traffic ━━━━━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓▋   html  0 ms
+    · 1-3 border_focus@surface | 3-22 accent@surface b | 22-44 border_focus@surface | 44-63 text_muted@surface | 63-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
+ ┃ One request failed. Find it: press /, type export, then      ┃▉   json  0 ms
+    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
+ ┃ Enter. Or click 5xx.                                         ┃▍   html  0 ms
+    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
+ ┃                                                              ┃    json  0 ms
+    · 1-65 border_focus@surface | 69-79 text_muted
+ ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    json  0 ms
+    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 69-79 text_muted
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▌   html  0 ms
+    · 1-65 border_focus@surface | 65-66 text_disabled | 69-79 text_muted
+   13 GET    /admin                                   401   743 █▌   html  0 ms
+    · 3-5 text_muted | 6-19 text | 54-57 warn | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+    · 3-5 text_muted | 6-27 text | 27-51 text_muted | 54-57 danger | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+    · 3-5 text_muted | 6-25 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-5 text_muted | 6-27 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    · 4-5 text_muted | 6-31 text | 54-57 warn | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    · 4-5 text_muted | 6-28 text | 54-57 warn | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 4-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    · 4-5 text_muted | 6-20 text | 20-44 text_muted | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    5 GET    /account                                 200   815 █▋   html  0 ms
+    · 4-5 text_muted | 6-21 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    · 4-5 text_muted | 6-19 text | 54-57 info | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    · 4-5 text_muted | 6-27 text | 54-57 ok | 59-63 text | 64-68 text_disabled | 69-79 text_muted
+    1 GET    /                                        200   914 █▊   html  0 ms
+    · 4-5 text_muted | 6-14 text | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
 
  Tutorial │ example project · nothing leaves this machi…   / filter · Esc leave
     · 0-1 @surface | 1-10 accent@surface b | 10-59 text@surface | 59-61 key@surface b | 61-68 text@surface | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

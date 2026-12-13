@@ -36,15 +36,19 @@ fn typed_text_in_the_palette_is_text() {
 
 #[test]
 fn clicks_resolve_through_the_hit_map() {
-    let mut app = App::new();
-    let (x, y) = app.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
+    use crate::shell::lens::Lens;
+    // Wide enough for the rail (three columns).
+    let mut app = App::sized(160, 45);
+    let go = Lens::Findings.go_action();
+    let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(go.clone())));
     app.click(x, y);
-    assert_eq!(app.active(), ToolId::Recast);
-    // The tab title is on screen where the hit region is.
-    let (tx, ty) = app.find_text("Recast");
-    assert_eq!(ty, 0, "tab bar is the first row");
-    app.click(tx, ty);
-    assert_eq!(app.active(), ToolId::Recast);
+    assert_eq!(app.active(), ToolId::Findings);
+    // The rail row's name is on screen where the hit region is.
+    let mut app = App::sized(160, 45);
+    let (tx, ty) = app.find_text(" Findings");
+    assert!(tx < 17, "the rail is the first column: {tx}");
+    app.click(tx + 1, ty);
+    assert_eq!(app.active(), ToolId::Findings);
 }
 
 #[test]
@@ -123,16 +127,14 @@ async fn real_engine_traffic_reaches_the_history_table() {
     let mut app = App::new();
     app.attach(&rig);
     let proxy = rig.proxy_addr().await;
+    // A path short enough for the lens list's Path column at 120 cells.
     let req = format!(
-        "GET http://{origin}/a8-testkit-probe HTTP/1.1\r\nHost: {origin}\r\nConnection: close\r\n\r\n"
+        "GET http://{origin}/a8-probe HTTP/1.1\r\nHost: {origin}\r\nConnection: close\r\n\r\n"
     );
     let resp = roundtrip(proxy, req.as_bytes()).await;
     assert!(resp.starts_with(b"HTTP/1.1 200 OK"), "{resp:?}");
-    assert!(
-        resp.windows(17).any(|w| w == b"/a8-testkit-probe"),
-        "echoed"
-    );
-    app.wait_for_screen(&mut rig, "/a8-testkit-probe").await;
+    assert!(resp.windows(9).any(|w| w == b"/a8-probe"), "echoed");
+    app.wait_for_screen(&mut rig, "/a8-probe").await;
     rig.shutdown(std::time::Duration::from_secs(3)).await;
 }
 
@@ -140,7 +142,8 @@ async fn real_engine_traffic_reaches_the_history_table() {
 
 #[test]
 fn styled_shell_focus_border_follows_tab() {
-    let mut app = App::sized(80, 24);
+    // 120 cells: the list and the exchange's panes side by side.
+    let mut app = App::sized(120, 40);
     assert_styled!(app, "shell_history_focused");
     app.keys("tab");
     assert_styled!(app, "shell_request_focused");
@@ -168,11 +171,15 @@ fn no_color_keeps_focus_tab_and_selection_apart() {
     let none = Theme::builtin(Variant::Dark, Depth::None);
     let mut app = App::sized(80, 24);
     let shell = app.styled_with(none);
-    // Active tool tab: reverse and bold.
-    let tab_runs = shell.lines().nth(1).unwrap_or_default();
+    // The active lens's chip on the context line: reverse and bold.
+    let tab_runs = shell.lines().nth(3).unwrap_or_default();
     assert!(tab_runs.contains(" br"), "{shell}");
-    // Focused pane: thick border and the marker.
-    assert!(shell.contains("┏ ▸ HTTP history"), "{shell}");
+    // Focused pane: the thick rule and the marker (at 120 cells, where the
+    // exchange's panes are drawn beside the list).
+    let mut wide = App::sized(120, 40);
+    wide.keys("tab");
+    let focused = wide.styled_with(none);
+    assert!(focused.contains("━ ▸ Request"), "{focused}");
     insta::assert_snapshot!("shell_80x24_no_color", shell);
     app.keys("ctrl+p").type_text("rec").keys("down");
     let palette = app.styled_with(none);
@@ -230,6 +237,6 @@ fn styled_does_not_disturb_the_frame() {
     let styled = app.styled();
     assert_eq!(app.screen(), screen);
     assert_eq!(app.draws(), draws);
-    assert!(styled.contains("border_focus"), "{styled}");
+    assert!(styled.contains("text_muted@surface"), "{styled}");
     assert_eq!(app.state.theme, crate::theme::Theme::dark());
 }

@@ -1,52 +1,53 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 610
+assertion_line: 612
 expression: styled
 ---
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
     · 0-1 @surface | 1-80 border@surface
-    # Method Path                                  Status  Size      Type  Time
-    · 4-79 border
-    1 GET    /                                        200   914 █▊   html  0 ms
-    · 4-79 border
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms
-    · 4-79 border
-    3 GET    /static/site.css                         200  1551 ███  css   0 ms
-    · 4-79 border
-    4 POST   /login                                   302   462 ▉    -     0 ms
-    · 4-79 border
-    5 GET    /account                                 200   815 █▋   html  0 ms
-    · 4-79 border
-    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
-    · 4-79 border
-    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 4-79 border
-    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
-    · 4-79 border
-    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
-    · 4-79 border
-   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+    · 0-1 @surface | 1-80 border@surface
+   #▼ Method Path                                  Status  Size      Type  Time
     · 3-79 border
-   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-79 border
+   19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-79 border
-   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
     · 3-79 border
-   13 GET    /admin                                   401   743 █▌   html  0 ms
+   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
+    · 3-79 border
+   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
+    · 3-79 border
+   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
     · 3-79 border
    14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
     · 3-79 border
-   15 PUT    /a┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
-    · 3-15 border | 15-17 border_focus@surface | 17-40 accent@surface b | 40-70 border_focus@surface | 70-77 text_muted@surface | 77-79 border_focus@surface
-   16 DELETE /a┃ ? lists every key for this place.                            ┃
-    · 3-15 border | 15-17 border_focus@surface | 17-78 text@surface | 78-79 border_focus@surface
-   17 GET    /f┃                                                              ┃
-    · 3-15 border | 15-79 border_focus@surface
-   18 GET    /a┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
-    · 3-15 border | 15-17 border_focus@surface | 17-78 accent@surface | 78-79 border_focus@surface
-   19 GET    /a┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 3-15 border | 15-79 border_focus@surface
-▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 0-79 border
-
+   13 GET    /admin                                   401   743 █▌   html  0 ms
+    · 3-79 border
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+    · 3-79 border
+   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+    · 3-79 border
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-79 border
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    · 4-79 border
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    · 4-79 border
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 4-79 border
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    · 4-79 border
+    5 GET    /a┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
+    · 4-15 border | 15-17 border_focus@surface | 17-40 accent@surface b | 40-70 border_focus@surface | 70-77 text_muted@surface | 77-79 border_focus@surface
+    4 POST   /l┃ ? lists every key for this place.                            ┃
+    · 4-15 border | 15-17 border_focus@surface | 17-78 text@surface | 78-79 border_focus@surface
+    2 GET    /s┃                                                              ┃
+    · 4-15 border | 15-79 border_focus@surface
+    1 GET    / ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
+    · 4-14 border | 15-17 border_focus@surface | 17-78 accent@surface | 78-79 border_focus@surface
+               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛
+    · 15-64 border_focus@surface | 64-65 accent@surface | 65-79 border_focus@surface
  Tutorial │ example project · nothing leaves this machine    ? help · Esc leave
     · 0-1 @surface | 1-10 accent@surface b | 10-61 text@surface | 61-63 key@surface b | 63-68 text@surface b | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 743
 expression: "a.styled_at(Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-28 text@surface bu | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 119-159 text_muted
                  │   Host, service, path                        Req Status Sev. │
@@ -25,12 +27,12 @@ expression: "a.styled_at(Depth::None)"
     · 17-18 border | 25-26 text_muted | 27-71 text | 80-81 border
   Bench          │▸          cart  POST                           4 4xx    HIGH │
     · 2-7 text_muted | 17-18 border | 18-29 text br | 29-75 text r | 75-80 severity.high br | 80-81 border
-  nothing pinned │           debug  unseen · ffuf 403                           │
-    · 2-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border
-                 │           export  GET  ?fmt ?from              1 5xx    MED  │
-    · 17-18 border | 29-35 text | 37-52 text_muted | 66-71 text | 75-78 severity.medium b | 80-81 border
-                 │           orders  GET                          2             │
-    · 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 80-81 border
+  Recast       0 │           debug  unseen · ffuf 403                           │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border
+  Ritual       0 │           export  GET  ?fmt ?from              1 5xx    MED  │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-71 text | 75-78 severity.medium b | 80-81 border
+  Scanner      0 │           orders  GET                          2             │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 80-81 border
                  │         ▼ users                                5 4xx         │
     · 17-18 border | 27-28 text_muted | 29-71 text | 80-81 border
                  │             1  GET                             1 4xx         │
@@ -45,10 +47,10 @@ expression: "a.styled_at(Depth::None)"
     · 17-18 border | 27-39 text | 41-44 text_muted | 66-71 text | 80-81 border
                  │         /login  POST                           1 3xx         │
     · 17-18 border | 27-33 text | 35-39 text_muted | 66-71 text | 80-81 border
-                 │         /search  GET  ?page ?q ?sort           3             │
-    · 17-18 border | 27-34 text | 36-55 text_muted | 66-67 text | 80-81 border
-                 │       ▶ /static  2 files                       2             │                                   Loading…
-    · 17-18 border | 25-26 text_muted | 27-34 text | 36-43 text_muted | 66-67 text | 80-81 border | 116-124 text b
+                 │         /search  GET  ?page ?q ?sort           3             │                                   Loading…
+    · 17-18 border | 27-34 text | 36-55 text_muted | 66-67 text | 80-81 border | 116-124 text b
+                 │       ▶ /static  2 files                       2             │
+    · 17-18 border | 25-26 text_muted | 27-34 text | 36-43 text_muted | 66-67 text | 80-81 border
                  │       8080 http  Jetty 11 · not browsed                      │
     · 17-18 border | 25-34 text | 36-58 text_muted | 80-81 border
                  │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │
@@ -61,8 +63,6 @@ expression: "a.styled_at(Depth::None)"
     · 17-18 border | 25-35 text | 80-81 border
                  │ × ▶ cdn.acme.test  443 https                  12             │
     · 17-18 border | 19-47 text_muted | 65-67 text | 80-81 border
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

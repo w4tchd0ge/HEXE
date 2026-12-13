@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 2428
 expression: app.screen()
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes        
+‹  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes   
 ┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ───────────────────────────────────────────────────────┐
 ┃▸ ● ENABLED  Host notes                             ┃│Host notes                                                      │
 ┃                                                    ┃│id       host-notes                                             │

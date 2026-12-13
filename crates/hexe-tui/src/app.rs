@@ -66,7 +66,7 @@ use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use anyhow::Context as _;
-use crossterm::event::{Event, MouseEventKind};
+use crossterm::event::{Event, KeyModifiers, MouseButton, MouseEventKind};
 use futures::{Stream, StreamExt};
 use ratatui::Terminal;
 use tokio::sync::mpsc;
@@ -190,6 +190,19 @@ pub enum Overlay {
     CastForm(Box<crate::tools::quick_cast_form::CastForm>),
     /// The tag or note dialog of an entity (EG5b).
     EntityEdit(Box<crate::entity_edit::EditDialog>),
+    /// The scan params form (SC5): a check's `[check.params]` asked before
+    /// its scan starts.
+    ScanParams(Box<crate::scan_params::ParamsForm>),
+    /// The "port in use" dialog (playtest C1, `docs/ux/proxy-port.md`):
+    /// the proxy's port is held by other software; pick another.
+    PortInUse(crate::port_prompt::PortPrompt),
+    /// The findings menu under the stats bar (lens shell): the scanner's
+    /// active and passive issues, a filter and a detail view.
+    Findings(Box<crate::shell::findings_menu::FindingsMenu>),
+    /// The plugin consent dialog (PC6, `plugin-views.md` §13.4): opened
+    /// only by a user's enable or review of a plugin that asks
+    /// (`consent_app`).
+    Consent(Box<crate::consent::ConsentDialog>),
 }
 
 /// A Cast waiting on its save before it runs (QC2).
@@ -426,7 +439,8 @@ struct Selected {
 struct FitToast {
     texts: Vec<String>,
     level: ToastLevel,
-    action: Box<Action>,
+    /// The action whose key the suffix names; `None` names no key.
+    action: Option<Box<Action>>,
     verb: &'static str,
     quiet_on: Option<ToolId>,
     background: bool,
@@ -455,7 +469,7 @@ fn pivot_history_id(pa: &hexe_core::graph::PivotAction) -> Option<hexe_core::his
         P::OpenRequest(id)
         | P::SendToRecast(id)
         | P::SendToRitual(id)
-        | P::SendToComparer(id)
+        | P::SendToScry(id)
         | P::RevealInsertion(id) => Some(*id),
         _ => None,
     }
@@ -519,9 +533,9 @@ fn opens_itself(
         (tool, entity.to_node(), action),
         (ToolId::Findings, Some(NodeId::Finding(a)), PivotAction::OpenFinding(b)) if a == *b
     ) || matches!(
-        // QA-2465: an item already in the Comparer is not sent there again.
+        // QA-2465: an item already in the Scry is not sent there again.
         (tool, action),
-        (ToolId::Comparer, PivotAction::SendToComparer(_))
+        (ToolId::Scry, PivotAction::SendToScry(_))
     )
 }
 
@@ -685,6 +699,15 @@ pub struct AppState {
     pub applied: Vec<Action>,
     /// Proxy listener, intercept and history state.
     pub proxy: ProxyStatus,
+    /// Whether HEXE's own browser can be offered (playtest B4): what the
+    /// engine's look for a browser binary said, `Unknown` before it.
+    pub browser_offer: crate::onboarding::BrowserOffer,
+    /// The proxy's port is held by other software (playtest C1): what the
+    /// engine said, and whether the dialog was shown for it. Cleared once
+    /// the proxy runs.
+    pub(crate) port_blocked: Option<port_prompt_app::PortBlocked>,
+    /// The `[proxy] listen` write the dialog asked for, until answered.
+    port_write: Option<(RequestId, std::net::SocketAddr)>,
     /// Oracle health (K4); [`OastHealth::Off`] hides the indicator.
     pub oast: OastHealth,
     /// Oracle hits that arrived while another tool was active (the
@@ -702,6 +725,9 @@ pub struct AppState {
     /// A key a plugin suggested lost to one of hexe's or the user's
     /// (TV4): the live tip about it is offered once it can show.
     pub(crate) plugin_key_lost: bool,
+    /// The plugin commands the engine announced and the run in flight
+    /// per plugin (PC3).
+    pub(crate) plugin_cmds: plugin_commands::CommandsState,
     /// Hook flags that never reached the UI (queues full; QA-2446): the
     /// engine's running total, shown as `N flags not shown`.
     pub hook_flags_dropped: u64,
@@ -761,6 +787,10 @@ pub struct AppState {
     /// the manifest), layered over the global `[render]` (R10). Empty for no
     /// project or no override.
     pub project_render: toml::Table,
+    /// What the open project sets for plugins (PC2, D11:
+    /// `[settings.plugins.<key>]` in the manifest), handed to the engine
+    /// with the config's own plugin tables. Empty for no project.
+    pub project_plugins: Vec<(String, toml::Table)>,
     /// The terminal's graphics for the Render view (R2), from the probe.
     pub graphics: Graphics,
     /// The probe's graphics replies (`None`: not asked or not over), kept
@@ -810,6 +840,11 @@ pub struct AppState {
     /// The terminal's size: from the last frame, or a resize since. A
     /// review dialog is confirmable only while it fits (QA-154).
     pub screen: Option<ratatui::layout::Rect>,
+    /// The lens shell's stats bar: its samples and its timer.
+    pub stats: crate::shell::stats_bar::StatsBar,
+    /// Where the last frame drew the stats bar's `findings N` (the
+    /// findings menu opens under it).
+    findings_anchor: Option<ratatui::layout::Rect>,
     /// Set when state changed since the last frame.
     pub dirty: bool,
     /// Set while every change since the last frame came from wheel or
@@ -864,6 +899,9 @@ pub struct AppState {
     pub manual_enforcement: bool,
     /// The quick scan waiting on its `<host> is out of scope` question.
     pub scope_scan: Option<Box<scope_gate_app::PendingScan>>,
+    /// The intrusive quick scan waiting on its `Run <check> (changes
+    /// server state)?` question (SC4 §5.3).
+    pub intrusive_scan: Option<Box<crate::engine::ScanRequest>>,
     /// The `[scope] manual_enforcement = false` write in flight.
     pub scope_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
@@ -879,7 +917,7 @@ pub struct AppState {
     /// with the name for the toast.
     wordlist_saves: Vec<(RequestId, String)>,
     /// M9b: history-record loads a pivot asked for (Send to Recast/Ritual/
-    /// Comparer, Open request), by request, with the pivot to complete when
+    /// Scry, Open request), by request, with the pivot to complete when
     /// the record arrives.
     pending_pivots: Vec<(RequestId, hexe_core::graph::PivotAction)>,
     /// `[startup] walkthrough_seen` (J3): the authorized-use statement
@@ -921,6 +959,10 @@ pub struct AppState {
     /// read (TX-T9), each by its request id: a second scan fired before
     /// the first's read lands waits too (TX-REV #4).
     pub(crate) armed_fire: Vec<recipe_app::ArmedFire>,
+    /// SC5 §2.5: the last scan parameters that ran, per check id (this
+    /// session; a `secret` value is never kept).
+    pub(crate) scan_params_memory:
+        std::collections::BTreeMap<String, hexe_core::scanner::CheckParams>,
     /// The saved recipes as last read, for the recipe pickers (TX-T9).
     pub(crate) shelf: recipe_app::Shelf,
     /// The command line piped to last, offered again in the next prompt.
@@ -957,7 +999,7 @@ pub struct AppState {
     /// The Scry comparison overlay, while open (an app-level modal over the
     /// active tool, like insertion mode; not an [`Overlay`]: it holds
     /// editors). Dialogs, the palette and help still open on top of it.
-    pub scry: Option<Box<crate::scry::Scry>>,
+    pub scry: Option<Box<crate::scry::ScryOverlay>>,
     /// Scry's anchor A: a copy of the item marked with `scry.anchor`. It
     /// survives navigation, tab switches and closes until cleared.
     pub scry_anchor: Option<crate::scry::ScryItem>,
@@ -1061,6 +1103,8 @@ pub struct SessionStart {
     /// The open project's `[render]` override (`[settings.render]` in the
     /// manifest), layered over the global `[render]` (R10). Empty otherwise.
     pub project_render: toml::Table,
+    /// What the open project sets for plugins (PC2, D11). Empty otherwise.
+    pub project_plugins: Vec<(String, toml::Table)>,
     /// Show the first-run walkthrough if `[startup] walkthrough_seen` is
     /// false (J3): not for `--temp` runs or without a config directory.
     pub walkthrough: bool,
@@ -1098,7 +1142,7 @@ impl AppState {
     /// Fresh state using `keymap`, with the Proxy tool active.
     ///
     /// A bare state has read no `[ui]` yet: it draws as `Theme::default()`
-    /// does (the classic shell), as do its bare theme inputs, so a theme
+    /// does (the lens shell), as do its bare theme inputs, so a theme
     /// rebuild keeps it. [`Self::from_config`] applies `[ui] shell`, which
     /// is lens by default since U7.
     pub fn new(keymap: Keymap) -> Self {
@@ -1129,12 +1173,16 @@ impl AppState {
             #[cfg(test)]
             applied: Vec::new(),
             proxy: ProxyStatus::default(),
+            browser_offer: crate::onboarding::BrowserOffer::Unknown,
+            port_blocked: None,
+            port_write: None,
             oast: OastHealth::Off,
             oast_unseen: 0,
             hook_flags_unseen: 0,
             plugin_refused: Vec::new(),
             plugin_closing: None,
             plugin_key_lost: false,
+            plugin_cmds: plugin_commands::CommandsState::default(),
             hook_flags_dropped: 0,
             oast_toasts: HitToasts::default(),
             oast_away: Some(0),
@@ -1156,6 +1204,7 @@ impl AppState {
             from_palette: false,
             render: RenderOptions::default(),
             project_render: toml::Table::new(),
+            project_plugins: Vec::new(),
             graphics: Graphics::default(),
             graphics_replies: None,
             window_cells: None,
@@ -1174,6 +1223,8 @@ impl AppState {
             config_file: None,
             should_quit: false,
             screen: None,
+            stats: crate::shell::stats_bar::StatsBar::default(),
+            findings_anchor: None,
             dirty: true,
             wheel_only_dirty: false,
             wheel_relayout: false,
@@ -1194,6 +1245,7 @@ impl AppState {
             project_gone: false,
             manual_enforcement: true,
             scope_scan: None,
+            intrusive_scan: None,
             scope_write: None,
             config: None,
             config_broken: Vec::new(),
@@ -1214,6 +1266,7 @@ impl AppState {
             pipe: None,
             recipe_sel: None,
             armed_fire: Vec::new(),
+            scan_params_memory: std::collections::BTreeMap::new(),
             shelf: recipe_app::Shelf::default(),
             last_pipe: None,
             var_value: None,
@@ -1311,6 +1364,11 @@ impl AppState {
         // block_out_of_scope changes at once.
         if let Some(e) = &self.engine {
             e.browser_configure(config.settings.browser.to_core());
+            // Playtest B4: `[browser] binary` may have changed what is found.
+            // Not under test: the answer depends on the machine, and the
+            // offers are drawn from it.
+            #[cfg(not(test))]
+            e.browser_probe();
             // `[transmutations]` (TX-T10): the operator's plugin opt-in.
             e.ops().set_plugins_outside_workbench(
                 config.settings.transmutations.plugin_ops_outside_workbench,
@@ -1323,6 +1381,25 @@ impl AppState {
             );
         }
         self.config = Some(config);
+        self.share_plugin_tables();
+    }
+
+    /// Hands the plugin tables of the config in effect (`[plugins.<key>]`)
+    /// and of the open project to the engine (PC2): the registry checks
+    /// them against each loaded plugin's fields, off the UI thread.
+    fn share_plugin_tables(&self) {
+        let (Some(e), Some(c)) = (&self.engine, &self.config) else {
+            return;
+        };
+        let user = c
+            .settings
+            .plugins
+            .tables
+            .iter()
+            .map(|(k, t)| (k.clone(), t.clone()))
+            .collect();
+        e.plugin_settings()
+            .set_tables(user, self.project_plugins.clone());
     }
 
     /// Applies each tool's saved layouts (resizable split panes; PL2 per
@@ -1586,8 +1663,20 @@ impl AppState {
         if theme != self.theme {
             self.theme = theme;
             self.dirty = true;
+            self.share_page_style();
         }
         warnings
+    }
+
+    /// Gives the pages HEXE serves to a browser the theme's colours
+    /// (playtest D1/D2): called when the theme changes and when the engine
+    /// is attached, so a reload re-colours the next page served.
+    fn share_page_style(&self) {
+        if let Some(engine) = &self.engine {
+            engine
+                .page_style()
+                .set(crate::theme::page::page_style(&self.theme));
+        }
     }
 
     /// The graphics from the terminal's replies, the tty's pixels, the
@@ -1642,7 +1731,8 @@ impl AppState {
     /// Audit D4: inside tmux pictures are half blocks because
     /// `allow-passthrough` is off. Logged, and said in one toast per
     /// session that names the tmux setting; the Render footer keeps
-    /// saying it. True if it showed the toast.
+    /// saying it. True if it said it (shown now, or waiting behind a
+    /// weightier toast).
     fn note_tmux_passthrough(&mut self) -> bool {
         if self.tmux_passthrough_noted || !self.graphics.passthrough_off {
             return false;
@@ -1655,10 +1745,17 @@ impl AppState {
             "tmux passthrough is off: pictures are drawn as half blocks; \
              `set -g allow-passthrough on` in tmux and restart hexe for kitty or iTerm2 pictures"
         );
-        self.toast(
-            render_view::graphics::PASSTHROUGH_OFF_NOTE,
-            ToastLevel::Info,
-        );
+        // A background toast: it waits until a weightier one showing now
+        // (a start-up warning such as "History in memory only", QA-PS3-2)
+        // has had its time, instead of replacing it.
+        self.background_toast(FitToast {
+            texts: vec![render_view::graphics::PASSTHROUGH_OFF_NOTE.to_owned()],
+            level: ToastLevel::Info,
+            action: None,
+            verb: "",
+            quiet_on: None,
+            background: true,
+        });
         true
     }
 
@@ -2039,6 +2136,7 @@ impl AppState {
             terminal: self.terminal_note(),
             lens: self.theme.shell.is_lens(),
             plugin: self.plugin_help(),
+            commands: self.plugin_commands_help(),
         }
     }
 
@@ -2095,7 +2193,8 @@ impl AppState {
             // through `[palette]` too.
             Some(Overlay::Palette(_) | Overlay::Help(_)) => vec![Context::Palette],
             // The walkthrough reads the bare `[global]` keys, as a dialog.
-            Some(Overlay::Dialog(_) | Overlay::Walkthrough(_)) => Vec::new(),
+            // PC6: the consent dialog too (its keys are its frame's own).
+            Some(Overlay::Dialog(_) | Overlay::Walkthrough(_) | Overlay::Consent(_)) => Vec::new(),
             // "Your terminal" is a list: `[list]` moves, `[global]` the rest.
             Some(Overlay::Terminal(_)) => vec![Context::List],
             // "Your colours" is a list too, except while its hex field has
@@ -2134,17 +2233,23 @@ impl AppState {
             // EG5b: the tag and note dialogs read typed text; their own
             // keys (Enter, Tab, arrows, Esc) are handled in the dialog.
             Some(Overlay::EntityEdit(_)) => vec![Context::TextInput],
+            // SC5: the params form reads typed text; Tab/Enter/Esc are its own.
+            Some(Overlay::ScanParams(_)) => vec![Context::TextInput],
+            // C1: the port field reads typed text; Tab/Enter/Esc are its own.
+            Some(Overlay::PortInUse(_)) => vec![Context::TextInput],
             Some(Overlay::Menu(_)) => vec![Context::Menu],
             Some(Overlay::Projects(_)) => vec![Context::Palette],
             // Quick menus (Q1): their letters, then `[global]`.
             Some(Overlay::Quick(q)) => vec![q.kind.context()],
+            // The findings menu: `[findings_menu]`, then `[global]`.
+            Some(Overlay::Findings(_)) => vec![Context::FindingsMenu],
             // `go to id…` (U6) is a text field over `[global]`.
             Some(Overlay::GoToId(_)) => vec![Context::TextInput],
             // A tutorial card (Q6): `[tutorial]`, then `[global]`.
             Some(Overlay::Tutorial(_)) => vec![Context::Tutorial],
-            // The Scry overlay holds focus over the tool: `[scry]`, then
+            // The Scry overlay holds focus over the tool: `[scry_overlay]`, then
             // `[global]`.
-            None if self.scry.is_some() => vec![Context::Scry],
+            None if self.scry.is_some() => vec![Context::ScryOverlay],
             // Mark rows / Resize panes (Q1): modal like insertion mode.
             None if self.mode.is_some() => self.mode_chain().unwrap_or_default(),
             // Insertion-reveal mode (M6) is modal: it swaps the host editor's
@@ -2230,13 +2335,19 @@ impl AppState {
         {
             self.toasts_shown += 1;
         }
-        let key = if fit.quiet_on.is_some_and(|t| t.tab() == self.active) {
-            None
-        } else {
-            let chain = self.tool_chain();
-            self.labeler().compact_preferring(&fit.action, &chain, None)
+        let key = match &fit.action {
+            Some(_) if fit.quiet_on.is_some_and(|t| t.tab() == self.active) => None,
+            Some(action) => {
+                let chain = self.tool_chain();
+                self.labeler().compact_preferring(action, &chain, None)
+            }
+            None => None,
         };
-        let text = crate::toast::first_fit(&fit.texts, fit.level, key.as_deref(), fit.verb);
+        let text = match (&fit.action, fit.texts.first()) {
+            // No key to fit beside it: the text as given, as `toast` shows it.
+            (None, Some(t)) => t.clone(),
+            _ => crate::toast::first_fit(&fit.texts, fit.level, key.as_deref(), fit.verb),
+        };
         self.toast = Some(Toast::new(text, fit.level, now));
         self.toast_background = fit.background;
         self.dirty = true;
@@ -2315,6 +2426,9 @@ impl AppState {
             .chain(self.apprentice.spin_due)
             .chain(self.apprentice.tier3_tick_due)
             .chain(self.tutorial_deadline())
+            .chain(self.plugin_command_deadline())
+            .chain(self.stats_due())
+            .chain(self.consent_armed_at())
             .min()
     }
 
@@ -2330,8 +2444,14 @@ impl AppState {
                 self.dirty = true;
             }
         }
+        // PC3: a command's busy cue appears at 250 ms and turns to
+        // waiting at 2 s.
+        self.plugin_command_tick(now);
+        // PC6: the consent dialog's grant buttons are drawn live at 400 ms.
+        self.consent_tick(now);
         self.apprentice_spin(now);
         self.apprentice_tier3_tick(now);
+        self.stats_tick(now);
         self.tutorial_tick(now);
         let mut ticked = false;
         for i in 0..self.tools.len() {
@@ -2369,8 +2489,11 @@ impl AppState {
     pub(crate) fn live_holds(&self) -> crate::tools::live::Gesture {
         crate::tools::live::Gesture {
             button_down: self.mouse_held,
-            menu: matches!(self.overlay, Some(Overlay::Menu(_) | Overlay::Quick(_))),
-            dialog: matches!(self.overlay, Some(Overlay::Dialog(_))),
+            menu: matches!(
+                self.overlay,
+                Some(Overlay::Menu(_) | Overlay::Quick(_) | Overlay::Findings(_))
+            ),
+            dialog: matches!(self.overlay, Some(Overlay::Dialog(_) | Overlay::Consent(_))),
             // A typed overlay (the palette, the go-to-id prompt, the cast
             // form, the project picker) is text entry: the rows behind it
             // hold too (rule 4) and land once it closes.
@@ -2381,6 +2504,8 @@ impl AppState {
                         | Overlay::GoToId(_)
                         | Overlay::CastForm(_)
                         | Overlay::EntityEdit(_)
+                        | Overlay::ScanParams(_)
+                        | Overlay::PortInUse(_)
                         | Overlay::Projects(_)
                 )
             ),
@@ -2458,6 +2583,8 @@ impl AppState {
     /// if that changed what the tool would draw.
     pub fn drawn(&mut self, hits: &HitMap) {
         self.mark_drawn();
+        // C1: the "port in use" dialog waits behind whatever was on screen.
+        self.open_port_prompt_if_due();
         // QA-2262: which menu rows this frame showed where.
         if let Some(Overlay::Menu(m)) = self.overlay.as_mut() {
             let rows: Vec<(u16, usize)> = hits
@@ -2538,6 +2665,15 @@ impl AppState {
                 *a = Some(r);
             }
         }
+        // The stats bar's `findings N`, for the menu it opens.
+        self.findings_anchor =
+            hits.notes_for(crate::ui::SCREEN_NOTE)
+                .find_map(|(slot, n)| match n {
+                    hit::LayoutNote::Area(r) if slot == crate::shell::stats_bar::FINDINGS_SLOT => {
+                        Some(r)
+                    }
+                    _ => None,
+                });
         // TV5 (QA-2562): where a plugin tab's `[ ⋯ ]` button is, for the
         // actions menu it opens.
         self.plugin_actions_anchor = hits.regions().iter().rev().find_map(|(r, t)| {
@@ -2751,7 +2887,7 @@ impl AppState {
         }
         // Scry's anchor actions are app-level, asked of the active tool;
         // intercepted before it so a catch-all cannot swallow them.
-        if let Action::Scry(cmd) = action {
+        if let Action::ScryOverlay(cmd) = action {
             self.scry_command(cmd);
             return;
         }
@@ -2864,7 +3000,8 @@ impl AppState {
             self.toast(BINARY_CUT, ToastLevel::Warn);
             return;
         }
-        let mut cx = ToolCx::at(self.engine.clone(), self.now());
+        let mut cx =
+            ToolCx::at(self.engine.clone(), self.now()).with_plugins(self.plugin_registry.clone());
         let handled = match self.tools.view_mut(self.active) {
             Some(tool) => tool.handle(&action, &mut cx),
             None => Handled::No,
@@ -2957,6 +3094,13 @@ impl AppState {
                 palette::Outcome::Open => {}
                 palette::Outcome::Close => self.overlay = None,
                 palette::Outcome::Quit => self.overlay = Some(Overlay::Dialog(self.quit_dialog())),
+                // PC3: a command that cannot run says why; the palette
+                // stays open.
+                palette::Outcome::Run(Action::PluginCommand { plugin, command })
+                    if p.command_disabled(&plugin, &command) =>
+                {
+                    self.run_plugin_command(&plugin, &command);
+                }
                 palette::Outcome::Run(run) if p.disabled_reason(&run).is_some() => {
                     // UX-03-03 #1: a disabled row says why; it never runs.
                     let why = p.disabled_reason(&run).unwrap_or_default();
@@ -3054,6 +3198,7 @@ impl AppState {
                             dialog::Purpose::ScopeScan => {
                                 self.scope_scan_answer(scope_gate_app::Answer::Cancel);
                             }
+                            dialog::Purpose::IntrusiveScan => self.intrusive_scan_answer(false),
                         }
                     }
                     dialog::Outcome::Confirmed(dialog::Purpose::Quit) => {
@@ -3108,6 +3253,10 @@ impl AppState {
                     dialog::Outcome::Confirmed(dialog::Purpose::ScopeScan) => {
                         self.overlay = None;
                         self.scope_scan_answer(scope_gate_app::Answer::Once);
+                    }
+                    dialog::Outcome::Confirmed(dialog::Purpose::IntrusiveScan) => {
+                        self.overlay = None;
+                        self.intrusive_scan_answer(true);
                     }
                     dialog::Outcome::Confirmed(dialog::Purpose::TransmuteRecipe) => {
                         self.overlay = None;
@@ -3221,7 +3370,11 @@ impl AppState {
             Some(Overlay::Apprentice(_)) => self.apprentice_overlay_action(&action),
             Some(Overlay::CastForm(_)) => self.cast_form_action(&action),
             Some(Overlay::EntityEdit(_)) => self.entity_edit_action(&action),
+            Some(Overlay::ScanParams(_)) => self.scan_params_action(&action),
+            Some(Overlay::PortInUse(_)) => self.port_prompt_action(&action),
             Some(Overlay::Quick(_)) => self.quick_action(action),
+            Some(Overlay::Findings(_)) => self.findings_menu_action(action),
+            Some(Overlay::Consent(_)) => self.consent_action(&action),
             Some(Overlay::GoToId(_)) => self.go_to_id_action(action),
             Some(Overlay::Tutorial(_)) => self.tutorial_card_action(&action),
             None => {}
@@ -3239,9 +3392,7 @@ impl AppState {
         use crate::scry::Outcome;
         let engine = self.engine.clone();
         let lane = engine.as_ref().map(crate::scry::ScryLane);
-        let api = lane
-            .as_ref()
-            .map(|l| l as &dyn crate::tools::comparer::ComparerApi);
+        let api = lane.as_ref().map(|l| l as &dyn crate::tools::scry::ScryApi);
         let Some(scry) = self.scry.as_mut() else {
             return;
         };
@@ -3250,9 +3401,9 @@ impl AppState {
             Outcome::Close => self.close_scry(),
             Outcome::Toast(text, level) => self.toast(text, level),
             Outcome::Copy(text) => self.copy_text(text, "Copied", "selection"),
-            Outcome::ToComparer => self.scry_to_comparer(),
+            Outcome::ToTab => self.scry_to_tab(),
             Outcome::Ignored => match action {
-                Action::Scry(cmd) => self.scry_command(cmd),
+                Action::ScryOverlay(cmd) => self.scry_command(cmd),
                 Action::Quit
                 | Action::CommandPalette
                 | Action::Help
@@ -3269,8 +3420,8 @@ impl AppState {
     }
 
     /// Scry's commands outside the overlay (and the anchor ones inside it).
-    fn scry_command(&mut self, cmd: crate::scry::ScryCmd) {
-        use crate::scry::ScryCmd as C;
+    fn scry_command(&mut self, cmd: crate::scry::ScryOverlayCmd) {
+        use crate::scry::ScryOverlayCmd as C;
         match cmd {
             C::Anchor => self.scry_mark_anchor(),
             C::Compare => self.scry_compare(),
@@ -3439,10 +3590,7 @@ impl AppState {
                 scry.await_load(side, request);
             }
         }
-        scry.start(
-            lane.as_ref()
-                .map(|l| l as &dyn crate::tools::comparer::ComparerApi),
-        );
+        scry.start(lane.as_ref().map(|l| l as &dyn crate::tools::scry::ScryApi));
     }
 
     /// Asks the engine for history row `id` for Scry (`None`: no engine).
@@ -3457,7 +3605,7 @@ impl AppState {
 
     /// True if the terminal is below the size the layout (and the Scry
     /// overlay) is drawn at.
-    fn screen_too_small(&self) -> bool {
+    pub(crate) fn screen_too_small(&self) -> bool {
         self.screen
             .is_some_and(|r| r.width < crate::ui::MIN_WIDTH || r.height < crate::ui::MIN_HEIGHT)
     }
@@ -3492,13 +3640,10 @@ impl AppState {
         }
         self.leave_insertion();
         let width = self.screen.map_or(120, |r| r.width);
-        let mut scry = crate::scry::Scry::new(a, b, width);
+        let mut scry = crate::scry::ScryOverlay::new(a, b, width);
         let engine = self.engine.clone();
         let lane = engine.as_ref().map(crate::scry::ScryLane);
-        scry.start(
-            lane.as_ref()
-                .map(|l| l as &dyn crate::tools::comparer::ComparerApi),
-        );
+        scry.start(lane.as_ref().map(|l| l as &dyn crate::tools::scry::ScryApi));
         self.scry = Some(Box::new(scry));
         self.dirty = true;
     }
@@ -3523,8 +3668,8 @@ impl AppState {
         }
     }
 
-    /// Adds both messages of the shown part to the Comparer tab's items.
-    fn scry_to_comparer(&mut self) {
+    /// Adds both messages of the shown part to the Scry tab's items.
+    fn scry_to_tab(&mut self) {
         let Some(s) = self.scry.as_ref() else {
             return;
         };
@@ -3533,7 +3678,7 @@ impl AppState {
             .into_iter()
             .filter_map(|(name, item)| {
                 item.part(part).map(|m| {
-                    AppRequest::SendToComparer(crate::tools::CompareSource {
+                    AppRequest::SendToScry(crate::tools::CompareSource {
                         bytes: m.clone(),
                         label: format!("Scry {name} · {} · {}", item.label, part.noun()),
                         // A Scry side is a copy without its row (UA2's
@@ -3548,13 +3693,13 @@ impl AppState {
             self.toast(format!("No {} to send", part.noun()), ToastLevel::Info);
             return;
         }
-        // Handed to the Comparer directly so the toast can name the item
+        // Handed to the Scry directly so the toast can name the item
         // numbers it gave them (its own per-item toasts are replaced).
         let mut ids = Vec::new();
         let mut follow = Vec::new();
         for request in &requests {
             let mut cx = ToolCx::at(self.engine.clone(), self.now());
-            let Some(tool) = self.tools.get_mut(ToolId::Comparer.index()) else {
+            let Some(tool) = self.tools.get_mut(ToolId::Scry.index()) else {
                 break;
             };
             if tool.receive(request, &mut cx) {
@@ -3567,15 +3712,15 @@ impl AppState {
             );
         }
         self.run_requests(follow, 1);
-        let go = format!("{{tab.select.{}}} goes there", ToolId::Comparer.index() + 1);
+        let go = format!("{{tab.select.{}}} goes there", ToolId::Scry.index() + 1);
         let text = match ids.as_slice() {
-            [] => "Send to Comparer: not available yet".to_owned(),
-            [a, b] => format!("Sent A and B to Comparer as items {a} and {b} · {go}"),
+            [] => "Send to Scry: not available yet".to_owned(),
+            [a, b] => format!("Sent A and B to Scry as items {a} and {b} · {go}"),
             [one] if requests.len() == 2 => {
-                format!("Sent one side to Comparer as item {one} · {go}")
+                format!("Sent one side to Scry as item {one} · {go}")
             }
-            [one] => format!("Sent the one side that has it to Comparer as item {one} · {go}"),
-            more => format!("Sent {} items to Comparer · {go}", more.len()),
+            [one] => format!("Sent the one side that has it to Scry as item {one} · {go}"),
+            more => format!("Sent {} items to Scry · {go}", more.len()),
         };
         let text = self.fill_toast_keys(&text);
         self.toast(text, ToastLevel::Success);
@@ -3748,7 +3893,11 @@ impl AppState {
     /// under the line's left edge.
     fn context_anchor(&self, slot: usize) -> ratatui::layout::Position {
         let r = self.context_anchors.get(slot).copied().flatten();
-        ratatui::layout::Position::new(r.map_or(0, |r| r.x), r.map_or(1, |r| r.y.saturating_add(1)))
+        let below = self.context_row().saturating_add(1);
+        ratatui::layout::Position::new(
+            r.map_or(0, |r| r.x),
+            r.map_or(below, |r| r.y.saturating_add(1)),
+        )
     }
 
     /// Opens a tool's small menu of `entries` (U3 crumb menu): under the
@@ -3775,11 +3924,14 @@ impl AppState {
         }
         let crumbs = self.context_anchors.get(CRUMB_SLOT..).unwrap_or_default();
         menu.anchor = Some(match self.pointer.as_ref() {
-            Some(p) if p.row == 0 => {
+            Some(p) if p.row == self.context_row() => {
                 let under = crumbs.iter().flatten().find(|r| {
                     r.y == p.row && p.column >= r.x && p.column < r.x.saturating_add(r.width)
                 });
-                ratatui::layout::Position::new(under.map_or(p.column, |r| r.x), 1)
+                ratatui::layout::Position::new(
+                    under.map_or(p.column, |r| r.x),
+                    p.row.saturating_add(1),
+                )
             }
             _ if crumbs.first().copied().flatten().is_some() => self.context_anchor(CRUMB_SLOT),
             _ => self.context_anchor(SWITCHER_SLOT),
@@ -3996,15 +4148,30 @@ impl AppState {
             NoPoints,
             Ready(Box<crate::tools::insertion::InsertionView>),
         }
+        let registry = self.plugin_registry.clone();
         let outcome = self.tools.view_mut(active).map(|tool| {
             let pane = tool.panes().focus();
             let Some(editor) = tool.sources_mut().and_then(|s| s.insertion_host()) else {
                 return Reveal::NoHost;
             };
             let msg = editor.message().clone();
-            match crate::tools::insertion::InsertionView::discover(active, pane, &msg) {
+            match crate::tools::insertion::InsertionView::discover_in(
+                active,
+                pane,
+                &msg,
+                registry.as_ref(),
+            ) {
                 Some(view) => {
                     editor.set_overlays(view.overlays());
+                    // SC4: one row under the text for the Structural strip
+                    // (SC7: and one for the Inside strip), and one more for
+                    // the legend when the editor has no status row of its
+                    // own (a bordered host), so the order stays text ·
+                    // strips · legend.
+                    let strip =
+                        u16::from(!view.chips().is_empty()) + u16::from(!view.layered().is_empty());
+                    let legend = u16::from(strip > 0 && editor.view().status.is_none());
+                    editor.set_footer_rows(strip + legend);
                     Reveal::Ready(Box::new(view))
                 }
                 None => Reveal::NoPoints,
@@ -4045,6 +4212,7 @@ impl AppState {
         if let Some(tool) = self.tools.view_mut(view.tool()) {
             if let Some(editor) = tool.sources_mut().and_then(|s| s.insertion_host()) {
                 editor.set_overlays(Vec::new());
+                editor.set_footer_rows(0);
             }
         }
         self.dirty = true;
@@ -4072,11 +4240,53 @@ impl AppState {
             C::Leave => self.leave_insertion(),
             C::Open => self.open_insertion_dropdown(),
             C::QuickScan => self.insertion_quick_scan(),
+            C::Families => self.open_structural_families(),
+            C::InsidePoints => self.open_inside_points(),
+            C::Inside => {
+                let compact = self.structural_compact();
+                let moved = self.insertion.as_mut().is_some_and(|v| v.jump_inside());
+                if !moved {
+                    self.toast("No points inside encoded values here", ToastLevel::Info);
+                } else if compact
+                    && self
+                        .insertion
+                        .as_ref()
+                        .is_some_and(|v| v.hot_layered().is_some())
+                {
+                    // The compact strip shows no chips: pick a point.
+                    self.sync_insertion_overlays();
+                    self.open_inside_points();
+                    return;
+                }
+                self.sync_insertion_overlays();
+            }
+            C::SendToRitual | C::AddToRitual => {
+                self.insertion_to_ritual(cmd == C::SendToRitual);
+            }
+            C::Structural => {
+                let compact = self.structural_compact();
+                let moved = self.insertion.as_mut().is_some_and(|v| v.jump_structural());
+                if !moved {
+                    self.toast("No structural points in this request", ToastLevel::Info);
+                } else if compact
+                    && self
+                        .insertion
+                        .as_ref()
+                        .is_some_and(|v| v.hot_structural().is_some())
+                {
+                    // The compact strip shows no chips: pick a family.
+                    self.sync_insertion_overlays();
+                    self.open_structural_families();
+                    return;
+                }
+                self.sync_insertion_overlays();
+            }
             C::Next | C::Prev | C::LineNext | C::LinePrev | C::Mark | C::ClearMarks => {
                 if let Some(v) = self.insertion.as_mut() {
                     match cmd {
-                        C::Next => v.step(1),
-                        C::Prev => v.step(-1),
+                        // SC4: Tab walks every point, the strip included.
+                        C::Next => v.walk(true),
+                        C::Prev => v.walk(false),
                         C::LineNext => v.step_line(true),
                         C::LinePrev => v.step_line(false),
                         C::Mark => v.toggle_mark(),
@@ -4087,6 +4297,81 @@ impl AppState {
                 self.sync_insertion_overlays();
             }
         }
+    }
+
+    /// True when the Structural strip draws its compact form (§3: the lens
+    /// shell's one-column width).
+    pub(crate) fn structural_compact(&self) -> bool {
+        self.theme.shell.is_lens()
+            && self
+                .screen
+                .is_some_and(|r| r.width < crate::shell::levels::TWO_COLUMNS)
+    }
+
+    /// Opens the Structural families menu (the strip label's click).
+    fn open_structural_families(&mut self) {
+        let Some(view) = self.insertion.as_ref() else {
+            return;
+        };
+        if view.chips().is_empty() {
+            return;
+        }
+        let mut menu = view.families_menu();
+        menu.chain = self.chain();
+        menu.select_first();
+        self.overlay = Some(Overlay::Menu(menu));
+        self.dirty = true;
+    }
+
+    /// Opens the menu of every layered point (the Inside label's click).
+    fn open_inside_points(&mut self) {
+        let Some(view) = self.insertion.as_ref() else {
+            return;
+        };
+        if view.layered().is_empty() {
+            return;
+        }
+        let mut menu = view.inside_menu();
+        menu.chain = self.chain();
+        menu.select_first();
+        self.overlay = Some(Overlay::Menu(menu));
+        self.dirty = true;
+    }
+
+    /// SC7 §5: the hot point to Ritual (explicit only, never Auto): a new
+    /// tab holding it (`new_tab`), or added to the tab holding this
+    /// request, replacing the carrier point it overlaps.
+    fn insertion_to_ritual(&mut self, new_tab: bool) {
+        if matches!(self.overlay, Some(Overlay::Menu(_))) {
+            self.overlay = None;
+        }
+        let Some(view) = self.insertion.as_ref() else {
+            return;
+        };
+        let Some(point) = view.hot_point().cloned() else {
+            return;
+        };
+        // The request the reveal is on (SC7 review S6), not the focused
+        // pane's: the points' spans index the bytes they were found in.
+        let message = Some(view.request().clone());
+        let target = self
+            .tools
+            .view(view.tool())
+            .and_then(|t| crate::tools::sources_of(t).insertion_target());
+        let (Some(target), Some(request)) = (target, message) else {
+            self.toast("No target for this request", ToastLevel::Info);
+            return;
+        };
+        self.run_requests(
+            vec![AppRequest::AddPointToRitual {
+                request,
+                target,
+                point: Box::new(point),
+                new_tab,
+            }],
+            0,
+        );
+        self.dirty = true;
     }
 
     /// Selects point `index` (a click/hover) and opens its dropdown.
@@ -4159,6 +4444,49 @@ impl AppState {
         let ask = self.cast_ask_row();
         let mut menu =
             crate::tools::quick_cast::menu(at, &checks, false, &casts, &dir, ask.as_ref(), flat);
+        // SC7 §3: a plugin's point says whose it is, first.
+        if let Some(id) = self
+            .insertion
+            .as_ref()
+            .and_then(|v| v.plugin_of(&point).map(str::to_owned))
+        {
+            menu.prepend(vec![crate::menu::Entry::Header(format!(
+                "point from plugin {} · built-in detectors found nothing here",
+                crate::tools::proxy::columns::clean(&id)
+            ))]);
+        }
+        // SC7 §4.6 / §5: a layered point goes to Ritual by explicit choice.
+        if !flat && crate::tools::insertion::inside::is_layered(&point) {
+            let row = |cmd: crate::action::InsertionCmd| {
+                crate::menu::Entry::Item(
+                    crate::menu::Item::new(Action::Insertion(cmd)).label(cmd.meta().1),
+                )
+            };
+            menu.append(vec![
+                crate::menu::Entry::Separator,
+                row(crate::action::InsertionCmd::SendToRitual),
+                row(crate::action::InsertionCmd::AddToRitual),
+            ]);
+        }
+        // SC4 §5.3: at a structural point, the intrusive checks that match
+        // but are off in Settings are named in one disabled row.
+        let structural_hot = self
+            .insertion
+            .as_ref()
+            .is_some_and(|v| v.hot_structural().is_some());
+        let hidden = if structural_hot {
+            self.engine
+                .as_ref()
+                .map_or(0, |e| e.scanner_intrusive_hidden(&point))
+        } else {
+            0
+        };
+        if hidden > 0 {
+            menu.append(vec![
+                crate::menu::Entry::Separator,
+                crate::tools::quick_cast::intrusive_hidden_row(hidden),
+            ]);
+        }
         // TX-T9: a saved recipe for the check rows (not while the tutorial
         // lists the checks flat, and not when no check matches: U3).
         if !flat && !checks.is_empty() {
@@ -4170,6 +4498,34 @@ impl AppState {
                 crate::menu::Entry::Separator,
                 self.insertion_recipe_row(armed.as_deref()),
             ]);
+        }
+        // SC3 §3: an out-of-band check with no Oracle backend is listed,
+        // disabled, after the checks that can run; its row opens Settings
+        // (where the Oracle is set).
+        if !flat {
+            let held = self
+                .engine
+                .as_ref()
+                .map(|e| e.scanner_checks_need_oracle(&point))
+                .unwrap_or_default();
+            if !held.is_empty() {
+                let mut rows = vec![crate::menu::Entry::Separator];
+                rows.extend(held.iter().map(|c| {
+                    crate::menu::Entry::Item(
+                        crate::menu::Item::new(Action::Settings(
+                            crate::tools::settings::actions::SettingsCmd::Show,
+                        ))
+                        .label(c.name())
+                        .disabled_explained("needs Oracle")
+                        .note("needs Oracle · opens Settings"),
+                    )
+                }));
+                // Under the matching checks; at the root only when no check
+                // matches (then there is no `Checks for …` list).
+                if !menu.append_to_submenu("Checks for ", rows.clone()) {
+                    menu.append(rows);
+                }
+            }
         }
         menu.chain = self.chain();
         menu.anchor = self.insertion_hot_cell();
@@ -4369,7 +4725,31 @@ impl AppState {
     ) {
         let request =
             crate::engine::ScanRequest::new(target, template, point, check).with_base_row(row);
-        self.gate_scan(engine, request);
+        // SC5 §2.1: a check with parameters asks for them first (always,
+        // even when every one has a default: one Enter confirms).
+        if self.open_scan_params(engine, request.clone()) {
+            return;
+        }
+        self.fire_scan_request(engine, request);
+    }
+
+    /// Fires a scan whose parameters are settled: an intrusive check asks
+    /// first (SC4 §5.3, Cancel the default), then the scope gate.
+    pub(crate) fn fire_scan_request(
+        &mut self,
+        engine: &EngineHandle,
+        request: crate::engine::ScanRequest,
+    ) {
+        let intrusive = request
+            .spec
+            .check
+            .as_ref()
+            .is_some_and(hexe_core::scanner::Check::is_intrusive);
+        if intrusive {
+            self.ask_intrusive_scan(request);
+        } else {
+            self.gate_scan(engine, request);
+        }
     }
 
     /// Starts `request` (its scope already settled), ends the insertion
@@ -5241,7 +5621,7 @@ impl AppState {
     }
 
     /// Finishes a pivot whose history record just loaded (M9b): opens the
-    /// request in Recast / Ritual / Comparer, or navigates to it.
+    /// request in Recast / Ritual / Scry, or navigates to it.
     fn complete_pivot(
         &mut self,
         pa: hexe_core::graph::PivotAction,
@@ -5266,9 +5646,9 @@ impl AppState {
                     0,
                 );
             }
-            P::SendToComparer(_) => {
+            P::SendToScry(_) => {
                 self.run_requests(
-                    vec![AppRequest::SendToComparer(crate::tools::CompareSource {
+                    vec![AppRequest::SendToScry(crate::tools::CompareSource {
                         bytes: request,
                         label,
                         origin: Some(crate::tools::CompareOrigin {
@@ -5378,7 +5758,7 @@ impl AppState {
     /// Rebuilds an open context menu from the active tool's current state
     /// (H3 QA-90): a row menu opened by the right press that also selected
     /// the row is built before the row's record loads, so its record-bound
-    /// items (Send to Comparer, Create finding, …) would stay `loading`
+    /// items (Send to Scry, Create finding, …) would stay `loading`
     /// while it is open. Built like [`AppState::open_menu`] (QA-130).
     fn refresh_menu(&mut self) {
         let Some(Overlay::Menu(open)) = &self.overlay else {
@@ -5482,6 +5862,7 @@ impl AppState {
                 ProxyRun::Stopped(why) => Listener::Stopped(why.clone()),
             },
             seen: self.proxy.seen.clone(),
+            browser: self.browser_offer.clone(),
         }
     }
 
@@ -5991,7 +6372,7 @@ impl AppState {
         match action {
             // A tool's `Handled::Instead(scry.compare)` (QC3: Ritual's
             // Compare with baseline marks two rows, then asks for this).
-            Action::Scry(cmd) => self.scry_command(cmd),
+            Action::ScryOverlay(cmd) => self.scry_command(cmd),
             Action::Quit => self.overlay = Some(Overlay::Dialog(self.quit_dialog())),
             Action::ExampleOpen => self.example_open(false),
             Action::ExampleClose => self.example_close(),
@@ -6041,6 +6422,9 @@ impl AppState {
                 let in_recipe = self.active_tool().and_then(|t| t.tool_context())
                     == Some(crate::keymap::Context::TransmuterRecipe);
                 let mut runtime = self.plugin_palette_rows();
+                // PC3: one row per plugin command, after the static rows.
+                let commands = self.command_palette_rows();
+                runtime.extend(commands.iter().map(|(c, l)| (c.action.clone(), l.clone())));
                 // TX-T10: the loaded plugins' `Add step: …` rows (only for a
                 // query in the recipe view, like the built-ins').
                 if let (true, Some(engine)) = (in_recipe, &self.engine) {
@@ -6058,13 +6442,24 @@ impl AppState {
                         }),
                     );
                 }
+                // PC6 §13.13: the tool the palette opened over names what
+                // its actions would act on (Extensions: the plugin and
+                // the capability), or says why they cannot run.
+                let (titles, off) = self
+                    .active_tool()
+                    .map(|t| t.palette_rows())
+                    .unwrap_or_default();
+                let mut disabled = self.disabled_actions();
+                disabled.extend(off);
                 self.overlay = Some(Overlay::Palette(
                     Palette::for_tool(home)
                         .with_unbound_here(unbound)
                         .with_bound_elsewhere(elsewhere)
                         .with_recipe_adds(in_recipe)
                         .with_runtime(runtime)
-                        .with_disabled(self.disabled_actions()),
+                        .with_commands(commands.into_iter().map(|(c, _)| c).collect())
+                        .with_titles(titles)
+                        .with_disabled(disabled),
                 ));
             }
             // UX-01-03: re-selecting the lens shown returns it to its top
@@ -6182,6 +6577,7 @@ impl AppState {
             },
             Action::Scanner(cmd) => match cmd {
                 crate::action::ScannerCmd::Show => self.select_tool(ToolId::Scanner.tab()),
+                crate::action::ScannerCmd::ParamsForget => self.forget_scan_params(),
                 c if c.shows_tool() => {
                     self.select_tool(ToolId::Scanner.tab());
                     self.run_in(ToolId::Scanner, &action);
@@ -6244,12 +6640,12 @@ impl AppState {
                     self.run_verb(verb);
                 }
             }
-            Action::SendToComparer => self.send_to_comparer(ComparePart::Request),
-            Action::SendResponseToComparer => self.send_to_comparer(ComparePart::Response),
-            // Comparer's own actions (from the palette elsewhere) run there.
-            Action::Comparer(_) if self.active != ToolId::Comparer.tab() => {
-                self.select_tool(ToolId::Comparer.tab());
-                self.run_in(ToolId::Comparer, &action);
+            Action::SendToScry => self.send_to_scry(ComparePart::Request),
+            Action::SendResponseToScry => self.send_to_scry(ComparePart::Response),
+            // Scry's own actions (from the palette elsewhere) run there.
+            Action::Scry(_) if self.active != ToolId::Scry.tab() => {
+                self.select_tool(ToolId::Scry.tab());
+                self.run_in(ToolId::Scry, &action);
             }
             // Findings (V2/V3): create from anywhere, the rest in Findings.
             Action::Findings(cmd) => self.findings_action(cmd),
@@ -6284,6 +6680,10 @@ impl AppState {
             Action::Tutorial(cmd) => self.tutorial_command(cmd),
             // Its controls with no walkthrough open (a stale click).
             Action::Walkthrough(_) => {}
+            // C1: the dialog again while the proxy's port is taken; its
+            // other commands mean something only while it is open.
+            Action::PortPrompt(crate::port_prompt::PortCmd::Open) => self.reopen_port_prompt(),
+            Action::PortPrompt(_) => {}
             Action::Terminal(crate::onboarding::terminal::TermCmd::Choose) => {
                 self.open_terminal_choice(false)
             }
@@ -6303,9 +6703,15 @@ impl AppState {
             Action::GraphEdit(cmd) => self.open_entity_edit(cmd, None),
             // A dialog control with no dialog open (a stale click).
             Action::EntityEditClick(_) => {}
+            // SC5 §3: the params form over a Rerun with changes… form.
+            Action::ScanParamsClick(_) => {
+                self.run_in(ToolId::Scanner, &action);
+            }
             Action::PluginMenuItem { plugin, item, .. } => {
                 self.run_plugin_menu_item(&plugin, &item)
             }
+            // PC3: a plugin's global command, from any route.
+            Action::PluginCommand { plugin, command } => self.run_plugin_command(&plugin, &command),
             // TV4: a plugin view's action its own tab did not take: the
             // tab is not the one on screen (a stale key or button) or is
             // gone. hexe never acts on a view the user is not looking at.
@@ -6367,11 +6773,11 @@ impl AppState {
         }
     }
 
-    /// Send to Comparer (H3) from any tool: the focused list's selected row
+    /// Send to Scry (H3) from any tool: the focused list's selected row
     /// (its request or response, [`crate::tools::Sources::compare_source`]),
     /// else the focused editor's selection, else its whole message. Never
     /// switches tools and never compares by itself.
-    fn send_to_comparer(&mut self, part: ComparePart) {
+    fn send_to_scry(&mut self, part: ComparePart) {
         let Some(tool) = self.active_tool() else {
             return;
         };
@@ -6413,7 +6819,7 @@ impl AppState {
         });
         match source {
             Some(s) if !s.bytes.is_empty() => {
-                self.run_requests(vec![AppRequest::SendToComparer(s)], 0);
+                self.run_requests(vec![AppRequest::SendToScry(s)], 0);
             }
             Some(_) => self.toast("Nothing to send · the message is empty", ToastLevel::Info),
             None if part == ComparePart::Response => {
@@ -6940,7 +7346,8 @@ impl AppState {
     /// Runs `action` in tool `tool` whether or not it is active (queue
     /// commands from the palette), then carries out its requests.
     fn run_in(&mut self, tool: ToolId, action: &Action) -> Handled {
-        let mut cx = ToolCx::at(self.engine.clone(), self.now());
+        let mut cx =
+            ToolCx::at(self.engine.clone(), self.now()).with_plugins(self.plugin_registry.clone());
         let handled = match self.tools.builtin_mut(tool) {
             Some(t) => t.handle(action, &mut cx),
             None => Handled::No,
@@ -7376,19 +7783,30 @@ impl AppState {
         engine.configure_render(self.render.settings.clone(), self.graphics.env());
         if let Some(c) = &self.config {
             engine.browser_configure(c.settings.browser.to_core());
+            // Playtest B4: is there a browser to offer first? (Not under
+            // test: the answer depends on the machine.)
+            #[cfg(not(test))]
+            engine.browser_probe();
             engine.ops().set_plugins_outside_workbench(
                 c.settings.transmutations.plugin_ops_outside_workbench,
             );
         }
         self.plugin_registry = Some(engine.plugin_registry());
         engine.set_manual_enforcement(self.manual_enforcement);
+        engine
+            .page_style()
+            .set(crate::theme::page::page_style(&self.theme));
         self.engine = Some(engine);
+        // PC2: the plugin tables of the config loaded before the engine.
+        self.share_plugin_tables();
         self.dirty = true;
         self.sync_ws_intercept();
         // An acknowledgement made while the engine started.
         if self.walkthrough_write == Some(WalkWrite::Pending) {
             self.write_walkthrough_seen();
         }
+        // The stats bar samples from now on (once a second).
+        self.stats_arm();
         self.terminal_engine_up();
         self.colours_engine_up();
         self.tutorial_mode_engine_up();
@@ -7411,7 +7829,26 @@ impl AppState {
 
     /// Applies an engine notice to state, then shows it to every tool.
     pub fn handle_notice(&mut self, notice: EngineNotice) {
+        // Playtest C1: a taken proxy port, and what became of the choice.
+        match &notice {
+            EngineNotice::ProxyPortInUse { addr, free } => self.port_in_use(*addr, *free),
+            EngineNotice::Listener(state) => self.port_listener_changed(state),
+            _ => {}
+        }
+        // Playtest B4: what the look for a browser binary said, for the
+        // tutorial's last card and the walkthrough.
+        if let EngineNotice::Browser(crate::engine::browser::BrowserNotice::Probed(found)) = &notice
+        {
+            use crate::onboarding::BrowserOffer;
+            self.browser_offer = match found {
+                Ok(()) => BrowserOffer::Available,
+                Err(why) => BrowserOffer::Unavailable(why.clone()),
+            };
+            self.dirty = true;
+        }
         self.dirty = true;
+        // The stats bar's findings count and the open findings menu.
+        self.findings_notice(&notice);
         // UX-02-03 #3: `Scanning…` goes when the scan it names ends.
         if let EngineNotice::Scan {
             update: crate::engine::ScanUpdate::Ended { .. } | crate::engine::ScanUpdate::Rejected(_),
@@ -7450,8 +7887,7 @@ impl AppState {
             scry.on_history(
                 *request,
                 result,
-                lane.as_ref()
-                    .map(|l| l as &dyn crate::tools::comparer::ComparerApi),
+                lane.as_ref().map(|l| l as &dyn crate::tools::scry::ScryApi),
             );
         }
         // Q8 (QA-2012): the intercept flag follows the engine's notice, not
@@ -7479,6 +7915,8 @@ impl AppState {
                     p.run = ProxyRun::Stopped(reason.clone());
                 }
             },
+            // Handled above (the "port in use" dialog, playtest C1).
+            EngineNotice::ProxyPortInUse { .. } => {}
             EngineNotice::CaReady { cert_path } => {
                 let home = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf());
                 p.ca_path = display_dir(cert_path, home.as_deref());
@@ -7581,6 +8019,7 @@ impl AppState {
             EngineNotice::SettingsSaved { request, result } => {
                 self.wordlist_saved(*request, result);
                 self.walkthrough_saved(*request, result);
+                self.port_saved(*request, result);
                 self.terminal_saved(*request, result);
                 self.colours_saved(*request, result);
                 self.tutorial_mode_saved(*request, result);
@@ -7676,11 +8115,13 @@ impl AppState {
             | EngineNotice::Ritual { .. }
             | EngineNotice::RitualFile { .. }
             | EngineNotice::Scan { .. }
+            | EngineNotice::ScanLate { .. }
             | EngineNotice::PassiveIssue { .. }
             | EngineNotice::PassiveSweep { .. }
             | EngineNotice::PassiveSwitched { .. }
             | EngineNotice::ScanTasks(_)
             | EngineNotice::ScanForm { .. }
+            | EngineNotice::ScanIssueList { .. }
             | EngineNotice::Transmuted { .. }
             | EngineNotice::Compared { .. }
             | EngineNotice::Findings { .. }
@@ -7697,10 +8138,22 @@ impl AppState {
             | EngineNotice::PathStat { .. }
             | EngineNotice::Plugins { .. }
             | EngineNotice::PluginsChanged(_)
+            // PC6: Extensions takes the new refusal counts.
+            | EngineNotice::PluginRefusals(_)
             | EngineNotice::PluginViews(_)
+            // PC6: one Warn toast for the plugins autoload skipped.
+            | EngineNotice::PluginsAutoloadSkipped(_)
             | EngineNotice::PluginView { .. }
             | EngineNotice::PluginViewEffects { .. }
             | EngineNotice::PluginViewDropped { .. }
+            // PC3: handled below, before the tools hear them.
+            | EngineNotice::PluginCommands(_)
+            | EngineNotice::PluginCommandDone { .. }
+            // PC2: Settings and Extensions follow these in `on_engine`.
+            | EngineNotice::PluginSettings(_)
+            | EngineNotice::PluginSecretSaved { .. }
+            | EngineNotice::PluginSecret { .. }
+            | EngineNotice::PluginStoreDeleted { .. }
             | EngineNotice::Browser(_)
             // EG5: the Graph view and the Map card follow the world live
             // through their own `on_engine` (`tools::live`).
@@ -7755,7 +8208,15 @@ impl AppState {
         }
         // TV4: what a view's answer asks of the app (its effects, the
         // action ids of its model) before the tabs hear the notice.
-        self.plugin_view_notice(&notice);
+        // PC6: the consent dialog's answer (it closes or is rebuilt) and
+        // the autoload skips; the dialog's answer is no failure to say
+        // again.
+        if !self.plugin_consent_notice(&notice) {
+            self.plugin_view_notice(&notice);
+        }
+        // PC3: the commands follow the engine's set; a run's end is
+        // carried out.
+        self.plugin_commands_notice(&notice);
         for i in 0..self.tools.len() {
             let mut cx = ToolCx::at(self.engine.clone(), self.now()).holding(self.live_holds());
             if let Some(tool) = self.tools.get_mut(i) {
@@ -7822,6 +8283,14 @@ impl AppState {
                 AppRequest::ShowPluginView { plugin, view } => {
                     self.show_plugin_view(&plugin, &view);
                 }
+                AppRequest::RunPluginCommand { plugin, command } => {
+                    self.apply_global(Action::PluginCommand { plugin, command });
+                }
+                AppRequest::CopyCommandKey { plugin, command } => {
+                    self.copy_command_key(&plugin, &command);
+                }
+                // PC6: a user's enable or review of a plugin that asks.
+                AppRequest::PluginConsent(info) => self.plugin_consent_request(*info),
                 AppRequest::ExtensionsPlugin { .. } => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     if let Some(t) = self.tools.get_mut(ToolId::Extensions.index()) {
@@ -7875,7 +8344,7 @@ impl AppState {
                     let fit = FitToast {
                         texts,
                         level,
-                        action,
+                        action: Some(action),
                         verb,
                         quiet_on,
                         background,
@@ -7922,15 +8391,15 @@ impl AppState {
                     let what = format!("{} ch (as shown)", text.chars().count());
                     self.copy_text(text, "Copied", &what);
                 }
-                AppRequest::SendToComparer(_) => {
+                AppRequest::SendToScry(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
                         .tools
-                        .get_mut(ToolId::Comparer.index())
+                        .get_mut(ToolId::Scry.index())
                         .is_some_and(|t| t.receive(&request, &mut cx));
                     self.run_requests(cx.take_requests(), depth + 1);
                     if !taken {
-                        self.toast("Send to Comparer: not available yet", ToastLevel::Info);
+                        self.toast("Send to Scry: not available yet", ToastLevel::Info);
                     }
                 }
                 AppRequest::OpenScry { a, b } => self.open_scry(*a, *b),
@@ -8056,7 +8525,8 @@ impl AppState {
                 }
                 AppRequest::SendToRecast { .. }
                 | AppRequest::SendToRecastAs { .. }
-                | AppRequest::SendToRitual { .. } => {
+                | AppRequest::SendToRitual { .. }
+                | AppRequest::AddPointToRitual { .. } => {
                     let (tool, title) = match request {
                         AppRequest::SendToRecast { .. } | AppRequest::SendToRecastAs { .. } => {
                             (ToolId::Recast, "Send to Recast")
@@ -8207,6 +8677,20 @@ fn window_title(name: &str) -> String {
 /// True for pointer motion with no button held (hover, E5).
 fn is_motion(event: &Event) -> bool {
     matches!(event, Event::Mouse(m) if m.kind == MouseEventKind::Moved)
+}
+
+/// The kind of run a pointer event may be merged in: plain motion, or a
+/// drag with one button and one set of modifiers. `None` for every event
+/// that must be handled itself (presses, releases, wheel, keys).
+fn pointer_run(event: &Event) -> Option<(Option<MouseButton>, KeyModifiers)> {
+    match event {
+        Event::Mouse(m) => match m.kind {
+            MouseEventKind::Moved => Some((None, KeyModifiers::NONE)),
+            MouseEventKind::Drag(button) => Some((Some(button), m.modifiers)),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// True for wheel events.
@@ -8408,8 +8892,15 @@ impl Signals {
 /// How long after an external editor run a SIGINT is ignored.
 const INTERRUPT_GRACE: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// The engine settings for `config`, keeping files at `paths`.
-pub fn engine_options(config: &Config, paths: Option<DataPaths>) -> EngineOptions {
+/// The engine settings for `config`, keeping the project's files at
+/// `paths` and machine-local ones (plugins' user stores) under
+/// `data_dir`, the directory `--data-dir` names (else the platform
+/// default the CA and the history use).
+pub fn engine_options(
+    config: &Config,
+    paths: Option<DataPaths>,
+    data_dir: Option<&std::path::Path>,
+) -> EngineOptions {
     let proxy = &config.settings.proxy;
     EngineOptions {
         paths,
@@ -8421,6 +8912,9 @@ pub fn engine_options(config: &Config, paths: Option<DataPaths>) -> EngineOption
         keychain: engine::creds::KeychainChoice::for_app(),
         // Rhai plugins are discovered under `<config>/plugins/` (I2).
         plugins_dir: Some(config.dir.join("plugins")),
+        // PC2: plugins keep their user-scope stores under hexe's data
+        // directory, the one `--data-dir` moves (QA-2701).
+        data_dir: data_dir.map(std::path::Path::to_path_buf),
         // Scanner check files and the recipe library their named recipes
         // resolve from, next to `config.toml`.
         checks_dir: Some(config.dir.join("checks")),
@@ -8592,6 +9086,7 @@ pub async fn run(
     // R10: layer the open project's `[render]` override over the global
     // config now that the project is known (`from_config` ran with none).
     state.project_render = start.project_render;
+    state.project_plugins = start.project_plugins;
     if !state.project_render.is_empty() {
         let _ = state.apply_config(&config);
     }
@@ -8630,7 +9125,7 @@ pub async fn run(
     // The native clipboard worker reports reads and failures here.
     let (clip_tx, clip_rx) = mpsc::unbounded_channel();
     state.clipboard.set_events(clip_tx);
-    let mut options = engine_options(&config, start.paths);
+    let mut options = engine_options(&config, start.paths, start.state_dir.as_deref());
     if start.example.is_some() {
         options.example = Some(engine::example::ExampleOptions::default());
         options.listen = engine::example::proxy_listen();
@@ -8959,6 +9454,14 @@ const MAX_MOTION_COALESCE: usize = 1024;
 /// [`MAX_MOTION_COALESCE`] skipped). The first non-motion event read past
 /// the run goes into `held`, to be handled right after, so the order of
 /// everything but motion is kept.
+///
+/// Playtest A2: a run of drags (same button, same modifiers) collapses
+/// the same way. A drag is where the pointer is now, measured from the
+/// press, so the last of a run leaves the selection or the pane divider
+/// where every one of them applied in turn would; a press, a release or
+/// a drag of another kind ends the run and is never skipped. Only a drag
+/// past an editor's top or bottom edge counts per event (a row each);
+/// held there it keeps scrolling on the tick.
 async fn coalesce_motion<S>(
     mut next: Option<io::Result<Event>>,
     stream: &mut S,
@@ -8967,13 +9470,19 @@ async fn coalesce_motion<S>(
 where
     S: Stream<Item = io::Result<Event>> + Unpin,
 {
-    let motion = |e: &Option<io::Result<Event>>| matches!(e, Some(Ok(e)) if is_motion(e));
-    if held.is_some() || !motion(&next) {
+    let run = |e: &Option<io::Result<Event>>| match e {
+        Some(Ok(e)) => pointer_run(e),
+        _ => None,
+    };
+    let Some(kind) = run(&next) else {
+        return next;
+    };
+    if held.is_some() {
         return next;
     }
     for _ in 0..MAX_MOTION_COALESCE {
         match try_next(stream).await {
-            Some(ready) if motion(&ready) => next = ready,
+            Some(ready) if run(&ready) == Some(kind) => next = ready,
             Some(ready) => {
                 *held = Some(ready);
                 break;
@@ -8982,6 +9491,60 @@ where
         }
     }
     next
+}
+
+/// Applies the input event `first` and everything already queued behind
+/// it in `events` (up to [`MAX_BATCH`]); the caller then draws once.
+#[allow(clippy::too_many_arguments)] // the loop's own state, by reference
+async fn apply_queued<S, C>(
+    state: &mut AppState,
+    first: Option<io::Result<Event>>,
+    mut events: Option<&mut S>,
+    held: &mut Option<Option<io::Result<Event>>>,
+    late: &mut LateReplies,
+    hits: &mut HitMap,
+    clicks: &mut ClickTracker<C>,
+    draw: &mut dyn FnMut(&AppState) -> io::Result<HitMap>,
+) -> anyhow::Result<()>
+where
+    S: Stream<Item = io::Result<Event>> + Unpin,
+    C: Clock,
+{
+    let mut next = first;
+    let mut batch = Batch::default();
+    loop {
+        // E5, playtest A2: only the last of a run of queued pointer
+        // motion or drags matters; the first other event waits in `held`.
+        if let Some(stream) = events.as_deref_mut() {
+            next = coalesce_motion(next, stream, held).await;
+        }
+        match next {
+            Some(Ok(event)) => {
+                for event in without_late_replies(late, state, event) {
+                    process_event(state, event, hits, clicks, draw)?;
+                }
+            }
+            Some(Err(e)) => return Err(e).context("failed to read terminal input"),
+            None => state.should_quit = true,
+        }
+        let full = batch.note(state.dirty && state.wheel_only_dirty);
+        // Keys typed after Ctrl+E stay queued until it is done.
+        if state.should_quit || full || state.external.is_some() {
+            break;
+        }
+        if let Some(ready) = held.take() {
+            next = ready;
+            continue;
+        }
+        let Some(stream) = events.as_deref_mut() else {
+            break;
+        };
+        match try_next(stream).await {
+            Some(ready) => next = ready,
+            None => break,
+        }
+    }
+    Ok(())
 }
 
 /// The next terminal event: one held back while coalescing motion first,
@@ -9238,46 +9801,17 @@ async fn event_loop(
         let deadline = state.next_deadline();
         tokio::select! {
             maybe = next_input(&mut events, &mut held) => {
-                let mut next = maybe;
-                let mut batch = Batch::default();
-                // Apply everything already queued (up to MAX_BATCH), then
-                // draw once.
-                loop {
-                    // E5: only the last of a run of queued pointer motion
-                    // matters; the first other event waits in `held`.
-                    if let Some(stream) = events.as_mut() {
-                        next = coalesce_motion(next, stream, &mut held).await;
-                    }
-                    match next {
-                        Some(Ok(event)) => {
-                            for event in without_late_replies(&mut late, state, event) {
-                                process_event(
-                                    state,
-                                    event,
-                                    &mut hits,
-                                    &mut clicks,
-                                    &mut |s| draw_frame(term, s),
-                                )?;
-                            }
-                        }
-                        Some(Err(e)) => return Err(e).context("failed to read terminal input"),
-                        None => state.should_quit = true,
-                    }
-                    let full = batch.note(state.dirty && state.wheel_only_dirty);
-                    // Keys typed after Ctrl+E stay queued until it is done.
-                    if state.should_quit || full || state.external.is_some() {
-                        break;
-                    }
-                    if let Some(ready) = held.take() {
-                        next = ready;
-                        continue;
-                    }
-                    let Some(stream) = events.as_mut() else { break };
-                    match try_next(stream).await {
-                        Some(ready) => next = ready,
-                        None => break,
-                    }
-                }
+                apply_queued(
+                    state,
+                    maybe,
+                    events.as_mut(),
+                    &mut held,
+                    &mut late,
+                    &mut hits,
+                    &mut clicks,
+                    &mut |s| draw_frame(term, s),
+                )
+                .await?;
             }
             Some(notice) = notice_rx.recv() => apply_notices(state, notice, &mut notice_rx),
             Some(event) = clip_rx.recv() => state.handle_clipboard(event),
@@ -9493,12 +10027,23 @@ mod apprentice_lens;
 /// so it reaches the app's private helpers.
 #[path = "apprentice/app_window.rs"]
 mod apprentice_window;
+/// The plugin consent dialog's app-side handling (PC6): opening it for a
+/// user's enable or review, its keys and buttons, and the engine's answer.
+#[path = "tools/extensions/consent_app.rs"]
+pub(crate) mod consent_app;
 /// The tag and note dialogs' app-side handling (EG5b).
 #[path = "app_entity_edit.rs"]
 pub(crate) mod entity_edit_app;
+#[path = "shell/app_findings.rs"]
+mod findings_app;
+#[path = "tools/plugin_tab/commands.rs"]
+pub(crate) mod plugin_commands;
 /// Plugin tabs (TV3): the registry follows the engine's set of views.
 #[path = "tools/plugin_tab/app.rs"]
 pub(crate) mod plugin_tabs;
+/// The "port in use" dialog's app-side handling (playtest C1).
+#[path = "port_prompt_app.rs"]
+pub(crate) mod port_prompt_app;
 /// Quick Cast's "Ask Apprentice…" (QC4): the ask, its waiting state and
 /// the Cast card opened in the configurator.
 #[path = "tools/quick_cast_ask.rs"]
@@ -9507,6 +10052,9 @@ pub(crate) mod quick_cast_ask;
 mod quick_menus;
 #[path = "shell/app_rail.rs"]
 mod rail_app;
+/// The scan params form's app-side handling (SC5).
+#[path = "app_scan_params.rs"]
+pub(crate) mod scan_params_app;
 /// Manual scope enforcement (SCOPE-MAN): the quick scan's question, the
 /// setting's state and its write.
 #[path = "scope_gate_app.rs"]
@@ -9645,6 +10193,15 @@ mod tests {
             Self::sized(120, 40)
         }
 
+        /// Pins the classic shell and redraws. ST0.b: classic-only, delete
+        /// with the classic shell.
+        fn classic(&mut self) {
+            let shell = crate::shell::Shell::Classic;
+            self.state.theme_inputs.shell = shell;
+            self.state.theme = std::mem::take(&mut self.state.theme).with_shell(shell);
+            self.draw();
+        }
+
         fn sized(w: u16, h: u16) -> Self {
             let state = match Keymap::defaults() {
                 Ok(k) => AppState::new(k),
@@ -9741,6 +10298,44 @@ mod tests {
             self.mouse(MouseEventKind::Up(MouseButton::Left), at);
         }
 
+        /// `events` as one burst already queued when the loop wakes: the
+        /// loop's own batch path ([`apply_queued`]), coalescing included.
+        fn queued(&mut self, events: Vec<Event>) {
+            let mut events = events.into_iter().map(Ok);
+            let first = events.next();
+            let mut stream = futures::stream::iter(events);
+            let mut held = None;
+            let mut late = LateReplies::default();
+            let term = &mut self.term;
+            let draws = &mut self.draws;
+            let mut draw = |s: &AppState| -> io::Result<HitMap> {
+                *draws += 1;
+                let mut hits = HitMap::new();
+                match term.draw(|f| hits = ui::render(s, f)) {
+                    Ok(_) => Ok(hits),
+                    Err(never) => match never {},
+                }
+            };
+            let done = futures::executor::block_on(apply_queued(
+                &mut self.state,
+                first,
+                Some(&mut stream),
+                &mut held,
+                &mut late,
+                &mut self.hits,
+                &mut self.clicks,
+                &mut draw,
+            ));
+            if let Err(e) = done {
+                panic!("{e}");
+            }
+            assert!(held.is_none(), "nothing left held");
+            assert!(
+                futures::executor::block_on(stream.next()).is_none(),
+                "the burst was drained"
+            );
+        }
+
         /// A cell inside the first region whose target satisfies `want`.
         fn find(&self, want: impl Fn(&HitTarget) -> bool) -> (u16, u16) {
             let area = self.term.backend().buffer().area;
@@ -9811,6 +10406,8 @@ mod tests {
     fn gutter_drag_resizes_and_does_not_select_text() {
         let mut h = Harness::new();
         h.go(ToolId::Recast.tab());
+        // The panes are drawn once Recast holds an item.
+        h.state.apply(Action::RecastNewTab);
         h.typed("GET / HTTP/1.1");
         h.draw();
         let recast = ToolId::Recast.index();
@@ -9838,22 +10435,32 @@ mod tests {
     /// Resizable split panes: every wired tool exposes at least one gutter,
     /// a drag on it changes the tool's split and does not panic, and the
     /// keyboard grow key resizes without panic. Covers the six bespoke-layout
-    /// tools (Proxy history, Logger, Scanner, Findings, Canary, Comparer) and
+    /// tools (Proxy history, Logger, Scanner, Findings, Canary, Scry) and
     /// the flat ones (Recast, Extensions).
     #[test]
     fn every_wired_tool_resizes_by_drag_and_key() {
+        // ST0.a: lens differs — a drag on the Traffic gutter leaves Proxy's split as it was (the lens computes its own list width)
         for id in [
             ToolId::Proxy,
             ToolId::Logger,
             ToolId::Scanner,
             ToolId::Findings,
             ToolId::Canary,
-            ToolId::Comparer,
+            ToolId::Scry,
             ToolId::Recast,
             ToolId::Extensions,
         ] {
             let mut h = Harness::sized(140, 44);
+            h.classic();
+            // A Bench tool draws its panes once it holds an item (empty, it
+            // shows the shared empty state, which has no split).
+            if id == ToolId::Scanner {
+                h.state.tools[id.index()] = Box::new(crate::tools::scanner::tests::populated());
+            }
             h.go(id.tab());
+            if id == ToolId::Recast {
+                h.state.apply(Action::RecastNewTab);
+            }
             h.draw();
             let Some(gutter) = h.find_opt(|t| matches!(t, HitTarget::PaneGutter { .. })) else {
                 panic!("{} has no resize gutter", id.title());
@@ -9886,7 +10493,9 @@ mod tests {
     /// the request/response viewers.
     #[test]
     fn proxy_history_request_response_divider_resizes() {
+        // ST0.a: lens differs — the Traffic preview draws no request/response gutter (boundary 1) to drag
         let mut h = Harness::sized(140, 44);
+        h.classic();
         // Proxy opens on the History view.
         let proxy = ToolId::Proxy.index();
         h.draw();
@@ -9915,6 +10524,7 @@ mod tests {
     fn resize_keys_grow_shrink_and_toggle() {
         let mut h = Harness::new();
         h.go(ToolId::Recast.tab());
+        h.state.apply(Action::RecastNewTab);
         h.typed("x");
         h.draw();
         let recast = ToolId::Recast.index();
@@ -10023,7 +10633,9 @@ mod tests {
     // Migrated to the A8 testkit driver (same input path as `Harness`).
     #[test]
     fn clicking_a_tab_selects_it_via_the_hit_map() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut app = crate::testkit::App::new();
+        app.classic();
         let (x, y) = app.find(|t| *t == HitTarget::Tab(ToolId::Transmuter.tab()));
         app.press(x, y);
         assert_eq!(app.active(), ToolId::Transmuter);
@@ -10100,7 +10712,9 @@ mod tests {
     /// up/left previous, and it wraps like the keys.
     #[test]
     fn wheel_over_the_tab_bar_switches_tool() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut h = Harness::sized(170, 40);
+        h.classic();
         h.state.project.name = "acme".into();
         h.draw();
         let n = h.state.tools.len();
@@ -10138,7 +10752,9 @@ mod tests {
     /// QoL: the `‹` / `›` overflow markers are part of the tab bar too.
     #[test]
     fn wheel_over_the_overflow_markers_switches_tool() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut h = Harness::sized(80, 40);
+        h.classic();
         h.state.apply(Action::SelectTab(TabId(6)));
         h.draw();
         let prev = h.find(|t| *t == HitTarget::Button(Box::new(Action::TabPrev)));
@@ -10183,7 +10799,9 @@ mod tests {
     /// switch redraws before the next mouse event resolves.
     #[test]
     fn a_wheel_burst_over_the_tab_bar_is_paced() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut h = Harness::new();
+        h.classic();
         let start = h.state.active.slot();
         let n = h.state.tools.len();
         let t0 = Instant::now();
@@ -10486,7 +11104,8 @@ mod tests {
     #[test]
     fn clicks_outside_the_dialog_hit_the_backdrop() {
         let mut h = Harness::new();
-        let tab = h.find(|t| *t == HitTarget::Tab(ToolId::Transmuter.tab()));
+        // The status line's `^P palette` hint, under the dialog's backdrop.
+        let tab = h.find(|t| *t == HitTarget::Button(Box::new(Action::CommandPalette)));
         h.ctrl('q');
         h.press(tab);
         h.release(tab);
@@ -10681,14 +11300,15 @@ mod tests {
     #[test]
     fn hover_follows_the_pointer_over_controls_only() {
         let mut h = Harness::new();
-        let tab = ToolId::Recast.tab();
-        let at = h.find(|t| *t == HitTarget::Tab(tab));
+        // A control: the status line's `^P palette` hint.
+        let hint = HitTarget::Button(Box::new(Action::CommandPalette));
+        let at = h.find(|t| *t == hint);
         moved(&mut h, at);
-        assert_eq!(hovered(&h), Some(HitTarget::Tab(tab)));
+        assert_eq!(hovered(&h), Some(hint));
         assert!(h.state.dirty);
         assert_eq!(h.state.active, ToolId::Proxy.tab(), "hover never selects");
         h.draw();
-        // Within the same tab: no redraw needed.
+        // Within the same control: no redraw needed.
         moved(&mut h, (at.0 + 1, at.1));
         assert!(!h.state.dirty);
         // Onto a pane (not a control): cleared, one redraw.
@@ -10744,7 +11364,7 @@ mod tests {
     fn hover_off_ignores_motion() {
         let mut h = Harness::new();
         h.state.mouse.hover = false;
-        let at = h.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
+        let at = h.find(|t| *t == HitTarget::Button(Box::new(Action::CommandPalette)));
         moved(&mut h, at);
         assert!(h.state.pointer.is_none());
         assert!(!h.state.dirty);
@@ -10755,7 +11375,7 @@ mod tests {
     #[test]
     fn an_overlay_hides_the_hover_beneath_it() {
         let mut h = Harness::new();
-        let at = h.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
+        let at = h.find(|t| *t == HitTarget::Button(Box::new(Action::CommandPalette)));
         moved(&mut h, at);
         h.draw();
         assert!(hovered(&h).is_some());
@@ -10889,13 +11509,190 @@ mod tests {
         assert!(held.is_none());
     }
 
+    fn mouse_at(kind: MouseEventKind, (column, row): (u16, u16)) -> Event {
+        Event::Mouse(MouseEvent {
+            kind,
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+        })
+    }
+
+    /// Playtest A2: a run of queued drags collapses to its last; a press,
+    /// a release, a drag with another button or other modifiers and plain
+    /// motion each end the run and are never skipped or reordered.
+    #[test]
+    fn coalescing_merges_a_run_of_drags_and_nothing_else() {
+        let drag = |c| mouse_at(MouseEventKind::Drag(MouseButton::Left), (c, 0));
+        let up = mouse_at(MouseEventKind::Up(MouseButton::Left), (4, 0));
+        let other = mouse_at(MouseEventKind::Drag(MouseButton::Right), (5, 0));
+        let shifted = Event::Mouse(MouseEvent {
+            kind: MouseEventKind::Drag(MouseButton::Left),
+            column: 6,
+            row: 0,
+            modifiers: KeyModifiers::SHIFT,
+        });
+        for stop in [up, other, shifted, motion_at(7)] {
+            let queued: Vec<io::Result<Event>> =
+                vec![Ok(drag(2)), Ok(drag(3)), Ok(stop.clone()), Ok(drag(8))];
+            let mut stream = futures::stream::iter(queued);
+            let mut held = None;
+            let next = futures::executor::block_on(coalesce_motion(
+                Some(Ok(drag(1))),
+                &mut stream,
+                &mut held,
+            ));
+            assert!(matches!(next, Some(Ok(ref e)) if *e == drag(3)), "{next:?}");
+            assert!(
+                matches!(held, Some(Some(Ok(ref e))) if *e == stop),
+                "{held:?}"
+            );
+            assert_eq!(
+                column_of(&futures::executor::block_on(stream.next())),
+                Some(8)
+            );
+        }
+        // A press is never part of a run and reads nothing.
+        let down = mouse_at(MouseEventKind::Down(MouseButton::Left), (1, 0));
+        let mut stream = futures::stream::iter(vec![Ok(drag(2))]);
+        let mut held = None;
+        let next = futures::executor::block_on(coalesce_motion(
+            Some(Ok(down.clone())),
+            &mut stream,
+            &mut held,
+        ));
+        assert!(matches!(next, Some(Ok(ref e)) if *e == down));
+        assert!(held.is_none());
+    }
+
+    /// A Recast item holding four lines, drawn; the cell where its second
+    /// line starts.
+    fn recast_with_text() -> (Harness, (u16, u16)) {
+        let mut h = Harness::new();
+        h.go(ToolId::Recast.tab());
+        h.state.apply(Action::RecastNewTab);
+        for line in [
+            "GET /one HTTP/1.1",
+            "Host: a.example",
+            "X-Two: 2",
+            "X-Three: 3",
+        ] {
+            h.typed(line);
+            h.plain(KeyCode::Enter);
+        }
+        h.draw();
+        let buf = h.term.backend().buffer().clone();
+        let area = buf.area;
+        for y in 0..area.height {
+            for x in 0..area.width.saturating_sub(8) {
+                let run: String = (x..x + 8).map(|c| buf[(c, y)].symbol()).collect();
+                // The second line: the first also names the item.
+                if run == "Host: a." {
+                    return (h, (x, y));
+                }
+            }
+        }
+        panic!("the request is not on screen");
+    }
+
+    /// Playtest A2: N drags queued behind a press are applied as one (one
+    /// redraw before it instead of one per drag), and the selection ends
+    /// exactly where applying every drag in turn leaves it.
+    #[test]
+    fn queued_drags_are_applied_once_and_select_the_same_text() {
+        const N: u16 = 12;
+        let recast = ToolId::Recast.index();
+        let selection = |h: &Harness| {
+            h.state.tools[recast]
+                .focused_editor()
+                .and_then(|fe| fe.editor.selection())
+        };
+        let events = |(x, y): (u16, u16)| -> Vec<Event> {
+            let mut v = vec![mouse_at(
+                MouseEventKind::Down(MouseButton::Left),
+                (x + 1, y),
+            )];
+            // Along the first row, then down to the third.
+            v.extend((0..N).map(|i| {
+                let at = (x + 2 + i, y + (i / 5));
+                mouse_at(MouseEventKind::Drag(MouseButton::Left), at)
+            }));
+            v.push(mouse_at(
+                MouseEventKind::Up(MouseButton::Left),
+                (x + 1 + N, y + ((N - 1) / 5)),
+            ));
+            v
+        };
+
+        // One at a time, as before: a redraw before every drag and the
+        // release (each finds the state dirty).
+        let (mut each, at) = recast_with_text();
+        for event in events(at) {
+            each.event(event);
+        }
+        let want = selection(&each);
+        assert!(want.is_some_and(|s| s.len() > usize::from(N)), "{want:?}");
+        assert!(each.draws > usize::from(N), "a redraw per drag");
+
+        // Queued: the same end state from one applied drag, so the
+        // redraws before the other N - 1 are gone.
+        let (mut burst, at) = recast_with_text();
+        burst.queued(events(at));
+        assert_eq!(selection(&burst), want);
+        assert_eq!(
+            burst.draws + usize::from(N) - 1,
+            each.draws,
+            "one applied drag, not {N}"
+        );
+        assert!(burst.draws <= 3, "press, the merged drag, the release");
+        assert!(!burst.clicks.button_held(), "the release was handled");
+    }
+
+    /// Playtest A2: a pane divider dragged by a queued burst ends where
+    /// the same drags applied one by one leave it.
+    #[test]
+    fn queued_gutter_drags_end_at_the_same_split() {
+        let recast = ToolId::Recast.index();
+        let events = |g: (u16, u16)| -> Vec<Event> {
+            let mut v = vec![mouse_at(MouseEventKind::Down(MouseButton::Left), g)];
+            v.extend((1..=10u16).map(|i| {
+                mouse_at(
+                    MouseEventKind::Drag(MouseButton::Left),
+                    (g.0.saturating_sub(i), g.1),
+                )
+            }));
+            v.push(mouse_at(
+                MouseEventKind::Up(MouseButton::Left),
+                (g.0.saturating_sub(10), g.1),
+            ));
+            v
+        };
+        let run = |queued: bool| {
+            let (mut h, _) = recast_with_text();
+            let g = h.find(|t| matches!(t, HitTarget::PaneGutter { .. }));
+            if queued {
+                h.queued(events(g));
+            } else {
+                for event in events(g) {
+                    h.event(event);
+                }
+            }
+            let tool = &h.state.tools[recast];
+            let selected = tool.focused_editor().and_then(|fe| fe.editor.selection());
+            (tool.panes().ratio().map(<[u16]>::to_vec), selected)
+        };
+        let each = run(false);
+        assert!(each.0.is_some(), "the drag resized");
+        assert_eq!(run(true), each);
+    }
+
     /// E5 QA regression: the pointer's cell is stale after a resize and
     /// after the external editor had the terminal; neither lights a
     /// control the pointer may no longer be over.
     #[test]
     fn resize_and_the_external_editor_forget_the_pointer() {
         let mut h = Harness::new();
-        let at = h.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
+        let at = h.find(|t| *t == HitTarget::Button(Box::new(Action::CommandPalette)));
         moved(&mut h, at);
         h.draw();
         assert!(hovered(&h).is_some());
@@ -10992,6 +11789,34 @@ mod tests {
             h.state.toast.as_ref().map(|t| t.level),
             Some(ToastLevel::Warn)
         );
+    }
+
+    /// QA-PS3-2: the tmux pictures note, which the app says at start, no
+    /// longer replaces a start-up warning on screen: it waits until the
+    /// warning has had its time, then shows.
+    #[test]
+    fn the_tmux_note_waits_behind_a_start_up_warning() {
+        let mut h = Harness::new();
+        let warning =
+            "History in memory only · upgrade failed · history.sqlite unchanged · see log";
+        h.state.handle_notice(EngineNotice::Warning(warning.into()));
+        h.state.graphics.passthrough_off = true;
+        assert!(h.state.note_tmux_passthrough(), "said (waiting)");
+        assert_eq!(h.toast(), warning);
+        let expires = h.state.toast.as_ref().map(|t| t.expires);
+        let Some(expires) = expires else {
+            panic!("no toast")
+        };
+        assert!(h.state.next_deadline().is_some_and(|d| d <= expires));
+        h.state
+            .expire_toasts(expires + std::time::Duration::from_millis(1));
+        assert_eq!(h.toast(), render_view::graphics::PASSTHROUGH_OFF_NOTE);
+        assert!(!h.state.note_tmux_passthrough(), "once a session");
+        // With nothing in the way it shows at once.
+        let mut h = Harness::new();
+        h.state.graphics.passthrough_off = true;
+        assert!(h.state.note_tmux_passthrough());
+        assert_eq!(h.toast(), render_view::graphics::PASSTHROUGH_OFF_NOTE);
     }
 
     fn running(h: &mut Harness, pending: usize) {
@@ -11666,6 +12491,21 @@ mod tests {
         assert_eq!(s.proxy.listener, "127.0.0.1:9090");
         assert!(s.proxy.intercept);
         assert_eq!(s.mouse.scroll_lines, 7);
+    }
+
+    /// QA-2701: plugins' user stores follow `--data-dir` (the directory
+    /// the session start carries), never the platform folder on their own.
+    #[test]
+    fn plugin_user_stores_follow_the_data_dir() {
+        let config = match config_from("", "") {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        };
+        let dir = Path::new("/tmp/qa-2631/data");
+        let options = engine_options(&config, None, Some(dir));
+        assert_eq!(options.data_dir.as_deref(), Some(dir));
+        // No data directory: no user stores on disk at all.
+        assert_eq!(engine_options(&config, None, None).data_dir, None);
     }
 
     #[test]

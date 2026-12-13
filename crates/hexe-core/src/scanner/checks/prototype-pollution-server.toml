@@ -1,0 +1,46 @@
+# Server-side property pollution. Step 1 renames a request's top-level object
+# key to an unexpected one, so a toy that merges unknown keys into process-wide
+# defaults is polluted; step 2 re-sends the scanned request unmodified
+# (`source = "original"`, SC5) and its response now carries the polluted
+# property, which the baseline did not (`new_only`). Works on any route.
+# Affects shared server state -> intrusive. Two steps: the observe step is
+# judged, not the pollute step.
+[check]
+id = "prototype-pollution-server"
+name = "Server-side object property pollution"
+kind = "sequence"
+severity = "high"
+tags = ["prototype-pollution", "injection"]
+class = "intrusive"
+contexts = ["body.json.key"]
+# The pollute step renames the object key to this benign marker; a toy that
+# merges unknown top-level keys into shared defaults is then polluted.
+payloads = ["hexeProtoPollute"]
+description = "Renaming a request's object key caused its nested value to leak into an unrelated response, so one request's JSON mutates shared server-side state."
+verify = "Confirm the property persists across requests/clients and reaches a security-relevant default; the marker key only proves unknown keys are merged."
+remediation = "Parse request bodies into fixed types, never merge arbitrary keys into shared objects, and guard against `__proto__`/`constructor` keys."
+references = ["CWE-1321"]
+
+[check.detect]
+on = "observe"
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  max_confidence = 0.8       # high / firm: the property leaks into another response
+  new_only = true            # a property every response already had is not pollution
+  # The polluted inner property (`theme`) surfacing in the re-sent request's
+  # response.
+  patterns = ['"theme"']
+
+[check.run]
+calibrate = false
+max_requests = 6
+
+[[check.step]]
+id = "pollute"
+source = "insertion"
+
+[[check.step]]
+id = "observe"
+source = "original"

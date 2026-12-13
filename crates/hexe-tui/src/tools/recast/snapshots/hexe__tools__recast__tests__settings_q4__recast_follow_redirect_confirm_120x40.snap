@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 984
 expression: mask(app.screen())
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /start  to http://127.0.0.1:PORT_                                                        attempts 1 302 
  [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ─────────────────── raw  render ─
@@ -11,7 +13,6 @@ expression: mask(app.screen())
   4                                                         │  4 Connection: close                                      
                                                             │  5                                                        
                                                             │  6                                                        
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

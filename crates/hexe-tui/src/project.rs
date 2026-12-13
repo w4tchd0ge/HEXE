@@ -114,6 +114,22 @@ pub fn render_override(project: Option<&Project>) -> toml::Table {
         .unwrap_or_default()
 }
 
+/// What the open project sets for plugins (PC2, design D11):
+/// `[settings.plugins.<key>]` in the manifest, one table per plugin config
+/// key. Read only; nothing in hexe writes it. Empty when there is no open
+/// project or no such table; an entry that is not a table is skipped.
+pub fn plugins_override(project: Option<&Project>) -> Vec<(String, toml::Table)> {
+    project
+        .and_then(|p| p.manifest().settings.get("plugins"))
+        .and_then(toml::Value::as_table)
+        .map(|t| {
+            t.iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_table()?.clone())))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Opens the project for this run (see the module docs). The error is a
 /// one-line message for the terminal.
 pub fn open_session(data_dir: Option<&Path>, choice: Option<&OsStr>) -> Result<Session, String> {

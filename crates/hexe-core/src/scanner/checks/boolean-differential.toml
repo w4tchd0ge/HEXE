@@ -1,0 +1,47 @@
+# Boolean differential (SC5, E9). Sends a pair of shapes: `a` should leave the
+# response as it was and `b` should change it. Only when `a` looks like the
+# baseline (within calibrated noise) and `b` diverges is the value evaluated
+# as a condition. The built-in pair is two benign markers; point `[[check.pair]]`
+# at your own true/false shapes for the backend you test. A server error on
+# `b` is not a differential (the error-dialect checks cover that).
+[check]
+id = "boolean-differential"
+name = "Response follows a condition in the input"
+kind = "single"
+severity = "high"
+tags = ["injection", "blind", "boolean"]
+class = "active"
+contexts = ["param.value", "body.form.value", "body.json.value"]
+description = "Of two shapes sent at this input, the one built to stay true answered like the original while the one built to be false changed the response: the input may reach a condition the server evaluates."
+verify = "Send your own true/false pair for the backend you suspect and confirm the response follows the condition, not the characters."
+remediation = "Do not build queries or expressions from input; use parameterised APIs and validate the value against what the field expects."
+references = ["CWE-89", "CWE-74"]
+
+[[check.pair]]
+a = "hexeTRUE"
+b = "hexeFALSE"
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "length", "body_similarity"]
+  max_confidence = 0.8       # firm: one pair, the condition is inferred
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  negate = true
+  weight = 0.1
+  patterns = ["^HTTP/[0-9.]+ 5[0-9][0-9]"]
+
+[[check.raise]]
+confidence = 0.7
+  [check.raise.if]
+  type = "diff"
+  dimensions = ["status", "length", "body_similarity"]
+
+[check.run]
+calibrate = true
+control_samples = 2
+recheck = false
+max_requests = 12

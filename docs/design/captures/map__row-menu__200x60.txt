@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test                                                                           service · in scope
                  │   Host, service, path                        Req Status Sev. │
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │
@@ -9,26 +10,25 @@
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │
   Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │
-  nothing pinned │           debug  unseen · ffuf 403                           │
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │
-                 │           orders  GET                          2 ▄▄▄▄▄┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                 │         ▼ users                                5 ▄▄▄▄▄┃▸ Include in scope                               a ┃
-                 │             1  GET                             1 ▄▄▄▄▄┃  Exclude from scope                             e ┃
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄┃  Remove from scope…              no item selected ┃
-                 │             9001  GET                          1 ▄▄▄▄▄┃  Undo scope change                nothing to undo ┃
-                 │         /backup  unseen · ffuf 200                    ┃───────────────────────────────────────────────────┃
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄┃  Run                              engine starting ┃
-                 │         /login  POST                           1 ▄▄▄▄▄┃  Show these requests in Traffic   no requests yet ┃
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄┃───────────────────────────────────────────────────┃
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄┃  Copy URL                              for a path ┃
-                 │       8080 http  Jetty 11 · not browsed               ┃  Copy address                                     ┃
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                   ┃───────────────────────────────────────────────────┃
-                 │       445 smb  Windows Server 2016                    ┃  Expand everything below            nothing below ┃
-                 │       3389 rdp                                        ┃  Collapse the whole map                           ┃
-                 │       5985 winrm                                      ┃  Edit                                             ┃
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄┃  Tags…                            needs a project ┃
-                 │                                                       ┃  Note…                            needs a project ┃          Loading…
-                 │                                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  Recast       0 │           debug  unseen · ffuf 403                           │
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄┃▸ Include in scope                               a ┃
+                 │         ▼ users                                5 ▄▄▄▄▄┃  Exclude from scope                             e ┃
+                 │             1  GET                             1 ▄▄▄▄▄┃  Remove from scope…              no item selected ┃
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄┃  Undo scope change                nothing to undo ┃
+                 │             9001  GET                          1 ▄▄▄▄▄┃───────────────────────────────────────────────────┃
+                 │         /backup  unseen · ffuf 200                    ┃  Run                              engine starting ┃
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄┃  Show these requests in Traffic   no requests yet ┃
+                 │         /login  POST                           1 ▄▄▄▄▄┃───────────────────────────────────────────────────┃
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄┃  Copy URL                              for a path ┃
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄┃  Copy address                                     ┃
+                 │       8080 http  Jetty 11 · not browsed               ┃───────────────────────────────────────────────────┃
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                   ┃  Expand everything below            nothing below ┃
+                 │       445 smb  Windows Server 2016                    ┃  Collapse the whole map                           ┃
+                 │       3389 rdp                                        ┃  Edit                                             ┃
+                 │       5985 winrm                                      ┃  Tags…                            needs a project ┃
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄┃  Note…                            needs a project ┃
+                 │                                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          Loading…
                  │                                                              │
                  │                                                              │
                  │                                                              │

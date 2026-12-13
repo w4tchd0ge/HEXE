@@ -47,6 +47,11 @@ impl Vars {
         self.map.insert(name.into(), value.into());
     }
 
+    /// Every name and value (unordered).
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &[u8])> {
+        self.map.iter().map(|(k, v)| (k.as_str(), v.as_slice()))
+    }
+
     /// The value bound to `name`, if any.
     pub fn get(&self, name: &str) -> Option<&[u8]> {
         self.map.get(name).map(Vec::as_slice)

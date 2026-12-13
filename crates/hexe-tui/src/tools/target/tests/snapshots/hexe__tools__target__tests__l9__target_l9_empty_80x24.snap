@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/l9.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Site map   Services   Scope   Credentials   Graph                              
 ┏ ▸ Services ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ─────────────────────────┐
 ┃                                          ┃│                                  │

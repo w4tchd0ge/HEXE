@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
@@ -9,13 +10,12 @@
                  │                                                              │
                  │                                                              │
   Bench          │                                                              │
-  nothing pinned │                                                              │
-                 │                                                              │
-                 │                                                              │
+  Recast       0 │                                                              │
+  Ritual       0 │                                                              │
+  Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                              Select one in HTTP history
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
                  │                                                              │
                  │                                                              │
                  │                                                              │
@@ -25,12 +25,12 @@
                  │                                               ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
                  │                                               ┃  [ ] Read an account you should not                      [ Hint ]  ┃
                  │                                               ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
-                 │                        No traffic yet         ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
-                 │             Point your browser at 127.0.0.1:80┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
-                 │                   Ctrl+T toggles intercept    ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every next ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
-                 │                                               ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+                 │                                               ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+                 │                        No traffic yet         ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+                 │             Point your browser at 127.0.0.1:80┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept    ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+                 │         Select a row · . pivots to every next ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
                  │                                               ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
                  │                                               ┃                                                                    ┃
                  │                                               ┃  [ Close ]                                                         ┃

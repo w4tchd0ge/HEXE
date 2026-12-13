@@ -1,7 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 985
 expression: "mask(app.styled_at(crate::theme::Depth::None))"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-120 border@surface
  Recast ▾ 1 GET /start  to http://127.0.0.1:PORT_                                                        attempts 1 302
     · 0-1 @surface r | 1-8 border@surface br | 8-10 border@surface | 10-24 border@surface bu | 24-114 border@surface | 114-120 border@surface bu
  [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ]
@@ -20,8 +23,6 @@ expression: "mask(app.styled_at(crate::theme::Depth::None))"
     · 60-64 border
                                                             │  6
     · 60-64 border
-                                                            │
-    · 60-61 border
                                                             │
     · 60-61 border
                                                             │

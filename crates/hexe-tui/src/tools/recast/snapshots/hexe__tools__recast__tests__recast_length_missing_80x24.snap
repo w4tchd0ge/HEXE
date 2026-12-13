@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 2752
+assertion_line: 3341
 expression: screen
 ---
  1 POST /api/login  +                                                           
  Target https://shop.test:443                                           ^L edit 
-┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┏ ▸ Request · length as written ━━━━━━━┓┌ Response ────────────────────────────┐
 ┃  1 POST /api/login HTTP/1.1          ┃│                                      │
 ┃  2 Host: shop.test                   ┃│                                      │
 ┃  3                                   ┃│                                      │

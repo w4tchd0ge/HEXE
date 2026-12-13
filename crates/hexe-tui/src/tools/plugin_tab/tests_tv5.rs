@@ -48,6 +48,9 @@ async fn started(lens: bool) -> (RealEngine, App) {
     let mut app = App::sized(160, 40);
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     app.attach(&rig);
     app.act(Action::SelectTab(ToolId::Extensions.tab()));

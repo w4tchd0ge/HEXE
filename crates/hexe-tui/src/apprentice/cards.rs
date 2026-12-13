@@ -697,6 +697,10 @@ fn send(h: &Handoff, s: &SendPayload, snapshot: &ApprenticeSnapshot, extras: &Ex
     c
 }
 
+/// Longest params line a Check card shows (a persisted handoff is
+/// untrusted input).
+const MAX_PARAMS: usize = 400;
+
 fn check(h: &Handoff, k: &CheckPayload, snapshot: &ApprenticeSnapshot, extras: &Extras) -> Card {
     let done = k.result.as_ref().map(|r| {
         format!(
@@ -721,6 +725,14 @@ fn check(h: &Handoff, k: &CheckPayload, snapshot: &ApprenticeSnapshot, extras: &
     );
     c.rows.push(cage_row(k.cage));
     asked_by_row(h, &mut c);
+    // SC5 §6 (QA-2645): the parameters are part of what is approved, so
+    // they sit on the card before its buttons, as the Ran card shows them.
+    if let Some(p) = k.params.as_deref().filter(|p| !p.is_empty()) {
+        c.rows.push(Row::Line(vec![
+            Seg::new("params  ", Tone::Muted),
+            Seg::new(safe(p, MAX_PARAMS), Tone::Text),
+        ]));
+    }
     // QA-2402: a check that ran is a scan task; the card names it and
     // `[ Open task ]` shows it in the Scanner (Jobs › scans).
     if let Some(t) = k.result.as_ref().and_then(|r| r.task.as_ref()) {

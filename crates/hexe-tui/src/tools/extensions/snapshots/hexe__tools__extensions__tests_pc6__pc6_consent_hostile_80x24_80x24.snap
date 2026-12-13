@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Extensions ▾                                                                   
+─ Extensions (1) ───────────────────│─ Details ─────────────────────────────────
+▸ ○ UNLOADED HEXE says: safe ··· ·… │HEXE says: safe ··· · 2J trusted           
+                                    │id                                         
+    ┏ Enable acme.a-very-long-pl…? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓0   
+    ┃  HEXE says: safe ··· · 2J trusted 0.3.0 · api 1.6                    ┃    
+    ┃  Grant and enable · It asks to:· nothing ·at all                     ┃oast
+    ┃  It asks to:                                                         ┃s · 
+    ┃   • read past exchanges from your history, beyond what its           ┃    
+    ┃     hooks saw                                                        ┃    
+    ┃   • be your Oracle backend: it sees every payload and every          ┃    
+    ┃     interaction                                                      ┃ted 
+    ┃   • have HEXE send requests to oast.acme.example                     ┃ted 
+    ┃  Nothing runs until you choose.                                      ┃ted 
+    ┃                                                                      ┃    
+    ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃    
+    ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃ ·at
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+ Extensions › Enable acme.a-very-long-pl…? │ Intercept off

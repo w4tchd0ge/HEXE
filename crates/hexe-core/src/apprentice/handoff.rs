@@ -575,6 +575,11 @@ pub struct CheckPayload {
     /// What the run found, once it ran.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<CheckResult>,
+    /// The check's parameters as approved (SC5 §6: `name = value · …`, a
+    /// secret as `•••`, values escaped and cut), `None` for a check that
+    /// declares none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub params: Option<String>,
 }
 
 /// What was refused, why, and what exists instead — HEXE's words.

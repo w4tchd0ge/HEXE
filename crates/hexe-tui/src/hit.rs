@@ -321,6 +321,12 @@ pub struct EditorSegment {
     /// do about a variable a cast left as typed, QA-2431): it takes its
     /// room before the tool hints, never before the pinned ones.
     pub advice: bool,
+    /// A caveat form the status line keeps whole before its tool hints
+    /// give way, where the pinned hints leave it room, instead of the shortest one
+    /// (QA-2908: the length cue that names its switch): how many leading
+    /// forms of `caveats` come before them, and the held forms, longest
+    /// first (the shortest is the least the segment is given).
+    pub hold: Option<(usize, Vec<String>)>,
 }
 
 impl HitMap {
@@ -475,6 +481,17 @@ impl HitMap {
     pub fn editor_status_is_advice(&mut self) {
         if let Some(seg) = &mut self.editor_status {
             seg.advice = true;
+        }
+    }
+
+    /// Gives the status line caveat forms to keep whole
+    /// ([`EditorSegment::hold`]): `forms` (longest first), after the first
+    /// `lead` forms; nothing to mark without a status or without a form.
+    pub fn editor_status_holds(&mut self, lead: usize, forms: Vec<String>) {
+        if let Some(seg) = &mut self.editor_status {
+            if !forms.is_empty() {
+                seg.hold = Some((lead, forms));
+            }
         }
     }
 

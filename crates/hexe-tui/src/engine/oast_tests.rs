@@ -42,6 +42,7 @@ fn options(dir: &Path, backend: Option<OastBackendChoice>) -> EngineOptions {
         jobs: Default::default(),
         keychain: Default::default(),
         plugins_dir: None,
+        data_dir: None,
         checks_dir: None,
         casts_dir: None,
         recipes_dir: None,

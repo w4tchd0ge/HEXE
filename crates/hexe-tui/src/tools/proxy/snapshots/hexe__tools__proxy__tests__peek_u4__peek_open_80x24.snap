@@ -3,9 +3,9 @@ source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
 assertion_line: 135
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
     # Method Path                                Status  Size      Type  Time   
-    6 GET    /search?q=hexe&sort=name&page=1        200  2844 ███  html  0 ms  ▀
     7 GET    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
     8 GET    /api/v1/users/1                        403   219 ▎    json  0 ms  ▀
     9 GET    /api/v1/users/9001                     404   196 ▎    json  0 ms  ▀

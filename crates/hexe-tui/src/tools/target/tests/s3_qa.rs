@@ -512,9 +512,10 @@ fn services_with_rows(policy: &dyn hexe_core::tools::TargetPolicy) -> (Target, F
 
 #[test]
 fn snapshots_run_submenu() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let (t, _) = services_with_rows(&AlwaysAllow);
-        let mut app = super::app_with(t, w, h);
+        let mut app = super::classic_app_with(t, w, h);
         app.settle();
         app.keys("alt+m");
         app.keys("enter");

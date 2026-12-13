@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+assertion_line: 371
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary 
  Apprentice ▾ inbox  thread  activity  cage  memory                       1 new 
  your pentest data never leaves this box                                        
  temporary project · handoffs are not kept                                      
@@ -9,20 +11,19 @@ expression: app.screen()
  Files are not scrubbed: they hold what the agent wrote, target data and tokens 
  included.                                                                      
  Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you     
- paste into one is on disk there.                                               
-           ┏ Delete the memory file ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
- 1 proposal┃                                                        ┃           
- MEMORY.md ┃                   Deletes MEMORY.md.                   ┃           
-           ┃    Its last version is kept, so it can be reverted.    ┃           
- Temporary ┃                Y does it · Esc keeps it                ┃           
- 2 file(s) ┃                                                        ┃           
-▸MEMORY.md ┃                [ Delete ]   [ Cancel ]                 ┃ept        
- auth.md   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ept        
+ paste into┏ Delete the memory file ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+ 1 proposal┃                   Deletes MEMORY.md.                   ┃           
+ MEMORY.md ┃    Its last version is kept, so it can be reverted.    ┃           
+           ┃                Y does it · Esc keeps it                ┃           
+ Temporary ┃                                                        ┃           
+ 2 file(s) ┃                [ Delete ]   [ Cancel ]                 ┃           
+▸MEMORY.md ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ept        
+ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept        
                                                                                 
  Versions of MEMORY.md                                                          
  current (abc123def456)                                                         
 ▸version 2 (0011223344aa)          20 B  5 m                                    
  version 1 (ffeeddccbbaa)          12 B  9 m                                    
                                                                                 
- [ Revert to version 2 (0011223344aa) ]                                         
  Apprentice › Delete the memory file │ Intercept off │ ◆ temporary

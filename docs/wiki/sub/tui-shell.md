@@ -93,7 +93,7 @@ origin (no drift) and never starting a text selection; the keyboard `layout.pane
 same off the focused pane. The orientation + ratio persist per tool to `config.toml`
 `[layout.<id>]` through the J5 write queue and reload at startup. Tools laid out straight from
 `PaneSet::rects` (Recast, Extensions, Target › Services, Oracle) use the flat path; the
-bespoke multi-level tools (Proxy history, Logger, Scanner, Findings, Canary, Comparer) each
+bespoke multi-level tools (Proxy history, Logger, Scanner, Findings, Canary, Scry) each
 hold a `SplitPct` for their user-facing boundary and implement the `Resizable` capability (`ToolView::resizable()`)
 (`split_ratio`/`resize_split`/`split_persist`/…), whose flat defaults (the tab's `PaneSet`) keep the first group
 unchanged — so every multi-pane tool is resizable (Proxy history resizes both its
@@ -214,7 +214,7 @@ as a warned fallback, and renames old `trawl-ca-*.pem` in place without regenera
   the palette.
 - Every subsystem page — each tool tab (`ToolView`) renders and routes through this shell:
   [Proxy](proxy.md), [Recast](recast.md), [Ritual](ritual.md),
-  [Tools/Target](tools-target.md), [Comparer/Logger/Findings](comparer-logger-findings.md),
+  [Tools/Target](tools-target.md), [Scry/Logger/Findings](scry-logger-findings.md),
   [Render](render.md).
 - Reference: [`docs/audit/reference/tui.md`](../../audit/reference/tui.md) · UX specs
   [`docs/ux/shell.md`](../../ux/shell.md), [`docs/ux/editor.md`](../../ux/editor.md),

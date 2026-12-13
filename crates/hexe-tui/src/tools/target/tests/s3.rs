@@ -605,9 +605,10 @@ fn an_excluded_host_is_not_included_and_names_only_hosts_skip_ptr() {
 /// menu reach the Services scope verbs; the menu shows `Run ▸` first.
 #[test]
 fn keys_and_mouse_reach_run_and_the_scope_verbs() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let api = Fake::default();
     let t = fixture_on(&api, "22/tcp");
-    let mut app = app_with(t, 120, 40);
+    let mut app = classic_app_with(t, 120, 40);
     app.keys("a");
     assert_eq!(app.toast(), "The engine is still starting · try again");
     let (x, y) = app.find_text("22/tcp");

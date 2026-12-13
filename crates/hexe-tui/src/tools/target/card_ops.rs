@@ -206,7 +206,11 @@ impl Target {
         card: &hexe_core::graph::view::EntityCard,
         api: Option<&dyn TargetApi>,
     ) -> LandCx {
-        let mut cx = LandCx::default();
+        let mut cx = LandCx {
+            // QA-2914: opened certificate names stay open over a re-read.
+            names_open: self.card.names_open(key),
+            ..LandCx::default()
+        };
         // P4: a canary's label lives in the Canary tab (read once, here).
         if let Some(api) = api {
             for s in &card.sections {
@@ -299,7 +303,7 @@ impl Target {
                 let action = match (p.action, subject) {
                     (PivotAction::SendToRecast(_), Some(id)) => PivotAction::SendToRecast(id),
                     (PivotAction::SendToRitual(_), Some(id)) => PivotAction::SendToRitual(id),
-                    (PivotAction::SendToComparer(_), Some(id)) => PivotAction::SendToComparer(id),
+                    (PivotAction::SendToScry(_), Some(id)) => PivotAction::SendToScry(id),
                     (PivotAction::RevealInsertion(_), Some(id)) => PivotAction::RevealInsertion(id),
                     (a, _) => a,
                 };
@@ -326,6 +330,12 @@ impl Target {
                 if let Some(entity) = self.card.shown.as_ref().map(|s| s.key.clone()) {
                     cx.request(AppRequest::EditEntity { cmd, entity });
                 }
+            }
+            // Playtest I3: a certificate name opens its menu (the copies).
+            Act::CertName { .. } => run_id("nav.context_menu", cx),
+            // QA-2914: `+N more` lists every name, `show fewer` folds.
+            Act::Names { .. } => {
+                self.card.toggle_names();
             }
         }
     }
@@ -476,6 +486,9 @@ impl Target {
             }
             Some(Act::Import) => CARD_UNFOLD_HINTS,
             Some(Act::Disabled(_)) => super::SURFACE_CARD_WHY_HINTS,
+            Some(Act::CertName { .. }) => CARD_NAME_HINTS,
+            Some(Act::Names { open: false }) => CARD_NAMES_MORE_HINTS,
+            Some(Act::Names { open: true }) => CARD_NAMES_FEWER_HINTS,
             _ if line.and_then(Line::mask).is_some() => super::SURFACE_CARD_MASKED_HINTS,
             _ => super::SURFACE_CARD_HINTS,
         }
@@ -679,6 +692,7 @@ impl Target {
                             | Act::Job
                             | Act::Canary(_)
                             | Act::Edit(_)
+                            | Act::Names { .. }
                     )
                 );
                 if runs_now || double || was {
@@ -807,6 +821,29 @@ const CARD_FOLD_HINTS: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::Confirm, "fold"),
     crate::tools::Hint::new(Action::Cancel, "back").kept(),
     crate::tools::Hint::new(Action::Target(TargetCmd::MapShowInTraffic), "traffic"),
+    crate::tools::HINT_PIVOT,
+];
+
+/// The card's hints on a certificate name (playtest I3: `Enter` opens
+/// the copies).
+const CARD_NAME_HINTS: &[crate::tools::Hint] = &[
+    crate::tools::Hint::new(Action::Confirm, "copy…"),
+    crate::tools::Hint::new(Action::Cancel, "back").kept(),
+    crate::tools::HINT_PIVOT,
+];
+
+/// The card's hints on the `+N more` row of the certificate names
+/// (QA-2914: `Enter` lists every name).
+const CARD_NAMES_MORE_HINTS: &[crate::tools::Hint] = &[
+    crate::tools::Hint::new(Action::Confirm, "show all"),
+    crate::tools::Hint::new(Action::Cancel, "back").kept(),
+    crate::tools::HINT_PIVOT,
+];
+
+/// The card's hints on the `show fewer` row under the opened names.
+const CARD_NAMES_FEWER_HINTS: &[crate::tools::Hint] = &[
+    crate::tools::Hint::new(Action::Confirm, "fold"),
+    crate::tools::Hint::new(Action::Cancel, "back").kept(),
     crate::tools::HINT_PIVOT,
 ];
 

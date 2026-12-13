@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 131
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
-    # Method Host             Path                            Status  Size      
-    1 POST   www.example.com  /login?next=/account               302  1037      
-▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      
- ●  3 GET    api.example.com  /static/app.js                     500  1111      
- *  4 GET    www.example.com  /search?q=hexe                     200  1148      
-    5 POST   www.example.com  /                                  200  1185      
-    6 GET    api.example.com  /login?next=/account               302  1222      
-    7 GET    www.example.com  /api/v1/users/42                   ERR            
-    8 GET    www.example.com  /static/app.js                     500  1296      
-    9 POST   api.example.com  /search?q=hexe                     200  1333      
-   10 GET    www.example.com  /                                  200  1370      
-   11 GET    www.example.com  /login?next=/account               302  1407      
-   12 GET    api.example.com  /api/v1/users/42                   404  1444      
-   13 POST   www.example.com  /static/app.js                     500  1481      
-   14 GET    www.example.com  /search?q=hexe                     200  1518      
-   15 GET    api.example.com  /                                  200  1555      
-   16 GET    www.example.com  /login?next=/account               302  1592      
-   17 POST   www.example.com  /api/v1/users/42                   404  1629      
+   #▼ Method Host             Path                            Status  Size      
+   20 GET    www.example.com  /                                  200  1740      
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703      
    18 GET    api.example.com  /static/app.js                     500  1666      
-   19 GET    www.example.com  /search?q=hexe                     200  1703      
+   17 POST   www.example.com  /api/v1/users/42                   404  1629      
+   16 GET    www.example.com  /login?next=/account               302  1592      
+   15 GET    api.example.com  /                                  200  1555      
+   14 GET    www.example.com  /search?q=hexe                     200  1518      
+   13 POST   www.example.com  /static/app.js                     500  1481      
+   12 GET    api.example.com  /api/v1/users/42                   404  1444      
+   11 GET    www.example.com  /login?next=/account               302  1407      
+   10 GET    www.example.com  /                                  200  1370      
+    9 POST   api.example.com  /search?q=hexe                     200  1333      
+    8 GET    www.example.com  /static/app.js                     500  1296      
+    7 GET    www.example.com  /api/v1/users/42                   ERR            
+    6 GET    api.example.com  /login?next=/account               302  1222      
+    5 POST   www.example.com  /                                  200  1185      
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148      
+ ●  3 GET    api.example.com  /static/app.js                     500  1111      
 ━ Go to id ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # abc    not a number                                                         
  Traffic › Go to id │ Intercept off                       Enter go · Esc cancel

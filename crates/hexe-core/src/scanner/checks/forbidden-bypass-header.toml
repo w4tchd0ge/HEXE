@@ -1,0 +1,48 @@
+# Access-control bypass via a request-attribution header. A 401/403 endpoint is
+# re-requested with a forwarding/real-IP header naming an internal address; a
+# firm issue is raised only when the status turns 2xx *and* the body is not a
+# "soft" denial page. Firm, not certain: a 403 -> 200 on one changed request can
+# be routing variance (confirm by hand). Safe (no state change).
+[check]
+id = "forbidden-bypass-header"
+name = "Forbidden page reachable with an attribution header"
+kind = "single"
+severity = "medium"
+tags = ["access-control", "authorization"]
+class = "active"
+contexts = ["header.append"]
+payloads = [
+  "X-Forwarded-For: 127.0.0.1",
+  "X-Real-IP: 127.0.0.1",
+  "X-Forwarded-For: 10.0.0.1",
+  "X-Originating-IP: 127.0.0.1",
+  "X-Real-IP: 10.0.0.1",
+]
+description = "Appending a request-attribution header (X-Forwarded-For / X-Real-IP naming an internal address) turned a 401/403 into a 2xx with content."
+verify = "Confirm the 2xx is really the protected content and not a soft-denied or error page, and that the header is honoured from an untrusted hop."
+remediation = "Enforce authorization in the application, not from client-supplied forwarding headers; only trust X-Forwarded-* from a known proxy."
+references = ["CWE-290"]
+
+[check.when]
+status = [401, 403]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "body_similarity"]
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  [[check.detect.of]]
+  type = "signature"
+  negate = true              # not a "soft" denial page served with a 2xx
+  case_insensitive = true
+  patterns = ["access denied|do not have access|forbidden|not authori[sz]ed|unauthori[sz]ed|please (log|sign) ?in|login required"]
+
+[check.run]
+calibrate = true
+control = "repeat"           # re-send the original (403); a canary header is also 403, but repeat keeps calibration clean for method/path too
+control_samples = 2
+max_requests = 12

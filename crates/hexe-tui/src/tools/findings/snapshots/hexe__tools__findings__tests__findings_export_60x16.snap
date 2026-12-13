@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
+assertion_line: 2593
 expression: screen
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
-┏┏ Export findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┓
-┃┃                                                        ┃┃
-┃┃  Format    [Markdown]  Markdown folder   JSON          ┃┃
-┃┃  Findings  [All 5]  Filtered   Selected F-3            ┃┃
-┃┃  Status    [draft] [conf]  fp  [fixed] [retest]        ┃┃
-┃┃  Evidence  [x] include exchanges and attachments       ┃┃
-┗┃  Redact    [x] mask credential headers                 ┃┛
-┌┃  Path       ~/hexe-findings.md                         ┃┐
-│┃                                                        ┃│
-│┃  One file · each message shows its first 64 KiB        ┃│
-│┃  Enter exports · Esc cancels                           ┃│
-│┃                [ Export ]   [ Cancel ]                 ┃│
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-└──────────────────────────────────────────────── ↓ 8 more ┘
- Findings › Export findings │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Findings ▾                                      5 findings 
+━┏ Export findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━
+ ┃                                                        ┃ 
+ ┃  Format    [Markdown]  Markdown folder   JSON          ┃ 
+ ┃  Findings  [All 5]  Filtered   Selected F-3            ┃ 
+ ┃  Status    [draft] [conf]  fp  [fixed] [retest]        ┃ 
+ ┃  Evidence  [x] include exchanges and attachments       ┃ 
+ ┃  Redact    [x] mask credential headers                 ┃ 
+─┃  Path       ~/hexe-findings.md                         ┃─
+ ┃                                                        ┃ 
+ ┃  One file · each message shows its first 64 KiB        ┃ 
+ ┃  Enter exports · Esc cancels                           ┃ 
+ ┃                [ Export ]   [ Cancel ]                 ┃:
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ 3/5 │ Intercept off

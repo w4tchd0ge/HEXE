@@ -90,6 +90,12 @@ pub enum Region {
     /// A plugin tab's own row (TV4): the classic strip or the lens context
     /// line, where the `◇` and the plugin's name say who owns the view.
     PluginStrip,
+    /// The insertion reveal's Structural strip label (SC4,
+    /// `insertion-structural.md` §2): its click opens the families menu.
+    StructuralStrip,
+    /// The insertion reveal's Inside strip (SC7,
+    /// `insertion-layered.md` §2): its label opens the all-points menu.
+    InsideStrip,
 }
 
 /// The fixed names, as the data spells them.
@@ -126,6 +132,8 @@ const NAMES: &[(&str, Region)] = &[
     ("tool", Region::Tool),
     ("tip strip", Region::TipStrip),
     ("plugin strip", Region::PluginStrip),
+    ("structural strip", Region::StructuralStrip),
+    ("inside strip", Region::InsideStrip),
 ];
 
 /// What a step lights.
@@ -203,6 +211,9 @@ pub struct Scene {
     pub rows: Vec<(u64, String)>,
     /// The screen.
     pub screen: Rect,
+    /// The context line's row below the screen's top (1 under the lens
+    /// shell's stats bar).
+    pub context_row: u16,
 }
 
 /// True when the menu label `have` is the row a step names with `want`:
@@ -261,7 +272,8 @@ pub fn resolve(anchor: &Anchor, hits: &HitMap, scene: &Scene) -> Option<Rect> {
             last(&|r, t| r.y == status_row && action_of(t).is_some_and(|a| m.matches(&a)))
         }
         Anchor::Context(m) => {
-            last(&|r, t| r.y == scene.screen.y && action_of(t).is_some_and(|a| m.matches(&a)))
+            let row = scene.screen.y + scene.context_row;
+            last(&|r, t| r.y == row && action_of(t).is_some_and(|a| m.matches(&a)))
         }
         Anchor::Button(m, label) => {
             let menu = scene.menu_rows.iter().find(|(_, _, a, l)| {

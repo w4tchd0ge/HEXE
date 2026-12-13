@@ -4,17 +4,12 @@ expression: screen
 ---
                                                                                 
                                                                                 
-               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
-               ┃ HTML · Chromium                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃          ✗ render timed out after 30 s         ┃               
-               ┃          Alt+N tries another renderer          ┃               
-               ┃          Alt+R shows the raw response          ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                ━ ▸ Response · 200 · 1 KiB ━━━━━ Raw ━ Render ━━                
+                 HTML · Chromium                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                          ✗ render timed out after 30 s                         
+                          Alt+N tries another renderer                          
+                          Alt+R shows the raw response

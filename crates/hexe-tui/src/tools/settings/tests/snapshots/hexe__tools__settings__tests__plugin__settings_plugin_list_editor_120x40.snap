@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 373
+expression: app.screen()
+---
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice         
+┌ Sections ──────────────┐┏ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy                │┃ ◇ acme.oast · a plugin's settings, checked by HEXE                                         ┃
+│   Scope                │┃                                                                                            ┃
+│   Browser              │┃   Server URL    • https://oast.acme.test                                            max 64 ┃
+│   Display              │┃   Token           unset                                                                    ┃
+│   Mouse             •1 │┃   Timeout       • 30 s                                                               1–120 ┃
+│   Clipboard            │┃   Mode            [fast]  slow  careful                                             1 of 3 ┃
+│   Render               │┃ ▸ Allowed hosts • 3 items · a.example.test, b.example.test, c.example.test           edit… ┃
+│   Oracle               │┃   Labels        • 2 entries · env, team                                              edit… ┃
+│   Apprentice           │┃   Verbose log     [ ] off                                                                  ┃
+│   Scanner              │┃   Ratio           0.35                                                           0.00–1.00 ┃
+│   Jobs                 │┃                                                                                            ┃
+│   Findings             │┃                                                                                            ┃
+│   Target               │┃               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓               ┃
+│   Wordlists            │┃               ┃ [plugins.acme-oast] hosts                                  ┃               ┃
+│   Startup              │┃               ┃                                                            ┃               ┃
+│     Tutorial           │┃               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃               ┃
+│   Logging              │┃               ┃   2    b.example.test                                      ┃               ┃
+│   Keymap               │┃               ┃   3    c.example.test                                      ┃               ┃
+│ ── read-only ──        │┃               ┃   + add item                                               ┃               ┃
+│   Editors              │┃               ┃                                                            ┃               ┃
+│     Tools              │┃               ┃ Enter edit · Del remove · Esc close                        ┃               ┃
+│     Actions            │┃               ┃ [ Close ]                                                  ┃               ┃
+│     Project            │┃               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛               ┃
+│   Files                │┃                                                                                            ┃
+│ ── Plugins ──          │┃                                                                                            ┃
+│ ▸ ◇ Acme OAST       •4 │┃                                                                                            ┃
+│   ◇ Host notes         │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃ [plugins.acme-oast] hosts ──────────────────────────────────────────────────── ◇ acme.oast ┃
+│                        │┃ ◇ Hosts the plugin may poll                                                                ┃
+│                        │┃ Default empty · set in config.toml:12 · applies now · [ Reset to empty ]                   ┃
+└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › ◇ Acme OAST │ 127.0.0.1:8080 · Intercept off       Enter edit · Del reset · M-M menu · ^Q quit · ^P palette

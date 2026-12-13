@@ -1000,7 +1000,7 @@ fn diff_fails_rather_than_write_a_coarse_diff() {
     let mut d = super::diff::build_diff(&json!({})).expect("builds");
     assert!(
         d.apply(input.as_bytes()).is_ok(),
-        "within the Comparer's budget"
+        "within the Scry's budget"
     );
     d.max_work = 1000;
     assert_eq!(
@@ -1019,7 +1019,7 @@ fn diff_fails_rather_than_write_a_coarse_diff() {
 
 #[test]
 fn diff_limits_cost_and_cancellation() {
-    // One token more than the Comparer's cap.
+    // One token more than the Scry's cap.
     let mut input = vec![b'a'; 1_000_001];
     input.extend_from_slice(b"\n\na");
     assert_eq!(
@@ -1067,7 +1067,7 @@ fn diff_limits_cost_and_cancellation() {
     );
     let d = op("diff", json!({}));
     // The declared work is linear plus the search, which is n^2 for small
-    // inputs and never more than the Comparer's budget.
+    // inputs and never more than the Scry's budget.
     assert_eq!(d.cost(0).work, 4);
     assert_eq!(d.cost(640).work, 4 * 11 + 640 * 640 / 64);
     assert_eq!(d.cost(64 << 20).work, 4 * ((1 << 20) + 1) + 20_000_000 / 64);

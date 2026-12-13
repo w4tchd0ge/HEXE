@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ ‹ back │ #7 · proxy · 13:40:49 UTC
                  │━ ▸ Request · 109 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ! · 95 B · 4 ms ──────────────────────────────────────────── raw  hex  render ─
 ▸ Traffic     20 │  1 POST /upload?name=\xff\xfe\x00 HTTP/1.1                                                │  1 HTTP/1.1 200 OK
@@ -9,10 +10,9 @@
                  │                                                                                           │
                  │                                                                                           │
   Bench          │                                                                                           │
-  nothing pinned │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
+  Recast       0 │                                                                                           │
+  Ritual       0 │                                                                                           │
+  Scanner      0 │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Traffic › 7/20 │ Intercept off  1:1 · 0/109 B   Binary body · hex view    read-only · Binary  ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu
+ Traffic › 14/19 │ Intercept off  1:1 · 0/109 B   Binary body · hex view   read-only · Binary  ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu

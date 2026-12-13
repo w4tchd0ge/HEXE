@@ -46,7 +46,7 @@ user's keymap layout decision".
    scope first.
 
 Left out on purpose: Ritual, the Map's own depth, Signals, Jobs, Held, the
-Apprentice, Transmuter, Comparer, projects, the certificate. Each gets a short
+Apprentice, Transmuter, Scry, projects, the certificate. Each gets a short
 tour the first time it is opened (§11). The seven chapters add up to 11 minutes
 at the brief's timings; "ten minutes" is the headline, the timings are targets.
 
@@ -111,8 +111,9 @@ One question, three answers:
 4. **The certificate and proxy steps** (walkthrough steps 2 to 4) follow for
    **Live tips only** and **No tutorial**, exactly as today.
    For **Full tutorial** they are **not shown before the tutorial** (the
-   tutorial needs no browser and no certificate); the **last card** offers them
-   again as `[ Set up my browser ]` (§8), and the palette (`app.walkthrough`)
+   tutorial needs no browser and no certificate); the **last card** offers
+   HEXE's own browser first and them second, as `[ Set up my own browser ]`
+   (§8, playtest B4), and the palette (`app.walkthrough`)
    and help's *Getting started* row still reach them. Reason: a four-step
    certificate wizard in front of a ten-minute tutorial that needs none of it
    is the wrong first impression; "follow as today" holds for the two answers
@@ -355,7 +356,7 @@ for the two-in-a-row rule. In the script below it is the line `Learned`.
   words test fails when an earlier step, or an earlier chapter's closing
   line, says one of them (whole words, case kept).
 - The last step of a chapter is one line naming the keys (§5.4).
-- No jargon the user has not met; no Burp or other product's names (§14 of
+- No jargon the user has not met; no names of other proxy software (§14 of
   the brief).
 
 ## 6. Anchors, states, keys
@@ -404,7 +405,7 @@ each is as closed as the five above):
 | `setting changed` | a Settings row's preview value differs from its stored value (`ui.theme`) | ch7 step 3 |
 | `task state is` | the newest scan task is `running`, `done`, … | ch6 step 2 |
 | `scan started is [not]` | a scan task started during the step and the newest runs (with `not`: does not run) the check with this id (QA-2083) | ch6 step 1 |
-| `edit applied` | an edit made through the named tool changed the request (`inspector`) | practice 5 |
+| `edit applied` | an edit made through the named tool changed the request (`cast settings`) | practice 5 |
 | `a withheld variable fills` | the shown Recast item has an attempt that left a `{{name}}` as typed and a later one that filled its variables and left none (P0.2, `variables.md`) | practice 7 |
 | `recipe output is` | the Transmuter recipe view's last completed bake (final output, not a step preview) equals the named bytes [TX-T8, `transmuter-recipe.md`] | practice 8 |
 
@@ -436,7 +437,7 @@ anchor (§6.1; fallbacks after `/`). The completion is an `Action` or a check
 |---|---|---|---|---|
 | 1 | Look | `region(list)` | Someone browsed the Acme demo shop for you. These are the {n} requests HEXE saw. | `tutorial.next` |
 | 2 | Look | `region(context line)` | The top line says where you are and what the list shows. | `tutorial.next` |
-| 3 | Press | `region(list)` | Move with the arrows or the wheel. A click selects. | `selection is moved` (any of `nav.up`, `nav.down`, page, wheel, a row click) |
+| 3 | Press | `region(list)` | Move with the arrows or the wheel. A click selects. | `selection is moved` (any of `nav.up`, `nav.down`, page, wheel, a row click; the list starts on its newest row, the top one since playtest B3, so the card says down) |
 | 4 | Look | `region(status line)` and `hint(app.help)` (two lit) | The bottom line shows the keys that work right now. | `tutorial.next` |
 | 5 | Press | `hint(app.help)` | `{app.help}` lists every key for this place. | `app.help` |
 | 6 | Press | `region(help overlay)` | `{nav.cancel}` closes it. `{nav.cancel}` always goes back one step. | `nav.cancel` then `view is no overlay` |
@@ -612,9 +613,24 @@ One dialog over the list (a `[tutorial]` card; `{nav.confirm}` runs the default,
   placeholder).
 - The flaw that is left: `Left for you: an account you should not be able to
   read.`
-- `[ Keep exploring ]`, `[ Set up my browser ]` (opens the walkthrough at step 2,
-  already acknowledged, `onboarding.md`), `[ Open a project ]` (the project
-  picker). A fourth way, `Practice tasks`, is the navigation menu row and the
+- **The browser offer (playtest B4, user decision 2026-12-13).** A row of
+  its own above the card's other buttons: `[ Open HEXE's browser ]`
+  (the action `browser.launch`: its confirm dialog follows; `browser.md`)
+  **first**, `[ Set up my own browser ]` (opens the walkthrough at step 2,
+  already acknowledged, `onboarding.md`) **second**. When HEXE finds no
+  browser it can start (the engine looks once at start and after a config
+  reload, off the UI thread: `EngineHandle::browser_probe`, the file checks
+  of `browser::locate`, nothing is run or launched) a line above the row
+  reads `HEXE's own browser cannot start here: <why>.` (`no Chromium found on this
+  machine`, `no graphical display`, `HEXE runs as root`, …), the first
+  button is not drawn and `[ Set up my own browser ]` leads. Before the
+  answer arrives the offer is drawn (the launch says more if it fails).
+- `[ Keep exploring ]` (the default: `Enter`), `[ Open a project ]` (the
+  project picker). `Tab` / `Shift+Tab` walk all the card's buttons (Keep
+  exploring, Open a project, the browser offers) and `Enter` runs the
+  selected one; the status line names it (`Enter open HEXE's browser · Tab
+  next · Esc close`; `Tab next` gives way to the practice hint at 80
+  columns). Every button is a click target. A fourth way, `Practice tasks`, is the navigation menu row and the
   palette; the card's status-line hint names it: `Practice tasks: {tutorial.practice}`.
 - The demo shop keeps running for as long as the example project is open.
 
@@ -743,9 +759,11 @@ frame's right caption is `leads found N of 3`.
    12┃                                                                    ┃0 ms
    13┃ Left for you: an account you should not be able to read.           ┃0 ms
    14┃                                                                    ┃0 ms
-   15┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃0 ms
+   15┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃0 ms
    16┃                                                                    ┃0 ms
-   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
+   17┃  [ Keep exploring ]  [ Open a project ]                            ┃0 ms
+   18┃                                                                    ┃0 ms
+   19┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
    18 GET    /api/v1/orders                           200  2299 ██▍  json  0 ms
    19 GET    /account                                 200   441 ▌    html  0 ms
    20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html  0 ms
@@ -925,6 +943,7 @@ One line at the moment it is useful (storyboard E).
 | the first hook flag of a session [P0.5, `hooks.md`] | A flag is a lead, not a finding · Extensions: `{extensions.show}` | Flags are leads · Extensions: `{extensions.show}` |
 | the first cast of a session that leaves a `{{name}}` as typed [P0.2, `variables.md`]; the first time the first-visit card shows instead | Variables fill only in-scope hosts. Add a scope rule or use a [target] table. | Variables fill in-scope hosts only, or a [target] table. |
 
+| Traffic › proxy shows rows hidden by its hide list alone, a rising edge [playtest B8, `proxy-history.md` §13] | assets hides images, CSS, fonts and media here · click the chip to show them | assets hides page assets · click it to show them |
 | a plugin tab shows its error pane for the first time in a session [TV4, `plugin-views.md`] | `{plugin_view.reload}` reloads it · why: `{extensions.show}` | `{plugin_view.reload}` reloads the plugin |
 | a key a plugin suggested is taken, for the first time in a session [TV4, `plugin-views.md`] | A key suggested by a plugin is taken · `{extensions.show}` lists it | Plugin key taken · `{extensions.show}` lists it |
 | the Transmuter panels view reaches three transforms for the first time [TX-T8, `transmuter-recipe.md`] | A chain you use again can be a recipe: `{transmuter.recipe.from_panels}`. | Make it a recipe: `{transmuter.recipe.from_panels}`. |
@@ -991,7 +1010,7 @@ each ticking itself off when its check holds (the check set of §6.2).
 |---|---|---|
 | Find the request that redirects | A redirect answers with 3xx. | `view is traffic › exchange` of a 3xx row (`selection is` the redirecting row) |
 | Read an account you should not | Try other numbers in `/api/v1/users/`. | `body contains` another user's record in a response of `/api/v1/users/…` |
-| Cast two requests as a group | Mark both on the bench, then group them. | `attempt count is 2` for a group cast (Q3) |
+| Cast two requests as a group | Mark both in Recast, then group them. | `attempt count is 2` for a group cast (Q3) |
 | Run the scan again with a recipe | Rerun with changes, from the scan's task. | `task state is` a second task exists with a recipe (Q5) |
 | Decode a value and edit it | Select it and open Cast Settings. | `edit applied cast settings` (Q4) |
 | Find a path nobody has requested yet | Dim rows in the Map say unseen. | `selection is path /backup` (the example project's tool-found path, U9) |
@@ -1089,7 +1108,7 @@ the callout text carry the lit area; nothing depends on colour.
   echoes, `/api/v1/users/…` readable), exactly one seeded 5xx and one 3xx, the
   seed holds about 20 rows, and it stops when the project closes. The egress
   test of `docs/design/tour-demo.md` (no socket but loopback) stays.
-- **No Burp naming in shipped files**: the CI check named in the brief §14 also
+- **No naming of other proxy software in shipped files**: the CI check named in the brief §14 also
   scans the tutorial data and every string this spec introduces.
 
 ## 19. Things that must not go wrong
@@ -1128,7 +1147,7 @@ order is clear (a chapter's data ships with the last item it needs).
 | 5 Insertion points | M6 (built), U5 (the opened exchange hosts the points), Q1 (mode menu, optional) | U5 |
 | 6 Scan | M6 (built), U5 (**bench**, Jobs view `scans`, `region(scan activity)` incl. the status chip below 150), **Q5** for step 7 only | U5 (step 7 with Q5) |
 | 7 Settings | **Q8** (preview layer, Tutorial section); Settings tab and `{nav.search}` search exist | Q8 |
-| Last card | Q8 (`Set up my browser`), Practice list | Q8 |
+| Last card | Q8 (`Set up my own browser`; playtest B4: `Open HEXE's browser` first), Practice list | Q8 |
 | First-visit tours | each lens or tool exists: Held/Signals/Jobs/Bench/Map (U5, U8/U9), Findings, Ritual, Recast, Transmuter, Apprentice (AP items) | per lens |
 | Tips | #1 Cast Settings → **Q4**; #2 the bench → U5 + Q1; #3 out-of-scope (exists); #4 rail → U5; #5 wrap/brief → U4; #6 Held → U5; #7 curl (exists); #8 dead keys → Q6 | per tip |
 | Practice | #1 redirect → U4; #2 account → Q2; #3 group → **Q1 Mark rows + Q3 groups**; #4 rerun with a recipe → **Q5**; #5 Cast Settings edit → **Q4** | per task |
@@ -1243,7 +1262,8 @@ lists a step whose anchor is missing (§18).
   tutorial.
 - **Third real-app pass (QA-2050..2057).** The example project's Recast tabs
   start with Cast Settings' `Content-Length` fix on (the tab's own option,
-  shown there); chapter 4 step 4's cast part holds only on `2xx` with the
+  shown there; since the 2026-12 playtest, B7, that is the default in every
+  project, so the example project no longer sets it itself); chapter 4 step 4's cast part holds only on `2xx` with the
   shop's `"items": -3`, and a step may name a `wrong` check with its
   `wrong_says` line (a `4xx` cast: `The shop refused it (4xx). Make it
   "qty":-3, cast again.`), which never completes it. Chapter 6 has a

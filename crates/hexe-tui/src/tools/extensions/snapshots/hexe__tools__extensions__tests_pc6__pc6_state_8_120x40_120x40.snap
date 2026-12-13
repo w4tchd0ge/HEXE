@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 248
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Extensions ▾                                                                                                           
+━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+  ○ UNLOADED Acme OAST                                │bad-one                                                          
+  ○ UNLOADED Acme OAST                           asks │source   Rhai · directory plugins/bad-one                        
+  ○ UNLOADED Acme OAST                                │state    INVALID                                                 
+  ○ UNLOADED Acme OAST                                │         plugin.toml: unknown capability "histroy.read"          
+  ○ UNLOADED Acme OAST                        changed │                                                                 
+  ● ENABLED  Acme OAST                                │                                                                 
+  ● ENABLED  Acme OAST                        partial │                                                                 
+  ● ENABLED  Acme OAST                        changed │                                                                 
+▸ ✗ INVALID  bad-one                                  │                                                                 
+  ● ENABLED  Acme OAST                                │                                                                 
+  ● ENABLED  mine                                     │                                                                 
+  ○ UNLOADED later                                    │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu

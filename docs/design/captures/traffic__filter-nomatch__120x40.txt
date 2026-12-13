@@ -1,5 +1,6 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   / nothing-matches    clear  0 of 20 │
-    # Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
+   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
                                                          │
                                                          │
                                                          │
@@ -16,11 +17,10 @@
                                                          │
                                                          │
                                                          │
-                                                         │
                     No matching items                    │
               20 items hidden by the filter              │─ Response ───────────────────────────────────────────────────
+  assets hidden: images, media, CSS, fonts, source maps  │
                 / edit · x clear filters                 │
-                                                         │
                                                          │
                                                          │
                                                          │

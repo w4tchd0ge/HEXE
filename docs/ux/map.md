@@ -500,7 +500,7 @@ refuses" case, with the existing copy.
 
 **Navigation menu (` Go to `, L20).** The Map row (`m`) shows the host count
 (`–` before the first count, `0` in `text_disabled`). **No Map-specific rows
-are added.** The tools Recast, Ritual, Transmuter, Comparer remain in the right
+are added.** The tools Recast, Ritual, Transmuter, Scry remain in the right
 column as built. The views are reached by the context line and palette
 (`Show site map` / `Show scope rules` / `Show credentials`).
 
@@ -1548,6 +1548,189 @@ chapters 3 and 4, by keyboard and by mouse in the headless tests; the `!` tip
   requested it yet: it says unseen."), step 2 says "the ▶ arrow", and the
   practice task `unseen` is listed.
 
+## 21. As built: certificate names and TLS issues on the card (playtest I2, I3; 2026-12-13)
+
+The card of a service with a TLS result (sslscan) under the lens shell.
+The classic Services detail's `Subject` / `Alt names` rows and its two
+buttons (`docs/ux/target.md`, "certificate names and the hosts file") are
+that shell's only and get nothing new (rule 11).
+
+**Facts.** `TLS` (the protocols) is followed by one row per issue of the
+newest result, at most 12: label `TLS issue`, then the severity word and
+the issue (`TLS issue   Medium Legacy protocol · TLSv1.0`). Word and text
+are drawn in that severity's colour (`severity.*`, the Findings colours;
+the word bold), so a High and a Low issue no longer share `warn`; the word
+carries the meaning without colour. Issue rows are facts: not selectable.
+
+**Certificate names.** A section of its own after Facts, `─ Certificate
+names N ─`, N the exact number of names: the subject's name first (`CN` of
+an OpenSSL-style subject), then the alternative names not already listed,
+type prefixes dropped. One **row per name**, the first 12, then a `+N
+more` row. `nav.confirm` or a click on it lists **every** name (the
+status line's verb is `show all`; the selection lands on the first name
+that came into view) and the row becomes `show fewer`, which folds the
+list again (`fold`). A re-read of the card keeps opened names open; a
+certificate is read up to 257 names (the subject's and 256 others). So
+no name can be copied that could not be seen (QA-2914). A row is the name in the `name` syntax role and a muted note of
+what it is: `subject`, `wildcard`, `address`, and in `warn` `not a host
+name` (quotes, spaces, `;`, `$(…)`, backticks, newlines: text a hosts file
+or a shell would read specially). Names are the scanned server's text:
+drawn escaped, cut at 256 characters. In the peek under 100 cells the
+section is one row, its first name and `+N`.
+
+**Keys and mouse.** A name row takes the card's selection like every row
+(`nav.up` / `nav.down`, a click). `nav.confirm` on it, a second click, a
+double click, a right click and `nav.context_menu` open the row's menu;
+the status line's verb is `copy…`. The menu (after the node's pivots):
+
+| Row | Action | Copies |
+|---|---|---|
+| Copy hosts-file line | `target.services.copy_hosts_line` | `<scanned address> <name>` |
+| Copy command to add it | `target.services.copy_hosts_command` | `echo '<line>' | sudo tee -a /etc/hosts` |
+| Copy name | `map.copy_cert_name` | the name |
+
+All three copy only: HEXE runs nothing and writes no file. On a
+`wildcard` row the first two are greyed (`a wildcard names no host`) and
+Copy name works; on an `address` row likewise (`an address needs no
+hosts-file line`); on a `not a host name` row all three are greyed (`not a
+host name · refused`) and the actions, run from the palette, refuse with
+`Not copied · …` without echoing the name. The name is never escaped into
+shape: it is used as is or not at all.
+
+**The name rule.** A name goes into a line only when it is a plain host
+name: ASCII letters, digits, `-`, `_`, `.`; labels of 1 to 63 bytes that
+neither start nor end with `-`; at most 253 bytes; lower-cased, each
+once. The address is the host's first **scanned address**, never a name.
+With no host name left nothing is copied (`No host name to add (1
+wildcard)`); without a TLS scan: `No TLS scan with a certificate yet · run
+sslscan first`; a host with no address: `This host has no scanned
+address`.
+
+The palette runs the same three actions on the selected name row. With
+the selection anywhere else (the tree's service or host row) the first two
+take the line of **every** name of the service's newest TLS result
+(wildcards skipped, other names refused, at most 64 names), and show it
+before anything is copied:
+
+**The preview (QA-2914).** The card lists 12 names, the line holds up to
+64. A certificate is the scanned server's text and may name hosts that
+have nothing to do with it, past the rows on screen; pasted unseen into a
+hosts file they would point those names at the scanned address. So the
+all-names copy opens a dialog first (the shared confirm dialog in its
+review form, `shell.md` §8):
+
+```text
+┏ Copy hosts-file line · 20 names for 192.0.2.10 ━━━━━━━━┓
+┃  The line maps these names to 192.0.2.10:              ┃
+┃    shop.acme.test                                      ┃
+┃    h0.acme.test                                        ┃
+┃    …one row per name, every name of the line…          ┃
+┃  Left out, not in the line (3):                        ┃
+┃    *.acme.test  (wildcard)                             ┃
+┃    a';id;'  (not a host name)                          ┃
+┃    192.0.2.10  (address, not a name)                   ┃
+┃  The names are what the scanned server's certificate   ┃
+┃  claims. Copy only if each one belongs to this host.   ┃
+┃  Nothing is run and no file is written: the line goes  ┃
+┃  to the clipboard.                                     ┃
+┃               Enter copies · Esc cancels               ┃
+┃                 [ Copy ]   [ Cancel ]                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- Title: what is copied (`Copy hosts-file line` / `Copy command`), the
+  **count** of names in the line and the **address** they are mapped to.
+- Body: every name of the line, one row each, in the line's order; then
+  every name left out with its reason (`wildcard`, `not a host name`,
+  `over the limit of names in one line`, `address, not a name` for an
+  IP-address SAN, `same name again, in the line once` for a name the
+  certificate repeats in another case); the names in the line plus the
+  names left out are **all** the certificate's names, so the two counts
+  add up to the card's `Certificate names N` (QA-2919); then what `Copy`
+  does (for the
+  command: `HEXE runs nothing: the command goes to the clipboard and
+  appends the line to /etc/hosts when you run it`). Name rows are drawn
+  through the escape model; a left-out name longer than 96 characters is
+  cut with `…` (it is not copied).
+- When it is taller than the terminal (always at 80×24 with more than
+  about 18 names) the body scrolls and the key line and the buttons stay
+  on screen: `nav.up` / `nav.down`, the page keys, Home / End and the
+  wheel; `▲` / `▼` at the right edge say there is more.
+- `[ Copy ]` is the default button: `nav.confirm` copies the line the
+  dialog listed (it holds that line, so a result that changes meanwhile
+  changes nothing). `[ Cancel ]`, `nav.cancel`: nothing is copied. Tab
+  and the arrows move between the buttons; both are release-click
+  targets. No toast repeats what the dialog listed.
+- No preview when the line is one name and nothing was left out but an
+  address or the same name again (there is no other name to show), and
+  never for a name row's own copy.
+
+**First use.** The lens reads a service's results only when asked. The
+all-names copy on a service not read yet asks for them off the UI thread
+(`Reading this service's TLS result · the copy follows`) and opens the
+preview when they land, with no second key press (the reading message
+is taken away then, and again when the preview closes, by Copy or by
+Cancel: it never outlives the read, QA-2919); if the selection moved
+meanwhile nothing is copied (`Not copied · the selection changed while the
+result was read`). A name row needs no read: the name is on the card.
+
+**Newest result.** The card reads the newest TLS result (it read the
+oldest of several before this item); so do its SMB facts (QA-2913).
+
+**One focus cue (§10).** While the tree has the focus, the card's
+selected name row keeps `▸` in `text_muted` and its name is drawn
+`text_muted` too, not in the `name` accent: an accent row beside the
+tree's band read as a second cue. The other name rows keep the accent.
+
+### 21.1 Tree schema (rule 10)
+
+Under `Place(Map)` › the card (`#map/card`, context `map_card`), for a
+service entity `E`:
+
+```text
+Region "Facts"                                              #E/facts
+├─ Term "TLS" / Definition «TLSv1.0 · TLSv1.2»              (Origin::Target)
+└─ Term "TLS issue" / Definition «Legacy protocol · TLSv1.0»   #E/tls-issue:{n}
+     state: severity=medium   (Origin::Target; not focusable, no actions)
+List "Certificate names" count=N [expanded?]                #E/cert-names
+├─ ListItem «shop.example» [selected?]                      #E/cert-name:{name}
+│    state: kind=host|wildcard|address|other, subject?      (label is Origin::Target)
+│    {nav.confirm = nav.context_menu,
+│     target.services.copy_hosts_line     (disabled: kind≠host, reason),
+│     target.services.copy_hosts_command  (disabled: kind≠host, reason),
+│     map.copy_cert_name                  (disabled: kind=other, reason)}
+└─ Button "+N more" | "show fewer"   (only when N > 12)     #E/cert-names/more
+     {nav.confirm: expands / collapses the list}
+
+Dialog "Copy hosts-file line · N names for <address>"       #map/hosts-preview
+│    (modal; opened by the two copy actions off a name row)
+├─ Paragraph "The line maps these names to <address>:"
+├─ List "names" count=N                                     #map/hosts-preview/names
+│  └─ ListItem «shop.example»                               …/name:{name}   (Origin::Target)
+├─ List "left out" count=M        (only when M > 0)         #map/hosts-preview/left-out
+│  └─ ListItem «*.shop.example» state: why=wildcard|refused|cut   (Origin::Target)
+├─ Paragraph (what Copy does)
+├─ Button "Copy"   [default] {nav.confirm}                  #map/hosts-preview/copy
+└─ Button "Cancel"           {nav.cancel}                   #map/hosts-preview/cancel
+```
+
+The folded names are in the tree while the list is collapsed (`HIDDEN`),
+so an agent or a reader of the tree sees all N at all times. The dialog's
+`Copy` is `sends: nothing`, `writes: clipboard`, agent exposure `Never`;
+both lists are scrolled as one region (`ScrollArea`), the buttons are
+outside it.
+
+Keys: a name item is keyed by its name (unique in the list: duplicates
+are dropped when the certificate is read); an issue by its place. All
+three actions are `sends: nothing`, `writes: clipboard`, agent exposure
+`Never` (the clipboard is the user's). The name text is target-controlled
+and marked untrusted; the notes (`subject`, `wildcard`) and the reasons
+are HEXE's. Layout: one row per item at every width from 100 cells; under
+100 the list is one peek row (first item, `+N`), the items still in the
+tree (`HIDDEN`). Today's code draws these as card lines with the existing
+`HitTarget::Row` of the card pane (no new hit-target kind); they port with
+the card's tree builder in Phase ST.
+
 ## Tutorial checklist
 
 - Main tutorial:  chapter Map (**built [U9]**, `tour.md` §7 "Chapter Map": as written below, with the example project's words for steps 3, 4 and 6; reserved in `tour.md` §1; added to the script with U9, open question 6), after chapter 3 step 3 (which already says "it has its own short tour"). Steps, each `Lit · Words · completes when`:
@@ -1593,3 +1776,13 @@ selected URL's detail, as at 80 and 120 columns.
 - Live tip: none. Practice: none (P5b only).
 - Last card/help: none new (`graph.pivot_open` unchanged).
 - Data and test:  `assets/tutorial/chapters.toml`, `tours.toml`; `Region::CardFacts` recorded by the card's render (`card_render::draw_lines`); played by the headless runs (`every_step_plays_at_*`, `every_tour_and_practice_anchor_resolves`, the mouse plan's `map` rows shifted by one) and `card_world::the_card_records_its_facts_region`.
+
+### Tutorial checklist: certificate names on the card (playtest I2, I3, 2026-12-13)
+
+- Behaviour: §21 (name rows, their menu, `+N more`, the preview before an all-names copy, the issue colours, the first use).
+- Main tutorial:  none (the example project runs no sslscan, so no card has the section).
+- First visit:    none.
+- Live tip:       none (the row's own verb `copy…` in the status line is the cue).
+- Practice:       none.
+- Last card/help: none (the palette lists `target.services.copy_hosts_line`, `target.services.copy_hosts_command` and `map.copy_cert_name`; no key is named).
+- Data and test:  not needed; regression `tools/target/surface/tests/cert_names.rs` (the preview by keys and mouse at 160×45 and 80×24, `+N more`, the focus cue).

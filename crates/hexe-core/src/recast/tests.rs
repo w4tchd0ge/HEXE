@@ -59,7 +59,8 @@ fn from_message_is_idle_and_preloaded() {
     assert_eq!(tab.response(), None);
     assert_eq!(tab.target(), Some(&target()));
     assert_eq!(tab.options(), &TabOptions::default());
-    assert!(!tab.options().update_content_length);
+    // B7: a new tab fixes `Content-Length` on cast unless switched off.
+    assert!(tab.options().update_content_length);
     assert_eq!(tab.options().follow_redirects, RedirectPolicy::Never);
 }
 
@@ -345,23 +346,34 @@ fn apply_events() {
 #[test]
 fn prepare_request_options() {
     let raw = HttpMessage::request("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\nabcd");
-    let opts = TabOptions::default();
-    assert_eq!(
-        prepare_request(&raw, &opts).unwrap(),
-        raw,
-        "bytes untouched by default"
-    );
-    let opts = TabOptions {
-        update_content_length: true,
+    let off = TabOptions {
+        update_content_length: false,
         ..TabOptions::default()
     };
+    assert_eq!(
+        prepare_request(&raw, &off).unwrap(),
+        raw,
+        "bytes untouched with the switch off"
+    );
+    // B7: the default fixes the length.
+    let opts = TabOptions::default();
     assert_eq!(
         prepare_request(&raw, &opts).unwrap().as_bytes(),
         b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\n\r\nabcd"
     );
+    // ... and leaves alone what the opt-in path left alone: no body and no
+    // length, and a `Transfer-Encoding`.
+    for same in [
+        "GET / HTTP/1.1\r\nHost: a\r\n\r\n",
+        "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nabcd\r\n0\r\n\r\n",
+        "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\n0\r\n\r\n",
+    ] {
+        let raw = HttpMessage::request(same);
+        assert_eq!(prepare_request(&raw, &opts).unwrap(), raw, "{same:?}");
+    }
     let opts = TabOptions {
         protocol: ProtocolPreference::Http2,
-        ..TabOptions::default()
+        ..off.clone()
     };
     assert!(prepare_request(&raw, &opts)
         .unwrap()
@@ -536,6 +548,14 @@ fn the_content_length_switch_is_saved_and_old_projects_load_it_off() {
         .unwrap()
         .options_mut()
         .update_content_length = true;
+    // B7: a new tab has it on, and one switched off stays off in the file.
+    let fresh = set.open(RecastTab::from_message(req("/new"), target()));
+    let off = set.open(RecastTab::from_message(req("/off"), target()));
+    assert!(set.tab(fresh).unwrap().options().update_content_length);
+    set.tab_mut(off)
+        .unwrap()
+        .options_mut()
+        .update_content_length = false;
     let json = serde_json::to_string(&set).unwrap();
     let back: RecastSet = serde_json::from_str(&json).unwrap();
     let on: Vec<bool> = back
@@ -543,7 +563,7 @@ fn the_content_length_switch_is_saved_and_old_projects_load_it_off() {
         .iter()
         .map(|t| t.options().update_content_length)
         .collect();
-    assert_eq!(on, [false, true]);
+    assert_eq!(on, [false, true, true, false]);
     // The draft is stored as written, stale length and all.
     assert_eq!(
         back.tabs()[1].request().as_bytes(),

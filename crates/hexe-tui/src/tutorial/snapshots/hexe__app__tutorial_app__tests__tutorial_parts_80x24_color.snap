@@ -1,39 +1,29 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 671
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
  Recast ▾
     · 0-1 @accent | 1-8 border@accent | 8-80 border@surface
- [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-79 border
-━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────
-    · 0-80 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-                                        │
-    · 40-41 border
-             No request yet             │
-    · 13-41 border
-   Ctrl+R on any message sends it here  │            No response yet
-    · 3-68 border
-   Or paste a request or curl command   │  Appears after you send the request
-    · 3-77 border
-      Ctrl+N opens a blank request      │
-    · 6-41 border
-                                        │
-    · 40-41 border
+
+
+
+
+
+
+
+
+                                 Recast is empty
+    · 33-48 border
+
+           Requests you send here with Ctrl+R, or start from scratch.
+    · 11-69 border
+
+                                 ^N new request
+    · 33-47 border
+
         ┏ Tutorial · Recast ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 of 9 ━┓
     · 8-10 border_focus@surface | 10-28 accent@surface b | 28-63 border_focus@surface | 63-70 text_muted@surface | 70-72 border_focus@surface
         ┃ Ask the shop for a negative amount.                          ┃

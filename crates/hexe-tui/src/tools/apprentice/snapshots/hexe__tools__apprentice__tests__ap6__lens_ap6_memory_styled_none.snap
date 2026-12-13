@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 assertion_line: 276
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-148 text@surface | 148-150 text_muted@surface | 150-160 text@surface
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-50 text_muted@surface | 50-154 text@surface bu | 154-160 warn@surface b
                  │ your pentest data never leaves this box
@@ -25,12 +27,12 @@ expression: app.styled_at(depth)
     · 17-18 border
   Bench          │ Temporary project · its memory is deleted with it.
     · 2-7 text_muted | 17-18 border | 19-69 text_muted
-  nothing pinned │ 2 file(s) · 343 B
-    · 2-16 text_disabled | 17-18 border | 19-36 text_muted
-                 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept
-    · 17-18 border | 18-160 text r
-                 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept
-    · 17-18 border | 19-26 text | 48-90 text_muted
+  Recast       0 │ 2 file(s) · 343 B
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 19-36 text_muted
+  Ritual       0 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 18-160 text r
+  Scanner      0 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-26 text | 48-90 text_muted
                  │
     · 17-18 border
                  │ Versions of MEMORY.md
@@ -55,8 +57,6 @@ expression: app.styled_at(depth)
     · 17-18 border | 19-31 text
                  │ scope: shop.example
     · 17-18 border | 19-38 text
-                 │
-    · 17-18 border
                  │
     · 17-18 border
                  │

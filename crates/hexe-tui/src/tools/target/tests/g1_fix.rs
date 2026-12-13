@@ -117,8 +117,13 @@ async fn every_consumer_reads_the_scope_the_same_way() {
 /// (T6).
 #[test]
 fn an_exclude_alone_marks_items_out_and_shows_the_legend() {
+    // The Site map half: ST0.b: classic-only, delete with the classic
+    // shell (the lens draws Map › surface, map.md §1).
     let screen_of = |t: Target| {
         let mut app = App::sized(120, 40);
+        if t.view != View::Scope {
+            app.classic();
+        }
         app.install(Box::new(t));
         app.act(Action::SelectTab(TabId(4)));
         app.screen()
@@ -303,8 +308,10 @@ fn undo_is_on_u_in_both_views_and_in_the_menus() {
     let mut app = app_with(loaded(), 120, 40);
     app.keys("u");
     assert_eq!(app.toast(), "Nothing to undo");
-    let (x, y) = app.find_text(" Scope ");
-    app.click(x + 1, y);
+    // The context line's `scope` view.
+    let (x, y) =
+        app.find(|h| *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ShowScope))));
+    app.click(x, y);
     app.keys("u");
     assert_eq!(app.toast(), "Nothing to undo");
     app.keys("alt+m");
@@ -474,7 +481,8 @@ fn decks_hold_the_panes_that_would_be_too_short() {
 
 #[test]
 fn deck_titles_show_and_focus_their_pane() {
-    let mut app = app_with(browsing(), 80, 16);
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(browsing(), 80, 16);
     let screen = app.screen();
     assert!(screen.contains("│ Response"), "{screen}");
     let (x, y) = app.find(|h| {

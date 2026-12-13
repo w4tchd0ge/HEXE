@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/text.rs
+assertion_line: 500
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ tools  scans                                                                                                                                                                   1 job 
+                 │─ Jobs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── + Run a tool ─
+  Traffic      – │   Status        #   Action                       Target                                                                                                      UTC      Duration Exit  
+  Held         0 │ ▸ ✓ done        #9  ffuf                         https://app.test/FUZZ                                                                                       22:22:22 1m 03s   0     
+  Map          0 │                                                                                                                                                                                      
+  Findings     – │                                                                                                                                                                                      
+  Signals      0 │                                                                                                                                                                                      
+▸ Jobs         0 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Bench          │                                                                                                                                                                                      
+  Recast       0 │                                                                                                                                                                                      
+  Ritual       0 │                                                                                                                                                                                      
+  Scanner      0 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                 │  Output   Results   #9 ffuf · done · 4 lines · https://app.test/FUZZ                                                                                                                 
+                 │ $ ffuf -u https://app.test/FUZZ -w /lists/common.txt                                                                                                                                 
+                 │ 4 results                                                                                                                                                                            
+                 │ url    200   1234 B  https://app.test/admin                                                                                                                                          
+                 │ url    302      0 B  https://app.test/login?next=%2F                                                                                                                                 
+                 │ note   calibrated                                                                                                                                                                    
+                 │ url    401     77 B  http://app.test:8080/api/v1/users                                                                                                                               
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Apprentice   0 │                                                                                                                                                                                      
+  ○ off          │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Proxy          │                                                                                                                                                                                      
+  ○ 127.0.0.1    │                                                                                                                                                                                      
+    :8080        │                                                                                                                                                                                      
+  Intercept off  │                                                                                                                                                                                      
+ Jobs › 1/1 │ Intercept off                                                         ^R recast · F8 mode · M-I ritual · ^C copy row · r again · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

@@ -222,14 +222,17 @@ async fn send_puts_exact_bytes_on_the_wire_and_records_history() {
 }
 
 #[tokio::test]
-async fn content_length_is_only_fixed_when_opted_in() {
+async fn content_length_is_fixed_unless_switched_off() {
     let origin = spawn_origin(echo()).await;
     let engine = RecastEngine::new(client());
     let raw = b"POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhello";
     let mut set = RecastSet::new();
     let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
 
-    // Off (default): the stale header goes out unchanged.
+    // B7: a new tab has the fix on.
+    assert!(set.tab(id).unwrap().options().update_content_length);
+    // Off (the per-tab switch): the stale header goes out unchanged.
+    set.tab_mut(id).unwrap().options_mut().update_content_length = false;
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let item = out.item().unwrap();
     assert_eq!(item.request.as_bytes(), raw);
@@ -239,7 +242,8 @@ async fn content_length_is_only_fixed_when_opted_in() {
     );
     finish(&mut set, id, &out);
 
-    // On: the sent (and recorded) bytes carry the corrected length.
+    // On (the default): the sent (and recorded) bytes carry the corrected
+    // length.
     set.tab_mut(id).unwrap().options_mut().update_content_length = true;
     set.tab_mut(id).unwrap().show(None);
     let out = engine.send(&mut set, id).unwrap().wait().await;

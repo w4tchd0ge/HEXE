@@ -211,7 +211,7 @@ instead of replaying hits after the run.
   (`.assets()`, `.actions()`, `.jobs()`, `.creds()`).
 - [Scope, net & certificates](scope-net-cert.md) — the scope rules the gate consults.
 - [Transaction store](store.md) — history and the shared SQLite model assets sit beside.
-- [Comparer, Logger & Findings](comparer-logger-findings.md) — where tool discoveries become
+- [Scry, Logger & Findings](scry-logger-findings.md) — where tool discoveries become
   findings.
 - [TUI shell](tui-shell.md) — the Action/HitMap plumbing behind the Target and Tools tabs.
 - [Tutorials](../10-Tutorials.md) — *import nmap → orchestrate from a host*.

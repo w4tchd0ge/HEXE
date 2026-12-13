@@ -48,7 +48,7 @@ the selected one. Modelled on a "WebSockets history" tab (domain only).
 | `both ways` / `→ server` / `← client` · `t` | cycle the direction |
 | `all types` / `data` / `control` · `m` | cycle the message type |
 | `edited` · `e` | only messages edited or dropped in intercept |
-| `hex` · `b`, **`alt+t` (change, §7 #3)** | show the message as hex (a view switch, not a filter); `alt+t` works from both panes, as Transmuter and Comparer's text/hex switch |
+| `hex` · `b`, **`alt+t` (change, §7 #3)** | show the message as hex (a view switch, not a filter); `alt+t` works from both panes, as Transmuter and Scry's text/hex switch |
 | `clear` · `x` | clear every filter (shown while any is set) |
 | `/` | text filter: ASCII case-insensitive substring of the payload or URL |
 
@@ -149,7 +149,7 @@ scope).
 4. **`alt+shift+w` is a good chord: kept.** `W` for WebSockets matches its
    siblings `alt+shift+h` / `alt+shift+i` (global, nameable in toasts).
    It is free in every context. `alt+w` (close Recast/Ritual tab,
-   Comparer words) differs by Shift. With Caps Lock on, legacy terminals
+   Scry words) differs by Shift. With Caps Lock on, legacy terminals
    can turn `alt+w` into `alt+shift+w`, but that only switches view and
    destroys nothing. It is ESC + `W`, which every terminal delivers, so it
    needs no alternate. Missing: `docs/KEYBINDINGS.md` lists neither it nor
@@ -213,7 +213,7 @@ Checklist:
 4. *Consistency*: the strip, the pane style and the filter bar match HTTP
    history. Off: the id cell `#5` (HTTP history: `5`), Length `25 B`
    (HTTP history: plain bytes), `ws:text` in Pending vs `ws text` in the
-   info line, and `b` for hex where Transmuter and Comparer use `alt+t` (#3,
+   info line, and `b` for hex where Transmuter and Scry use `alt+t` (#3,
    #4, #12).
 5. *Sizes*: the strip with all three sub-tabs is 51 cells at most (with a
    3-digit pending badge), so it fits at 60×16 (snapshots

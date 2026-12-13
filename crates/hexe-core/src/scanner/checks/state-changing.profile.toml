@@ -1,0 +1,23 @@
+# state-changing.profile.toml — the race and rate checks (SC6). Every member
+# is intrusive: it spends a one-time action, can leave half-written state or
+# can lock an account. Never part of another profile, never in the ordinary
+# built-in set (`load_builtin_profiles`), and offered only when
+# `[scanner] intrusive_checks` is on. `limit-overrun` needs its
+# `success_marker` and `rate-limit-missing` its `account_safe = true`
+# parameter; a run without them is refused before any send.
+[profile]
+id = "state-changing"
+name = "State-changing (intrusive)"
+description = "Race and rate checks: a one-time action carried out twice, concurrent requests answered differently, repeated attempts never throttled. Changes state; needs intrusive checks on."
+# Each member keeps its own budget (limit-overrun races 10 copies within 20).
+max_requests = 20
+request_budget = 60
+
+[[profile.check]]
+ref = "limit-overrun.toml"
+
+[[profile.check]]
+ref = "parallel-divergence.toml"
+
+[[profile.check]]
+ref = "rate-limit-missing.toml"

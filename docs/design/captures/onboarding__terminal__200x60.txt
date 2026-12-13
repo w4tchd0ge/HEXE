@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
@@ -9,13 +10,12 @@
                  │                                                              │
                  │                                                              │
   Bench          │                                                              │
-  nothing pinned │                                                              │
-                 │                                                              │
-                 │                                                              │
+  Recast       0 │                                                              │
+  Ritual       0 │                                                              │
+  Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                              Select one in HTTP history
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
                  │                                                              │
                  │                                          ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                  │                                          ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
@@ -25,12 +25,12 @@
                  │                                          ┃  Ghostty                                                                     ┃
                  │                                          ┃  Alacritty                                                                   ┃
                  │                                          ┃  foot                                                                        ┃
-                 │                        No traffic yet    ┃  iTerm2                                                                      ┃
-                 │             Point your browser at 127.0.0┃  Terminal.app                                                                ┃
-                 │     Get the CA certificate at http://127.┃  Windows Terminal                                                            ┃
-                 │                   Ctrl+T toggles intercep┃  GNOME Terminal / VTE                                                        ┃────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every ┃  Konsole                                                                     ┃
-                 │                                          ┃  xterm                                                                       ┃
+                 │                                          ┃  iTerm2                                                                      ┃
+                 │                        No traffic yet    ┃  Terminal.app                                                                ┃
+                 │             Point your browser at 127.0.0┃  Windows Terminal                                                            ┃
+                 │     Get the CA certificate at http://127.┃  GNOME Terminal / VTE                                                        ┃────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercep┃  Konsole                                                                     ┃
+                 │         Select a row · . pivots to every ┃  xterm                                                                       ┃
                  │                                          ┃  Linux console                                                               ┃
                  │                                          ┃▸ Other            (best guess)                                               ┃
                  │                                          ┃                                                                              ┃

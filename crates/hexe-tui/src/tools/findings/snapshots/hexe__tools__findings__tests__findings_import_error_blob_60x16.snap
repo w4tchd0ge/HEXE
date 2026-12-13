@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
+assertion_line: 3361
 expression: screen
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
-┏ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter                                                 ┃
-┃   #▼     Sev      Status         Title             CVSS  ┃
-┃┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┃
-┃┃                                                        ┃┃
-┃┃  Path       ~/hexe-findings.json                       ┃┃
-┗┃                                                        ┃┛
-┌┃  Not imported · blob 937395ef0c1a… does not match its  ┃┐
-│┃  hash                                                  ┃│
-│┃                [ Import ]   [ Cancel ]                 ┃│
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-│ CVSS 4.0    not set · Enter sets one                     │
-│ Asset       shop.test                                    │
-└──────────────────────────────────────────────── ↓ 6 more ┘
- Findings › Import findings │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Findings ▾                                      5 findings 
+━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ / filter                                                   
+ ┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                        ┃ 
+ ┃  Path       ~/hexe-findings.json                       ┃ 
+ ┃                                                        ┃ 
+ ┃  Not imported · blob 937395ef0c1a… does not match its  ┃ 
+─┃  hash                                                  ┃─
+ ┃                [ Import ]   [ Cancel ]                 ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Severity     None  Info [Low] Medium  High  Critical       
+ CVSS 4.0    not set · Enter sets one                       
+ Asset       shop.test                                      
+ 1/5 │ Intercept off

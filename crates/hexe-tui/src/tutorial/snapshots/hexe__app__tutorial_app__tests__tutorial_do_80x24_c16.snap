@@ -1,52 +1,52 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 610
+assertion_line: 612
 expression: styled
 ---
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
-    · 0-1 @surface | 1-21 border@surface | 21-23 key@surface b | 23-39 text_disabled@surface b | 39-51 border@surface | 51-56 text_muted@surface b | 56-80 border@surface
- ┏ Tutorial · Traffic ━━━▲━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓    Type  Time
-    · 1-3 border_focus@surface | 3-22 accent@surface b | 22-25 border_focus@surface | 25-26 accent@surface | 26-44 border_focus@surface | 44-63 text_muted@surface | 63-65 border_focus@surface | 69-79 border
- ┃ One request failed. Find it: press /, type export, then      ┃▊   html  0 ms
-    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
- ┃ Enter. Or click 5xx.                                         ┃███ js    0 ms
-    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
- ┃                                                              ┃██  css   0 ms
-    · 1-65 border_focus@surface | 65-79 border
- ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    -     0 ms
-    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 69-79 border
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▋   html  0 ms
-    · 1-65 border_focus@surface | 65-79 border
-    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
-    · 4-79 border
-    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 4-79 border
-    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
-    · 4-79 border
-    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
-    · 4-79 border
-   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-79 border
-   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
-    · 3-79 border
-   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
-    · 3-79 border
-   13 GET    /admin                                   401   743 █▌   html  0 ms
-    · 3-79 border
-   14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
-    · 3-79 border
-   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 3-79 border
-   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
-    · 3-79 border
-   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
-    · 3-79 border
-   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-79 border
-   19 GET    /account                                 200   815 █▋   html  0 ms
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
+    · 0-1 @surface | 1-80 border@surface
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+    · 0-1 @surface | 1-21 border@surface | 21-24 key@surface b | 24-36 border@surface | 36-41 text_muted@surface b | 41-80 border@surface
+   #▼ Method Path                                  Status  Size      Type  Time
     · 3-79 border
 ▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
     · 0-79 border
+ ┏ Tutorial · Traffic ━━━━━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓▋   html  0 ms
+    · 1-3 border_focus@surface | 3-22 accent@surface b | 22-44 border_focus@surface | 44-63 text_muted@surface | 63-65 border_focus@surface | 65-79 border
+ ┃ One request failed. Find it: press /, type export, then      ┃▉   json  0 ms
+    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
+ ┃ Enter. Or click 5xx.                                         ┃▍   html  0 ms
+    · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
+ ┃                                                              ┃    json  0 ms
+    · 1-65 border_focus@surface | 69-79 border
+ ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    json  0 ms
+    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 69-79 border
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▌   html  0 ms
+    · 1-65 border_focus@surface | 65-79 border
+   13 GET    /admin                                   401   743 █▌   html  0 ms
+    · 3-79 border
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+    · 3-79 border
+   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+    · 3-79 border
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-79 border
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    · 4-79 border
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    · 4-79 border
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 4-79 border
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    · 4-79 border
+    5 GET    /account                                 200   815 █▋   html  0 ms
+    · 4-79 border
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    · 4-79 border
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    · 4-79 border
+    1 GET    /                                        200   914 █▊   html  0 ms
+    · 4-79 border
 
  Tutorial │ example project · nothing leaves this machi…   / filter · Esc leave
     · 0-1 @surface | 1-10 accent@surface b | 10-59 text@surface | 59-61 key@surface b | 61-68 text@surface | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

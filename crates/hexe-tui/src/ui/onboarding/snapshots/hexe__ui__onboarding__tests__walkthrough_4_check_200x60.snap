@@ -1,65 +1,64 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/tests.rs
-assertion_line: 61
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
- Intercept   HTTP history   WebSockets history                                                                                                                                                          
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                                                                                                                                      │
-│                                                                                            No traffic yet                                                                                            │
-│                                                                                 Point your browser at 127.0.0.1:8080                                                                                 │
-│                                                         ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                         │
-│                                                         ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃                                                         │
-│                                                         ┃ itself.                                                                          ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃ ✓ Proxy     listening on 127.0.0.1:8080                                          ┃                                                         │
-│                                                         ┃ … Browser   Waiting for your browser…                                            ┃                                                         │
-│                                                         ┃ … HTTPS     Waiting for an https:// page                                         ┃                                                         │
-│                                                         ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you     ┃                                                         │
-│                                                         ┃ test. The palette reopens this walkthrough.                                      ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-└─────────────────────────────────────────────────────────┃                                                                                  ┃─────────────────────────────────────────────────────────┘
-┌ Request ────────────────────────────────────────────────┃                                                                                  ┃─────────────────────────────────────────────────────────┐
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃                                                                                  ┃                                                         │
-│                                                         ┃ [ ◂ Back ]                                                              [ Done ] ┃                                                         │
-│                                                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter done · Esc close ┛                                                         │
-│                                                                                                  ││                                                                                                  │
-│                                        No request selected                                       ││                                                                                                  │
-│                                    Select one in HTTP history                                    ││                                       No response selected                                       │
-│                                   Ctrl+R Recast · Alt+I Ritual                                   ││                                    Select one in HTTP history                                    │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Proxy › First-run walkthrough │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                                                                       
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                                                                       
+  Held         0 │                                                              │                                                                                                                       
+  Map          0 │                                                              │                                                                                                                       
+  Findings     – │                                                              │                                                                                                                       
+  Signals      0 │                                                              │                                                                                                                       
+  Jobs         0 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Bench          │                                                              │                                                                                                                       
+  Recast       0 │                                                              │                                                                                                                       
+  Ritual       0 │                                                              │                                                                                                                       
+  Scanner      0 │                                                              │                                                                                                                       
+                 │                                                              │                                                  No request selected                                                  
+                 │                                                              │                                              Select one in HTTP history                                               
+                 │                                        ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Alt+I Ritual                                              
+                 │                                        ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃                                                          
+                 │                                        ┃ itself.                                                                          ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃ ✓ Proxy     listening on 127.0.0.1:8080                                          ┃                                                          
+                 │                                        ┃ … Browser   Waiting for your browser…                                            ┃                                                          
+                 │                                        ┃ … HTTPS     Waiting for an https:// page                                         ┃                                                          
+                 │                                        ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                        No traffic yet  ┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you     ┃                                                          
+                 │             Point your browser at 127.0┃ test. The palette reopens this walkthrough.                                      ┃                                                          
+                 │     Get the CA certificate at http://12┃                                                                                  ┃──────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles interc┃                                                                                  ┃                                                          
+                 │         Select a row · . pivots to ever┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃                                                                                  ┃                                                          
+                 │                                        ┃ [ ◂ Back ]                                                              [ Done ] ┃                                                          
+                 │                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter done · Esc close ┛                                                          
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                 No response selected                                                  
+                 │                                                              │                                              Select one in HTTP history                                               
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ● 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Traffic › First-run walkthrough │ Intercept off

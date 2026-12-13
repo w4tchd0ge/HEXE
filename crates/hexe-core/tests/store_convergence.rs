@@ -236,7 +236,8 @@ async fn findings_and_assets_converge_into_one_engagement_db() {
     for t in [
         "entries",
         "messages",
-        "blobs",
+        "pieces",
+        "head_pieces",
         "findings",
         "findings_blobs",
         "hosts",
@@ -270,20 +271,25 @@ async fn findings_and_assets_converge_into_one_engagement_db() {
         .unwrap();
     assert_eq!(out, JOB_OUTPUT, "job output byte-exact");
 
-    // The two identical request bodies share one history blob (refcount 2).
+    // The two identical requests share their history pieces (the request
+    // line: one row, refcount 2) and have equal recipes.
     let (reqs, refc): (i64, i64) = c
         .query_row(
-            "SELECT count(*), refcount FROM blobs
-             WHERE hash = (SELECT req_hash FROM messages WHERE id = ?)",
-            [ids[0].id.0],
+            "SELECT count(*), refcount FROM head_pieces WHERE bytes = ?",
+            [&b"GET /dup HTTP/1.1\r\n"[..]],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .unwrap();
-    assert_eq!(
-        (reqs, refc),
-        (1, 2),
-        "shared request body deduped, refcount 2"
-    );
+    assert_eq!((reqs, refc), (1, 2), "shared request deduped, refcount 2");
+    let same: bool = c
+        .query_row(
+            "SELECT (SELECT req_recipe FROM messages WHERE id = ?1)
+                  = (SELECT req_recipe FROM messages WHERE id = ?2)",
+            [ids[0].id.0, ids[1].id.0],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(same, "identical requests are the same recipe");
     drop(c);
 
     // Refcount GC: deleting one of the pair drops the refcount; deleting both
@@ -297,12 +303,12 @@ async fn findings_and_assets_converge_into_one_engagement_db() {
     let c = Connection::open(&engagement).unwrap();
     let left: i64 = c
         .query_row(
-            "SELECT count(*) FROM blobs WHERE bytes = ?",
-            [&b"GET /dup HTTP/1.1\r\nHost: a.example\r\n\r\n"[..]],
+            "SELECT count(*) FROM head_pieces WHERE bytes = ?",
+            [&b"GET /dup HTTP/1.1\r\n"[..]],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(left, 0, "orphan request blob GC'd after both rows deleted");
+    assert_eq!(left, 0, "orphan request piece GC'd after both rows deleted");
     drop(c);
 
     // Archive = copy the single file (with its WAL sidecars) and reopen.

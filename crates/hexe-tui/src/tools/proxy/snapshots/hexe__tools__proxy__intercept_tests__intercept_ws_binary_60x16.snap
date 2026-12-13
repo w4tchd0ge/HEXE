@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+assertion_line: 1421
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept 2   HTTP history   WebSockets history            
+ intercept on │ held 2 │ 0.0 Mb/s │ findings 0              
+ Held ▾ proxy 127.0.0.1:8080                      2 pending 
  [ Forward ] [ Drop ] [ Forward all ]   [ Intercept is on ] 
-┏ ▸ Intercept · WebSocket message to server 1 of 2 ━━━━━━━━┓
-┃ → ws:binary message to wss://chat.… · from 127.0.0.1:50… ┃
-┃  1 \x00\x01ping\xff                                      ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┗━ Ln 1, Col 1 · 0/7 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ·  ━┛
-┌ Pending · 2 ─────────────────────────────────────────────┐
-│ ▸  1 → ws:binary wss://chat.example.com/socket  22:13:21 │
-│    2 → GET       http://example.com/next        22:13:22 │
-└──────────────────────────────────────────────────────────┘
- Proxy │ Intercept on · 2 pending   ^F forward · ^P palette
+━ ▸ Intercept · WebSocket message to server 1 of 2 ━━━━━━━━━
+ → ws:binary message to wss://chat.… · from 127.0.0.1:5000… 
+  1 \x00\x01ping\xff                                        
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+─ Pending · 2 ──────────────────────────────────────────────
+ ▸  1 → ws:binary wss://chat.example.com/socket     22:13:21
+    2 → GET       http://example.com/next           22:13:22
+                                                            
+ Held │ Intercept on · 2 pending      ^F forward · ^G go to

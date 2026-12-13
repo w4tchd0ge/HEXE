@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 assertion_line: 391
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
    Host, service, path                                        Req Status Sev.   
          /account  GET                                          2 ▄▄▄▄▄▄       ▀
@@ -25,5 +26,4 @@ expression: a.screen()
          /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
        ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
        8080 http  Jetty 11 · not browsed                                       ▀
- ● ▼ fs01.corp.acme.test  192.0.2.20                                           ▀
  42 │ Intercept off             Enter open · ^G go to · ^P palette · Space menu

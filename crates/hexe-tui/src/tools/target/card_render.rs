@@ -569,6 +569,33 @@ fn draw_lines(
                         .set_stringn(r.x, r.y, "+", 1, Style::default().fg(theme.ok));
                 }
             }
+            CLine::Issue { severity, text } => {
+                // Playtest I2: the severity word and the issue in the
+                // severity's colour; the word reads without colour too.
+                let lab = format!(" {:<FACT_LABEL$}", hexe_core::graph::TLS_ISSUE_LABEL);
+                let word = format!("{} ", severity.label());
+                let room = r.width.saturating_sub(
+                    u16::try_from(columns::cells(&lab) + columns::cells(&word)).unwrap_or(0),
+                );
+                let style = if stale {
+                    theme.muted()
+                } else {
+                    crate::tools::findings::severity_style(*severity, theme)
+                };
+                frame.render_widget(
+                    Paragraph::new(Line::from(vec![
+                        Span::styled(lab, theme.muted()),
+                        Span::styled(word, style.add_modifier(Modifier::BOLD)),
+                        Span::styled(columns::fit(text, room), style),
+                    ])),
+                    r,
+                );
+                if card.is_new(i) {
+                    frame
+                        .buffer_mut()
+                        .set_stringn(r.x, r.y, "+", 1, Style::default().fg(theme.ok));
+                }
+            }
             CLine::Row {
                 segs,
                 act,
@@ -652,7 +679,12 @@ fn draw_lines(
                         new: new && !selected,
                     },
                     focused,
-                    stale,
+                    // One focus cue on screen (§10): a selected name row
+                    // keeps its `▸` while the card has no focus, but its
+                    // name is drawn muted, not in the name accent, which
+                    // read as a second cue beside the tree's band (I2/I3
+                    // UX review).
+                    stale || (selected && !focused && matches!(act, Act::CertName { .. })),
                     r,
                     frame,
                     theme,
@@ -739,10 +771,9 @@ fn relabel(t: &Target, act: &Act, segs: &[Seg]) -> Vec<Seg> {
     };
     use hexe_core::graph::PivotAction as P;
     let old = match p.action {
-        P::SendToRecast(id)
-        | P::SendToRitual(id)
-        | P::SendToComparer(id)
-        | P::RevealInsertion(id) => id,
+        P::SendToRecast(id) | P::SendToRitual(id) | P::SendToScry(id) | P::RevealInsertion(id) => {
+            id
+        }
         _ => return segs.to_vec(),
     };
     if old == subject {
@@ -1096,10 +1127,20 @@ pub(super) fn compact_rows(shown: &super::card::Shown) -> Vec<(String, String)> 
             // stays in the whole card; the peek keeps the first.
             CLine::Fact { label: "", .. } => {}
             CLine::Fact { label, value, .. } => facts.push(((*label).to_owned(), value.clone())),
+            CLine::Issue { severity, text } => facts.push((
+                hexe_core::graph::TLS_ISSUE_LABEL.to_owned(),
+                format!("{} {text}", severity.label()),
+            )),
             CLine::Row { segs, act, .. } => {
                 let text: String = segs.iter().map(|s| s.text.as_str()).collect();
                 if section == "Next" {
                     next.push(next_flow_text(segs));
+                } else if matches!(act, Act::Names { .. }) {
+                    // The fold row is no name; the names it stands for
+                    // still count in the peek's `+N`.
+                    if let Some((_, v)) = groups.iter_mut().find(|(l, _)| l == section) {
+                        v.extend(shown.names_folded.iter().map(|_| String::new()));
+                    }
                 } else if !matches!(act, Act::MoreRequests | Act::MoreFindings) {
                     let label = match section {
                         "Credentials" => "Creds",

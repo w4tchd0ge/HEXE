@@ -488,7 +488,8 @@ fn pause_ends_are_store_watermarks_not_notice_timing() {
     l.table.on_tick(t0 + Duration::from_secs(1), Some(&fake));
     serve(&mut l, &fake, &all);
     assert_eq!((l.table.matched(), l.table.total()), (Some(11), Some(11)));
-    assert!(l.table.row(10).is_some_and(|r| r.id == HistoryId(16)));
+    // Newest first (playtest B3): the new row is the top one.
+    assert!(l.table.row(0).is_some_and(|r| r.id == HistoryId(16)));
 }
 
 /// QA [G3]: pausing again while the resume's watermark is on its way
@@ -614,7 +615,8 @@ fn a_pending_rows_end_updates_the_logger_row_and_its_exchange() {
     all[2].outcome = HistoryOutcome::Pending;
     let fake = Fake::default();
     let mut l = loaded(&all, &fake);
-    act(&mut l, &fake, Action::ScrollBottom);
+    // Playtest B3: newest first, so the pending row is the top one.
+    act(&mut l, &fake, Action::ScrollTop);
     serve(&mut l, &fake, &all);
     assert_eq!(
         l.table.selected_row().map(|r| (r.id, r.outcome)),
@@ -747,8 +749,9 @@ fn sends_take_the_selected_row() {
     // Nothing selected yet.
     let reqs = act(&mut l, &fake, Action::SendToRitual);
     assert_eq!(toasts(&reqs), ["Select a request first"]);
-    act(&mut l, &fake, Action::ScrollTop);
-    act(&mut l, &fake, Action::ScrollDown);
+    // Newest first (playtest B3): row 2 is the second from the bottom.
+    act(&mut l, &fake, Action::ScrollBottom);
+    act(&mut l, &fake, Action::ScrollUp);
     serve(&mut l, &fake, &all);
     assert_eq!(l.table.selected_id(), Some(HistoryId(2)));
 
@@ -801,8 +804,8 @@ fn the_row_menu_has_the_sends_and_the_log_items() {
         Action::SendToRecast,
         Action::SendToRitual,
         Action::SendToTransmuter,
-        Action::SendToComparer,
-        Action::SendResponseToComparer,
+        Action::SendToScry,
+        Action::SendResponseToScry,
         Action::CopyAsCurl,
         Action::Logger(LoggerCmd::TogglePause),
         Action::Logger(LoggerCmd::Clear),
@@ -890,15 +893,17 @@ pub(crate) fn one_selected_state() -> AppState {
 
 #[test]
 fn log_snapshots_at_80x24_and_200x60() {
+    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
     for (w, h) in [(80, 24), (200, 60)] {
         let (_, _, l) = mixed();
-        let mut app = App::with_state(state_with(l), w, h);
+        let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), w, h);
         app.settle();
         let screen = app.screen();
         assert!(screen.contains("Log · 24"), "{screen}");
         assert!(screen.contains("Recast"), "Tool column: {screen}");
         assert!(screen.contains("Ritual"), "{screen}");
-        assert!(screen.contains("GET /api/users/42 HTTP/1.1"), "{screen}");
+        // Newest first (playtest B3): the second row is #23.
+        assert!(screen.contains("GET /search?q=x HTTP/1.1"), "{screen}");
         insta::assert_snapshot!(format!("logger_table_{w}x{h}"), screen);
         // Mouse: headers sort, chips filter, the border buttons pause and
         // clear, rows select.
@@ -920,6 +925,7 @@ fn log_snapshots_at_80x24_and_200x60() {
 
 #[test]
 fn paused_and_filtered_snapshot() {
+    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
     let (all, fake, mut l) = mixed();
     act(&mut l, &fake, Action::Logger(LoggerCmd::TogglePause));
     act(
@@ -932,7 +938,7 @@ fn paused_and_filtered_snapshot() {
     for _ in 0..2 {
         added(&mut l, &fake, &mut more, Instant::now());
     }
-    let mut app = App::with_state(state_with(l), 80, 24);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 80, 24);
     app.settle();
     let screen = app.screen();
     assert!(
@@ -971,8 +977,9 @@ fn empty_states_teach() {
 
 #[test]
 fn clicks_reach_the_logger() {
+    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
     let (_, _, l) = mixed();
-    let mut app = App::with_state(state_with(l), 120, 40);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 120, 40);
     app.settle();
     let (x, y) = app.find(|t| {
         matches!(
@@ -1024,11 +1031,12 @@ async fn a_recast_send_is_logged_as_recast() {
     app.act(Action::SelectTab(ToolId::Recast.tab()));
     app.act(Action::CastRequest);
     app.act(Action::SelectTab(ToolId::Logger.tab()));
-    app.wait_for_screen(&mut rig, "/g3-logger-probe").await;
+    // The lens list cuts the path to its column: `/g3-logger-p…`.
+    app.wait_for_screen(&mut rig, "/g3-logger-p").await;
     let screen = app.screen();
     let line = screen
         .lines()
-        .find(|l| l.contains("/g3-logger-probe") && l.contains("GET"))
+        .find(|l| l.contains("/g3-logger-p") && l.contains("GET"))
         .unwrap_or_else(|| panic!("{screen}"));
     assert!(line.contains("Recast"), "{line}");
 
@@ -1052,11 +1060,7 @@ async fn a_recast_send_is_logged_as_recast() {
     // Proxy history does not show it.
     app.act(Action::SelectTab(ToolId::Proxy.tab()));
     app.pump(&mut rig, Duration::from_millis(300)).await;
-    assert!(
-        !app.screen().contains("/g3-logger-probe"),
-        "{}",
-        app.screen()
-    );
+    assert!(!app.screen().contains("/g3-logger-p"), "{}", app.screen());
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
@@ -1088,21 +1092,21 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
         _ => None,
     };
     assert_eq!(
-        state(&app, &Action::SendToComparer),
+        state(&app, &Action::SendToScry),
         Some(Some("loading")),
         "built before the record"
     );
     app.pump(&mut rig, Duration::from_millis(300)).await;
     for a in [
-        Action::SendToComparer,
-        Action::SendResponseToComparer,
+        Action::SendToScry,
+        Action::SendResponseToScry,
         Action::SendToTransmuter,
     ] {
         if let Some(s) = state(&app, &a) {
             assert_eq!(s, None, "{a:?} after the record");
         }
     }
-    assert_eq!(state(&app, &Action::SendToComparer), Some(None));
+    assert_eq!(state(&app, &Action::SendToScry), Some(None));
     // QA-130: the rebuild keeps the app's Findings rows.
     for a in [
         Action::SendToTransmuter,
@@ -1128,11 +1132,12 @@ fn line_with<'a>(screen: &'a str, needle: &str) -> &'a str {
 /// way), not clipped to `St`.
 #[test]
 fn status_column_is_whole_at_60x16() {
+    // ST0.a: lens differs — the lens Traffic list header shows no sort arrow (`#▲`) (QA-2755)
     let (_, _, l) = mixed();
-    let mut app = App::with_state(state_with(l), 60, 16);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 60, 16);
     app.settle();
     let screen = app.screen();
-    let header = line_with(&screen, "#▲");
+    let header = line_with(&screen, "#▼");
     assert!(header.contains("Status"), "{screen}");
     assert!(header.contains("Host"), "{screen}");
     assert!(header.contains("URL"), "{screen}");
@@ -1185,16 +1190,17 @@ fn the_filter_placeholder_is_readable_at_80x24() {
     app.settle();
     app.act(Action::Search);
     let screen = app.screen();
-    let bar = line_with(&screen, "Filter: ");
+    // The lens filter row: `/ ` and the placeholder after the lens name.
+    let bar = line_with(&screen, "/ text");
     assert!(
-        bar.contains("Filter: text, host: method: status: source:"),
+        bar.contains("/ text, host: method: status: source:"),
         "{screen}"
     );
     insta::assert_snapshot!("logger_filter_open_80x24", screen);
     app.type_text("a");
     let screen = app.screen();
-    let bar = line_with(&screen, "Filter: ");
-    assert!(bar.contains("5xx"), "chips come back: {screen}");
+    let bar = line_with(&screen, "Traffic ▾");
+    assert!(bar.contains("proxy"), "chips come back: {screen}");
     assert!(!bar.contains("method:"), "{screen}");
 }
 
@@ -1203,6 +1209,7 @@ fn the_filter_placeholder_is_readable_at_80x24() {
 /// chips while on, clickable to turn off.
 #[test]
 fn every_active_filter_has_a_visible_chip() {
+    // ST0.a: lens differs — the lens Traffic filter row drops the on `params`, `scope` and `mime:` chips (QA-2754)
     let (_, fake, mut l) = mixed();
     for t in [
         FilterToggle::Status(StatusClass::ServerError),
@@ -1222,7 +1229,7 @@ fn every_active_filter_has_a_visible_chip() {
     for (w, h) in [(120, 40), (80, 24), (60, 16)] {
         let mut l2 = Logger::default();
         l2.table.filter = l.table.filter.clone();
-        let mut app = App::with_state(state_with(l2), w, h);
+        let mut app = App::with_state(crate::testkit::classic_state(state_with(l2)), w, h);
         app.settle();
         let screen = app.screen();
         let bar = line_with(&screen, "params");
@@ -1235,7 +1242,7 @@ fn every_active_filter_has_a_visible_chip() {
         }
     }
     // Clicking a toggle chip turns it off.
-    let mut app = App::with_state(state_with(l), 120, 40);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 120, 40);
     app.settle();
     let want = Action::History(HistoryAction::Filter(FilterToggle::HideStatic));
     let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(want.clone())));
@@ -1245,8 +1252,30 @@ fn every_active_filter_has_a_visible_chip() {
     assert!(screen.contains("params"), "{screen}");
 }
 
-/// #13: the scanner and extension chips are hidden while off (nothing
-/// records from those tools yet).
+/// Playtest B8: the hide list is Proxy history's. The Logger opens with no
+/// filter, has no `assets` chip, and the toggle (it is in the palette for
+/// every history view) changes nothing here and says so.
+#[test]
+fn the_logger_has_no_hide_list() {
+    let (all, fake, mut l) = mixed();
+    assert!(l.table.filter.hide.is_empty() && !l.table.filter.is_active());
+    let before = l.table.matched();
+    let mut cx = ToolCx::default();
+    l.handle_with(
+        &Action::History(HistoryAction::Filter(FilterToggle::HideList)),
+        Some(&fake),
+        &mut cx,
+    );
+    serve(&mut l, &fake, &all);
+    assert!(!l.table.filter.is_active());
+    assert_eq!(l.table.matched(), before);
+    let mut app = App::with_state(state_with(l), 120, 40);
+    app.settle();
+    assert!(!app.screen().contains("assets"), "{}", app.screen());
+}
+
+/// #13: the scanner and extension chips are hidden while off and no row
+/// of theirs was seen.
 #[test]
 fn late_source_chips_show_only_while_on() {
     let (_, _, l) = mixed();
@@ -1258,12 +1287,72 @@ fn late_source_chips_show_only_while_on() {
     assert!(!bar.contains("ext"), "{screen}");
 }
 
+/// QA-2910: once a scanner row is in the log (live, or in a loaded page)
+/// its source chip is on the line, off, like the others; a click on it
+/// filters to the scanner's rows. The extension chip stays away while no
+/// extension row was seen.
+#[test]
+fn a_late_source_chip_shows_once_its_tool_has_rows() {
+    let scanner = Action::Logger(LoggerCmd::Source(SourceChip::Scanner));
+    let has = |app: &App, a: &Action| {
+        app.hits()
+            .regions()
+            .iter()
+            .any(|(_, t)| matches!(t, HitTarget::Button(b) if **b == *a))
+    };
+    // Live: the row arrives while the Logger is open.
+    let (mut all, fake, mut l) = mixed();
+    assert!(!l.has_rows_from(SourceChip::Scanner));
+    let mut probe = row(25);
+    probe.source = ToolSource::Scanner;
+    all.push(probe.clone());
+    l.on_notice(
+        &EngineNotice::HistoryAdded {
+            summary: Box::new(probe),
+            total: all.len() as u64,
+        },
+        Some(&fake),
+        Instant::now(),
+    );
+    serve(&mut l, &fake, &all);
+    assert!(l.has_rows_from(SourceChip::Scanner));
+    assert!(!l.has_rows_from(SourceChip::Extension));
+    let mut app = App::with_state(state_with(l), 160, 45);
+    app.lens();
+    app.settle();
+    let screen = app.screen();
+    let bar = line_with(&screen, "ritual");
+    assert!(bar.contains("scanner"), "{screen}");
+    assert!(!bar.contains("ext"), "{screen}");
+    assert!(has(&app, &scanner), "the chip is a button\n{screen}");
+
+    // Loaded: the rows were there before the Logger opened.
+    let fake = Fake::default();
+    let mut l = loaded(&all, &fake);
+    assert!(l.has_rows_from(SourceChip::Scanner));
+    // The chip's action (a click, the palette) filters to the source.
+    act(&mut l, &fake, scanner);
+    assert!(l.table.filter.sources.contains(&ToolSource::Scanner));
+    act(
+        &mut l,
+        &fake,
+        Action::Logger(LoggerCmd::Source(SourceChip::Scanner)),
+    );
+    serve(&mut l, &fake, &all);
+    let mut app = App::with_state(state_with(l), 160, 45);
+    app.lens();
+    app.settle();
+    let screen = app.screen();
+    assert!(line_with(&screen, "ritual").contains("scanner"), "{screen}");
+}
+
 /// #4, #9, #14: pause reads from the title (`paused` in warn, `N left
 /// out`), the empty state and the status bar say so, the tab label turns
 /// warn on other tabs, and at 60 columns the title shortens before the
 /// resume button drops.
 #[test]
 fn pause_copy_and_state() {
+    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
     let (all, fake, mut l) = mixed();
     act(&mut l, &fake, Action::Logger(LoggerCmd::TogglePause));
     serve(&mut l, &fake, &all);
@@ -1271,7 +1360,7 @@ fn pause_copy_and_state() {
     for _ in 0..3 {
         added(&mut l, &fake, &mut more, Instant::now());
     }
-    let mut app = App::with_state(state_with(l), 80, 24);
+    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 80, 24);
     app.settle();
     let screen = app.screen();
     assert!(
@@ -1430,12 +1519,12 @@ fn the_lens_log_has_the_exchange_column_from_100() {
     let screen = app.screen();
     let sep = |app: &App| {
         (0..120u16)
-            .filter(|&x| (1..39).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+            .filter(|&x| (2..39).all(|y| app.buffer()[(x, y)].symbol() == "│"))
             .collect::<Vec<_>>()
     };
     assert_eq!(sep(&app), [57], "{screen}");
-    let first = screen.lines().next().unwrap_or_default().to_owned();
-    assert!(first.contains("│ #2 · ritual ·"), "{first}");
+    let first = screen.lines().nth(1).unwrap_or_default().to_owned();
+    assert!(first.contains("│ #23 · ritual ·"), "{first}");
     assert!(screen.contains("─ Request ·"), "{screen}");
     assert!(screen.contains("─ Response ·"), "{screen}");
     let focus = |app: &App| {

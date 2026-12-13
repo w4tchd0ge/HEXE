@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 681
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Settings ▾ / filter…
     · 0-1 @accent | 1-10 accent_fg@accent b | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
 ─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -41,13 +42,11 @@ expression: app.styled_at(depth)
     · 1-2 accent b | 5-13 text | 17-19 text_muted | 20-21 border | 24-65 text | 67-79 text_muted
    Logging          │   [x] palette › Reload this plugin reloads…  shown 0 of 3
     · 3-10 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Keymap           │   [x] Plugin key taken · palette › Go to E…  shown 0 of 3
-    · 3-9 text | 20-21 border | 24-65 text | 67-79 text_muted
- ── read-only ──    │ [tutorial] mode ──────────────────────────────────────────
-    · 1-21 border | 22-37 text_muted | 38-80 border
-   Editors          │ How much help appears by itself
-    · 3-10 text | 20-21 border | 22-53 text
-     Tools          │ Unset by default · set in config.toml:2 · [ Reset ]
-    · 5-10 text | 20-21 border | 22-63 text_muted | 64-73 accent
- Settings │ Intercept off more  Right next · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-10 accent@surface b | 10-26 text_muted@surface | 26-32 text@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface
+   Keymap           │ [tutorial] mode ──────────────────────────────────────────
+    · 3-9 text | 20-21 border | 22-37 text_muted | 38-80 border
+ ── read-only ──    │ How much help appears by itself
+    · 1-21 border | 22-53 text
+   Editors          │ Unset by default · set in config.toml:2 · [ Reset ]
+    · 3-10 text | 20-21 border | 22-63 text_muted | 64-73 accent
+ Settings │ Intercept off       Right next · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-10 accent@surface b | 10-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

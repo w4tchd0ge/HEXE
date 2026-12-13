@@ -48,14 +48,17 @@ use crate::tools::{
 };
 
 /// Chips in the filter bar, dropped from the end when space is short. The
-/// first [`STATUS_CHIPS`] are the status group; `scope` keeps in-scope
-/// rows (G1/B6; with no scope rules everything is in scope); `clear`
-/// follows while any filter is active and is never dropped.
-const CHIPS: [FilterToggle; 8] = [
+/// first [`STATUS_CHIPS`] are the status group; `hide:assets` is the
+/// view's hide list (playtest B8; drawn only while the list has a class);
+/// `scope` keeps in-scope rows (G1/B6; with no scope rules everything is
+/// in scope); `clear` follows while any filter is active and is never
+/// dropped.
+const CHIPS: [FilterToggle; 9] = [
     FilterToggle::Status(StatusClass::Success),
     FilterToggle::Status(StatusClass::Redirect),
     FilterToggle::Status(StatusClass::ClientError),
     FilterToggle::Status(StatusClass::ServerError),
+    FilterToggle::HideList,
     FilterToggle::HideStatic,
     FilterToggle::HasParams,
     FilterToggle::InScope,
@@ -63,14 +66,18 @@ const CHIPS: [FilterToggle; 8] = [
 ];
 
 /// The context line's quick filters (lens, mocks 1 and 3): the status
-/// group, `static`, `scope`, then `params` and `mime:` while they are set.
-const LENS_CHIPS: [FilterToggle; 8] = [
+/// group, `static`, `scope`, `assets` (the hide list, B8), then `params`
+/// and `mime:` while they are set. `assets` stands after `scope`: idle
+/// lasting chips give way in line order, and the chip that turns the
+/// default filter back on must be the last of them to go.
+const LENS_CHIPS: [FilterToggle; 9] = [
     FilterToggle::Status(StatusClass::Success),
     FilterToggle::Status(StatusClass::Redirect),
     FilterToggle::Status(StatusClass::ClientError),
     FilterToggle::Status(StatusClass::ServerError),
     FilterToggle::HideStatic,
     FilterToggle::InScope,
+    FilterToggle::HideList,
     FilterToggle::HasParams,
     FilterToggle::MimeNext,
 ];
@@ -109,8 +116,55 @@ pub(super) fn context_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
 fn lens_chip_label(f: &super::filter::HistoryFilter, c: FilterToggle) -> String {
     match c {
         FilterToggle::HideStatic => "static".into(),
+        FilterToggle::HideList => "assets".into(),
         other => chip_label(f, other),
     }
+}
+
+/// Columns from which the lens list says what its hide list hides.
+pub(super) const HIDE_NOTE_COLS: u16 = 120;
+
+/// Rows the list keeps above the hide note (below, the rows win).
+const HIDE_NOTE_MIN_ROWS: u16 = 8;
+
+/// The lens list's hide note (QA-2901): its text (`assets hides 1:
+/// images, media, CSS, fonts, source maps`, cut to the list), the row
+/// it takes (the last of `list`) and the rest for the list. `None` under
+/// [`HIDE_NOTE_COLS`] columns (`cols`: the frame's), in a short list, over
+/// the empty lines, and while the list hides nothing.
+pub(super) fn hide_note(
+    p: &Proxy,
+    empty: bool,
+    cols: u16,
+    list: Rect,
+) -> Option<(String, Rect, Rect)> {
+    let t = &p.table;
+    let f = &t.filter;
+    if empty || cols < HIDE_NOTE_COLS || list.height < HIDE_NOTE_MIN_ROWS + 2 || !f.hides() {
+        return None;
+    }
+    // The count is the list's own only while nothing else narrows it.
+    let hidden = match (t.matched(), t.total()) {
+        (Some(n), Some(m)) if !f.narrowed_by_hand() => m.saturating_sub(n),
+        _ => 0,
+    };
+    // Sized for the 62-cell list: the count leads, so a cut takes the
+    // last class name, never the number.
+    let text = if hidden > 0 {
+        format!(" assets hides {hidden}: {}", f.hide_text())
+    } else {
+        format!(" assets hides {}", f.hide_text())
+    };
+    let row = Rect {
+        y: list.y + list.height - 1,
+        height: 1,
+        ..list
+    };
+    let rest = Rect {
+        height: list.height - 1,
+        ..list
+    };
+    Some((columns::fit(&text, list.width.saturating_sub(1)), row, rest))
 }
 
 /// Traffic › `proxy`.
@@ -125,10 +179,7 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
         .unwrap_or_else(|| "/".to_owned());
     let filter = &p.table.filter;
     let focused = focused(p, HISTORY, cx);
-    let field = |f: &'a super::filter::LineInput| Field::Text {
-        text: f.text(),
-        caret: f.caret(),
-    };
+    let field = |f: &'a super::filter::LineInput| Field::Line(f);
     line.filter = Some(match &p.input {
         Some(Input::Filter(f)) => FilterSlot::Editing {
             prefix: if filter.search_bodies {
@@ -164,6 +215,8 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
         .filter(|c| {
             !matches!(c, FilterToggle::HasParams | FilterToggle::MimeNext) || filter.is_on(**c)
         })
+        // B8: no hide list (an empty `[proxy] history_hide`), no chip.
+        .filter(|c| **c != FilterToggle::HideList || !filter.hide.is_empty())
         .enumerate()
         .map(|(i, c)| {
             let chip = QuickChip::filter(
@@ -182,7 +235,9 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
             }
         })
         .collect();
-    if filter.is_active() {
+    // B8: the hide list alone (on from the start) brings no `clear`: its
+    // own chip turns it off. `clear` still turns it off with the rest.
+    if filter.narrowed_by_hand() {
         line.chips.push(QuickChip::command(
             chip_label(filter, FilterToggle::Clear),
             Action::History(HistoryAction::Filter(FilterToggle::Clear)),
@@ -197,7 +252,7 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
             None => "",
         };
         line.badges.push(Badge {
-            text: format!("{unseen} new{arrow}"),
+            text: format!("{} new{arrow}", crate::ui::compact_count(unseen)),
             kind: BadgeKind::Accent,
             action: Some(Action::History(HistoryAction::Newest)),
         });
@@ -209,7 +264,7 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
             noun: "flows",
         });
         let at = t.selected().map_or(0, |i| i.saturating_add(1));
-        line.position = Some(format!("{at}/{m}"));
+        line.position = Some(crate::ui::position(at, m));
     }
     line
 }
@@ -475,12 +530,24 @@ pub(crate) fn padded(rect: Rect, theme: &Theme) -> Rect {
     }
 }
 
-fn history_title(p: &Proxy) -> String {
+/// The classic pane title in `width` cells: the count, and what the hide
+/// list hides while it is on and the words fit (B8).
+fn history_title(p: &Proxy, width: u16) -> String {
     let t = &p.table;
-    match (t.matched(), t.total()) {
+    let title = match (t.matched(), t.total()) {
         (Some(n), Some(m)) if t.filter.is_active() => format!("HTTP history · {n} of {m}"),
         (_, Some(m)) if m > 0 => format!("HTTP history · {m}"),
         _ => "HTTP history".to_owned(),
+    };
+    if !t.filter.hides() {
+        return title;
+    }
+    let long = format!("{title} · hiding {}", t.filter.hide_text());
+    // The frame: corners, the focus mark and a space on either side.
+    if columns::cells(&long) + 8 <= usize::from(width) {
+        long
+    } else {
+        title
     }
 }
 
@@ -501,7 +568,7 @@ fn render_history(
         frame.render_widget(ratatui::widgets::Block::default().style(theme.base()), rect);
         rect
     } else {
-        let title = history_title(p);
+        let title = history_title(p, rect.width);
         let block = pane_block(&title, focused(p, HISTORY, cx), theme);
         let inner = block.inner(rect);
         frame.render_widget(block, rect);
@@ -511,7 +578,8 @@ fn render_history(
     let t = &p.table;
 
     // Nothing recorded yet (or no engine): the onboarding empty state.
-    let empty_history = t.surely_empty() && !t.filter.is_active();
+    // The hide list alone (on by default, B8) hides nothing of nothing.
+    let empty_history = t.surely_empty() && !t.filter.narrowed_by_hand();
     if empty_history && p.input.is_none() {
         let mut lines: Vec<Filled> = match cx.values.proxy_down {
             // CQ-3: a stopped proxy owns no address to point a browser at
@@ -536,6 +604,17 @@ fn render_history(
         // U3: the path-first Traffic list (no padding: the marker is the
         // first cell, as in the brief's mocks).
         let empty = body_empty_lines(p, cx, &chain);
+        // QA-2901: what `assets` hides, in words. The chip is one word and
+        // the list's context line (62 cells beside the exchange) is full,
+        // so from 120 columns the note has the list's last row: muted,
+        // while the list is on, never over the empty lines.
+        let inner = match hide_note(p, empty.is_some(), frame.area().width, inner) {
+            Some((text, row, rest)) => {
+                frame.render_widget(Paragraph::new(Line::styled(text, theme.muted())), row);
+                rest
+            }
+            None => inner,
+        };
         let body = super::lens_list::render(
             &super::lens_list::PROXY_SET,
             &p.lens,
@@ -631,16 +710,16 @@ fn render_history(
                     |k| format!("{k} clear filters"),
                 );
             let s = if hidden == 1 { "" } else { "s" };
-            empty_state(
-                &[
-                    "No matching items".to_owned(),
-                    format!("{hidden} item{s} hidden by the filter"),
-                    format!("{search} edit · {clear}"),
-                ],
-                body,
-                frame,
-                theme,
-            );
+            let mut lines = vec![
+                "No matching items".to_owned(),
+                format!("{hidden} item{s} hidden by the filter"),
+            ];
+            // B8: the hide list is on from the start, so say what it is.
+            if t.filter.hides() {
+                lines.push(format!("assets hidden: {}", t.filter.hide_text()));
+            }
+            lines.push(format!("{search} edit · {clear}"));
+            empty_state(&lines, body, frame, theme);
             return;
         }
         Some(_) => {}
@@ -722,11 +801,16 @@ fn body_empty_lines(p: &Proxy, cx: &RenderCx, chain: &[Context]) -> Option<Vec<S
                     |k| format!("{k} clear filters"),
                 );
             let s = if hidden == 1 { "" } else { "s" };
-            Some(vec![
+            let mut lines = vec![
                 "No matching items".to_owned(),
                 format!("{hidden} item{s} hidden by the filter"),
-                format!("{search} edit · {clear}"),
-            ])
+            ];
+            // B8: the hide list is on from the start, so say what it is.
+            if t.filter.hides() {
+                lines.push(format!("assets hidden: {}", t.filter.hide_text()));
+            }
+            lines.push(format!("{search} edit · {clear}"));
+            Some(lines)
         }
         Some(_) => None,
     }
@@ -737,10 +821,12 @@ pub(crate) fn chip_label(f: &super::filter::HistoryFilter, c: FilterToggle) -> S
     match c {
         FilterToggle::Status(s) => s.label().to_owned(),
         FilterToggle::HideStatic => "hide:static".into(),
+        FilterToggle::HideList => "hide:assets".into(),
         FilterToggle::HasParams => "params".into(),
         FilterToggle::InScope => "scope".into(),
         FilterToggle::MimeNext => format!("mime:{}", f.mime.label()),
         FilterToggle::Clear => "clear".into(),
+        FilterToggle::Reset => "reset".into(),
     }
 }
 
@@ -757,10 +843,15 @@ fn render_filter_bar(
     // Chips, right-aligned; drop from the end (never `clear`) until the
     // text keeps room. Each chip has a space before it, the first one
     // after the status group two.
-    let mut chips: Vec<(FilterToggle, String)> =
-        CHIPS.iter().map(|c| (*c, chip_label(filter, *c))).collect();
+    let mut chips: Vec<(FilterToggle, String)> = CHIPS
+        .iter()
+        // B8: no hide list (an empty `[proxy] history_hide`), no chip.
+        .filter(|c| **c != FilterToggle::HideList || !filter.hide.is_empty())
+        .map(|c| (*c, chip_label(filter, *c)))
+        .collect();
+    // B8: not for the hide list alone (its own chip turns it off).
     let clear = filter
-        .is_active()
+        .narrowed_by_hand()
         .then(|| (FilterToggle::Clear, chip_label(filter, FilterToggle::Clear)));
     let gap_before = |i: usize| -> u16 {
         if i == STATUS_CHIPS {
@@ -1017,7 +1108,7 @@ fn render_badge(p: &Proxy, rect: Rect, frame: &mut Frame, hits: &mut HitMap, the
         Some(false) => " ↑",
         None => "",
     };
-    let text = format!(" {n} new{arrow} ");
+    let text = format!(" {} new{arrow} ", crate::ui::compact_count(n));
     let w = u16::try_from(columns::cells(&text)).unwrap_or(0);
     if w + 4 > rect.width {
         return 0;

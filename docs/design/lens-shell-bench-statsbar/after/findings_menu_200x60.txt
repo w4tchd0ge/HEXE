@@ -1,0 +1,60 @@
+ intercept off │ held 0 │ 1.2 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂█ │ ram 182 MB ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁███ │ findings 0 │ ◆ acme-shop │ 14:00                                                                            
+ ◆ acme-shop     │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │          ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓             
+                 │                                                              │─ Request ┃ No findings yet                                                                              ┃─────────────
+▸ Traffic      – │                                                              │          ┃                                                                                              ┃             
+  Held         0 │                                                              │          ┃ Passive checks read proxied traffic in scope; for an                                         ┃             
+  Map          0 │                                                              │          ┃ active scan press F9 on a request, then pick a check.                                        ┃             
+  Findings     – │                                                              │          ┃                                                                                              ┃             
+  Signals      0 │                                                              │          ┃                                                                                              ┃             
+  Jobs         0 │                                                              │          ┃                                                                                              ┃             
+                 │                                                              │          ┃                                                                                              ┃             
+                 │                                                              │          ┃                                                                                              ┃             
+  Bench          │                                                              │          ┃                                                                                              ┃             
+  Recast       0 │                                                              │          ┃                                                                                              ┃             
+  Ritual       0 │                                                              │          ┃                                                                                              ┃             
+  Scanner      0 │                                                              │          ┃                                                                                              ┃             
+                 │                                                              │          ┃                                                                                              ┃             
+                 │                                                              │          ┗ f filter · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual                                              
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                        No traffic yet                        │                                                                                                                       
+                 │             Point your browser at 127.0.0.1:8080             │                                                                                                                       
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │─ Response ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept                   │                                                                                                                       
+                 │         Select a row · . pivots to every next action         │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                 No response selected                                                  
+                 │                                                              │                                              Select one in HTTP history                                               
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Traffic › Findings │ Intercept off                                                                                                                                                                     

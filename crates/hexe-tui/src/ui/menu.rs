@@ -58,6 +58,18 @@ struct RowText {
     tagged: bool,
     /// `right` is an [`crate::menu::Item::note`] (muted).
     noted: bool,
+    /// An enabled row's [`crate::menu::Item::cue`], drawn left of `right`.
+    cue: Option<&'static str>,
+}
+
+/// Cells between a row's cue and its right column.
+const CUE_GAP: u16 = 2;
+/// Fewest label cells a cue leaves: a narrower row drops its cue.
+const CUE_MIN_LABEL: u16 = 12;
+
+/// Cells a row's cue takes with its gap (0 without one).
+fn cue_cells(t: &RowText) -> u16 {
+    t.cue.map_or(0, |c| width(c).saturating_add(CUE_GAP))
 }
 
 fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> RowText {
@@ -81,6 +93,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             checked: i.checked,
             tagged: i.disabled.is_none() && i.tag.is_some(),
             noted: i.disabled.is_none() && i.tag.is_none() && i.note.is_some(),
+            cue: i.cue.filter(|_| i.disabled.is_none()),
         },
         Entry::Submenu(s) => RowText {
             label: s.label.clone(),
@@ -92,6 +105,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             checked: None,
             tagged: false,
             noted: s.disabled.is_none() && s.note.is_some(),
+            cue: None,
         },
         Entry::Header(h) => RowText {
             label: h.clone(),
@@ -99,6 +113,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             checked: None,
             tagged: false,
             noted: false,
+            cue: None,
         },
         Entry::Separator => RowText {
             label: String::new(),
@@ -106,6 +121,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             checked: None,
             tagged: false,
             noted: false,
+            cue: None,
         },
     }
 }
@@ -130,6 +146,7 @@ fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
                 .saturating_add(check_w)
                 .saturating_add(width(&t.label))
                 .saturating_add(gap)
+                .saturating_add(cue_cells(&t))
                 .saturating_add(right)
                 .saturating_add(1)
         })
@@ -523,8 +540,35 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
                 .saturating_sub(right_w)
                 .saturating_sub(gap)
                 .saturating_sub(1);
+            // The cue sits left of the right column; the label gives way to
+            // it, down to `CUE_MIN_LABEL` cells (then the cue is dropped).
+            let cue = t.cue.filter(|_| {
+                room.saturating_sub(cue_cells(&t)) >= CUE_MIN_LABEL.min(width(&t.label))
+            });
+            let room = room.saturating_sub(if cue.is_some() { cue_cells(&t) } else { 0 });
             left.push(Span::raw(ellipsize(&t.label, room)));
             frame.render_widget(Paragraph::new(Line::from(left)).style(base), row);
+            if let Some(cue) = cue {
+                let w = width(cue);
+                let x = inner
+                    .x
+                    .saturating_add(inner.width)
+                    .saturating_sub(1)
+                    .saturating_sub(right_w)
+                    .saturating_sub(CUE_GAP)
+                    .saturating_sub(w);
+                // `accent`; a selected row keeps its one style (reverse
+                // video in 16 colours and no-colour mode).
+                let style = if selected {
+                    base
+                } else {
+                    base.patch(Style::default().fg(theme.accent))
+                };
+                frame.render_widget(
+                    Paragraph::new(Span::styled(cue, style)),
+                    Rect::new(x, y, w, 1),
+                );
+            }
             if right_w > 0 && right_w < inner.width {
                 let kr = Rect::new(inner.x + inner.width - right_w - 1, y, right_w, 1);
                 let style = if selected {

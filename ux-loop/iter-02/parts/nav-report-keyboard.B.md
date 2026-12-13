@@ -188,10 +188,10 @@ Extensions: `key ctrl+g x` · `key l` (3 plugins) · `key shift+f10` (row menu).
 
 **F-KB-12** `focus-unclear` (colour-only): canary rows, Hits rows and scan Issues rows show the selected row only by a grey background (`bg=#444444`), no `▸`.
 
-**F-KB-13** `inconsistent-binding`: the Scan tasks context menu is titled `request #21` and starts with `→ Send to Comparer` / `Related` pivots, though the selected thing is task #1.
+**F-KB-13** `inconsistent-binding`: the Scan tasks context menu is titled `request #21` and starts with `→ Send to Scry` / `Related` pivots, though the selected thing is task #1.
 ```
  5 | ┏ request #21 ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- 7 | ┃▸ → Send to Comparer                   ┃
+ 7 | ┃▸ → Send to Scry                   ┃
 14 | ┃  Open scan detail               Enter ┃
 ```
 

@@ -1,0 +1,29 @@
+# XML external resolution (SC7, out-of-band). At the XML prolog (between the
+# declaration and the root element) a document type declaration naming a
+# fresh Oracle URL as its external subset is inserted; the check reports when
+# the target looks the address up or fetches it: its XML parser resolves
+# external references. The probe names only the Oracle address, never a local
+# resource. Needs an Oracle backend; a miss is inconclusive, never "safe".
+[check]
+id = "xml-external-resolution"
+name = "XML parser resolves external references (out-of-band)"
+kind = "single"
+severity = "high"
+tags = ["xml", "out-of-band", "oast"]
+contexts = ["body.xml.prolog"]
+payloads = ['<!DOCTYPE hexe SYSTEM "{{oast.url}}">']
+description = "An XML document declaring an external document type at an Oracle address made the target look it up or fetch it: the parser resolves external references."
+verify = "Open the interaction in Oracle: a fetch from the target's own address confirms the parser resolved it."
+remediation = "Disable DTD processing and external entity / subset resolution in the XML parser."
+references = ["CWE-611"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = false
+max_requests = 3
+oast_wait_secs = 10

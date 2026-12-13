@@ -36,7 +36,7 @@ Counts: 32 findings. Major 9, minor 16, polish 7. Fix now 28, needs owner decisi
   ```
   ┃  Send                                 ┃
   ┃▸ → Send to Ritual                     ┃
-  ┃  → Send to Comparer                   ┃
+  ┃  → Send to Scry                   ┃
   …
   ┃  Send to Recast                Ctrl+R ┃
   ```
@@ -184,7 +184,7 @@ Counts: 32 findings. Major 9, minor 16, polish 7. Fix now 28, needs owner decisi
 - Screen: scans   Sizes: all
 - Evidence: live, Issues focused, `Alt+I`: status row `Send to Ritual: not available yet` (the app's fallback at `app.rs:3871-3874`). The same row's pivot menu has `→ Send to Ritual` and it works (`scans-menu/120x40__issue-pivot-keyboard.txt`).
 - Skill: Input, Focus, and Editing; CONV-17.
-- Change: the Ritual and Comparer keys act on the issue's evidence request, the same way the pivot rows do.
+- Change: the Ritual and Scry keys act on the issue's evidence request, the same way the pivot rows do.
 - Acceptance: Issues focused, `Alt+I` → `✓ Sent to Ritual #1 …`.
 - Bucket: fix now
 - Files: `tools/scanner/mod.rs`

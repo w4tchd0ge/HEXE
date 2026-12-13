@@ -1,0 +1,39 @@
+# Host-override headers. Appends a forwarding/host header naming a reserved
+# marker host (`.example` never resolves) and fires only when the marker comes
+# back as the *authority* of a URL in the response — a link, `Location` or a
+# password-reset URL built from the attacker-controlled host. A debug echo of
+# the request headers (the marker after `: `, never after `//`) is not that.
+[check]
+id = "host-override-headers"
+name = "Host taken from a forwarding header"
+kind = "single"
+severity = "medium"
+tags = ["host-header", "cache-poisoning", "password-reset"]
+class = "active"
+# A whole appended header line (the SC4 `header.append` structural point).
+contexts = ["header.append"]
+payloads = [
+  "X-Forwarded-Host: hexeHostOv3rride.example",
+  "Forwarded: host=hexeHostOv3rride.example",
+  "X-Host: hexeHostOv3rride.example",
+]
+description = "A forwarding header's value is used to build an absolute URL in the response, so a request header controls the host the page points at."
+verify = "Confirm the reflected host reaches a security-relevant URL (a password-reset link, OAuth redirect or a cached Location), not just a debug echo."
+remediation = "Build absolute URLs from a configured canonical host, never from a request header; ignore X-Forwarded-Host / Forwarded unless it comes from a trusted proxy."
+references = ["CWE-644"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  max_confidence = 0.85      # firm: links are built from the marker host
+  # The marker as a URL authority: after `scheme:`, `//` or `scheme://`, past
+  # an optional userinfo, ended by a port, `/ ? # \` or the line end. A marker
+  # echoed as a header value (after `: `) never matches.
+  patterns = ['(?:https?:)?[/\\]{2}(?:[^/\\?#@\s]*@)?hexeHostOv3rride\.example(?::[0-9]*)?(?:[/\\?#]|\s|$)']
+
+[check.run]
+calibrate = false
+max_requests = 12

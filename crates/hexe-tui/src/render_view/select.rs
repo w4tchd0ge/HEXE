@@ -114,25 +114,91 @@ pub struct RowRef {
     pub last: bool,
 }
 
-/// The characters of output line `i` of `r`.
-pub fn line_chars(r: &Rendered, i: usize) -> Option<Vec<char>> {
-    super::with_line(r, i, |l| {
-        l.spans.iter().flat_map(|s| s.text.chars()).collect()
-    })
+/// Lines of displayed text a [`TextSelection`] works over: the Render
+/// view's output ([`Rendered`]) and any other read-only text a tool draws
+/// itself (Jobs › Output and Results, playtest A5). The selection only
+/// ever asks for the lines on screen and the ones being copied.
+pub trait Lines {
+    /// How many lines there are.
+    fn count(&self) -> usize;
+    /// The characters of line `i`, as displayed.
+    fn chars(&self, i: usize) -> Option<Vec<char>>;
+    /// Characters in line `i` (without building them, where that is
+    /// cheaper).
+    fn len(&self, i: usize) -> Option<usize> {
+        self.chars(i).map(|c| c.len())
+    }
+    /// Where the rows of line `i` (its `chars`) start when drawn `cols`
+    /// cells wide (character indices; the first is 0): the same wrapping
+    /// the drawing uses. One clipped row is `[0]`.
+    fn row_starts(&self, i: usize, chars: &[char], cols: u16) -> Vec<usize>;
+    /// The first line Select all takes (lines above it are notices).
+    fn first_body_line(&self) -> usize {
+        0
+    }
 }
 
-/// The rows of output line `chars` wrapped to `cols` (as drawn). A
-/// `tabular` line is one clipped row (QA-141), matching the drawing.
-fn rows_of(line: usize, chars: &[char], cols: u16, tabular: bool) -> Vec<RowRef> {
-    if tabular {
-        return vec![RowRef {
-            line,
-            start: 0,
-            end: chars.len(),
-            last: true,
-        }];
+impl Lines for Rendered {
+    fn count(&self) -> usize {
+        super::line_count(self)
     }
-    let starts = super::draw::row_starts(chars.iter().copied(), usize::from(cols), usize::MAX);
+
+    fn chars(&self, i: usize) -> Option<Vec<char>> {
+        super::with_line(self, i, |l| {
+            l.spans.iter().flat_map(|s| s.text.chars()).collect()
+        })
+    }
+
+    fn len(&self, i: usize) -> Option<usize> {
+        super::with_line(self, i, |l| {
+            l.spans.iter().map(|s| s.text.chars().count()).sum()
+        })
+    }
+
+    fn row_starts(&self, i: usize, chars: &[char], cols: u16) -> Vec<usize> {
+        // A tabular line is one clipped row (QA-141), matching the drawing.
+        if super::line_tabular(self, i) {
+            return vec![0];
+        }
+        super::draw::row_starts(chars.iter().copied(), usize::from(cols), usize::MAX)
+    }
+
+    fn first_body_line(&self) -> usize {
+        self.notes.len() + self.build_notes.len()
+    }
+}
+
+impl<T: Lines + ?Sized> Lines for std::sync::Arc<T> {
+    fn count(&self) -> usize {
+        (**self).count()
+    }
+
+    fn chars(&self, i: usize) -> Option<Vec<char>> {
+        (**self).chars(i)
+    }
+
+    fn len(&self, i: usize) -> Option<usize> {
+        (**self).len(i)
+    }
+
+    fn row_starts(&self, i: usize, chars: &[char], cols: u16) -> Vec<usize> {
+        (**self).row_starts(i, chars, cols)
+    }
+
+    fn first_body_line(&self) -> usize {
+        (**self).first_body_line()
+    }
+}
+
+/// The characters of output line `i` of `r`.
+pub fn line_chars(r: &dyn Lines, i: usize) -> Option<Vec<char>> {
+    r.chars(i)
+}
+
+/// The rows of output line `line` (its `chars`) wrapped to `cols` (as
+/// drawn).
+fn rows_of(r: &dyn Lines, line: usize, chars: &[char], cols: u16) -> Vec<RowRef> {
+    let starts = r.row_starts(line, chars, cols);
     let n = starts.len();
     (0..n)
         .map(|k| {
@@ -150,15 +216,15 @@ fn rows_of(line: usize, chars: &[char], cols: u16, tabular: bool) -> Vec<RowRef>
 
 /// The rows the Render view shows from row `row` of line `line` (as
 /// [`super::draw::visible_rows`] lays them out), at most `rows` of them.
-pub fn visible(r: &Rendered, line: usize, row: usize, cols: u16, rows: u16) -> Vec<RowRef> {
+pub fn visible(r: &dyn Lines, line: usize, row: usize, cols: u16, rows: u16) -> Vec<RowRef> {
     let max = usize::from(rows);
-    let total = super::line_count(r);
+    let total = r.count();
     let mut out = Vec::with_capacity(max);
     let mut i = line.min(total.saturating_sub(1));
     let mut first = true;
     while out.len() < max && i < total {
         let Some(chars) = line_chars(r, i) else { break };
-        let mut v = rows_of(i, &chars, cols, super::line_tabular(r, i));
+        let mut v = rows_of(r, i, &chars, cols);
         if first {
             let skip = row.min(v.len().saturating_sub(1));
             v.drain(..skip);
@@ -173,7 +239,7 @@ pub fn visible(r: &Rendered, line: usize, row: usize, cols: u16, rows: u16) -> V
 
 /// The position under column `x` (cells from the area's left edge) of
 /// visible row `rr`.
-fn pos_in_row(r: &Rendered, rr: RowRef, x: u16) -> TextPos {
+fn pos_in_row(r: &dyn Lines, rr: RowRef, x: u16) -> TextPos {
     let chars = line_chars(r, rr.line).unwrap_or_default();
     let mut used = 0usize;
     let x = usize::from(x);
@@ -197,7 +263,7 @@ fn pos_in_row(r: &Rendered, rr: RowRef, x: u16) -> TextPos {
 /// to (`line`, `sub`) in text `area`. With `clamp`, cells outside the
 /// area map to its nearest edge; without, they map to `None`.
 pub fn pos_at(
-    r: &Rendered,
+    r: &dyn Lines,
     area: Rect,
     (line, sub): (usize, usize),
     (col, row): (u16, u16),
@@ -228,10 +294,10 @@ pub fn pos_at(
 }
 
 /// The displayed text from `a` to `b` (`a <= b`), lines joined with `\n`.
-pub fn text(r: &Rendered, a: TextPos, b: TextPos) -> String {
+pub fn text(r: &dyn Lines, a: TextPos, b: TextPos) -> String {
     let mut out = String::new();
     // An end past the output is the end of its last line.
-    let Some(last) = super::line_count(r).checked_sub(1) else {
+    let Some(last) = r.count().checked_sub(1) else {
         return out;
     };
     let b = if b.line > last {
@@ -263,16 +329,14 @@ pub fn text(r: &Rendered, a: TextPos, b: TextPos) -> String {
 }
 
 /// Characters in line `i` of `r`'s output (without building them).
-fn line_len(r: &Rendered, i: usize) -> Option<usize> {
-    super::with_line(r, i, |l| {
-        l.spans.iter().map(|s| s.text.chars().count()).sum()
-    })
+fn line_len(r: &dyn Lines, i: usize) -> Option<usize> {
+    r.len(i)
 }
 
 /// Characters [`text`] returns for `a..b` (line breaks count one each),
 /// counted without building the text: the border shows it every frame.
-pub fn char_count(r: &Rendered, a: TextPos, b: TextPos) -> usize {
-    let Some(last) = super::line_count(r).checked_sub(1) else {
+pub fn char_count(r: &dyn Lines, a: TextPos, b: TextPos) -> usize {
+    let Some(last) = r.count().checked_sub(1) else {
         return 0;
     };
     let b = if b.line > last {
@@ -302,7 +366,7 @@ fn is_word(c: char) -> bool {
 }
 
 /// The word around `p` (`None` on a non-word character).
-fn word_at(r: &Rendered, p: TextPos) -> Option<(TextPos, TextPos)> {
+fn word_at(r: &dyn Lines, p: TextPos) -> Option<(TextPos, TextPos)> {
     let chars = line_chars(r, p.line)?;
     let at = |i: usize| chars.get(i).copied().is_some_and(is_word);
     if !at(p.ch) {
@@ -329,7 +393,7 @@ fn word_at(r: &Rendered, p: TextPos) -> Option<(TextPos, TextPos)> {
 }
 
 /// The whole output line around `p`.
-fn line_at(r: &Rendered, p: TextPos) -> (TextPos, TextPos) {
+fn line_at(r: &dyn Lines, p: TextPos) -> (TextPos, TextPos) {
     let len = line_chars(r, p.line).map_or(0, |c| c.len());
     (
         TextPos {
@@ -390,7 +454,7 @@ impl Gesture {
 /// selected cells get [`Theme::on_selection`] (the text keeps its
 /// colour), and a selected line break shows as one cell after the line.
 pub fn paint(
-    r: &Rendered,
+    r: &dyn Lines,
     rows: &[RowRef],
     sel: (TextPos, TextPos),
     area: Rect,
@@ -450,7 +514,7 @@ fn paint_cell(buf: &mut Buffer, area: Rect, dx: usize, y: u16, theme: &Theme) {
 /// the last frame drew it in, and the scroll position.
 pub struct Viewport<'a> {
     /// The output.
-    pub rendered: &'a Rendered,
+    pub rendered: &'a dyn Lines,
     /// The text area of the last frame.
     pub area: Rect,
     /// Scroll position (line, wrapped row).
@@ -587,10 +651,10 @@ impl TextSelection {
     /// Selects all of `r`'s body: its text output, never the notices above
     /// it (UX E6 request 1; a drag may still take a notice). Nothing is
     /// selected when there is no text output (a picture, notices only).
-    pub fn select_all(&mut self, r: &Rendered) {
+    pub fn select_all(&mut self, r: &dyn Lines) {
         self.drag = None;
-        let first = r.notes.len() + r.build_notes.len();
-        let Some(last) = super::line_count(r).checked_sub(1).filter(|&l| l >= first) else {
+        let first = r.first_body_line();
+        let Some(last) = r.count().checked_sub(1).filter(|&l| l >= first) else {
             self.anchor = None;
             self.head = TextPos::default();
             return;
@@ -610,6 +674,97 @@ impl TextSelection {
     pub fn stop_autoscroll(&mut self) {
         if let Some(d) = self.drag.as_mut() {
             d.outside = None;
+        }
+    }
+}
+
+/// One keyboard step of the selection's moving end (Shift+arrow, as in
+/// the editor).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// One character back (over a line break at a line's start).
+    Left,
+    /// One character on (over a line break at a line's end).
+    Right,
+    /// The line above, same character index where it has one.
+    Up,
+    /// The line below, same character index where it has one.
+    Down,
+    /// The start of the line.
+    Home,
+    /// The end of the line.
+    End,
+}
+
+impl TextSelection {
+    /// Selects `a..b` (tests).
+    #[cfg(test)]
+    pub fn select(&mut self, a: TextPos, b: TextPos) {
+        self.drag = None;
+        self.set(a, b);
+    }
+
+    /// Moves the selection's end one keyboard `step` over `r`, anchoring
+    /// at `start` when nothing is anchored yet. Returns the moved end
+    /// (for the host to scroll to); `None` when there are no lines.
+    pub fn extend(&mut self, r: &dyn Lines, step: Step, start: TextPos) -> Option<TextPos> {
+        let last = r.count().checked_sub(1)?;
+        self.drag = None;
+        let len = |i: usize| r.len(i).unwrap_or(0);
+        let clamp = |p: TextPos| {
+            let line = p.line.min(last);
+            TextPos {
+                line,
+                ch: p.ch.min(len(line)),
+            }
+        };
+        let (anchor, head) = match self.anchor {
+            Some(a) => (clamp(a), clamp(self.head)),
+            None => (clamp(start), clamp(start)),
+        };
+        let TextPos { line, ch } = head;
+        let next = match step {
+            Step::Left if ch > 0 => TextPos { line, ch: ch - 1 },
+            Step::Left if line > 0 => TextPos {
+                line: line - 1,
+                ch: len(line - 1),
+            },
+            Step::Left => head,
+            Step::Right if ch < len(line) => TextPos { line, ch: ch + 1 },
+            Step::Right if line < last => TextPos {
+                line: line + 1,
+                ch: 0,
+            },
+            Step::Right => head,
+            Step::Up if line > 0 => clamp(TextPos { line: line - 1, ch }),
+            Step::Up => TextPos { line: 0, ch: 0 },
+            Step::Down if line < last => clamp(TextPos { line: line + 1, ch }),
+            Step::Down => TextPos {
+                line: last,
+                ch: len(last),
+            },
+            Step::Home => TextPos { line, ch: 0 },
+            Step::End => TextPos {
+                line,
+                ch: len(line),
+            },
+        };
+        self.set(anchor, next);
+        Some(next)
+    }
+
+    /// The first `n` lines are gone (a scrollback that drops its oldest
+    /// lines): the selection keeps naming the same text; a part that was
+    /// in the dropped lines ends at the new first line's start.
+    pub fn shift_up(&mut self, n: usize) {
+        let shift = |p: TextPos| match p.line.checked_sub(n) {
+            Some(line) => TextPos { line, ch: p.ch },
+            None => TextPos::default(),
+        };
+        self.anchor = self.anchor.map(shift);
+        self.head = shift(self.head);
+        if let Some(d) = self.drag.as_mut() {
+            d.anchor = shift(d.anchor);
         }
     }
 }

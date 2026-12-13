@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- Transmuter ▾ │ panels  recipe
-    · 0-1 @accent | 1-12 border@accent b | 12-15 border@surface | 15-16 @selection | 16-23 border@selection b | 23-24 @surface | 24-60 border@surface
-─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓──
-    · 0-1 border | 2-4 border_focus@surface | 4-13 accent@surface b | 13-43 border_focus@surface | 43-56 text_muted@surface | 56-58 border_focus@surface | 58-60 border
- T┃ Tasks for you in the demo shop. Each ticks itself    ┃
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0
+    · 0-1 @surface | 1-60 border@surface
+ T┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓
+    · 0-1 @accent | 1-2 border@accent b | 2-4 border_focus@surface | 4-13 accent@surface b | 13-43 border_focus@surface | 43-56 text_muted@surface | 56-60 border_focus@surface
+─ ┃ Tasks for you in the demo shop. Each ticks itself    ┃──
+    · 0-1 border | 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface | 58-60 border
+ T┃ off.                                                 ┃
     · 0-1 @selection | 1-2 border@selection b | 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
-  ┃ off.                                                 ┃
-    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
   ┃                                                      ┃
     · 2-58 border_focus@surface
   ┃▸ [ ] Find the request that redirects       [ Hint ]  ┃

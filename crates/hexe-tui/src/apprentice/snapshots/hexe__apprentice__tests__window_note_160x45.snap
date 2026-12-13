@@ -1,50 +1,49 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
-assertion_line: 293
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
- Intercept   HTTP history   WebSockets history                                                                                                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                        No traffic yet                                                                        │
-│                                                             Point your browser at 127.0.0.1:8080                                                             │
-│                                                     Get the CA certificate at http://127.0.0.1:8080/cert                                                     │
-│                                                                   Ctrl+T toggles intercept                                                                   │
-│                                                         Select a row · . pivots to every next action                                                         │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
-┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃ add_note · ok                                                    ┃│
-│                                                                              ││          ┃ ▸ Note  qty accepts negative numbers                 quarantined ┃│
-│                                                                              ││          ┃   about  param qty · host shop.example                           ┃│
-│                                                                              ││          ┃   The cart endpoint takes qty=-3 and returns 201, so line totals ┃│
-│                                                                              ││          ┃   can go negative. Seen on #11 and #23.                          ┃│
-│                                                                              ││          ┃   [ Accept ]   [ Discard ]   [ Delete ]                          ┃│
-│                              No request selected                             ││          ┃                                                                  ┃│
-│                          Select one in HTTP history                          ││          ┃                                                                  ┃│
-│                         Ctrl+R Recast · Alt+I Ritual                         ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃ > prompts come from your MCP client · 1 connected                ┃│
-│                                                                              ││          ┃                                                                  ┃│
-└──────────────────────────────────────────────────────────────────────────────┘└──────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
- Apprentice │ 127.0.0.1:8080 · Intercept off                                               Enter accept · z open · d discard · x delete · Sh-F9 halt · Esc hide
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │                                                              │                                                                               
+  Findings     – │                                                              │                                                                               
+  Signals      0 │                                                              │                                                                               
+  Jobs         0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                              No request selected                              
+  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+  Scanner      0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                        No traffic yet                        │                                                                               
+                 │             Point your browser at 127.0.0.1:8080             │                                                                               
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
+                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next action         │          ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+                 │                                                              │          ┃ about  no selection attached                                     ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃ add_note · ok                                                    ┃ 
+                 │                                                              │          ┃ ▸ Note  qty accepts negative numbers                 quarantined ┃ 
+                 │                                                              │          ┃   about  param qty · host shop.example                           ┃ 
+                 │                                                              │          ┃   The cart endpoint takes qty=-3 and returns 201, so line totals ┃ 
+                 │                                                              │          ┃   can go negative. Seen on #11 and #23.                          ┃ 
+                 │                                                              │          ┃   [ Accept ]   [ Discard ]   [ Delete ]                          ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+  Apprentice   1 │                                                              │          ┃                                                                  ┃ 
+  ● T1 · local   │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+  Proxy          │                                                              │          ┃                                                                  ┃ 
+  ○ 127.0.0.1    │                                                              │          ┃ > prompts come from your MCP client · 1 connected                ┃ 
+    :8080        │                                                              │          ┃                                                                  ┃ 
+  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Apprentice │ Intercept off                           Enter accept · z open · d discard · x delete · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

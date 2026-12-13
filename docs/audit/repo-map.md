@@ -73,7 +73,7 @@ Top-level modules declared in `lib.rs:14-43`:
 | `actions` | Node/service action model: build, prepare, batch, replay, edit-rules, wordlists, sessions for external-tool runs | `actions/mod.rs` (+ `def.rs`, `prepare.rs`, `replay.rs`, `scan.rs`, `session.rs`, `edit_rules.rs`, `wordlists.rs`, `registry.rs`) |
 | `assets` | Hosts/services/nmap-import model + **its own SQLite store** (`hxas`); gnmap/smb/tls parsers, sniffing, validation | `assets/mod.rs`, `assets/store.rs:120` |
 | `cert` | Local MITM CA + per-host leaf signing/caching | `cert/mod.rs`, `cert/host.rs` |
-| `compare` | Comparer diff engine: own linear-space Myers with a work budget | `compare/mod.rs`, `compare/myers.rs` |
+| `compare` | Scry diff engine: own linear-space Myers with a work budget | `compare/mod.rs`, `compare/myers.rs` |
 | `contain` | Panic/hook containment helpers (bound untrusted-input work) | `contain.rs` |
 | `creds` | Credential refs + OS-keychain backend trait, secret delivery to tools | `creds/mod.rs` (`backend.rs`, `deliver.rs`, `secret.rs`, `store.rs`) |
 | `event` | **`EngineEvent`** enum: engine → TUI channel payloads | `event.rs:15` |
@@ -94,7 +94,7 @@ Top-level modules declared in `lib.rs:14-43`:
 | `recorder` | (thin) recorder glue re-exported from history | `recorder.rs` |
 | `redact` | Shared secret/auth-header redaction (findings export, job output) | `redact.rs` |
 | `render` | Response render pipeline: classify, charset, html/svg/image/text renderers, image_source, pdf worker/stub, registry/service/cache | `render/mod.rs`, `render/classify.rs`, `render/image_source.rs`, `render/pdf_stub.rs` |
-| `ritual` | Fuzzer (Ritual, ex-Intruder): attack model, runner, payload sets, grep-match, Oracle payloads, records | `ritual/mod.rs`, `ritual/attack.rs`, `ritual/runner.rs`, `ritual/payload.rs`, `ritual/oracle.rs` |
+| `ritual` | Fuzzer (Ritual): attack model, runner, payload sets, grep-match, Oracle payloads, records | `ritual/mod.rs`, `ritual/attack.rs`, `ritual/runner.rs`, `ritual/payload.rs`, `ritual/oracle.rs` |
 | `scope` | Scope rules engine (host/path/port), JSON import/export, review, hooks | `scope/mod.rs`, `scope/rule.rs`, `scope/host.rs`, `scope/hooks.rs` |
 | `sitemap` | Site map built as a **view over history** (not a store) | `sitemap/mod.rs` |
 | `tools` | External-tool adapters + registry: nmap, ffuf, nxc, subfinder, sslscan, generic; target naming, retarget, policy, discovery, runner | `tools/mod.rs`, `tools/registry.rs`, `tools/nmap.rs`, `tools/ffuf.rs`, `tools/target.rs` |
@@ -145,7 +145,7 @@ Each implements `ToolView` (`tools/mod.rs`) owning a `PaneSet`.
   `recast/` + `recast.rs` (`CastRequest`), `ritual/` (`RitualCmd`
   `ritual/actions.rs:158`), `transmuter/` (`TransmuterCmd`/`PanelCmd`),
   `oracle/` (OAST, `OastCmd` `oracle/actions.rs:10`), `target/` (`TargetCmd`),
-  `comparer/`, `logger/` (`LoggerCmd`), `findings/` (`FindingsCmd`),
+  `scry/`, `logger/` (`LoggerCmd`), `findings/` (`FindingsCmd`),
   `jobs/` (`JobsCmd`), `extensions/` (`ExtensionsCmd`), `settings/`
   (`SettingsCmd`).
 - `scanner.rs:1` — **placeholder panes only** ("placeholder panes until H1").
@@ -243,7 +243,7 @@ owning a `PaneSet` (focusable panes, focus, scroll). They reach the engine via
 send-to-tool/overlays/toasts) and receive async replies via
 `ToolView::on_engine`. Rendering is a pure function recording hit-test
 regions. The tool set is fixed in source (`tools/mod.rs:21-35`): proxy, recast,
-ritual, transmuter, oracle, target, comparer, logger, findings, jobs,
+ritual, transmuter, oracle, target, scry, logger, findings, jobs,
 extensions, settings (+ placeholder scanner). **Plugins** register through the
 `Registration`-handle registry in `plugin/registry.rs` (arch rule 8); scanner
 checks/oracles are **reserved** surfaces (`plugin/scanner.rs`), not yet driven.

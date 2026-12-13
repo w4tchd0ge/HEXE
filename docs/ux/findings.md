@@ -187,7 +187,7 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
   pinned request, as pinned, in a new Recast / Ritual tab (never sent; the
   viewer's request selection becomes Ritual's position); its blob is read
   first when it is not at hand. The list, Evidence-row and viewer menus
-  carry `Send to Recast`, `Send to Ritual`, `Send to Comparer` and `Show in
+  carry `Send to Recast`, `Send to Ritual`, `Send to Scry` and `Show in
   Traffic` (`findings.show_in_traffic`, no default key: the pinned history
   row selected in Traffic, the shown side's first highlight marked); each is
   disabled with its reason (`no request`, `no history row`, `loading…`).
@@ -261,7 +261,7 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
   empty state come from the live keymap, never literals.
 - **Context menus:** every message or row menu that offers Send to
   Recast gets both rows right after the send group (Send to Recast,
-  Ritual, Transmuter, Comparer, **Create finding from this**, **Add as
+  Ritual, Transmuter, Scry, **Create finding from this**, **Add as
   evidence to…**). Disabled rows say why (`no request selected`,
   `loading`, `response only`, `not HTTP`). **[review, decision 3]** The
   two rows stay flat in every menu, with no submenu. Create finding is

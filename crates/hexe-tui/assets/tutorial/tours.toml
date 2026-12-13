@@ -69,8 +69,19 @@ covered_by = "scan"
 [[tour.step]]
 anchors = ["region:context line"]
 # SC2 (`scanner-issues.md` first visit) is folded into this card: the
-# Scanner is Jobs › scans and a tour is one card.
-words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. In Jobs › scans each issue row names its source and how often it was seen; a passive one sent no request."
+# Scanner is Jobs › scans and a tour is one card. SC3 has its own card
+# (`scan-oast` below).
+words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. In Jobs › scans each issue row names its source; a passive one sent no request."
+
+# SC3 (`scanner-oast.md` first visit): the first time the Scanner lists an
+# out-of-band task that is listening or came back late. Look only.
+[[tour]]
+id = "scan-oast"
+title = "Out-of-band scans"
+when = "scan-oast"
+[[tour.step]]
+anchors = ["region:selected task"]
+words = "An out-of-band scan with no reply says `listening`: HEXE keeps asking the Oracle. `! late` means it was called afterwards; the evidence rows name the channel (dns, http, smtp) and {scanner.open_oracle} shows the call."
 
 [[tour]]
 id = "bench"
@@ -79,7 +90,7 @@ when = "bench"
 covered_by = "recast"
 [[tour.step]]
 anchors = ["hint:shell.go_menu", "region:status line"]
-words = "What you work on lands on the bench: Recast items, attacks, scans. {shell.go_menu} lists it; a group casts only when you press {recast.cast_group}."
+words = "What you work on lands on the bench: Recast items, attacks, scans. {shell.go_menu} opens its tools; a group casts only when you press {recast.cast_group}."
 
 [[tour]]
 id = "ritual"
@@ -137,3 +148,23 @@ when = "plugin-tab"
 [[tour.step]]
 anchors = ["button:plugin_view.actions", "region:plugin strip"]
 words = "A plugin's view, drawn by HEXE: the ◇ and the name here say whose. {plugin_view.actions} lists its actions, {extensions.show} its state and keys."
+
+# SC5 (`scanner-params.md` tutorial checklist): the first insertion dropdown
+# that listed a check ending in `…`, shown once the menu is closed.
+[[tour]]
+id = "params-check-row"
+title = "Checks with parameters"
+when = "params-check-row"
+[[tour.step]]
+anchors = ["region:status line"]
+words = "A check ending in … asks for a fact first. Fields marked * are required; red words say what to fix. Defaults and {nav.cancel} send nothing."
+
+# SC7 (`insertion-layered.md` tutorial checklist): the first reveal that
+# draws an Inside strip (points inside an encoded value).
+[[tour]]
+id = "insertion-inside"
+title = "Inside encoded values"
+when = "insertion-inside"
+[[tour.step]]
+anchors = ["region:inside strip", "region:insertion legend"]
+words = "The Inside row lists fields inside an encoded value. A chip's legend shows the decoded path; its checks are the carrier's, encoded for you. {insertion.inside} jumps there."

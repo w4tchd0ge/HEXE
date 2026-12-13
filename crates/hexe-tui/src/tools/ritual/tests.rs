@@ -134,7 +134,7 @@ fn a_selection_becomes_a_classified_point_and_nothing_starts() {
     assert_eq!(p.name, "q");
     assert_eq!(tab.template.overlays().len(), 1, "drawn as an overlay");
     assert_eq!(tab.attack, AttackState::Idle, "rule 9: never starts");
-    assert_eq!(t, ["Ritual #1 · 1 § · {tab.select.4} shows it"]);
+    assert_eq!(t, ["Ritual #1 · 1 ¤ · {tab.select.4} shows it"]);
     assert_eq!(tab.target, Some(target()));
 }
 
@@ -145,7 +145,7 @@ fn an_invalid_selection_opens_the_tab_and_says_why() {
     let (i, t) = with_positions(std::iter::once(crlf + 1..crlf + 3).collect());
     assert!(tab(&i).points.is_empty());
     assert!(tab(&i).pos_error.is_some());
-    assert_eq!(t, ["Ritual #1 · selection is not a §"]);
+    assert_eq!(t, ["Ritual #1 · selection is not a point"]);
 }
 
 /// Ctrl+I (Alt+I on legacy terminals) on a Recast selection, through the
@@ -160,12 +160,15 @@ fn alt_i_on_a_recast_selection_sends_a_point() {
     app.act(Action::SelectTab(TabId(2)))
         .keys("ctrl+home right right right right right right right right");
     app.keys("shift+right shift+right shift+right alt+i");
-    assert_eq!(app.toast(), "Ritual #1 · 1 § · goes to Ritual");
+    assert_eq!(app.toast(), "Ritual #1 · 1 ¤ · goes to Ritual");
     app.act(Action::SelectTab(TabId(3)));
     let screen = app.screen();
-    assert!(screen.contains("Template · 1 §"), "{screen}");
-    assert!(screen.contains("q URL param · URL (form)"), "{screen}");
-    assert!(screen.contains("Positions · Sniper"), "{screen}");
+    assert!(screen.contains("Template · 1 ¤"), "{screen}");
+    assert!(
+        screen.contains("q URL param · encode ‹ URL (form) ›"),
+        "{screen}"
+    );
+    assert!(screen.contains("Positions · Single"), "{screen}");
 }
 
 // ---- Positions ----------------------------------------------------------------
@@ -195,7 +198,7 @@ fn add_clear_and_auto_positions() {
     assert_eq!(toasts(&mut c), ["Cleared 1 position", "Marked 5 positions"]);
 }
 
-/// Review request 3: Clear § and Auto § say what they did.
+/// Review request 3: Clear points and Auto points say what they did.
 #[test]
 fn clear_and_auto_toast_their_counts() {
     let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
@@ -208,7 +211,7 @@ fn clear_and_auto_toast_their_counts() {
     assert_eq!(toasts(&mut c), ["No positions to clear"]);
 }
 
-/// Auto § with nothing to find keeps the hand-placed points.
+/// Auto points with nothing to find keeps the hand-placed points.
 #[test]
 fn auto_with_nothing_found_keeps_the_points() {
     let mut i = Ritual::default();
@@ -222,10 +225,10 @@ fn auto_with_nothing_found_keeps_the_points() {
     toasts(&mut c);
     i.handle(&Action::Ritual(RitualCmd::AutoPoints), &mut c);
     assert_eq!(tab(&i).points.len(), 1);
-    assert_eq!(toasts(&mut c), ["Nothing to mark · select text, add §"]);
+    assert_eq!(toasts(&mut c), ["Nothing to mark · select text, add point"]);
 }
 
-/// Review request 10: Auto § marks no header; *Auto § including headers*
+/// Review request 10: Auto points marks no header; *Auto points including headers*
 /// marks ordinary ones but never hop-by-hop, Host or Content-Length.
 #[test]
 fn auto_marks_headers_only_when_asked() {
@@ -261,7 +264,7 @@ fn an_overlapping_point_is_refused_with_an_error() {
     assert!(err.contains("overlaps"), "{err}");
     let reqs = c.take_requests();
     assert!(reqs.iter().any(|r| matches!(r,
-        AppRequest::Toast(t, ToastLevel::Error) if t == "Not added · overlaps another §")));
+        AppRequest::Toast(t, ToastLevel::Error) if t == "Not added · overlaps another point")));
     // The error is drawn in the Positions pane.
     let mut app = App::sized(120, 40);
     app.install(Box::new(i));
@@ -310,8 +313,9 @@ fn point_list_cycles_type_and_encoding_and_removes() {
     i.handle(&key(Key::Right), &mut c);
     assert_eq!(
         tab(&i).setup.attack_type,
-        hexe_core::ritual::AttackType::BatteringRam
+        hexe_core::ritual::AttackType::Mirror
     );
+    i.handle(&Action::ScrollDown, &mut c);
     i.handle(&Action::ScrollDown, &mut c);
     let enc = tab(&i).points.get(0).map(|p| p.encoding.clone());
     i.handle(&key(Key::Right), &mut c);
@@ -328,7 +332,7 @@ fn payload_count_follows_items_and_attack_type() {
     tab_mut(&mut i).view = RitualView::Payloads;
     let mut c = cx();
     i.handle(&Action::Paste("a\nb\nc".into()), &mut c);
-    assert_eq!(tab(&i).setup.estimate(2).label(), "6 requests", "sniper");
+    assert_eq!(tab(&i).setup.estimate(2).label(), "6 requests", "single");
     i.handle(&Action::Ritual(RitualCmd::AttackType), &mut c);
     assert_eq!(tab(&i).setup.estimate(2).label(), "3 requests", "ram");
     let mut app = App::sized(80, 24);
@@ -487,11 +491,12 @@ fn enter_or_double_click_on_a_result_reads_the_response() {
 /// Start); no pause/cancel override hides `^R Recast`.
 #[test]
 fn running_hints_are_the_panes_own() {
+    // ST0.a: lens differs — the 80-cell status line keeps only the first pane hint, QA-2757
     let (mut i, _) = with_positions(vec![span_of("abc")]);
     feed(&mut i, vec![result(0, "zero", Some(200))], 5);
     assert!(tab(&i).attack.is_live());
     let labels = |i: &Ritual| -> Vec<&str> { i.hints().iter().map(|h| h.verb).collect() };
-    assert_eq!(labels(&i), ["add §", "view", "new tab"]);
+    assert_eq!(labels(&i), ["add point", "view", "new tab"]);
     tab_mut(&mut i).view = RitualView::Payloads;
     assert_eq!(labels(&i), ["view", "new tab"]);
     tab_mut(&mut i).view = RitualView::Results;
@@ -499,11 +504,12 @@ fn running_hints_are_the_panes_own() {
     assert_eq!(labels(&i), ["sort", "Recast", "view"]);
     tab_mut(&mut i).attack = AttackState::Idle;
     tab_mut(&mut i).view = RitualView::Positions;
-    assert_eq!(labels(&i), ["add §", "start", "view", "new tab"]);
+    assert_eq!(labels(&i), ["add point", "start", "view", "new tab"]);
     // On screen at 80×24 while running.
     tab_mut(&mut i).view = RitualView::Results;
     feed(&mut i, vec![], 5);
     let mut app = App::sized(80, 24);
+    app.classic();
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
     let bottom = app.screen().lines().last().unwrap_or_default().to_owned();
@@ -534,8 +540,8 @@ fn results_context_menu_offers_recast_and_copy() {
     assert!(menu
         .item(&Action::SendToRecast)
         .is_some_and(|it| it.disabled.is_some()));
-    // H3: Send to Comparer (request / response) wait for the record too.
-    for a in [Action::SendToComparer, Action::SendResponseToComparer] {
+    // H3: Send to Scry (request / response) wait for the record too.
+    for a in [Action::SendToScry, Action::SendResponseToScry] {
         assert_eq!(
             menu.item(&a).and_then(|it| it.disabled),
             Some("loading"),
@@ -562,7 +568,7 @@ fn results_context_menu_offers_recast_and_copy() {
     assert!(screen.contains("Copy payload"), "{screen}");
 }
 
-/// QA-92: the Send to Comparer label numbers the row as the table does
+/// QA-92: the Send to Scry label numbers the row as the table does
 /// (1-based), not by the zero-based result index.
 #[test]
 fn compare_labels_number_rows_like_the_table() {
@@ -848,7 +854,7 @@ fn preloaded() -> Ritual {
     let (mut i, _) = with_positions(vec![span_of("al"), span_of("pw")]);
     {
         let t = tab_mut(&mut i);
-        t.setup.attack_type = hexe_core::ritual::AttackType::ClusterBomb;
+        t.setup.attack_type = hexe_core::ritual::AttackType::Combinations;
         t.setup.ensure_sets(2);
         t.setup.sets[0].items = vec![b"admin".to_vec(), b"root".to_vec()];
         t.setup.sets[0].rules = vec![hexe_core::ritual::ProcessingRule::AddSuffix(b"!".to_vec())];
@@ -898,7 +904,35 @@ fn snapshot_views(w: u16, h: u16) {
     assert_screen!(app, "ritual_results");
 }
 
-/// Review request 6 (§10.1): a tab without points teaches Add § and Auto §.
+/// B7 (playtest 2026-12): `Fix Content-Length per payload` is ticked for a
+/// new attack, and unticked and ticked again by mouse and by keyboard.
+#[test]
+fn the_content_length_fix_is_on_for_a_new_attack_and_switched_by_mouse_and_keys() {
+    assert!(hexe_core::ritual::AttackOptions::default().update_content_length);
+    let (i, _) = with_positions(vec![span_of("abc")]);
+    assert!(tab(&i).setup.options.update_content_length);
+    assert!(tab(&i).setup.options().update_content_length);
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Options)));
+    let on = "[x] Fix Content-Length per payload";
+    let off = "[ ] Fix Content-Length per payload";
+    assert!(app.screen().contains(on), "{}", app.screen());
+    // Mouse: the first click selects the row, the second acts.
+    let (x, y) = app.find_text(on);
+    app.click(x, y);
+    assert!(app.screen().contains(on), "{}", app.screen());
+    app.click(x, y);
+    assert!(app.screen().contains(off), "{}", app.screen());
+    // Keyboard: Enter on the selected row.
+    app.keys("enter");
+    assert!(app.screen().contains(on), "{}", app.screen());
+    app.keys("enter");
+    assert!(app.screen().contains(off), "{}", app.screen());
+}
+
+/// Review request 6 (§10.1): a tab without points teaches Add point and Auto points.
 #[test]
 fn positions_empty_state_names_auto() {
     for (w, h) in [(80, 24), (120, 40)] {
@@ -1591,6 +1625,90 @@ fn start_with_the_empty_add_field_open_adds_no_item() {
     assert_eq!(tab(&i).setup.estimate(2).label(), "2 requests");
 }
 
+/// Playtest A4: a wordlist pasted while `+ Add item` is open (it reopens
+/// after every item) is one item per line, not one glued item. `\r\n`
+/// and blank lines are handled; the field stays open, empty.
+#[test]
+fn a_pasted_wordlist_into_the_open_add_field_is_one_item_per_line() {
+    use super::form::Field;
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    let mut c = cx();
+    if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
+        f.edit = Some((Field::ItemAdd, LineInput::new("pre-")));
+    }
+    i.handle(
+        &Action::Paste("admin\r\nroot\n\n\r\nguest\n".into()),
+        &mut c,
+    );
+    let items: Vec<&[u8]> = tab(&i).setup.sets[0]
+        .items
+        .iter()
+        .map(Vec::as_slice)
+        .collect();
+    assert_eq!(items, [&b"pre-admin"[..], b"root", b"guest"]);
+    let edit = tab(&i).forms[0].edit.as_ref().map(|(f, l)| (*f, l.text()));
+    assert_eq!(edit, Some((Field::ItemAdd, "")), "keeps adding");
+    assert!(toasts(&mut c).contains(&"Added 3 items".to_owned()));
+}
+
+/// Playtest A4: one line (a trailing line break included) still goes
+/// into the open field, at the caret; nothing is committed.
+#[test]
+fn a_single_line_paste_stays_in_the_open_add_field() {
+    use super::form::Field;
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    let mut c = cx();
+    if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
+        f.edit = Some((Field::ItemAdd, LineInput::new("ad")));
+    }
+    i.handle(&Action::Paste("min\r\n".into()), &mut c);
+    assert!(tab(&i).setup.sets[0].items.is_empty());
+    let edit = tab(&i).forms[0].edit.as_ref().map(|(f, l)| (*f, l.text()));
+    assert_eq!(edit, Some((Field::ItemAdd, "admin")));
+}
+
+/// Playtest A4: lines pasted into an item being edited follow that item,
+/// in order; the list's cap holds and the paste says what it left out.
+#[test]
+fn a_multi_line_paste_into_an_edited_item_follows_it_and_respects_the_cap() {
+    use super::form::Field;
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    let mut c = cx();
+    i.handle(&Action::Paste("a\nz".into()), &mut c);
+    if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
+        f.edit = Some((Field::Item(0), LineInput::new("a")));
+    }
+    i.handle(&Action::Paste("1\nb\nc".into()), &mut c);
+    let items = |i: &Ritual| -> Vec<String> {
+        tab(i).setup.sets[0]
+            .items
+            .iter()
+            .map(|b| String::from_utf8_lossy(b).into_owned())
+            .collect()
+    };
+    assert_eq!(items(&i), ["a1", "b", "c", "z"]);
+    assert!(tab(&i).forms[0].edit.is_none(), "the edit closed");
+
+    // Two free places: the first two lines go in, the third is named.
+    let max = super::setup::MAX_LIST_ITEMS;
+    tab_mut(&mut i).setup.sets[0].items = vec![b"x".to_vec(); max - 2];
+    if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
+        f.edit = Some((Field::ItemAdd, LineInput::new("")));
+    }
+    let mut c = cx();
+    i.handle(&Action::Paste("p\nq\nr".into()), &mut c);
+    assert_eq!(tab(&i).setup.sets[0].items.len(), max);
+    assert!(
+        toasts(&mut c)
+            .iter()
+            .any(|t| t.contains("Added 2 items") && t.contains("1 line left out")),
+        "says what did not fit"
+    );
+}
+
 /// F-KC-15 (ux-loop iter 2): an idle tab that keeps old rows says
 /// `not started · N results kept`, never `0/0 · idle` over them.
 #[test]
@@ -1709,5 +1827,378 @@ fn every_step_target_is_on_its_drawn_arrow() {
             assert_eq!(glyph, Some(want), "{view:?} at {r:?}\n{screen}");
         }
         assert!(seen >= 2, "{view:?}: arrows drawn\n{screen}");
+    }
+}
+// ---- K2: the payload encoding is a visible control ---------------------------
+
+/// The Positions screen of a lens-shell app holding `ritual`, Positions
+/// list focused.
+fn k2_app(ritual: Ritual) -> App {
+    let mut app = App::sized(120, 30);
+    app.lens();
+    app.install(Box::new(ritual));
+    app.act(Action::SelectTab(TabId(3)));
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)));
+    app.settle();
+    app
+}
+
+fn k2_encodings(i: &Ritual) -> Vec<Encoding> {
+    tab(i).points.iter().map(|p| p.encoding.clone()).collect()
+}
+
+/// K2: every point row shows its encoding as a labelled control, and the
+/// list has the whole-attack switch above the points.
+#[test]
+fn k2_point_rows_and_the_switch_show_the_encoding() {
+    let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    let defaults: Vec<&str> = tab(&i)
+        .points
+        .iter()
+        .map(|p| p.context.default_encoding().label())
+        .collect();
+    let app = k2_app(i);
+    let screen = app.screen();
+    assert!(screen.contains("Encode payloads ‹ default ›"), "{screen}");
+    for d in defaults {
+        assert!(screen.contains(&format!("encode ‹ {d} ›")), "{d}\n{screen}");
+    }
+}
+
+/// K2, keyboard: on the switch row ←/→/Enter set every point to none and
+/// back to its default; on a point row ←/→ step that point only, and the
+/// switch then reads `mixed`.
+#[test]
+fn k2_the_switch_and_the_point_control_work_by_keyboard() {
+    let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    i.views[0].set_focus(POINTS);
+    let mut c = cx();
+    let key = |k: Key| Action::Key(KeyChord::new(Mods::NONE, k));
+    let defaults = k2_encodings(&i);
+    assert!(
+        defaults.iter().any(|e| *e != Encoding::None),
+        "the fixture has an encoded point"
+    );
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
+    // Row 1 is the switch.
+    i.handle(&Action::ScrollDown, &mut c);
+    assert_eq!(tab(&i).point_row, ROW_ENCODE);
+    i.handle(&key(Key::Right), &mut c);
+    assert!(k2_encodings(&i).iter().all(|e| *e == Encoding::None));
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
+    assert_eq!(toasts(&mut c), ["Payloads go in raw at every point"]);
+    i.handle(&key(Key::Enter), &mut c);
+    assert_eq!(k2_encodings(&i), defaults);
+    assert_eq!(
+        toasts(&mut c),
+        ["Payloads are encoded for each point's place"]
+    );
+    i.handle(&key(Key::Left), &mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
+    i.handle(&Action::Confirm, &mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
+    // The first point's row steps that point only.
+    i.handle(&Action::ScrollDown, &mut c);
+    assert_eq!(tab(&i).point_row, FIRST_POINT);
+    i.handle(&key(Key::Right), &mut c);
+    let now = k2_encodings(&i);
+    assert_ne!(now[0], defaults[0]);
+    assert_eq!(now[1], defaults[1]);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Mixed);
+    // From mixed: forward is none, back is default.
+    i.handle(&Action::ScrollUp, &mut c);
+    i.handle(&key(Key::Left), &mut c);
+    assert_eq!(k2_encodings(&i), defaults);
+    // The palette actions do the same from anywhere.
+    i.handle(&Action::Ritual(RitualCmd::EncodeNone), &mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
+    i.handle(&Action::Ritual(RitualCmd::EncodeDefault), &mut c);
+    assert_eq!(k2_encodings(&i), defaults);
+    // With no points there is nothing to set, and it says so.
+    i.handle(&Action::Ritual(RitualCmd::ClearPoints), &mut c);
+    toasts(&mut c);
+    i.handle(&Action::Ritual(RitualCmd::EncodeNone), &mut c);
+    assert_eq!(toasts(&mut c), ["No positions yet · nothing to set"]);
+}
+
+/// K2, mouse: a click on a point's `‹` / `›` steps its encoding, a click
+/// on the switch's marks sets every point, and the list's menu lists the
+/// choices with `none` among them.
+#[test]
+fn k2_the_switch_and_the_point_control_work_by_mouse() {
+    let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    let defaults = k2_encodings(&i);
+    let mut app = k2_app(i);
+    let encodings = |app: &App| {
+        app.state
+            .tools
+            .get(ToolId::Ritual.index())
+            .and_then(|t| t.as_any())
+            .and_then(|a| a.downcast_ref::<Ritual>())
+            .map(k2_encodings)
+            .unwrap_or_default()
+    };
+    // The marks sit where they are drawn: `‹` right after the label.
+    let (lx, ly) = app.find_text("encode ‹");
+    let back = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
+    });
+    assert_eq!(back, (lx + 7, ly), "{}", app.screen());
+    let (sx, sy) = app.find_text("Encode payloads ‹");
+    let all_back = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodeAllStep(false)))
+    });
+    assert_eq!(all_back, (sx + 16, sy), "{}", app.screen());
+    // The first point's forward mark.
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodingStep(0, true)))
+    });
+    app.click(x, y);
+    app.settle();
+    let now = encodings(&app);
+    assert_ne!(now[0], defaults[0], "{}", app.screen());
+    assert_eq!(now[1], defaults[1]);
+    assert!(app.screen().contains("‹ mixed ›"), "{}", app.screen());
+    // Its back mark returns it.
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
+    });
+    app.click(x, y);
+    app.settle();
+    assert_eq!(encodings(&app), defaults);
+    // The switch's mark: every point raw.
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodeAllStep(true)))
+    });
+    app.click(x, y);
+    app.settle();
+    assert!(encodings(&app).iter().all(|e| *e == Encoding::None));
+    assert!(app.screen().contains("‹ none ›"), "{}", app.screen());
+    // The point's menu: the choices, `none` and the default named.
+    let (x, y) = app.find_text("encode ‹");
+    app.click(x, y);
+    app.right_click(x, y);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("Encode payloads at"), "{screen}");
+    assert!(screen.contains("(default)"), "{screen}");
+    assert!(
+        screen.contains("Every point: no encoding (raw)"),
+        "{screen}"
+    );
+    let (mx, my) = app.find_text("(default)");
+    app.hover(mx, my);
+    app.click(mx, my);
+    app.settle();
+    let now = encodings(&app);
+    assert_eq!(now[0], defaults[0], "the menu row set the point's default");
+    assert_eq!(now[1], Encoding::None, "the other point is untouched");
+}
+
+/// QA-2915: where raw is every point's default (a header value here; a
+/// JWT claim, a GraphQL field, a multipart name and raw JSON alike) the
+/// switch read `default`, a step toasted "Payloads go in raw at every
+/// point" and nothing changed. The row now says what is in effect, has
+/// no step marks, and a step says why; once a point is set by hand the
+/// switch steps again, and every step changes something.
+#[test]
+fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
+    let (mut i, _) = with_positions(vec![span_of("a.test")]);
+    assert_eq!(
+        tab(&i).points.as_slice()[0].context.default_encoding(),
+        Encoding::None,
+        "the fixture's point is raw by default"
+    );
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Raw);
+    i.views[0].set_focus(POINTS);
+    let mut c = cx();
+    let key = |k: Key| Action::Key(KeyChord::new(Mods::NONE, k));
+    i.handle(&Action::ScrollDown, &mut c);
+    assert_eq!(tab(&i).point_row, ROW_ENCODE);
+    // Every way to step it: nothing changes, and it says why (never
+    // "go in raw" as if that were news).
+    for step in [
+        key(Key::Right),
+        key(Key::Left),
+        key(Key::Enter),
+        Action::Confirm,
+        Action::Ritual(RitualCmd::EncodeAllStep(true)),
+    ] {
+        i.handle(&step, &mut c);
+        assert_eq!(k2_encodings(&i), [Encoding::None], "{step:?}");
+        assert_eq!(
+            toasts(&mut c),
+            [
+                "Payloads go in raw at every point · it is each point's default here · \
+              a point's own row sets another encoding"
+            ],
+            "{step:?}"
+        );
+    }
+    // On screen: the word for what is in effect, no marks, no step
+    // target; the hint under the list names the reason.
+    let mut app = k2_app(i);
+    let screen = app.screen();
+    assert!(
+        screen.contains("Encode payloads raw (the default here)"),
+        "{screen}"
+    );
+    assert!(!screen.contains("Encode payloads ‹"), "{screen}");
+    assert!(
+        screen.contains("raw is every point's default here"),
+        "{screen}"
+    );
+    assert!(!app.hits().regions().iter().any(|(_, t)| {
+        matches!(t, HitTarget::Button(a)
+            if matches!(**a, Action::Ritual(RitualCmd::EncodeAllStep(_))))
+    }));
+    // The menu's two rows are both what is on, greyed with the reason.
+    let (x, y) = app.find_text("Encode payloads raw");
+    app.right_click(x, y);
+    app.settle();
+    let screen = app.screen();
+    for row in [
+        "✓ Every point: its default encoding  raw by default",
+        "✓ Every point: no encoding (raw)     raw by default",
+    ] {
+        assert!(screen.contains(row), "{row}\n{screen}");
+    }
+    app.keys("esc");
+    // A point set by hand: the switch steps again, both ways change
+    // something and the toasts are true.
+    let mut c = cx();
+    let i = app
+        .state
+        .tools
+        .get_mut(ToolId::Ritual.index())
+        .and_then(|t| t.as_any_mut())
+        .and_then(|a| a.downcast_mut::<Ritual>())
+        .unwrap_or_else(|| panic!("no Ritual"));
+    i.handle(&Action::Ritual(RitualCmd::EncodingStep(0, true)), &mut c);
+    assert_ne!(k2_encodings(i), [Encoding::None]);
+    assert_eq!(encode_all(&tab(i).points), EncodeAll::Mixed);
+    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    assert_eq!(k2_encodings(i), [Encoding::None]);
+    assert_eq!(toasts(&mut c), ["Payloads go in raw at every point"]);
+    assert_eq!(encode_all(&tab(i).points), EncodeAll::Raw);
+    // The palette actions say why nothing changes.
+    i.handle(&Action::Ritual(RitualCmd::EncodeNone), &mut c);
+    assert_eq!(k2_encodings(i), [Encoding::None]);
+    assert_eq!(toasts(&mut c).len(), 1);
+    // A point whose default encodes beside it: `default`, and it steps.
+    let (mut i, _) = with_positions(vec![span_of("a.test"), span_of("pw")]);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
+    let mut c = cx();
+    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
+    assert_eq!(toasts(&mut c), ["Payloads go in raw at every point"]);
+    i.handle(&Action::Ritual(RitualCmd::EncodeNone), &mut c);
+    assert_eq!(
+        toasts(&mut c),
+        ["Payloads already go in raw at every point"]
+    );
+    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
+    assert_eq!(
+        toasts(&mut c),
+        ["Payloads are encoded for each point's place"]
+    );
+    i.handle(&Action::Ritual(RitualCmd::EncodeDefault), &mut c);
+    assert_eq!(
+        toasts(&mut c),
+        ["Every point already has its default encoding"]
+    );
+    // No points: the same rule (a word, no marks, the reason).
+    i.handle(&Action::Ritual(RitualCmd::ClearPoints), &mut c);
+    toasts(&mut c);
+    assert_eq!(encode_all(&tab(&i).points), EncodeAll::Empty);
+    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    assert_eq!(toasts(&mut c), ["No positions yet · nothing to set"]);
+    for state in [
+        EncodeAll::Default,
+        EncodeAll::None,
+        EncodeAll::Mixed,
+        EncodeAll::Empty,
+        EncodeAll::Raw,
+        EncodeAll::Layers,
+    ] {
+        assert_eq!(
+            state.fixed_why().is_some(),
+            state.fixed_menu_why().is_some(),
+            "{state:?}"
+        );
+        assert_eq!(
+            state.fixed_why().is_some(),
+            state.fixed_hint().is_some(),
+            "{state:?}"
+        );
+    }
+}
+
+/// K2 UX review: at 80x24 the point row keeps a label on its control.
+/// The place (`body param ·`) gives way first; the label stays `encode`
+/// while it fits and shortens to `enc` when it does not (a longer name,
+/// a narrower pane); the marks are never alone while `enc` fits.
+#[test]
+fn k2_the_point_row_keeps_its_label_at_80x24() {
+    let at = |first: &str| {
+        let (i, _) = with_positions(vec![span_of(first), span_of("pw")]);
+        let mut app = App::sized(80, 24);
+        app.lens();
+        app.install(Box::new(i));
+        app.act(Action::SelectTab(TabId(3)));
+        app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)));
+        app.settle();
+        app
+    };
+    let app = at("al");
+    let screen = app.screen();
+    assert!(screen.contains("1 user encode ‹ URL (form) ›"), "{screen}");
+    assert!(!screen.contains("body param"), "{screen}");
+    // A longer name (the path's): `enc`, never the bare marks.
+    let app = at("login");
+    let screen = app.screen();
+    assert!(screen.contains(" enc ‹ URL (path) ›"), "{screen}");
+    assert!(screen.contains("2 pass encode ‹ URL (form) ›"), "{screen}");
+    // The step target is still on the drawn mark.
+    let (lx, ly) = app.find_text("enc ‹");
+    let back = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
+    });
+    assert_eq!(back, (lx + 4, ly), "{screen}");
+    // With room, the whole label and the place.
+    let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    let screen = k2_app(i).screen();
+    assert!(screen.contains("· encode ‹ URL (form) ›"), "{screen}");
+}
+
+/// K2: the Payloads processing rule is worded apart from the points'
+/// encoding, and a layered point's fixed layers are not a control.
+#[test]
+fn k2_the_processing_rule_is_worded_apart() {
+    assert_eq!(
+        super::setup::RuleKind::UrlEncode.label(),
+        "URL-encode payload (rule)"
+    );
+    assert!(super::setup::RuleKind::ALL
+        .iter()
+        .all(|k| !k.label().eq_ignore_ascii_case("encode payloads")));
+    for id in ["ritual.encode_default", "ritual.encode_none"] {
+        let action = Action::all().into_iter().find(|a| a.id() == id);
+        let Some(action) = action else {
+            panic!("{id} is a palette action");
+        };
+        let keymap = crate::keymap::Keymap::defaults().unwrap();
+        let chain = [crate::keymap::Context::Ritual];
+        assert!(
+            keymap.bindings_for(&action, &chain).is_empty(),
+            "{id}: no default chord"
+        );
     }
 }

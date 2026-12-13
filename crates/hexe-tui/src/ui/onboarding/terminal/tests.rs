@@ -141,7 +141,8 @@ fn no_word_is_cut_at_any_width() {
             for h in [16, 24] {
                 let mut app = first_start(w, h, vars);
                 for _ in 0..2 {
-                    let screen = app.screen();
+                    // The lens filter placeholder (`/ filter…`) is no cut word.
+                    let screen = app.screen().replace("filter…", "filter ");
                     let lines: Vec<&str> = screen.lines().collect();
                     // The dialog's rows (the status line is the shell's).
                     for line in lines.iter().take(lines.len().saturating_sub(1)) {
@@ -192,7 +193,8 @@ fn a_choice_without_a_detection_never_says_detected_other() {
     for w in (60..=80).chain([100, 200]) {
         for h in [16, 24] {
             let app = reopened(w, h);
-            let screen = app.screen();
+            // The lens filter placeholder (`/ filter…`) is no cut word.
+            let screen = app.screen().replace("filter…", "filter ");
             assert!(!screen.contains("detected Other"), "{w}x{h}\n{screen}");
             let lines: Vec<&str> = screen.lines().collect();
             for line in lines.iter().take(lines.len().saturating_sub(1)) {

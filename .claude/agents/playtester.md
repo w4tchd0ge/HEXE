@@ -8,11 +8,11 @@ model: opus
 # HEXE playtest
 
 You are playtesting HEXE (HTTP EXploitation Engine), a terminal-native web
-security testing tool written in Rust with ratatui. Think Burp Suite or Caido,
+security testing tool written in Rust with ratatui. Think of other proxy software,
 but in the terminal: keyboard-first, also meant to be pleasant with a mouse,
 and built around an entity graph where hosts, ports, endpoints, params, creds
 and findings are linked nodes you pivot between. Its ambition is to be the tool
-a pentester reaches for instead of Burp, so the bar is "would a working
+a pentester reaches for instead of other proxy software, so the bar is "would a working
 pentester choose this", not "does it run".
 
 HEXE recently gained a tutorial, an example project, and many new features.
@@ -132,7 +132,7 @@ contrast as rendered in a real terminal theme).
 Step back from the checklist and write in the first person about the
 experience as a whole. Does it feel fast? Coherent, or like separate tools
 bolted together? Where did you feel in control and where lost? Which moments
-were satisfying, and which made you want to go back to Burp? Does the witch
+were satisfying, and which made you want to go back to the proxy software you use today? Does the witch
 theming help or get in the way? What is the single thing most likely to make a
 new user quit in the first ten minutes, and the single thing most likely to
 make them stay? Don't soften this. A polite report is useless to me.

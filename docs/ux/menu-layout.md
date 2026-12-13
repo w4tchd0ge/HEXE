@@ -22,7 +22,7 @@ substrate exists, UI/wiring missing. Cites are `path:line` on `main`.
 ## 1. Proposed top-level tab set
 
 Today: 14 tools, `ToolId::ALL` (`crates/hexe-tui/src/tools/mod.rs:110`):
-Dashboard, Proxy, Recast, Ritual, Target, Scanner, Transmuter, Comparer, Logger,
+Dashboard, Proxy, Recast, Ritual, Target, Scanner, Transmuter, Scry, Logger,
 Findings, Tools (Jobs), Oracle, Extensions, Settings. The tab strip already
 scrolls with clickable `‹ ›` markers when it overflows (`ui/tab_bar.rs:1-8`;
 all tools fit only from ~117 columns), so adding one tab costs nothing at
@@ -39,7 +39,7 @@ Proposed (15 tabs, **one** new tab; everything else attaches to existing ones):
 | 5 | Target | LIVE | Site map / Services / Scope / Credentials + **Graph view NEW** |
 | 6 | Scanner | **placeholder** (`tools/scanner.rs:1-60`, two empty panes) | scan tasks + issues; spec §5-6 |
 | 7 | Transmuter | LIVE | spec "Transmutations" (live payload workbench, Cauldron recipes) |
-| 8 | Comparer | LIVE | diffs |
+| 8 | Scry | LIVE | diffs |
 | 9 | Logger | LIVE | all-source view of the one store |
 | 10 | Findings | LIVE | |
 | 11 | Tools | LIVE | external FOSS tool jobs |
@@ -126,7 +126,7 @@ exactly one focused pane, 1-cell gutters, hit regions recorded at render
 | Apprentice | Drawer | `Conversation`, `Proposals` (queue), `Scope cage` (read-only allowlist + counters) | NEW |
 | Graph | Target > Graph | `Facets` / `Nodes` / `Neighbors` (+ trail breadcrumb) | NEW |
 | Pivot popup | Any node (row, token, selection, insertion point, finding) | popup list of next actions | NEW |
-| Findings, Logger, Comparer, Oracle, Jobs, Extensions, Settings | own tabs | Logger source chips gain `apprentice` and `scanner` (the `logger.filter.scanner` id exists already, `keymap.default.toml:518`) | LIVE (+ one chip) |
+| Findings, Logger, Scry, Oracle, Jobs, Extensions, Settings | own tabs | Logger source chips gain `apprentice` and `scanner` (the `logger.filter.scanner` id exists already, `keymap.default.toml:518`) | LIVE (+ one chip) |
 
 Consistency rules for everything new:
 
@@ -178,7 +178,7 @@ One concept, three equivalent entries (keyboard / pointer / menu):
 
 Applies to **request** panes only: Proxy history/intercept request, Recast
 request, Logger message, Scanner issue request, Findings evidence request,
-Comparer item, Oracle HTTP interaction request. Response panes show
+Scry item, Oracle HTTP interaction request. Response panes show
 `Points apply to the request` as a toast. Read-only hosts reveal and offer the
 "send to" rows only (no in-place edit rows).
 
@@ -201,7 +201,7 @@ Comparer item, Oracle HTTP interaction request. Response panes show
   accent underline + bracket glyphs `[ ]` so colour is not the only cue, theme
   token `insertion`); the **hot** point (hover or keyboard cursor) uses the
   inverted `insertion_fg`; **marked** points add a leading `+`. Committed Ritual
-  positions keep `Insertion` and show `§`.
+  positions keep `Insertion` and show `¤`.
 - **A point legend row** under the pane names the hot point: `<context label>
   <name>=<value>` (e.g. `header.value:custom X-Forwarded-For`) -- the label
   *is* the taxonomy key, so users learn the vocabulary the checks use.
@@ -688,7 +688,7 @@ node:
 ```
  Request #204  POST /api/login  shop.example  200  
  +----------------------------------------------+
- | Send            Recast  Ritual  Comparer     |
+ | Send            Recast  Ritual  Scry     |
  | Scan            Quick scan...  Insertion mode|
  | Related         Same host (14)  Same param `id` (6)  Same session (3)
  | Evidence        Finding #3 (origin)  Canary cnry_7f hit  Oracle payload
@@ -709,7 +709,7 @@ node:
 - **One action, one name, listed once (as built, QA-2321, 2026-11-20).** A
   pivot that runs a command the tool menu already offers is the same command:
   where the context menu has `Send to Recast` / `Send to Ritual` / `Send to
-  Comparer (request)`, the pivot section leaves its `→ Send to …` rows (and the
+  Scry (request)`, the pivot section leaves its `→ Send to …` rows (and the
   `→ Open in Recast (for insertion points)` row, which also only opens Recast)
   out (`menu::pivot_entries_for`, `pivot_equivalent`). A pivot-only menu (the
   Graph view) keeps one row per command, named by the action's palette title

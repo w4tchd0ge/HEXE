@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ oracle  canary  │ Interactions 4  Payloads 2 · oast.fun ✓ 22:23:32 UTC [ Poll now ]
                  │ Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                                                                                                               [ Copy new ]
   Traffic      – │━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,9 +10,9 @@
                  │    13 22:23:40 SMTP …a5g00002 —      2001:db8:8…2e:370:7334 220 oast.fun ESMTP                                                                               Recast #3
                  │
   Bench          │
-  nothing pinned │
-                 │
-                 │
+  Recast       0 │
+  Ritual       0 │
+  Scanner      0 │
                  │
                  │
                  │
@@ -39,7 +40,6 @@
                  │ Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
                  │ User-Agent: curl/8.5.0
                  │ Accept: */*
-                 │
                  │
                  │
                  │

@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 718
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 GET /search  to http://127.0.0.1:9000
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-25 text@surface bu | 25-28 text_muted@surface | 28-120 text@surface
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
@@ -29,8 +31,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 60-61 border | 83-98 text b
                                                             │            Appears after you send the request
     · 60-61 border | 73-107 text_muted
-                                                            │
-    · 60-61 border
                                                             │
     · 60-61 border
                                                             │

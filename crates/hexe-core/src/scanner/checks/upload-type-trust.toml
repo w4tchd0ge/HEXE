@@ -1,0 +1,29 @@
+# Upload type trust (SC7). The declared content type of a file part is
+# replaced with a made-up type; the check reports when the server echoes or
+# keeps the declared type instead of one it determines itself. A lead only:
+# the echo does not say how the file is served. Intrusive: the upload stores
+# a file on the target.
+[check]
+id = "upload-type-trust"
+name = "Uploaded file's declared type is trusted"
+kind = "single"
+severity = "info"
+class = "intrusive"
+tags = ["upload"]
+contexts = ["body.multipart.type"]
+payloads = ["application/x-hexe-7ype"]
+description = "The made-up content type declared for an uploaded file came back in the response: the server keeps the client's type."
+verify = "Fetch the stored file and look at the Content-Type it is served with: a client-chosen type (text/html, image/svg+xml) served from your origin is the problem."
+remediation = "Determine the type from the content on the server, allow-list it, and serve uploads with that type (and `X-Content-Type-Options: nosniff`)."
+references = ["CWE-434"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  max_confidence = 0.5       # a lead, not a verdict
+
+[check.run]
+calibrate = false
+max_requests = 4

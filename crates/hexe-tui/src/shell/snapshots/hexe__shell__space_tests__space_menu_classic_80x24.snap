@@ -1,19 +1,20 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 121
 expression: c.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Intercept   HTTP history   WebSockets history                                  
 ┌ HTTP history · 20 ───────────────────────────────────────────────────────────┐
 │ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all │
-│    #▲ Host           Method URL                Status Length MIME   UTC      │
-│     1 www.example.c… POST   /login?next=/acco… 302      1037 html   22:13:21 │
-│ ▸   2 www.example.c… GET    /api/v1/users/42   404      1074 html   22:13:22 │
-│  ●  3 api.example.c… GET    /static/app.js     500      1111 script 22:13:23 │
-│   * 4 www.example.c… GET    /search?q=hexe     200      1148 html   22:13:24 │
-│     5 www.example.c… POST   /                  200      1185 html   22:13:25 │
+│    #▼ Host           Method URL                Status Length MIME   UTC      │
+│    20 www.example.c… GET    /                  200      1740 html   22:13:40 │
+│ ▸  19 www.example.c… GET    /search?q=hexe     200      1703 html   22:13:39 │
+│    18 api.example.c… GET    /static/app.js     500      1666 script 22:13:38 │
+│    17 www.example.c… POST   /api/v1/users/42   404      1629 html   22:13:37 │
+│    16 www.example.c… GET    /login?next=/acco… 302      1592 html   22:13:36 │
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Go                  Act on #2           Find                App               
+  Go                  Act on #19          Find                App               
   l Dashboard       ▸ recast              / filter            modes…            
   Proxy         20    ritual              ; search bodies     extensions        
   u Logger            scan points         . pivot             , settings        

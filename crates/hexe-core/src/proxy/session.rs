@@ -16,8 +16,9 @@ use super::hooks::{
     ConnectContext, ConnectDecision, ExchangeContext, RequestDecision, ResponseDecision,
     UpgradeDecision,
 };
+use super::pages::error_page;
 use super::ws::{self, WsSetup};
-use super::{error_page, h2srv, mitm_target, Shared};
+use super::{h2srv, mitm_target, Shared};
 use crate::cert::CertError;
 use crate::http::{HttpMessage, Span};
 use crate::net::client::{read_h1_response_head, H1ResponseHead, Wire};
@@ -58,6 +59,9 @@ enum Flow {
 
 /// Entry point for one accepted socket.
 pub(super) async fn serve_client(shared: Arc<Shared>, stream: TcpStream, peer: SocketAddr) {
+    // Every byte to and from the client is counted here, whatever runs
+    // over the stream later (TLS, a tunnel, HTTP/2, WebSockets).
+    let stream = super::Counted::new(stream, shared.counters.clone());
     let conn = BufConn::new(Box::new(stream) as BoxIo, Some(shared.config.idle_timeout));
     if let Exit::Connect { client, head } = serve_h1(&shared, conn, peer, Mode::Forward, None).await
     {
@@ -67,7 +71,28 @@ pub(super) async fn serve_client(shared: Arc<Shared>, stream: TcpStream, peer: S
 
 /// Writes an error page to the client and emits the matching event.
 async fn fail(shared: &Shared, client: &mut BufConn<BoxIo>, error: ProxyErrorEvent) {
-    let page = error_page(error.kind, &error.message);
+    fail_with(shared, client, error, None).await;
+}
+
+/// [`fail`] for an upstream failure: the page is built from `e` itself
+/// (what kind of TLS failure it was), not only from the event's text.
+async fn fail_upstream(
+    shared: &Shared,
+    client: &mut BufConn<BoxIo>,
+    ctx: &ExchangeContext,
+    request: &HttpMessage,
+    e: &NetError,
+) {
+    fail_with(shared, client, upstream_error(ctx, request, e), Some(e)).await;
+}
+
+async fn fail_with(
+    shared: &Shared,
+    client: &mut BufConn<BoxIo>,
+    error: ProxyErrorEvent,
+    cause: Option<&NetError>,
+) {
+    let page = error_page(&shared.config.pages, &error, cause);
     let _ = client.write_all(page.as_bytes()).await;
     shared.emit_error(error);
 }
@@ -607,7 +632,7 @@ async fn exchange_h1(
             None => match shared.client.connect(&ctx.target, false).await {
                 Ok(c) => c,
                 Err(e) => {
-                    fail(shared, client, upstream_error(ctx, &request, &e)).await;
+                    fail_upstream(shared, client, ctx, &request, &e).await;
                     return Flow::Close;
                 }
             },
@@ -619,7 +644,7 @@ async fn exchange_h1(
                 continue;
             }
             Err(SendFail::Upstream(e)) => {
-                fail(shared, client, upstream_error(ctx, &request, &e)).await;
+                fail_upstream(shared, client, ctx, &request, &e).await;
                 return Flow::Close;
             }
             Err(SendFail::Client(e)) => {
@@ -647,7 +672,7 @@ async fn exchange_h1(
             let e = NetError::Frame(FrameError::MalformedHead(
                 "101 Switching Protocols to a request without Upgrade",
             ));
-            fail(shared, client, upstream_error(ctx, &request, &e)).await;
+            fail_upstream(shared, client, ctx, &request, &e).await;
             return Flow::Close;
         }
         if client.write_all(head.head.as_bytes()).await.is_err() {
@@ -674,12 +699,7 @@ async fn exchange_h1(
     let body = match h1::read_body_limited(up, &mut reader, cfg.max_body).await {
         Ok(b) => b,
         Err(e) => {
-            fail(
-                shared,
-                client,
-                upstream_error(ctx, &request, &NetError::Frame(e)),
-            )
-            .await;
+            fail_upstream(shared, client, ctx, &request, &NetError::Frame(e)).await;
             return Flow::Close;
         }
     };

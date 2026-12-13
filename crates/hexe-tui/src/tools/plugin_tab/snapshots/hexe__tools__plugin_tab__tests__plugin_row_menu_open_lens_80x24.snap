@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 2316
+assertion_line: 3147
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  ◇ Host notes    host-notes         [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
 ─ Hosts · 5 rows ───────────────────────────────────────────────────────────────
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                 
@@ -12,8 +13,7 @@ expression: app.screen()
 ┃  Export   nothing to export ┃                                                 
 ┃─────────────────────────────┃                                                 
 ┃  Copy row text       Ctrl+C ┃                                                 
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                 
-─ Notes ────────────────────────────────────────────────────────────────────────
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛─────────────────────────────────────────────────
  host    api.shop.test                                                          
  scope   in scope                                                               
  notes   3                                                                      

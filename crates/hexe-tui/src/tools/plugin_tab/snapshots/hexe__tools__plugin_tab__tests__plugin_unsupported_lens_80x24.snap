@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 assertion_line: 891
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  ◇ Host notes    host-notes                                                   5 
 ━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ▸ api.shop.test  3                                                              
@@ -10,7 +11,6 @@ expression: app.screen()
   cdn.shop.test  0                                                              
   admin.shop.test  2                                                            
   mail.shop.test  0                                                             
-                                                                                
                                                                                 
                                                                                 
 ─ Graph ────────────────────────────────────────────────────────────────────────

@@ -217,7 +217,7 @@ fn default_values_per_spec() {
         "127.0.0.1:8080".parse::<SocketAddr>().unwrap()
     );
     assert!(!s.proxy.intercept_on_start);
-    assert!(s.proxy.upstream_tls_verify);
+    assert!(!s.proxy.upstream_tls_verify);
     assert_eq!(s.logging.level, LogLevel::Info);
     assert_eq!(s.startup.mode, StartupMode::Prompt);
     assert!(s.tools.is_empty());
@@ -279,13 +279,73 @@ fn user_overrides_layer_over_defaults() {
         s.proxy.listen,
         "0.0.0.0:9090".parse::<SocketAddr>().unwrap()
     );
-    assert!(s.proxy.upstream_tls_verify);
+    assert!(!s.proxy.upstream_tls_verify);
     assert_eq!(s.editors.default, "builtin");
     assert_eq!(s.editors.recast.as_deref(), Some("nvim"));
     // Untouched sections are pure defaults.
     assert_eq!(s.ui, UiConfig::default());
     assert!(c.warnings.is_empty(), "{:?}", c.warnings);
     assert_eq!(c.present, vec![CONFIG_FILE]);
+}
+
+/// Playtest B1: upstream certificates are not verified unless the user asks
+/// for it; an explicit `true` still verifies.
+#[test]
+fn upstream_tls_verification_is_off_unless_asked_for() {
+    assert!(!ProxyConfig::default().upstream_tls_verify);
+    let c = load_text("[proxy]\nlisten = \"127.0.0.1:8080\"\n").unwrap();
+    assert!(!c.settings.proxy.upstream_tls_verify);
+    let c = load_text("[proxy]\nupstream_tls_verify = true\n").unwrap();
+    assert!(c.settings.proxy.upstream_tls_verify);
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    let c = load_text("[proxy]\nupstream_tls_verify = false\n").unwrap();
+    assert!(!c.settings.proxy.upstream_tls_verify);
+}
+
+/// Playtest B8: what Proxy history hides by default, and the ways to change
+/// it. Scripts are not on the default list; `[]` hides nothing; a name the
+/// loader does not know is an error, not a silent miss.
+#[test]
+fn the_history_hide_list_has_a_default_and_reads_a_list() {
+    use hexe_core::history::{HideClass, HideSet};
+    let default = ProxyConfig::default().history_hide;
+    assert_eq!(default, HideSet::DEFAULT);
+    let names: Vec<&str> = default.classes().map(HideClass::as_str).collect();
+    assert_eq!(names, ["image", "media", "css", "font", "sourcemap"]);
+    let c = load_text("[proxy]\nlisten = \"127.0.0.1:8080\"\n").unwrap();
+    assert_eq!(c.settings.proxy.history_hide, HideSet::DEFAULT);
+    let c = load_text("[proxy]\nhistory_hide = [\"script\", \"css\", \"css\"]\n").unwrap();
+    assert_eq!(
+        c.settings.proxy.history_hide,
+        HideSet::of([HideClass::Script, HideClass::Css])
+    );
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    let c = load_text("[proxy]\nhistory_hide = []\n").unwrap();
+    assert!(c.settings.proxy.history_hide.is_empty());
+    for bad in [
+        "[proxy]\nhistory_hide = [\"Image\"]\n",
+        "[proxy]\nhistory_hide = [\"svg\"]\n",
+        "[proxy]\nhistory_hide = \"image\"\n",
+    ] {
+        assert!(load_text(bad).is_err(), "{bad}");
+    }
+}
+
+/// Playtest B2: HEXE's browser refuses out-of-scope sites only when asked
+/// to; the engine gets the same value, and the core default agrees.
+#[test]
+fn the_browser_refuses_out_of_scope_only_when_asked() {
+    assert!(!crate::config::settings::BrowserConfig::default().block_out_of_scope);
+    assert!(!hexe_core::browser::BrowserSettings::default().block_out_of_scope);
+    let c = load_text("[browser]\nprofile = \"project\"\n").unwrap();
+    assert!(!c.settings.browser.block_out_of_scope);
+    assert!(!c.settings.browser.to_core().block_out_of_scope);
+    let c = load_text("[browser]\nblock_out_of_scope = true\n").unwrap();
+    assert!(c.settings.browser.block_out_of_scope);
+    assert!(c.settings.browser.to_core().block_out_of_scope);
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    let c = load_text("[browser]\nblock_out_of_scope = false\n").unwrap();
+    assert!(!c.settings.browser.block_out_of_scope);
 }
 
 #[test]
@@ -1487,5 +1547,27 @@ fn a_long_cell_px_value_is_shown_short() {
             .find("ignored")
             .map(|i| msg[..i].chars().count() + "ignored".len());
         assert!(end.is_some_and(|n| 43 + n <= 79), "{bad}: {msg}");
+    }
+}
+
+/// The Scry tab's saved layout was `[layout.comparer]` before the tool was
+/// renamed: it is read as `[layout.scry]`, with no warning, and the current
+/// table wins when the file holds both.
+#[test]
+fn an_old_comparer_layout_reads_as_scry() {
+    let c = load_text("[layout.comparer]\nratio = [40]\n").unwrap();
+    assert!(messages(&c).is_empty(), "{:?}", messages(&c));
+    let entry = c.settings.layout.get("scry");
+    assert_eq!(entry.and_then(|e| e.ratio.clone()), Some(vec![40]));
+    assert!(c.settings.layout.get("comparer").is_none());
+    for both in [
+        "[layout.comparer]\nratio = [40]\n[layout.scry]\nratio = [55]\n",
+        "[layout.scry]\nratio = [55]\n[layout.comparer]\nratio = [40]\n",
+    ] {
+        let c = load_text(both).unwrap();
+        assert!(messages(&c).is_empty(), "{:?}", messages(&c));
+        let entry = c.settings.layout.get("scry");
+        assert_eq!(entry.and_then(|e| e.ratio.clone()), Some(vec![55]));
+        assert!(c.settings.layout.get("comparer").is_none());
     }
 }

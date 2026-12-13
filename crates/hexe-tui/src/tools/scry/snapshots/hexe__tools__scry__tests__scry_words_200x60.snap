@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/scry/tests.rs
+assertion_line: 710
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ Scry ▾                                                                                                                                                                               
+                 │━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ────────────────────────────────────────────────────────────────────────────
+  Traffic      – │ ▸ #1  66 B  GET /account?id=17 HTTP/1.1  Proxy #3 · request                               │   #1  66 B  GET /account?id=17 HTTP/1.1  Proxy #3 · request                              
+  Held         0 │   #2  63 B  GET /account?id=18 HTTP/1.1  Recast › Request                                 │ ▸ #2  63 B  GET /account?id=18 HTTP/1.1  Recast › Request                                
+  Map          0 │                                                                                           │                                                                                          
+  Findings     – │                                                                                           │                                                                                          
+  Signals      0 │                                                                                           │                                                                                          
+  Jobs         0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Bench          │                                                                                           │                                                                                          
+  Recast       0 │                                                                                           │                                                                                          
+  Ritual       0 │                                                                                           │                                                                                          
+  Scanner      0 │  Compare: Words  Bytes    ◂  1/2  ▸  Modified    Text  Hex    Modified  Removed  Added                                                                                               
+                 │─ Item 1 diff · #1 · 66 B ─────────────────────────────────────────────────────────────────│─ Item 2 diff · #2 · 63 B ────────────────────────────────────────────────────────────────
+                 │ GET /account?id=17 HTTP/1.1                                                               │ GET /account?id=18 HTTP/1.1                                                              
+                 │ Host: shop.test                                                                           │ Host: shop.test                                                                          
+                 │ Cookie: s=abc123                                                                          │ Cookie: s=zz9                                                                            
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │                                                                                          
+ Scry │ Intercept off                                                                                                        ✓ 2 differences · Alt+→ steps through · ^G go to · ^P palette · Space menu

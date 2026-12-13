@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H3 Comparer QA helpers: hexe in a pty with an attribute-tracking VT emulator.
+"""H3 Scry QA helpers: hexe in a pty with an attribute-tracking VT emulator.
 All state under target/qa/h3 (HOME, TMPDIR, data/config/log). Import via exec()."""
 import os, re, sys, pty, time, select, fcntl, termios, struct, signal, unicodedata, subprocess, socket
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))

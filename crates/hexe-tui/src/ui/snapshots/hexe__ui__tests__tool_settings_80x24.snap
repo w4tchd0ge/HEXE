@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 71
+assertion_line: 86
 expression: screen
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] · restart ───────────────────────────────┐
-┃ ▸ Proxy          ┃│ ▸ Listen address        127.0.0.1:8080           ip:port │
-┃   Scope          ┃│   Intercept on start    [ ] off                          │
-┃   Browser        ┃│   Verify upstream TLS   [x] on                      asks │
-┃   Display        ┃│                                                          │
-┃   Mouse          ┃│                                                          │
-┃   Clipboard      ┃│                                                          │
-┃   Render         ┃│                                                          │
-┃   Oracle         ┃│                                                          │
-┃   Apprentice     ┃│                                                          │
-┃   Scanner        ┃│                                                          │
-┃   Jobs           ┃│                                                          │
-┃   Findings       ┃│                                                          │
-┃   Target         ┃│                                                          │
-┃   Wordlists      ┃│                                                          │
-┃   Startup        ┃│                                                          │
-┃   h Tutorial     ┃│                                                          │
-┃   Logging        ┃│                                                          │
-┃   Keymap         ┃│ [proxy] listen ──────────────────────────────────────────│
-┃ ── read-only ──  ┃│ Address the intercepting proxy listens on                │
-┃   Editors        ┃│ Default 127.0.0.1:8080                                   │
-┗ ↓ 4 more ━━━━━━━━┛└──────────────────────────────────────────────────────────┘
- Settings › Sections │ Intercept off          Enter open · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+━ ▸ Sections ━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────
+ ▸ Proxy            │ ▸ Listen address        127.0.0.1:8080            ip:port 
+   Scope            │   Intercept on start    [ ] off                           
+   Browser          │   Verify upstream TLS ! [ ] off                      asks 
+   Display          │   History hides         image, media, cs…                 
+   Mouse            │                                                           
+   Clipboard        │                                                           
+   Render           │                                                           
+   Oracle           │                                                           
+   Apprentice       │                                                           
+   Scanner          │                                                           
+   Jobs             │                                                           
+   Findings         │                                                           
+   Target           │                                                           
+   Wordlists        │                                                           
+   Startup          │                                                           
+   h Tutorial       │                                                           
+   Logging          │                                                           
+   Keymap           │ [proxy] listen ───────────────────────────────────────────
+ ── read-only ──    │ Address the intercepting proxy listens on                 
+   Editors          │ Default 127.0.0.1:8080                                    
+ Settings │ Intercept off       Enter open · ^G go to · ^P palette · M-; menu

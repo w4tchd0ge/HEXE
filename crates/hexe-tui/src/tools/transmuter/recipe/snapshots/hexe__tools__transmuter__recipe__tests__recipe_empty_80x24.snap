@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 168
 expression: app.screen()
 ---
-‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
- Panels  Recipe   Untitled                                  Open…  Save  Share… 
-┏ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━┓┌ Input ───────────────────────────────┐
-┃                                      ┃│                                      │
-┃                                      ┃│             No input yet             │
-┃                                      ┃│          Type or paste here          │
-┃                                      ┃│  Alt+Shift+D sends a selection from  │
-┃                                      ┃│              any message             │
-┃                                      ┃└──────────────────────────────────────┘
-┃                                      ┃┌ Output · no steps · 0 B ─────────────┐
-┃                                      ┃│                                      │
-┃             No steps yet             ┃│                                      │
-┃      Ctrl+P › Add step… picks an     ┃│                                      │
-┃               operation              ┃│                                      │
-┃   Ctrl+P › Open recipe from library  ┃│                                      │
-┃           loads a saved one          ┃│             No output yet            │
-┃                                      ┃│     It bakes as you type in Input    │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
- Transmuter › Recipe │ Intercept off     Enter add step · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Transmuter ▾ │ panels  recipe · Untitled                       open save share 
+━ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━━│─ Input ───────────────────────────────
+                                        │                                       
+                                        │             No input yet              
+                                        │          Type or paste here           
+                                        │  Alt+Shift+D sends a selection from   
+                                        │              any message              
+                                        │                                       
+                                        │─ Output · no steps · 0 B ─────────────
+                                        │                                       
+              No steps yet              │                                       
+  Ctrl+P › Add step… picks an operation │                                       
+    Ctrl+P › Open recipe from library   │                                       
+            loads a saved one           │                                       
+                                        │              No output yet            
+                                        │      It bakes as you type in Input    
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Transmuter › Recipe │ Intercept off       · ^G go to · ^P palette · Space menu

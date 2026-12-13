@@ -1,0 +1,45 @@
+# Stored reflection (SC5). Step 1 plants a marker carrying a fresh per-probe
+# nonce at the point; step 2 reads it back: the page named by the optional
+# `read_url` parameter (second order), else the request under test re-sent
+# (`source = "original"`). An echo in step 1's own response is not stored and
+# is not judged; an earlier run's marker never matches (each probe's nonce is
+# new). Stores data -> intrusive.
+[check]
+id = "stored-reflection"
+name = "Input stored and shown again"
+kind = "sequence"
+severity = "medium"
+tags = ["reflection", "stored", "xss-candidate"]
+class = "intrusive"
+contexts = ["body.form.value", "body.json.value", "param.value"]
+payloads = ["hexeSt0red{{nonce}}"]
+description = "A unique marker sent at this input came back on a later request, so the value is stored and shown again (a stored-reflection candidate)."
+verify = "Confirm where the stored value is rendered and whether it is encoded for that context; a stored, unencoded value reaching other users is the finding."
+remediation = "Encode stored values for the context they are rendered in, on output; validate input on the way in."
+references = ["CWE-79"]
+
+[check.params.read_url]
+label = "Read URL (a page that shows the stored value)"
+required = false
+
+[check.detect]
+on = "read"
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  max_confidence = 0.8       # firm: stored, the rendering context is open
+
+[check.run]
+calibrate = false
+max_requests = 4
+
+[[check.step]]
+id = "plant"
+source = "insertion"
+
+[[check.step]]
+id = "read"
+source = "template"
+fallback = "original"
+request = "GET {{params.read_url}} HTTP/1.1\r\nHost: {{target.authority}}\r\n\r\n"

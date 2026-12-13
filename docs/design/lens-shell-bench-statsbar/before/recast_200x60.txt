@@ -1,0 +1,60 @@
+ ◆               │ Recast                                                                                                                                                                               
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ───────────────────────────────────────────────────────────────────────────────
+  Held         0 │                                                                                           │                                                                                          
+  Map          0 │                                                                                           │                                                                                          
+  Findings     – │                                                                                           │                                                                                          
+  Signals      0 │                                                                                           │                                                                                          
+  Jobs         0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Bench          │                                                                                           │                                                                                          
+  nothing pinned │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                      No request yet                                       │                                                                                          
+                 │                            Ctrl+R on any message sends it here                            │                                      No response yet                                     
+                 │                            Or paste a request or curl command                             │                            Appears after you send the request                            
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │                                                                                          
+ Recast › Request │ Intercept off                                                                                                     ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 

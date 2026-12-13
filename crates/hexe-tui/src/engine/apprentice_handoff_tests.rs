@@ -921,6 +921,7 @@ async fn run_check_records_a_check_handoff_when_checks_are_not_held() {
             request_id: 1,
             check_id: "reflected-input".into(),
             point: Some("id".into()),
+            params: Default::default(),
         })
         .await
         .unwrap();

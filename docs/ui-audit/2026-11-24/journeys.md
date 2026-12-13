@@ -20,20 +20,20 @@ Start: Traffic, row 6 (`GET /search?q=hexe…`) selected.
 | 3 | (first visit only) `Esc` | closes the `Tour · Recast` box | (1) |
 | 4 | edit | e.g. `Ctrl+→` ×4, type | n |
 | 5 | `Ctrl+Space` | cast; response fills; `attempts 1 200` | 1 |
-| 6 | `Tab`, `Alt+;`, `d` | response focused → Space ▸ Act ▸ compare with… → `✓ Sent to Comparer #1` | 3 |
+| 6 | `Tab`, `Alt+;`, `d` | response focused → Space ▸ Act ▸ compare with… → `✓ Sent to Scry #1` | 3 |
 | 7 | `Ctrl+G`, `t` | back to Traffic (row 6 still selected: context kept) | 2 |
-| 8 | `Tab`, `Tab`, `Alt+;`, `d` | original response → `✓ Sent to Comparer #2` | 4 |
-| 9 | `Ctrl+G`, `c` | Comparer; the two newest items are preselected left/right | 2 |
+| 8 | `Tab`, `Tab`, `Alt+;`, `d` | original response → `✓ Sent to Scry #2` | 4 |
+| 9 | `Ctrl+G`, `c` | Scry; the two newest items are preselected left/right | 2 |
 | 10 | `Alt+W` | word diff, `✓ N differences · Alt+→ steps through` | 1 |
 
 **15 keys + the edit, 4 place changes** (Traffic → Recast → Traffic →
-Comparer). Nothing has to be copied by hand.
+Scry). Nothing has to be copied by hand.
 
 Where context is lost or the screen misleads:
 
 - **J1-a** `compare with…` sends only the focused pane, so comparing "what I
   got now" with "what the proxy saw" is two separate sends from two places
-  plus a trip to the Comparer. There is no one-step "compare this attempt
+  plus a trip to the Scry. There is no one-step "compare this attempt
   with the original / the previous attempt" from Recast, although Recast
   keeps every attempt. (Layout/feature question → owner decision.)
 - **J1-b** With the request pane focused, `compare with…` silently sends the
@@ -41,7 +41,7 @@ Where context is lost or the screen misleads:
   First try produced a request-vs-response diff.
 - **J1-c** The Space menu and Go menu rows show their run letter only as a
   brighter letter inside the word (`recast`, `ritual`, `compare`,
-  `Comparer`): in the plain-text capture, and so without colour, most rows
+  `Scry`): in the plain-text capture, and so without colour, most rows
   have no visible key (only `z`, `d`, `x`, `v`, `,`, `?`, `/`, `;`, `.`
   rows print one).
 - **J1-d** While a toast is up (4–8 s) the status bar's right segment has no
@@ -66,7 +66,7 @@ Direct path, as the screen offers it:
 | 2' | `.` → last row `Send to Recast  Ctrl+R` (shown enabled) → `Enter` | the same toast; nothing is sent |
 
 The pivot section of that menu offers `→ Send to Ritual` and
-`→ Send to Comparer` but no Recast row.
+`→ Send to Scry` but no Recast row.
 
 Working detour: `t` (open the scan's requests in Traffic; the list is
 filtered to the scan's 4 rows but **no row is selected**, `0/4`), then pick

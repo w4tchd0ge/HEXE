@@ -8,6 +8,7 @@ fn facts() -> Facts {
         listener: "127.0.0.1:8080".to_owned(),
         run: Listener::Running,
         seen: ProxySeen::default(),
+        browser: BrowserOffer::Unknown,
     }
 }
 
@@ -468,4 +469,66 @@ fn the_body_scrolls_within_its_lines() {
     w.handle(&key(Key::End), &f, 3);
     w.handle(&key(Key::Right), &f, 3);
     assert_eq!(w.scroll, 0);
+}
+
+#[test]
+fn the_setup_steps_offer_hexes_browser_first_and_b_opens_it() {
+    let f = facts();
+    for step in [Step::TrustCa, Step::Proxy] {
+        let mut w = Walkthrough::new(true);
+        w.step = step;
+        assert!(w.offers_browser(&f), "{step:?}");
+        // The offer leads the step's body.
+        let blocks = content(step, w.platform, &f, true);
+        assert!(
+            matches!(blocks.first(), Some(Block::Text(t)) if t.contains("HEXE's own browser")
+                && t.contains("b opens it")),
+            "{step:?}: {:?}",
+            blocks.first()
+        );
+        let launch = Action::Browser(crate::tools::jobs::browser::BrowserCmd::Launch);
+        assert_eq!(
+            w.handle(&key(Key::Char('b')), &f, 3),
+            Outcome::Run(launch.clone()),
+            "{step:?}"
+        );
+        assert_eq!(
+            w.handle(&walk(WalkCmd::Browser), &f, 3),
+            Outcome::Run(launch)
+        );
+    }
+    // Not on the statement or the check, and never before the statement
+    // is acknowledged.
+    for step in [Step::Authorized, Step::Check] {
+        let mut w = Walkthrough::new(true);
+        w.step = step;
+        assert!(!w.offers_browser(&f), "{step:?}");
+        assert_eq!(w.handle(&walk(WalkCmd::Browser), &f, 3), Outcome::Open);
+    }
+    let mut w = Walkthrough::new(false);
+    assert_eq!(w.handle(&walk(WalkCmd::Browser), &f, 3), Outcome::Open);
+    assert_eq!(w.step, Step::Authorized);
+}
+
+#[test]
+fn with_no_browser_to_start_the_steps_say_so_and_lead_with_the_setup() {
+    let f = Facts {
+        browser: BrowserOffer::Unavailable("no Chromium found on this machine".to_owned()),
+        ..facts()
+    };
+    for step in [Step::TrustCa, Step::Proxy] {
+        let mut w = Walkthrough::new(true);
+        w.step = step;
+        assert!(!w.offers_browser(&f));
+        let blocks = content(step, w.platform, &f, true);
+        assert!(
+            matches!(blocks.first(), Some(Block::Note(t))
+                if t.contains("not available here (no Chromium found on this machine)")),
+            "{:?}",
+            blocks.first()
+        );
+        assert_eq!(w.handle(&key(Key::Char('b')), &f, 3), Outcome::Open);
+        assert_eq!(w.step, step);
+    }
+    assert!(BrowserOffer::Unknown.offered() && BrowserOffer::Available.offered());
 }

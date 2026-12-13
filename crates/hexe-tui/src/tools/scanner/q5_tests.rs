@@ -48,6 +48,7 @@ pub(super) fn point(msg: &HttpMessage, name: &str, ctx: &str) -> InsertionPoint 
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: false,
         },
     )
     .points
@@ -122,6 +123,7 @@ fn options_for(spec: &ScanSpec) -> ScanFormOptions {
                 DiscoverOptions {
                     headers: true,
                     host: true,
+                    structural: false,
                 },
             )
             .points
@@ -221,12 +223,22 @@ fn the_form_walks_its_fields_in_tab_order() {
     let tool = q5_tool();
     let mut f = form_of(&tool);
     assert_eq!(f.focus, Field::Check);
+    // SC5 (QA-2647): `Parameters` sits after Recipe but only for a check
+    // that declares params; this one declares none, so Tab skips it.
+    let order = f.tab_order();
+    assert!(!order.contains(&Field::Params), "{order:?}");
+    let all_but_params: Vec<Field> = form::ORDER
+        .iter()
+        .copied()
+        .filter(|x| *x != Field::Params)
+        .collect();
+    assert_eq!(order, all_but_params);
     let mut seen = vec![f.focus];
-    for _ in 0..9 {
+    for _ in 1..order.len() {
         f.handle(&Action::FocusNext);
         seen.push(f.focus);
     }
-    assert_eq!(seen, form::ORDER.to_vec());
+    assert_eq!(seen, order);
     f.handle(&Action::FocusNext);
     assert_eq!(f.focus, Field::Check, "wraps");
     f.handle(&Action::FocusPrev);
@@ -549,6 +561,9 @@ pub(super) fn lens_app_with(tool: Scanner, w: u16, h: u16, lens: bool) -> App {
     app.act(Action::SelectTab(ToolId::Scanner.tab()));
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     app
 }
@@ -1028,36 +1043,47 @@ fn the_form_status_line_reads_like_mock_4() {
     }
 }
 
-/// Review 7: the bench lists a rerun with its parent reference and state
-/// glyph, and opening the item selects that task (`scanner.select_task`).
+/// The Bench has one Scanner row with the task count, however many tasks
+/// there are; a rerun's parent reference and state glyph are in the tool's
+/// own task list. The row opens the tool and changes nothing in it.
 #[test]
-fn the_bench_lists_a_rerun_with_its_parent_and_state() {
+fn the_bench_has_one_scanner_row_and_the_tool_lists_the_rerun() {
     use crate::tools::Marks;
-    let mut tool = q5_tool();
-    let items = tool.bench_items();
-    assert_eq!(items.len(), 4);
-    assert_eq!(items[0].state.as_deref(), Some("✓"));
-    assert_eq!(items[2].state.as_deref(), Some("↻"), "#3 is running");
-    assert_eq!(items[3].title, "#4 Reflected input");
-    assert_eq!(
-        items[3].state.as_deref(),
-        Some("↻1 ✗"),
-        "rerun of #1, rejected"
-    );
-    let mut cx = ToolCx::new(None);
-    tool.handle(&items[3].open, &mut cx);
-    assert_eq!(tool.sel_task, 3);
-    assert_eq!(tool.bench_active(), Some(3));
-    // Through the app: the rail draws it, a click opens that task.
+    let tool = q5_tool();
+    assert_eq!(tool.bench_count(), 4);
     let mut app = lens_app_with(q5_tool(), 160, 40, true);
     app.settle();
     let screen = app.screen();
-    assert!(screen.contains("↻1 ✗"), "{screen}");
-    let (x, y) = app.find_text("#4 Refle");
+    let rail: Vec<String> = screen
+        .lines()
+        .map(|l| l.chars().take(17).collect::<String>())
+        .filter(|l| l.contains("Scanner"))
+        .collect();
+    assert_eq!(rail.len(), 1, "one Scanner row\n{screen}");
+    assert!(rail[0].trim_end().ends_with(" 4"), "{rail:?}");
+    assert!(
+        screen.contains("↻1"),
+        "the task list names the rerun\n{screen}"
+    );
+    // The rail lists no task.
+    assert!(
+        !screen
+            .lines()
+            .any(|l| l.chars().take(17).collect::<String>().contains("#4")),
+        "{screen}"
+    );
+    // Leaving and coming back by the rail's row keeps the tasks as they were.
+    let (x, y) = app.find_text("Traffic");
     app.click(x, y);
-    let sel =
-        crate::tools::marks_of(app.state.tools[ToolId::Scanner.index()].as_ref()).bench_active();
-    assert_eq!(sel, Some(3), "{}", app.screen());
+    let (x, y) = app.find_text("Scanner");
+    app.click(x, y);
+    assert_eq!(app.active(), ToolId::Scanner);
+    assert_eq!(
+        crate::tools::marks_of(app.state.tools[ToolId::Scanner.index()].as_ref()).bench_count(),
+        4,
+        "{}",
+        app.screen()
+    );
 }
 
 // ---------------------------------------------------------------------------

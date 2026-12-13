@@ -31,7 +31,7 @@ Live runs: instances `a08-a` (truecolor) and `a08-n` (NO_COLOR), one 9-request a
 ### RITUAL-01  A position added with nothing selected is invisible
 - Severity: major
 - Screen: ritual-positions   Sizes: all (seen at 120x40)
-- Evidence: `captures/before/ritual-positions/120x40__zero-width-point-invisible.txt`: after `Alt+A` with the caret at 1:1 and no selection the title reads `Template · 4 §` and the list gains `1 custom@0 custom · URL-encode chars`, but row 1 of the template is unchanged (`.ansi` line 5: only `account` has the position background). No toast. `tools/ritual/mod.rs:780-792` (an empty span at the cursor is inserted without a message). With Sniper this sends requests whose first bytes are the payload (`adminGET /account …`).
+- Evidence: `captures/before/ritual-positions/120x40__zero-width-point-invisible.txt`: after `Alt+A` with the caret at 1:1 and no selection the title reads `Template · 4 ¤` and the list gains `1 custom@0 custom · URL-encode chars`, but row 1 of the template is unchanged (`.ansi` line 5: only `account` has the position background). No toast. `tools/ritual/mod.rs:780-792` (an empty span at the cursor is inserted without a message). With Single this sends requests whose first bytes are the payload (`adminGET /account …`).
 - Skill: Visual Hierarchy and Accessibility ("Pair status colors with text or shape"); State and Async Work (explicit operation state)
 - Change: an empty position is drawn in the template as a visible mark at its place (the same in colour and without), and adding one says so: `Added an empty position at 1:1 · payloads are inserted there`.
 - Acceptance: Traffic row 5, `Alt+I`, `Ctrl+G`, `1`, `Alt+A`: a mark is visible before `GET` in the `.txt` capture and the status row shows the toast.
@@ -110,7 +110,7 @@ Live runs: instances `a08-a` (truecolor) and `a08-n` (NO_COLOR), one 9-request a
 - Screen: ritual-results   Sizes: all
 - Evidence: `captures/before/ritual-results/120x40__finished-viewer.txt`: rows `1 admin 401`, `4 admin 302`, `7 admin 200` differ only by status; the Payload column is 60 cells of blank at 120 and over 120 at 200 (`200x60__finished.txt`). The position is found only by reading the request viewer (`GET /admin` vs `Cookie: sid=admin`). `results.rs:676-679` prints payloads only.
 - Skill: Choose the Layout from the Work (keep the needed data in view)
-- Change: a Sniper or Battering-ram row names its position in the free room of the payload column: `admin  → sid`.
+- Change: a Single or Mirror row names its position in the free room of the payload column: `admin  → sid`.
 - Acceptance: 3 positions × 3 payloads, finished: rows 1, 4, 7 show three different position labels at 80x24.
 - Bucket: fix now
 - Files: `tools/ritual/results.rs`, `tools/ritual/render.rs`
@@ -171,21 +171,21 @@ Live runs: instances `a08-a` (truecolor) and `a08-n` (NO_COLOR), one 9-request a
 - Files: `tools/ritual/mod.rs`, `tools/ritual/render.rs`
 - Verified by: live run
 
-### RITUAL-14  `§` is the screen's word for a position but is never drawn in the template
+### RITUAL-14  `¤` is the screen's word for a position but is never drawn in the template
 - Severity: minor
 - Screen: ritual-positions   Sizes: all
-- Evidence: `ritual-positions/120x40__points-added.txt`: title `Template · 3 §`, buttons `[Add §] [Clear §] [Auto §]`, footer `M-A add §`, and no `§` in the request text. In truecolor a position is a `#4d2e12` background behind normal text on `#16181d` (`.ansi`: `48;2;77;46;18` around `account`), a 1.45:1 step between the two backgrounds. The module's own sketch shows `user=§admin§&pass=§x§` (`mod.rs:12`). NO_COLOR is fine (reverse underline).
+- Evidence: `ritual-positions/120x40__points-added.txt`: title `Template · 3 ¤`, buttons `[Add point] [Clear points] [Auto points]`, footer `M-A add point`, and no `¤` in the request text. In truecolor a position is a `#4d2e12` background behind normal text on `#16181d` (`.ansi`: `48;2;77;46;18` around `account`), a 1.45:1 step between the two backgrounds. The module's own sketch shows `user=¤admin¤&pass=¤x¤` (`mod.rs:12`). NO_COLOR is fine (reverse underline).
 - Skill: Visual Hierarchy and Accessibility ("Pair status colors with text or shape"); first-time legibility
-- Change: a new user can see what `§` refers to and can find positions at a glance on a dim screen.
+- Change: a new user can see what `¤` refers to and can find positions at a glance on a dim screen.
 - Acceptance: `.txt` capture of a template with 3 positions shows where they are without the `.ansi`.
-- Bucket: needs owner decision. Options: (a) draw `§` as overlay cells at both ends of each position (shifts text by display only; conflicts with the editor's 1 byte = 1 glyph rule); (b) keep the 1:1 text and add underline to the position cells in every colour depth, plus a legend line `§ = highlighted text`; (c) a gutter mark `§` on lines that hold a position. Recommend (b) with (c).
+- Bucket: needs owner decision. Options: (a) draw `¤` as overlay cells at both ends of each position (shifts text by display only; conflicts with the editor's 1 byte = 1 glyph rule); (b) keep the 1:1 text and add underline to the position cells in every colour depth, plus a legend line `§ = highlighted text`; (c) a gutter mark `¤` on lines that hold a position. Recommend (b) with (c).
 - Files: `tools/ritual/render.rs`, `theme/mod.rs` (insertion style)
 - Verified by: captures (`.ansi`) + live run
 
 ### RITUAL-15  An empty new tab does not say how to get a request into it
 - Severity: minor
 - Screen: ritual-positions   Sizes: all
-- Evidence: `ritual-positions/80x24__empty.txt`: a blank template, `Target not set · Ctrl+L or click to set it`, and in the list pane only `No positions yet / Select text in the template …`. The helpful text (`{ritual.send_to} on any message sends it here`, `mod.rs:151-212`) is shown only when there is no tab at all, and `Go ▸ Ritual, new item` always makes a tab. Tab title `New attack` and `Attack ‹ Sniper ›` are the only words that say what Ritual does once the Tour box is dismissed.
+- Evidence: `ritual-positions/80x24__empty.txt`: a blank template, `Target not set · Ctrl+L or click to set it`, and in the list pane only `No positions yet / Select text in the template …`. The helpful text (`{ritual.send_to} on any message sends it here`, `mod.rs:151-212`) is shown only when there is no tab at all, and `Go ▸ Ritual, new item` always makes a tab. Tab title `New attack` and `Attack ‹ Single ›` are the only words that say what Ritual does once the Tour box is dismissed.
 - Skill: empty states (brief), Visual Hierarchy (meaningful labels)
 - Change: an empty template shows, centred and muted: `Paste a request here, or press Alt+I on any request in Traffic` and one line saying what the tool does (`Ritual sends the request once per payload at each marked position`).
 - Acceptance: `Ctrl+G`, `i` at 80x24: the template pane contains both lines; typing replaces them.
@@ -196,9 +196,9 @@ Live runs: instances `a08-a` (truecolor) and `a08-n` (NO_COLOR), one 9-request a
 ### RITUAL-16  Local convention fixes on the strip, target row and table
 - Severity: polish (CONV-01, CONV-12, CONV-13, CONV-16)
 - Screen: ritual-view-strip, ritual-positions, ritual-results   Sizes: all
-- Evidence and place: compact chords outside the status row: `^L edit` (`ritual-positions/80x24__empty.txt` row 3), `▶ Resume M-P  ■ Cancel M-K`, `▶ Start F4` (`render.rs:564-568` uses `primary_compact`). Buttons without inner spaces `[Add §] [Clear §] [Auto §]` (`render.rs:831`). Durations `0ms` (`render.rs:1165-1171`, no space, switches to seconds only at 10 s). Count formats `Results 9`, `9 results`, `9/9 finished` (strip) vs `9/9 · finished` (bar) (`render.rs:536`, `:610`).
+- Evidence and place: compact chords outside the status row: `^L edit` (`ritual-positions/80x24__empty.txt` row 3), `▶ Resume M-P  ■ Cancel M-K`, `▶ Start F4` (`render.rs:564-568` uses `primary_compact`). Buttons without inner spaces `[Add point] [Clear points] [Auto points]` (`render.rs:831`). Durations `0ms` (`render.rs:1165-1171`, no space, switches to seconds only at 10 s). Count formats `Results 9`, `9 results`, `9/9 finished` (strip) vs `9/9 · finished` (bar) (`render.rs:536`, `:610`).
 - Skill: Visual Hierarchy (stable labels)
-- Change: `Ctrl+L edit`, `▶ Resume Alt+P`, `[ Add § ]`, `0 ms`, and one state format (`9/9 · finished`) in both places.
+- Change: `Ctrl+L edit`, `▶ Resume Alt+P`, `[ Add point ]`, `0 ms`, and one state format (`9/9 · finished`) in both places.
 - Acceptance: no `^`, `M-` above the last row in any Ritual capture; Time cells match `\d+ ms`.
 - Bucket: fix now
 - Files: `tools/ritual/render.rs`
@@ -229,7 +229,7 @@ Live runs: instances `a08-a` (truecolor) and `a08-n` (NO_COLOR), one 9-request a
 ### RITUAL-19  `▶ Start` looks available when there is nothing to send
 - Severity: polish (CONV-16)
 - Screen: ritual-view-strip   Sizes: all
-- Evidence: `ritual-positions/80x24__empty.txt` row 2 `no positions  ▶ Start F4` with no target; `ritual-positions/80x24__points-added.txt` `0 requests  ▶ Start F4`. The button is bold accent in both (`render.rs:618-622`); pressing it only toasts (`Set the target first`, `Add a § first`).
+- Evidence: `ritual-positions/80x24__empty.txt` row 2 `no positions  ▶ Start F4` with no target; `ritual-positions/80x24__points-added.txt` `0 requests  ▶ Start F4`. The button is bold accent in both (`render.rs:618-622`); pressing it only toasts (`Set the target first`, `Add a point first`).
 - Skill: Input, Focus, and Editing (footer for currently available actions)
 - Change: Start is drawn in the disabled text style while the estimate is `no positions` / `0 requests` or the target is unset; the click still gives the toast.
 - Acceptance: `.ansi` of an empty tab: `▶ Start` is not bold accent.

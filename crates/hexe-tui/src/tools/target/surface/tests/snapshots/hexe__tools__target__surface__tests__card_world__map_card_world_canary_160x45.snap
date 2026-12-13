@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
 assertion_line: 846
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ GET /search                          endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │  Tags                                                                         
@@ -14,9 +15,9 @@ expression: app.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │  #19  200  1.1 KiB  proxy                                                     
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  #20  200  1.1 KiB  proxy                                                     
   Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │▸ #21  200  1.1 KiB  proxy                                                     
-  nothing pinned │           debug  unseen · ffuf 403                           │─ Params 3 ────────────────────────────────────────────────────────────────────
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  query  q     a                                                 +2 elsewhere  
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │  query  page  1                                                               
+  Recast       0 │           debug  unseen · ffuf 403                           │─ Params 3 ────────────────────────────────────────────────────────────────────
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  query  q     a                                                 +2 elsewhere  
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  query  page  1                                                               
                  │         ▼ users                                5 ▄▄▄▄▄▄      │  query  sort  x                                                 +1 elsewhere  
                  │             1  GET                             1 ▄▄▄▄▄▄      │─ Canary 1 ────────────────────────────────────────────────────────────────────
                  │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  search probe  cnry_7f3a  3 hits  response  last #21                          
@@ -35,7 +36,6 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                 Loading #21…                                  
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

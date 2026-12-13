@@ -247,7 +247,7 @@ Counts: 24 findings (MENU 16, DLG 8). Major 4, minor 15, polish 5. Fix now 21, n
   ...
   ┃  Show these requests in Traffic    t ┃
   ```
-  `menu.rs:1106-1116` removes a pivot only when it equals Send to Recast, Ritual or Comparer.
+  `menu.rs:1106-1116` removes a pivot only when it equals Send to Recast, Ritual or Scry.
 - Skill: app-patterns.md "Compose Only What the Task Needs".
 - Change: one row for "these requests in Traffic", in the pivot section, with the `t` key shown.
 - Acceptance: Map, service row, `.`: `Traffic` appears in one row only.

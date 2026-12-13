@@ -1,7 +1,10 @@
 //! subfinder adapter (G4c): passive subdomain enumeration, JSON lines on stdout.
 //!
-//! `subfinder -d <domains> -oJ -silent` prints one JSON object per line
-//! (`host`, `input`, `source`, or `sources` with `-cs`). Lines that are not
+//! `subfinder -d <domains> -all -oJ -silent` prints one JSON object per line
+//! (`host`, `input`, `source`, or `sources` with `-cs`). `-all` (one dash,
+//! subfinder's own spelling) asks every source instead of the default
+//! subset: slower, more names (playtest B5). It is an ordinary argument of
+//! the command, so the review dialog and the job row show it. Lines that are not
 //! valid entries are skipped and counted rather than failing the parse.
 
 use serde::Deserialize;
@@ -77,6 +80,9 @@ pub fn parse_subfinder_jsonl(output: &[u8]) -> SubfinderReport {
     report
 }
 
+/// subfinder's flag for "use every source" (one dash; playtest B5).
+const ALL_SOURCES: &str = "-all";
+
 impl Tool for Subfinder {
     fn id(&self) -> &str {
         "subfinder"
@@ -105,7 +111,7 @@ impl Tool for Subfinder {
     fn command(&self, target: &ToolTarget, opts: &ToolOptions) -> Result<CommandSpec, ToolError> {
         let mut spec = CommandSpec::new(program_for(self, opts))
             .args(["-d".to_owned(), target.hosts().join(",")])
-            .args(["-oJ", "-silent"])
+            .args([ALL_SOURCES, "-oJ", "-silent"])
             .args(base_args(opts, &[]));
         spec.env.clone_from(&opts.env);
         Ok(spec)
@@ -138,16 +144,21 @@ mod tests {
     fn command_joins_domains() {
         let t = ToolTarget::many(["Example.com", "https://other.example/"]).unwrap();
         let spec = Subfinder.command(&t, &ToolOptions::default()).unwrap();
+        // Playtest B5: every source by default, spelt with one dash and
+        // shown in the command like any other argument.
         assert_eq!(
             spec.to_string(),
-            "subfinder -d example.com,other.example -oJ -silent"
+            "subfinder -d example.com,other.example -all -oJ -silent"
         );
+        assert_eq!(ALL_SOURCES, "-all");
+        assert_eq!(spec.args.iter().filter(|a| *a == "-all").count(), 1);
+        assert!(!spec.args.iter().any(|a| a == "--all"));
         let opts = ToolOptions {
-            extra_args: vec!["-all".into()],
+            extra_args: vec!["-recursive".into()],
             ..ToolOptions::default()
         };
         let spec = Subfinder.command(&t, &opts).unwrap();
-        assert_eq!(spec.args.last().map(String::as_str), Some("-all"));
+        assert_eq!(spec.args.last().map(String::as_str), Some("-recursive"));
     }
 
     #[test]

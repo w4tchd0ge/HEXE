@@ -628,15 +628,15 @@ fn hit_menus_offer_send_to_recast_and_ritual() {
             .context_menu(&MenuTarget::Keyboard)
             .unwrap_or_else(|| panic!("a menu on pane {focus}"));
         let actions = menu.actions();
-        // Recast first, Comparer after Ritual, as in Traffic (UA2 review).
+        // Recast first, Scry after Ritual, as in Traffic (UA2 review).
         assert_eq!(
             actions.get(..4),
             Some(
                 &[
                     Action::SendToRecast,
                     Action::SendToRitual,
-                    Action::SendToComparer,
-                    Action::SendResponseToComparer,
+                    Action::SendToScry,
+                    Action::SendResponseToScry,
                 ][..]
             ),
             "{actions:?}"

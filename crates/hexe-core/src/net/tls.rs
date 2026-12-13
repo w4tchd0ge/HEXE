@@ -47,6 +47,11 @@ pub enum UpstreamTls {
     InsecureNoVerify,
 }
 
+/// Verifying, on purpose: this is the default of every client HEXE builds
+/// for its own connections (Oracle servers, the Apprentice's model, a plain
+/// `ClientConfig::default()`). The proxy's `[proxy] upstream_tls_verify`
+/// default is **off** (playtest B1) and is decided by the TUI's config, which
+/// names the variant it wants and never relies on this default.
 impl Default for UpstreamTls {
     fn default() -> Self {
         Self::Verify {

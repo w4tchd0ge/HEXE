@@ -32,6 +32,50 @@ use crate::engine::{DataPaths, Engine, EngineOptions};
 /// How long [`RealEngine::wait_for`] waits before failing the test.
 pub const WAIT: Duration = Duration::from_secs(10);
 
+/// How long a test engine may take to start. `Engine::start` waits for
+/// room for its startup notices, and the test reads nothing until it
+/// returns: a channel too small for them used to hang the run for good
+/// (QA-2721); now it fails here, loudly.
+pub const START_BOUND: Duration = Duration::from_secs(60);
+
+/// What a stalled start says.
+pub const START_STALLED: &str =
+    "engine start stalled: its startup notices do not fit the test's notice channel (QA-2721)";
+
+/// Awaits an engine start for at most [`START_BOUND`]; a start that has
+/// not returned by then panics with [`START_STALLED`]. The one bound
+/// every test rig's start goes through (`Engine::start`,
+/// `Engine::start_bounded`).
+pub async fn bounded_start<T>(start: impl std::future::Future<Output = T>) -> T {
+    start_within(START_BOUND, start).await
+}
+
+/// [`bounded_start`] with the bound given.
+async fn start_within<T>(bound: Duration, start: impl std::future::Future<Output = T>) -> T {
+    match tokio::time::timeout(bound, start).await {
+        Ok(started) => started,
+        Err(_) => panic!("{START_STALLED}"),
+    }
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::*;
+
+    /// QA-2721: a start that never returns fails the test with what
+    /// stalled; it does not hang the run.
+    #[tokio::test]
+    #[should_panic(expected = "engine start stalled")]
+    async fn a_start_that_never_returns_fails_loudly() {
+        start_within(Duration::from_millis(20), std::future::pending::<()>()).await;
+    }
+
+    #[tokio::test]
+    async fn a_start_that_returns_is_handed_through() {
+        assert_eq!(bounded_start(async { 7 }).await, 7);
+    }
+}
+
 /// What makes a scripted reply fire.
 enum Trigger {
     /// Every time the driver dispatches this action from a key.
@@ -195,6 +239,7 @@ impl RealEngine {
             jobs: Default::default(),
             keychain: Default::default(),
             plugins_dir: None,
+            data_dir: None,
             checks_dir: None,
             casts_dir: None,
             recipes_dir: None,
@@ -206,7 +251,8 @@ impl RealEngine {
         }
     }
 
-    /// Starts an engine with [`RealEngine::options`].
+    /// Starts an engine with [`RealEngine::options`] (bounded by
+    /// [`START_BOUND`]).
     pub async fn start() -> Self {
         Self::start_with(notice::UI_CHANNEL_CAPACITY, |_| {}).await
     }
@@ -221,9 +267,10 @@ impl RealEngine {
         let mut opts = Self::options(dir.path());
         edit(&mut opts);
         let (tx, rx) = notice::channel(capacity);
-        let engine = match Engine::start(opts, tx).await {
-            Ok(e) => e,
-            Err(e) => panic!("engine start: {e}"),
+        let engine = match tokio::time::timeout(START_BOUND, Engine::start(opts, tx)).await {
+            Ok(Ok(e)) => e,
+            Ok(Err(e)) => panic!("engine start: {e}"),
+            Err(_) => panic!("{START_STALLED}"),
         };
         // The scanner checks compile on a background task (so the app never
         // waits for them); tests that run a check right away do.

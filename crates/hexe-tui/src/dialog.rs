@@ -95,6 +95,10 @@ pub enum Purpose {
     /// [`crate::scope_gate`]): confirming runs it once; the extra button
     /// turns manual enforcement off and runs it; the app holds the scan.
     ScopeScan,
+    /// A quick scan with an intrusive check (SC4 §5.3): `Run <check>
+    /// (changes server state)?`, Cancel the default; confirming hands the
+    /// scan to the scope gate. The app holds the scan.
+    IntrusiveScan,
 }
 
 /// Identifies one dialog; its answer carries it back to the tool that

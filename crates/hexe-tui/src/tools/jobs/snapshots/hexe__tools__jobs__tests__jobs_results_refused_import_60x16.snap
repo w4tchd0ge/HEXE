@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 2018
 expression: screen
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary       ›
-┏ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
-┃   Status        #   Action         Target         Exit   ┃
-┃ ▸ ! done        #7  nmap           192.0.2.10     0      ┃
-┃                                                          ┃
-┃                                                          ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Results ─────────────────────────────────────────────────┐
-│  Output   Results   #7 nmap · done · 0 lines             │
-│ $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10         │
-│ Not imported · the scan file ends early · nmap was       │
-│ stopped or has not finished? Re-run it, or import the    │
-│ finished /home/user/scans/2026/acme/full-tcp.xml         │
-│ No results                                               │
-└──────────────────────────────────────────────────────────┘
- Tools │ Intercept off  r again · Enter output · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Jobs ▾ tools  scans                                  1 job 
+━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+   Status        #   Action          Target           Exit  
+ ▸ ! done        #7  nmap            192.0.2.10       0     
+                                                            
+                                                            
+                                                            
+─ Results ──────────────────────────────────────────────────
+  Output   Results   #7 nmap · done · 0 lines · 192.0.2.10  
+ $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10           
+ Not imported · the scan file ends early · nmap was stopped 
+ or has not finished? Re-run it, or import the finished     
+ /home/user/scans/2026/acme/full-tcp.xml                    
+ No results                                                 
+ 1/1 │ Intercept off      r again · Enter output · ^G go to

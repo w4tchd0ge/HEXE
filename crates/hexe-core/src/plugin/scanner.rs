@@ -196,6 +196,120 @@ impl InsertionDetector for BuiltinInsertionDetector {
     }
 }
 
+/// Most points one SC7 detector emits for one request (hostile input stays
+/// bounded).
+pub const MAX_DETECTED_POINTS: usize = 256;
+
+/// The deepest nesting the nested-encoding detector decodes (plan §8:
+/// "3-level nesting is capped").
+pub const MAX_NESTED_DEPTH: usize = 3;
+
+macro_rules! sc7_detector {
+    ($(#[$doc:meta])* $ty:ident, $id:literal, $name:literal, $detect:path) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone)]
+        pub struct $ty {
+            meta: InsertionDetectorMeta,
+        }
+
+        impl $ty {
+            /// The detector, built against the current boundary version.
+            pub fn new() -> Self {
+                Self {
+                    meta: InsertionDetectorMeta {
+                        id: $id.to_owned(),
+                        name: $name.to_owned(),
+                        api_version: super::API_VERSION,
+                    },
+                }
+            }
+        }
+
+        impl Default for $ty {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+
+        impl InsertionDetector for $ty {
+            fn meta(&self) -> &InsertionDetectorMeta {
+                &self.meta
+            }
+
+            fn detect(&self, request: &HttpMessage, options: DiscoverOptions) -> Vec<DetectedPoint> {
+                let mut found = $detect(request, options);
+                found.truncate(MAX_DETECTED_POINTS);
+                found
+            }
+        }
+    };
+}
+
+sc7_detector!(
+    /// SC7.c `nested-encoding`: a base64- or URL-encoded JSON or form blob in
+    /// a value gets inner points (layered, [`Encoding::Chain`]), keeping the
+    /// carrier's context, named `<carrier>><inner>`.
+    NestedEncodingDetector,
+    "builtin.nested-encoding",
+    "Nested encodings",
+    super::detectors::nested::detect
+);
+sc7_detector!(
+    /// SC7.c `jwt`: `jwt.claim` points on the header and claims of a JWT in a
+    /// cookie or `Authorization` (layered, [`Encoding::Chain`]).
+    JwtDetector,
+    "builtin.jwt",
+    "JWT claims",
+    super::detectors::jwt::detect
+);
+sc7_detector!(
+    /// SC7.c `xml`: `body.xml.text`, `body.xml.attr` and one
+    /// `body.xml.prolog` point on an XML body (via `quick-xml`).
+    XmlDetector,
+    "builtin.xml",
+    "XML text and attributes",
+    super::detectors::xml::detect
+);
+sc7_detector!(
+    /// SC7.c `graphql`: `graphql.field` points on argument literals inside a
+    /// GraphQL document (JSON `query`, `?query=`, `application/graphql`).
+    GraphqlDetector,
+    "builtin.graphql",
+    "GraphQL arguments",
+    super::detectors::graphql::detect
+);
+sc7_detector!(
+    /// SC7.c `multipart-meta`: a part's filename (`body.multipart.filename`)
+    /// and content type (`body.multipart.type`).
+    MultipartMetaDetector,
+    "builtin.multipart-meta",
+    "Multipart file metadata",
+    super::detectors::multipart::detect
+);
+
+/// The plugin id the built-in detectors register under.
+pub const BUILTIN_DETECTOR_PLUGIN: &str = "builtin";
+
+/// Registers hexe's own detectors on `registry` the way a plugin would
+/// (SC7.a): [`BuiltinInsertionDetector`] first, then the SC7.c detectors.
+/// Keep the handles; dropping one deregisters its detector (rule 8).
+pub fn register_builtin_detectors(
+    registry: &super::PluginRegistry,
+) -> Result<Vec<super::Registration>, super::PluginError> {
+    let detectors: Vec<std::sync::Arc<dyn InsertionDetector>> = vec![
+        std::sync::Arc::new(BuiltinInsertionDetector::new()),
+        std::sync::Arc::new(NestedEncodingDetector::new()),
+        std::sync::Arc::new(JwtDetector::new()),
+        std::sync::Arc::new(XmlDetector::new()),
+        std::sync::Arc::new(GraphqlDetector::new()),
+        std::sync::Arc::new(MultipartMetaDetector::new()),
+    ];
+    detectors
+        .into_iter()
+        .map(|d| registry.register_insertion_detector(BUILTIN_DETECTOR_PLUGIN, d))
+        .collect()
+}
+
 /// A scanner issue's confidence (reserved; distinct from a detector verdict).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Confidence {

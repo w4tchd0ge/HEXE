@@ -175,7 +175,7 @@ runner that mints a payload per probe, arms the `CollectionWindow`, correlates
   `NotObserved{ inconclusive: true }` — **inconclusive, never "safe"**. If OAST is
   disabled/unreachable the OOB step is **skipped with a recorded reason**, and the check falls
   back to lower channels (H4 hook).
-- The OOB detector **never** talks to a collaborator server directly — it drives `oast`, so
+- The OOB detector **never** talks to an interaction server directly — it drives `oast`, so
   interactsh (K2) and native `hexe-oracle` (K3) swap underneath with no scanner change.
 
 ---

@@ -22,7 +22,7 @@ const EXIT: Duration = Duration::from_secs(30);
 #[test]
 fn closing_the_terminal_exits_quietly_without_a_panic() {
     let mut run = Spawn::hexe().spawn();
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
     run.hang_up();
     let exit = run.wait_exit(EXIT);
     let log = run.log();

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
 expression: masked(&app.screen())
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  1 Quick Cast: Byte range …  +                                                  
  Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4 
 ┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

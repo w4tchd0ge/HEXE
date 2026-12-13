@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/shell/ui_tests.rs
 assertion_line: 191
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │                                                                                                                                                                           5 findings 
                  │─ Findings · 5 ────────────────────────────────────────────────────────────────────────────│─ Detail · F-3 · v1 ──────────────────────────────────────────────────────────────────────
   Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       SQL injection in login                                                       
@@ -14,11 +15,10 @@ expression: app.screen()
                  │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │ Reference   CWE-89                                                                       
                  │                                                                                           │             + add reference                                                              
   Bench          │                                                                                           │ Tags        none                                                                         
-  nothing pinned │                                                                                           │ Description The `user` parameter is concatenated into SQL. · 2 lines                     
-                 │                                                                                           │ Risk        empty · Enter writes it                                                      
-                 │                                                                                           │ Remediation empty · Enter writes it                                                      
+  Recast       0 │                                                                                           │ Description The `user` parameter is concatenated into SQL. · 2 lines                     
+  Ritual       0 │                                                                                           │ Risk        empty · Enter writes it                                                      
+  Scanner      0 │                                                                                           │ Remediation empty · Enter writes it                                                      
                  │                                                                                           │ Evidence    1 Exchange POST /login · truncated · 2 highlights                            
-                 │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          

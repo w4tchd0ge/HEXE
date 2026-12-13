@@ -282,6 +282,7 @@ fn check(id: &str, request_id: i64) -> RunCheckArgs {
         request_id,
         check_id: id.to_owned(),
         point: None,
+        params: Default::default(),
     }
 }
 

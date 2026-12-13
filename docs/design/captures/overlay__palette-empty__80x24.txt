@@ -1,6 +1,6 @@
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
-    # Method Path                                  Status  Size      Type  Time
-    1 GET    /                                        200   481 ▌    html 16 ms
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+   #▼ Method Path                                  Status  Size      Type  Time
   ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s
   ┃› Type to filter actions                                                  ┃s
   ┃▸ Proxy: Toggle intercept                                          Ctrl+T ┃s
@@ -9,9 +9,9 @@
   ┃  Proxy: Sort history by next column                                    s ┃s
   ┃  Proxy: Reverse history sort order                               Shift+S ┃s
   ┃  Proxy: Highlight history item (next colour)                           h ┃s
-  ┃  Proxy: Highlight history item (previous colour)                 Shift+H ┃s
+ ●┃  Proxy: Highlight history item (previous colour)                 Shift+H ┃s
 ▸●┃  Proxy: Comment on history item                                        c ┃s
- ●┃  Proxy: Delete history item                                          Del ┃s
+  ┃  Proxy: Delete history item                                          Del ┃s
   ┃  Proxy: Restart proxy                                                    ┃s
   ┃  Proxy: Forward all intercepted messages                                 ┃s
   ┃  Proxy: Toggle intercepting responses                                    ┃s

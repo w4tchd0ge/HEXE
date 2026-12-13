@@ -1,65 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1322
+assertion_line: 1753
 expression: screen
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
- 1 POST /api/login  +                                                                                                                                                                                   
- Target https://shop.test:443                                                                                                                                                                   ^L edit 
-┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ────────────────────────────────────────────────── 200 OK · 97 B · 87 ms ┐
-┃  1 POST /api/login HTTP/1.1                                                                      ┃│ Image · Image ▸ · Alt+N / F6 decoded body                                                        │
-┃  2 Host: shop.test                                                                               ┃│                                                                                                  │
-┃  3 Content-Type: application/json                                                                ┃│                                                                                                  │
-┃  4 Content-Length: 27                                                                            ┃│                                                                                                  │
-┃  5 Cookie: sid=abc123                                                                            ┃│                                                                                                  │
-┃  6                                                                                               ┃│                                                                                                  │
-┃  7 {"user":"alice","pass":"x"}                                                                   ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                         ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                         │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│                                                                                                  │
-┃                                                                                                  ┃│ PNG · 16 × 16 px · builtin · halfblocks ▸                                                        │
-┗━ Ln 1, Col 1 · 0/144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ JSON · ascii · CRLF ━┛└──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Recast › Request │ 127.0.0.1:8080 · Intercept off                                                           ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ Recast ▾ 1 POST /api/login  to https://shop.test:443                                                                                                                  attempts 1 200 
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 200 OK · 97 B · 87 ms ───────────────────────────────────────── raw  render ─
+  Held         0 │  1 POST /api/login HTTP/1.1                                                               │ Image · Image ▸ · Alt+N / F6 decoded body                                                
+  Map          0 │  2 Host: shop.test                                                                        │                                                                                          
+  Findings     – │  3 Content-Type: application/json                                                         │                                                                                          
+  Signals      0 │  4 Content-Length: 27                                                                     │                                                                                          
+  Jobs         0 │  5 Cookie: sid=abc123                                                                     │                                                                                          
+                 │  6                                                                                        │                                                                                          
+                 │  7 {"user":"alice","pass":"x"}                                                            │                                                                                          
+  Bench          │                                                                                           │                                                                                          
+▸ Recast       1 │                                                                                           │                                                                                          
+  Ritual       0 │                                                                                           │                                                                                          
+  Scanner      0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                     
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │ PNG · 16 × 16 px · builtin · halfblocks ▸                                                
+ Recast › Request │ Intercept off  Ln 1, Col 1 · 0/144 B   JSON · ascii · CRLF        ^Space cast · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu

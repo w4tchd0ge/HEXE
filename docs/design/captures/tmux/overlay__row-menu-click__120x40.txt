@@ -13,8 +13,8 @@
 ▸  11 PO┃  Send to Recast            Ctrl+R ┃  201   329 │
    12 GE┃  Send to Ritual             Alt+I ┃… 500   641 │
    13 GE┃  Send to Transmuter   Alt+Shift+D ┃  401   743 │
-   14 GE┃  Send to Comparer (request)       ┃e 200   788 │
-   15 PU┃  Send to Comparer (response)      ┃  200   418 │
+   14 GE┃  Send to Scry (request)           ┃e 200   788 │
+   15 PU┃  Send to Scry (response)          ┃  200   418 │
    16 DE┃  Create finding from this   Alt+F ┃  200   363 │
    17 GE┃  Add as evidence to…              ┃  404   678 │
    18 GE┃───────────────────────────────────┃  200   936 │

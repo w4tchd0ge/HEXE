@@ -24,10 +24,7 @@ use crate::shell::context_line::{
 };
 use crate::theme::Theme;
 use crate::tools::tab::TabId;
-use crate::tools::{
-    border, fill_marked, note_pane_gutters, pane_block_marked, render_placeholder_pane, RenderCx,
-    ToolView,
-};
+use crate::tools::{border, fill_marked, pane_block_marked, RenderCx, ToolView};
 use crate::ui::{ellipsize, strip, width};
 
 /// Longest tab title in the strip (cells).
@@ -73,30 +70,12 @@ pub fn render(
     }
     match r.active_ui() {
         None => {
-            let rects = r.panes.rects_in(rest, cx.theme.shell);
-            for (i, rect) in rects.iter().copied().enumerate() {
-                let chain = r.pane_chain(i);
-                render_placeholder_pane(
-                    &r.panes,
-                    i,
-                    &chain,
-                    rect,
-                    frame,
-                    &RenderCx {
-                        show_focus: cx.show_focus && r.modal.is_none(),
-                        ..*cx
-                    },
-                );
-                hits.push(
-                    rect,
-                    HitTarget::Pane {
-                        tool: index,
-                        pane: i,
-                    },
-                );
+            // No item: the shared Bench empty state. The shell draws it
+            // itself in place of this render; this is what stays under a
+            // modal of Recast's own (the paste prompt).
+            if let Some(d) = crate::shell::bench::descriptor(crate::tools::ToolId::Recast) {
+                crate::shell::bench::render_empty(d, &r.focus_chain(), rest, frame, hits, cx);
             }
-            crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
-            note_pane_gutters(hits, index, &r.panes, rest, cx.theme.shell);
         }
         Some((tab, ui)) => {
             // L7: a tab opened from a URL says where its request came from.
@@ -174,8 +153,15 @@ pub fn render(
                     },
                 );
                 let view = if i == REQUEST {
+                    // The key the length caveat names: with the fix on cast
+                    // on (B7, the default) the switch that keeps the length
+                    // as written, else the key that fixes it now.
                     let fix = cx.labels.compact_preferring(
-                        &Action::FixContentLength,
+                        if tab.options().update_content_length {
+                            &Action::RecastAutoContentLength
+                        } else {
+                            &Action::FixContentLength
+                        },
                         &r.pane_chain(REQUEST),
                         None,
                     );
@@ -415,56 +401,17 @@ fn settings_layout(
 /// algorithm), `to <target>` (never dropped; a click edits it as `Ctrl+L`
 /// does, and while it is edited the field is here), then the history
 /// position at the right edge.
-/// The tabs as bench items (Q1 navigation menu): the strip's title, a state
-/// glyph (`↻ ✗ •`) and the tab to select.
-pub(crate) fn bench_items(r: &Recast) -> Vec<crate::tools::BenchItem> {
-    let tabs = r.set.tabs();
-    let titles = strip_titles(tabs, MAX_TAB_TITLE, QUERY_HINT);
-    // Q3: a group's members together under its heading (recast.md §B.5);
-    // a collapsed group as its heading over one row.
-    super::group::bench_shown(&r.set, &r.group_ui.collapsed)
-        .into_iter()
-        .filter_map(|(i, heading, member)| {
-            Some((i, tabs.get(i)?, titles.get(i)?.clone(), heading, member))
-        })
-        .map(|(i, t, title, heading, member)| {
-            let state = if t.is_sending() {
-                Some(SENDING_GLYPH)
-            } else if t.shown_item().is_some_and(|i| i.error.is_some()) {
-                Some("✗")
-            } else if r.tabs.get(&t.id()).is_some_and(|u| u.edited) {
-                Some("•")
-            } else {
-                None
-            };
-            // Scry: the tab holding anchor A, while another is shown.
-            let title = if r.holds_anchor_elsewhere(t.id()) {
-                format!("{title} ·A")
-            } else {
-                title
-            };
-            crate::tools::BenchItem {
-                title,
-                state: state.map(str::to_owned),
-                open: Action::RecastSelectTab(i),
-                heading: heading.map(|h| display_text(&h, MAX_TAB_TITLE)),
-                member,
-                marked: r.marks.contains(&t.id()),
-            }
-        })
-        .collect()
-}
-
 pub(crate) fn context_line<'a>(r: &'a Recast, cx: &RenderCx) -> ContextLine<'a> {
     let mut line = ContextLine::chip(crate::tools::ToolId::Recast.title());
     let tabs = r.set.tabs();
     let titles = strip_titles(tabs, MAX_TAB_TITLE, QUERY_HINT);
     let active = r.set.active_index();
-    let items = tabs
-        .iter()
-        .zip(&titles)
-        .enumerate()
-        .map(|(i, (t, title))| {
+    // Q3: a collapsed group is one item (`▶ (3)`); a marked item carries
+    // Mark rows' `+`.
+    let items = super::group::folded_tabs(&r.set, &r.group_ui.collapsed)
+        .into_iter()
+        .filter_map(|(i, folded)| Some((i, folded, tabs.get(i)?, titles.get(i)?)))
+        .map(|(i, folded, t, title)| {
             let ui = r.tabs.get(&t.id());
             let marker = if t.is_sending() {
                 Some(Marker::Sending)
@@ -481,8 +428,10 @@ pub(crate) fn context_line<'a>(r: &'a Recast, cx: &RenderCx) -> ContextLine<'a> 
             } else {
                 ""
             };
+            let mark = if r.marks.contains(&t.id()) { "+ " } else { "" };
+            let fold = folded.map(|n| format!("▶ ({n}) ")).unwrap_or_default();
             Item::view(
-                format!("{} {title}{anchor}", t.id().0),
+                format!("{mark}{fold}{} {title}{anchor}", t.id().0),
                 active == Some(i),
                 Action::RecastSelectTab(i),
             )
@@ -877,27 +826,7 @@ pub(crate) fn input_spans(
     base: Style,
     theme: &Theme,
 ) -> (Vec<Span<'static>>, u16) {
-    let view = input.view(cells);
-    let selected = theme.on_selection(base.fg(theme.selection_fg));
-    let mut spans = Vec::with_capacity(4);
-    match view.selected {
-        Some((s, e)) => {
-            let take = |a: usize, b: usize| -> String {
-                view.shown
-                    .chars()
-                    .skip(a)
-                    .take(b.saturating_sub(a))
-                    .collect()
-            };
-            spans.push(Span::styled(take(0, s), base));
-            spans.push(Span::styled(take(s, e), selected));
-            spans.push(Span::styled(take(e, usize::MAX), base));
-        }
-        None => spans.push(Span::styled(view.shown.clone(), base)),
-    }
-    let pad = cells.saturating_sub(width(&view.shown));
-    spans.push(Span::styled(" ".repeat(usize::from(pad)), base));
-    (spans, view.caret)
+    crate::line_input::spans(input, cells, base, theme)
 }
 
 /// Draws the request pane; returns the editor geometry.
@@ -927,18 +856,25 @@ fn render_request(
         // Scry: the entry shown is anchor A.
         title.push_str(" · A");
     }
-    if auto {
-        title.push_str(" · auto length");
+    // B7: the fix on cast is the default; the title marks a tab that has
+    // it switched off.
+    if !auto {
+        title.push_str(" · length as written");
     }
     // QA-197: a request written as `HTTP/2` that went on the wire as
     // HTTP/1.1 is shown as the downgraded bytes once its send is the entry
     // on screen; say so in the border instead of letting the version change
     // look like a silent edit.
+    let mut hold = None;
     let caveats = if let Some(sent) = sent_caveats(tab) {
         sent
     } else {
-        super::shown_mismatch(ui.request.message())
-            .map(|m| border::length_caveats(&m, auto, fix))
+        let m = super::shown_mismatch(ui.request.message());
+        hold = m
+            .as_ref()
+            .filter(|_| auto)
+            .map(|m| border::length_hold(m, fix));
+        m.map(|m| border::length_caveats(&m, auto, fix))
             .unwrap_or_default()
     };
     let status = ui.request.status();
@@ -962,6 +898,10 @@ fn render_request(
         hits,
         cx.theme,
     );
+    if let Some(text) = hold.filter(|_| focused) {
+        // QA-2908: the status line's cue keeps the switch's name.
+        hits.editor_status_holds(border::LENGTH_HOLD_LEAD, text);
+    }
     // The withheld note opens Variables… on a click.
     note_withheld_hit(
         tab,
@@ -1233,8 +1173,10 @@ fn render_request_lens(
     // Scry: the attempt shown is anchor A.
     let a = if r.shows_anchor(tab) { " · A" } else { "" };
     let mut titles = vec![format!("Request · {size}{a}")];
-    if auto {
-        titles.insert(0, format!("Request · {size}{a} · auto length"));
+    // B7: the fix on cast is the default; the rule marks a tab that has
+    // it switched off.
+    if !auto {
+        titles.insert(0, format!("Request · {size}{a} · length as written"));
     }
     if !a.is_empty() {
         titles.push(format!("Request{a}"));
@@ -1243,6 +1185,7 @@ fn render_request_lens(
     let brief = r.brief_shown();
     let sent = sent_caveats(tab);
     let mut advice = false;
+    let mut hold = None;
     let caveats = if let Some(sent) = sent.clone() {
         // QA-2431: the rule is half the width, so what to do about a
         // `{{name}}` left as typed is said in the status line (the focused
@@ -1258,8 +1201,12 @@ fn render_request_lens(
         // Q3: the caret on a `{{name}}` the cast cannot fill says why first.
         let var = super::vars::caret_caveats(&ui.vars, ui.request.cursor());
         if var.is_empty() {
-            super::shown_mismatch(ui.request.message())
-                .map(|m| border::length_caveats(&m, auto, fix))
+            let m = super::shown_mismatch(ui.request.message());
+            hold = m
+                .as_ref()
+                .filter(|_| auto)
+                .map(|m| border::length_hold(m, fix));
+            m.map(|m| border::length_caveats(&m, auto, fix))
                 .unwrap_or_default()
         } else {
             var
@@ -1349,6 +1296,10 @@ fn render_request_lens(
         hits,
         cx.theme,
     );
+    if let Some(text) = hold.filter(|_| focused) {
+        // QA-2908: the status line's cue keeps the switch's name.
+        hits.editor_status_holds(border::LENGTH_HOLD_LEAD, text);
+    }
     if advice && focused {
         hits.editor_status_is_advice();
     }

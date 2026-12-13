@@ -9,7 +9,7 @@ use crate::action::Category;
 pub enum JobsCmd {
     /// Go to the Tools tab (global, `alt+shift+j`; S3 UX §15.11 #4).
     Show,
-    /// Open the Run a tool form (nmap, ffuf or subfinder on a target).
+    /// Open the Run a tool form (nmap, ffuf, subfinder or sslscan on a target).
     New,
     /// Cancel the selected job (asks first while it runs).
     Cancel,

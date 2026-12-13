@@ -14,6 +14,11 @@ payloads = [
   "https:hexe-redirect-probe.example",
 ]
 
+# Suggested (listed first) where the value is already an absolute or
+# scheme-relative URL, also URL-encoded. Hints only order the list.
+[check.hints]
+value = '(?i)^(?:https?(?::|%3a)(?://|%2f%2f)|(?://|%2f%2f))[^/\s]'
+
 [check.detect]
 mode = "all"
   [[check.detect.of]]

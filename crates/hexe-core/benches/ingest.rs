@@ -285,7 +285,28 @@ async fn fresh_store(graph: bool) -> BenchResult<(tempfile::TempDir, HistoryStor
         .await
         .map_err(|e| format!("open history store: {e}"))?;
     store.set_insert_observer(observer(graph)?);
+    // The store packs body pieces after the insert, in the background. The
+    // timed loops measure the insert alone; what was deferred is drained
+    // and timed after each case ([`drain`]).
+    store.set_background_packing(false);
     Ok((dir, store))
+}
+
+/// Packs what the inserts of case `name` left pending and prints what that
+/// took: the cost the store moved out of the insert call.
+async fn drain(store: &HistoryStore, name: &str, exchanges: usize) -> BenchResult<()> {
+    let start = Instant::now();
+    let packed = store
+        .pack_pending()
+        .await
+        .map_err(|e| format!("pack pending: {e}"))?;
+    let took = start.elapsed();
+    eprintln!(
+        "{name}: deferred packing drained in {} ms ({packed} pieces packed, {} ns per exchange)",
+        took.as_millis(),
+        took.as_nanos() / exchanges.max(1) as u128
+    );
+    Ok(())
 }
 
 /// Inserts `entries` and returns how long the call took.
@@ -333,6 +354,7 @@ async fn case_single(graph: bool) -> BenchResult<Sample> {
     for entry in mix.entries(SINGLE_N) {
         ns.push(timed_insert(&store, vec![entry]).await?.as_nanos() as f64);
     }
+    drain(&store, "single", WARMUP_SINGLE + SINGLE_N).await?;
     Ok(Sample::of(ns))
 }
 
@@ -349,6 +371,7 @@ async fn case_batch(graph: bool) -> BenchResult<Sample> {
         let took = timed_insert(&store, batch).await?;
         ns.push(took.as_nanos() as f64 / BATCH_SIZE as f64);
     }
+    drain(&store, "batch256", (WARMUP_BATCHES + BATCH_N) * BATCH_SIZE).await?;
     Ok(Sample::of(ns))
 }
 

@@ -3,51 +3,39 @@ source: crates/hexe-tui/src/scope_gate_tests.rs
 assertion_line: 160
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-    · 0-3 @surface | 3-13 border@surface | 13-14 @surface r | 14-20 border@surface br | 20-21 @surface | 21-79 border@surface | 79-80 border@surface b
- Intercept   HTTP history   WebSockets history
-    · 1-10 border | 13-25 border bu | 28-46 border
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-    · 0-80 border
-│                                                                              │
-    · 0-80 border
-│                                                                              │
-    · 0-80 border
-│                                No traffic yet                                │
-    · 0-1 border | 33-47 border b | 79-80 border
-│                     Point your browser at 127.0.0.1:8080                     │
-    · 0-80 border
-│┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
-    · 0-1 border | 1-3 border_focus@surface | 3-32 accent@surface b | 32-79 border_focus@surface | 79-80 border
-│┃                                                                            ┃│
-    · 0-1 border | 1-79 border_focus@surface | 79-80 border
-│┃                     Nothing is sent unless you choose.                     ┃│
-    · 0-1 border | 1-23 border_focus@surface | 23-78 text@surface | 78-79 border_focus@surface | 79-80 border
-│┃           Send once casts this request; the next cast asks again.          ┃│
-    · 0-1 border | 1-13 border_focus@surface | 13-78 text@surface | 78-79 border_focus@surface | 79-80 border
-│┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃│
-    · 0-1 border | 1-4 border_focus@surface | 4-78 text@surface | 78-79 border_focus@surface | 79-80 border
-│┃                      Y sends once · Esc sends nothing                      ┃│
-    · 0-1 border | 1-24 border_focus@surface | 24-78 text_muted@surface | 78-79 border_focus@surface | 79-80 border
-└┃                                                                            ┃┘
-    · 0-1 border | 1-79 border_focus@surface | 79-80 border
-┌┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃┐
-    · 0-1 border | 1-13 border_focus@surface | 13-29 danger@surface | 29-31 accent@surface | 31-32 accent@surface bu | 32-56 accent@surface | 56-66 accent@surface br | 66-78 @surface | 78-79 border_focus@surface | 79-80 border
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-    · 0-1 border | 1-79 border_focus@surface | 79-80 border
-│                                      ││                                      │
-    · 0-80 border
-│          No request selected         ││         No response selected         │
-    · 0-1 border | 11-30 border b | 39-41 border | 50-70 border b | 79-80 border
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-    · 0-80 border
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-    · 0-1 border | 6-12 border b | 13-21 border | 22-27 border b | 28-80 border
-│                                      ││                                      │
-    · 0-80 border
-│                                      ││                                      │
-    · 0-80 border
-└──────────────────────────────────────┘└──────────────────────────────────────┘
-    · 0-80 border
- Proxy › shop.example is out of scope │ Intercept off
-    · 0-1 @surface | 1-7 border@surface b | 7-80 border@surface
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
+
+
+
+
+
+ ┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 1-3 border_focus@surface | 3-32 accent@surface b | 32-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+ ┃                     Nothing is sent unless you choose.                     ┃
+    · 1-23 border_focus@surface | 23-78 text@surface | 78-79 border_focus@surface
+ ┃           Send once casts this request; the next cast asks again.          ┃
+    · 1-13 border_focus@surface | 13-78 text@surface | 78-79 border_focus@surface
+ ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃
+    · 1-4 border_focus@surface | 4-78 text@surface | 78-79 border_focus@surface
+ ┃                      Y sends once · Esc sends nothing                      ┃
+    · 1-24 border_focus@surface | 24-78 text_muted@surface | 78-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+ ┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃
+    · 1-13 border_focus@surface | 13-29 danger@surface | 29-31 accent@surface | 31-32 text@surface bu | 32-56 accent@surface | 56-66 accent@surface br | 66-78 @surface | 78-79 border_focus@surface
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 1-79 border_focus@surface
+
+
+
+
+
+
+
+ Traffic › shop.example is out of scope │ Intercept off
+    · 0-1 @surface | 1-9 border@surface b | 9-80 border@surface

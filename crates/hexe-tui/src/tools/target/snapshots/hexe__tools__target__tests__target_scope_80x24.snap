@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests.rs
+assertion_line: 1500
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services   Scope 4   Credentials   Graph                            
-┏ ▸ Scope · 3 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ + Include  + Exclude  Edit  Remove  Import…  Export…                         ┃
-┃                                                                              ┃
-┃ Include (3)                                                                  ┃
-┃   [x] *.shop.test /api                                                       ┃
-┃ ▸ [x] https 10.0.0.0/8 port 443,8443                                         ┃
-┃   [ ] staging.shop.test  # staging, ask Ana first                            ┃
-┃                                                                              ┃
-┃ Exclude (1)                                                                  ┃
-┃   [x] any host /logout                                                       ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━ Saved to /data/projects/default/scope.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target │ Intercept off       a include · e exclude · Space toggle · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds                                            4 rules 
+━ ▸ Scope · 3 include · 1 exclude ━ Saved to /data/projects/default/scope.toml ━
+ + Include  + Exclude  Edit  Remove  Import…  Export…                           
+                                                                                
+ Include (3)                                                                    
+   [x] *.shop.test /api                                                         
+ ▸ [x] https 10.0.0.0/8 port 443,8443                                           
+   [ ] staging.shop.test  # staging, ask Ana first                              
+                                                                                
+ Exclude (1)                                                                    
+   [x] any host /logout                                                         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Scope │ Intercept off           a include · ^G go to · ^P palette · M-; menu

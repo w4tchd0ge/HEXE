@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 437
+assertion_line: 442
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary 
  Apprentice ▾ inbox  thread  activity  cage  memory                             
  your pentest data never leaves this box                                        
  temporary project · handoffs are not kept                                      
                                                                                 
  No conversation yet                                                            
-                                                                                
                                                                                 
                                                                                 
                                                                                 

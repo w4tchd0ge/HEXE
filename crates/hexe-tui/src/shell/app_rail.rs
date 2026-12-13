@@ -1,17 +1,19 @@
 //! The rail, app side (U5, `docs/ux/shell.md` L10): whether it shows,
 //! its model from state, its focus (Tab order rail → list → exchange),
-//! its arrow keys (move the active row and open it at once), the wheel
-//! over its bench, and `shell.rail_toggle` / `shell.rail_focus`.
+//! its arrow keys (move the active row and open it at once), its Bench
+//! rows (one per tool), and `shell.rail_toggle` / `shell.rail_focus`.
 //!
 //! Counts come from what the app and the tools already keep (the same
 //! values the navigation menu shows); nothing is counted in `render`.
 
 use super::AppState;
-use crate::action::{Action, ScrollDir};
+use crate::action::Action;
 use crate::keymap::Context;
+use crate::shell::bench::BENCH;
 use crate::shell::lens::Lens;
 use crate::shell::rail::Rail;
 use crate::toast::ToastLevel;
+use crate::tools::descriptor::BenchEntry;
 use crate::tools::descriptor::Count;
 use crate::tools::tab::TabId;
 use crate::tools::ToolId;
@@ -113,45 +115,47 @@ impl AppState {
         }
     }
 
-    /// The bench items (L10 order: Recast tabs, Ritual attacks, Scanner
-    /// tasks) with the tool each belongs to: one model for the rail and
-    /// the navigation menu's `1`–`9`.
-    pub(crate) fn bench(&self) -> Vec<(ToolId, crate::tools::BenchItem)> {
-        BENCH_TOOLS
-            .into_iter()
-            .filter_map(|t| self.tools.get(t.index()).map(|v| (t, v)))
-            .flat_map(|(t, v)| {
-                crate::tools::marks_of(v.as_ref())
-                    .bench_items()
-                    .into_iter()
-                    .map(move |i| (t, i))
+    /// The Bench: one entry per tool of [`BENCH`] (the tabs whose
+    /// descriptor has a Bench entry), in its order, with the tool's item
+    /// count. One model for the rail and the navigation
+    /// menu's `1`–`9`.
+    pub(crate) fn bench(&self) -> Vec<(ToolId, usize)> {
+        BENCH
+            .iter()
+            .map(|tool| {
+                let count = self
+                    .tools
+                    .get(tool.index())
+                    .map_or(0, |t| crate::tools::marks_of(t.as_ref()).bench_count());
+                (*tool, count)
             })
             .collect()
     }
 
-    /// The bench item the active tool shows (its index in [`Self::bench`]).
-    fn active_bench(&self) -> Option<usize> {
-        let mut seen = 0;
-        for t in BENCH_TOOLS {
-            let Some(view) = self.tools.get(t.index()) else {
-                continue;
-            };
-            let n = crate::tools::marks_of(view.as_ref()).bench_items().len();
-            if t.tab() == self.active {
-                return crate::tools::marks_of(view.as_ref())
-                    .bench_active()
-                    .filter(|i| *i < n)
-                    .map(|i| seen + i);
-            }
-            seen += n;
-        }
-        None
+    /// Items across the Bench tools (the Space menu's `bench` count, the
+    /// tutorial's Bench tour).
+    pub(crate) fn bench_total(&self) -> usize {
+        self.bench().iter().map(|(_, n)| n).sum()
+    }
+
+    /// The Bench tool that is empty and on screen: the shell then draws
+    /// its empty state in place of the tool. Empty is nothing of its own
+    /// to show ([`crate::tools::Marks::bench_has_content`]): Scanner with
+    /// passive issues and no task keeps its own panes. A tool-drawn modal (Recast's
+    /// paste prompt) keeps the tool's own render under it.
+    pub(crate) fn bench_empty(&self) -> Option<&'static BenchEntry> {
+        let tool = self.active_tool()?;
+        crate::shell::bench::descriptor(tool.id()).filter(|_| {
+            !crate::tools::marks_of(tool).bench_has_content()
+                && !tool.modal().is_some_and(|m| m.modal_open())
+        })
     }
 
     /// The rail's model, from state.
     pub fn rail_model(&self) -> Rail {
-        let bench: Vec<_> = self.bench().into_iter().map(|(_, i)| i).collect();
-        let active_bench = self.active_bench();
+        let active_bench = self
+            .active_tool()
+            .and_then(|t| crate::shell::bench::position(t.id()));
         Rail {
             // Q7: the example project names its shop's port.
             project: self.example_rail_name().unwrap_or_else(|| {
@@ -159,9 +163,8 @@ impl AppState {
             }),
             lenses: Lens::top().map(|l| (l, self.lens_count(l))).collect(),
             active_lens: active_bench.is_none().then(|| self.lens_shown()).flatten(),
-            bench,
+            bench: self.bench(),
             active_bench,
-            bench_scroll: self.rail.bench_scroll,
             listener: self.proxy.listener.clone(),
             listening: matches!(self.proxy.run, super::ProxyRun::Running),
             intercept: self.proxy.intercept,
@@ -216,22 +219,13 @@ impl AppState {
             self.rail.focused = false;
             return false;
         }
-        // The wheel over the rail scrolls its bench, focus unchanged.
-        if let Action::Scroll { at, dir } = action {
-            if self
+        // The wheel over the rail stays with the rail (every row is on
+        // screen, so nothing scrolls); it never reaches the list beside it.
+        if let Action::Scroll { at, .. } = action {
+            return self
                 .rail
                 .area
-                .is_some_and(|r| r.contains((at.column, at.row).into()))
-            {
-                let n = self.bench().len();
-                let s = &mut self.rail.bench_scroll;
-                *s = match dir {
-                    ScrollDir::Up | ScrollDir::Left => s.saturating_sub(1),
-                    ScrollDir::Down | ScrollDir::Right => (*s + 1).min(n.saturating_sub(1)),
-                };
-                return true;
-            }
-            return false;
+                .is_some_and(|r| r.contains((at.column, at.row).into()));
         }
         if let Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) = action {
             // A press outside the rail takes focus where it lands.
@@ -315,22 +309,10 @@ impl AppState {
     }
 }
 
-/// The tools whose work in progress is on the bench, in L10 order: the
-/// tabs whose descriptor says `bench`.
-pub(crate) const BENCH_TOOLS: [ToolId; 3] = crate::tools::descriptor::bench_tools();
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::shell::rail::Stop;
-
-    #[test]
-    fn the_bench_tools_are_in_l10_order() {
-        assert_eq!(
-            BENCH_TOOLS,
-            [ToolId::Recast, ToolId::Ritual, ToolId::Scanner]
-        );
-    }
 
     #[test]
     fn a_lens_go_action_opens_the_rails_row() {
@@ -340,7 +322,6 @@ mod tests {
             active_lens: Some(Lens::Traffic),
             bench: Vec::new(),
             active_bench: None,
-            bench_scroll: 0,
             listener: String::new(),
             listening: false,
             intercept: false,

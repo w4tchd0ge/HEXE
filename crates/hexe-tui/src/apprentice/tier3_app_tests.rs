@@ -1384,7 +1384,8 @@ fn the_lens_and_the_rail_state_an_active_run_never_off() {
 /// waiting count, and never `Apprentice off` beside it.
 #[test]
 fn the_status_line_shows_the_run_and_what_waits_outside_the_panel() {
-    let mut app = App::sized(130, 40);
+    // Wide enough for the lens line to keep the chips' long forms.
+    let mut app = App::sized(200, 40);
     // The server ran and stopped: without a run the chip says `off`.
     app.state.apprentice.ran = true;
     app.state.dirty = true;

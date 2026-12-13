@@ -28,8 +28,10 @@
 //! clears the filters. Quick filters, "select newest" and column
 //! visibility are palette actions (`Proxy: …`).
 //!
-//! New rows never move the selection: follow pins the viewport to the
-//! newest row and stops before scrolling the selected row out of view. A
+//! The list is newest first (`#` descending, playtest B3; no config key,
+//! `S` reverses it for the session). New rows never move the selection:
+//! follow pins the viewport to the newest row — the top one — and stops
+//! before scrolling the selected row out of view. A
 //! selected row the filter hides clears the message panes and is selected
 //! again when it matches again.
 //! Mouse: click a row to select it (double-click opens its request), click
@@ -333,10 +335,13 @@ impl Default for Proxy {
             rr_split: SplitPct::new(50),
             rr_cols: None,
             // Only the proxy's own rows; every tool's are the Logger's (G3).
-            table: HistoryTable::default().with_base(HistoryBase {
-                sources: vec![ToolSource::Proxy],
-                ..HistoryBase::default()
-            }),
+            // Newest first (playtest B3): the newest row is the top row.
+            table: HistoryTable::default()
+                .newest_first()
+                .with_base(HistoryBase {
+                    sources: vec![ToolSource::Proxy],
+                    ..HistoryBase::default()
+                }),
             input: None,
             filter_before: String::new(),
             hidden: BTreeSet::new(),
@@ -449,9 +454,9 @@ pub(crate) fn target_of(s: &HistorySummary) -> Target {
 }
 
 impl Proxy {
-    /// Send to Comparer from a focused message pane (UA2, COMPARER-02): its
+    /// Send to Scry from a focused message pane (UA2, SCRY-02): its
     /// selection, else the whole message from the record (never the
-    /// editor's view cut), with the row it belongs to, so the Comparer item
+    /// editor's view cut), with the row it belongs to, so the Scry item
     /// leads back to it. `None` for a rendered response (the app takes the
     /// Render view's text) and for Send response from a pane.
     fn message_compare_source(&self, part: super::ComparePart) -> Option<super::CompareSource> {
@@ -1279,13 +1284,26 @@ impl Proxy {
                     }
                 }
                 HistoryAction::Filter(t) => {
-                    if *t == FilterToggle::Clear {
+                    if matches!(t, FilterToggle::Clear | FilterToggle::Reset) {
                         self.filter_before.clear();
                         if let Some(Input::Filter(f)) = &mut self.input {
                             *f = LineInput::default();
                         }
                     }
                     self.table.toggle_filter(*t, api);
+                    // B8: the chip is one word; the toast says which
+                    // classes came or went.
+                    if *t == FilterToggle::HideList {
+                        let f = &self.table.filter;
+                        let what = if f.hide.is_empty() {
+                            "No hide list · set it in Settings › Proxy".to_owned()
+                        } else if f.hides() {
+                            format!("Hiding {}", f.hide_text())
+                        } else {
+                            format!("Showing {}", f.hide_text())
+                        };
+                        cx.toast(what, ToastLevel::Info);
+                    }
                     // T14: a chip that changes nothing still answers.
                     if *t == FilterToggle::InScope
                         && self.table.filter.is_on(*t)
@@ -1865,7 +1883,7 @@ impl Proxy {
                 .enabled_if(request.is_none(), request.unwrap_or_default())
                 .into(),
         );
-        entries.extend(menu::comparer_row_entries(request, response));
+        entries.extend(menu::scry_row_entries(request, response));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
         entries.extend([
@@ -2022,12 +2040,14 @@ impl Proxy {
         let anchor = match (in_message, loaded) {
             (true, Some(l)) => {
                 entries.extend(menu::editor_entries(&l.editor, None));
-                // H3: Send to Comparer stays a palette action here, so the
+                // H3: Send to Scry stays a palette action here, so the
                 // longest menu still fits 24 rows; the selection verbs
                 // after Send to Transmuter (P0.1) likewise.
+                // Delete line (playtest K3) likewise: palette here.
                 entries.retain(|e| {
                     !matches!(e, Entry::Item(i)
-                        if i.action == Action::SendToComparer
+                        if i.action == Action::SendToScry
+                            || i.action == Action::DeleteLine
                             || (i.action != Action::SendToTransmuter
                                 && crate::verbs::Verb::for_action(&i.action).is_some()))
                         && !matches!(e, Entry::Submenu(m) if m.label == crate::verbs::SUBMENU)
@@ -2039,7 +2059,7 @@ impl Proxy {
                 entries.extend(menu::send_entries(blocked));
                 // H3 UX #5: the queue row's message as edited.
                 entries.push(
-                    Item::new(Action::SendToComparer)
+                    Item::new(Action::SendToScry)
                         .enabled_if(loaded.is_some(), NO_ITEM)
                         .into(),
                 );
@@ -2210,7 +2230,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Proxy),
         settings_section: Some(SectionId::Proxy),
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -2572,6 +2592,9 @@ impl ToolView for Proxy {
         // U3: only the lens list asks for facets (the list was drawn this
         // frame, under one shell or the other).
         if rows_drawn {
+            // The status hints follow it: a change draws again (at 80×24
+            // under the stats bar the row count alone no longer does).
+            changed |= self.lens.drawn != lens_drawn;
             self.lens.drawn = lens_drawn;
             self.table.set_facets_wanted(lens_drawn);
         }
@@ -2853,6 +2876,15 @@ impl crate::tools::Sources for Proxy {
 }
 
 impl crate::tools::TutorialFacts for Proxy {
+    fn assets_hidden_on_screen(&self) -> bool {
+        let t = &self.table;
+        self.view == View::History
+            && !self.traffic.exchange
+            && t.filter.hides()
+            && !t.filter.narrowed_by_hand()
+            && matches!((t.matched(), t.total()), (Some(n), Some(m)) if n < m)
+    }
+
     fn tutorial_facts(&self) -> crate::tutorial::check::ToolFacts {
         use crate::tutorial::check::{ListFacts, RowFact, Selected, ToolFacts};
         if self.view != View::History {
@@ -2912,6 +2944,7 @@ impl crate::tools::TutorialFacts for Proxy {
                 rows,
                 editing: self.input.is_some(),
                 query: self.table.filter.text.clone(),
+                list_only: t.filter.hides() && !t.filter.narrowed_by_hand(),
             }),
             request: loaded.map(|l| l.request.message().as_bytes().to_vec()),
             response: loaded
@@ -2991,6 +3024,12 @@ impl crate::tools::Lifecycle for Proxy {
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.table.on_tick(now, api);
+        // B8: with the hide list on (the default) rows are counted by a
+        // refresh, and its page may land before the lens first draws; the
+        // untouched list still gets its cursor on the newest row (UX-01-07).
+        if self.lens.drawn {
+            self.table.select_newest_if_untouched(api);
+        }
         self.sync_record(api);
         self.render.on_tick(now, cx);
         self.sync_render(cx);
@@ -3019,8 +3058,17 @@ impl crate::tools::Lifecycle for Proxy {
         self.render.configure(enabled, timeout, renderers, cx);
     }
 
-    fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, _cx: &mut ToolCx) {
+    fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, cx: &mut ToolCx) {
         self.traffic.fold = config.settings.ui.fold_list();
+        // B8: the hide list of this view (the Logger has none). A fresh
+        // view and a changed list start applied; the same list again keeps
+        // the session's toggle.
+        let list = config.settings.proxy.history_hide;
+        if self.table.filter.set_hide_list(list) {
+            let api = api_of(cx);
+            self.table
+                .requery(api.as_ref().map(|a| a as &dyn HistoryApi));
+        }
     }
 
     fn on_hide(&mut self, cx: &mut ToolCx) {

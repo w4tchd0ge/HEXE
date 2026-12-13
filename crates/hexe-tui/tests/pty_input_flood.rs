@@ -25,8 +25,8 @@ const DIALOG: Duration = Duration::from_secs(15);
 #[test]
 fn ten_thousand_queued_keys_then_ctrl_q_quits() {
     let mut run = Spawn::hexe().spawn();
-    run.wait_for_text("Proxy");
-    // `z` is unbound in the Proxy tab: each is a no-op key event.
+    run.wait_for_text("Traffic");
+    // `z` is unbound in Traffic: each is a no-op key event.
     for _ in 0..10 {
         run.write(&[b'z'; 1000]);
     }
@@ -65,7 +65,7 @@ fn quit_after_flood(mut run: support::pty::PtyRun, ctrl_q: &[u8]) {
 #[test]
 fn a_mouse_wheel_flood_then_ctrl_q_quits() {
     let mut run = Spawn::hexe().spawn();
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
     let mut flood = Vec::new();
     for i in 0..5_000u32 {
         // Wheel down / up alternately over the middle of the screen.
@@ -81,7 +81,7 @@ fn a_mouse_wheel_flood_then_ctrl_q_quits() {
 #[test]
 fn a_large_paste_then_ctrl_q_quits() {
     let mut run = Spawn::hexe().spawn();
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
     let mut paste = b"\x1b[200~".to_vec();
     paste.extend(std::iter::repeat_n(b'p', 64 * 1024));
     paste.extend_from_slice(b"\x1b[201~");
@@ -94,7 +94,7 @@ fn a_large_paste_then_ctrl_q_quits() {
 #[test]
 fn a_kitty_encoded_ctrl_q_after_a_flood_quits() {
     let mut run = Spawn::hexe().spawn();
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
     for _ in 0..5 {
         run.write(&[b'z'; 1000]);
     }

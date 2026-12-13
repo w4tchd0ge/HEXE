@@ -1,0 +1,32 @@
+# GraphQL alias batching (SC7). A document check: the document at its
+# carrier is replaced with one asking the same harmless meta-field under ten
+# aliases (`q0` … `q9`); a server that answers every alias has no alias
+# limit, so one request can carry many operations (a way around per-request
+# rate limits). Intrusive: it is a rate-limit probe. The baseline counts.
+[check]
+id = "graphql-alias-batching"
+name = "GraphQL answers many aliases in one request"
+kind = "single"
+severity = "low"
+class = "intrusive"
+tags = ["graphql", "rate-limit"]
+contexts = ["body.json.query", "param.query", "body.form.query"]
+payloads = [
+  'query{q0:__type(name:"Query"){name} q1:__type(name:"Query"){name} q2:__type(name:"Query"){name} q3:__type(name:"Query"){name} q4:__type(name:"Query"){name} q5:__type(name:"Query"){name} q6:__type(name:"Query"){name} q7:__type(name:"Query"){name} q8:__type(name:"Query"){name} q9:__type(name:"Query"){name}}',
+]
+description = "One request with ten aliases of the same field was answered for every alias: the server sets no limit on aliases per request."
+verify = "Check whether a rate-limited operation (a login, a code check) can be batched the same way: that is where alias batching matters."
+remediation = "Limit aliases (or query cost) per request, and rate-limit per operation, not per HTTP request."
+references = ["CWE-770"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true
+  max_confidence = 0.8       # every alias answered: firm (the cost of each is unknown)
+  patterns = ['"q9"\s*:']
+
+[check.run]
+calibrate = false
+max_requests = 3

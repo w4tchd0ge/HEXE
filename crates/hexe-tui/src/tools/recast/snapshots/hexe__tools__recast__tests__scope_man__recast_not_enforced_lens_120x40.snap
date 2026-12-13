@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/scope_man_tests.rs
-assertion_line: 188
+assertion_line: 191
 expression: "no_port(&app.screen(), addr)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /item  to http://127.0.0.1:PPPPP                                                                        
  [ Cast ]  scope not enforced                                                  [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 36 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -10,7 +11,6 @@ expression: "no_port(&app.screen(), addr)"
   2 Host: a.test                                            │                                                           
   3                                                         │                                                           
   4                                                         │                                                           
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

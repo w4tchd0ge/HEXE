@@ -22,6 +22,26 @@
 //! - `fn operations()` → an array of operation maps, with
 //!   `fn run_operation(name, input, args)` → a blob: transmutation
 //!   operations for the Transmuter's recipes (TX-T10, see `rhai_ops`).
+//! - `fn settings()` → `#{ title, fields: [...] }`: the script's settings
+//!   section (PC2, the field maps are described in `rhai_fields`), read
+//!   once at registration, with an optional `fn on_settings_changed(keys)`.
+//!   Not a surface by itself: a script needs one of the functions above.
+//! - `fn commands()` → an array of `#{ id, title, hint, key }` maps, with
+//!   `fn run_command(id, cx)` → `#{ effects: [...] }` (or `()`): global
+//!   commands the user runs from the palette, the Space menu, a key they
+//!   bound or Extensions (PC3, API 1.5, see `rhai_commands`). `cx` is the
+//!   map `context_menu(cx)` gets. A bare script may declare them.
+//!
+//! Settings and storage (PC2, API 1.4), in every function `state_get` is
+//! in: `setting(key)` → the value of a declared field (what the user set,
+//! else the default) or `()`; `setting_secret(key)` → the secret's text
+//! for a directory plugin granted `secrets`, else `()` (a bare script
+//! can hold no capability: `()` and a refusal `needs a plugin.toml`, and
+//! a `secret: true` field of its `settings()` is left out); `store_get(scope, key)` → the stored value or `()`,
+//! `store_set(scope, key, value)` (`()` removes the key) and
+//! `store_available(scope)`, with scope `"project"` or `"user"`: a JSON
+//! store that survives reload and restart ([`PluginStore`]). As with
+//! `state_set`, `store_set` is refused inside `view(id)`.
 //!
 //! A script's functions keep nothing between two calls: each call runs in a
 //! fresh engine. What a script must remember (the hosts it has seen, the
@@ -42,6 +62,7 @@
 //! the plugin and records a [`PluginFault`](super::PluginFault), so a runaway
 //! script never hangs the engine.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -59,7 +80,10 @@ use super::surface::{
     SurfaceMeta,
 };
 use super::view::ViewId;
-use super::{Plugin, PluginContext, PluginError, PluginMeta, Registrar, ViewNotifier};
+use super::{
+    Plugin, PluginContext, PluginError, PluginMeta, PluginStore, Registrar, SettingsHandle,
+    StoreScope, ViewNotifier,
+};
 
 /// Most context-menu items one Rhai contributor may declare for a menu.
 const MAX_MENU_ITEMS: usize = 64;
@@ -209,6 +233,26 @@ fn rough_size(value: &Dynamic, left: usize, depth: usize) -> Option<usize> {
 /// How hexe is told a script's views changed, and which views it has.
 type LinkedViews = (ViewNotifier, Vec<ViewId>);
 
+/// What a script reaches through `setting` and `store_get` / `store_set`
+/// (set each time it registers).
+#[derive(Default)]
+struct Links {
+    settings: Option<SettingsHandle>,
+    /// The `secrets` check for a read with no section to read from.
+    secret_gate: Option<super::settings::SecretGate>,
+    project: Option<PluginStore>,
+    user: Option<PluginStore>,
+}
+
+impl Links {
+    fn store(&self, scope: StoreScope) -> Option<PluginStore> {
+        match scope {
+            StoreScope::Project => self.project.clone(),
+            StoreScope::User => self.user.clone(),
+        }
+    }
+}
+
 /// One loaded script: its code, its limits, its store and the views to
 /// ask again when the store changed. Every surface of the script holds a
 /// clone.
@@ -220,6 +264,10 @@ pub(super) struct Script {
     /// How hexe is told a view changed, and which views the script has
     /// (set when its views register).
     views: Arc<Mutex<Option<LinkedViews>>>,
+    /// The script's settings and persistent stores (PC2).
+    links: Arc<Mutex<Links>>,
+    /// A call wrote to a persistent store: the views are asked again.
+    wrote: Arc<AtomicBool>,
 }
 
 impl Script {
@@ -229,7 +277,109 @@ impl Script {
             budget,
             store: Store::default(),
             views: Arc::default(),
+            links: Arc::default(),
+            wrote: Arc::default(),
         }
+    }
+
+    fn links(&self) -> std::sync::MutexGuard<'_, Links> {
+        // No script code runs under the lock.
+        self.links.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The store of the scope a script named, or the script error.
+    fn store_of(&self, call: &str, scope: &str) -> Result<Option<PluginStore>, String> {
+        let Some(scope) = StoreScope::from_name(scope) else {
+            return Err(format!("{call}: the scope is \"project\" or \"user\""));
+        };
+        Ok(self.links().store(scope))
+    }
+
+    /// The settings and storage functions (PC2), on an engine of this
+    /// script.
+    fn register_contributions(&self, engine: &mut Engine, writable: bool) {
+        type Res<T> = Result<T, Box<rhai::EvalAltResult>>;
+        let me = self.clone();
+        engine.register_fn("setting", move |key: &str| -> Dynamic {
+            let handle = me.links().settings.clone();
+            handle
+                .and_then(|h| h.get(key))
+                .map_or(Dynamic::UNIT, |v| super::rhai_fields::field_dynamic(&v))
+        });
+        let me = self.clone();
+        engine.register_fn("setting_secret", move |key: &str| -> Dynamic {
+            let (handle, gate) = {
+                let links = me.links();
+                (links.settings.clone(), links.secret_gate.clone())
+            };
+            let Some(handle) = handle else {
+                // No section: nothing to read, but a refusal is said
+                // (a bare script: `needs a plugin.toml`).
+                if let Some(gate) = gate {
+                    let _ = gate.check();
+                }
+                return Dynamic::UNIT;
+            };
+            handle.secret(key).map_or(Dynamic::UNIT, Dynamic::from)
+        });
+        let me = self.clone();
+        engine.register_fn("store_available", move |scope: &str| -> Res<bool> {
+            let store = me.store_of("store_available", scope)?;
+            Ok(store.is_some_and(|s| s.available().is_ok()))
+        });
+        let me = self.clone();
+        engine.register_fn("store_get", move |scope: &str, key: &str| -> Res<Dynamic> {
+            let store = me.store_of("store_get", scope)?;
+            Ok(store
+                .and_then(|s| s.get(key))
+                .map_or(Dynamic::UNIT, |v| super::rhai_graph::from_json(&v)))
+        });
+        let me = self.clone();
+        engine.register_fn(
+            "store_set",
+            move |scope: &str, key: &str, value: Dynamic| -> Res<()> {
+                if !writable {
+                    return Err(
+                        "store_set is not available in view(id): write in a hook or \
+                         in on_view_event"
+                            .into(),
+                    );
+                }
+                let Some(store) = me.store_of("store_set", scope)? else {
+                    return Err("store_set: the store is not available".into());
+                };
+                let value = if value.is_unit() {
+                    None
+                } else {
+                    Some(super::rhai_graph::to_json(&value, 0).ok_or(
+                        "store_set: a value is text, a number, true/false, an array or a \
+                         map, nested a few levels at most",
+                    )?)
+                };
+                store
+                    .set(key, value)
+                    .map_err(|e| format!("store_set: {e}"))?;
+                me.wrote.store(true, Ordering::Release);
+                Ok(())
+            },
+        );
+    }
+
+    /// Sets what `setting` and the store functions reach (each time the
+    /// script registers).
+    fn link_contributions(
+        &self,
+        settings: Option<SettingsHandle>,
+        secret_gate: super::settings::SecretGate,
+        project: Option<PluginStore>,
+        user: Option<PluginStore>,
+    ) {
+        *self.links() = Links {
+            settings,
+            secret_gate: Some(secret_gate),
+            project,
+            user,
+        };
     }
 
     /// Sets the views to ask again after a call that wrote to the store.
@@ -258,6 +408,7 @@ impl Script {
                 store.set(key, value).map_err(Into::into)
             },
         );
+        self.register_contributions(&mut engine, writable);
         engine
     }
 
@@ -275,7 +426,8 @@ impl Script {
         let out = engine
             .call_fn::<Dynamic>(&mut scope, &self.ast, name, args)
             .map_err(|e| short_err(&e));
-        if self.store.take_dirty() {
+        let wrote = self.wrote.swap(false, Ordering::AcqRel);
+        if self.store.take_dirty() || wrote {
             self.views_changed();
         }
         out
@@ -451,6 +603,19 @@ pub fn load_rhai(
     source: &str,
     budget: Budget,
 ) -> Result<Arc<dyn Plugin>, PluginError> {
+    load_rhai_with(meta, source, budget, None)
+}
+
+/// [`load_rhai`] for a directory plugin (PC6): `settings` is its
+/// manifest's section. When the script has no `settings()`, the manifest's
+/// section is registered for it; a script that defines nothing but
+/// settings in its manifest still loads.
+pub fn load_rhai_with(
+    meta: PluginMeta,
+    source: &str,
+    budget: Budget,
+    settings: Option<super::settings::SettingsSection>,
+) -> Result<Arc<dyn Plugin>, PluginError> {
     let engine = sandboxed_engine(budget);
     let ast = engine.compile(source).map_err(|e| PluginError::Script {
         id: meta.id.clone(),
@@ -474,6 +639,14 @@ pub fn load_rhai(
     };
     let has_views = has_fn("views", 0);
     let has_view_event = has_fn("on_view_event", 2);
+    let has_settings = has_fn("settings", 0);
+    let has_settings_changed = has_fn("on_settings_changed", 1);
+    let has_commands = has_fn("commands", 0);
+    // A script that names no store function is handed no store, so it
+    // reads no file and lists none.
+    let uses_store = ["store_get", "store_set", "store_available"]
+        .iter()
+        .any(|name| source.contains(name));
     let has_operations = has_fn("operations", 0);
     if has_operations && !has_fn("run_operation", 3) {
         return Err(PluginError::Script {
@@ -482,21 +655,29 @@ pub fn load_rhai(
                 .to_owned(),
         });
     }
+    if has_commands && !has_fn("run_command", 2) {
+        return Err(PluginError::Script {
+            id: meta.id,
+            reason: "script defines commands() but no run_command(id, cx)".to_owned(),
+        });
+    }
     if !(has_operations
+        || has_commands
         || has_inspect
         || has_on_request
         || has_on_response
         || has_context_menu
         || has_detect
         || graph.any()
-        || has_views)
+        || has_views
+        || settings.is_some())
     {
         return Err(PluginError::Script {
             id: meta.id,
             reason: "script defines none of inspect(msg) / on_request(req) / \
                      on_response(req, resp) / context_menu(cx) / detect(req) / \
                      graph() / on_graph_change(changes) / graph_pivots(entity) / views() / \
-                     operations()"
+                     operations() / commands()"
                 .to_owned(),
         });
     }
@@ -518,7 +699,12 @@ pub fn load_rhai(
         has_invoke,
         has_detect,
         has_operations,
+        has_settings,
+        has_settings_changed,
+        has_commands,
+        uses_store,
         graph,
+        manifest_settings: settings,
     }))
 }
 
@@ -535,7 +721,18 @@ struct RhaiPlugin {
     has_detect: bool,
     /// `operations()` and `run_operation(name, input, args)` (TX-T10).
     has_operations: bool,
+    /// `settings()` (PC2): the script's settings section.
+    has_settings: bool,
+    /// `on_settings_changed(keys)` (PC2).
+    has_settings_changed: bool,
+    /// `commands()` and `run_command(id, cx)` (PC3).
+    has_commands: bool,
+    /// The source names `store_get`, `store_set` or `store_available`.
+    uses_store: bool,
     graph: super::rhai_graph::GraphFns,
+    /// The manifest's settings section (PC6), registered for a script
+    /// without `settings()`.
+    manifest_settings: Option<super::settings::SettingsSection>,
 }
 
 impl Plugin for RhaiPlugin {
@@ -551,7 +748,52 @@ impl Plugin for RhaiPlugin {
         self.script.store.clear();
     }
 
+    fn on_settings_changed(&self, keys: &[String]) {
+        if self.has_settings_changed {
+            let keys: Array = keys.iter().cloned().map(Dynamic::from).collect();
+            if let Err(e) = self.script.call("on_settings_changed", (keys,), true) {
+                // Contained by the registry: the plugin's fault.
+                panic!("rhai on_settings_changed: {e}");
+            }
+        }
+        // A view usually shows what a setting decides.
+        self.script.views_changed();
+    }
+
     fn register(&self, registrar: &Registrar<'_>) -> Result<(), PluginError> {
+        // First: every other declaration may read a setting or the store.
+        // The stores are read from disk here, on the loader's thread: a
+        // store call later (a menu built on the UI thread) touches no file.
+        let (project, user) = if self.uses_store {
+            (
+                registrar.store_handle(StoreScope::Project),
+                registrar.store_handle(StoreScope::User),
+            )
+        } else {
+            (None, None)
+        };
+        self.script
+            .link_contributions(None, registrar.secret_gate(), project, user);
+        if self.has_settings {
+            // A malformed declaration is a refused section, not a failed
+            // load: the script's other surfaces stand.
+            let declared = self
+                .script
+                .call("settings", (), true)
+                .and_then(super::rhai_fields::settings_section);
+            match declared {
+                Ok(section) => {
+                    if let Ok(handle) = registrar.settings(section) {
+                        self.script.links().settings = Some(handle);
+                    }
+                }
+                Err(reason) => registrar.refused_settings(reason),
+            }
+        } else if let Some(section) = &self.manifest_settings {
+            if let Ok(handle) = registrar.settings(section.clone()) {
+                self.script.links().settings = Some(handle);
+            }
+        }
         if self.has_inspect {
             registrar.passive_check(Arc::new(RhaiPassiveCheck {
                 meta: self.surface_meta("passive"),
@@ -602,6 +844,18 @@ impl Plugin for RhaiPlugin {
         }
         if self.has_operations {
             super::rhai_ops::register(registrar, &self.script.ast, self.script.budget);
+        }
+        if self.has_commands {
+            // `commands()` that cannot be read fails the load, as a broken
+            // `views()` does; one entry that cannot be read is refused.
+            let provider =
+                super::rhai_commands::RhaiCommands::new(self.script.clone()).map_err(|reason| {
+                    PluginError::Script {
+                        id: self.meta.id.clone(),
+                        reason,
+                    }
+                })?;
+            registrar.command(Arc::new(provider))?;
         }
         Ok(())
     }
@@ -719,8 +973,15 @@ impl InsertionDetector for RhaiInsertionDetector {
     }
 }
 
+/// One line of text for a Rhai failure. The two budget stops are named by
+/// their kind, not by Rhai's wording, so the front end can tell a budget
+/// fault from any other (`is_budget_fault`): Rhai reports the time limit
+/// (our `on_progress` hook, its only use) as a bare `Script terminated`.
 pub(crate) fn short_err(e: &rhai::EvalAltResult) -> String {
-    e.to_string().lines().next().unwrap_or("error").to_owned()
+    match e.unwrap_inner() {
+        rhai::EvalAltResult::ErrorTerminated(..) => "time budget exceeded".to_owned(),
+        _ => e.to_string().lines().next().unwrap_or("error").to_owned(),
+    }
 }
 
 /// Lossy, size-capped UTF-8 view of raw bytes for the script.
@@ -778,7 +1039,7 @@ fn detector_request_map(request: &HttpMessage, budget: Budget) -> Map {
 /// The context a `context_menu(cx)` / `invoke(item_id, cx)` hook sees:
 /// `#{ surface, selection }`, where `selection` (present only when there is a
 /// selection) is `#{ text, start, end }` with `text` the lossy, capped bytes.
-fn menu_context_map(cx: &MenuContext, budget: Budget) -> Map {
+pub(super) fn menu_context_map(cx: &MenuContext, budget: Budget) -> Map {
     let mut map = Map::new();
     map.insert("surface".into(), menu_surface_label(cx.surface).into());
     if let Some(sel) = &cx.selection {

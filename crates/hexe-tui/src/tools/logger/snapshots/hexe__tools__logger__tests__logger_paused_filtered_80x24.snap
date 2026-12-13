@@ -1,19 +1,20 @@
 ---
 source: crates/hexe-tui/src/tools/logger/tests.rs
+assertion_line: 947
 expression: screen
 ---
-‹  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle      ›
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  ›
 ┏ ▸ Log · 8 of 24 · paused · 2 left out ━━━━━━━━━━━━━━━━━━━━━━ resume  clear… ━┓
 ┃ / filter…                    proxy recast ritual ffuf  2xx 3xx 4xx 5xx clear ┃
-┃    #▲ UTC      Tool     Method Host         URL                Status Length ┃
-┃     3 22:13:23 Proxy    GET    api.shop.te… /search?q=x        500       503 ┃
-┃     6 22:13:26 Proxy    GET    shop.test    /api/users/42      404       506 ┃
-┃     9 22:13:29 Proxy    GET    api.shop.te… /login             302       509 ┃
-┃    12 22:13:32 Proxy    GET    shop.test    /                  200       512 ┃
-┃    15 22:13:35 Proxy    POST   api.shop.te… /search?q=x        500       515 ┃
-┃    18 22:13:38 Proxy    GET    shop.test    /api/users/42      404       518 ┃
-┃    21 22:13:41 Proxy    GET    api.shop.te… /login             302       521 ┃
+┃    #▼ UTC      Tool     Method Host         URL                Status Length ┃
 ┃    24 22:13:44 Proxy    GET    shop.test    /                  200       524 ┃
+┃    21 22:13:41 Proxy    GET    api.shop.te… /login             302       521 ┃
+┃    18 22:13:38 Proxy    GET    shop.test    /api/users/42      404       518 ┃
+┃    15 22:13:35 Proxy    POST   api.shop.te… /search?q=x        500       515 ┃
+┃    12 22:13:32 Proxy    GET    shop.test    /                  200       512 ┃
+┃     9 22:13:29 Proxy    GET    api.shop.te… /login             302       509 ┃
+┃     6 22:13:26 Proxy    GET    shop.test    /api/users/42      404       506 ┃
+┃     3 22:13:23 Proxy    GET    api.shop.te… /search?q=x        500       503 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
 │                                      ││                                      │

@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 425
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                       
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
@@ -23,10 +25,9 @@ expression: app.screen()
                         ┃ replaces with  %3Cscript%3E                                          ┃                        
                         ┃                                                                      ┃                        
                         ┃                                                                      ┃                        
-                        ┃ [ Apply ]  [ Cancel ]                                                ┃                        
-                        ┃ Enter applies · Esc cancels                                          ┃─ sel  req  resp  opts ─
-                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛5 · param.value q       
-                                                            │   as sent     %3Cscript%3E                                
+                        ┃ [ Apply ]  [ Cancel ]                                                ┃─ sel  req  resp  opts ─
+                        ┃ Enter applies · Esc cancels                                          ┃5 · param.value q       
+                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
                                                             │ ▸ url-decode  <script>   8 B · nothing left to decode     
                                                             │                                                           
                                                             │               [ Edit decoded ]  [ Transmute… ]            

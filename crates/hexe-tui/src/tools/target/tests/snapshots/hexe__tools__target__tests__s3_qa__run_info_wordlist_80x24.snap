@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
+assertion_line: 579
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
-│ / filter…              scope open closed ││ Port        443/tcp on           │
-│    ▼ 192.0.2.10  www.example · Linux … 3 ││             192.0.2.10           │
-│      ▶ 22/tcp    open     ssh OpenSSH 9… ││ State       open · not in the    │
-│      ▶ 80┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓          │
-│ ▸    ▶ 44┃                                                        ┃ TLS      │
-│    ▼ 192.┃  hexe ships no wordlists. Add one in Settings ›        ┃          │
-│      ▶ 25┃  Wordlists, or this line under [wordlists] in          ┃          │
-│      ▶ 53┃  config.toml:                                          ┃.example/ │
-│    ▼ inte┃  common = "/path/to/common.txt"                        ┃ite map ] │
-│      ▶ 21┃  Saving reloads the config and enables the row ·       ┃ed yet    │
-│          ┃  docs/CONFIG.md › [wordlists]                          ┃rule ·    │
-│          ┃                Enter copies · Esc closes               ┃irst      │
-│          ┃                                                        ┃10:00 →   │
-│          ┃               [ Copy line ]   [ Close ]                ┃11:00     │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
-│                                          ││ Observations                     │
-│                                          ││   Loading…                       │
-│                                          ││                                  │
-│                                          ││ Imports                          │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › ffuf: common paths needs a wordlist │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+           ┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  hexe ships no wordlists. Add one in Settings ›        ┃           
+           ┃  Wordlists, or this line under [wordlists] in          ┃           
+           ┃  config.toml:                                          ┃           
+           ┃  common = "/path/to/common.txt"                        ┃           
+           ┃  Saving reloads the config and enables the row ·       ┃           
+           ┃  docs/CONFIG.md › [wordlists]                          ┃           
+           ┃                Enter copies · Esc closes               ┃           
+           ┃                                                        ┃           
+           ┃               [ Copy line ]   [ Close ]                ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map › ffuf: common paths needs a wordlist │ Intercept off

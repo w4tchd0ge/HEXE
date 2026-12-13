@@ -4,7 +4,7 @@ HEXE (binary `hexe`) is a clean-room, FOSS (Apache-2.0)
 terminal workbench for web application security testing, written in Rust
 with `ratatui`. It bundles an intercepting MITM proxy, a request editor and
 replayer (Recast), a fuzzer (Ritual), Target/Sitemap and Services views, a
-byte transform tool (Transmuter), a Comparer, a Logger, an out-of-band
+byte transform tool (Transmuter), a diff tool (Scry), a Logger, an out-of-band
 interaction client (Oracle / OAST), a Findings store, and a launcher for
 external FOSS tools (nmap, ffuf, subfinder, …) — all driven by keyboard and
 mouse inside one terminal.
@@ -175,7 +175,7 @@ The tools:
   project's credentials.
 - **Transmuter** — chained byte transforms (URL, base64, hex, HTML entities,
   JWT decode, hashes).
-- **Comparer** — word/byte diff of two requests or responses.
+- **Scry** — word/byte diff of two requests or responses.
 - **Logger** — a unified, searchable view over proxy/Recast/Ritual traffic.
 - **Oracle** — the out-of-band (OAST) interaction client (interactsh backend
   today); mint payloads, watch DNS/HTTP/SMTP callbacks. Off by default.

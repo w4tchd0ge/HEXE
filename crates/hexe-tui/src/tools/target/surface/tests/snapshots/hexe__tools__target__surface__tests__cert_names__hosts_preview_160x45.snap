@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope 
+                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ TLS         TLSv1.0 · TLSv1.2                                                 
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ TLS issue   High Heartbleed                                                   
+▸ Map          3 │       80 http  nginx · not brows┏ Copy hosts-file line · 20 names for 192.0.2.10 ━━━━━━━━┓rotocol · TLSv1.0                                  
+  Findings     – │▸    ▼ 443 https  nginx 1.24.0   ┃                                                        ┃ certificate                                       
+  Signals      0 │         /  GET                  ┃  The line maps these names to 192.0.2.10:              ┃───────────────────────────────────────────────────
+  Jobs         0 │         /account  GET           ┃    shop.acme.test                                      ┃                                                   
+                 │         /admin  GET             ┃    h0.acme.test                                        ┃                                                   
+                 │       ▼ /api/v1                 ┃    h1.acme.test                                        ┃                                                   
+  Bench          │           cart  POST            ┃    h2.acme.test                                        ┃                                                   
+  Recast       0 │           debug  unseen · ffuf 4┃    h3.acme.test                                        ┃                                                   
+  Ritual       0 │           export  GET  ?fmt ?fro┃    h4.acme.test                                        ┃                                                   
+  Scanner      0 │           orders  GET           ┃    h5.acme.test                                        ┃                                                   
+                 │         ▼ users                 ┃    h6.acme.test                                        ┃                                                   
+                 │             1  GET              ┃    h7.acme.test                                        ┃                                                   
+                 │           ▶ 42  GET PUT DELETE  ┃    h8.acme.test                                        ┃                                                   
+                 │             9001  GET           ┃    h9.acme.test                                        ┃                                                   
+                 │         /backup  unseen · ffuf 2┃    h10.acme.test                                       ┃                                                   
+                 │         /favicon.ico  GET       ┃    h11.acme.test                                       ┃                                                   
+                 │         /login  POST            ┃    h12.acme.test                                       ┃                                                   
+                 │         /search  GET  ?page ?q ?┃    h13.acme.test                                       ┃                                                   
+                 │       ▶ /static  2 files        ┃    code.other.example                                  ┃                                                   
+                 │       8080 http  Jetty 11 · not ┃    h14.acme.test                                       ┃                                                   
+                 │ ● ▼ fs01.corp.acme.test  192.0.2┃    h15.acme.test                                       ┃                                                   
+                 │       445 smb  Windows Server 20┃    h16.acme.test                                       ┃                                                   
+                 │       3389 rdp                  ┃    h17.acme.test                                       ┃                                                   
+                 │       5985 winrm                ┃  Left out, not in the line (2):                        ┃                                                   
+                 │ × ▶ cdn.acme.test  443 https    ┃    *.acme.test  (wildcard)                             ┃                                                   
+                 │                                 ┃    a';id;'  (not a host name)                          ┃                                                   
+                 │                                 ┃  The names are what the scanned server's certificate   ┃                                                   
+                 │                                 ┃  claims. Copy only if each one belongs to this host.   ┃                                                   
+                 │                                 ┃  Nothing is run and no file is written: the line goes  ┃                                                   
+                 │                                 ┃  to the clipboard.                                     ┃                                                   
+                 │                                 ┃               Enter copies · Esc cancels               ┃                                                   
+  Apprentice   0 │                                 ┃                                                        ┃                                                   
+  ○ off          │                                 ┃                 [ Copy ]   [ Cancel ]                  ┃                                                   
+                 │                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Map › Copy hosts-file line · 20 names for 192.0.2.10 │ Intercept off

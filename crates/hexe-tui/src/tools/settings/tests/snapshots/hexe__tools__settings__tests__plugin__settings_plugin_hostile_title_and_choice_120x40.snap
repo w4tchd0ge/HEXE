@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 824
+expression: app.screen()
+---
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice         
+┌ Sections ──────────────┐┏ ▸ ◇ Proxy ·· a very long ti… · [plugins.evil-one] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ !   Problems         1 │┃ ◇ evil.one · a plugin's settings, checked by HEXE                                          ┃
+│   Proxy                │┃                                                                                            ┃
+│   Scope                │┃   Server URL      unset · https://…                                                 max 64 ┃
+│   Browser              │┃   Token           unset                                                                    ┃
+│   Display              │┃   Timeout         10 s                                                               1–120 ┃
+│   Mouse                │┃ ▸ Mode          ✗ "nope"                                                            1 of 2 ┃
+│   Clipboard            │┃                expected one of "fast", "sl\u{202e}ow"                                      ┃
+│   Render               │┃   Allowed hosts   empty                                                              edit… ┃
+│   Oracle               │┃   Labels          empty                                                              edit… ┃
+│   Apprentice           │┃   Verbose log     [ ] off                                                                  ┃
+│   Scanner              │┃   Ratio           0.35                                                           0.00–1.00 ┃
+│   Jobs                 │┃                                                                                            ┃
+│   Findings             │┃                                                                                            ┃
+│   Target               │┃                                                                                            ┃
+│   Wordlists            │┃                                                                                            ┃
+│   Startup              │┃                                                                                            ┃
+│     Tutorial           │┃                                                                                            ┃
+│   Logging              │┃                                                                                            ┃
+│   Keymap               │┃                                                                                            ┃
+│ ── read-only ──        │┃                                                                                            ┃
+│   Editors              │┃                                                                                            ┃
+│     Tools              │┃                                                                                            ┃
+│     Actions            │┃                                                                                            ┃
+│     Project            │┃                                                                                            ┃
+│   Files                │┃                                                                                            ┃
+│ ── Plugins ──          │┃                                                                                            ┃
+│ ▸ ◇ Proxy ·· a ver… !1 │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃                                                                                            ┃
+│                        │┃ [plugins.evil-one] mode ─────────────────────────────────────────────────────── ◇ evil.one ┃
+│                        │┃ ◇ How hard to poll                                                                         ┃
+│                        │┃ Default fast · evil.one uses fast until fixed · Enter fixes it · Del removes the value     ┃
+└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ 127.0.0.1:8080 · Intercept off    Right next · Left prev · Enter values · Del reset · M-M menu · ^P palette

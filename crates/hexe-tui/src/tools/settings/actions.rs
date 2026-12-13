@@ -93,6 +93,9 @@ pub enum SettingsCmd {
     RevealAt(usize),
     /// Mouse: run a button.
     Button(ButtonId),
+    /// Mouse: complete the open wordlist path with candidate `n` of the
+    /// names Tab listed (K4).
+    PathPick(usize),
     /// Mouse: show deck member `n` (below 80 columns).
     ShowPane(usize),
     /// A value-menu row: choice `c` of the selected setting.
@@ -116,6 +119,28 @@ pub enum SettingsCmd {
     KeyContextStep(bool),
     /// Mouse: button `n` of the capture panel.
     CaptureButton(usize),
+    /// Show the `n`-th plugin section and focus its fields (PC2,
+    /// `settings.open_plugin`: the palette, the Extensions line).
+    OpenPlugin(u16),
+    /// Move the selected list item up (the list editor, PC2).
+    MoveUp,
+    /// Move the selected list item down.
+    MoveDown,
+    /// Mouse: select field row `n` and edit it (`edit…`).
+    EditAt(usize),
+    /// Mouse, list editor: select row `n` (again: edit it).
+    EditorRow(usize),
+    /// Mouse, list editor: move item `n` up (`true`) or down.
+    EditorMove(usize, bool),
+    /// Mouse, list editor: remove item `n`.
+    EditorRemove(usize),
+    /// Mouse, list editor: the add row.
+    EditorAdd,
+    /// Mouse, list editor: `[ Close ]`.
+    EditorClose,
+    /// Mouse: the Sections list's `↓ N more` cue scrolls it to its end
+    /// (§18.13, QA-2702).
+    SectionsEnd,
 }
 
 impl SettingsCmd {
@@ -138,6 +163,9 @@ impl SettingsCmd {
             Self::KeyAdd,
             Self::KeyRemove,
             Self::KeyReset,
+            Self::OpenPlugin(0),
+            Self::MoveUp,
+            Self::MoveDown,
         ];
         v.extend(SectionId::ALL.into_iter().map(Self::GoSection));
         v
@@ -169,8 +197,34 @@ impl SettingsCmd {
             Self::KeyRemove => ("settings.key_remove", "Remove key from action"),
             Self::KeyReset => ("settings.key_reset", "Reset action's keys to default"),
             Self::GoSection(s) => section_meta(s),
+            Self::OpenPlugin(_) => ("settings.open_plugin", "Settings: ◇ plugin section"),
+            Self::MoveUp => ("settings.move_up", "Move item up"),
+            Self::MoveDown => ("settings.move_down", "Move item down"),
+            Self::EditAt(_) => return ("mouse.settings_edit", "Edit value", Category::Mouse),
+            Self::EditorRow(_) => return ("mouse.settings_item", "Select item", Category::Mouse),
+            Self::EditorMove(..) => {
+                return ("mouse.settings_item_move", "Move item", Category::Mouse)
+            }
+            Self::EditorRemove(_) => {
+                return ("mouse.settings_item_remove", "Remove item", Category::Mouse)
+            }
+            Self::EditorAdd => return ("mouse.settings_item_add", "Add item", Category::Mouse),
+            Self::EditorClose => {
+                return (
+                    "mouse.settings_editor_close",
+                    "Close editor",
+                    Category::Mouse,
+                )
+            }
             Self::OpenSection(_) => {
                 return ("mouse.settings_section", "Show section", Category::Mouse)
+            }
+            Self::SectionsEnd => {
+                return (
+                    "mouse.settings_sections_end",
+                    "Show the end of the list",
+                    Category::Mouse,
+                )
             }
             Self::Pick(..) => return ("mouse.settings_pick", "Set value", Category::Mouse),
             Self::ToggleAt(_) => return ("mouse.settings_toggle", "Toggle", Category::Mouse),
@@ -183,6 +237,13 @@ impl SettingsCmd {
                 )
             }
             Self::Button(_) => return ("mouse.settings_button", "Run button", Category::Mouse),
+            Self::PathPick(_) => {
+                return (
+                    "mouse.settings_path_pick",
+                    "Complete the path with this name",
+                    Category::Mouse,
+                )
+            }
             Self::ShowPane(_) => return ("mouse.settings_pane", "Show pane", Category::Mouse),
             Self::MenuPick(_) => return ("mouse.settings_menu_pick", "Set value", Category::Mouse),
             Self::KeyChip(..) => return ("mouse.settings_key_chip", "Select key", Category::Mouse),

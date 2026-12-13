@@ -11,6 +11,13 @@ tags = ["traversal", "file-read"]
 contexts = ["param.value", "path.segment", "header.value:custom"]
 payloads = ["hexeTRAVERSAL_SHAPE_UNIX", "hexeTRAVERSAL_SHAPE_WINDOWS"]
 
+# Suggested (listed first) where a file-like name (`file`, `doc_path`,
+# `templateFile`) holds a path or a file name with an extension. Hints only
+# order the list.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:file|filename|filepath|path|doc|document|folder|dir|directory|template|tpl|include|download|attachment|resource)(?:[_\-.\]]|$))|[a-z0-9](?:File|Path|Dir)(?:[A-Z]|$)|^(?:file|path|dir)[A-Z]'
+value = '(?:[/\\]|%2[fF]|%5[cC]|\.[A-Za-z0-9]{1,5}$)'
+
 [check.detect]
 mode = "all"
   [[check.detect.of]]

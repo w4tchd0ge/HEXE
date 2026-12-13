@@ -3,7 +3,7 @@
 //! ([`RecastTab::original`](super::RecastTab::original)).
 //!
 //! A line diff over `\n`-separated lines (each line keeps its `\r`, so a
-//! CRLF → LF change is a change), computed with the Comparer's budgeted
+//! CRLF → LF change is a change), computed with the Scry's budgeted
 //! Myers diff so an inserted or deleted line marks only itself, never every
 //! line after it. Pure and read-only: the bytes are never touched. Bounded:
 //! inputs over [`MAX_MARK_BYTES`] or [`MAX_MARK_LINES`] give no marks

@@ -110,8 +110,15 @@ pub struct TabOptions {
     pub follow_redirects: RedirectPolicy,
     /// Most redirects followed per send when following is on.
     pub max_redirects: u32,
-    /// Rewrite `Content-Length` to the body length before sending (opt-in,
-    /// checklist C5). The rewritten bytes are what history records.
+    /// Rewrite `Content-Length` to the body length before sending (checklist
+    /// C5; on by default since the 2026-12 playtest, B7, and switched off
+    /// per tab). A request with neither a body nor a `Content-Length`, or
+    /// with a `Transfer-Encoding`, is left alone. The rewritten bytes are
+    /// what history records. A saved tab keeps the value it was saved with;
+    /// a tab from a file that never stored the field (written before the
+    /// switch existed) loads with it **off**: loading a project never
+    /// changes what a stored tab sends.
+    #[serde(default)]
     pub update_content_length: bool,
     /// HTTP/1.1 vs HTTP/2.
     pub protocol: ProtocolPreference,
@@ -119,12 +126,24 @@ pub struct TabOptions {
     pub timeout: Option<Duration>,
 }
 
+impl TabOptions {
+    /// The options of a stored tab whose file has no `options` at all:
+    /// the defaults, with the `Content-Length` fix off (see
+    /// [`Self::update_content_length`]).
+    pub(crate) fn stored() -> Self {
+        Self {
+            update_content_length: false,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for TabOptions {
     fn default() -> Self {
         Self {
             follow_redirects: RedirectPolicy::Never,
             max_redirects: DEFAULT_MAX_REDIRECTS,
-            update_content_length: false,
+            update_content_length: true,
             protocol: ProtocolPreference::AsWritten,
             timeout: None,
         }
@@ -1186,7 +1205,7 @@ struct TabRepr {
     history: Vec<HistoryItem>,
     #[serde(default = "draft_view")]
     view: HistoryView,
-    #[serde(default)]
+    #[serde(default = "TabOptions::stored")]
     options: TabOptions,
     /// Q3: the bytes the tab was created from (absent in older files).
     #[serde(

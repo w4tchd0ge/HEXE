@@ -17,7 +17,8 @@ the proxy to a local `http.server`.
 ## 1. What it is
 
 The Proxy › HTTP history: every message that went through the proxy,
-newest last, with the selected message shown read-only below.
+newest first (since playtest B3, 2026-12; newest last before), with the
+selected message shown read-only below.
 
 **Proxy-only since G3** (`ee7eb2b`, confirmed in `logger.md` §10 Q1).
 Before G3 the table also listed Recast and Ritual rows (they share
@@ -119,9 +120,22 @@ history spans more than one day, are deferred (§11 #20).
 
 ### 3.2 Selection and default position (decision 1)
 
-**Decision: keep the as-built default.** The table opens sorted by `#`
-ascending, scrolled to the newest end, with nothing selected, in follow
-mode. Comparable tools open at the top, but the newest traffic is what a terminal
+**Changed by playtest B3 (2026-12): newest first.** The Proxy history
+(Traffic › `proxy`) opens sorted by `#` **descending**: the newest row is
+the top row, the viewport starts there and follow mode pins it there. There
+is no config key; `Reverse history sort order` gives `#` ascending for the
+session. The Logger (Traffic › `all`) opens the same way (the user's answer
+of 2026-12-13); Target's contents table keeps `#` ascending. Everything below that says "the newest end" means the top under
+the default order and the bottom under `#` ascending; `Home`/`g` reach the
+newest row under the default order, `End`/`G` under `#` ascending. The
+order is on screen: the lens list's header reads `#▼` (the classic table
+marks its sorted column as before), and the help overlay's history group
+starts with `Newest first: Move to top is the newest request, Move to
+bottom the oldest` while the Proxy history is the place.
+
+**Before B3 (kept for the record): the as-built default.** The table opened
+sorted by `#` ascending, scrolled to the newest end, with nothing selected,
+in follow mode. Comparable tools open at the top, but the newest traffic is what a terminal
 user came to see, especially when reopening a long project. With nothing
 selected the panes stay empty, so live traffic never triggers record
 loads.
@@ -291,8 +305,9 @@ the badge + 4.
 3. `Select newest history item` (badge click) selects the newest row and
    turns follow on.
 4. With a sort that has no newest end (anything but `#`), new rows only
-   count. Clicking the badge restores `#` ascending and then selects the
-   newest row. Today it selects the last row of the current sort, which is
+   count. Clicking the badge restores the table's own `#` order (descending
+   in the Proxy history and the Logger since playtest B3) and then
+   selects the newest row. Today it selects the last row of the current sort, which is
    not the newest row.
 
 ## 7. Message panes
@@ -375,7 +390,7 @@ was sent, so without the caveat the change is invisible.
 | quick filters | palette (`Toggle history filter: …`), `x` clears | chip click |
 | highlight, comment, delete | `h`/`H`, `c`, `Del` | E3 context menu |
 | show or hide columns | palette | E3 header menu |
-| jump to newest | `End`/`G` (default sort), palette | badge click |
+| jump to newest | `Home`/`g` (default sort, newest first; `End`/`G` under `#` ascending), palette | badge click |
 | send to Recast or Ritual | `^R`, `M-I` | E3 context menu |
 
 ## 10. Status-bar hints (decision 9)
@@ -524,3 +539,113 @@ Fold into later items (in addition to §11 #15–#20, which stay open):
    review. A keyboard path (palette actions, key decided then) lands
    with it.
 
+## 13. The hide list (playtest B8, user decision 2026-12-12)
+
+Proxy history (Traffic › `proxy`, and the classic Proxy › HTTP history)
+opens with a default filter that hides responses that are rarely worth
+reading: **images (SVG included), audio and video, CSS, fonts and source
+maps. Scripts stay visible**, and so do HTML, JSON and every request that
+has no response yet. The Logger (Traffic › `all`) opens unfiltered, as
+before.
+
+**Model (decided here).** The hide list is a **new toggle beside
+`static`**, not a change to it:
+
+| Toggle | Action | Hides | Default |
+|---|---|---|---|
+| `assets` (`hide:assets` in the classic bar) | `history.filter.hide_list` | the list in `[proxy] history_hide`; default `image`, `media`, `css`, `font`, `sourcemap` | **on** in Proxy history; no list (and no chip) in the Logger |
+| `static` (`hide:static`) | `history.filter.hide_static` | images, fonts, CSS, **scripts**, media — unchanged | off |
+
+Making `static` itself configurable would have changed what the existing
+toggle does for the people who use it (it would stop hiding scripts), so it
+stays as it is; with both on, the union is hidden.
+
+**Classes** (`hexe_core::history::HideClass`): `image` is the stored image
+kind or any `image/*` media type (so `image/svg+xml`, whose kind is XML);
+`media` the media kind or `audio/*` / `video/*`; `css`; `font` the font
+kind or `font/*`; `script`; `sourcemap` a request path ending in `.map`
+(case-insensitive; the query string is not part of the path, so
+`/app.js.map?v=3` is a map and `/find?file=x.map` is not). A class is read
+from the entry row (kind, media type, URL) in the query, off the UI thread —
+never from a body — and a row without a response is never hidden.
+
+**On screen.**
+
+- The chip, being on, outlasts the idle chips when the line is short. In
+  the lens line it stands after `scope` (idle chips give way in line
+  order, so turned off it is the last of them to go); in the classic bar
+  first after the status group (that bar drops from the right):
+  `2xx 3xx 4xx 5xx  static scope ● assets` (lens; `●` marks a chip that
+  is on) /
+  `2xx 3xx 4xx 5xx  hide:assets hide:static params scope mime:all`
+  (classic; at 80 cells `mime:all` gives way). On: `key` fg, bold,
+  reverse, as every chip.
+- The count is the filter's: `19 of 20 flows` / `HTTP history · 19 of
+  20`; when nothing is hidden it reads `20 flows`. The list alone brings
+  no `clear` chip (its own chip turns it off; `clear` appears, as before,
+  once the user narrows the list).
+- **In words, from 120 columns (QA-2901).** The lens list's own context
+  line is the list column (57 to 62 cells) beside the exchange and already full with the chip and
+  the count, so a crumb there never fits. From a 120-column terminal the
+  list's **last row** is a muted note instead: `assets hides 1: images,
+  media, CSS, fonts, source maps` (the words follow `[proxy] history_hide`;
+  while nothing is hidden, or a filter of the user's also narrows the
+  list, it reads `assets hides images, …`; cut with `…` in a narrow list). It is there while the
+  list is on, not over the empty lines (they name the classes themselves),
+  not in a list shorter than ten rows, and not below 120 columns, where
+  every row is needed.
+- The chip is one word, so the classes are named where there is room: the
+  classic title reads `HTTP history · 19 of 20 · hiding images, media, CSS,
+  fonts, source maps` when it fits; toggling toasts `Showing images, media,
+  CSS, fonts, source maps` / `Hiding …`; and when every row is hidden the
+  empty lines add `assets hidden: images, media, CSS, fonts, source maps`
+  above `{nav.search} edit · {history.filter.clear} clear filters`.
+- An empty history shows the onboarding empty state, not "hidden by the
+  filter": the list alone hides nothing of nothing.
+
+**Turning it off and on.** A click on the chip; the palette row *Toggle
+history filter: hide page assets (the hide list)* (`history.filter.hide_list`,
+no default chord: `keybindings.md` §3.11); `{history.filter.clear}` turns it
+off with every other filter (so "clear" always shows every row) and leaves
+the chip to turn it back on. `history.filter.reset` (*Reset history filters
+(as the view opens)*, palette, no chord) is the other direction: the
+user's own filters are cleared and the list is applied again; over the
+Logger, which has no list, it is the same as clear. The toggle is for the
+session. It composes
+with the text filter and every other toggle. Over the Logger the palette row
+answers `The hide list is for Proxy history`.
+
+**The default is a setting.** `[proxy] history_hide` (a list of class
+names; `[]` hides nothing and removes the chip), Settings › Proxy ›
+**History hides** (comma-separated; an empty field writes `[]`, the default
+list removes the key, an unknown class is refused inline). It applies at
+once: a changed list starts applied, the same list leaves the session's
+toggle alone.
+
+**Go to a hidden row (QA-2900).** `go to id…` of a row the list hides
+answers `#N is hidden by assets · palette: hide page assets` (QA-2909:
+the longer wording was cut at 120 columns before it named the way out; the
+`assets` chip it names is on screen for the mouse); a row a filter of the user's hides
+keeps `#N is not in the current filter`, and an id that does not exist
+reads `No request #N`.
+
+**Cost (QA-2902, fixed).** The list alone keeps the unfiltered list's
+exact path: a new row is tested against the list from its summary in
+memory (the same rule as the query), so no count and no page is asked per
+row and the counts stay exact. Only a request that was listed while it
+waited and is answered with a hidden class (an image, a stylesheet) needs
+the store: one debounced count per burst (250 ms), not one per response.
+A filter of the user's on top takes the debounced refresh as before.
+
+**The path of a source map** ends at whichever of `?` and `#` comes first,
+in the query and in memory alike (`a.map#x?y` is a map).
+
+Follow-up: a per-project list.
+
+## Tutorial checklist
+- Main tutorial:  none — the Traffic chapter's steps point at `/api/v1/export`, `/api/v1/cart`, `/api/v1/users/42` and `/search?q=hexe`, none of them hidden. Its "clear the filter" step (`filter shows all`) holds once nothing the user set narrows the list, with the hide list on or off (clicking `clear` turns the list off too; un-clicking `5xx` leaves it on; both complete the step). Chapters and steps **restore with `history.filter.reset`**, not `clear`, so a chapter never starts with the list switched off by an earlier restore: in the example project the list hides one row (`/static/site.css`) and the line reads `19 of 20 flows` unless the user turned the list off. The Look around card says "the requests" instead of a number while rows are hidden (`{n}` is filled only when the list shows every row)
+- First visit:    none — Traffic has no first-visit tour (the main tutorial teaches it), so the chip is taught by the live tip below, which also reaches users who chose `Live tips only`
+- Live tip:       `assets-hidden` (`moment = "assets-hidden"`): the first time Traffic › proxy shows rows hidden by the hide list alone · "assets hides images, CSS, fonts and media here · click the chip to show them" (short: "assets hides page assets · click it to show them"). Look only: it names a click on a chip that changes what is listed, nothing else; no key in the text (the toggle ships unbound). At most three showings, never after `Don't show again`, not during the tutorial
+- Practice:       none
+- Last card/help: history.filter.hide_list — turns Proxy history's hide list off and on (never a hard-coded key; it ships unbound)
+- Data and test:  `assets/tutorial/tips.toml` (`assets-hidden`), `Moment::AssetsHidden`, `chapters.toml` restores; `tutorial::live_tests::rows_hidden_by_the_list_bring_the_assets_tip`, the every-moment-has-one-tip and fits-one-line tests, and the headless tutorial run (`tutorial::headless_tests`)

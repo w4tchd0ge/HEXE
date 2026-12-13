@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
+assertion_line: 348
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
-┌ Services ┃                                                        ┃──────────┐
-│ / filter…┃  Active action on www.example:443/tcp.                 ┃          │
-│    ▼ 192.┃  This exact command runs:                              ┃          │
-│      ▶ 22┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃in the    │
-│      ▶ 80┃    share/seclists/Discovery/Web-Content/common.txt     ┃          │
-│ ▸    ▶ 44┃    -ac -t 40 -rate 100 -of json -o                     ┃ TLS      │
-│    ▼ 192.┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃          │
-│      ▶ 25┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃          │
-│      ▶ 53┃  hexe-job-XXXXXX: the job's private folder, made when  ┃.example/ │
-│    ▼ inte┃  it starts                                             ┃ite map ] │
-│      ▶ 21┃                                                        ┃ed yet    │
-│          ┃  [ ] Record hits live through a private recorder · L   ┃rule ·    │
-│          ┃  [ ] Don't ask again for this action in this project   ┃irst      │
-│          ┃   Enter runs · E edits · L records live · Space ticks  ┃10:00 →   │
-│          ┃                                                        ┃11:00     │
-│          ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃          │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
-│                                          ││   Loading…                       │
-│                                          ││                                  │
-│                                          ││ Imports                          │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › Run ffuf: common paths? │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surf┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   3 hosts 
+   Host, se┃                                                        ┃tatus Sev. 
+▸  ▶ www.ex┃  Active action on www.example:443/tcp.                 ┃           
+   ▶ 192.0.┃  This exact command runs:                              ┃           
+   ▶ intern┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃           
+           ┃    share/seclists/Discovery/Web-Content/common.txt     ┃           
+           ┃    -ac -t 40 -rate 100 -of json -o                     ┃           
+           ┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃           
+           ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
+           ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
+           ┃  it starts                                             ┃           
+           ┃                                                        ┃           
+           ┃  [ ] Record hits live through a private recorder · L   ┃           
+           ┃  [ ] Don't ask again for this action in this project   ┃           
+           ┃   Enter runs · E edits · L records live · Space ticks  ┃           
+           ┃                                                        ┃           
+           ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map › Run ffuf: common paths? │ Intercept off

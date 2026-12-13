@@ -26,8 +26,8 @@ fn request_bytes(app: &App) -> Vec<u8> {
 async fn the_response_rule_does_not_repeat_the_status() {
     let app = lens_app();
     let screen = app.screen();
-    let rule = screen.lines().nth(2).unwrap_or_default();
-    // Row 2 (under the Q2 action bar). 39 cells: the time gives way first
+    let rule = screen.lines().nth(3).unwrap_or_default();
+    // Row 3 (under the Q2 action bar). 39 cells: the time gives way first
     // (mock 5 drops it too).
     assert!(rule.contains("Response · 97 B "), "{screen}");
     assert!(!rule.contains("200 OK"), "{rule}");
@@ -57,7 +57,7 @@ async fn brief_is_read_only_and_typing_switches_to_raw() {
     assert_eq!(request_bytes(&app), before, "the key was not applied");
     let screen = app.screen();
     assert!(
-        screen.lines().nth(2).is_some_and(|l| l.contains("raw")),
+        screen.lines().nth(3).is_some_and(|l| l.contains("raw")),
         "{screen}"
     );
     // Raw again: typing edits.
@@ -154,7 +154,7 @@ async fn any_edit_in_brief_is_refused_by_the_editor_and_switches_to_raw() {
         assert!(
             app.screen()
                 .lines()
-                .nth(1)
+                .nth(2)
                 .is_some_and(|l| !l.contains("+2 Host")),
             "{}",
             app.screen()

@@ -7,7 +7,7 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -111,6 +111,19 @@ impl Reply {
         self
     }
 
+    /// Answers with `Connection: close` and ends the connection after the
+    /// reply (no keep-alive; SC6).
+    pub fn close(self) -> Self {
+        self.header("Connection", "close")
+    }
+
+    /// True when the reply ends its connection (`Connection: close`).
+    pub fn closes(&self) -> bool {
+        self.headers
+            .iter()
+            .any(|(n, v)| n.eq_ignore_ascii_case("connection") && v.eq_ignore_ascii_case("close"))
+    }
+
     /// Adds latency.
     pub fn delayed(mut self, d: Duration) -> Self {
         self.delay += d;
@@ -141,6 +154,18 @@ pub enum OastMode {
     /// Calls back for the right label with a time before the probe was sent
     /// (a replayed or stale label).
     Stale,
+    /// A DNS-only lookup of the right label stamped 120 s before the probe
+    /// arrived (a resolver prefetch): time order says it is not this probe
+    /// (SC3 common trap).
+    Prefetch,
+    /// The Oracle goes down when the probe arrives (mid-scan): the target's
+    /// dns + http hits are recorded but no poll can fetch them (SC3 common
+    /// trap).
+    Outage,
+    /// The Oracle is down for this many ms after the probe arrives, then
+    /// recovers inside the run's wait: the hits recorded meanwhile must
+    /// still be judged (SC3 QA).
+    OutageBrief(u64),
 }
 
 /// The Oracle side of a fixture run.
@@ -223,6 +248,41 @@ impl OastSide {
             OastMode::OtherId => {
                 self.backend.simulate(&self.other, InteractionKind::Dns);
                 self.backend.simulate(&self.other, InteractionKind::Http);
+            }
+            OastMode::Prefetch => {
+                let at = SystemTime::now()
+                    .checked_sub(Duration::from_secs(120))
+                    .unwrap_or(SystemTime::UNIX_EPOCH);
+                self.backend.record(Interaction {
+                    id: InteractionId::new(format!("prefetch-{}", p.label())),
+                    kind: InteractionKind::Dns,
+                    at,
+                    client_ip: std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 0, 2, 53)),
+                    client_port: 53,
+                    dns: None,
+                    http: None,
+                    smtp: None,
+                    payload_id: p.id().clone(),
+                    custom_data: None,
+                    server: Some(Self::location()),
+                });
+            }
+            OastMode::Outage => {
+                self.backend
+                    .set_outage(Some("oracle unreachable (fixture outage)".into()));
+                self.backend.simulate(&p, InteractionKind::Dns);
+                self.backend.simulate(&p, InteractionKind::Http);
+            }
+            OastMode::OutageBrief(ms) => {
+                self.backend
+                    .set_outage(Some("oracle unreachable (brief fixture outage)".into()));
+                self.backend.simulate(&p, InteractionKind::Dns);
+                self.backend.simulate(&p, InteractionKind::Http);
+                let backend = self.backend.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(ms)).await;
+                    backend.set_outage(None);
+                });
             }
             OastMode::Stale => {
                 let at = SystemTime::now()
@@ -345,6 +405,9 @@ pub struct Server {
     pub log: Arc<Mutex<Vec<Req>>>,
     /// Requests that reached the out-of-scope listener.
     pub out_count: Arc<AtomicUsize>,
+    /// When each logged request was complete at the app (same order as
+    /// `log`; SC6 race overlap and rate spacing).
+    pub arrivals: Arc<Mutex<Vec<Instant>>>,
     /// Stops both accept loops when dropped (fires on drop of the server).
     stop: CancellationToken,
 }
@@ -365,17 +428,18 @@ impl Server {
         ctx.out_url = format!("http://{out_addr}");
         let ctx = Arc::new(ctx);
         let log: Arc<Mutex<Vec<Req>>> = Arc::default();
+        let arrivals: Arc<Mutex<Vec<Instant>>> = Arc::default();
         let out_count = Arc::new(AtomicUsize::new(0));
         let stop = CancellationToken::new();
 
-        let (l, s) = (log.clone(), stop.clone());
+        let (l, s, a) = (log.clone(), stop.clone(), arrivals.clone());
         tokio::spawn(async move {
             loop {
                 tokio::select! {
                     () = s.cancelled() => break,
                     acc = inner.accept() => {
                         let Ok((stream, _)) = acc else { break };
-                        tokio::spawn(serve(stream, app.clone(), ctx.clone(), l.clone(), s.clone()));
+                        tokio::spawn(serve(stream, app.clone(), ctx.clone(), l.clone(), a.clone(), s.clone()));
                     }
                 }
             }
@@ -392,7 +456,7 @@ impl Server {
                         // request is egress to an out-of-scope host.
                         c.fetch_add(1, Ordering::SeqCst);
                         let ctx = Arc::new(Ctx::new("out", 1.0));
-                        tokio::spawn(serve(stream, counter.clone(), ctx, Arc::default(), s.clone()));
+                        tokio::spawn(serve(stream, counter.clone(), ctx, Arc::default(), Arc::default(), s.clone()));
                     }
                 }
             }
@@ -402,6 +466,7 @@ impl Server {
             out_addr,
             log,
             out_count,
+            arrivals,
             stop,
         })
     }
@@ -409,6 +474,11 @@ impl Server {
     /// Requests the in-scope app answered.
     pub fn in_count(&self) -> usize {
         self.log.lock().unwrap().len()
+    }
+
+    /// When each answered request was complete, in `log` order (SC6).
+    pub fn arrivals(&self) -> Vec<Instant> {
+        self.arrivals.lock().unwrap().clone()
     }
 
     /// Connections the out-of-scope listener accepted.
@@ -422,6 +492,7 @@ async fn serve(
     app: App,
     ctx: Arc<Ctx>,
     log: Arc<Mutex<Vec<Req>>>,
+    arrivals: Arc<Mutex<Vec<Instant>>>,
     stop: CancellationToken,
 ) {
     let mut buf: Vec<u8> = Vec::new();
@@ -462,6 +533,7 @@ async fn serve(
         let n = {
             let mut l = log.lock().unwrap();
             l.push(req.clone());
+            arrivals.lock().unwrap().push(Instant::now());
             l.len()
         };
         if let Some((at, token)) = &ctx.cancel_at {
@@ -477,7 +549,17 @@ async fn serve(
                 () = tokio::time::sleep(reply.delay) => {}
             }
         }
-        if write_reply(&mut stream, &reply, &stop).await.is_err() {
+        let head_only = req.method.eq_ignore_ascii_case("HEAD");
+        if write_reply(&mut stream, &reply, head_only, &stop)
+            .await
+            .is_err()
+        {
+            return;
+        }
+        // `Connection: close` (SC6: an app without keep-alive): the server
+        // ends the connection after this reply.
+        if reply.closes() {
+            let _ = stream.shutdown().await;
             return;
         }
     }
@@ -486,6 +568,7 @@ async fn serve(
 async fn write_reply(
     stream: &mut TcpStream,
     reply: &Reply,
+    head_only: bool,
     stop: &CancellationToken,
 ) -> std::io::Result<()> {
     let framing = match &reply.body {
@@ -503,6 +586,10 @@ async fn write_reply(
     }
     head.push_str("\r\n");
     stream.write_all(head.as_bytes()).await?;
+    // A response to HEAD carries the framing headers but no body (RFC 9110).
+    if head_only {
+        return stream.flush().await;
+    }
     match &reply.body {
         Body::Bytes(b) => stream.write_all(b).await?,
         Body::Huge(n) => {

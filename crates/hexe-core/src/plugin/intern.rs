@@ -24,6 +24,8 @@ struct Pool {
     choices: HashMap<Vec<(String, String)>, &'static [Choice<'static>]>,
     formats: HashMap<Vec<ByteFormat>, &'static [ByteFormat]>,
     args: HashMap<String, &'static [ArgSpec<'static>]>,
+    /// The item kinds of list and table arguments (PC2).
+    kinds: HashMap<String, &'static ArgKind<'static>>,
     bytes: usize,
 }
 
@@ -77,8 +79,29 @@ impl Pool {
         Some(leaked)
     }
 
-    fn arg(&mut self, a: &ArgSpec<'_>) -> Option<ArgSpec<'static>> {
-        let kind = match a.kind {
+    /// The item kind of a list or a table, stored once per distinct kind.
+    /// `None` also for an item that is itself a list or a table (the
+    /// registry refuses those before anything is stored).
+    fn item(&mut self, k: &ArgKind<'_>) -> Option<&'static ArgKind<'static>> {
+        if matches!(k, ArgKind::List { .. } | ArgKind::Map { .. }) {
+            return None;
+        }
+        let key = format!("{k:?}");
+        if let Some(found) = self.kinds.get(&key) {
+            return Some(found);
+        }
+        let kind = self.kind(k)?;
+        self.take(
+            key.len()
+                .saturating_add(std::mem::size_of::<ArgKind<'static>>()),
+        )?;
+        let leaked: &'static ArgKind<'static> = Box::leak(Box::new(kind));
+        self.kinds.insert(key, leaked);
+        Some(leaked)
+    }
+
+    fn kind(&mut self, k: &ArgKind<'_>) -> Option<ArgKind<'static>> {
+        Some(match *k {
             ArgKind::Text { max, default } => ArgKind::Text {
                 max,
                 default: self.str(default)?,
@@ -111,7 +134,24 @@ impl Pool {
                 max,
                 default: self.str(default)?,
             },
-        };
+            ArgKind::Float { min, max, default } => ArgKind::Float { min, max, default },
+            ArgKind::Path { dir, default } => ArgKind::Path {
+                dir,
+                default: self.str(default)?,
+            },
+            ArgKind::List { item, max_items } => ArgKind::List {
+                item: self.item(item)?,
+                max_items,
+            },
+            ArgKind::Map { value, max_entries } => ArgKind::Map {
+                value: self.item(value)?,
+                max_entries,
+            },
+        })
+    }
+
+    fn arg(&mut self, a: &ArgSpec<'_>) -> Option<ArgSpec<'static>> {
+        let kind = self.kind(&a.kind)?;
         Some(ArgSpec {
             key: self.str(a.key)?,
             label: self.str(a.label)?,
@@ -130,11 +170,11 @@ pub(super) fn intern_str(text: &str) -> Option<&'static str> {
     guard.get_or_insert_with(Pool::default).str(text)
 }
 
-/// A choice list for the life of the process, or `None` once the store is
-/// full.
-pub(super) fn intern_choices(list: &[Choice<'_>]) -> Option<&'static [Choice<'static>]> {
+/// An argument kind for the life of the process, or `None` once the store
+/// is full.
+pub(super) fn intern_kind(kind: &ArgKind<'_>) -> Option<ArgKind<'static>> {
     let mut guard = POOL.lock().unwrap_or_else(PoisonError::into_inner);
-    guard.get_or_insert_with(Pool::default).choices(list)
+    guard.get_or_insert_with(Pool::default).kind(kind)
 }
 
 /// `args` for the life of the process, or `None` once the store is full.

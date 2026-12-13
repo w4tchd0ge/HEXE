@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1437
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings         ›
  Interactions 0    Payloads 0              oast.fun ✗ unreachable [ Retry now ] 
  Payload  none yet · Alt+C copies a new one                        [ Copy new ] 
 ┏ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

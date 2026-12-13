@@ -24,7 +24,19 @@ use crate::keymap::chord::Key;
 use crate::keymap::{KeyChord, Mods};
 use crate::tools::proxy::actions::HistoryAction;
 use crate::tools::proxy::{HistoryApi, Proxy};
+use crate::tools::Lifecycle as _;
 use crate::tools::{ToolCx, ToolId, ToolView};
+
+/// The config of a start with no files: the built-in defaults.
+pub fn default_config() -> Arc<crate::config::Config> {
+    match crate::config::from_sources(
+        std::path::Path::new("/nonexistent/hexe-capture"),
+        &crate::config::Sources::default(),
+    ) {
+        Ok(c) => Arc::new(c),
+        Err(e) => panic!("the built-in defaults load: {e}"),
+    }
+}
 
 /// 2026-11-18 13:40:00 UTC: every row starts from here.
 pub const AT: u64 = 1_795_009_200;
@@ -86,6 +98,8 @@ impl History {
             .rows
             .iter()
             .filter(|r| q.text.as_deref().is_none_or(|t| r.url.contains(t)))
+            // Playtest B8: the hide list, by the store's own rule.
+            .filter(|r| !q.hide.hides(r))
             .filter(|r| {
                 q.status.is_empty()
                     || r.status
@@ -209,6 +223,11 @@ impl History {
     /// asks for are answered too, as the engine would.
     pub fn proxy(&self) -> Proxy {
         let mut p = Proxy::default();
+        // As the app builds it: every tool is handed the config in effect
+        // (here the built-in defaults, no file). A Proxy that never saw
+        // one has no hide list, which no real start has (playtest B8: the
+        // captures showed 20 of 20 rows and no `assets` chip that way).
+        p.config_applied(&default_config(), &mut ToolCx::default());
         let laid_out = self.layout.borrow().clone();
         if let Some(hits) = &laid_out {
             p.on_layout(hits, ToolId::Proxy.tab());
@@ -251,11 +270,25 @@ impl History {
         self.act(p, Action::Key(KeyChord::new(Mods::NONE, Key::Enter)));
     }
 
-    /// Selects the `n`th row from the top (0-based).
+    /// Selects the `n`th oldest row (0-based: the row with id `n + 1` of
+    /// an unfiltered list). The Proxy lists newest first (playtest B3), so
+    /// that is the `n`th row from the bottom; counting by age keeps every
+    /// scenario on the row it was written for.
     pub fn select(&self, p: &mut Proxy, n: usize) {
-        self.act(p, Action::ScrollTop);
+        self.act(p, Action::ScrollBottom);
+        // By id, not by steps: the hide list (playtest B8) leaves rows
+        // out, and a scenario stays on the row it was written for. A row
+        // the list hides ends on the nearest older one shown.
+        let want = self.rows.get(n).map(|r| r.id.0);
         for _ in 0..n {
-            self.act(p, Action::ScrollDown);
+            let at = crate::tools::tutorial_facts_of(p)
+                .selection
+                .and_then(|s| s.id)
+                .and_then(|id| i64::try_from(id).ok());
+            if at >= want {
+                break;
+            }
+            self.act(p, Action::ScrollUp);
         }
     }
 }

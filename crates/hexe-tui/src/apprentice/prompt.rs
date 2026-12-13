@@ -8,12 +8,22 @@
 //! ([`crate::ui::escape::escaped_text`]): a control, bidi or zero-width
 //! character is a visible escape, never a terminal effect. Layout is
 //! per-character so the caret maps to the escaped cells exactly.
+//!
+//! It is the app's one multi-row field, so it is not the one-line
+//! [`crate::line_input::LineInput`]; it has the same editing keys and the
+//! same word rule (E8, that module's docs): `Ctrl+Backspace`,
+//! `Alt+Backspace`, `Ctrl+W`, `Ctrl+H` delete the word before the caret,
+//! `Ctrl+Delete`, `Alt+Delete`, `Alt+D` the word after it, `Ctrl+←/→` move
+//! by word, and `Ctrl+A` selects all of the text (typing, a paste,
+//! Backspace or Delete then replaces or deletes it; a caret key drops the
+//! selection).
 
 use unicode_width::UnicodeWidthStr;
 
 use crate::action::Action;
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
+use crate::line_input::is_word;
 
 /// The most bytes a prompt holds (what the driver sends, `handoff::MAX_PROMPT`).
 pub const MAX_PROMPT: usize = hexe_core::apprentice::handoff::MAX_PROMPT;
@@ -25,6 +35,8 @@ pub struct PromptInput {
     text: String,
     cursor: usize,
     truncated: bool,
+    /// All of the text is selected (`Ctrl+A`): the next edit replaces it.
+    all: bool,
     /// The most bytes it holds; `None` is [`MAX_PROMPT`] (EG5b: the note
     /// dialog reuses the field with its own cap).
     cap: Option<usize>,
@@ -88,8 +100,33 @@ impl PromptInput {
         self.cursor
     }
 
+    /// Whether all of the text is selected (drawn with the selection
+    /// tokens).
+    pub fn all_selected(&self) -> bool {
+        self.all && !self.text.is_empty()
+    }
+
+    /// Selects all of the text (caret at the end).
+    pub fn select_all(&mut self) {
+        self.cursor = self.text.len();
+        self.all = true;
+    }
+
+    /// Deletes the selected text; false if nothing was selected.
+    fn delete_selection(&mut self) -> bool {
+        let had = self.all_selected();
+        self.all = false;
+        if had {
+            self.text.clear();
+            self.cursor = 0;
+            self.truncated = false;
+        }
+        had
+    }
+
     /// Replaces the text (caret at the end).
     pub fn set(&mut self, text: &str) {
+        self.all = false;
         self.text.clear();
         self.cursor = 0;
         self.truncated = false;
@@ -99,11 +136,13 @@ impl PromptInput {
     /// Puts the caret before the first char (EG5b: a note opens at its
     /// top).
     pub fn caret_to_start(&mut self) {
+        self.all = false;
         self.cursor = 0;
     }
 
     /// Takes the text out, leaving the field empty.
     pub fn take(&mut self) -> String {
+        self.all = false;
         self.cursor = 0;
         self.truncated = false;
         std::mem::take(&mut self.text)
@@ -113,6 +152,7 @@ impl PromptInput {
     /// space, other control characters are dropped; nothing past
     /// [`MAX_PROMPT`] bytes is kept (and the cut is remembered).
     pub fn insert(&mut self, s: &str) {
+        self.delete_selection();
         let s = s.replace("\r\n", "\n").replace('\r', "\n");
         let mut clean = String::new();
         let mut cut = false;
@@ -199,6 +239,10 @@ impl PromptInput {
                 self.insert(s);
                 true
             }
+            Action::SelectAll => {
+                self.select_all();
+                true
+            }
             Action::Key(chord) => self.key(chord.mods, chord.key, chord.text()),
             _ => false,
         }
@@ -207,8 +251,20 @@ impl PromptInput {
     fn key(&mut self, mods: Mods, key: Key, text: Option<char>) -> bool {
         let ctrl = mods.ctrl && !mods.alt && !mods.super_ && !mods.shift;
         let word_mod = (mods.ctrl || mods.alt) && !mods.super_;
+        let alt_d = mods.alt && !mods.ctrl && !mods.shift && !mods.super_;
+        // Deleting keys remove a selection; every other key but a typed
+        // character (which replaces it in `insert`) drops it.
+        let deletes = matches!(key, Key::Backspace | Key::Delete)
+            || (ctrl && matches!(key, Key::Char('w' | 'h' | 'k')))
+            || (alt_d && key == Key::Char('d'));
+        if deletes && self.delete_selection() {
+            return true;
+        }
+        if text.is_none() {
+            self.all = false;
+        }
         match key {
-            Key::Char('a') if ctrl => self.cursor = 0,
+            Key::Char('a') if ctrl => self.select_all(),
             Key::Char('e') if ctrl => self.cursor = self.text.len(),
             Key::Char('u') if ctrl => {
                 self.text.clear();
@@ -219,8 +275,12 @@ impl PromptInput {
                 let len = self.text.len();
                 self.remove(self.cursor, len);
             }
-            Key::Char('w') if ctrl => self.delete_word_back(),
+            // Ctrl+H is how a terminal without the kitty protocol sends
+            // Ctrl+Backspace (byte 0x08).
+            Key::Char('w' | 'h') if ctrl => self.delete_word_back(),
             Key::Backspace if word_mod => self.delete_word_back(),
+            Key::Delete if word_mod => self.delete_word_forward(),
+            Key::Char('d') if alt_d => self.delete_word_forward(),
             Key::Backspace => {
                 let p = self.prev(self.cursor);
                 self.remove(p, self.cursor);
@@ -243,10 +303,22 @@ impl PromptInput {
         true
     }
 
-    /// Deletes the word before the caret (`Ctrl+W`, `Alt+Backspace`).
+    /// Deletes the selection, or else the word before the caret (`Ctrl+W`,
+    /// `Alt+Backspace`, `Ctrl+Backspace`).
     pub fn delete_word_back(&mut self) {
-        let start = self.word_start(self.cursor);
-        self.remove(start, self.cursor);
+        if !self.delete_selection() {
+            let start = self.word_start(self.cursor);
+            self.remove(start, self.cursor);
+        }
+    }
+
+    /// Deletes the selection, or else the word after the caret
+    /// (`Ctrl+Delete`, `Alt+Delete`, `Alt+D`).
+    pub fn delete_word_forward(&mut self) {
+        if !self.delete_selection() {
+            let end = self.word_end(self.cursor);
+            self.remove(self.cursor, end);
+        }
     }
 
     /// The text laid out in rows of `cells` cells: word-wrapped (a word
@@ -334,6 +406,7 @@ impl PromptInput {
 
     /// Puts the caret at `(row, column)` of [`Self::rows`] (a click).
     pub fn place(&mut self, rows: &[PromptRow], row: usize, col: u16) {
+        self.all = false;
         let Some(r) = rows.get(row) else {
             self.cursor = self.text.len();
             return;
@@ -348,10 +421,6 @@ impl PromptInput {
                 .map_or(r.end, |(b, _)| *b)
         };
     }
-}
-
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-'
 }
 
 #[cfg(test)]
@@ -404,6 +473,72 @@ mod tests {
             Key::Char('u'),
         )));
         assert!(p.text().is_empty());
+    }
+
+    /// E8: the prompt has the one-line fields' word keys and select all.
+    #[test]
+    fn word_deletes_and_select_all() {
+        let chord = |ctrl: bool, alt: bool, k: Key| {
+            Action::Key(KeyChord::new(
+                Mods {
+                    ctrl,
+                    alt,
+                    ..Mods::NONE
+                },
+                k,
+            ))
+        };
+        // Word before the caret, in every spelling a terminal sends.
+        for a in [
+            chord(true, false, Key::Backspace),
+            chord(false, true, Key::Backspace),
+            chord(true, false, Key::Char('w')),
+            chord(true, false, Key::Char('h')),
+        ] {
+            let mut p = PromptInput::new("scan host:a.b");
+            assert!(p.handle(&a));
+            assert_eq!(p.text(), "scan host:a.", "{a:?}");
+        }
+        // Word after the caret.
+        for a in [
+            chord(true, false, Key::Delete),
+            chord(false, true, Key::Delete),
+            chord(false, true, Key::Char('d')),
+        ] {
+            let mut p = PromptInput::new("scan host:a.b");
+            key(&mut p, Key::Home);
+            assert!(p.handle(&a));
+            assert_eq!(p.text(), " host:a.b", "{a:?}");
+        }
+        // Ctrl+A selects everything, line breaks included; typing replaces
+        // it, a paste replaces it, Backspace and Delete delete it.
+        let ctrl_a = chord(true, false, Key::Char('a'));
+        let mut p = PromptInput::new("one\ntwo");
+        assert!(!p.all_selected());
+        p.handle(&ctrl_a);
+        assert!(p.all_selected());
+        key(&mut p, Key::Char('x'));
+        assert_eq!(p.text(), "x");
+        assert!(!p.all_selected());
+        p.handle(&ctrl_a);
+        p.handle(&Action::Paste("pasted".into()));
+        assert_eq!(p.text(), "pasted");
+        for k in [Key::Backspace, Key::Delete] {
+            let mut p = PromptInput::new("one two");
+            p.handle(&Action::SelectAll);
+            key(&mut p, k);
+            assert_eq!((p.text(), p.cursor()), ("", 0), "{k:?}");
+        }
+        // A caret key only drops the selection; an empty field has none.
+        let mut p = PromptInput::new("one two");
+        p.handle(&ctrl_a);
+        key(&mut p, Key::Left);
+        assert!(!p.all_selected());
+        key(&mut p, Key::Backspace);
+        assert_eq!(p.text(), "one to");
+        let mut p = PromptInput::default();
+        p.handle(&ctrl_a);
+        assert!(!p.all_selected());
     }
 
     #[test]

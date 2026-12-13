@@ -2,7 +2,7 @@
 //!
 //! The input is the two samples with the sample delimiter between them
 //! (exactly one occurrence). They are compared by character, word or line
-//! with the Comparer's bounded Myers diff ([`crate::compare::myers`]); the
+//! with the Scry's bounded Myers diff ([`crate::compare::myers`]); the
 //! result is plain text, never HTML:
 //!
 //! - by character and by word the second sample is written out with the
@@ -16,10 +16,10 @@
 //! it is. Tokens are compared as bytes; a byte that is not valid UTF-8 is a
 //! character of its own and is written through unchanged.
 //!
-//! The diff keeps the Comparer's limits (8 MiB and 1,000,000 tokens per
+//! The diff keeps the Scry's limits (8 MiB and 1,000,000 tokens per
 //! sample, [`MAX_WORK`] work units; by word, the whitespace between two
 //! words is a token as well). When the work budget runs out the
-//! operation fails; it never writes the coarse diff the Comparer falls
+//! operation fails; it never writes the coarse diff the Scry falls
 //! back to.
 
 use std::collections::HashMap;
@@ -221,7 +221,7 @@ impl Diff {
             By::Character => (Splitter::new(b""), "characters"),
             By::Line => (Splitter::new(b"\n"), "lines"),
             By::Word => {
-                // The Comparer's words; the whitespace between them is a
+                // The Scry's words; the whitespace between them is a
                 // token too, so that the samples can be written out again.
                 // The cap counts both.
                 let what = "words and spaces";

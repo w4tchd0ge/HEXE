@@ -699,7 +699,8 @@ fn show_in_site_map_adds_a_not_requested_node() {
 
 #[test]
 fn keys_and_mouse_in_the_app() {
-    let mut app = app_with(on_urls_row(hits()), 120, 40);
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(on_urls_row(hits()), 120, 40);
     app.keys("enter");
     assert!(
         app.screen().contains("Services › 192.0.2.10:443 › URLs"),
@@ -769,8 +770,9 @@ fn keys_and_mouse_in_the_app() {
 
 #[test]
 fn snapshots_l6() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (120, 40), (200, 60)] {
-        let mut app = app_with(on_urls_row(hits()), w, h);
+        let mut app = classic_app_with(on_urls_row(hits()), w, h);
         app.keys("enter");
         app.settle();
         assert!(!app.screen().contains('\u{1b}'));
@@ -788,7 +790,7 @@ fn snapshots_l6() {
         let mut r = results(Vec::new());
         r.tally = None;
         t.services.set_results(SVC, r);
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.keys("enter");
         app.settle();
         assert_screen!(app, "target_l6_urls_empty");
@@ -835,10 +837,11 @@ fn hidden_tree_keys_do_nothing_in_the_narrow_form() {
 /// Contents say it was never requested.
 #[test]
 fn not_requested_origins_are_not_hosts_and_say_why() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let (mut t, api) = table();
     select_path(&mut t, "/admin");
     act(&mut t, &api, Action::Target(TargetCmd::UrlsShowInSiteMap));
-    let app = app_with(t, 120, 40);
+    let app = classic_app_with(t, 120, 40);
     let screen = app.screen();
     assert!(screen.contains("┏ ▸ Site map ━"), "{screen}");
     assert!(!screen.contains("1 host"), "{screen}");
@@ -852,7 +855,8 @@ fn not_requested_origins_are_not_hosts_and_say_why() {
 /// the table, with their buttons.
 #[test]
 fn the_wide_form_stacks_the_detail_under_the_table() {
-    let mut app = app_with(on_urls_row(hits()), 200, 60);
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(on_urls_row(hits()), 200, 60);
     app.keys("enter");
     app.settle();
     let screen = app.screen();

@@ -97,6 +97,10 @@ pub struct ShopState {
     sessions: VecDeque<Session>,
     next_sid: u32,
     next_token: u32,
+    /// The last search term (cut at [`MAX_REFLECTED`]): `/recent` shows it
+    /// again (SC5, the `stored-reflection` practice task: a value
+    /// stored by one request and shown by another).
+    last_search: Option<Vec<u8>>,
 }
 
 impl ShopState {
@@ -476,8 +480,14 @@ fn route(req: &Req<'_>, state: &mut ShopState) -> Response {
             b"POST" => profile_save(req, state),
             _ => not_allowed("GET, HEAD, POST"),
         },
+        b"/recent" => only_get(m, || recent(state)),
         b"/products" => only_get(m, || products(req)),
-        b"/search" => only_get(m, || search(req)),
+        b"/search" => only_get(m, || {
+            if let Some(q) = req.param("q").filter(|q| !q.is_empty()) {
+                state.last_search = Some(cap(&q, MAX_REFLECTED).to_vec());
+            }
+            search(req)
+        }),
         b"/api/v1/cart" => match m {
             b"GET" => Response::new(
                 200,
@@ -654,6 +664,20 @@ fn profile_save(req: &Req<'_>, state: &mut ShopState) -> Response {
         "Profile saved",
         &format!("Saved. Display name: {name}"),
     )
+}
+
+/// `GET /recent`: the last search term, stored by `/search` and shown
+/// here (escaped): a value one request stores and another shows (SC5, the
+/// `stored-reflection` practice task).
+fn recent(state: &ShopState) -> Response {
+    let body = match state.last_search.as_deref() {
+        Some(q) => format!(
+            "<p>Your last search: <strong>{}</strong></p>",
+            escape(&String::from_utf8_lossy(q))
+        ),
+        None => "<p class=\"muted\">No searches yet.</p>".to_owned(),
+    };
+    Response::new(200, HTML, layout("Recent searches", &body))
 }
 
 fn products(req: &Req<'_>) -> Response {

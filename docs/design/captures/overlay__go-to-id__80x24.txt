@@ -1,24 +1,24 @@
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
-    # Method Path                                  Status  Size      Type  Time
-    1 GET    /                                        200   481 ▌    html 16 ms
-    2 GET    /static/app.js                           200  3784 ████ js   29 ms
-    3 GET    /static/site.css                         200  3770 ████ css  42 ms
-    4 POST   /login                                   302   217 ▎    -    55 ms
-    5 GET    /account                                 200   441 ▌    html 68 ms
-    6 GET    /search?q=hexe&sort=name&page=1          200  2844 ███  html 81 ms
-    7 GET    /api/v1/users/42                         200   266 ▎    json  4 ms
-    8 GET    /api/v1/users/1                          403   219 ▎    json 17 ms
-    9 GET    /api/v1/users/9001                       404   196 ▎    json 30 ms
-   10 GET    /api/v1/orders                           200  2299 ██▍  json 43 ms
-▸● 11 POST   /api/v1/cart                             201   193 ▎    json 56 ms
- ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▎    text 69 ms
-   13 GET    /admin                                   401   216 ▎    html 82 ms
-   14 GET    /search?q=%3Cscript%3E&sort=price        200  2852 ███  html  5 ms
-   15 PUT    /api/v1/users/42                         200   266 ▎    json 18 ms
-   16 DELETE /api/v1/users/42                         200   266 ▎    json 31 ms
-   17 GET    /favicon.ico                             404   182 ▎    html 44 ms
-   18 GET    /api/v1/orders                           200  2299 ██▍  json 57 ms
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+   #▼ Method Path                                  Status  Size      Type  Time
+   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html 83 ms
    19 GET    /account                                 200   441 ▌    html 70 ms
+   18 GET    /api/v1/orders                           200  2299 ██▍  json 57 ms
+   17 GET    /favicon.ico                             404   182 ▎    html 44 ms
+   16 DELETE /api/v1/users/42                         200   266 ▎    json 31 ms
+   15 PUT    /api/v1/users/42                         200   266 ▎    json 18 ms
+   14 GET    /search?q=%3Cscript%3E&sort=price        200  2852 ███  html  5 ms
+   13 GET    /admin                                   401   216 ▎    html 82 ms
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▎    text 69 ms
+▸● 11 POST   /api/v1/cart                             201   193 ▎    json 56 ms
+   10 GET    /api/v1/orders                           200  2299 ██▍  json 43 ms
+    9 GET    /api/v1/users/9001                       404   196 ▎    json 30 ms
+    8 GET    /api/v1/users/1                          403   219 ▎    json 17 ms
+    7 GET    /api/v1/users/42                         200   266 ▎    json  4 ms
+    6 GET    /search?q=hexe&sort=name&page=1          200  2844 ███  html 81 ms
+    5 GET    /account                                 200   441 ▌    html 68 ms
+    4 POST   /login                                   302   217 ▎    -    55 ms
+    2 GET    /static/app.js                           200  3784 ████ js   29 ms
 ━ Go to id ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # 17
  Traffic › Go to id │ Intercept off                       Enter go · Esc cancel

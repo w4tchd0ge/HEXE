@@ -1,6 +1,6 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
-                                                         │
                                                          │
                                                          │
                                                          │
@@ -8,6 +8,7 @@
                   ┏ First-run walkthrough · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                   ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
                   ┃                                                                                  ┃
+                  ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃
                   ┃ HTTP proxy  127.0.0.1 · port 8080                                                ┃
                   ┃ Use it for HTTPS too. hexe changes no proxy settings itself.                     ┃l
                   ┃                                                                                  ┃
@@ -17,8 +18,8 @@
                   ┃   $ chromium --proxy-server=127.0.0.1:8080                                       ┃
                   ┃     --user-data-dir="$HOME/.cache/hexe-chromium"                                 ┃
           Point yo┃                                                                                  ┃
-  Get the CA certi┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃
-                Ct┃ whether the proxy is reached), or use the file from step 2.                      ┃──────────────────
+  Get the CA certi┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃──────────────────
+                Ct┃ whether the proxy is reached), or use the file from step 2.                      ┃
       Select a row┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
@@ -28,9 +29,8 @@
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
-                  ┃                                                                                  ┃
-                  ┃ [ ◂ Back ]                                    [ Copy proxy address ]  [ Next ▸ ] ┃
-                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter next · Esc close ┛
+                  ┃ [ ◂ Back ]           [ Open HEXE's browser ]  [ Copy proxy address ]  [ Next ▸ ] ┃
+                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ b HEXE's browser · c copy · Enter next · Esc close ┛
                                                          │
                                                          │
                                                          │

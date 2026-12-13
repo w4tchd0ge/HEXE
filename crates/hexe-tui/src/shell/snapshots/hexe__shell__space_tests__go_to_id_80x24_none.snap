@@ -1,49 +1,50 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 132
 expression: "a.styled_at(Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
     · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
-    # Method Host             Path                            Status  Size
-    · 4-74 border b
-    1 POST   www.example.com  /login?next=/account               302  1037
-    · 4-5 border | 6-10 border b | 13-50 border | 65-68 border b | 70-74 border
-▸   2 GET    www.example.com  /api/v1/users/42                   404  1074
-    · 0-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-74 border
- ●  3 GET    api.example.com  /static/app.js                     500  1111
-    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
- *  4 GET    www.example.com  /search?q=hexe                     200  1148
-    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-    5 POST   www.example.com  /                                  200  1185
-    · 4-5 border | 6-10 border b | 13-31 border | 65-68 border b | 70-74 border
-    6 GET    api.example.com  /login?next=/account               302  1222
-    · 4-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
-    7 GET    www.example.com  /api/v1/users/42                   ERR
-    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b
-    8 GET    www.example.com  /static/app.js                     500  1296
-    · 4-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-    9 POST   api.example.com  /search?q=hexe                     200  1333
-    · 4-5 border | 6-10 border b | 13-44 border | 65-68 border b | 70-74 border
-   10 GET    www.example.com  /                                  200  1370
+   #▼ Method Host             Path                            Status  Size
+    · 3-74 border b
+   20 GET    www.example.com  /                                  200  1740
     · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
-   11 GET    www.example.com  /login?next=/account               302  1407
-    · 3-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
-   12 GET    api.example.com  /api/v1/users/42                   404  1444
-    · 3-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-74 border
-   13 POST   www.example.com  /static/app.js                     500  1481
-    · 3-5 border | 6-10 border b | 13-44 border | 65-68 border b | 70-74 border
-   14 GET    www.example.com  /search?q=hexe                     200  1518
-    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   15 GET    api.example.com  /                                  200  1555
-    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
-   16 GET    www.example.com  /login?next=/account               302  1592
-    · 3-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
-   17 POST   www.example.com  /api/v1/users/42                   404  1629
-    · 3-5 border | 6-10 border b | 13-46 border | 65-68 border b | 70-74 border
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703
+    · 0-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
    18 GET    api.example.com  /static/app.js                     500  1666
     · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   19 GET    www.example.com  /search?q=hexe                     200  1703
+   17 POST   www.example.com  /api/v1/users/42                   404  1629
+    · 3-5 border | 6-10 border b | 13-46 border | 65-68 border b | 70-74 border
+   16 GET    www.example.com  /login?next=/account               302  1592
+    · 3-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
+   15 GET    api.example.com  /                                  200  1555
+    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
+   14 GET    www.example.com  /search?q=hexe                     200  1518
     · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+   13 POST   www.example.com  /static/app.js                     500  1481
+    · 3-5 border | 6-10 border b | 13-44 border | 65-68 border b | 70-74 border
+   12 GET    api.example.com  /api/v1/users/42                   404  1444
+    · 3-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-74 border
+   11 GET    www.example.com  /login?next=/account               302  1407
+    · 3-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
+   10 GET    www.example.com  /                                  200  1370
+    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
+    9 POST   api.example.com  /search?q=hexe                     200  1333
+    · 4-5 border | 6-10 border b | 13-44 border | 65-68 border b | 70-74 border
+    8 GET    www.example.com  /static/app.js                     500  1296
+    · 4-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+    7 GET    www.example.com  /api/v1/users/42                   ERR
+    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b
+    6 GET    api.example.com  /login?next=/account               302  1222
+    · 4-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
+    5 POST   www.example.com  /                                  200  1185
+    · 4-5 border | 6-10 border b | 13-31 border | 65-68 border b | 70-74 border
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+ ●  3 GET    api.example.com  /static/app.js                     500  1111
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
 ━ Go to id ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-11 accent@surface b | 11-80 border_focus@surface
   # abc    not a number

@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1465
+assertion_line: 1478
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
- Interactions 4    Payloads 2              oast.fun ✓ 22:23:32 UTC [ Poll now ] 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Signals ▾ oracle ▾  │ Interactions 4  Payloads 2                               
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
-┏ ▸ Payloads · 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Custom data: bad-data                                                        ┃
-┃ Letters and digits only, up to 16                                            ┃
-┃  UTC      Payload                                   Custom Note         Hits ┃
-┃▸ 22:20:02 c58bduhe008dovpvhvug…6kfa5g00002.oast.fun —      Recast #3       1 ┃
-┃  22:20:01 ssrf1.c58bduhe008dov…6kfa5g00001.oast.fun ssrf1  Copied          3 ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━ Shift+drag selects text for your terminal's copy ━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Oracle › Payloads │ Intercept off            Enter copy · ^Q quit · ^P palette
+━ ▸ Payloads · 2 ━━━━━━━━━━━━ Shift+drag selects text for your terminal's copy ━
+ Custom data: bad-data                                                          
+ Letters and digits only, up to 16                                              
+  UTC      Payload                                     Custom Note         Hits 
+▸ 22:20:02 c58bduhe008dovpvhvugmz6kfa5g00002.oast.fun  —      Recast #3       1 
+  22:20:01 ssrf1.c58bduhe008dovp…z6kfa5g00001.oast.fun ssrf1  Copied          3 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Payloads │ Intercept off       Enter copy · ^G go to · ^P palette · M-; menu

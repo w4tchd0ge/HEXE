@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests.rs
-assertion_line: 1484
+assertion_line: 1497
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services   Scope   Credentials   Graph                              
-┏ ▸ Scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ + Include  + Exclude  Edit  Remove  Import…  Export…                         ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                No scope rules                                ┃
-┃           The proxy, intercept, filters and Recast take every host           ┃
-┃               Ritual, Quick Cast and tools ask before each run               ┃
-┃            Scanner checks and the Apprentice need an include rule            ┃
-┃                 a adds one · or use Add to scope in Site map                 ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target › Scope │ Intercept off   a include · e exclude · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds                                            0 rules 
+━ ▸ Scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ + Include  + Exclude  Edit  Remove  Import…  Export…                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No scope rules                                 
+            The proxy, intercept, filters and Recast take every host            
+                Ritual, Quick Cast and tools ask before each run                
+             Scanner checks and the Apprentice need an include rule             
+                  a adds one · or use Add to scope in Site map                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Scope │ Intercept off           a include · ^G go to · ^P palette · M-; menu

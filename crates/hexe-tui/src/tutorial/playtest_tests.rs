@@ -286,6 +286,18 @@ fn the_last_card_lists_only_taught_keys_each_once() {
                 .map(|p| p.split('@').next().unwrap_or_default().to_owned())
                 .collect::<Vec<_>>()
         })
+        // QA-2646 (coordinator decision, SC5): an action with no chapter
+        // step may be taught by a first-visit tour or a live tip instead
+        // (`scanner.evidence_diff`: the pair tip; its chapter step is `none`
+        // because both param checks are intrusive and hidden by default).
+        .chain(
+            model::tours()
+                .iter()
+                .flat_map(|t| t.steps.iter().map(|s| &s.words))
+                .chain(model::tips().iter().flat_map(|t| [&t.text, &t.short]))
+                .flat_map(|t| words::placeholders(t))
+                .map(|p| p.split('@').next().unwrap_or_default().to_owned()),
+        )
         .collect();
     let keymap = Keymap::defaults().unwrap_or_else(|e| panic!("{e}"));
     let labels = Labeler::new(&keymap, true, KeyLabels::default());
@@ -293,7 +305,7 @@ fn the_last_card_lists_only_taught_keys_each_once() {
     for (id, _) in &data.last_keys {
         assert!(
             taught.contains(id),
-            "the last card's `{id}` is never taught"
+            "the last card's `{id}` is never taught (by a chapter, tour or tip)"
         );
         let action = Action::from_id(id).unwrap_or_else(|| panic!("{id}"));
         let key = labels
@@ -304,6 +316,12 @@ fn the_last_card_lists_only_taught_keys_each_once() {
                     .find_map(|c| labels.compact_preferring(&action, &[*c], None))
             })
             .unwrap_or_default();
+        // SC5: an action with no default chord (`scanner.evidence_diff`,
+        // palette only until the user's keymap pass) is drawn `palette`;
+        // several of those are not a repeated key.
+        if key.is_empty() {
+            continue;
+        }
         assert!(
             !keys.contains(&key),
             "`{key}` twice on the last card ({id})"
@@ -370,13 +388,22 @@ async fn after_the_tutorial_tours_are_few_quiet_and_one_card_each() {
         [
             "held",
             "signals",
+            // SC3: chapter 6 has no out-of-band card yet (`scanner-oast.md`
+            // tutorial checklist: "none for now"), so this card stays.
+            "scan-oast",
             "ritual",
             "transmuter",
             "transmuter-recipe",
             "apprentice",
             "recast-withheld",
             // TV4: no chapter loads a plugin, so its tab's card stays.
-            "plugin-tab"
+            "plugin-tab",
+            // SC5: no chapter teaches scan params (both param checks are
+            // intrusive and hidden by default), so this card stays.
+            "params-check-row",
+            // SC7: the tutorial's request has no encoded value, so no
+            // chapter shows the Inside strip and its card stays.
+            "insertion-inside"
         ],
         "the tours a post-tutorial user can still meet"
     );

@@ -92,6 +92,10 @@ pub struct OastEvidence {
     /// The interaction's id (server-assigned; for looking it up in the
     /// Oracle tab, never interpolated into text).
     pub interaction_id: String,
+    /// `Some` when the interaction arrived after the run stopped waiting
+    /// (a late hit, SC3): how long after the wait ended it was seen (zero
+    /// when its timestamp is not later than the end of the wait).
+    pub late_by: Option<Duration>,
 }
 
 impl OastEvidence {
@@ -104,7 +108,16 @@ impl OastEvidence {
             client_port: i.client_port,
             at: i.at,
             interaction_id: i.id.as_str().chars().take(128).collect(),
+            late_by: None,
         }
+    }
+
+    /// The evidence of `i`, an interaction judged after the run's wait that
+    /// ended at `waited_until` (a late hit).
+    pub fn late(i: &Interaction, waited_until: SystemTime) -> Self {
+        let mut e = Self::of(i);
+        e.late_by = Some(i.at.duration_since(waited_until).unwrap_or_default());
+        e
     }
 }
 

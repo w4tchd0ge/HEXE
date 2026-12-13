@@ -1,44 +1,45 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 1496
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Panels  Recipe   Untitled                                                                          Open…  Save  Share… 
-┏ ▸ Operations · 14 of 147 ━━━━━━━━━━━━━━━┓┌ Input · 5 B ──────────────────────────────────────────────────────────────┐
-┃ › rot                                   ┃│ Hello                                                                     │
-┃▸ ROT13                           Crypto ┃│                                                                           │
-┃  ROT47                           Crypto ┃│                                                                           │
-┃  Rotate left                      Logic ┃│                                                                           │
-┃  Rotate right                     Logic ┃│                                                                           │
-┃  ROT-n (demo) ◇ hexe.demo       Plugins ┃│                                                                           │
-┃ ─────────────────────────────────────── ┃│                                                                           │
-┃ ROT13 · Rotate letters by 13 (Caesar ci…┃│                                                                           │
-┃ rotate lower case on · rotate upper cas…┃│                                                                           │
-┃ Enter add · Esc back                    ┃│                                                                           │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│                                                                           │
-┌ Recipe · 0 steps ───────────────────────┐│                                                                           │
-│                                         ││                                                                           │
-│                                         │└───────────────────────────────────────────────────────────────────────────┘
-│                                         │┌ Output · no steps · 5 B ────────────────────────────────────── Text  Hex ─┐
-│                                         ││ Hello                                                                     │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│              No steps yet               ││                                                                           │
-│  Ctrl+P › Add step… picks an operation  ││                                                                           │
-│ Ctrl+P › Open recipe from library loads ││                                                                           │
-│               a saved one               ││                                                                           │
-│    Ctrl+P › Suggest recipe (Magic)…     ││                                                                           │
-│       guesses the Input's layers        ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-│                                         ││                                                                           │
-└─────────────────────────────────────────┘└───────────────────────────────────────────────────────────────────────────┘
- Transmuter │ 127.0.0.1:8080 · Intercept off                                          ✓ Sent 5 B to Transmuter › recipe
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Transmuter ▾ │ panels  recipe · Untitled                                                               open save share 
+━ ▸ Operations · 14 of 147 ━━━━━━━━━━━━━━━━│─ Input · 5 B ──────────────────────────────────────────────────────────────
+ › rot                                     │ Hello                                                                      
+▸ ROT13                             Crypto │                                                                            
+  ROT47                             Crypto │                                                                            
+  Rotate left                        Logic │                                                                            
+  Rotate right                       Logic │                                                                            
+  ROT-n (demo) ◇ hexe.demo         Plugins │                                                                            
+  From UNIX timestamp        Date and time │                                                                            
+ ───────────────────────────────────────── │                                                                            
+ ROT13 · Rotate letters by 13 (Caesar ciph…│                                                                            
+ rotate lower case on · rotate upper case …│                                                                            
+ Enter add · Esc back                      │                                                                            
+─ Recipe · 0 steps ────────────────────────│                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │─ Output · no steps · 5 B ────────────────────────────────────── text  hex ─
+                                           │ Hello                                                                      
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+               No steps yet                │                                                                            
+   Ctrl+P › Add step… picks an operation   │                                                                            
+ Ctrl+P › Open recipe from library loads a │                                                                            
+                 saved one                 │                                                                            
+ Ctrl+P › Suggest recipe (Magic)… guesses  │                                                                            
+            the Input's layers             │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+                                           │                                                                            
+ Transmuter │ Intercept off                      ✓ Sent 5 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

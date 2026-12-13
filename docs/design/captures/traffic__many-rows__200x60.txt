@@ -1,60 +1,60 @@
- ◆               │ proxy ▾   / filter…     2xx 3xx 4xx 5xx  static scope  50000 │ #50000 · proxy · 13:42:20 UTC
-                 │      # Method Path                            Status  Size   │─ Request · 167 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
-▸ Traffic  50000 │  49944 POST   /login                             302   217  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
-  Held         0 │  49945 GET    /account                           200   441  ▀│  2 Host: 127.0.0.1:9000
-  Map          0 │  49946 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-  Findings     – │  49947 GET    /api/v1/users/42                   200   266  ▀│  4 Accept: */*
-  Signals      0 │  49948 GET    /api/v1/users/1                    403   219  ▀│  5 Cookie: sid=c0ffee1234
-  Jobs         0 │  49949 GET    /api/v1/users/9001                 404   196  ▀│  6
-                 │  49950 GET    /api/v1/orders                     200  2299  ▀│  7
-                 │  49951 POST   /api/v1/cart                       201   193  ▀│
-  Bench          │  49952 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
-  nothing pinned │  49953 GET    /admin                             401   216  ▀│
-                 │  49954 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│
-                 │  49955 PUT    /api/v1/users/42                   200   266  ▀│
-                 │  49956 DELETE /api/v1/users/42                   200   266  ▀│
-                 │  49957 GET    /favicon.ico                       404   182  ▀│
-                 │  49958 GET    /api/v1/orders                     200  2299  ▀│
-                 │  49959 GET    /account                           200   441  ▀│
-                 │  49960 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│
-                 │  49961 GET    /                                  200   481  ▀│
-                 │  49962 GET    /static/app.js                     200  3784  ▀│
-                 │  49963 GET    /static/site.css                   200  3770  ▀│
-                 │  49964 POST   /login                             302   217  ▀│
-                 │  49965 GET    /account                           200   441  ▀│
-                 │  49966 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
-                 │  49967 GET    /api/v1/users/42                   200   266  ▀│
-                 │  49968 GET    /api/v1/users/1                    403   219  ▀│
-                 │  49969 GET    /api/v1/users/9001                 404   196  ▀│
-                 │  49970 GET    /api/v1/orders                     200  2299  ▀│
-                 │  49971 POST   /api/v1/cart                       201   193  ▀│
-                 │  49972 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│─ Response · 262 B · 83 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
-                 │  49973 GET    /admin                             401   216  ▀│  1 HTTP/1.1 200 OK
-                 │  49974 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│  2 Server: shopd/2.4
-                 │  49975 PUT    /api/v1/users/42                   200   266  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                 │  49976 DELETE /api/v1/users/42                   200   266  ▀│  4 Content-Type: text/html; charset=utf-8
-                 │  49977 GET    /favicon.ico                       404   182  ▀│  5 Content-Length: 126
-                 │  49978 GET    /api/v1/orders                     200  2299  ▀│  6
-                 │  49979 GET    /account                           200   441  ▀│  7 <!doctype html>
-                 │  49980 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│  8 <html><head><title>Demo shop</title></head>
-                 │  49981 GET    /                                  200   481  ▀│  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body></html>
-                 │  49982 GET    /static/app.js                     200  3784  ▀│ 10
-                 │  49983 GET    /static/site.css                   200  3770  ▀│
-                 │  49984 POST   /login                             302   217  ▀│
-                 │  49985 GET    /account                           200   441  ▀│
-                 │  49986 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
-                 │  49987 GET    /api/v1/users/42                   200   266  ▀│
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ ◆               │ proxy ▾   /   2xx 3xx 4xx 5xx scope ● assets  47.5k of 50.0k │ #50000 · proxy · 13:42:20 UTC
+                 │     #▼ Method Path                            Status  Size   │─ Request · 167 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+▸ Traffic  50.0k │▸ 50000 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
+  Held         0 │  49999 GET    /account                           200   441  ▀│  2 Host: 127.0.0.1:9000
+  Map          0 │  49998 GET    /api/v1/orders                     200  2299  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+  Findings     – │  49997 GET    /favicon.ico                       404   182  ▀│  4 Accept: */*
+  Signals      0 │  49996 DELETE /api/v1/users/42                   200   266  ▀│  5 Cookie: sid=c0ffee1234
+  Jobs         0 │  49995 PUT    /api/v1/users/42                   200   266  ▀│  6
+                 │  49994 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│  7
+                 │  49993 GET    /admin                             401   216  ▀│
+  Bench          │  49992 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
+  Recast       0 │  49991 POST   /api/v1/cart                       201   193  ▀│
+  Ritual       0 │  49990 GET    /api/v1/orders                     200  2299  ▀│
+  Scanner      0 │  49989 GET    /api/v1/users/9001                 404   196  ▀│
                  │  49988 GET    /api/v1/users/1                    403   219  ▀│
-                 │  49989 GET    /api/v1/users/9001                 404   196  ▀│
-                 │  49990 GET    /api/v1/orders                     200  2299  ▀│
-                 │  49991 POST   /api/v1/cart                       201   193  ▀│
-                 │  49992 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
-  Apprentice   0 │  49993 GET    /admin                             401   216  ▀│
-  ○ off          │  49994 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│
-                 │  49995 PUT    /api/v1/users/42                   200   266  ▀│
-                 │  49996 DELETE /api/v1/users/42                   200   266  ▀│
-  Proxy          │  49997 GET    /favicon.ico                       404   182  ▀│
-  ○ 127.0.0.1    │  49998 GET    /api/v1/orders                     200  2299  ▀│
-    :8080        │  49999 GET    /account                           200   441  ▀│
-  Intercept off  │▸ 50000 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│
- Traffic › 50000/50000 │ Intercept off                        Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+                 │  49987 GET    /api/v1/users/42                   200   266  ▀│
+                 │  49986 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
+                 │  49985 GET    /account                           200   441  ▀│
+                 │  49984 POST   /login                             302   217  ▀│
+                 │  49982 GET    /static/app.js                     200  3784  ▀│
+                 │  49981 GET    /                                  200   481  ▀│
+                 │  49980 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│
+                 │  49979 GET    /account                           200   441  ▀│
+                 │  49978 GET    /api/v1/orders                     200  2299  ▀│
+                 │  49977 GET    /favicon.ico                       404   182  ▀│
+                 │  49976 DELETE /api/v1/users/42                   200   266  ▀│
+                 │  49975 PUT    /api/v1/users/42                   200   266  ▀│
+                 │  49974 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│
+                 │  49973 GET    /admin                             401   216  ▀│
+                 │  49972 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│─ Response · 262 B · 83 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
+                 │  49971 POST   /api/v1/cart                       201   193  ▀│  1 HTTP/1.1 200 OK
+                 │  49970 GET    /api/v1/orders                     200  2299  ▀│  2 Server: shopd/2.4
+                 │  49969 GET    /api/v1/users/9001                 404   196  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                 │  49968 GET    /api/v1/users/1                    403   219  ▀│  4 Content-Type: text/html; charset=utf-8
+                 │  49967 GET    /api/v1/users/42                   200   266  ▀│  5 Content-Length: 126
+                 │  49966 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│  6
+                 │  49965 GET    /account                           200   441  ▀│  7 <!doctype html>
+                 │  49964 POST   /login                             302   217  ▀│  8 <html><head><title>Demo shop</title></head>
+                 │  49962 GET    /static/app.js                     200  3784  ▀│  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body></html>
+                 │  49961 GET    /                                  200   481  ▀│ 10
+                 │  49960 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│
+                 │  49959 GET    /account                           200   441  ▀│
+                 │  49958 GET    /api/v1/orders                     200  2299  ▀│
+                 │  49957 GET    /favicon.ico                       404   182  ▀│
+                 │  49956 DELETE /api/v1/users/42                   200   266  ▀│
+                 │  49955 PUT    /api/v1/users/42                   200   266  ▀│
+                 │  49954 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│
+                 │  49953 GET    /admin                             401   216  ▀│
+                 │  49952 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
+                 │  49951 POST   /api/v1/cart                       201   193  ▀│
+  Apprentice   0 │  49950 GET    /api/v1/orders                     200  2299  ▀│
+  ○ off          │  49949 GET    /api/v1/users/9001                 404   196  ▀│
+                 │  49948 GET    /api/v1/users/1                    403   219  ▀│
+                 │  49947 GET    /api/v1/users/42                   200   266  ▀│
+  Proxy          │  49946 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
+  ○ 127.0.0.1    │  49945 GET    /account                           200   441  ▀│
+    :8080        │  49944 POST   /login                             302   217  ▀│
+  Intercept off  │ assets hides 2500: images, media, CSS, fonts, source maps    │
+ Traffic › 1/47.5k │ Intercept off                            Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

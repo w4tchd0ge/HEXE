@@ -10,6 +10,7 @@ use crate::action::{Action, ViewCmd};
 use crate::app::AppState;
 use crate::shell::lens::{Lens, LensView};
 use crate::testkit::{notices, App};
+use crate::tools::proxy::actions::{FilterToggle, HistoryAction};
 use crate::tools::proxy::Proxy;
 use crate::tools::ToolId;
 
@@ -44,6 +45,22 @@ pub fn selected(h: &History, sel: usize) -> Proxy {
 pub fn traffic(app: &mut App) {
     let h = History::new(fake::shop_rows());
     show(app, &h, |h| selected(h, 10));
+    app.notice(notices::running("127.0.0.1:8080"));
+}
+
+/// Traffic with the hide list turned off (playtest B8): every row, the
+/// `assets` chip idle.
+fn assets_off(app: &mut App) {
+    let h = History::new(fake::shop_rows());
+    show(app, &h, |h| {
+        let mut p = h.proxy();
+        h.act(
+            &mut p,
+            Action::History(HistoryAction::Filter(FilterToggle::HideList)),
+        );
+        h.select(&mut p, 10);
+        p
+    });
     app.notice(notices::running("127.0.0.1:8080"));
 }
 
@@ -204,7 +221,8 @@ fn many_rows(app: &mut App) {
     let h = History::new(rows);
     show(app, &h, |h| {
         let mut p = h.proxy();
-        h.act(&mut p, Action::ScrollBottom);
+        // The newest end, which is the top (newest first, playtest B3).
+        h.act(&mut p, Action::ScrollTop);
         p
     });
 }
@@ -234,6 +252,7 @@ pub fn scenarios() -> Vec<Scenario> {
             "traffic-proxy, shell-rail, shell-status-bar",
             traffic,
         ),
+        sc("traffic", "assets-off", "traffic-proxy", assets_off),
         sc("traffic", "peek-open", "traffic-peek", peek),
         sc("traffic", "peek-brief", "view-brief", brief),
         sc("traffic", "exchange-open", "traffic-exchange", exchange),

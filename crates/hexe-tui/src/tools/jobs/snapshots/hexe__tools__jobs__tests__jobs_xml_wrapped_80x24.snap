@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 929
 expression: app.screen()
 ---
-‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
-┏ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
-┃   Status        #   Action          Target          UTC      Duration Exit   ┃
-┃   ◷ queued      #6  nmap            192.0.2.7       —        —        —      ┃
-┃   ! interrupted #5  nmap            scanme.example  22:18:22 1m 03s   —      ┃
-┃   ■ cancelled   #4  nmap            10.0.0.0/24     22:17:22 1m 03s   —      ┃
-┃   ✗ failed      #3  subfinder       example.com     22:16:22 1m 03s   1      ┃
-┃   ✗ timed out   #2  ffuf            https://app.te… 22:15:22 1m 03s   sig 15 ┃
-┃ ▸ ✓ done        #1  nmap            10.0.0.1        22:14:22 1m 03s   0      ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Output ──────────────────────────────────────────────────────────────────────┐
-│  Output   Results   #1 nmap · done · 6 lines · 10.0.0.1                      │
-│ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1                               │
-│ Starting Nmap 7.94                                                           │
-│ banner: \x1b]52;c;ZXZpbA==\x07 copied?                                       │
-│ \x1b[31mred\x1b[0m \u{202e}reversed                                          │
-│ Exited with code 0                                                           │
-│ <port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reaso │
-│ n_ttl="63"/><service name="https" product="nginx" version="1.25.3" method="p │
-│ robed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1                             │
-│ </nmaprun>                                                                   │
-└──────────────────────────────────────────────────────────────────────────────┘
- Tools › Jobs │ Intercept off      r again · Enter results · n run · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                     6 jobs 
+━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+   Status        #   Action           Target            UTC      Duration Exit  
+   ◷ queued      #6  nmap             192.0.2.7         —        —        —     
+   ! interrupted #5  nmap             scanme.example    22:18:22 1m 03s   —     
+   ■ cancelled   #4  nmap             10.0.0.0/24       22:17:22 1m 03s   —     
+   ✗ failed      #3  subfinder        example.com       22:16:22 1m 03s   1     
+   ✗ timed out   #2  ffuf             https://app.test… 22:15:22 1m 03s   sig 15
+ ▸ ✓ done        #1  nmap             10.0.0.1          22:14:22 1m 03s   0     
+                                                                                
+─ Output ───────────────────────────────────────────────────────────────────────
+  Output   Results   #1 nmap · done · 6 lines · 10.0.0.1                        
+ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1                                 
+ Starting Nmap 7.94                                                             
+ banner: \x1b]52;c;ZXZpbA==\x07 copied?                                         
+ \x1b[31mred\x1b[0m \u{202e}reversed                                            
+ Exited with code 0                                                             
+ <port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_t
+ tl="63"/><service name="https" product="nginx" version="1.25.3" method="probed"
+  conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1                                     
+ </nmaprun>                                                                     
+                                                                                
+ 6/6 │ Intercept off     r again · F8 mode · ^G go to · ^P palette · Space menu

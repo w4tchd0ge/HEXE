@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 assertion_line: 270
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -14,9 +15,9 @@ expression: app.screen()
                  │ model says · qwen                                                                                                                            
                  │   The cart takes qty=-3.                                                                                                                     
   Bench          │ wrote MEMORY.md +120 B                                                                                                                       
-  nothing pinned │                                                                                                                                              
-                 │ > and the JWT?                                                                                                                               
-                 │ about  request:23                                                                                                                            
+  Recast       0 │                                                                                                                                              
+  Ritual       0 │ > and the JWT?                                                                                                                               
+  Scanner      0 │ about  request:23                                                                                                                            
                  │ query_history · ok                                                                                                                           
                  │ model says · qwen                                                                                                                            
                  │   It is HS256; the key is not known yet.                                                                                                     
@@ -24,7 +25,6 @@ expression: app.screen()
                  │                                                                                                                                              
                  │ client · memory_write ok                                                                                                                     
                  │ Memory MEMORY.md · proposed                                                                                                                  
-                 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              

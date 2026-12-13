@@ -338,10 +338,10 @@ Every real bug and regression got a regression test. New keys are **provisional*
 | recipe-import | yes (4) | yes (–) | yes (5) | yes (7) |
 | recipe-hmac-key | yes (8) | partial (–) | partial (20) | partial (13) |
 | recipe-failed | yes (20) | yes (10) | no (–) | no (–) |
-| comparer | yes (2) | yes (2) | yes (2) | yes (2) |
-| comparer-list-menu | partial (22) | yes (17) | yes (7) | yes (6) |
-| comparer-diff-menu | yes (–) | yes (–) | yes (8) | yes (8) |
-| comparer-stacked | yes (–) | yes (–) | yes (–) | yes (–) |
+| scry | yes (2) | yes (2) | yes (2) | yes (2) |
+| scry-list-menu | partial (22) | yes (17) | yes (7) | yes (6) |
+| scry-diff-menu | yes (–) | yes (–) | yes (8) | yes (8) |
+| scry-stacked | yes (–) | yes (–) | yes (–) | yes (–) |
 | message-editor | yes (2) | yes (1) | yes (2) | yes (2) |
 | message-brief | yes (5) | yes (4) | yes (2) | yes (2) |
 | message-raw | yes (2) | yes (1) | yes (1) | yes (1) |

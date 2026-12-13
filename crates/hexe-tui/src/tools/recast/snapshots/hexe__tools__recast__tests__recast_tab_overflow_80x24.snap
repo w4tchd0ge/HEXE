@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "draw(&s, 80, 24)"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
 ‹  6 GET /page/5  7 GET /page/6  8 GET /page/7  9 GET /page/8               › + 
  Target http://127.0.0.1:80                                             ^L edit 
 ┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐

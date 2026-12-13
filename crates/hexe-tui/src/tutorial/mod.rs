@@ -105,6 +105,9 @@ pub enum CardButton {
     Close,
     /// Last card: keep exploring the example project.
     KeepExploring,
+    /// Last card: HEXE's own browser (`browser.launch`; playtest B4, the
+    /// first of the two browser offers).
+    OpenBrowser,
     /// Last card: the browser setup (the walkthrough's certificate steps).
     SetUpBrowser,
     /// Last card: the project picker.
@@ -123,12 +126,57 @@ impl CardButton {
             CardButton::StartOver => "Start over",
             CardButton::Close => "Close",
             CardButton::KeepExploring => "Keep exploring",
-            CardButton::SetUpBrowser => "Set up my browser",
+            CardButton::OpenBrowser => "Open HEXE's browser",
+            CardButton::SetUpBrowser => "Set up my own browser",
             CardButton::OpenProject => "Open a project",
             CardButton::Start => "Start",
             CardButton::OpenExample => "Open example project",
         }
     }
+}
+
+impl CardButton {
+    /// What `Enter` does on the button, for the card's status line.
+    pub fn verb(self) -> &'static str {
+        match self {
+            CardButton::Continue => "continue",
+            CardButton::StartOver => "start over",
+            CardButton::Close => "close",
+            CardButton::KeepExploring => "keep exploring",
+            CardButton::OpenBrowser => "open HEXE's browser",
+            CardButton::SetUpBrowser => "set up my own browser",
+            CardButton::OpenProject => "open a project",
+            CardButton::Start => "start",
+            CardButton::OpenExample => "open example project",
+        }
+    }
+}
+
+/// The last card's buttons in the order they are drawn and `Tab` walks
+/// them (playtest B4): the browser offers first (HEXE's own, then the
+/// user's; only the second when HEXE's cannot start), then the row
+/// `[ Keep exploring ]  [ Open a project ]`. The second value is how many
+/// lead as the browser offer.
+pub fn last_buttons(browser_offered: bool) -> (Vec<CardButton>, usize) {
+    let mut v = Vec::new();
+    if browser_offered {
+        v.push(CardButton::OpenBrowser);
+    }
+    v.push(CardButton::SetUpBrowser);
+    let offers = v.len();
+    v.push(CardButton::KeepExploring);
+    v.push(CardButton::OpenProject);
+    (v, offers)
+}
+
+/// The last card's selected button: `row` counts `Tab` steps from the
+/// default, `[ Keep exploring ]`.
+pub fn last_selected(row: usize, browser_offered: bool) -> CardButton {
+    let (buttons, offers) = last_buttons(browser_offered);
+    buttons
+        .get((offers + row) % buttons.len().max(1))
+        .copied()
+        .unwrap_or(CardButton::KeepExploring)
 }
 
 /// A tutorial command (`[tutorial]` keymap context; the callout's and the
@@ -266,7 +314,8 @@ pub enum CardKind {
 pub struct Card {
     /// Which card.
     pub kind: CardKind,
-    /// The selected chapter row (map).
+    /// The selected chapter row (map); on the last card, the `Tab` steps
+    /// from its default button ([`last_selected`]).
     pub row: usize,
 }
 
@@ -702,10 +751,17 @@ impl Runner {
                 .wrong
                 .as_ref()
                 .is_some_and(|(c, _)| c.holds(probe, &state.baseline));
-        // A part once done stays done (`show raw`, then `back to brief`).
+        // A part once done stays done, and parts are done in order
+        // (`show raw`, then `back to brief`): a part is not ticked while
+        // an earlier one is open, so one whose check already holds as the
+        // step comes on (the view is brief) waits its turn (QA-2907).
         for (i, part) in step.parts.iter().enumerate() {
-            if let Some(done) = state.parts_done.get_mut(i) {
-                *done = *done || part.check.holds(probe, &state.baseline);
+            let Some(done) = state.parts_done.get_mut(i) else {
+                break;
+            };
+            *done = *done || part.check.holds(probe, &state.baseline);
+            if !*done {
+                break;
             }
         }
         if !step.parts.is_empty() && matches!(step.completes, Completes::Check(_)) {

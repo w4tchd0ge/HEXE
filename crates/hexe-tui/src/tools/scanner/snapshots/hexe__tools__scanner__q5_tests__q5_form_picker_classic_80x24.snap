@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
 expression: app.screen()
 ---
-‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger        ›
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  ›
 ┏ ▸ Scan tasks · 1 running ━━━━━━┓┌ Issues ────────────────────────────────────┐
 ┃  #     Check         Requests  ┃│                                            │
 ┃▸   1 ✓ Reflected in… 14/40     ┃│                                            │

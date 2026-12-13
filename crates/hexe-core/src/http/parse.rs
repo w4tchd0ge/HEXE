@@ -750,6 +750,30 @@ fn body_param_format(buf: &[u8], headers: &[Header]) -> Option<BodyParamFormat> 
     None
 }
 
+/// Offset where the head of `buf` ends and its body starts: just past the
+/// first blank line after the start line, or `buf.len()` when there is none
+/// (all of it is head). The same rule [`parse`] applies for either message
+/// kind (`parse(buf, kind).body.start`), without parsing anything else.
+pub fn head_end(buf: &[u8]) -> usize {
+    let len = buf.len();
+    let start_line = next_line(buf, 0);
+    if start_line.line_ending == LineEnding::Missing {
+        return len;
+    }
+    let mut pos = start_line.ending.end;
+    while pos < len {
+        let line = next_line(buf, pos);
+        pos = line.ending.end;
+        if line.content.is_empty() {
+            return line.ending.end;
+        }
+        if line.line_ending == LineEnding::Missing {
+            break;
+        }
+    }
+    len
+}
+
 /// Parses `buf` as a message of the given kind. Never fails, never panics.
 pub fn parse(buf: &[u8], kind: MessageKind) -> ParsedMessage {
     let len = buf.len();

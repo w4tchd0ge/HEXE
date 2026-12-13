@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 221
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
 ┌ Sections ──────────────┐┏ ▸ Jobs · [jobs] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy                │┃   Max concurrent        4                                            1–64   Jobs running at once, over all hosts                                                           ┃
 │   Scope                │┃ ▸ Per host            • 2                                            1–16   Jobs at once against the same host                                                             ┃

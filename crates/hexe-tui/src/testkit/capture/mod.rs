@@ -21,7 +21,7 @@
 
 mod ansi;
 mod bench;
-mod fake;
+pub(crate) mod fake;
 mod lenses;
 mod overlays;
 mod shell;

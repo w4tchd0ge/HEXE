@@ -29,8 +29,9 @@ reflected that token **across ALL surfaces** — proxy history, Recast, scanner,
 Apprentice — automatically. This is "free" precisely because of the single transaction
 store (§2–3): one log → one query.
 
-The differentiator vs Burp: Burp silos proxy/Repeater/Intruder logs, so it cannot ask
-"where did this token ever appear?" HEXE can, by construction.
+The differentiator: proxy software that keeps separate logs for the proxy, request
+re-sending and fuzzing cannot ask "where did this token ever appear?" HEXE can, by
+construction.
 
 ---
 

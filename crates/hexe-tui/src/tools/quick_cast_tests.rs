@@ -100,7 +100,7 @@ fn picking_a_cast_opens_a_started_ritual_tab_preloaded_from_it() {
     for want in [
         "Byte range",
         "Raw bytes 0x00 – 0xff, step 1",
-        "URL-encode all",
+        "URL-encode payload (rule)",
         "256 requests",
     ] {
         assert!(screen.contains(want), "{want}: {screen}");
@@ -125,14 +125,17 @@ fn quick_cast_refuses_panes_that_are_not_a_request() {
 
 #[test]
 fn the_status_bar_offers_quick_cast_on_a_request_selection() {
+    // ST0.a: lens differs — the status line never offers the bound quick-cast key, QA-2757
     // No default chord (the verb is in the Space menu): no hint to show.
     let mut app = App::sized(120, 40);
+    app.classic();
     recast_with_selection(&mut app, a_test());
     app.tick(10_000);
     let bar = app.screen().lines().last().unwrap_or_default().to_owned();
     assert!(!bar.contains("quick cast"), "{bar}");
     // A key the user binds is offered on a request selection.
     let mut app = App::sized(120, 40);
+    app.classic();
     let file = crate::keymap::KeymapFile::parse("[global]\n\"scan.quick_cast\" = \"ctrl+f9\"")
         .expect("parses");
     app.state.keymap.merge(&file).expect("merges");

@@ -19,7 +19,8 @@ use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use super::{format_size, ArgsError};
+use super::ArgsError;
+use crate::field::{one_key_table, read_kind, FieldValue, ReadError};
 
 /// What to do with an argument key the operation does not have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +51,8 @@ pub struct Choice<'a> {
 }
 
 /// How the text of a [`ArgKind::Bytes`] argument is read as bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ByteFormat {
     /// Pairs of hex digits, either case; whitespace or `:` between pairs.
     Hex,
@@ -275,6 +277,48 @@ fn decode_binary(source: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
+/// A finite `f64` (a bound, a default or a value of [`ArgKind::Float`]).
+/// Compared by its bits, so the types that hold one keep `Eq`; anything not
+/// finite is 0 and `-0.0` is `0.0`.
+#[derive(Clone, Copy, Default)]
+pub struct Real(f64);
+
+impl Real {
+    /// `n`, or 0 when it is not finite.
+    pub fn new(n: f64) -> Self {
+        if n.is_finite() && n != 0.0 {
+            Self(n)
+        } else {
+            Self(0.0)
+        }
+    }
+
+    /// The number.
+    pub const fn get(self) -> f64 {
+        self.0
+    }
+}
+
+impl PartialEq for Real {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.to_bits() == other.0.to_bits()
+    }
+}
+
+impl Eq for Real {}
+
+impl fmt::Debug for Real {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.0, f)
+    }
+}
+
+impl fmt::Display for Real {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, f)
+    }
+}
+
 /// The type of an argument, with its default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArgKind<'a> {
@@ -329,6 +373,36 @@ pub enum ArgKind<'a> {
         max: usize,
         /// Default text.
         default: &'a str,
+    },
+    /// A number in `min..=max` (PC2). No built-in operation declares one.
+    Float {
+        /// Smallest value accepted.
+        min: Real,
+        /// Largest value accepted.
+        max: Real,
+        /// Default value.
+        default: Real,
+    },
+    /// A file-system path, as text (PC2). Nothing here touches the disk.
+    Path {
+        /// The path names a folder, not a file.
+        dir: bool,
+        /// Default path (may be empty).
+        default: &'a str,
+    },
+    /// A list of plain values, empty by default (PC2).
+    List {
+        /// What one item is: text, a whole number, a choice or a path.
+        item: &'a ArgKind<'a>,
+        /// Most items.
+        max_items: usize,
+    },
+    /// A table from text keys to plain values, empty by default (PC2).
+    Map {
+        /// What one value is: text, a whole number or a checkbox.
+        value: &'a ArgKind<'a>,
+        /// Most entries.
+        max_entries: usize,
     },
 }
 
@@ -387,6 +461,14 @@ pub enum ArgValue {
         /// The text.
         value: String,
     },
+    /// [`ArgKind::Float`].
+    Float(Real),
+    /// [`ArgKind::Path`].
+    Path(String),
+    /// [`ArgKind::List`]: the items, in order.
+    List(Vec<ArgValue>),
+    /// [`ArgKind::Map`]: the entries, in order.
+    Map(Vec<(String, ArgValue)>),
     /// A withheld secret: the recipe loads, the operation does not build
     /// until it is filled in ([`ArgsError::Missing`]).
     Placeholder {
@@ -395,22 +477,31 @@ pub enum ArgValue {
     },
 }
 
-/// The single entry of a one-key table (`{ hex = "…" }`), when `value` is one
-/// with a string inside.
-fn one_key_table(value: &Value) -> Option<(&str, &str)> {
-    let map = value.as_object()?;
-    let mut entries = map.iter();
-    match (entries.next(), entries.next()) {
-        (Some((k, Value::String(v))), None) => Some((k.as_str(), v.as_str())),
-        _ => None,
+impl From<FieldValue> for ArgValue {
+    fn from(value: FieldValue) -> Self {
+        match value {
+            FieldValue::Text(s) => ArgValue::Text(s),
+            FieldValue::Bool(b) => ArgValue::Bool(b),
+            FieldValue::Choice(s) => ArgValue::Choice(s),
+            FieldValue::Int(n) => ArgValue::Int(n),
+            FieldValue::Float(n) => ArgValue::Float(Real::new(n)),
+            FieldValue::Path(s) => ArgValue::Path(s),
+            FieldValue::List(items) => ArgValue::List(items.into_iter().map(Into::into).collect()),
+            FieldValue::Map(entries) => {
+                ArgValue::Map(entries.into_iter().map(|(k, v)| (k, v.into())).collect())
+            }
+            FieldValue::Bytes {
+                format,
+                source,
+                bytes,
+            } => ArgValue::Bytes {
+                format,
+                source,
+                bytes,
+            },
+            FieldValue::Toggle { option, value } => ArgValue::Toggle { option, value },
+        }
     }
-}
-
-fn quoted_list<'a>(names: impl Iterator<Item = &'a str>) -> String {
-    names
-        .map(|n| format!("\"{n}\""))
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 impl ArgSpec<'_> {
@@ -423,6 +514,12 @@ impl ArgSpec<'_> {
             | ArgKind::Toggle { default, .. } => Value::String(default.to_owned()),
             ArgKind::Bool { default } => Value::Bool(default),
             ArgKind::Int { default, .. } => Value::Number(default.into()),
+            ArgKind::Float { default, .. } => {
+                serde_json::Number::from_f64(default.get()).map_or(Value::Null, Value::Number)
+            }
+            ArgKind::Path { default, .. } => Value::String(default.to_owned()),
+            ArgKind::List { .. } => Value::Array(Vec::new()),
+            ArgKind::Map { .. } => Value::Object(Map::new()),
         }
     }
 
@@ -454,110 +551,11 @@ impl ArgSpec<'_> {
                 ));
             }
         }
-        match (self.kind, value) {
-            (ArgKind::Text { max, .. }, Value::String(s)) => {
-                if s.len() > max {
-                    return Err(self.too_long(max));
-                }
-                Ok((ArgValue::Text(s.clone()), true))
-            }
-            (ArgKind::Text { max, .. }, _) => {
-                Err(self.invalid(format!("expected text (at most {})", format_size(max))))
-            }
-            (ArgKind::Bool { .. }, Value::Bool(b)) => Ok((ArgValue::Bool(*b), true)),
-            (ArgKind::Bool { .. }, _) => Err(self.invalid("expected true or false".to_owned())),
-            (ArgKind::Choice { choices, .. }, Value::String(s))
-                if choices.iter().any(|c| c.value == s) =>
-            {
-                Ok((ArgValue::Choice(s.clone()), true))
-            }
-            (ArgKind::Choice { choices, .. }, _) => Err(self.invalid(format!(
-                "expected one of {}",
-                quoted_list(choices.iter().map(|c| c.value))
-            ))),
-            (ArgKind::Int { min, max, .. }, v) => match v.as_i64() {
-                Some(n) if (min..=max).contains(&n) => Ok((ArgValue::Int(n), true)),
-                _ => Err(self.invalid(format!("expected a whole number from {min} to {max}"))),
-            },
-            (
-                ArgKind::Bytes {
-                    max,
-                    formats,
-                    default_format,
-                    ..
-                },
-                v,
-            ) => {
-                let expected = || {
-                    self.invalid(format!(
-                        "expected text, or a table with one of {}",
-                        quoted_list(formats.iter().map(|f| f.name()))
-                    ))
-                };
-                let (format, source) = match v {
-                    Value::String(s) => (default_format, s.as_str()),
-                    other => {
-                        let (name, source) = one_key_table(other).ok_or_else(expected)?;
-                        let format = ByteFormat::from_name(name)
-                            .filter(|f| formats.contains(f))
-                            .ok_or_else(expected)?;
-                        (format, source)
-                    }
-                };
-                // No format needs more than nine characters per byte.
-                if source.len() > max.saturating_mul(9).saturating_add(16) {
-                    return Err(self.too_long(max));
-                }
-                let bytes = format.decode(source).map_err(|e| self.invalid(e))?;
-                if bytes.len() > max {
-                    return Err(self.too_long(max));
-                }
-                Ok((
-                    ArgValue::Bytes {
-                        format,
-                        source: source.to_owned(),
-                        bytes,
-                    },
-                    format == default_format && v.is_string(),
-                ))
-            }
-            (
-                ArgKind::Toggle {
-                    options,
-                    default_option,
-                    max,
-                    ..
-                },
-                v,
-            ) => {
-                let expected = || {
-                    self.invalid(format!(
-                        "expected text, or a table with one of {}",
-                        quoted_list(options.iter().map(|c| c.value))
-                    ))
-                };
-                let (option, text) = match v {
-                    Value::String(s) => (default_option, s.as_str()),
-                    other => {
-                        let (name, text) = one_key_table(other).ok_or_else(expected)?;
-                        let option = options
-                            .iter()
-                            .find(|c| c.value == name)
-                            .ok_or_else(expected)?;
-                        (option.value, text)
-                    }
-                };
-                if text.len() > max {
-                    return Err(self.too_long(max));
-                }
-                Ok((
-                    ArgValue::Toggle {
-                        option: option.to_owned(),
-                        value: text.to_owned(),
-                    },
-                    v.is_string(),
-                ))
-            }
+        // The one validator, shared with FieldSpec::parse (crate::field).
+        match read_kind(self.kind, value) {
+            Ok((value, shorthand)) => Ok((value.into(), shorthand)),
+            Err(ReadError::TooLong(max)) => Err(self.too_long(max)),
+            Err(ReadError::Invalid(reason)) => Err(self.invalid(reason)),
         }
     }
 }
@@ -713,6 +711,38 @@ impl Args {
         }
     }
 
+    /// A number argument (0 when `key` is not one).
+    pub fn float(&self, key: &str) -> f64 {
+        match self.get(key) {
+            Some(ArgValue::Float(n)) => n.get(),
+            _ => 0.0,
+        }
+    }
+
+    /// A path argument (empty when `key` is not one).
+    pub fn path(&self, key: &str) -> &str {
+        match self.get(key) {
+            Some(ArgValue::Path(s)) => s,
+            _ => "",
+        }
+    }
+
+    /// A list argument's items (empty when `key` is not one).
+    pub fn list(&self, key: &str) -> &[ArgValue] {
+        match self.get(key) {
+            Some(ArgValue::List(items)) => items,
+            _ => &[],
+        }
+    }
+
+    /// A table argument's entries (empty when `key` is not one).
+    pub fn map(&self, key: &str) -> &[(String, ArgValue)] {
+        match self.get(key) {
+            Some(ArgValue::Map(entries)) => entries,
+            _ => &[],
+        }
+    }
+
     /// The first argument still to be filled in, if any (a required argument
     /// that was not given, or a withheld secret): an operation must not be
     /// built while there is one.
@@ -786,6 +816,17 @@ fn wire_value(value: &ArgValue, shorthand: bool) -> Value {
                 table(option, value)
             }
         }
+        ArgValue::Float(n) => {
+            serde_json::Number::from_f64(n.get()).map_or(Value::Null, Value::Number)
+        }
+        ArgValue::Path(s) => Value::String(s.clone()),
+        ArgValue::List(items) => Value::Array(items.iter().map(|v| wire_value(v, true)).collect()),
+        ArgValue::Map(entries) => Value::Object(
+            entries
+                .iter()
+                .map(|(k, v)| (k.clone(), wire_value(v, true)))
+                .collect(),
+        ),
         ArgValue::Placeholder { hint } => placeholder(hint),
     }
 }

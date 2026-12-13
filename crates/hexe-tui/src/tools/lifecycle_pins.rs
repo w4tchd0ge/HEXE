@@ -188,15 +188,16 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         .collect();
     let want: [&str; 17] = [
         "Dashboard fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=D quit=-",
+        // Proxy `applied`: the hide list of `[proxy] history_hide` (B8).
+        "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
+        "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         // `tick=D` since main's EG5: the Graph view's live tick records its
         // clock on every tick (`GraphView::tick`), with or without an engine.
         "Target fresh_t=false attach=- show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Scanner fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Transmuter fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Comparer fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        "Scry fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Logger fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Findings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Tools fresh_t=false attach=- show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
@@ -224,14 +225,14 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
     rig.shutdown(Duration::from_secs(10)).await;
     let want: [&str; 17] = [
         "Dashboard fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=D quit=D",
+        "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
+        "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=D",
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Target fresh_t=false attach=D show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Scanner fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         // TX-T10: attaching hands the recipe view the engine's live registry.
         "Transmuter fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Comparer fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        "Scry fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Logger fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Findings fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Tools fresh_t=false attach=D show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
@@ -466,7 +467,7 @@ async fn both_accessors_name_the_same_object() {
             "Ritual",
             "Target",
             "Transmuter",
-            "Comparer",
+            "Scry",
             "Logger",
             "Findings",
             "Tools",

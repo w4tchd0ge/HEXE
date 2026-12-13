@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
-┏ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Detail ──────────────────────────────┐
-┃ / filter                             ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│          No finding selected         │
-┃                                      ┃│        Select one in Findings        │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃            No findings yet           ┃│                                      │
-┃   Right-click a request in any tool  ┃│                                      │
-┃       › Create finding (Alt+F)       ┃└──────────────────────────────────────┘
-┃         n starts a blank one         ┃┌ Viewer ──────────────────────────────┐
-┃         Select one · . pivots        ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│             Nothing open             │
-┃                                      ┃│   Select text or evidence in Detail  │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
- Findings │ Intercept off    / filter · . pivot · n new · s status · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Findings ▾                                                                     
+━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────
+ / filter                               │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │           No finding selected         
+                                        │         Select one in Findings        
+                                        │                                       
+                                        │                                       
+             No findings yet            │                                       
+    Right-click a request in any tool   │                                       
+        › Create finding (Alt+F)        │                                       
+          n starts a blank one          │─ Viewer ──────────────────────────────
+          Select one · . pivots         │                                       
+                                        │                                       
+                                        │                                       
+                                        │              Nothing open             
+                                        │    Select text or evidence in Detail  
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Findings │ Intercept off         / filter · ^G go to · ^P palette · Space menu

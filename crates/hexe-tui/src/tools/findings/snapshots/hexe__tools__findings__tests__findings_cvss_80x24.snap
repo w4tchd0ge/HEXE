@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/findings/tests.rs
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  ›
 ┌ Findings · 5 ────────────────────────┐┏ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━┓
 │ / filter                             │┃ Title       SQL injection in login   ┃
 │ crit high med low info none          │┃ Status      [Draft] Confirmed        ┃

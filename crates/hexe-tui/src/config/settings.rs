@@ -76,6 +76,57 @@ pub struct Settings {
     pub actions: RawActions,
     /// `[wordlists]`: named wordlists for service actions (`name = path`).
     pub wordlists: BTreeMap<String, String>,
+    /// `[plugins.<key>]` (PC2): one opaque table per plugin config key.
+    pub plugins: PluginTables,
+}
+
+/// `[plugins.*]` (PC2, `docs/arch/plugin-contributions.md` §6.2): the
+/// settings of plugins, one table per plugin **config key** (the plugin id
+/// with `.` written `-`). The tables are opaque to the loader: what is in
+/// them is checked against the plugin's own fields only while that plugin
+/// is loaded, so nothing under `[plugins.<key>]` is ever an unknown key,
+/// and the table of a plugin that is not loaded is kept as it is. A value
+/// directly under `[plugins]` that is not a table is reserved for hexe:
+/// ignored, with a warning ([`PluginTables::problems`]).
+#[derive(Debug, Clone, Default)]
+pub struct PluginTables {
+    /// The tables, by config key.
+    pub tables: BTreeMap<String, toml::Table>,
+    /// What was ignored, one line each.
+    pub problems: Vec<String>,
+}
+
+// By text: a TOML table holds floats, which have no total equality.
+impl PartialEq for PluginTables {
+    fn eq(&self, other: &Self) -> bool {
+        self.problems == other.problems
+            && self.tables.len() == other.tables.len()
+            && self
+                .tables
+                .iter()
+                .zip(&other.tables)
+                .all(|((ak, a), (bk, b))| ak == bk && a.to_string() == b.to_string())
+    }
+}
+
+impl Eq for PluginTables {}
+
+impl<'de> Deserialize<'de> for PluginTables {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = BTreeMap::<String, toml::Value>::deserialize(d)?;
+        let mut out = PluginTables::default();
+        for (key, value) in raw {
+            match value {
+                toml::Value::Table(t) => {
+                    out.tables.insert(key, t);
+                }
+                _ => out.problems.push(format!(
+                    "`plugins.{key}` ignored: reserved for hexe (a plugin's settings are a table, `[plugins.<key>]`)"
+                )),
+            }
+        }
+        Ok(out)
+    }
 }
 
 /// `[layout.*]`: saved pane layouts (resizable split panes; PL2 per view,
@@ -110,6 +161,12 @@ impl LayoutConfig {
         self.entries.get(SHELL_LAYOUT).and_then(|e| e.rail_hidden)
     }
 }
+
+/// Old `[layout.<id>]` table names and the id each is now (the compare
+/// tool's tab was `comparer` before it was named Scry). Read silently; the
+/// current table wins when the file holds both, and saves write the
+/// current one.
+pub const LEGACY_LAYOUT_IDS: &[(&str, &str)] = &[("comparer", "scry")];
 
 /// The `[layout.<id>]` table of the lens shell's chrome (the rail).
 pub const SHELL_LAYOUT: &str = "shell";
@@ -188,7 +245,20 @@ impl<'de> Deserialize<'de> for LayoutConfig {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let raw = BTreeMap::<String, toml::Value>::deserialize(d)?;
         let mut out = LayoutConfig::default();
+        // Old table names whose current table is in the file too: skipped.
+        let shadowed: Vec<&str> = LEGACY_LAYOUT_IDS
+            .iter()
+            .filter(|(_, new)| raw.contains_key(*new))
+            .map(|(old, _)| *old)
+            .collect();
         for (tool, value) in raw {
+            if shadowed.contains(&tool.as_str()) {
+                continue;
+            }
+            let tool = LEGACY_LAYOUT_IDS
+                .iter()
+                .find(|(old, _)| *old == tool)
+                .map_or(tool, |(_, new)| (*new).to_owned());
             match value {
                 toml::Value::Table(t) => {
                     let path = format!("layout.{tool}");
@@ -402,8 +472,36 @@ pub struct ProxyConfig {
     pub listen: SocketAddr,
     /// Start with interception on.
     pub intercept_on_start: bool,
-    /// Verify upstream TLS certificates.
+    /// Verify upstream TLS certificates. Off by default (playtest B1): test
+    /// targets rarely have a certificate a public root signs; an explicit
+    /// `true` verifies.
     pub upstream_tls_verify: bool,
+    /// What a fresh Proxy history (Traffic › proxy) hides (playtest B8):
+    /// class names of [`hexe_core::history::HideClass`]. The view's
+    /// `assets` chip turns it off and on for the session; an empty list
+    /// hides nothing. The Logger never reads it.
+    #[serde(deserialize_with = "history_hide")]
+    pub history_hide: hexe_core::history::HideSet,
+}
+
+/// `[proxy] history_hide`: a list of class names, each one known.
+fn history_hide<'de, D: Deserializer<'de>>(d: D) -> Result<hexe_core::history::HideSet, D::Error> {
+    use hexe_core::history::{HideClass, HideSet};
+    let names = Vec::<String>::deserialize(d)?;
+    let mut classes = Vec::with_capacity(names.len());
+    for name in &names {
+        match HideClass::parse(name) {
+            Some(c) => classes.push(c),
+            None => {
+                let known: Vec<&str> = HideClass::ALL.iter().map(|c| c.as_str()).collect();
+                return Err(serde::de::Error::custom(format!(
+                    "unknown class {name:?} · one of {}",
+                    known.join(", ")
+                )));
+            }
+        }
+    }
+    Ok(HideSet::of(classes))
 }
 
 impl Default for ProxyConfig {
@@ -411,7 +509,8 @@ impl Default for ProxyConfig {
         Self {
             listen: SocketAddr::from(([127, 0, 0, 1], 8080)),
             intercept_on_start: false,
-            upstream_tls_verify: true,
+            upstream_tls_verify: false,
+            history_hide: hexe_core::history::HideSet::DEFAULT,
         }
     }
 }
@@ -854,7 +953,8 @@ pub struct BrowserConfig {
     /// Kept per project or throwaway.
     pub profile: BrowserProfile,
     /// Refuse sites outside the scope once it has an include rule (browser
-    /// self-traffic is refused always).
+    /// self-traffic is refused always). Off by default: an opt-in (user
+    /// decision 2026-12-12, playtest B2).
     pub block_out_of_scope: bool,
     /// Flags appended to the command line; refused flags block the launch
     /// with the flag named.
@@ -870,7 +970,7 @@ impl Default for BrowserConfig {
         Self {
             binary: String::new(),
             profile: BrowserProfile::Project,
-            block_out_of_scope: true,
+            block_out_of_scope: false,
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
         }

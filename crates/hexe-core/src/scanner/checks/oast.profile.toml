@@ -1,0 +1,24 @@
+# oast.profile.toml — the out-of-band profile (SC3). Offered only when an
+# Oracle backend is configured: every member plants a fresh Oracle label at
+# the point and listens for the lookup, fetch or mail it causes. A miss is
+# inconclusive, never clean. Nothing intrusive (`rendered-fetch` stores a
+# value, `mail-interaction` sends mail: each runs alone, with its own confirm)
+# and nothing time-based.
+[profile]
+id = "oast"
+name = "Out-of-band (needs Oracle)"
+description = "Blind interactions through the Oracle: external fetches, blind injection, canary labels. Needs an Oracle backend."
+max_requests = 20
+request_budget = 120
+
+[[profile.check]]
+ref = "oob-interaction-probe.toml"
+
+[[profile.check]]
+ref = "external-interaction.toml"
+
+[[profile.check]]
+ref = "blind-injection-oast.toml"
+
+[[profile.check]]
+ref = "canary-oracle.toml"

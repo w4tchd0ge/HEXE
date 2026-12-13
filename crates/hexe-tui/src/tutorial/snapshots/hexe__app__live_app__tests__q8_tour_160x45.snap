@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tutorial/live_tests.rs
 assertion_line: 675
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ Transmuter ▾ │ panels  recipe                                                                                                                
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃                                       
@@ -14,10 +15,9 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
   Bench          │                                                                                                                                              
-  nothing pinned │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
+  Recast       0 │                                                                                                                                              
+  Ritual       0 │                                                                                                                                              
+  Scanner      0 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              

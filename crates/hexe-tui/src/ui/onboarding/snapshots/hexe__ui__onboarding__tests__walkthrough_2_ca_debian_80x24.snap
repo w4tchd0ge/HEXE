@@ -2,10 +2,11 @@
 source: crates/hexe-tui/src/ui/onboarding/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
 ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check         ┃
 ┃                                                                              ┃
+┃ HEXE's own browser needs no setup: b opens it. Or set up your own:           ┃
 ┃ CA file     /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                   ┃
 ┃ System-wide: every user and tool on this machine trusts it. Remove it after  ┃
 ┃ testing.                                                                     ┃
@@ -22,7 +23,6 @@ expression: app.screen()
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
-┃                                                                              ┃
-┃ [ ◂ Back ]                                     [ Copy commands ]  [ Next ▸ ] ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tab platform · c copy · Enter next · Esc close ┛
- Proxy › First-run walkthrough │ Intercept off
+┃ [ ◂ Back ]            [ Open HEXE's browser ]  [ Copy commands ]  [ Next ▸ ] ┃
+┗━━━━━━━━━━━ b HEXE's browser · Tab platform · c copy · Enter next · Esc close ┛
+ Traffic › First-run walkthrough │ Intercept off

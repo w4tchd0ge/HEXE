@@ -351,8 +351,8 @@ impl Profile {
     }
 
     /// The member checks to run, resolved against `registry`, in manifest order:
-    /// enabled, not in the `disabled` list, de-duplicated by id, and at or above
-    /// the `severity_threshold`. A member whose id is not in the registry is
+    /// enabled, not in the `disabled` list, not `[check] disabled` itself,
+    /// de-duplicated by id, and at or above the `severity_threshold`. A member whose id is not in the registry is
     /// skipped here and surfaced by [`Self::missing_members`].
     pub fn selected_checks<'a>(&self, registry: &'a CheckRegistry) -> Vec<&'a Check> {
         let mut seen = HashSet::new();
@@ -367,12 +367,37 @@ impl Profile {
             let Some(check) = registry.get(&m.id) else {
                 continue;
             };
+            // QA-2637: a check whose own `[check] disabled` is set is never
+            // run, whatever the way in; surfaced by `disabled_members`.
+            if check.is_disabled() {
+                continue;
+            }
             if let Some(threshold) = self.options.severity_threshold {
                 if check.severity() < threshold {
                     continue;
                 }
             }
             out.push(check);
+        }
+        out
+    }
+
+    /// Member ids the profile enables but whose check in `registry` is itself
+    /// `[check] disabled` (QA-2637): skipped by [`Self::selected_checks`],
+    /// reported here like a missing member, never run.
+    pub fn disabled_members(&self, registry: &CheckRegistry) -> Vec<&str> {
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for m in &self.members {
+            if m.disabled || self.options.disabled.iter().any(|d| d == &m.id) {
+                continue;
+            }
+            if !seen.insert(m.id.as_str()) {
+                continue;
+            }
+            if registry.get(&m.id).is_some_and(Check::is_disabled) {
+                out.push(m.id.as_str());
+            }
         }
         out
     }
@@ -418,6 +443,10 @@ impl Profile {
     /// The caller must have attached the project scope to `runner`; every probe
     /// send is then gated exactly as a single quick scan is. Cancellation stops
     /// launching further checks promptly.
+    ///
+    /// An intrusive member is never run here: its outcome is
+    /// [`ScanError::Intrusive`] and nothing is sent for it (SC6 defence in
+    /// depth; intrusive checks run one at a time, with their parameters).
     pub async fn run(
         &self,
         runner: &ScanRunner,
@@ -435,6 +464,17 @@ impl Profile {
             let remaining = self.options.request_budget.map(|b| b.saturating_sub(spent));
             if remaining == Some(0) {
                 break;
+            }
+            // Defence in depth (SC6): a profile run never runs an intrusive
+            // member, whichever profile bundles it and whatever offered it.
+            if check.is_intrusive() {
+                out.push(ProfileRunOutcome {
+                    check_id: check.id().to_owned(),
+                    result: Err(ScanError::Intrusive {
+                        check: check.id().to_owned(),
+                    }),
+                });
+                continue;
             }
             let effective = self.capped(check, remaining);
             let result = runner.run(&effective, insertion, scan_id, cancel).await;
@@ -538,8 +578,66 @@ pub fn load_builtin_profiles() -> Result<Vec<Profile>, ProfileLoadError> {
         .collect()
 }
 
+/// The built-in profiles offered to the user: the `oast` profile (SC3,
+/// out-of-band checks) only when an Oracle backend is configured
+/// (`oast_backend`), every other profile always.
+///
+/// A profile is held back without a backend when any member it bundles
+/// plants an Oracle payload: it could only end inconclusive.
+pub fn offered_builtin_profiles(oast_backend: bool) -> Result<Vec<Profile>, ProfileLoadError> {
+    let mut profiles = load_builtin_profiles()?;
+    if !oast_backend {
+        let builtin = CheckRegistry::builtin().unwrap_or_default();
+        profiles.retain(|p| {
+            let mut registry = builtin.clone();
+            p.register_into(&mut registry);
+            !p.selected_checks(&registry).iter().any(|c| c.uses_oast())
+        });
+    }
+    Ok(profiles)
+}
+
+/// What the user has switched on, for [`offered_profiles`] (SC6).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProfileOffer {
+    /// An Oracle backend is configured (the `oast` profile is offered).
+    pub oast_backend: bool,
+    /// `[scanner] intrusive_checks` is on (the `state-changing` profile is
+    /// offered).
+    pub intrusive_checks: bool,
+}
+
+/// The built-in profiles offered for `offer`: [`offered_builtin_profiles`]
+/// plus, only with intrusive checks enabled, the intrusive built-in profiles
+/// ([`load_intrusive_builtin_profiles`], SC6 `state-changing`).
+pub fn offered_profiles(offer: ProfileOffer) -> Result<Vec<Profile>, ProfileLoadError> {
+    let mut profiles = offered_builtin_profiles(offer.oast_backend)?;
+    if offer.intrusive_checks {
+        profiles.extend(load_intrusive_builtin_profiles()?);
+    }
+    Ok(profiles)
+}
+
+/// The built-in profiles that bundle intrusive checks (SC6: `state-changing`).
+/// Never part of [`load_builtin_profiles`] (which the Apprentice's `scan`
+/// resolves from), and never a member of another profile.
+pub fn load_intrusive_builtin_profiles() -> Result<Vec<Profile>, ProfileLoadError> {
+    use super::check::{builtin_check_files, NoFileResolver};
+    let source = SliceCheckSource::new(builtin_check_files());
+    intrusive_builtin_profile_sources()
+        .iter()
+        .map(|src| Profile::load(src.as_bytes(), &source, &NoFileResolver))
+        .collect()
+}
+
+/// The TOML sources of the shipped intrusive built-in profiles (SC6), kept
+/// apart from [`builtin_profile_sources`].
+pub fn intrusive_builtin_profile_sources() -> [&'static str; 1] {
+    [include_str!("checks/state-changing.profile.toml")]
+}
+
 /// The TOML sources of the shipped built-in profiles.
-pub fn builtin_profile_sources() -> [&'static str; 6] {
+pub fn builtin_profile_sources() -> [&'static str; 7] {
     [
         include_str!("checks/quick-web.profile.toml"),
         include_str!("checks/reflection.profile.toml"),
@@ -547,6 +645,7 @@ pub fn builtin_profile_sources() -> [&'static str; 6] {
         include_str!("checks/api-json.profile.toml"),
         include_str!("checks/access-control.profile.toml"),
         include_str!("checks/passive-baseline.profile.toml"),
+        include_str!("checks/oast.profile.toml"),
     ]
 }
 
@@ -1057,5 +1156,48 @@ mod tests {
         assert_eq!(capped.run_config().max_requests, 10);
         let capped = profile.capped(check, None);
         assert_eq!(capped.run_config().max_requests, 40);
+    }
+
+    /// QA-2637: a disabled check named by a profile is reported, not run.
+    /// QA-2641: SC5 re-enabled `forbidden-bypass-path`, so the disabled
+    /// member is a test check pushed into the registry.
+    #[test]
+    fn a_disabled_member_is_reported_not_selected() {
+        let mut registry = CheckRegistry::builtin().expect("built-ins load");
+        let off = r#"
+            [check]
+            id = "qa-off"
+            kind = "single"
+            contexts = ["param.value"]
+            payloads = ["hexe1"]
+            disabled = true
+            [check.detect]
+            mode = "any"
+              [[check.detect.of]]
+              type = "reflect"
+        "#;
+        registry.push(
+            crate::scanner::Check::from_toml(off.as_bytes(), &NoFileResolver)
+                .expect("a disabled check loads"),
+        );
+        let toml = r#"
+            [profile]
+            id = "p"
+            name = "P"
+            [[profile.check]]
+            id = "qa-off"
+            [[profile.check]]
+            id = "forbidden-bypass-header"
+        "#;
+        let profile =
+            Profile::load(toml.as_bytes(), &NoCheckSource, &NoFileResolver).expect("loads");
+        let ids: Vec<&str> = profile
+            .selected_checks(&registry)
+            .iter()
+            .map(|c| c.id())
+            .collect();
+        assert_eq!(ids, ["forbidden-bypass-header"]);
+        assert_eq!(profile.disabled_members(&registry), ["qa-off"]);
+        assert!(profile.missing_members(&registry).is_empty());
     }
 }

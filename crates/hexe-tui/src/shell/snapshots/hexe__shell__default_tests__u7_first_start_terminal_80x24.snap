@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/default_tests.rs
+assertion_line: 76
 expression: app.screen()
 ---
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
 ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
 ┃ it isn't listed.                                                             ┃

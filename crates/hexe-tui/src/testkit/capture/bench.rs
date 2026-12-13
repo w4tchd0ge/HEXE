@@ -1,5 +1,5 @@
 //! The bench: Recast (empty, a request, after a cast, groups, Cast
-//! Settings, insertion points), Ritual, Transmuter, Comparer.
+//! Settings, insertion points), Ritual, Transmuter, Scry.
 
 use hexe_core::compare::Mode;
 use hexe_core::http::HttpMessage;
@@ -9,10 +9,10 @@ use super::{sc, skip, Scenario, Skipped};
 use crate::action::{Action, RitualCmd};
 use crate::testkit::App;
 use crate::tools::cast_settings::actions::CastSettingsCmd;
-use crate::tools::comparer::actions::ComparerCmd;
 use crate::tools::insertion::actions::InsertionCmd;
 use crate::tools::recast::group_actions::GroupCmd;
 use crate::tools::ritual::actions::RitualView;
+use crate::tools::scry::actions::ScryCmd;
 use crate::tools::transmuter::actions::TransmuterCmd;
 use crate::tools::{AppRequest, CompareSource, ToolId};
 
@@ -59,12 +59,12 @@ fn recast_group(app: &mut App) {
     app.act(Action::RecastGroup(GroupCmd::Dialog));
 }
 
-fn recast_inspector(app: &mut App) {
+fn recast_cast_settings(app: &mut App) {
     recast_response(app);
     app.act(Action::CastSettings(CastSettingsCmd::Toggle));
 }
 
-fn recast_inspector_options(app: &mut App) {
+fn recast_cast_settings_options(app: &mut App) {
     recast_response(app);
     app.act(Action::CastSettings(CastSettingsCmd::Toggle));
     app.act(Action::CastSettings(CastSettingsCmd::ViewOptions));
@@ -151,7 +151,7 @@ fn transmuter_chain(app: &mut App) {
 }
 
 fn send_compare(app: &mut App, text: &str, label: &str) {
-    app.request(AppRequest::SendToComparer(CompareSource {
+    app.request(AppRequest::SendToScry(CompareSource {
         bytes: HttpMessage::response(text.as_bytes().to_vec()),
         label: label.into(),
         origin: None,
@@ -159,11 +159,11 @@ fn send_compare(app: &mut App, text: &str, label: &str) {
     }));
 }
 
-fn comparer_empty(app: &mut App) {
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+fn scry_empty(app: &mut App) {
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
 }
 
-fn comparer_two(app: &mut App) {
+fn scry_two(app: &mut App) {
     send_compare(
         app,
         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"id\":42,\"name\":\"Alice\",\"role\":\"user\"}",
@@ -174,9 +174,9 @@ fn comparer_two(app: &mut App) {
         "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n\r\n{\"error\":\"forbidden\"}",
         "Proxy #8 · response",
     );
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
     quiet(app);
-    app.act(Action::Comparer(ComparerCmd::Compare(Mode::Words)));
+    app.act(Action::Scry(ScryCmd::Compare(Mode::Words)));
 }
 
 pub fn scenarios() -> Vec<Scenario> {
@@ -196,12 +196,17 @@ pub fn scenarios() -> Vec<Scenario> {
             recast_attempts,
         ),
         sc("recast", "group-dialog", "dlg-recast-group", recast_group),
-        sc("recast", "inspector", "cast-settings", recast_inspector),
         sc(
             "recast",
-            "inspector-options",
             "cast-settings",
-            recast_inspector_options,
+            "cast-settings",
+            recast_cast_settings,
+        ),
+        sc(
+            "recast",
+            "cast-settings-options",
+            "cast-settings",
+            recast_cast_settings_options,
         ),
         sc("recast", "menu", "recast-menu", recast_menu),
         sc("recast", "target-edit", "recast-target", recast_target_edit),
@@ -225,8 +230,8 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("transmuter", "empty", "transmuter", transmuter_empty),
         sc("transmuter", "input", "transmuter", transmuter_input),
         sc("transmuter", "smart-decode", "transmuter", transmuter_chain),
-        sc("comparer", "empty", "comparer", comparer_empty),
-        sc("comparer", "two-items", "comparer", comparer_two),
+        sc("scry", "empty", "scry", scry_empty),
+        sc("scry", "two-items", "scry", scry_two),
     ]
 }
 

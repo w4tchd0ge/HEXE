@@ -11,7 +11,7 @@ Owner: ux-engineer. Status: **proposed, 2026-11-07 (spec before build).**
 Follows `interaction.md` (keys, mouse, menus, dialogs), `shell.md` (panes,
 decks, status bar, toasts, empty states) and `theme.md` (tokens); this file
 records Cauldron's own layout, copy and deviations. Naming follows the witch
-renames: Recast is **Recast**, Ritual **Ritual**, Decoder **Transmuter**,
+renames: the tools are **Recast**, **Ritual**, **Transmuter**,
 Cast request **Cast Request**. The words *recipe* and *operation* are kept.
 
 > **Format update (2026-11-15):** the on-disk recipe format is now **TOML
@@ -54,7 +54,7 @@ Vocabulary in the UI: *recipe*, *operation*, *arguments* (never "args",
 ### 1.1 80×24 (design target)
 
 ```
-‹  Ritual  Target  Scanner  Transmuter  Cauldron  Comparer  Logger  Findings  ›
+‹  Ritual  Target  Scanner  Transmuter  Cauldron  Scry  Logger  Findings  ›
  Recipe  jwt-payload •    New  Open…  Save  Save as…  Import…  Export…
 ┌─ Operations · 16 ────────┐┌─ Input · 61 B ───────────────────────────────────┐
 │ › b64                    ││ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMiLCJhZG1pbiI │
@@ -137,7 +137,7 @@ one shown last; defaults are Recipe and Output, so the core loop (edit an
 argument, watch the output) shows both. At 60×16:
 
 ```
-‹  Scanner  Transmuter  Cauldron  Comparer  Logger       ›
+‹  Scanner  Transmuter  Cauldron  Scry  Logger       ›
  Recipe  jwt-payload •   New  Open…  Save  Save as…
 ┏━ ▸ Recipe · 3 │ Operations ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃▸≡ 1 [x] Find & replace  /^[^.]*\.([^.]*)\..*$/ → $1   ✕ ┃
@@ -553,7 +553,7 @@ caret keys, and are not rebindable.
 | `F6` / `F7` | global | Unbound. Delivered by every terminal (macOS laptops: `fn`). The keymap tests that use `f8`, `f9`, `f11`, `f12` as "free" user keys stay valid: none of those is global here. |
 | `Ctrl+N` / `Ctrl+S` | `[cauldron]` | Same meaning as in `[recast]`/`[ritual]`/`[findings]` (new, save); separate chains. Raw mode clears IXON, so `Ctrl+S` arrives. |
 | `Ctrl+O` | `[cauldron]` | Unbound today. `app.project_open` has no default; if it ever gets `Ctrl+O`, Cauldron shadows it and help shows the `↳` line. |
-| `F8` | `[cauldron]`, `[transform_preview]` | Unbound. Proposed as the Text/Hex key for every tool when Alt goes (Transmuter, Comparer and WebSockets use `Alt+T` today). |
+| `F8` | `[cauldron]`, `[transform_preview]` | Unbound. Proposed as the Text/Hex key for every tool when Alt goes (Transmuter, Scry and WebSockets use `Alt+T` today). |
 | `Ctrl+Z` / `Ctrl+Y` | `[cauldron]` | `[editor]` is inner in Input/Output, so text undo wins there; Recipe and Operations get recipe undo (Settings does the same). `Ctrl+Shift+Z` collapses to `Ctrl+Z` without kitty: undo instead of redo, harmless. |
 | `Enter`, `Space`, `Del` | `[recipe]` | `Del` removes without a dialog: it is undoable and the toast says how (`interaction.md` §3 rule 8 pattern). |
 | `Shift+↑/↓`, `Shift+K/J` | `[recipe]` | `[list]` binds `k`/`j`/`g`/`G`, not `K`/`J`. `Shift+K/J` cover terminals that eat `Shift+↑/↓`. |
@@ -619,7 +619,7 @@ no ellipsis in the palette (`interaction.md` §2, §8 rule 5).
 | Context | Selection | Result |
 |---|---|---|
 | Recast request editor, Ritual template, Proxy Intercept (held message), Transmuter panels, Cauldron Input, Findings Markdown | bytes | **written back** after confirm |
-| Proxy history Request/Response, Recast response, Logger, Ritual results, Oracle, WebSockets viewer, Findings evidence, Comparer items, Cauldron Output | bytes | **read-only**: copy |
+| Proxy history Request/Response, Recast response, Logger, Ritual results, Oracle, WebSockets viewer, Findings evidence, Scry items, Cauldron Output | bytes | **read-only**: copy |
 | Render view (any host) | displayed text (`ch`) | read-only: copy |
 
 The rule is the editor's own flag: a selection in an editor that is not
@@ -906,7 +906,7 @@ Order per `interaction.md` §8 (host verbs, sends, clipboard, view):
   Convert selection) · Clear input (`empty`).
 - **Output**: Copy (`nothing selected`), Copy output (`empty output` /
   `the recipe failed`), Use output as input (same reasons), Send to
-  Transmuter, Send to Comparer, Send to Cauldron (labelled `Send to the
+  Transmuter, Send to Scry, Send to Cauldron (labelled `Send to the
   input`) · Transform selection… · View ▸ (Text, Hex, ticked) · Line
   wrap.
 - **Every message editor and Render view**: `Transform selection…`

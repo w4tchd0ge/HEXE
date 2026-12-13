@@ -131,6 +131,15 @@ pub fn load_check_dir(
     registry: &mut CheckRegistry,
     recipes: &dyn RecipeResolver,
 ) -> DirLoadReport {
+    load_dir(dir, registry, recipes, None)
+}
+
+fn load_dir(
+    dir: &Path,
+    registry: &mut CheckRegistry,
+    recipes: &dyn RecipeResolver,
+    plugins: Option<&crate::plugin::PluginRegistry>,
+) -> DirLoadReport {
     let mut report = DirLoadReport::default();
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -159,7 +168,7 @@ pub fn load_check_dir(
     // unread (the QA-1531 rule for its `@file` payloads).
     let root = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     for path in files {
-        match load_one(&path, &root, &payloads, recipes) {
+        match load_one(&path, &root, &payloads, recipes, plugins) {
             Ok(check) => {
                 let id = check.id().to_owned();
                 if registry.get(&id).is_some() {
@@ -172,6 +181,20 @@ pub fn load_check_dir(
         }
     }
     report
+}
+
+/// [`load_check_dir`], resolving `type = "plugin:<id>"` matcher members
+/// against the matchers registered on `plugins` (SC7 review M2).
+/// A check naming a matcher no enabled plugin registers is a load error;
+/// one that loaded leaves the dropdown once its plugin is unloaded
+/// ([`Check::plugins_available`]).
+pub fn load_check_dir_with_plugins(
+    dir: &Path,
+    registry: &mut CheckRegistry,
+    recipes: &dyn RecipeResolver,
+    plugins: &crate::plugin::PluginRegistry,
+) -> DirLoadReport {
+    load_dir(dir, registry, recipes, Some(plugins))
 }
 
 /// A `*.toml` regular file that is not a `*.profile.toml` manifest or hidden.
@@ -190,6 +213,7 @@ fn load_one(
     root: &Path,
     payloads: &dyn PayloadResolver,
     recipes: &dyn RecipeResolver,
+    plugins: Option<&crate::plugin::PluginRegistry>,
 ) -> Result<Check, String> {
     let real = match real_path_within(root, path) {
         Ok(Some(real)) => real,
@@ -204,7 +228,11 @@ fn load_one(
         ReadError::NotAFile => "not a regular file".to_owned(),
         ReadError::Io(e) => io_reason(&e),
     })?;
-    Check::from_toml_with(&bytes, payloads, recipes).map_err(|e| e.to_string())
+    match plugins {
+        Some(plugins) => Check::from_toml_with_plugins(&bytes, payloads, recipes, plugins),
+        None => Check::from_toml_with(&bytes, payloads, recipes),
+    }
+    .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -375,5 +403,77 @@ mod tests {
                 assert!(e.message.contains("line 1, column "), "{}", e.message);
             }
         }
+    }
+
+    /// SC7 review M2: a user check in `<config>/checks/` whose detect names
+    /// `type = "plugin:<id>"` loads when that plugin matcher is registered,
+    /// is offered in the dropdown, and leaves the dropdown once the plugin
+    /// is unloaded (its `Registration` dropped).
+    #[test]
+    fn a_user_check_with_a_plugin_matcher_loads_and_leaves_with_its_plugin() {
+        use crate::matcher::{MatchCtx, Matcher, MatcherKind, MatcherMeta, Verdict};
+        use crate::plugin::PluginRegistry;
+        struct Quiet(MatcherMeta);
+        impl Matcher for Quiet {
+            fn meta(&self) -> &MatcherMeta {
+                &self.0
+            }
+            fn evaluate(&self, _ctx: &MatchCtx<'_>) -> Verdict {
+                Verdict::miss(self.0.id.clone())
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let text = r#"
+            [check]
+            id = "vendor-plugin-check"
+            kind = "single"
+            contexts = ["param.value"]
+            payloads = ["x"]
+            [check.detect]
+            mode = "any"
+              [[check.detect.of]]
+              type = "plugin:vendor.m"
+        "#;
+        std::fs::write(dir.path().join("vendor.toml"), text).unwrap();
+        let plugins = PluginRegistry::new();
+        let handle = plugins
+            .register_matcher(
+                "vendor.p",
+                std::sync::Arc::new(Quiet(MatcherMeta::new(
+                    "vendor.m",
+                    "Vendor",
+                    MatcherKind::Signature,
+                ))),
+            )
+            .unwrap();
+        let mut registry = CheckRegistry::new();
+        let report =
+            load_check_dir_with_plugins(dir.path(), &mut registry, &NoRecipeResolver, &plugins);
+        assert_eq!(
+            report.loaded,
+            ["vendor-plugin-check"],
+            "errors: {:?}",
+            report.errors
+        );
+        let msg = crate::http::HttpMessage::request(
+            b"GET /a?q=1 HTTP/1.1\r\nHost: shop.test\r\n\r\n".to_vec(),
+        );
+        let point = crate::insertion::discover(&msg)
+            .points
+            .into_iter()
+            .find(|p| p.name == "q")
+            .unwrap();
+        let offered = |r: &CheckRegistry| -> Vec<String> {
+            r.checks_for_point(&point)
+                .iter()
+                .map(|c| c.id().to_owned())
+                .collect()
+        };
+        assert!(offered(&registry).contains(&"vendor-plugin-check".to_owned()));
+        drop(handle);
+        assert!(
+            !offered(&registry).contains(&"vendor-plugin-check".to_owned()),
+            "a check whose plugin matcher is unloaded is still offered"
+        );
     }
 }

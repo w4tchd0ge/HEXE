@@ -21,6 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use crate::contain::contained;
+use crate::field::FieldSpec;
 use crate::ops::{
     normalise_id, ArgKind, ArgSpec, Args, ArgsError, Cost, MagicCheck, OpCx, OpDef, OpError,
     OpGroup, OpMeta, OpRegistry, Operation, WeakOpRegistry, PLUGIN_PREFIX,
@@ -287,6 +288,28 @@ fn check(plugin_id: &str, meta: &OpMeta<'_>) -> Result<Checked, String> {
         if let ArgKind::Int { min, max, default } = arg.kind {
             if min > max || !(min..=max).contains(&default) {
                 return Err(format!("argument {}: the default is out of range", arg.key));
+            }
+        }
+        // The PC2 kinds are held to the field vocabulary's own rules (one
+        // level of nesting, the caps); the older kinds keep theirs.
+        if matches!(
+            arg.kind,
+            ArgKind::Float { .. }
+                | ArgKind::Path { .. }
+                | ArgKind::List { .. }
+                | ArgKind::Map { .. }
+        ) {
+            let declared = FieldSpec::from(arg);
+            if let Err(e) = declared.validate() {
+                return Err(format!("argument {}: {}", arg.key, e.reason()));
+            }
+            let mut cut = declared.clone();
+            cut.clamp();
+            if cut.kind != declared.kind {
+                return Err(format!(
+                    "argument {}: its bounds, default or sizes are outside hexe's limits",
+                    arg.key
+                ));
             }
         }
     }

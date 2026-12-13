@@ -80,7 +80,7 @@ Other paths, each closed by §2's forced settings: OAST, the Apprentice driver (
 
 **Browser hardening** (the shop is reachable by any local browser, not only through HEXE): a request whose `Host` is not `127.0.0.1:<port>` gets `421` (no DNS-rebinding page); every response carries `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` (the last three are not covered by `default-src`; added in QA review so injected markup cannot re-point links, post a form off the machine or frame the shop) and `X-Content-Type-Options: nosniff`, so the planted reflection is visible in the bytes and to the scanner but inert in a browser; the session cookie is `HttpOnly; SameSite=Strict`.
 
-**Determinism:** fixed bodies, `Server: shopd/2.4`, a fixed `Date: Wed, 18 Nov 2026 13:46:10 GMT`, no randomness. Session ids and CSRF tokens come from a counter in `ShopState`: `sid=demo-0001`, `csrf=t-0001-…`, the same on every run. The signed-in user is **42** (`Ada Demo`). `prefs` is a base64 JSON cookie (`eyJ0aGVtZSI6ImxpZ2h0In0=`) so the Inspector has something to decode.
+**Determinism:** fixed bodies, `Server: shopd/2.4`, a fixed `Date: Wed, 18 Nov 2026 13:46:10 GMT`, no randomness. Session ids and CSRF tokens come from a counter in `ShopState`: `sid=demo-0001`, `csrf=t-0001-…`, the same on every run. The signed-in user is **42** (`Ada Demo`). `prefs` is a base64 JSON cookie (`eyJ0aGVtZSI6ImxpZ2h0In0=`) so Cast Settings has something to decode.
 
 ### The four planted flaws
 
@@ -142,7 +142,7 @@ Storyboard bytes that are mock artefacts are not copied: B/E show a second `Serv
 - **The shop runs as long as the example project is open** and stops with it: started by the engine when `example` is set, before the seed; stopped by its `CancellationToken` at engine shutdown; on a panic or quit the OS closes the socket. Nothing outlives the process.
 - **`Open example project`** (navigation menu, palette, Settings › Tutorial, the last card's `[ Keep exploring ]` keeps it open) enters the example project again from any project, with a fresh seed.
 - **Its address is shown** while it runs: the rail's project entry reads `example shop · 127.0.0.1:<port>`, and the bottom line reads `example project · nothing leaves this machine` (only while `example()` is `Some` **and** the client policy is `LoopbackOnly`; never on the strength of a flag alone).
-- **The user's own browser**: `[ Set up my browser ]` shows the proxy address; browsing `http://127.0.0.1:<port>/` through it records real `Proxy` rows. Any other site gets the §3 refusal page.
+- **A browser**: the last card offers `[ Open HEXE's browser ]` first (HEXE's own, already pointed at the proxy; playtest B4) and `[ Set up my own browser ]` second, which shows the proxy address; browsing `http://127.0.0.1:<port>/` through it records real `Proxy` rows. Any other site gets the §3 refusal page.
 - In the example project: Intercept starts off (a tutorial step may turn it on and turns it off before the next step); Oracle, Apprentice, Jobs and Extensions show `not available in the example project` with their menu rows disabled; Findings work normally and are discarded with the project; "Save project as…" is hidden (a saved copy would keep a scope rule for a port that no longer exists).
 
 ## 7. Tutorial state and settings
@@ -187,7 +187,7 @@ Storyboard bytes that are mock artefacts are not copied: B/E show a second `Serv
 | Read an account you should not | `BodyContains { side: Response, store, needles: shop::FOREIGN_ACCOUNT_MARKERS }` — any recorded 200 response from the shop origin under `/api/v1/users/` | users 40–45 with stable `"account":"acme-<id>"` markers; 42 is the user's own and is not a marker |
 | Cast two requests as a group | `AttemptCountIs` on a group cast = 2 | `GET /login` + `POST /login` (or the seeded `login flow`) answering deterministically |
 | Run the scan again with a recipe | a second scan task with a recipe (scanner task list) | `/search` reflecting `q` after a transform (the raw reflection survives URL/HTML-entity recipes) |
-| Decode a value and edit it | `BodyContains { side: Request }` after an Inspector edit | the base64 `prefs` cookie |
+| Decode a value and edit it | `BodyContains { side: Request }` after a Cast Settings edit | the base64 `prefs` cookie |
 
 ## 10. Failure modes
 

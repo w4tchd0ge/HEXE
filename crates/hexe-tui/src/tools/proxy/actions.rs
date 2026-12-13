@@ -150,6 +150,9 @@ pub enum FilterToggle {
     Status(StatusClass),
     /// Hide images, fonts, stylesheets, scripts and media.
     HideStatic,
+    /// Apply the view's hide list (`[proxy] history_hide`; on in a fresh
+    /// Proxy history, playtest B8). Scripts are not on the default list.
+    HideList,
     /// Only requests with query or body parameters.
     HasParams,
     /// Only in-scope requests.
@@ -158,20 +161,26 @@ pub enum FilterToggle {
     MimeNext,
     /// Clear every filter, including the text.
     Clear,
+    /// Back to how the view opens: every filter the user set is cleared
+    /// and the view's hide list is applied again (a view without one:
+    /// the same as [`Self::Clear`]).
+    Reset,
 }
 
 impl FilterToggle {
     /// Every toggle, in palette order.
-    pub const ALL: [FilterToggle; 9] = [
+    pub const ALL: [FilterToggle; 11] = [
         Self::Status(StatusClass::Success),
         Self::Status(StatusClass::Redirect),
         Self::Status(StatusClass::ClientError),
         Self::Status(StatusClass::ServerError),
         Self::HideStatic,
+        Self::HideList,
         Self::HasParams,
         Self::InScope,
         Self::MimeNext,
         Self::Clear,
+        Self::Reset,
     ];
 }
 
@@ -308,6 +317,10 @@ impl HistoryAction {
                 "history.filter.hide_static",
                 "Toggle history filter: hide static assets",
             ),
+            Self::Filter(F::HideList) => (
+                "history.filter.hide_list",
+                "Toggle history filter: hide page assets (the hide list)",
+            ),
             Self::Filter(F::HasParams) => (
                 "history.filter.has_params",
                 "Toggle history filter: only with parameters",
@@ -318,6 +331,10 @@ impl HistoryAction {
             ),
             Self::Filter(F::MimeNext) => ("history.filter.mime_next", "Cycle history MIME filter"),
             Self::Filter(F::Clear) => ("history.filter.clear", "Clear history filters"),
+            Self::Filter(F::Reset) => (
+                "history.filter.reset",
+                "Reset history filters (as the view opens)",
+            ),
             Self::HighlightNext => (
                 "history.highlight_next",
                 "Highlight history item (next colour)",

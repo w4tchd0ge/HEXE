@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 3593
+assertion_line: 3623
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes          
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes    
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                                                 ┃
 ┃ Here: global > plugin-host-notes-hosts > list                                                    ┃
@@ -41,5 +41,5 @@ expression: app.screen()
 ┃   Focus next pane ·········································································· Tab ┃
 ┃   Focus previous pane ································································ Shift+Tab ┃
 ┃   Grow focused pane ·································································· Shift+F11 ┃
-┗ ↓ 665 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 679 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  ◇ Host notes › Keyboard shortcuts │ 127.0.0.1:8080 · Intercept off          Esc close · ^P palette

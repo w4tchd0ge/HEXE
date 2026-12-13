@@ -1,0 +1,35 @@
+# Canary Oracle label (SC3, out-of-band). Sends one token that is both an
+# in-band canary and an Oracle label (a host name under your own Oracle
+# server): it reports where the value comes back in the page and whether
+# anything resolves or fetches it. One issue carries both kinds of evidence.
+# Informational: it maps where a value travels. Needs an Oracle backend.
+[check]
+id = "canary-oracle"
+name = "Value travels (canary and Oracle label)"
+kind = "single"
+severity = "info"
+tags = ["out-of-band", "oast", "canary", "reflection"]
+contexts = [
+  "param.value", "body.form.value", "body.json.value", "body.multipart.value",
+  "header.value:custom", "cookie.value",
+]
+payloads = ["{{oast.host}}"]
+description = "The token sent at this input came back in the response, was resolved or fetched through the Oracle, or both: a map of where the value goes."
+verify = "Use it as a lead: a reflection points at the reflection checks, a callback at the out-of-band ones."
+references = []
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "any"
+  max_confidence = 0.85
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+  max_confidence = 0.85
+
+[check.run]
+calibrate = false
+max_requests = 2
+oast_wait_secs = 10

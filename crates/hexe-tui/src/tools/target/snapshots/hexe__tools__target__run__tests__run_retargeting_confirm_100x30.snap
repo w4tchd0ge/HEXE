@@ -1,34 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/target/run.rs
+assertion_line: 2423
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
- Intercept   HTTP his┏ Run qa: retargeting ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
-┌ HTTP history ──────┃                                                        ┃────────────────────┐
-│                    ┃  Active action on 192.0.2.10:8443/tcp.                 ┃                    │
-│                    ┃  Also points the run elsewhere: -x http://127.0.0.1:8  ┃                    │
-│                    ┃  080 · -H Host: evil.test                              ┃                    │
-│                    ┃  In scope: 192.0.2.10 · hexe cannot check where those  ┃                    │
-│                    ┃  arguments go · runs only if you confirm (recorded)    ┃                    │
-│                    ┃  This exact command runs:                              ┃                    │
-│                    ┃  $ /usr/bin/ffuf -u https://192.0.2.10:8443/FUZZ -x    ┃                    │
-│                    ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                    │
-│                    ┃                                                        ┃                    │
-│                    ┃  [ ] Record hits live through a private recorder · L   ┃                    │
-│                    ┃ Tab, then Enter runs anyway · E edits · L records live ┃                    │
-│                    ┃                                                        ┃                    │
-│                    ┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃                    │
-└────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────┘
-┌ Request ───────────────────────────────────────┐┌ Response ──────────────────────────────────────┐
-│                                                ││                                                │
-│                                                ││                                                │
-│                                                ││                                                │
-│               No request selected              ││                                                │
-│           Select one in HTTP history           ││              No response selected              │
-│          Ctrl+R Recast · Alt+I Ritual          ││           Select one in HTTP history           │
-│                                                ││                                                │
-│                                                ││                                                │
-│                                                ││                                                │
-│                                                ││                                                │
-└────────────────────────────────────────────────┘└────────────────────────────────────────────────┘
- Proxy › Run qa: retargeting ffuf? │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Traffic ▾ proxy ▾   ┏ Run qa: retargeting ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+                     ┃                                                        ┃─────────────────────
+                     ┃  Active action on 192.0.2.10:8443/tcp.                 ┃                     
+                     ┃  Also points the run elsewhere: -x http://127.0.0.1:8  ┃                     
+                     ┃  080 · -H Host: evil.test                              ┃                     
+                     ┃  In scope: 192.0.2.10 · hexe cannot check where those  ┃                     
+                     ┃  arguments go · runs only if you confirm (recorded)    ┃ selected            
+                     ┃  This exact command runs:                              ┃HTTP history         
+                     ┃  $ /usr/bin/ffuf -u https://192.0.2.10:8443/FUZZ -x    ┃ Alt+I Ritual        
+                     ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                     
+                     ┃                                                        ┃                     
+                     ┃  [ ] Record hits live through a private recorder · L   ┃                     
+                     ┃ Tab, then Enter runs anyway · E edits · L records live ┃                     
+          Point your ┃                                                        ┃                     
+  Get the CA certific┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃─────────────────────
+                Ctrl+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+      Select a row · . pivots to every next action      │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │           No response selected            
+                                                        │        Select one in HTTP history         
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+                                                        │                                           
+ Traffic › Run qa: retargeting ffuf? │ Intercept off

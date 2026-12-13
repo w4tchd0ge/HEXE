@@ -2,8 +2,10 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-31 border@surface b | 31-80 border@surface | 80-81 border
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-160 border@surface
+ ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-31 border@surface b | 31-71 border@surface | 71-79 border@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
     · 17-160 border
 ▸ Traffic      – │                                                              │
@@ -24,14 +26,12 @@ expression: app.styled_at(depth)
     · 17-81 border
   Bench          │                                                              │                              No request selected
     · 2-81 border | 111-130 border b
-  nothing pinned │                                                              │                          Select one in HTTP history
+  Recast       0 │                                                              │                          Select one in HTTP history
     · 2-133 border
-                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
-    · 17-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
-                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓
-    · 17-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface
-                 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
-    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+  Ritual       0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓cast · Alt+I Ritual
+    · 2-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 115-121 border | 122-127 border b | 128-134 border
+  Scanner      0 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
+    · 2-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
                  │                           ┃                                                                    ┃
     · 17-18 border | 45-115 border_focus@surface
                  │                           ┃  [x] Find the request that redirects                     [ Hint ]  ┃
@@ -46,10 +46,10 @@ expression: app.styled_at(depth)
     · 17-18 border | 42-44 border b | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                  │             Point your bro┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
     · 17-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                 │     Get the CA certificate┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃─────────────────────────────────────────────
-    · 17-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
-                 │                   Ctrl+T t┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
-    · 17-18 border | 37-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │     Get the CA certificate┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+    · 17-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                   Ctrl+T t┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
+    · 17-18 border | 37-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
                  │         Select a row · . p┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
     · 17-41 border | 42-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                  │                           ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
@@ -66,12 +66,12 @@ expression: app.styled_at(depth)
     · 17-18 border | 45-115 border_focus@surface
                  │                                                              │
     · 17-81 border
+                 │                                                              │
+    · 17-81 border
                  │                                                              │                             No response selected
     · 17-81 border | 110-130 border b
                  │                                                              │                          Select one in HTTP history
     · 17-133 border
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
   Apprentice   0 │                                                              │

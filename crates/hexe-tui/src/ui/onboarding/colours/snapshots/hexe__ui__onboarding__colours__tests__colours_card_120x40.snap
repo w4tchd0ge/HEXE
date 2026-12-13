@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
-assertion_line: 60
 expression: app.screen()
 ---
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx scope ● assets │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │                                                              
                                                          │                                                              
@@ -13,19 +13,18 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                      No request selected                     
-                                                         │                  Select one in HTTP history                  
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ual                 
-                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃                    
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ry                  
+                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual                 
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃                    
                     ┃                                                                              ┃                    
                     ┃ Palette                                                                      ┃                    
                     ┃▸ Match my terminal   (detected: dark) follows your terminal's background     ┃                    
                     ┃  Graphite            the dark workbench                                      ┃                    
-          Point your┃  Graphite light      the same on a light background                          ┃                    
-  Get the CA certifi┃  Nightshade          violet-cast dark                                        ┃                    
-                Ctrl┃  High contrast       white on black, strongest contrast                      ┃────────────────────
-      Select a row ·┃  High contrast light black on white, strongest contrast                      ┃                    
-                    ┃                                                                              ┃                    
+                    ┃  Graphite light      the same on a light background                          ┃                    
+          Point your┃  Nightshade          violet-cast dark                                        ┃                    
+  Get the CA certifi┃  High contrast       white on black, strongest contrast                      ┃────────────────────
+                Ctrl┃  High contrast light black on white, strongest contrast                      ┃                    
+      Select a row ·┃                                                                              ┃                    
                     ┃ Accent                                                                       ┃                    
                     ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  Custom…       ┃                    
                     ┃                                                                              ┃                    

@@ -56,7 +56,31 @@ const SEED_WAIT: Duration = Duration::from_secs(20);
 /// origin the only scope, the twenty-request session seeded through the
 /// proxy, every client loopback-only and recorded by `probe`.
 pub async fn example_rig(probe: Option<DialProbe>, shop_port: u16) -> RealEngine {
+    example_rig_planted(probe, shop_port, None).await
+}
+
+/// The user's plugins folder and state folder as the app would hand them
+/// to the engine (PC6 acceptance 17: a plugin planted there).
+#[derive(Debug, Clone)]
+pub struct Planted {
+    /// `<config>/plugins`.
+    pub plugins: std::path::PathBuf,
+    /// The state folder (`plugins/grants.toml` lives under it).
+    pub state: std::path::PathBuf,
+}
+
+/// [`example_rig`] started with the user's `planted` folders in its
+/// options, as the app starts it: the example project must not use them.
+async fn example_rig_planted(
+    probe: Option<DialProbe>,
+    shop_port: u16,
+    planted: Option<Planted>,
+) -> RealEngine {
     RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, |o| {
+        if let Some(p) = planted {
+            o.plugins_dir = Some(p.plugins);
+            o.data_dir = Some(p.state);
+        }
         o.example = Some(ExampleOptions {
             shop_port,
             seed: true,
@@ -79,7 +103,18 @@ pub async fn fixture_at(
     probe: Option<DialProbe>,
     shop_port: u16,
 ) -> (App, RealEngine) {
-    let mut rig = example_rig(probe, shop_port).await;
+    fixture_planted(w, h, probe, shop_port, None).await
+}
+
+/// [`fixture_at`] over [`example_rig_planted`].
+async fn fixture_planted(
+    w: u16,
+    h: u16,
+    probe: Option<DialProbe>,
+    shop_port: u16,
+    planted: Option<Planted>,
+) -> (App, RealEngine) {
+    let mut rig = example_rig_planted(probe, shop_port, planted).await;
     let mut app = App::sized(w, h);
     // A real config directory (inside the rig's), so Settings has a file
     // to show and chapter 7 a config to preview over (Q8).
@@ -477,8 +512,42 @@ async fn play_all(w: u16, h: u16) -> (usize, Vec<String>) {
 }
 
 async fn play_all_with(w: u16, h: u16, probe: Option<DialProbe>) -> (usize, Vec<String>) {
+    play_all_loaded(w, h, probe, None).await
+}
+
+/// [`play_all_with`] with `plugin` loaded first (PC3: a plugin with a
+/// command must not change a step).
+async fn play_all_loaded(
+    w: u16,
+    h: u16,
+    probe: Option<DialProbe>,
+    plugin: Option<std::sync::Arc<dyn hexe_core::plugin::Plugin>>,
+) -> (usize, Vec<String>) {
+    play_all_planted(w, h, probe, plugin, None).await
+}
+
+/// [`play_all_loaded`] with the user's `planted` plugin and state folders
+/// handed to the engine (PC6 acceptance 17).
+async fn play_all_planted(
+    w: u16,
+    h: u16,
+    probe: Option<DialProbe>,
+    plugin: Option<std::sync::Arc<dyn hexe_core::plugin::Plugin>>,
+    planted: Option<Planted>,
+) -> (usize, Vec<String>) {
     let data = model::builtin().unwrap_or_else(|| panic!("the tutorial data does not load"));
-    let (mut app, mut rig) = fixture_with(w, h, probe).await;
+    let (mut app, mut rig) = fixture_planted(w, h, probe, 0, planted.clone()).await;
+    if let Some(plugin) = plugin {
+        rig.engine.handle().plugins().load_plugin(plugin);
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while app.state.plugin_cmds.update.commands.is_empty() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the plugin's command never came"
+            );
+            app.pump(&mut rig, Duration::from_millis(30)).await;
+        }
+    }
     let mut green = 0;
     let mut failures = Vec::new();
     for (ci, ch) in data.chapters.iter().enumerate() {
@@ -557,6 +626,10 @@ async fn play_all_with(w: u16, h: u16, probe: Option<DialProbe>) -> (usize, Vec<
                 failures.extend(click_targets_clear(&app, &texts, &at));
             }
             let played = play_step(&mut app, &mut rig, ci, si).await;
+            // PC6 §13.14: no step ever has the plugin consent dialog up.
+            if matches!(app.state.overlay, Some(crate::app::Overlay::Consent(_))) {
+                failures.push(format!("{at}: the plugin consent dialog is open"));
+            }
             let ok = played.anchored && played.completed && !played.forced;
             match (pending(ci, si, w), ok) {
                 (None, true) => green += 1,
@@ -648,8 +721,105 @@ async fn play_all_with(w: u16, h: u16, probe: Option<DialProbe>) -> (usize, Vec<
     if theme.as_deref() != Some("dark") {
         failures.push(format!("{w}x{h}: the theme was not put back: {theme:?}"));
     }
+    // PC6 acceptance 17: the user's planted plugin is not even listed
+    // (the example project scans no plugin folder).
+    if let Some(p) = &planted {
+        app.act(Action::SelectTab(crate::tools::ToolId::Extensions.tab()));
+        settle(&mut app, &mut rig).await;
+        let folder = std::fs::read_dir(&p.plugins)
+            .ok()
+            .and_then(|mut d| d.next())
+            .and_then(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let screen = app.screen();
+        if folder.is_empty() || screen.contains(&folder) || screen.contains("UNLOADED") {
+            failures.push(format!(
+                "{w}x{h}: the planted plugin `{folder}` is listed\n{screen}"
+            ));
+        }
+    }
     rig.shutdown(Duration::from_secs(3)).await;
     (green, failures)
+}
+
+/// PC6 acceptance 17 (`plugin-views.md` §13.14, §13.15): the whole
+/// tutorial plays with a directory plugin that would ask planted in the
+/// user's plugins folder and a `grants.toml` in the user's state folder.
+/// The consent dialog is up in no step, the plugin is never listed, and
+/// both folders are byte for byte what they were.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_step_plays_at_80x24_with_a_consent_plugin_planted() {
+    let user = tempfile::tempdir().unwrap();
+    let plugins = user.path().join("plugins");
+    let folder = plugins.join("planted-asks");
+    std::fs::create_dir_all(&folder).unwrap();
+    let files = [
+        (
+            folder.join("plugin.toml"),
+            "[plugin]\nid = \"planted.asks\"\nname = \"Planted asks\"\nversion = \"0.1.0\"\n\
+             api = \"1.6\"\ndescription = \"asks\"\nruntime = \"rhai\"\nentry = \"main.rhai\"\n\
+             capabilities = [\"history.read\", \"secrets\"]\n"
+                .to_owned(),
+        ),
+        (
+            folder.join("main.rhai"),
+            "fn inspect(msg) { [] }\n".to_owned(),
+        ),
+    ];
+    for (path, text) in &files {
+        std::fs::write(path, text).unwrap();
+    }
+    // An entry of the user's that says autoload: it must not load either.
+    let state = user.path().join("state");
+    let grants = state
+        .join("plugins")
+        .join(hexe_core::plugin::grants::GRANTS_FILE);
+    std::fs::create_dir_all(grants.parent().unwrap()).unwrap();
+    let pkg = hexe_core::plugin::package::read_package(&folder, "planted-asks").unwrap();
+    let before = format!(
+        "format = \"hexe.plugin-grants/v1\"\n\n[plugins.\"planted.asks\"]\nhash = \"{}\"\n\
+         granted = [\"secrets\"]\nautoload = true\n",
+        pkg.hash.hex()
+    );
+    std::fs::write(&grants, &before).unwrap();
+    let listing = |root: &std::path::Path| {
+        let mut out = Vec::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else {
+                    out.push((p.clone(), std::fs::read(&p).unwrap()));
+                }
+            }
+        }
+        out.sort();
+        out
+    };
+    let was = listing(user.path());
+    let planted = Planted {
+        plugins: plugins.clone(),
+        state: state.clone(),
+    };
+    let (green, failures) = play_all_planted(80, 24, None, None, Some(planted)).await;
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+    let total: usize =
+        model::builtin().map_or(0, |t| t.chapters.iter().map(|c| c.steps.len()).sum());
+    let pending_here = PENDING.iter().filter(|p| !p.3.ends_with(WIDE)).count();
+    assert_eq!(green + pending_here, total, "green {green}");
+    assert_eq!(
+        std::fs::read_to_string(&grants).unwrap(),
+        before,
+        "grants.toml is byte-identical"
+    );
+    assert_eq!(
+        listing(user.path()),
+        was,
+        "nothing written, nothing removed"
+    );
 }
 
 async fn every_step_plays_at(w: u16, h: u16) {
@@ -678,6 +848,68 @@ async fn every_step_plays_at_160x45() {
     every_step_plays_at(160, 45).await;
 }
 
+/// PC3 acceptance 17: with a plugin that registers a command loaded, every
+/// step still plays (the Space menu grows a `◇ Plugins` group, the palette
+/// a row; no step depends on either).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_step_plays_at_80x24_with_a_command_plugin_loaded() {
+    let plugin = crate::tools::plugin_tab::tests_pc3::CmdPlugin::new("pc3.tutorial");
+    let (green, failures) = play_all_loaded(80, 24, None, Some(std::sync::Arc::new(plugin))).await;
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+    let total: usize =
+        model::builtin().map_or(0, |t| t.chapters.iter().map(|c| c.steps.len()).sum());
+    let pending_here = PENDING.iter().filter(|p| !p.3.ends_with(WIDE)).count();
+    assert_eq!(
+        green + pending_here,
+        total,
+        "green {green} + pending {pending_here}"
+    );
+}
+
+/// A finished `oob-interaction` task with no reply that is still listening
+/// for late Oracle calls (SC3): what the engine sends the Scanner after such
+/// a run, and the moment of the `scan-oast` first-visit tour.
+fn listening_oob_task() -> hexe_core::scanner::ScanTask {
+    use hexe_core::http::HttpMessage;
+    use hexe_core::insertion::{discover_with, DiscoverOptions};
+    use hexe_core::net::{Scheme, Target};
+    use hexe_core::scanner::{CheckRegistry, ScanSpec, TaskBook, TaskState};
+    let msg =
+        HttpMessage::request(b"GET /search?q=widgets HTTP/1.1\r\nHost: shop.test\r\n\r\n".to_vec());
+    let point = discover_with(&msg, DiscoverOptions::default())
+        .points
+        .into_iter()
+        .find(|p| p.name == "q")
+        .expect("a q point");
+    let check = CheckRegistry::builtin()
+        .expect("built-in checks")
+        .get("oob-interaction")
+        .cloned()
+        .expect("oob-interaction ships");
+    let spec = ScanSpec::new(
+        Target::new(Scheme::Http, "shop.test", 80),
+        msg,
+        point,
+        check,
+    );
+    let now = crate::tools::wall_now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0));
+    let mut book = TaskBook::new();
+    let t = book.create(spec, None, now.saturating_sub(70_000));
+    book.update(&t.id, |t| {
+        t.state = TaskState::Inconclusive {
+            reason: "no out-of-band interaction within 10 s · a miss does not mean the target \
+                     is safe"
+                .into(),
+        };
+        t.requests_sent = 2;
+        t.ended_ms = Some(now.saturating_sub(60_000));
+        t.listen_until_ms = Some(now + 540_000);
+    })
+    .expect("the task")
+}
+
 /// One anchor of the data: (what names it, the anchor's index in its list).
 type AnchorKey = (String, usize);
 
@@ -694,7 +926,14 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
     let mut resolved = Vec::new();
     let scene = crate::tutorial::anchor::Scene {
         screen: ratatui::layout::Rect::new(0, 0, w, h),
+        context_row: app.state.context_row(),
         ..Default::default()
+    };
+    let items = |app: &App, tool: crate::tools::ToolId| {
+        app.state
+            .tools
+            .get(tool.index())
+            .map_or(0, |t| crate::tools::marks_of(t.as_ref()).bench_count())
     };
     for (ti, tour) in model::tours().iter().enumerate() {
         let go = match tour.when {
@@ -722,8 +961,59 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
             model::TourWhen::PluginTab => {
                 Action::SelectTab(demo_plugin_tab(&mut app, &mut rig).await)
             }
+            // Its moment (SC5): an insertion dropdown listed a check ending
+            // in `…`; the tour shows once that menu is closed, on the screen
+            // the user opened it from. Its anchor is the status line. Only
+            // intrusive checks take params, so the moment itself is played
+            // on an engine allowing them in
+            // `the_params_tour_follows_a_real_dropdown_row`; here it is
+            // the Traffic list a dropdown is opened from.
+            model::TourWhen::ParamsCheckRow => Action::GoLens(Lens::Traffic),
+            // Its moment: the Scanner listing an out-of-band task that is
+            // still listening (SC3 `scan-oast`), fed as the engine sends it.
+            model::TourWhen::ScanOast => {
+                app.notice(crate::engine::EngineNotice::Scan {
+                    scan: 901,
+                    update: crate::engine::ScanUpdate::Task(Box::new(listening_oob_task())),
+                });
+                Action::SelectTab(crate::tools::ToolId::Scanner.tab())
+            }
+            // Its moment (SC7 `insertion-inside`): the reveal on a request
+            // with a base64-JSON cookie, so the Inside strip is drawn. A
+            // request preloaded in Recast, as Send to Recast leaves it.
+            model::TourWhen::InsertionInside => {
+                use base64::Engine as _;
+                let prefs = base64::engine::general_purpose::STANDARD
+                    .encode(r#"{"lang":"en","theme":"dark"}"#);
+                app.request(crate::tools::AppRequest::SendToRecast {
+                    request: hexe_core::http::HttpMessage::request(
+                        format!(
+                            "GET /account HTTP/1.1\r\nHost: shop.test\r\nCookie: prefs={prefs}\r\n\r\n"
+                        )
+                        .into_bytes(),
+                    ),
+                    target: hexe_core::net::Target::new(
+                        hexe_core::net::Scheme::Http,
+                        "shop.test",
+                        80,
+                    ),
+                });
+                app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
+                Action::Insertion(crate::action::InsertionCmd::Toggle)
+            }
         };
         app.act(go);
+        // The Recast and Ritual tours come up with an item in the tool
+        // (never on the empty state), so they are checked with one.
+        match tour.when {
+            model::TourWhen::Recast if items(&app, crate::tools::ToolId::Recast) == 0 => {
+                app.act(Action::RecastNewTab);
+            }
+            model::TourWhen::Ritual if items(&app, crate::tools::ToolId::Ritual) == 0 => {
+                app.act(Action::Ritual(crate::action::RitualCmd::TabNew));
+            }
+            _ => {}
+        }
         settle(&mut app, &mut rig).await;
         if tour.when == model::TourWhen::RecastWithheld {
             // Its moment: a cast that left `{{token}}` as typed (only
@@ -2352,4 +2642,91 @@ async fn the_prefs_cookie_recipe_ticks_its_practice_task_by_mouse() {
         app.screen()
     );
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// SC5 (`scanner-params.md` first visit): a real insertion dropdown that
+/// lists a check ending in `…` (a params form follows) brings the
+/// `params-check-row` tour once the menu is closed, never over it. Only
+/// intrusive checks declare params, so this engine allows them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_params_tour_follows_a_real_dropdown_row() {
+    use crate::action::InsertionCmd;
+    use crate::tools::AppRequest;
+    use hexe_core::http::HttpMessage;
+    use hexe_core::net::{Scheme, Target};
+    let mut rig = RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, |o| {
+        o.intrusive_checks = true;
+    })
+    .await;
+    let mut app = App::sized(120, 40);
+    let config = user_config(rig.dir.path());
+    let _ = app.state.config_loaded(&std::sync::Arc::new(config), true);
+    app.lens();
+    app.attach(&rig);
+    settle(&mut app, &mut rig).await;
+    app.state.tutorial.mode = crate::tutorial::Mode::Tips;
+    app.state.tutorial.quiet_until = None;
+    let tours = model::tours();
+    let (want, _) = tours
+        .iter()
+        .enumerate()
+        .find(|(_, t)| t.when == model::TourWhen::ParamsCheckRow)
+        .unwrap_or_else(|| panic!("no params-check-row tour in the data"));
+    // Every other tour already seen, so only this one can be due.
+    for t in tours
+        .iter()
+        .filter(|t| t.when != model::TourWhen::ParamsCheckRow)
+    {
+        app.state.tutorial.progress.tour_seen(&t.id);
+    }
+    app.request(AppRequest::SendToRecast {
+        request: HttpMessage::request(b"GET /?q=abc HTTP/1.1\r\nHost: a.test\r\n\r\n".to_vec()),
+        target: Target::new(Scheme::Https, "a.test", 443),
+    });
+    app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()))
+        .keys("ctrl+home right right right right right right right right");
+    app.keys("shift+right shift+right shift+right");
+    app.tick(10_000);
+    app.state.tutorial.tip = None;
+    app.act(Action::Insertion(InsertionCmd::Toggle));
+    app.act(Action::Insertion(InsertionCmd::Open));
+    fn has(entries: &[crate::menu::Entry]) -> bool {
+        entries.iter().any(|e| match e {
+            crate::menu::Entry::Item(i) => {
+                matches!(i.action, Action::InsertionScan { .. }) && i.label.ends_with('…')
+            }
+            crate::menu::Entry::Submenu(s) => has(&s.entries),
+            _ => false,
+        })
+    }
+    let params_row = match &app.state.overlay {
+        Some(crate::app::Overlay::Menu(m)) => has(m.entries()),
+        _ => false,
+    };
+    assert!(
+        params_row,
+        "no check row ending in … in the dropdown:\n{}",
+        app.screen()
+    );
+    assert!(
+        app.state.tutorial.tour.is_none(),
+        "the tour must not show over the open menu"
+    );
+    // Esc closes the menu, and that same action brings the tour (a later
+    // key would carry on past it and count as seen).
+    app.keys("esc");
+    settle(&mut app, &mut rig).await;
+    assert!(
+        app.state.live_on() && !app.state.live_covered(),
+        "live tips are off or covered: overlay {:?} mode {:?}",
+        app.state.overlay.is_some(),
+        app.state.tutorial.mode
+    );
+    assert_eq!(
+        app.state.tutorial.tour.map(|(i, _)| i),
+        Some(want),
+        "the params tour did not follow the closed dropdown (tip {:?}):\n{}",
+        app.state.tutorial.tip.map(|i| model::tips()[i].id.clone()),
+        app.screen()
+    );
 }

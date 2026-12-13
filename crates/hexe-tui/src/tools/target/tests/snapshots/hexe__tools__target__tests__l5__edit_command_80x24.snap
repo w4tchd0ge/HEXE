@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
+assertion_line: 356
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
-│┏ Edit command · ffuf: common paths ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
-│┃                                                                            ┃│
-│┃  Program  /usr/bin/ffuf · 1-9 of 15                                        ┃│
-│┃   1  -u                                                                    ┃│
-│┃   2  {origin}/FUZZ                                                         ┃│
-│┃   3  -w                                                                    ┃│
-│┃   4  {wordlist}                                                            ┃│
-│┃   5  -ac                                                                   ┃│
-│┃   6  -t                                                                    ┃│
-│┃   7  40                                                                    ┃│
-│┃   8  -rate                                                                 ┃│
-│┃   9  100                                                                   ┃│
-│┃  ↺ Reset to the action's command                                           ┃│
-│┃  One argument per field, no shell · {origin} {host} {ip} {port} {scheme}   ┃│
-│┃  {wordlist} {output_file}                                                  ┃│
-│┃  Enter applies · ↑↓ fields · empty = dropped · Esc cancels                 ┃│
-│┃                                                                            ┃│
-│┃                           [ Apply ]   [ Cancel ]                           ┃│
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › Edit command │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸┏ Edit command · ffuf: common paths ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                                            ┃ 
+ ┃  Program  /usr/bin/ffuf · 1-9 of 15                                        ┃ 
+ ┃   1  -u                                                                    ┃ 
+ ┃   2  {origin}/FUZZ                                                         ┃ 
+ ┃   3  -w                                                                    ┃ 
+ ┃   4  {wordlist}                                                            ┃ 
+ ┃   5  -ac                                                                   ┃ 
+ ┃   6  -t                                                                    ┃ 
+ ┃   7  40                                                                    ┃ 
+ ┃   8  -rate                                                                 ┃ 
+ ┃   9  100                                                                   ┃ 
+ ┃  ↺ Reset to the action's command                                           ┃ 
+ ┃  One argument per field, no shell · {origin} {host} {ip} {port} {scheme}   ┃ 
+ ┃  {wordlist} {output_file}                                                  ┃ 
+ ┃  Enter applies · ↑↓ fields · empty = dropped · Esc cancels                 ┃ 
+ ┃                                                                            ┃ 
+ ┃                           [ Apply ]   [ Cancel ]                           ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+ www.example │ Intercept off

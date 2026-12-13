@@ -14,7 +14,7 @@
 //!   are not, since their order would be ambiguous).
 //! - [`InsertionPoint::from_selection`] turns an editor selection into a
 //!   point (F2 `ctrl+i`), recognising the token it covers exactly.
-//! - [`discover`] finds the default points (Auto §, the Scanner): query,
+//! - [`discover`] finds the default points (Auto points, the Scanner): query,
 //!   body and multipart parameter values, cookies, path segments and JSON
 //!   values; header values only through [`discover_with`]. Multipart
 //!   values use [`Param::value`](crate::http::Param::value),
@@ -30,8 +30,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::http::{HttpError, HttpMessage, Span, TokenKind};
 
-pub use discover::{discover, discover_with, BodySkip, DiscoverOptions, Discovery};
-pub use encoding::{Encoding, DEFAULT_URL_ENCODE_CHARS};
+pub use discover::{
+    discover, discover_with, BodySkip, DiscoverOptions, Discovery, MAX_STRUCTURAL_PER_FAMILY,
+};
+pub(crate) use encoding::json_unescape;
+pub(crate) use encoding::names_framing_header;
+pub use encoding::{ChainEncoding, Encoding, DEFAULT_URL_ENCODE_CHARS};
+
+/// What a `path.full` / `path.suffix` payload percent-encodes besides the
+/// line-unsafe bytes: the characters that would end the path early.
+const PATH_LINE_CHARS: &str = "?#";
 
 /// Whether a header is a well-known (standard) one or a non-registered
 /// (custom) one. A 403-bypass check targets `header.value:custom`, Host
@@ -153,8 +161,16 @@ pub enum Context {
     BodyXmlText,
     /// An XML attribute value (`body.xml.attr`).
     BodyXmlAttr,
+    /// SC7.c: the empty point between an XML declaration and the root
+    /// element, where a document type declaration goes
+    /// (`body.xml.prolog`; structural).
+    BodyXmlProlog,
     /// A multipart part's `name="…"` (`body.multipart.name`).
     BodyMultipartName,
+    /// SC7.c: a file part's `filename="…"` (`body.multipart.filename`).
+    BodyMultipartFilename,
+    /// SC7.c: a file part's `Content-Type` value (`body.multipart.type`).
+    BodyMultipartType,
     /// The body of a named multipart part (`body.multipart.value`).
     BodyMultipartValue,
     /// A request header name (`header.name`, `:standard` / `:custom`).
@@ -177,6 +193,25 @@ pub enum Context {
     ProtobufField,
     /// Any other dotted label a plugin detector emits (`vendor.thing`).
     Plugin(String),
+    /// SC4 structural: the request method token (`method`).
+    Method,
+    /// SC4 structural: an empty point at the end of the path (`path.suffix`).
+    PathSuffix,
+    /// SC4 structural: an empty point where a new header line goes
+    /// (`header.append`).
+    HeaderAppend,
+    /// SC4 structural: an empty point where a new query parameter goes
+    /// (`param.append`).
+    ParamAppend,
+    /// SC4 structural: an empty point where a new form field goes
+    /// (`body.form.append`).
+    BodyFormAppend,
+    /// SC4 structural: an empty point where a new member of the JSON object
+    /// at this json-path goes (`body.json.append`).
+    BodyJsonAppend(String),
+    /// SC4 structural: a whole JSON value, quotes included, at this
+    /// json-path (`body.json.raw`).
+    BodyJsonRaw(String),
 }
 
 impl Context {
@@ -192,8 +227,11 @@ impl Context {
             Self::BodyJsonValue(_) => "JSON",
             Self::BodyXmlText => "XML",
             Self::BodyXmlAttr => "XML attr",
+            Self::BodyXmlProlog => "XML prolog",
             Self::BodyMultipartName => "multipart name",
             Self::BodyMultipartValue => "multipart",
+            Self::BodyMultipartFilename => "file name",
+            Self::BodyMultipartType => "file type",
             Self::HeaderName(_) => "header name",
             Self::HeaderValue(_) => "header",
             Self::HeaderHost => "Host",
@@ -204,6 +242,13 @@ impl Context {
             Self::GraphqlField => "GraphQL field",
             Self::ProtobufField => "protobuf field",
             Self::Plugin(_) => "plugin",
+            Self::Method => "method",
+            Self::PathSuffix => "path suffix",
+            Self::HeaderAppend => "new header",
+            Self::ParamAppend => "new URL param",
+            Self::BodyFormAppend => "new body param",
+            Self::BodyJsonAppend(_) => "new JSON member",
+            Self::BodyJsonRaw(_) => "JSON raw value",
         }
     }
 
@@ -212,10 +257,42 @@ impl Context {
         matches!(self, Self::Custom)
     }
 
-    /// The json-path of a [`Context::BodyJsonValue`], if any.
+    /// True for the SC4 structural contexts that add or reshape structure
+    /// (`method`, `path.full`, `path.suffix`, `header.append`,
+    /// `param.append`, `body.form.append`, `body.json.append`,
+    /// `body.json.raw`) and for the names and keys (`param.name`,
+    /// `body.form.name`, `body.json.key`, `header.name`, `cookie.name`).
+    /// Their payloads are not values, so a broad query (`param`, `body`,
+    /// `header`) never matches them; only the exact label does (engine
+    /// decision 3, see [`ContextQuery::matches`]).
+    pub fn is_structural(&self) -> bool {
+        matches!(
+            self,
+            Self::Method
+                | Self::PathFull
+                | Self::PathSuffix
+                | Self::HeaderAppend
+                | Self::ParamAppend
+                | Self::BodyFormAppend
+                | Self::BodyJsonAppend(_)
+                | Self::BodyJsonRaw(_)
+                | Self::BodyXmlProlog
+                | Self::ParamName
+                | Self::BodyFormName
+                | Self::BodyJsonKey
+                | Self::HeaderName(_)
+                | Self::CookieName
+        )
+    }
+
+    /// The json-path of a [`Context::BodyJsonValue`] (the value's own path),
+    /// or of the object a [`Context::BodyJsonAppend`] /
+    /// [`Context::BodyJsonRaw`] point sits in (root `""`), if any.
     pub fn json_path(&self) -> Option<&str> {
         match self {
-            Self::BodyJsonValue(path) => Some(path),
+            Self::BodyJsonValue(path) | Self::BodyJsonAppend(path) | Self::BodyJsonRaw(path) => {
+                Some(path)
+            }
             _ => None,
         }
     }
@@ -227,19 +304,33 @@ impl Context {
                 Encoding::UrlForm
             }
             Self::CookieName | Self::CookieValue => Encoding::Cookie,
-            Self::PathSegment | Self::PathFull => Encoding::UrlPath,
+            Self::PathSegment => Encoding::UrlPath,
+            // A whole path (or a suffix) keeps its `/` and dots; only what
+            // would end the path or split the request line is encoded.
+            Self::PathFull | Self::PathSuffix => Encoding::UrlCharsLine(PATH_LINE_CHARS.to_owned()),
+            // A method token: nothing that splits the request line.
+            Self::Method => Encoding::UrlCharsLine(String::new()),
+            Self::HeaderAppend => Encoding::HeaderLine,
+            Self::ParamAppend | Self::BodyFormAppend => Encoding::AppendPair {
+                name: Vec::new(),
+                lead: "&".to_owned(),
+            },
+            Self::BodyJsonAppend(_) => Encoding::JsonMember { comma: true },
             Self::BodyJsonKey | Self::BodyJsonValue(_) => Encoding::JsonString,
+            Self::BodyXmlText | Self::BodyXmlAttr => Encoding::Xml,
+            Self::BodyMultipartFilename | Self::BodyMultipartType => Encoding::PartHeader,
             Self::HeaderName(_)
             | Self::HeaderValue(_)
             | Self::HeaderHost
-            | Self::BodyXmlText
-            | Self::BodyXmlAttr
+            | Self::BodyXmlProlog
             | Self::BodyMultipartName
             | Self::BodyMultipartValue
             | Self::JwtClaim
             | Self::GraphqlField
             | Self::ProtobufField
-            | Self::Plugin(_) => Encoding::None,
+            | Self::Plugin(_)
+            // A raw JSON value is spliced verbatim (it is body, never head).
+            | Self::BodyJsonRaw(_) => Encoding::None,
             Self::Custom => Encoding::url_chars(DEFAULT_URL_ENCODE_CHARS),
         }
     }
@@ -260,8 +351,11 @@ impl Context {
             Self::BodyJsonValue(_) => (vec!["body", "json", "value"], None),
             Self::BodyXmlText => (vec!["body", "xml", "text"], None),
             Self::BodyXmlAttr => (vec!["body", "xml", "attr"], None),
+            Self::BodyXmlProlog => (vec!["body", "xml", "prolog"], None),
             Self::BodyMultipartName => (vec!["body", "multipart", "name"], None),
             Self::BodyMultipartValue => (vec!["body", "multipart", "value"], None),
+            Self::BodyMultipartFilename => (vec!["body", "multipart", "filename"], None),
+            Self::BodyMultipartType => (vec!["body", "multipart", "type"], None),
             Self::HeaderName(c) => (vec!["header", "name"], Some(c.qualifier())),
             Self::HeaderValue(c) => (vec!["header", "value"], Some(c.qualifier())),
             Self::HeaderHost => (vec!["header"], Some("Host")),
@@ -271,6 +365,13 @@ impl Context {
             Self::JwtClaim => (vec!["jwt", "claim"], None),
             Self::GraphqlField => (vec!["graphql", "field"], None),
             Self::ProtobufField => (vec!["protobuf", "field"], None),
+            Self::Method => (vec!["method"], None),
+            Self::PathSuffix => (vec!["path", "suffix"], None),
+            Self::HeaderAppend => (vec!["header", "append"], None),
+            Self::ParamAppend => (vec!["param", "append"], None),
+            Self::BodyFormAppend => (vec!["body", "form", "append"], None),
+            Self::BodyJsonAppend(_) => (vec!["body", "json", "append"], None),
+            Self::BodyJsonRaw(_) => (vec!["body", "json", "raw"], None),
             Self::Plugin(label) => {
                 let (base, qual) = match label.split_once(':') {
                     Some((b, q)) => (b, Some(q)),
@@ -322,8 +423,11 @@ impl Context {
             (["body", "json", "value"], None) => Some(Self::BodyJsonValue(String::new())),
             (["body", "xml", "text"], None) => Some(Self::BodyXmlText),
             (["body", "xml", "attr"], None) => Some(Self::BodyXmlAttr),
+            (["body", "xml", "prolog"], None) => Some(Self::BodyXmlProlog),
             (["body", "multipart", "name"], None) => Some(Self::BodyMultipartName),
             (["body", "multipart", "value"], None) => Some(Self::BodyMultipartValue),
+            (["body", "multipart", "filename"], None) => Some(Self::BodyMultipartFilename),
+            (["body", "multipart", "type"], None) => Some(Self::BodyMultipartType),
             (["header", "name"], None | Some("custom")) => {
                 Some(Self::HeaderName(HeaderClass::Custom))
             }
@@ -341,6 +445,13 @@ impl Context {
             (["jwt", "claim"], None) => Some(Self::JwtClaim),
             (["graphql", "field"], None) => Some(Self::GraphqlField),
             (["protobuf", "field"], None) => Some(Self::ProtobufField),
+            (["method"], None) => Some(Self::Method),
+            (["path", "suffix"], None) => Some(Self::PathSuffix),
+            (["header", "append"], None) => Some(Self::HeaderAppend),
+            (["param", "append"], None) => Some(Self::ParamAppend),
+            (["body", "form", "append"], None) => Some(Self::BodyFormAppend),
+            (["body", "json", "append"], None) => Some(Self::BodyJsonAppend(String::new())),
+            (["body", "json", "raw"], None) => Some(Self::BodyJsonRaw(String::new())),
             _ => {
                 // A vendor detector label (`Context::Plugin`): two or more
                 // dotted segments of safe lower-case characters, so a bare word
@@ -422,6 +533,20 @@ pub enum InsertionError {
         /// The offending span.
         span: Span,
     },
+    /// An empty value at the `method` point would leave the request line
+    /// without its method (` /a HTTP/1.1`, QA-2631).
+    #[error("insertion point {}..{}: the method may not be empty", span.start, span.end)]
+    EmptyMethod {
+        /// The method point.
+        span: Span,
+    },
+    /// A `header.append` payload names a framing header
+    /// (`Content-Length`, `Transfer-Encoding`): refused (SC4 review item 7).
+    #[error("insertion point {}..{}: an appended framing header is refused", span.start, span.end)]
+    FramingHeader {
+        /// The append point.
+        span: Span,
+    },
     /// Applying the edits failed.
     #[error(transparent)]
     Http(#[from] HttpError),
@@ -451,7 +576,7 @@ impl InsertionPoint {
     /// exactly a recognised token (a parameter or cookie value, a header
     /// value, a path segment, a JSON value) the point gets that context, name
     /// and context encoding; otherwise it is [`Context::Custom`] with the
-    /// default "URL-encode these characters" set.
+    /// default percent-encoded character set.
     pub fn from_selection(msg: &HttpMessage, span: Span) -> Result<Self, InsertionError> {
         check_span(msg.as_bytes(), span)?;
         let (context, name, encoding) = classify_selection(msg, span).unwrap_or_else(|| {
@@ -517,9 +642,16 @@ impl ContextQuery {
     /// point.context`): the query's segments are a prefix of the context's,
     /// and — if the query names a qualifier — the context's qualifier equals
     /// it. A query with no qualifier matches any qualifier (broad).
+    ///
+    /// A structural context ([`Context::is_structural`]) is matched only by
+    /// its full label: a value check (`param`, `header`, `body.json`) is
+    /// never offered where its payload would become a header line, a
+    /// `name=value` pair or a JSON member.
     pub fn matches(&self, context: &Context) -> bool {
         let (segments, qualifier) = context.address();
-        if self.segments.len() > segments.len() {
+        if self.segments.len() > segments.len()
+            || (context.is_structural() && self.segments.len() != segments.len())
+        {
             return false;
         }
         if !self
@@ -544,6 +676,9 @@ impl ContextQuery {
     pub fn matches_point(&self, point: &InsertionPoint) -> bool {
         if self.matches(&point.context) {
             return true;
+        }
+        if point.context.is_structural() {
+            return false; // a structural point is addressed by its label only
         }
         let (segments, qualifier) = point.context.address();
         if segments.len() < 2 {
@@ -597,6 +732,7 @@ fn classify_selection(msg: &HttpMessage, span: Span) -> Option<(Context, String,
         DiscoverOptions {
             headers: true,
             host: false,
+            structural: false,
         },
     )
     .points
@@ -819,7 +955,14 @@ pub fn build_request(
         if !point.matches(template) {
             return Err(InsertionError::StaleTemplate { span: point.span });
         }
-        edits.push((point.span, point.encode(payload)));
+        let encoded = point.encode(payload);
+        if matches!(point.context, Context::Method) && encoded.is_empty() {
+            return Err(InsertionError::EmptyMethod { span: point.span });
+        }
+        if matches!(point.encoding, Encoding::HeaderLine) && names_framing_header(payload) {
+            return Err(InsertionError::FramingHeader { span: point.span });
+        }
+        edits.push((point.span, encoded));
     }
     let mut spans: Vec<Span> = edits.iter().map(|(s, _)| *s).collect();
     spans.sort_by_key(|s| (s.start, s.end));
@@ -834,3 +977,6 @@ pub fn build_request(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod sc4_tests;

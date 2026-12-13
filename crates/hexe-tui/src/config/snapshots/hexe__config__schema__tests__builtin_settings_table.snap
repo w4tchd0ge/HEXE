@@ -1,0 +1,116 @@
+---
+source: crates/hexe-tui/src/config/schema.rs
+expression: dump
+---
+Problems · - · - · read-only
+Proxy · [proxy] · proxy · editable
+  [proxy] listen | Listen address | Str { hint: "ip:port" } | Restart | Some(NonLoopback) | None | None
+  [proxy] intercept_on_start | Intercept on start | Bool | Restart | None | None | None
+  [proxy] upstream_tls_verify | Verify upstream TLS | Bool | Restart | Some(StopVerifying) | None | None
+  [proxy] history_hide | History hides | Str { hint: "comma-separated" } | Now | None | None | None
+Scope · [scope] · scope · editable
+  [scope] manual_enforcement | Manual request scope enforcement | Bool | Now | None | None | None
+Browser · [browser] · browser · editable
+  [browser] binary | Binary | Path { dir: false } | Now | None | Some("searches PATH") | None
+  [browser] profile | Profile | Enum([Choice { value: "project", doc: "Kept in the project: logins survive", unavailable: None }, Choice { value: "throwaway", doc: "Fresh per launch, removed on close", unavailable: None }]) | Now | None | None | None
+  [browser] block_out_of_scope | Refuse out of scope | Bool | Now | None | None | None
+Display · [ui] · ui · editable
+  [ui] key_labels | Key labels | Enum([Choice { value: "physical", doc: "Shifted punctuation as the key: Ctrl+Shift+.", unavailable: None }, Choice { value: "produced", doc: "The character the chord produces: Ctrl+>", unavailable: None }]) | Now | None | None | None
+  [ui] theme | Theme | Enum([Choice { value: "auto", doc: "Dark or light, from the terminal background", unavailable: None }, Choice { value: "dark", doc: "The built-in dark palette", unavailable: None }, Choice { value: "light", doc: "The built-in light palette", unavailable: None }, Choice { value: "ansi", doc: "The terminal's own 16 colours", unavailable: None }]) | Now | None | None | None
+  [ui] color | Colour depth | Enum([Choice { value: "auto", doc: "From NO_COLOR, COLORTERM and TERM", unavailable: None }, Choice { value: "truecolor", doc: "24-bit colour", unavailable: None }, Choice { value: "256", doc: "The 256-colour palette", unavailable: None }, Choice { value: "16", doc: "The 16 ANSI colours", unavailable: None }, Choice { value: "none", doc: "No colours: bold, underline and reverse", unavailable: None }]) | Now | None | None | None
+  [ui] accent | Accent | Str { hint: "name or #rrggbb" } | Now | None | None | None
+  [ui] shell | Shell | Enum([Choice { value: "classic", doc: "Framed panes, tool tabs, sub-tab strips", unavailable: None }, Choice { value: "lens", doc: "Frameless panes: header rules, │ separators", unavailable: None }]) | Now | None | None | None
+  [ui] glyphs | Glyphs | Enum([Choice { value: "auto", doc: "Plain on TERM=linux or a non-UTF-8 locale", unavailable: None }, Choice { value: "unicode", doc: "Block and box glyphs (bars, minimap)", unavailable: None }, Choice { value: "plain", doc: "ASCII fallbacks; no minimap", unavailable: None }]) | Now | None | None | None
+  [ui] terminal | Terminal | Enum([Choice { value: "auto", doc: "Detected from TERM, TERM_PROGRAM, …", unavailable: None }, Choice { value: "kitty", doc: "kitty", unavailable: None }, Choice { value: "wezterm", doc: "WezTerm", unavailable: None }, Choice { value: "ghostty", doc: "Ghostty", unavailable: None }, Choice { value: "alacritty", doc: "Alacritty", unavailable: None }, Choice { value: "foot", doc: "foot", unavailable: None }, Choice { value: "iterm2", doc: "iTerm2", unavailable: None }, Choice { value: "terminal-app", doc: "Terminal.app", unavailable: None }, Choice { value: "windows-terminal", doc: "Windows Terminal", unavailable: None }, Choice { value: "gnome", doc: "GNOME Terminal / VTE", unavailable: None }, Choice { value: "konsole", doc: "Konsole", unavailable: None }, Choice { value: "xterm", doc: "xterm", unavailable: None }, Choice { value: "linux-console", doc: "Linux console", unavailable: None }, Choice { value: "other", doc: "No profile: auto follows the environment", unavailable: None }]) | Now | None | None | None
+  [ui] multiplexer | Inside | Enum([Choice { value: "auto", doc: "Detected: TMUX, ZELLIJ, STY, TERM", unavailable: None }, Choice { value: "none", doc: "Not inside a multiplexer", unavailable: None }, Choice { value: "tmux", doc: "tmux: may hide some keys and pictures", unavailable: None }, Choice { value: "zellij", doc: "zellij: takes some Ctrl keys", unavailable: None }, Choice { value: "screen", doc: "screen: may hide some keys and pictures", unavailable: None }]) | Now | None | None | None
+  [ui] brief_fold_headers | Brief folds | Str { hint: "names, * prefix" } | Now | None | None | None
+  [ui] set_title | Window title | Bool | Now | None | None | None
+Mouse · [mouse] · mouse · editable
+  [mouse] double_click_ms | Double-click | Int { min: 50, max: 2000, step: 50, unit: "ms", special: None } | Now | None | None | None
+  [mouse] scroll_lines | Scroll lines | Int { min: 1, max: 100, step: 1, unit: "lines", special: None } | Now | None | None | None
+  [mouse] hover | Hover highlight | Bool | Now | None | None | None
+Clipboard · [clipboard] · clipboard · editable
+  [clipboard] backend | Clipboard | Enum([Choice { value: "auto", doc: "OSC 52, plus native on a local desktop", unavailable: None }, Choice { value: "osc52", doc: "OSC 52 only: the terminal sets it", unavailable: None }, Choice { value: "native", doc: "The native clipboard only", unavailable: None }, Choice { value: "internal", doc: "hexe's own clipboard: nothing leaves", unavailable: None }]) | Now | None | None | None
+  [clipboard] osc52_max_bytes | OSC 52 limit | Int { min: 1024, max: 10485760, step: 1024, unit: "B", special: None } | Now | None | None | None
+Editors · [editors] · editors · read-only
+Render · [render] · render · editable
+  [render] enabled | Render view | Bool | Now | None | None | None
+  [render] image_backend | Image backend | Enum([Choice { value: "builtin", doc: "hexe's own kitty, iTerm2, Sixel encoders", unavailable: None }, Choice { value: "ratatui-image", doc: "The ratatui-image crate", unavailable: Some("not in this build") }]) | Now | None | None | None
+  [render] protocol | Protocol | Enum([Choice { value: "auto", doc: "Detected at startup", unavailable: None }, Choice { value: "kitty", doc: "The kitty graphics protocol", unavailable: None }, Choice { value: "iterm2", doc: "iTerm2 inline images", unavailable: None }, Choice { value: "sixel", doc: "Sixel", unavailable: None }, Choice { value: "halfblocks", doc: "Unicode half blocks; work everywhere", unavailable: None }]) | Now | None | None | None
+  [render] allow_tmux_passthrough | tmux passthrough | Bool | Now | Some(TmuxPassthrough) | None | None
+  [render] cache_mb | Cache | Int { min: 1, max: 1024, step: 1, unit: "MiB", special: None } | Now | None | None | None
+  [render.renderer] html | HTML | Enum([Choice { value: "auto", doc: "The best renderer available here", unavailable: None }, Choice { value: "off", doc: "Do not render HTML", unavailable: None }, Choice { value: "html.chromium", doc: "A headless Chromium screenshot", unavailable: None }, Choice { value: "html.text", doc: "The page as text", unavailable: None }, Choice { value: "html.source", doc: "The highlighted source", unavailable: None }, Choice { value: "body", doc: "The decoded body as text or hex", unavailable: None }]) | Now | None | None | Some("Renderers")
+  [render.renderer] pdf | PDF | Enum([Choice { value: "auto", doc: "The best renderer available here", unavailable: None }, Choice { value: "off", doc: "Do not render PDF", unavailable: None }, Choice { value: "pdf.hayro", doc: "hayro, in pure Rust", unavailable: None }, Choice { value: "pdf.pdfium", doc: "PDFium", unavailable: None }, Choice { value: "pdf.mupdf", doc: "MuPDF", unavailable: None }, Choice { value: "pdf.text", doc: "The PDF's text", unavailable: None }, Choice { value: "body", doc: "The decoded body as text or hex", unavailable: None }]) | Now | None | None | None
+  [render.renderer] image | Images | Enum([Choice { value: "auto", doc: "The best renderer available here", unavailable: None }, Choice { value: "off", doc: "Do not render images", unavailable: None }, Choice { value: "image", doc: "The picture", unavailable: None }, Choice { value: "body", doc: "The decoded body as text or hex", unavailable: None }]) | Now | None | None | None
+  [render.renderer] svg | SVG | Enum([Choice { value: "auto", doc: "The best renderer available here", unavailable: None }, Choice { value: "off", doc: "Do not render SVG", unavailable: None }, Choice { value: "svg", doc: "The picture, without text", unavailable: None }, Choice { value: "svg.source", doc: "The highlighted source", unavailable: None }, Choice { value: "body", doc: "The decoded body as text or hex", unavailable: None }]) | Now | None | None | None
+  [render.chromium] binary | Binary | Path { dir: false } | Now | None | Some("searches PATH") | Some("Chromium")
+  [render.chromium] timeout_secs | Timeout | Int { min: 1, max: 30, step: 1, unit: "s", special: None } | Now | None | None | None
+  [render.chromium] viewport | Viewport | AutoOrInt { min: 320, max: 2560 } | Now | None | None | None
+  [render.chromium] images | Images | Enum([Choice { value: "none", doc: "No images in rendered HTML", unavailable: None }, Choice { value: "history-only", doc: "From this project's history; no fetch", unavailable: None }]) | Now | None | None | None
+  [render.pdf] max_pages | Max pages | Int { min: 1, max: 20, step: 1, unit: "", special: None } | Now | None | None | Some("PDF")
+  [render.pdf] dpi | DPI | Int { min: 36, max: 200, step: 1, unit: "", special: None } | Now | None | None | None
+  [render.limits.max_body_mb] html | Max HTML body | Int { min: 1, max: 16, step: 1, unit: "MiB", special: None } | Now | None | None | Some("Limits")
+  [render.limits.max_body_mb] svg | Max SVG body | Int { min: 1, max: 8, step: 1, unit: "MiB", special: None } | Now | None | None | None
+  [render.limits.max_body_mb] pdf | Max PDF body | Int { min: 1, max: 32, step: 1, unit: "MiB", special: None } | Now | None | None | None
+  [render.limits.max_body_mb] image | Max image body | Int { min: 1, max: 32, step: 1, unit: "MiB", special: None } | Now | None | None | None
+  [render.limits] max_images | Max images | Int { min: 0, max: 200, step: 1, unit: "", special: None } | Now | None | None | None
+Oracle · [oracle] · oracle · editable · restart
+  [oracle] backend | Backend | Enum([Choice { value: "none", doc: "Oracle off: no server sees anything", unavailable: None }, Choice { value: "interactsh", doc: "An interactsh server at the server URL", unavailable: None }, Choice { value: "hexe-oracle", doc: "Your own hexe-oracle at the server URL", unavailable: None }]) | Restart | None | None | None
+  [oracle] server_url | Server URL | Str { hint: "https://…" } | Restart | Some(PlainHttp) | Some("no server") | None
+  [oracle] token | Token | Secret | Restart | None | Some("no token") | None
+  [oracle] poll_interval_secs | Poll interval | Int { min: 1, max: 3600, step: 1, unit: "s", special: None } | Restart | None | None | None
+  [oracle] accept_invalid_certs | Invalid certs | Bool | Restart | Some(SkipCertChecks) | None | None
+Apprentice · [apprentice] · apprentice · editable
+  [apprentice] confirm | Confirm sends | Enum([Choice { value: "mutations", doc: "Only state-changing sends confirm", unavailable: None }, Choice { value: "all", doc: "Every agent send confirms (safe methods too)", unavailable: None }, Choice { value: "none", doc: "No send confirms (cage still gates scope)", unavailable: None }]) | Restart | None | None | None
+  [apprentice] confirm_checks | Confirm checks | Bool | Restart | None | None | None
+  [apprentice] timeout_secs | Send timeout | Int { min: 1, max: 600, step: 1, unit: "s", special: None } | Restart | None | None | None
+  [apprentice] endpoint | Model endpoint | Str { hint: "http://127.0.0.1:11434/v1" } | Now | None | Some("off") | Some("Built-in model")
+  [apprentice] model | Model | Str { hint: "model id" } | Now | None | Some("none") | None
+  [apprentice] allow_remote | Allow remote | Bool | Now | Some(RemoteModel) | None | None
+  [apprentice] allow_remote_plaintext | Allow plain http | Bool | Now | Some(RemoteModel) | None | None
+  [apprentice] ca_file | CA file | Str { hint: "path.pem" } | Now | None | Some("none") | None
+  [apprentice] use_api_key | Use API key | Bool | Now | None | None | None
+  [apprentice] answer_timeout_secs | Answer time | Int { min: 10, max: 1800, step: 10, unit: "s", special: None } | Now | None | None | None
+  [apprentice] idle_timeout_secs | Idle timeout | Int { min: 5, max: 600, step: 5, unit: "s", special: None } | Now | None | None | None
+  [apprentice] max_rounds | Rounds per answer | Int { min: 1, max: 32, step: 1, unit: "", special: None } | Now | None | None | None
+  [apprentice] answer_bytes | Answer size | Int { min: 4096, max: 262144, step: 4096, unit: "B", special: None } | Now | None | None | None
+  [apprentice] tool_result_bytes | Tool result size | Int { min: 2048, max: 262144, step: 2048, unit: "B", special: None } | Now | None | None | None
+  [apprentice] context_exchanges | Earlier exchanges | Int { min: 0, max: 64, step: 1, unit: "", special: None } | Now | None | None | None
+  [apprentice] context_bytes | Context size | Int { min: 8192, max: 2097152, step: 8192, unit: "B", special: None } | Now | None | None | None
+  [apprentice] memory | Project memory | Enum([Choice { value: "on", doc: "Main thread writes; you review afterwards", unavailable: None }, Choice { value: "review", doc: "Every write waits for your Accept", unavailable: None }, Choice { value: "off", doc: "No memory tools; MEMORY.md is not sent", unavailable: None }]) | Now | None | None | None
+  [apprentice] memory_context_bytes | Memory per prompt | Int { min: 0, max: 262144, step: 1024, unit: "B", special: None } | Now | None | None | None
+  [apprentice] max_tasks | Open tasks | Int { min: 0, max: 8, step: 1, unit: "", special: None } | Now | None | None | None
+  [apprentice] observe | Observe traffic | Bool | Now | None | None | None
+  [apprentice] observe_interval_secs | Observe every | Int { min: 60, max: 3600, step: 60, unit: "s", special: None } | Now | None | None | None
+  [apprentice] observe_remote | Observe remotely | Bool | Now | Some(RemoteObserve) | None | None
+  [apprentice] name_recast_tabs | Name Recast tabs | Bool | Now | None | None | None
+Scanner · [scanner] · scanner · editable
+  [scanner] intrusive_checks | Intrusive checks | Bool | Restart | None | None | None
+  [scanner] passive | Passive checks | Bool | Now | None | None | None
+  [scanner] trusted_origins | Trusted origins | Str { hint: "comma-separated" } | Now | None | Some("none") | None
+Jobs · [jobs] · jobs · editable · restart
+  [jobs] max_concurrent | Max concurrent | Int { min: 1, max: 64, step: 1, unit: "", special: None } | Restart | None | None | None
+  [jobs] per_host_concurrent | Per host | Int { min: 1, max: 16, step: 1, unit: "", special: None } | Restart | None | None | None
+  [jobs] per_host_min_interval_ms | Min interval / host | Int { min: 0, max: 3600000, step: 100, unit: "ms", special: Some((0, "no gap")) } | Restart | None | None | None
+  [jobs] timeout_secs | Timeout | Int { min: 0, max: 604800, step: 60, unit: "s", special: Some((0, "never")) } | Restart | None | None | None
+  [jobs] kill_grace_ms | Kill grace | Int { min: 100, max: 60000, step: 100, unit: "ms", special: None } | Restart | None | None | None
+  [jobs] scrollback_lines | Scrollback | Int { min: 100, max: 100000, step: 100, unit: "lines", special: None } | Restart | None | None | None
+  [jobs] temp_dir | Temp dir | Path { dir: true } | Restart | None | Some("system temp") | None
+Findings · [findings] · findings · editable
+  [findings] duplicate_title_similarity | Duplicate similarity | Float { min: 0.0, max: 1.0, step: 0.05 } | Now | None | None | None
+Target · [target] · target · editable
+  [target] url_template | URL template | Enum([Choice { value: "session", doc: "Carry a same-origin request's session", unavailable: None }, Choice { value: "plain", doc: "Always a bare GET", unavailable: None }]) | Now | None | None | None
+Wordlists · [wordlists] · wordlists · read-only
+Startup · [startup] · startup · editable · restart
+  [startup] mode | Start in | Enum([Choice { value: "prompt", doc: "Ask: recent, a path, new or temporary", unavailable: None }, Choice { value: "temporary", doc: "A temporary project (like --temp)", unavailable: None }, Choice { value: "last", doc: "The project opened last", unavailable: None }]) | Restart | None | None | None
+  [startup] walkthrough_seen | Walkthrough seen | Bool | Restart | None | None | None
+  [startup] terminal_seen | Terminal step seen | Bool | Restart | None | None | None
+Tutorial · [tutorial] · tutorial · editable
+  [tutorial] mode | Help | Enum([Choice { value: "full", doc: "The tutorial was offered; tips and tours on", unavailable: None }, Choice { value: "tips", doc: "Live tips and first-visit tours", unavailable: None }, Choice { value: "off", doc: "No tips, no tours; the tutorial on request", unavailable: None }]) | Now | None | Some("not asked yet · tips") | None
+Logging · [logging] · logging · editable · restart
+  [logging] level | Log level | Enum([Choice { value: "error", doc: "Errors only", unavailable: None }, Choice { value: "warn", doc: "Warnings and errors", unavailable: None }, Choice { value: "info", doc: "The default", unavailable: None }, Choice { value: "debug", doc: "Verbose, hexe's modules only", unavailable: None }, Choice { value: "trace", doc: "Very verbose, hexe's modules only", unavailable: None }]) | Restart | None | None | None
+Tools · [tools.*] · tools · read-only
+Actions · [[actions]] · actions · read-only
+Project · - · - · read-only
+Keymap · - · - · read-only
+Files · - · - · read-only

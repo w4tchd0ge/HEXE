@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 248
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Extensions ▾                                                                   
+━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────
+▸ ○ UNLOADED Acme OAST              │Acme OAST                                  
+  ○ UNLOADED Acme OAST         asks │id       a.ready                           
+  ○ UNLOADED Acme OAST              │version  0.3.0  api 1.6                    
+  ○ UNLOADED Acme OAST              │source   Rhai · directory plugins/acme-oast
+  ○ UNLOADED Acme OAST      changed │state    UNLOADED ·                        
+  ● ENABLED  Acme OAST              │         ready · nothing to approve        
+  ● ENABLED  Acme OAST      partial │         [ Enable ]                        
+  ● ENABLED  Acme OAST      changed │surfaces oracle, settings declared         
+  ✗ INVALID  bad-one                │autoload off · [ Turn on ]                 
+  ● ENABLED  Acme OAST              │                                           
+  ● ENABLED  mine                   │Oracle provider for Acme's interaction     
+  ○ UNLOADED later                  │server                                     
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+ Extensions │ Intercept off         l load · ^G go to · ^P palette · Space menu

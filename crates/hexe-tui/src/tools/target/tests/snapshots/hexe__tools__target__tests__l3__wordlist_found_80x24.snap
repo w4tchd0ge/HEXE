@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l3.rs
+assertion_line: 407
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
-│ / filter…              scope open closed ││ Port        443/tcp on           │
-│    ▼ 192.0.2.10  www.example · Linux … 3 ││             192.0.2.10           │
-│      ▶ 22/tcp    open     ssh OpenSSH 9… ││ State       open · not in the    │
-│      ▶ 80┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓          │
-│ ▸    ▶ 44┃                                                        ┃ TLS      │
-│    ▼ 192.┃  hexe ships no wordlists.                              ┃          │
-│      ▶ 25┃  Found one on this system:                             ┃          │
-│      ▶ 53┃  /usr/share/seclists/Discovery/Web-Content/            ┃.example/ │
-│    ▼ inte┃    common.txt                                          ┃ite map ] │
-│      ▶ 21┃  Use this list saves it as [wordlists] common in       ┃ed yet    │
-│          ┃  config.toml · Settings › Wordlists lists them all.    ┃rule ·    │
-│          ┃      Enter uses it · C chooses a file · Esc closes     ┃irst      │
-│          ┃                                                        ┃10:00 →   │
-│          ┃    [ Use this list ]   [ Choose file… ]   [ Close ]    ┃11:00     │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
-│                                          ││ Observations                     │
-│                                          ││   Loading…                       │
-│                                          ││                                  │
-│                                          ││ Imports                          │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › ffuf: common paths needs a wordlist │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+           ┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  hexe ships no wordlists.                              ┃           
+           ┃  Found one on this system:                             ┃           
+           ┃  /usr/share/seclists/Discovery/Web-Content/            ┃           
+           ┃    common.txt                                          ┃           
+           ┃  Use this list saves it as [wordlists] common in       ┃           
+           ┃  config.toml · Settings › Wordlists lists them all.    ┃           
+           ┃      Enter uses it · C chooses a file · Esc closes     ┃           
+           ┃                                                        ┃           
+           ┃    [ Use this list ]   [ Choose file… ]   [ Close ]    ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map › ffuf: common paths needs a wordlist │ Intercept off

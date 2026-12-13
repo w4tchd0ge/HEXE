@@ -15,6 +15,7 @@ fn defaults() -> Keymap {
 fn src<'a>(km: &'a Keymap, chain: &[Context], enhanced: bool) -> Source<'a> {
     Source {
         plugin: None,
+        commands: None,
         labels: Labeler::new(km, enhanced, KeyLabels::Physical),
         chain: chain.to_vec(),
         env: Env::default(),

@@ -224,6 +224,7 @@ fn point(msg: &HttpMessage, name: &str) -> InsertionPoint {
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: false,
         },
     )
     .points

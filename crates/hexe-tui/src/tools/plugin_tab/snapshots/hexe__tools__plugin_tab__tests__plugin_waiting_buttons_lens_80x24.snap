@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 3170
+assertion_line: 3155
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  ◇ Host notes    host-notes · waiting for host-notes…       [ Refresh ] [ ⋯ ] 5 
 ━ ▸ Hosts · 5 rows · stale ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   api.shop.test  3                                                              
@@ -10,7 +11,6 @@ expression: app.screen()
 ▸ cdn.shop.test  0                                                              
   admin.shop.test  2                                                            
   mail.shop.test  0                                                             
-                                                                                
                                                                                 
                                                                                 
 ─ Notes · stale ────────────────────────────────────────────────────────────────

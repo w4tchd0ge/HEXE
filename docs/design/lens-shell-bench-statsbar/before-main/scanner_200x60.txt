@@ -1,0 +1,60 @@
+ ◆               │ tools  scans · 0 tasks                                                                                                                                                               
+                 │━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ─────────────────────────────────────────────────────────────────────────────
+  Traffic      – │                                                                                           │                                                                                          
+  Held         0 │                                                                                           │ Nothing seen yet.                                                                        
+  Map          0 │                                                                                           │ Passive checks read in-scope traffic only, and the scope is empty.                       
+  Findings     – │                                                                                           │ Add a target in Map › scope.                                                             
+  Signals      0 │                                                                                           │                                                                                          
+▸ Jobs         0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Bench          │                                                                                           │                                                                                          
+  nothing pinned │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                       No scans yet                                        │                                                                                          
+                 │                                     Reveal points: F9                                     │                                                                                          
+                 │                                     then pick a check                                     │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │─ Issue detail ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                   No issue selected                                                                                  
+                 │                                                                                Select a row in Issues                                                                                
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Apprentice   0 │                                                                                                                                                                                      
+  ○ off          │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Proxy          │                                                                                                                                                                                      
+  ○ 127.0.0.1    │                                                                                                                                                                                      
+    :8080        │                                                                                                                                                                                      
+  Intercept off  │                                                                                                                                                                                      
+ Scan tasks │ Intercept off                                                                                                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 

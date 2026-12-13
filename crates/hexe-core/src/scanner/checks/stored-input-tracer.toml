@@ -1,0 +1,31 @@
+# Stored-input tracer (SC8.c). Plants a benign marker that wraps a fresh
+# scan-owned canary token in `<...>`; nothing is judged in the run (an echo in
+# the plant's own response is an in-band reflection, not a stored one). If the
+# token later surfaces in the response of any other recorded, in-scope
+# request (proxy, Recast, scanner, ...), a late issue names the plant and the
+# surfacing. The token is alphanumeric, so the verdict comes from the bytes
+# around it: the whole marker back raw = this check's severity; only the
+# token (its `<...>` encoded or cut) = info. Stores data -> intrusive.
+[check]
+id = "stored-input-tracer"
+name = "Stored input surfaces in another response"
+kind = "single"
+severity = "medium"
+tags = ["stored-input", "second-order", "xss-candidate"]
+class = "intrusive"
+contexts = ["param.value", "body.form.value", "body.json.value"]
+payloads = ["<hexeTRACE:{{canary}}>"]
+description = "A marker sent at this input later appeared in the response of another request, so the value is stored and shown elsewhere (a second-order reflection)."
+verify = "Is the surfacing response meant to show this input? If the marker's surrounding characters came through unescaped, stored output is not encoded for that context; an info-level lead means the value is stored but was encoded where it surfaced."
+remediation = "Encode stored values on output, for the context they are rendered in; validate input on the way in."
+references = ["CWE-79"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  max_confidence = 0.8       # firm: stored and unencoded, the rendering context is open
+
+[check.run]
+calibrate = false
+max_requests = 2

@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Extensions ▾
 ━ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────
                                     │
@@ -8,10 +9,9 @@
                                     │
                                     │
                                     │
-                                    │
-          No plugins loaded         │            No plugin selected
-           l loads plugins          │          Select one for details
-   scripts live in the plugins dir  │
+          No plugins loaded         │
+           l loads plugins          │            No plugin selected
+   scripts live in the plugins dir  │          Select one for details
                                     │
                                     │
                                     │

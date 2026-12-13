@@ -1,17 +1,18 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 833
 expression: a.screen()
 ---
- Traffic ▾ ‹ back │ #2 · proxy · 11-14 22:13 UTC                                
-━ ▸ Request · 103 B ━━━━━ brief  raw  hex ━┃─ Response ────── raw  hex  render ─
-  1 GET /api/v1/users/42 HTTP/1.1          ┃  1 HTTP/1.1 200 OK                 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ ‹ back │ #19 · proxy · 11-14 22:13 UTC                               
+━ ▸ Request · 101 B ━━━━━ brief  raw  hex ━┃─ Response ────── raw  hex  render ─
+  1 GET /search?q=hexe HTTP/1.1            ┃  1 HTTP/1.1 200 OK                 
   2 Host: www.example.com                  ┃  2 Content-Type: text/html         
   3 User-Agent: hexe-test                  ┃  3 Content-Length: 38              
   4 Cookie: session=abc123                 ┃  4                                 
   5                                        ┃  5 <html><title>Hello</title>hi</ht
   6                                        ┃    ml>                             
                                            ┃  6                                 
-                                           ┃                                    
                                            ┃                                    
                                            ┃                                    
                                            ┃                                    

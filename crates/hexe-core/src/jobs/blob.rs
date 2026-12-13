@@ -25,12 +25,7 @@ pub fn pack(bytes: &[u8]) -> (Vec<u8>, &'static str) {
         ruzstd::encoding::compress_to_vec(bytes, ruzstd::encoding::CompressionLevel::Fastest)
     }));
     match packed {
-        Ok(z)
-            if z.len() < bytes.len()
-                && unpack(&z, ZSTD, bytes.len()).ok().as_deref() == Some(bytes) =>
-        {
-            (z, ZSTD)
-        }
+        Ok(z) if z.len() < bytes.len() && frame_is_exactly(&z, bytes) => (z, ZSTD),
         Ok(_) => (bytes.to_vec(), RAW),
         Err(_) => {
             tracing::warn!(
@@ -40,6 +35,16 @@ pub fn pack(bytes: &[u8]) -> (Vec<u8>, &'static str) {
             (bytes.to_vec(), RAW)
         }
     }
+}
+
+/// True when the zstd `frame` decodes to exactly `bytes`: not a prefix of
+/// them and not more. The decoder is asked for one byte more than the
+/// input, so a frame that goes on after it is told apart.
+pub(crate) fn frame_is_exactly(frame: &[u8], bytes: &[u8]) -> bool {
+    unpack(frame, ZSTD, bytes.len().saturating_add(1))
+        .ok()
+        .as_deref()
+        == Some(bytes)
 }
 
 /// Decodes a blob stored by [`pack`]; at most `cap` bytes.

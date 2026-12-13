@@ -2,11 +2,11 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  ›
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings     ›
 ┏ ▸ Item 1 ━━━━━━━━━━━━━━━━━━┓┌ Item 2 ────────────────────┐
 ┃   Nothing to compare yet   ┃│        No items yet        │
-┃   Use Send to Comparer on  ┃│ Both lists show every item │
-┃        two messages        ┃│                            │
+┃   Use Send to Scry on two  ┃│ Both lists show every item │
+┃          messages          ┃│                            │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────┘
   Compare: Words  Bytes    Text  Hex                        
 ┌ Item 1 diff ─────────────────────────────────────────────┐
@@ -17,4 +17,4 @@ expression: screen
 │                     No comparison yet                    │
 │               Pick item 1 and item 2 above               │
 └──────────────────────────────────────────────────────────┘
- Comparer › Item 1 │ Intercept off     ^Q quit · ^P palette
+ Scry › Item 1 │ Intercept off         ^Q quit · ^P palette

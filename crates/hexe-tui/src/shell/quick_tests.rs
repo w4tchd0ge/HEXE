@@ -45,6 +45,14 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
+/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
+/// ST0.b: classic-only, delete with the classic shell.
+fn classic(mut s: AppState) -> AppState {
+    s.theme_inputs.shell = Shell::Classic;
+    s.theme = s.theme.with_shell(Shell::Classic);
+    s
+}
+
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -93,7 +101,8 @@ fn navigation_menu_snapshots() {
     insta::assert_snapshot!("go_menu_lens_120x40", a.screen());
     a.resize(60, 16);
     insta::assert_snapshot!("go_menu_lens_60x16", a.screen());
-    let mut c = app(state_with(""), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell
+    let mut c = app(classic(state_with("")), 80, 24);
     c.keys("ctrl+g");
     insta::assert_snapshot!("go_menu_classic_80x24", c.screen());
     insta::assert_snapshot!("go_menu_classic_80x24_none", c.styled_at(Depth::None));
@@ -116,6 +125,7 @@ async fn mode_menu_snapshots() {
     insta::assert_snapshot!("mode_menu_lens_120x40", a.screen());
     a.resize(60, 16);
     insta::assert_snapshot!("mode_menu_lens_60x16", a.screen());
+    // ST0.b: classic-only, delete with the classic shell
     let mut c = recast(Shell::Classic);
     c.keys("f8");
     insta::assert_snapshot!("mode_menu_classic_80x24", c.screen());
@@ -433,6 +443,9 @@ fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
                     .into_iter()
                     .chain(super::quick_menu::go_learn_rows(true, false))
                     .any(|(a, _)| a == row.action);
+                // Playtest B4: so does the browser row's (every letter of
+                // its name is another row's).
+                let learn = learn || row.action == super::quick_menu::go_browser_row().0;
                 if let Some(c) = super::quick_menu::key_char(&key).filter(|_| !learn) {
                     assert!(
                         c.is_ascii_digit() || super::quick_menu::letter_at(&row.name, c).is_some(),
@@ -490,16 +503,16 @@ fn the_mode_menu_chords_resolve_everywhere() {
 fn a_click_runs_a_row_hover_lights_it_and_a_click_outside_closes() {
     let mut a = traffic(80, 24);
     a.keys("ctrl+g");
-    let (x, y) = a.find_text("Comparer");
+    let (x, y) = a.find_text("Scry");
     a.hover(x, y);
     // A row is a button carrying its own action (an anchor for the tutorial).
     assert!(matches!(
         a.hits().hit(x, y),
-        Some(HitTarget::Button(b)) if **b == Action::SelectTab(ToolId::Comparer.tab())
+        Some(HitTarget::Button(b)) if **b == Action::SelectTab(ToolId::Scry.tab())
     ));
     a.click(x, y);
     assert_eq!(open_kind(&a), None);
-    assert_eq!(a.active(), ToolId::Comparer);
+    assert_eq!(a.active(), ToolId::Scry);
     let mut a = traffic(80, 24);
     a.keys("ctrl+g");
     a.click(1, 2);
@@ -740,9 +753,10 @@ fn resize_panes_is_refused_with_one_pane() {
 
 #[test]
 fn one_mode_at_a_time() {
-    // The classic history view has a list and a detail split, so both modes
-    // are on offer at once (under the lens the list alone has no split).
-    let mut a = app(state_with(""), 80, 24);
+    // At 120 cells the Traffic list and the exchange are two columns with a
+    // gutter, so both modes are on offer at once (at 80 the list alone has
+    // no split).
+    let mut a = traffic(120, 40);
     a.keys("f8 m");
     assert_eq!(a.state.mode, Some(ShellMode::MarkRows));
     a.keys("f8 r");

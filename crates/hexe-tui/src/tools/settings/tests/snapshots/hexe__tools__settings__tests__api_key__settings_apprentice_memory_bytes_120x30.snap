@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
-assertion_line: 194
 expression: app.screen()
 ---
-‹  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice     
+‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice         
 ┌ Sections ──────────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy                │┃   Confirm sends       [mutations]  all  none                                        1 of 3 ┃
 │   Scope                │┃   Confirm checks      [x] on                                                               ┃

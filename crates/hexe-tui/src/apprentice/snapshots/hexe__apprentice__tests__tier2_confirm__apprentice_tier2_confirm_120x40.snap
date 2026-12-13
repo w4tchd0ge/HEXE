@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/apprentice/tier2_confirm_tests.rs
-assertion_line: 107
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Intercept   HTTP history   WebSockets history                                                                          
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                    No traffic yet                                                    │
-│                                         Point your browser at 127.0.0.1:8080                                         │
-│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
-│                                               Ctrl+T toggles intercept                                               │
-│                                     Select a row · . pivots to every next action                                     │
-│                                                                                                                      │
-│                                                                                                                      │
-│                              ┏ Start the Apprentice at Tier 2? ━━━━━━━━━━━━━━━━━━━━━━━┓                              │
-│                              ┃                                                        ┃                              │
-│                              ┃         It can send requests to in-scope hosts.        ┃                              │
-│                              ┃           Y starts it · Enter or Esc cancels           ┃                              │
-│                              ┃                                                        ┃                              │
-└──────────────────────────────┃            [ Start at Tier 2 ]   [ Cancel ]            ┃──────────────────────────────┘
-┌ Request ─────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────────────────────────┐
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                    No request selected                   ││                   No response selected                   │
-│                Select one in HTTP history                ││                Select one in HTTP history                │
-│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
- Proxy › Start the Apprentice at Tier 2? │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                               ┏ Start the Apprentice at Tier 2? ━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                               ┃                                                        ┃                               
+                     No traffic┃         It can send requests to in-scope hosts.        ┃                               
+          Point your browser at┃           Y starts it · Enter or Esc cancels           ┃                               
+  Get the CA certificate at htt┃                                                        ┃───────────────────────────────
+                Ctrl+T toggles ┃            [ Start at Tier 2 ]   [ Cancel ]            ┃                               
+      Select a row · . pivots t┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › Start the Apprentice at Tier 2? │ Intercept off

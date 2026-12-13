@@ -89,6 +89,10 @@ shlex = "2"
 # Private temp file for the external editor round trip (C4).
 tempfile = "3.27.0"
 thiserror = "2"
+# The stats bar's clock (lens shell): the local UTC offset, read once in
+# `main` before any thread starts. Already in the tree via core (same
+# version); `local-offset` adds libc and num_threads, both already locked.
+time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 tokio = { version = "1.53.3", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
 toml = "0.8"
 tracing = "0.1.44"

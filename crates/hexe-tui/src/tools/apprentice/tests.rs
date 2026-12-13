@@ -307,6 +307,10 @@ fn mock_c_cell_by_cell() {
     let app = lens_app(160, 45, mock_c());
     let mock = mock_c_rows();
     let got: Vec<String> = app.screen().lines().map(str::to_owned).collect();
+    // The stats bar takes row 0: what the mock draws from its row 0 down is
+    // one row lower here (`top`); the rail's bottom block and the status
+    // line keep their rows.
+    let top: Vec<&String> = got.iter().skip(1).collect();
     // The rail (columns 0..17): identical but for the counts this state has.
     assert_eq!(cells(&got[36], 0, 17), cells(&mock[36], 0, 17), "rail name");
     assert_eq!(
@@ -314,7 +318,8 @@ fn mock_c_cell_by_cell() {
         cells(&mock[37], 0, 17),
         "rail state"
     );
-    for y in [0usize, 40, 42, 43] {
+    assert_eq!(cells(top[0], 0, 17), cells(&mock[0], 0, 17), "rail row 0");
+    for y in [40usize, 42, 43] {
         assert_eq!(
             cells(&got[y], 0, 17),
             cells(&mock[y], 0, 17),
@@ -322,7 +327,7 @@ fn mock_c_cell_by_cell() {
         );
     }
     // The separators.
-    for (y, line) in got.iter().enumerate().take(44) {
+    for (y, line) in got.iter().enumerate().take(44).skip(1) {
         assert_eq!(line.chars().nth(17), Some('│'), "rail │ row {y}");
         assert_eq!(
             line.chars().nth(80),
@@ -332,19 +337,19 @@ fn mock_c_cell_by_cell() {
         );
     }
     // Context line: the views and `2 new` where the mock has them.
-    assert_eq!(cells(&got[0], 18, 80), cells(&mock[0], 18, 80));
+    assert_eq!(cells(top[0], 18, 80), cells(&mock[0], 18, 80));
     // The list: the mock's rows 1..5 are ours 3..7 (header line, temporary).
     assert_eq!(
-        cells(&got[1], 18, 80),
+        cells(top[1], 18, 80),
         " your pentest data never leaves this box"
     );
     assert_eq!(
-        cells(&got[2], 18, 80),
+        cells(top[2], 18, 80),
         " temporary project · handoffs are not kept"
     );
     for (m, g) in (1..=5).zip(3..=7) {
         assert_eq!(
-            cells(&got[g], 18, 80),
+            cells(top[g], 18, 80),
             cells(&mock[m], 18, 80),
             "list row {m}"
         );
@@ -352,35 +357,35 @@ fn mock_c_cell_by_cell() {
     // The detail: header, Asked, Did, Handed over at the mock's rows.
     // Row 0: the name is quoted (QA-1690); the state and age where the mock
     // has them.
-    assert_eq!(cells(&got[0], 81, 146), " Recipe \"url2-base32\"");
+    assert_eq!(cells(top[0], 81, 146), " Recipe \"url2-base32\"");
     assert_eq!(cells(&mock[0], 81, 146), " Recipe url2-base32");
-    assert_eq!(cells(&got[0], 146, 160), cells(&mock[0], 146, 160));
+    assert_eq!(cells(top[0], 146, 160), cells(&mock[0], 146, 160));
     for y in 1..=7 {
         assert_eq!(
-            cells(&got[y], 81, 160),
+            cells(top[y], 81, 160),
             cells(&mock[y], 81, 160),
             "detail row {y}"
         );
     }
-    assert_eq!(cells(&got[8], 81, 120), "  Recipe  \"url2-base32\"");
+    assert_eq!(cells(top[8], 81, 120), "  Recipe  \"url2-base32\"");
     assert_eq!(
-        cells(&got[8], 120, 160),
+        cells(top[8], 120, 160),
         cells(&mock[8], 120, 160),
         "3 steps"
     );
     for y in 9..=13 {
         assert_eq!(
-            cells(&got[y], 81, 160),
+            cells(top[y], 81, 160),
             cells(&mock[y], 81, 160),
             "card row {y}"
         );
     }
     // The real share string differs; its length is right-aligned the same.
-    assert!(cells(&got[14], 81, 160).starts_with("    hexe:transmutation:v1:"));
-    assert!(got[14].trim_end().ends_with(" chars"), "{}", got[14]);
+    assert!(cells(top[14], 81, 160).starts_with("    hexe:transmutation:v1:"));
+    assert!(top[14].trim_end().ends_with(" chars"), "{}", top[14]);
     for y in 15..=19 {
         assert_eq!(
-            cells(&got[y], 81, 160),
+            cells(top[y], 81, 160),
             cells(&mock[y], 81, 160),
             "detail row {y}"
         );
@@ -739,6 +744,9 @@ fn the_windows_line_names_the_space_menu_without_pushing_out_its_keys() {
             let mut app = App::sized(w, h);
             if lens_shell {
                 app.lens();
+            } else {
+                // ST0.b: classic-only, delete with the classic shell (this half).
+                app.classic();
             }
             app.state.set_apprentice_snapshot(pending_state());
             app.keys("ctrl+shift+a");
@@ -1090,7 +1098,9 @@ fn every_way_in_opens_the_lens() {
     app.press(x, y).release(x, y);
     assert_eq!(app.active(), ToolId::Apprentice, "{}", app.screen());
     // Classic: a tab at the end.
+    // ST0.b: classic-only, delete with the classic shell (this part).
     let mut app = App::sized(200, 40);
+    app.classic();
     app.state.set_apprentice_snapshot(mock_c());
     app.act(Action::Apprentice(Cmd::Show));
     app.settle();
@@ -1113,6 +1123,7 @@ fn every_way_in_opens_the_lens() {
 /// with `‹` / `›` exactly where tabs are hidden.
 #[test]
 fn the_classic_tab_bar_fits_or_overflows_with_the_apprentice_tab() {
+    // ST0.b: classic-only, delete with the classic shell
     assert_eq!(ToolId::ALL.last(), Some(&ToolId::Apprentice));
     let km = crate::keymap::Keymap::defaults().unwrap_or_else(|e| panic!("{e}"));
     for n in 1..=9usize {
@@ -1136,6 +1147,7 @@ fn the_classic_tab_bar_fits_or_overflows_with_the_apprentice_tab() {
     for w in [80u16, 120, 138, 160, 200] {
         for active in [ToolId::Dashboard, ToolId::Settings, ToolId::Apprentice] {
             let mut app = App::sized(w, 24);
+            app.classic();
             app.state.set_apprentice_snapshot(mock_c());
             app.act(Action::SelectTab(active.tab()));
             app.settle();
@@ -1807,7 +1819,7 @@ fn remote_state(clients: usize) -> ApprenticeSnapshot {
 /// The trust line (row 1 of the list column) as drawn, left of any
 /// separator.
 fn trust(app: &App) -> String {
-    row(app, 1)
+    row(app, 2)
         .split('│')
         .next()
         .unwrap_or_default()
@@ -1855,7 +1867,7 @@ fn the_trust_line_stays_true_for_the_session() {
     );
     let app = lens_app(120, 40, remote_state(1));
     let both = |app: &App| {
-        let second = row(app, 2)
+        let second = row(app, 3)
             .split('│')
             .next()
             .unwrap_or_default()
@@ -1871,7 +1883,7 @@ fn the_trust_line_stays_true_for_the_session() {
     );
     // Narrow: wrapped over two rows, never cut (both destinations named).
     let app = lens_app(60, 16, remote_state(1));
-    let two = format!("{} {}", row(&app, 1).trim(), row(&app, 2).trim());
+    let two = format!("{} {}", row(&app, 2).trim(), row(&app, 3).trim());
     assert!(two.contains("api.example.com:443"), "{two}");
     assert!(two.contains("your MCP client"), "{two}");
 }
@@ -2072,7 +2084,7 @@ fn the_lens_says_why_the_observer_does_not_run() {
     snap.observer.phase = ObserverPhase::Off(ObserverOff::MemoryOff);
     let mut app = lens_app(160, 45, snap.clone());
     assert!(
-        row(&app, 0).contains("observer off · memory off"),
+        row(&app, 1).contains("observer off · memory off"),
         "{}",
         app.screen()
     );
@@ -2089,7 +2101,7 @@ fn the_lens_says_why_the_observer_does_not_run() {
     );
     app.act(Action::Apprentice(Cmd::View(LensTab::Activity)));
     assert!(
-        row(&app, 0).contains("observer off · example project"),
+        row(&app, 1).contains("observer off · example project"),
         "{}",
         app.screen()
     );
@@ -2111,7 +2123,7 @@ fn the_lens_says_why_the_observer_does_not_run() {
     ] {
         snap.observer.phase = phase;
         let app = lens_app(160, 45, snap.clone());
-        assert!(row(&app, 0).contains(words), "{}", app.screen());
+        assert!(row(&app, 1).contains(words), "{}", app.screen());
     }
 }
 

@@ -41,11 +41,12 @@ use std::time::Instant;
 
 use hexe_core::history::{
     Highlight, HistoryBase, HistoryId, HistoryQuery, HistoryRecord, HistorySummary, HistoryTally,
+    ToolSource,
 };
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::Frame;
 
-use self::actions::LoggerCmd;
+use self::actions::{LoggerCmd, SourceChip};
 use super::proxy::actions::{FilterToggle, HistoryAction, HistoryColumn};
 use super::proxy::api::HistoryApi;
 use super::proxy::columns;
@@ -265,6 +266,10 @@ pub struct Logger {
     last_seen: Option<HistoryId>,
     /// Logging is paused.
     paused: Option<Paused>,
+    /// The sources a row was seen from this session (a live row, or a row
+    /// of a loaded page): a source without an always-shown chip gets its
+    /// chip once it is in here (QA-2910).
+    sources_seen: BTreeSet<SourceChip>,
     /// Closed spans left out: past pauses, and a Clear (`0..=last`).
     gaps: Vec<RangeInclusive<HistoryId>>,
     /// Lens shell (U4): the peek, the opened exchange, the fold list.
@@ -297,7 +302,9 @@ pub(crate) fn no_longer_exists(id: HistoryId) -> String {
 
 impl Default for Logger {
     fn default() -> Self {
-        let mut table = HistoryTable::default();
+        // Newest first, like the Proxy history (playtest B3, the user's
+        // answer of 2026-12-13): the newest row is the top row.
+        let mut table = HistoryTable::default().newest_first();
         table.filter.structured = true;
         Self {
             pending_peek: None,
@@ -318,6 +325,7 @@ impl Default for Logger {
             rows_area: None,
             last_seen: None,
             paused: None,
+            sources_seen: BTreeSet::new(),
             gaps: Vec::new(),
             traffic: super::peek::TrafficLens::default(),
             mark: None,
@@ -451,6 +459,18 @@ impl Logger {
             }
         }
         out
+    }
+
+    /// True once a row recorded by `chip`'s tool was seen this session.
+    pub fn has_rows_from(&self, chip: SourceChip) -> bool {
+        self.sources_seen.contains(&chip)
+    }
+
+    /// Notes the tool a seen row came from ([`Self::has_rows_from`]).
+    fn note_source(&mut self, source: &ToolSource) {
+        if let Some(chip) = SourceChip::ALL.into_iter().find(|c| c.source() == *source) {
+            self.sources_seen.insert(chip);
+        }
     }
 
     /// True while logging is paused (not once resumed, while the
@@ -1172,13 +1192,17 @@ impl Logger {
                     }
                 }
                 HistoryAction::Filter(t) => {
-                    if *t == FilterToggle::Clear {
+                    if matches!(t, FilterToggle::Clear | FilterToggle::Reset) {
                         self.filter_before.clear();
                         if let Some(Input::Filter(f)) = &mut self.input {
                             *f = LineInput::default();
                         }
                     }
                     self.table.toggle_filter(*t, api);
+                    // B8: the hide list belongs to Proxy history only.
+                    if *t == FilterToggle::HideList {
+                        cx.toast("The hide list is for Proxy history", ToastLevel::Info);
+                    }
                     if *t == FilterToggle::InScope
                         && self.table.filter.is_on(*t)
                         && api.is_some_and(|a| a.every_row_in_scope())
@@ -1616,6 +1640,7 @@ impl Logger {
         match notice {
             EngineNotice::HistoryAdded { summary, total } => {
                 self.seen(Some(summary.id));
+                self.note_source(&summary.source);
                 self.table.on_added(summary, *total, now, api);
                 if self.lens.drawn {
                     self.table.select_newest_if_untouched(api);
@@ -1642,6 +1667,9 @@ impl Logger {
                 tally,
             } => {
                 self.seen(tally.as_ref().and_then(|t| t.last_id));
+                for row in result.iter().flatten() {
+                    self.note_source(&row.source);
+                }
                 if self.on_show_wait(*request, result, api, now) {
                     // QA-2464: a Show in Traffic's existence check.
                 } else if !self.seek.on_page(&mut self.table, *request, result, api) {
@@ -1726,7 +1754,7 @@ impl Logger {
                 .enabled_if(request.is_none(), request.unwrap_or_default())
                 .into(),
         );
-        entries.extend(menu::comparer_row_entries(request, response));
+        entries.extend(menu::scry_row_entries(request, response));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
         entries.extend([
@@ -1830,7 +1858,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Logger),
         settings_section: None,
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -2113,6 +2141,8 @@ impl ToolView for Logger {
         }
         // U3: only the lens list asks for facets.
         if rows_drawn {
+            // The status hints follow it: a change draws again.
+            changed |= self.lens.drawn != lens_drawn;
             self.lens.drawn = lens_drawn;
             self.table.set_facets_wanted(lens_drawn);
         }

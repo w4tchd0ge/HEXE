@@ -26,7 +26,7 @@ Status ∈ {Implemented, Partial, Missing, Divergent}. Citations are
 | Live payload workbench tab ("CyberChef-in-terminal") | §7 | Implemented | `crates/hexe-tui/src/tools/transmuter/mod.rs:1` (G2 stacked-panel live chain, Smart decode, JWT) | Panel-stack live chain rather than an explicit named-recipe chain editor, but the workbench intent is met; recipes are the separate Cauldron tool. |
 | v1 scope = payload-only (no request-structure mutation) | §7 | Implemented | All transforms/ops are `bytes -> bytes`; no content-type/body-rewrap op present | Consistent with the locked v1 scope. |
 
-## §9 — Oracle (OAST / self-hosted collaborator)
+## §9 — Oracle (OAST / self-hosted interaction server)
 
 | Feature | Spec § | Status | Code references | Notes/divergences |
 |---|---|---|---|---|

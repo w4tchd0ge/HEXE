@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 1020
+assertion_line: 1021
 expression: none
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 GET /login  2 GET /account  to http://127.0.0.1:9000
     · 0-1 @surface r | 1-8 accent@surface br | 8-24 text_muted@surface | 24-40 text@surface bu | 40-43 text_muted@surface | 43-120 text@surface
  [ Cast ]  [ Cast group ]  group flow · 2 of 2 · sequence, one connection ▾    [ Group… ]  [ Cast Settings ]  [ + New ]
@@ -23,8 +25,6 @@ expression: none
     · 2-3 text_muted | 60-61 border
   7                                                         │
     · 2-3 text_muted | 60-61 border
-                                                            │
-    · 60-61 border
                                                             │
     · 60-61 border
                                                             │

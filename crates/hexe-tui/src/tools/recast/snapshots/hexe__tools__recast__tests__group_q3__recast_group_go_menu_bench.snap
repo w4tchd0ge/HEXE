@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 400
 expression: menu
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
                  │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │─ Request · 72 B ──────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
@@ -11,24 +13,23 @@ expression: menu
   Signals      0 │  4                                                                    │                                                                      
   Jobs         0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Bench          │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
-  ▼ login flow   │                                  ┃  Lenses                     Tools and pages         ┃                                                     
-    GET /login   │                                  ┃▸ Traffic              –     Recast                  ┃                                                     
-    GET /account │                                  ┃  Held                 0     Ritual                  ┃                                                     
-▸   GET /search  │                                  ┃  Map                  0     Transmuter              ┃                                                     
-  GET /api/v1/c… │                                  ┃  Findings             –     Comparer                ┃                                                     
-                 │                                  ┃  Signals              0     Settings                ┃                                                     
-                 │                                  ┃  Jobs                 0     Extensions              ┃                                                     
-                 │                                  ┃  Apprentice           0                             ┃                                                     
-                 │                                  ┃                             Bench                   ┃                                                     
-                 │                                  ┃  Learn                      ▼ login flow            ┃                                                     
-                 │                                  ┃  k Start the tutorial       1   GET /login          ┃                                                     
-                 │                                  ┃  b Practice tasks           2   GET /account        ┃           No response yet                           
-                 │                                  ┃  w Open example project     3   GET /search         ┃ Appears after you send the request                  
-                 │                                  ┃                             4 GET /api/v1/cart      ┃                                                     
+                 │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+  Bench          │                                  ┃  Lenses                     Tools and pages         ┃                                                     
+▸ Recast       4 │                                  ┃▸ Traffic              –     Recast                  ┃                                                     
+  Ritual       0 │                                  ┃  Held                 0     Ritual                  ┃                                                     
+  Scanner      0 │                                  ┃  Map                  0     Transmuter              ┃                                                     
+                 │                                  ┃  Findings             –     Scry                    ┃                                                     
+                 │                                  ┃  Signals              0     v HEXE's browser        ┃                                                     
+                 │                                  ┃  Jobs                 0     Settings                ┃                                                     
+                 │                                  ┃  Apprentice           0     Extensions              ┃                                                     
                  │                                  ┃                                                     ┃                                                     
+                 │                                  ┃  Learn                      Bench                   ┃                                                     
+                 │                                  ┃  k Start the tutorial       1 Recast               4┃                                                     
+                 │                                  ┃  b Practice tasks           2 Ritual               0┃                                                     
+                 │                                  ┃  w Open example project     3 Scanner              0┃           No response yet                           
+                 │                                  ┃                                                     ┃ Appears after you send the request                  
                  │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
+                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

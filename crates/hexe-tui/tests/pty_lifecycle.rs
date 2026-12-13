@@ -19,9 +19,9 @@ use support::pty::{assert_restored, find, rfind, Spawn, WAIT};
 /// Generous: a debug build on a loaded CI box.
 const EXIT: Duration = Duration::from_secs(30);
 
-/// Waits for the first frame (the tab bar is drawn).
+/// Waits for the first frame (the lens navigation is drawn).
 fn first_frame(run: &mut support::pty::PtyRun) {
-    run.wait_for_text("Proxy");
+    run.wait_for_text("Traffic");
 }
 
 #[test]

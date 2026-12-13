@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
@@ -11,16 +12,15 @@
                                                          │                  Select one in HTTP history
                                                          │                 Ctrl+R Recast · Alt+I Ritual
                                                          │
-                                                         │
                          ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                          ┃ How much help do you want? You can change this in Settings.        ┃
                          ┃                                                                    ┃
-                     No t┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
-          Point your brow┃  Live tips only             one line, when it is useful            ┃
-  Get the CA certificate ┃  No tutorial                no tour and no tips                    ┃
-                Ctrl+T to┃                                                                    ┃─────────────────────────
-      Select a row · . pi┃ The demo shop runs on this machine. Nothing leaves it.             ┃
-                         ┃                                                                    ┃
+                         ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+                     No t┃  Live tips only             one line, when it is useful            ┃
+          Point your brow┃  No tutorial                no tour and no tips                    ┃
+  Get the CA certificate ┃                                                                    ┃─────────────────────────
+                Ctrl+T to┃ The demo shop runs on this machine. Nothing leaves it.             ┃
+      Select a row · . pi┃                                                                    ┃
                          ┃  [ Start ]                                                         ┃
                          ┃                                                                    ┃
                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

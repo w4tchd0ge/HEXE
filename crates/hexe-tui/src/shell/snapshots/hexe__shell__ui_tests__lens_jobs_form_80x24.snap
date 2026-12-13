@@ -2,16 +2,16 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Jobs ▾ tools  scans                                                     0 jobs 
 ─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
                                                                                 
                                                                                 
                                    No jobs yet                                  
-                   n runs nmap, ffuf or subfinder on a target                   
-                    You see the exact command before it runs                    
+               n runs nmap, ffuf, subfinder or sslscan on a target              
     ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
     ┃                                                                      ┃    
-    ┃  Tool      nmap   ffuf   subfinder                                   ┃    
+    ┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃    
     ┃  Target    10.0.0.5                                                  ┃    
 ─ Ou┃                                                                      ┃────
     ┃  Host, IP or CIDR · top 1000 ports, service versions                 ┃    

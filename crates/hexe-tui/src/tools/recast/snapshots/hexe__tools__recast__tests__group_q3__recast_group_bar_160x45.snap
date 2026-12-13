@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/recast/group_tests.rs
 assertion_line: 129
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
                  │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
@@ -14,11 +15,11 @@ expression: screen
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
   Bench          │                                                                       │                                                                      
-  ▼ login flow   │                                                                       │                                                                      
-    GET /login   │                                                                       │                                                                      
-    GET /account │                                                                       │                                                                      
-▸   GET /search  │                                                                       │                                                                      
-  GET /api/v1/c… │                                                                       │                                                                      
+▸ Recast       4 │                                                                       │                                                                      
+  Ritual       0 │                                                                       │                                                                      
+  Scanner      0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -27,7 +28,6 @@ expression: screen
                  │                                                                       │                                                                      
                  │                                                                       │                            No response yet                           
                  │                                                                       │                  Appears after you send the request                  
-                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

@@ -1,15 +1,15 @@
-//! Scry: the shared comparison component. Spec: `docs/ux/comparer.md`
-//! (Scry section).
+//! Scry: the shared comparison component. Spec: `docs/ux/scry.md`
+//! (§10).
 //!
 //! # Pieces
 //!
 //! - [`view::DiffView`]: two read-only editors with the differences as
 //!   overlays (side by side) or one line-oriented pane ([`unified`]), a
-//!   current-difference cursor and synced scrolling. The Comparer tab's
+//!   current-difference cursor and synced scrolling. The Scry tab's
 //!   comparison is one; so is the overlay's.
-//! - [`Scry`]: the overlay. An app-level field (`AppState::scry`), not an
+//! - [`ScryOverlay`]: the overlay. An app-level field (`AppState::scry`), not an
 //!   `Overlay` variant (it holds editors), drawn over the current tool with
-//!   its own keymap context `[scry]`. It compares two [`ScryItem`]s (a
+//!   its own keymap context `[scry_overlay]`. It compares two [`ScryItem`]s (a
 //!   request/response pair each) part by part: `Request | Response`,
 //!   words or bytes, side by side or unified.
 //! - The anchor flow: `scry.anchor` copies the active tool's
@@ -26,16 +26,16 @@
 //! de-chunked and content-decoded through R1's bounded
 //! [`decode_body`]) when every side that declares a coding decodes, the
 //! view Ritual's `W`/`L` columns read (QA-2420); the summary says
-//! `decoded body`. `scry.decoded` switches to the raw bytes (authoritative,
+//! `decoded body`. `scry_overlay.decoded` switches to the raw bytes (authoritative,
 //! always reachable) and back. A side that fails to decode, names a coding
 //! HEXE cannot undo, or exceeds the caps ([`DECODE_INPUT_MAX`] raw,
 //! [`DECODE_OUTPUT_MAX`] decoded: the decode runs on the UI thread) falls
-//! back to the raw bytes with the reason. The Comparer tab still diffs raw.
+//! back to the raw bytes with the reason. The Scry tab still diffs raw.
 //!
-//! A comparison runs through the Comparer's [`CompareJob`]: small pairs
+//! A comparison runs through the Scry's [`CompareJob`]: small pairs
 //! inline ([`CompareJob::run_inline`]), larger ones on the engine's
 //! blocking pool through its own lane (so a Scry comparison never cancels
-//! the Comparer tab's, or the other way round); until the answer lands the
+//! the Scry tab's, or the other way round); until the answer lands the
 //! overlay says `comparing…`. A side over [`MAX_INPUT`] is refused before
 //! any work (`too large to compare`).
 
@@ -52,7 +52,7 @@ use hexe_core::http::decode::{decode_body, DecodeLimits, DecodeStatus};
 use hexe_core::http::HttpMessage;
 use ratatui::layout::{Position, Rect};
 
-pub use self::actions::ScryCmd;
+pub use self::actions::ScryOverlayCmd;
 use self::view::{diff_options, DiffLayout, DiffView, Step};
 use crate::action::{Action, MouseAt, ScrollDir};
 use crate::editor::{EditorOutcome, EditorView};
@@ -60,7 +60,7 @@ use crate::engine::compare::CompareJob;
 use crate::engine::{EngineHandle, RequestId};
 use crate::hit::{HitMap, LayoutNote};
 use crate::toast::ToastLevel;
-use crate::tools::comparer::ComparerApi;
+use crate::tools::scry::ScryApi;
 
 /// The layout-note "tool" index the overlay records its geometry under.
 /// Its own number: `usize::MAX - 3` is the tutorial's (its failed-draw slot
@@ -132,11 +132,11 @@ fn decoded_message(m: &HttpMessage) -> Result<Option<HttpMessage>, String> {
 }
 
 /// The engine's Scry lane ([`EngineHandle::compare_scry`]) as a
-/// [`ComparerApi`].
+/// [`ScryApi`].
 #[derive(Debug, Clone, Copy)]
 pub struct ScryLane<'a>(pub &'a EngineHandle);
 
-impl ComparerApi for ScryLane<'_> {
+impl ScryApi for ScryLane<'_> {
     fn compare(&self, job: CompareJob) -> RequestId {
         self.0.compare_scry(job)
     }
@@ -271,15 +271,15 @@ pub enum Outcome {
     Toast(String, ToastLevel),
     /// Close the overlay.
     Close,
-    /// Add both messages of the shown part to the Comparer tab.
-    ToComparer,
+    /// Add both messages of the shown part to the Scry tab.
+    ToTab,
     /// Copy this text (the selection of the focused side).
     Copy(String),
 }
 
 /// The Scry overlay (see the module docs).
 #[derive(Debug)]
-pub struct Scry {
+pub struct ScryOverlay {
     /// Item A (left).
     pub a: ScryItem,
     /// Item B (right).
@@ -290,7 +290,7 @@ pub struct Scry {
     state: ScryState,
     /// The compared part looks binary.
     binary: bool,
-    /// The operator asked for raw response bodies (`scry.decoded`).
+    /// The operator asked for raw response bodies (`scry_overlay.decoded`).
     raw: bool,
     /// Which body bytes the response comparison shows.
     body_view: BodyView,
@@ -310,7 +310,7 @@ pub struct Scry {
     load_errors: [Option<String>; 2],
 }
 
-impl Scry {
+impl ScryOverlay {
     /// A Scry of `a` against `b`, laid out for a `width`-column screen:
     /// the responses when both have one, unified below [`WIDE`] columns.
     /// Nothing is compared until [`Scry::start`].
@@ -373,7 +373,7 @@ impl Scry {
         &mut self,
         request: RequestId,
         result: &Result<Option<Box<hexe_core::history::HistoryRecord>>, String>,
-        api: Option<&dyn ComparerApi>,
+        api: Option<&dyn ScryApi>,
     ) -> bool {
         let Some(side) = self.loads.iter().position(|l| *l == Some(request)) else {
             return false;
@@ -497,7 +497,7 @@ impl Scry {
 
     /// Decoded ⇄ raw response bodies (recomparing; a no-op toast when
     /// there is nothing to decode).
-    pub fn toggle_decoded(&mut self, api: Option<&dyn ComparerApi>) -> Outcome {
+    pub fn toggle_decoded(&mut self, api: Option<&dyn ScryApi>) -> Outcome {
         if self.part != ScryPart::Response || self.body_view == BodyView::Plain {
             return Outcome::Toast(
                 "Nothing to decode · the bodies are plain".into(),
@@ -534,7 +534,7 @@ impl Scry {
     /// Compares the shown part of A and B: inline when small, else on the
     /// engine (`api`; without one the job waits for [`Scry::dispatch`]).
     /// Binary content switches a word diff to bytes.
-    pub fn start(&mut self, api: Option<&dyn ComparerApi>) {
+    pub fn start(&mut self, api: Option<&dyn ScryApi>) {
         self.views = [None, None];
         if self.loading() {
             self.state = ScryState::Loading;
@@ -602,7 +602,7 @@ impl Scry {
     }
 
     /// Sends a job that waited for the engine.
-    pub fn dispatch(&mut self, api: Option<&dyn ComparerApi>) {
+    pub fn dispatch(&mut self, api: Option<&dyn ScryApi>) {
         if let (ScryState::Comparing { request, job }, Some(api)) = (&mut self.state, api) {
             if request.is_none() {
                 *request = Some(api.compare((**job).clone()));
@@ -634,7 +634,7 @@ impl Scry {
     }
 
     /// Shows `part` (recomparing).
-    pub fn set_part(&mut self, part: ScryPart, api: Option<&dyn ComparerApi>) {
+    pub fn set_part(&mut self, part: ScryPart, api: Option<&dyn ScryApi>) {
         if self.part != part {
             self.part = part;
             self.binary = false;
@@ -643,7 +643,7 @@ impl Scry {
     }
 
     /// Words ⇄ bytes (recomparing).
-    pub fn toggle_mode(&mut self, api: Option<&dyn ComparerApi>) {
+    pub fn toggle_mode(&mut self, api: Option<&dyn ScryApi>) {
         self.mode = match self.mode {
             Mode::Words => Mode::Bytes,
             Mode::Bytes => Mode::Words,
@@ -719,20 +719,22 @@ impl Scry {
     }
 
     /// A Scry command.
-    fn command(&mut self, cmd: ScryCmd, api: Option<&dyn ComparerApi>) -> Outcome {
+    fn command(&mut self, cmd: ScryOverlayCmd, api: Option<&dyn ScryApi>) -> Outcome {
         match cmd {
-            ScryCmd::NextDiff => return self.step(true),
-            ScryCmd::PrevDiff => return self.step(false),
-            ScryCmd::Layout => {
+            ScryOverlayCmd::NextDiff => return self.step(true),
+            ScryOverlayCmd::PrevDiff => return self.step(false),
+            ScryOverlayCmd::Layout => {
                 self.layout_pinned = true;
                 self.toggle_layout();
             }
-            ScryCmd::Mode => self.toggle_mode(api),
-            ScryCmd::Decoded => return self.toggle_decoded(api),
-            ScryCmd::Part => self.set_part(self.part.other(), api),
-            ScryCmd::ShowPart(p) => self.set_part(p, api),
-            ScryCmd::ToComparer => return Outcome::ToComparer,
-            ScryCmd::Anchor | ScryCmd::Compare | ScryCmd::ClearAnchor => return Outcome::Ignored,
+            ScryOverlayCmd::Mode => self.toggle_mode(api),
+            ScryOverlayCmd::Decoded => return self.toggle_decoded(api),
+            ScryOverlayCmd::Part => self.set_part(self.part.other(), api),
+            ScryOverlayCmd::ShowPart(p) => self.set_part(p, api),
+            ScryOverlayCmd::ToTab => return Outcome::ToTab,
+            ScryOverlayCmd::Anchor | ScryOverlayCmd::Compare | ScryOverlayCmd::ClearAnchor => {
+                return Outcome::Ignored
+            }
         }
         Outcome::Handled
     }
@@ -765,11 +767,11 @@ impl Scry {
 
     /// Handles `action` while the overlay is open. Everything that is not
     /// the overlay's is [`Outcome::Ignored`] (the app decides).
-    pub fn handle(&mut self, action: &Action, api: Option<&dyn ComparerApi>) -> Outcome {
+    pub fn handle(&mut self, action: &Action, api: Option<&dyn ScryApi>) -> Outcome {
         let unified = self.layout == DiffLayout::Unified;
         match action {
             Action::Cancel => Outcome::Close,
-            Action::Scry(cmd) => self.command(*cmd, api),
+            Action::ScryOverlay(cmd) => self.command(*cmd, api),
             Action::ScrollUp => {
                 self.scroll(-1);
                 Outcome::Handled

@@ -2,19 +2,19 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept   HTTP history   WebSockets history              
-┏ ▸ HTTP history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                      No traffic yet                      ┃
-┃           Point your browser at 127.0.0.1:8080           ┃
-┃   Get the CA certificate at http://127.0.0.1:8080/cert   ┃
-┃                 Ctrl+T toggles intercept                 ┃
-┃       Select a row · . pivots to every next action       ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────────────────────────┐
-│                    No request selected                   │
-└──────────────────────────────────────────────────────────┘
-┌ Response ────────────────────────────────────────────────┐
-│                   No response selected                   │
-└──────────────────────────────────────────────────────────┘
- Proxy │ Intercept off      / filter · . pivot · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
+                                                            
+                                                            
+                                                            
+                                                            
+                       No traffic yet                       
+            Point your browser at 127.0.0.1:8080            
+    Get the CA certificate at http://127.0.0.1:8080/cert    
+                  Ctrl+T toggles intercept                  
+        Select a row · . pivots to every next action        
+                                                            
+                                                            
+                                                            
+                                                            
+ HTTP history │ Intercept off           / filter · ^G go to

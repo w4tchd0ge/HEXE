@@ -52,7 +52,9 @@ use crate::tools::recast::input::LineInput;
 pub enum Field<'a> {
     /// A Recast-style input.
     Line(&'a LineInput),
-    /// Text with a caret (a char index).
+    /// Text with a caret (a char index). Every field is a [`LineInput`]
+    /// since E8, so only this module's tests still build it.
+    #[cfg_attr(not(test), allow(dead_code))]
     Text {
         /// The text (no control characters).
         text: &'a str,
@@ -512,10 +514,17 @@ impl Count {
         }
     }
 
+    /// `20`, `12 of 20`; from 10,000 up each number is a
+    /// [`crate::ui::compact_count`] (`12.3k of 48.0k`, playtest E4). The
+    /// exact numbers stay reachable: the position beside it keeps the
+    /// row's own number exact.
     fn number(&self) -> String {
+        use crate::ui::compact_count;
         match self.total {
-            Some(t) if t != self.shown => format!("{} of {t}", self.shown),
-            _ => self.shown.to_string(),
+            Some(t) if t != self.shown => {
+                format!("{} of {}", compact_count(self.shown), compact_count(t))
+            }
+            _ => compact_count(self.shown),
         }
     }
 }

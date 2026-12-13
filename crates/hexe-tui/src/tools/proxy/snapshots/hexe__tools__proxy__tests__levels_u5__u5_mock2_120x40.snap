@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 156
+assertion_line: 160
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                        ◆ temporary 
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:46:10 UTC                                   
     # Method Path                           Status  Size │─ Request · 275 B ────────────────────────── brief  raw  hex ─
     1 GET    /                                 200   481 │  1 POST /api/v1/cart HTTP/1.1                                
@@ -22,10 +23,9 @@ expression: screen
    15 PUT    /api/v1/users/42                  200   266 │                                                              
    16 DELETE /api/v1/users/42                  200   266 │                                                              
    17 GET    /favicon.ico                      404   182 │                                                              
-   18 GET    /api/v1/orders                    200  2299 │                                                              
-   19 GET    /account                          200   441 │─ Response · 193 B · 0 ms ───────────────── raw  hex  render ─
-   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 HTTP/1.1 201 Created                                      
-                                                         │  2 Server: BaseHTTP/0.6 Python/3.13.18                       
+   18 GET    /api/v1/orders                    200  2299 │─ Response · 193 B · 0 ms ───────────────── raw  hex  render ─
+   19 GET    /account                          200   441 │  1 HTTP/1.1 201 Created                                      
+   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  2 Server: BaseHTTP/0.6 Python/3.13.18                       
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       
                                                          │  4 Content-Type: application/json                            
                                                          │  5 Content-Length: 24                                        

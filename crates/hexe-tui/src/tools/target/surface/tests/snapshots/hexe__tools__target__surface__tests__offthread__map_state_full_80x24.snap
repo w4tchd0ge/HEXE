@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 assertion_line: 560
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
    Host, service, path                                          Req Status Sev. 
 ▸  ▼ big.test                                                    40 ▄▄▄▄▄▄      
@@ -19,7 +20,6 @@ expression: app.screen()
          /p9  GET                                                 1 ▄▄▄▄▄▄      
          /p10  GET                                                1 ▄▄▄▄▄▄      
    Map full · showing the first 200 000 items                                   
-                                                                                
                                                                                 
                                                                                 
                                                                                 

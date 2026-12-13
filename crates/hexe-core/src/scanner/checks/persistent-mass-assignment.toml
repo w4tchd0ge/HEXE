@@ -1,0 +1,44 @@
+# Persistent mass assignment (SC5). Step 1 appends an unexpected member with a
+# fresh marker value to the JSON object; step 2 reads the object back from the
+# `read_url` parameter (required: the page that shows the stored object). The
+# member persisting on the read is the finding; an echo in step 1's own
+# response is not. Writes a field -> intrusive.
+[check]
+id = "persistent-mass-assignment"
+name = "Unexpected member stored on the object"
+kind = "sequence"
+severity = "high"
+tags = ["mass-assignment", "access-control", "stored"]
+class = "intrusive"
+contexts = ["body.json.append"]
+payloads = ['"hexeMassKey{{nonce}}":"hexeMassVal{{nonce}}"']
+description = "An extra member added to the request object was stored: reading the object back returns it with its value, so the endpoint persists client-supplied fields it should ignore."
+verify = "Confirm a privileged field (role, is_admin, owner, plan) can be stored the same way; the marker only proves the object is not allow-listed."
+remediation = "Bind an explicit allow-list of fields on the server; ignore or reject unknown members instead of storing them."
+references = ["CWE-915"]
+
+[check.params.read_url]
+label = "Read URL (a page that returns the stored object)"
+required = true
+
+[check.detect]
+on = "read"
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  part = "value"
+  max_confidence = 0.8       # firm: stored; which fields matter is open
+
+[check.run]
+calibrate = false
+max_requests = 4
+
+[[check.step]]
+id = "write"
+source = "insertion"
+
+[[check.step]]
+id = "read"
+source = "template"
+request = "GET {{params.read_url}} HTTP/1.1\r\nHost: {{target.authority}}\r\nAccept: application/json\r\n\r\n"

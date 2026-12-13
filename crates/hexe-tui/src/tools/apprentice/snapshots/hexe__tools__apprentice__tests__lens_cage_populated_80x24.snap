@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 437
+assertion_line: 442
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary 
  Apprentice ▾ inbox  thread  activity  cage  memory                       2 new 
  tool results went to your MCP client                                           
  temporary project · handoffs are not kept                                      
@@ -24,6 +25,5 @@ expression: app.screen()
           13:57:02  #2 Refused                                                  
  skipped  3 lines of handoffs.jsonl when the project opened · unreadable, overs…
           13:29:02  line 7 · unreadable                                         
-                                                                                
                                                                                 
  T1 · local │ Intercept off   M-Right view · ^G go to · ^P palette · Space menu

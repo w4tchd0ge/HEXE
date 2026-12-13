@@ -265,7 +265,7 @@ fn a_read_only_request_offers_copy_and_recast_not_replace() {
         .message
         .iter()
         .any(|l| l == "Selection · 5 B · read-only"));
-    insta::assert_snapshot!("recipe_preview_read_only_classic_80x24", screen);
+    insta::assert_snapshot!("recipe_preview_read_only_80x24", screen);
 }
 
 /// A response (or a Render view) offers Copy and To Transmuter only.
@@ -328,6 +328,9 @@ fn the_menu_and_the_preview_snapshots() {
             let mut app = App::sized(w, h);
             if lens {
                 app.lens();
+            } else {
+                // ST0.b: classic-only, delete with the classic shell (this half).
+                app.classic();
             }
             load(&mut app);
             select_hello(&mut app);
@@ -502,7 +505,7 @@ fn to_recast_after_a_tab_switch_sends_nothing() {
             HttpMessage::request(b"GET /other HTTP/1.1\r\n\r\n".to_vec()),
         ));
     }
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
     app.state
         .recipe_answer(super::recipe_app::RecipeAnswer::Extra(0));
     assert_eq!(app.toast(), "Transmute · the request changed, nothing sent");
@@ -593,7 +596,7 @@ fn the_ritual_recipe_rule_is_resolved_at_start() {
             msg.clone(),
             hexe_core::insertion::InsertionPoints::new(&msg, Vec::new())
                 .unwrap_or_else(|e| panic!("{e}")),
-            hexe_core::ritual::AttackType::Sniper,
+            hexe_core::ritual::AttackType::Single,
             vec![PayloadSetConfig {
                 set: PayloadSet::list(["a"]),
                 processing: rules,
@@ -688,7 +691,7 @@ async fn a_missing_ritual_recipe_sends_zero_requests() {
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
         msg,
         points,
-        hexe_core::ritual::AttackType::Sniper,
+        hexe_core::ritual::AttackType::Single,
         vec![PayloadSetConfig {
             set: PayloadSet::list(["a", "b"]),
             processing: vec![ProcessingRule::Recipe(RecipeRule::named("gone"))],

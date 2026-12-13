@@ -3,7 +3,7 @@
 Status: **planned, not implemented.** Roadmap items: `PROJECT_CHECKLIST.md` → Phase CO.
 Depends on the project model (V0) and Findings (V1). **Naming:** "Coven"
 (teamwork; called "Co-op" until 2026-11-08) is unrelated to **Oracle** (OAST, Phase K, `oast::`,
-planned `crates/hexe-oracle/`; called "Collaborator" until 2026-11-08). Docs and UI must never
+planned `crates/hexe-oracle/`). Docs and UI must never
 shorten Coven to "collab".
 
 ## 1. Summary and motivation

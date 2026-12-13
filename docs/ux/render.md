@@ -119,7 +119,7 @@ Pictures (images, SVG) have no text: a press or drag on one selects
 nothing and does nothing else; Copy says `Nothing selected`. The right-
 click menu of a Render view is its own, never the hidden editor's: the
 editor's message group first (Send to Recast, Ritual, …, Send to
-Transmuter and Comparer, which take the rendered selection if there is one,
+Transmuter and Scry, which take the rendered selection if there is one,
 else the response bytes) *(E6 review)*, then Copy, Select all, then Show
 raw response, Next renderer; with nothing
 selected Copy is disabled and `Ctrl+C` toasts `Nothing selected`, never

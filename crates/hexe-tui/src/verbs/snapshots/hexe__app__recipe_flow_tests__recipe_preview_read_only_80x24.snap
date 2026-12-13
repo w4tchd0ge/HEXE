@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/verbs/recipe_tests.rs
+expression: screen
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+           ┏ Recipe prefs-dark · 5 B → 5 B ━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  Selection · 5 B · read-only                           ┃           
+           ┃  hello                                                 ┃           
+           ┃                                                        ┃           
+           ┃  Result · 5 B                                          ┃           
+           ┃  HELLO                                                 ┃           
+           ┃    Read-only · Enter copies · To Recast edits a copy   ┃           
+           ┃                                                        ┃           
+           ┃ [ Copy ]  [ To Recast ]  [ To Transmuter ]  [ Close ]  ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Recipe prefs-dark · 5 B → 5 B │ Intercept off

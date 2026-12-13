@@ -190,6 +190,8 @@ mod time_delay_tests {
         adv_trap_slow_spread_baseline, adv_var_slow_baseline_plus_delay,
         adv_var_baseline_stalled_once, adv_trap_stalled_second,
         adv_var_noisy_baseline_tentative, adv_var_delay_exactly_threshold,
-        adv_trap_baseline_stalled_no_delay, adv_trap_noisy_baseline_no_delay);
+        adv_trap_baseline_stalled_no_delay, adv_trap_noisy_baseline_no_delay,
+        // SC5 (E9 delay scaling, `checks::sc5::time_delay_scaling`).
+        sc5_var_delay_scales, sc5_var_constant_slow_not_certain);
     crate::standard_tests!("time-delay");
 }

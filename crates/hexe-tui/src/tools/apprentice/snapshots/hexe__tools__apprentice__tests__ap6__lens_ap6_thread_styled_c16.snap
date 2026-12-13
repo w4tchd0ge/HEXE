@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 assertion_line: 276
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-148 text@surface | 148-150 text_muted@surface | 150-160 text@surface
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-26 text_muted@surface | 26-34 text@surface bu | 34-154 text_muted@surface | 154-160 warn@surface b
                  │ your pentest data never leaves this box
@@ -25,12 +27,12 @@ expression: app.styled_at(depth)
     · 17-18 border | 21-43 text_muted
   Bench          │ wrote MEMORY.md +120 B
     · 2-7 text_muted | 17-18 border | 19-41 text_muted
-  nothing pinned │
-    · 2-16 text_disabled | 17-18 border
-                 │ > and the JWT?
-    · 17-18 border | 19-20 accent | 21-33 text
-                 │ about  request:23
-    · 17-18 border | 19-24 text_muted | 26-36 text
+  Recast       0 │
+    · 2-8 text | 15-16 text_disabled | 17-18 border
+  Ritual       0 │ > and the JWT?
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 19-20 accent | 21-33 text
+  Scanner      0 │ about  request:23
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-24 text_muted | 26-36 text
                  │ query_history · ok
     · 17-18 border | 19-34 text_muted | 35-37 ok
                  │ model says · qwen
@@ -45,8 +47,6 @@ expression: app.styled_at(depth)
     · 17-18 border | 19-40 text_muted | 41-43 ok
                  │ Memory MEMORY.md · proposed
     · 17-18 border | 19-25 text b | 26-35 text | 36-46 text_muted
-                 │
-    · 17-18 border
                  │
     · 17-18 border
                  │

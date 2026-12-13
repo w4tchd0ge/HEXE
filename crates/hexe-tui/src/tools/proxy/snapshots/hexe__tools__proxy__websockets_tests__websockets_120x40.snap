@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  Intercept   HTTP history   WebSockets history                                                                          
 ┏ ▸ WebSockets history · 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ / filter…                                                                             both ways all types edited hex ┃

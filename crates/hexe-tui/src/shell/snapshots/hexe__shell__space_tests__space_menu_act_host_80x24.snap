@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 820
+assertion_line: 822
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
    Host, service, path                                          Req Status Sev. 
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
    ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
    ▶ internal.example                                                           
-                                                                                
                                                                                 
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on www.example  Find                App               

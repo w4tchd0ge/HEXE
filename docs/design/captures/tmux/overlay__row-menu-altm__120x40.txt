@@ -20,8 +20,8 @@
   ┃  Send to Recast            Ctrl+R ┃        200   936 │
   ┃  Send to Ritual             Alt+I ┃        200   815 │─ Response · 329 B · 0 ms ───────────────── raw  hex  render ─
   ┃  Send to Transmuter   Alt+Shift+D ┃page=2  200   891 │  1 HTTP/1.1 201 Created
-  ┃  Send to Comparer (request)       ┃                  │  2 Server: shopd/2.4
-  ┃  Send to Comparer (response)      ┃                  │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+  ┃  Send to Scry (request)           ┃                  │  2 Server: shopd/2.4
+  ┃  Send to Scry (response)          ┃                  │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
   ┃  Create finding from this   Alt+F ┃                  │  4 Content-Type: application/json
   ┃  Add as evidence to…              ┃                  │  5 Content-Length: 24
   ┃───────────────────────────────────┃                  │  6 X-Content-Type-Options: nosniff

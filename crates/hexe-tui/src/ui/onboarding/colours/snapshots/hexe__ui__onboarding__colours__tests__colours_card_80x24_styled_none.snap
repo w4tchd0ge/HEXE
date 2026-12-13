@@ -2,9 +2,10 @@
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
 expression: app.styled_at(depth)
 ---
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-50 text_disabled@surface | 50-80 text_muted@surface
-
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ Traffic ▾ proxy ▾   / filter…           2xx 3xx 4xx 5xx  static scope ● assets
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-23 key@surface b | 23-41 text_disabled@surface | 41-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface
 
 ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 0-2 border_focus@surface | 2-15 accent@surface b | 15-80 border_focus@surface

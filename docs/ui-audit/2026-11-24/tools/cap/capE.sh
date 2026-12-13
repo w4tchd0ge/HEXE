@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# capE: groups 8 (Ritual) and 9 (Transmuter, Comparer). Usage: capE.sh before|after
+# capE: groups 8 (Ritual) and 9 (Transmuter, Scry). Usage: capE.sh before|after
 . "$(dirname "$0")/lib.sh"
 PORT_BASE=21400          # proxy 21400, hostile origin 21401 (range 21400-21499)
 HOSTILE_PID=""
@@ -52,7 +52,7 @@ shot capE-r ritual-view-strip toast-sent-to-ritual
 k capE-r C-g; k capE-r i; untour capE-r      # the Go menu has only "Ritual, new item"
 k capE-r M-,                                  # back one tab = the preloaded attack
 shot3 capE-r ritual-positions preloaded-no-points
-k capE-r M-u; sleep 0.4                       # Auto § : mark every parameter
+k capE-r M-u; sleep 0.4                       # Auto points : mark every parameter
 shot3 capE-r ritual-positions points-added
 k capE-r M-m; sleep 0.5; shot capE-r ritual-menu template-menu-open; k capE-r Escape
 # payloads: three items
@@ -148,44 +148,44 @@ transmuter() {
   "$HX" stop capE-t >/dev/null 2>&1
 }
 
-###################################################################### Comparer
-comparer() {
+###################################################################### Scry
+scry() {
   fresh capE-c 120 40
   goto capE-c c
   untour capE-c
-  shot3 capE-c comparer empty
+  shot3 capE-c scry empty
   # one item: request of row 6
   k capE-c C-g; k capE-c Enter
   for n in 1 2 3 4 5 6; do k capE-c Down; done
-  send_menu capE-c "Send to Comparer (request)"
+  send_menu capE-c "Send to Scry (request)"
   goto capE-c c
-  shot3 capE-c comparer one-item
+  shot3 capE-c scry one-item
   # second item: response of row 7
   k capE-c C-g; k capE-c Enter; k capE-c Down
-  send_menu capE-c "Send to Comparer (response)"
+  send_menu capE-c "Send to Scry (response)"
   goto capE-c c
-  shot3 capE-c comparer two-items-uncompared
+  shot3 capE-c scry two-items-uncompared
   # diff
   k capE-c M-w; sleep 0.8
-  shot3 capE-c comparer diff-words
+  shot3 capE-c scry diff-words
   k capE-c M-b; sleep 0.8
-  shot capE-c comparer diff-bytes
-  k capE-c M-t; sleep 0.6; shot capE-c comparer diff-hex; k capE-c M-t
+  shot capE-c scry diff-bytes
+  k capE-c M-t; sleep 0.6; shot capE-c scry diff-hex; k capE-c M-t
   # focus variants
-  ct capE-c "Item 2 ·"; shot capE-c comparer focus-list-2
-  ct capE-c "Item 1 diff"; shot capE-c comparer focus-diff-1
-  ct capE-c "Item 2 diff"; shot capE-c comparer focus-diff-2
-  ct capE-c "Item 1 ·"; shot capE-c comparer focus-list-1
+  ct capE-c "Item 2 ·"; shot capE-c scry focus-list-2
+  ct capE-c "Item 1 diff"; shot capE-c scry focus-diff-1
+  ct capE-c "Item 2 diff"; shot capE-c scry focus-diff-2
+  ct capE-c "Item 1 ·"; shot capE-c scry focus-list-1
   # menus, one fresh open per size (list menu, then diff menu)
   for s in $SIZES; do "$HX" size capE-c "${s%x*}" "${s#*x}"; sleep 0.6
-    ct capE-c "Item 1 ·"; k capE-c M-m; sleep 0.5; "$HX" cap capE-c "$OUT/comparer-menu/${s}__list-menu-open"; k capE-c Escape; done
+    ct capE-c "Item 1 ·"; k capE-c M-m; sleep 0.5; "$HX" cap capE-c "$OUT/scry-menu/${s}__list-menu-open"; k capE-c Escape; done
   for s in $SIZES; do "$HX" size capE-c "${s%x*}" "${s#*x}"; sleep 0.6
-    ct capE-c "Item 1 diff"; k capE-c M-m; sleep 0.5; "$HX" cap capE-c "$OUT/comparer-menu/${s}__diff-menu-open"; k capE-c Escape; done
+    ct capE-c "Item 1 diff"; k capE-c M-m; sleep 0.5; "$HX" cap capE-c "$OUT/scry-menu/${s}__diff-menu-open"; k capE-c Escape; done
   "$HX" size capE-c 120 40; sleep 0.5
   # identical items: compare an item with itself is not possible from the UI; remove one then compare -> toast
   ct capE-c "Item 1 ·"; k capE-c M-m; sleep 0.4; ct capE-c "Remove item"; sleep 0.4
   k capE-c M-w; sleep 0.6
-  shot3 capE-c comparer identical-same-item
+  shot3 capE-c scry identical-same-item
   "$HX" stop capE-c >/dev/null 2>&1
 }
 
@@ -199,28 +199,28 @@ hostile() {
   for p in ansi wide long binary; do curl -s -o /dev/null -m 8 -x http://127.0.0.1:$PP http://127.0.0.1:$OP/$p; done
   k capE-h C-g; k capE-h Enter; sleep 0.5
   # responses of rows 1 (/ansi) and 2 (/wide)
-  k capE-h Down; send_menu capE-h "Send to Comparer (response)"
-  k capE-h Down; send_menu capE-h "Send to Comparer (response)"
+  k capE-h Down; send_menu capE-h "Send to Scry (response)"
+  k capE-h Down; send_menu capE-h "Send to Scry (response)"
   goto capE-h c; untour capE-h
   k capE-h M-w; sleep 1
-  shot2 capE-h comparer hostile-ansi
+  shot2 capE-h scry hostile-ansi
   k capE-h M-b; sleep 1
-  shot2 capE-h comparer hostile-ansi-bytes
+  shot2 capE-h scry hostile-ansi-bytes
   # /long (row 3) vs /binary (row 4)
   k capE-h C-g; k capE-h Enter
-  k capE-h Down; send_menu capE-h "Send to Comparer (response)"
-  k capE-h Down; send_menu capE-h "Send to Comparer (response)"
+  k capE-h Down; send_menu capE-h "Send to Scry (response)"
+  k capE-h Down; send_menu capE-h "Send to Scry (response)"
   goto capE-h c
   k capE-h M-w; sleep 1.5
-  shot2 capE-h comparer hostile-long
+  shot2 capE-h scry hostile-long
   k capE-h M-b; sleep 1.5
-  shot2 capE-h comparer hostile-binary
-  k capE-h M-t; sleep 1; shot2 capE-h comparer hostile-binary-hex
+  shot2 capE-h scry hostile-binary
+  k capE-h M-t; sleep 1; shot2 capE-h scry hostile-binary-hex
   "$HX" stop capE-h >/dev/null 2>&1
   kill "$HOSTILE_PID" 2>/dev/null; HOSTILE_PID=""
 }
 
 case "${ONLY:-all}" in
-  ritual) ritual;; transmuter) transmuter;; comparer) comparer;; hostile) hostile;;
-  all) ritual; transmuter; comparer; hostile;;
+  ritual) ritual;; transmuter) transmuter;; scry) scry;; hostile) hostile;;
+  all) ritual; transmuter; scry; hostile;;
 esac

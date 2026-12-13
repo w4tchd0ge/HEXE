@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""H3 Comparer smoke: paste items, compare, step, hex, mouse, clear."""
+"""H3 Scry smoke: paste items, compare, step, hex, mouse, clear."""
 import sys
 exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "h3lib.py")).read())
 
 s = S(24, 80)
 s.send(ALT("8"), .6)
-s.show("comparer empty 80x24")
+s.show("scry empty 80x24")
 check("empty state", s.has("Nothing to compare yet"))
 # focus item 1 list by click and paste
 s.click(5, 4)

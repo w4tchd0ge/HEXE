@@ -1,9 +1,8 @@
-# Oracle — OAST / self-hosted collaborator (reference)
+# Oracle — OAST / self-hosted interaction server (reference)
 
 *HEXE audit Phase 2 · spec §9 (cross-refs §5 `callback`, §10 Canary) · as of 2026-11-14*
 
-Oracle is HEXE's out-of-band interaction listener: the self-hosted equivalent of
-Burp Collaborator. A payload carries a token; when a blind SSRF/XXE/RCE/etc. makes
+Oracle is HEXE's self-hosted out-of-band interaction listener. A payload carries a token; when a blind SSRF/XXE/RCE/etc. makes
 the target reach out of band (DNS / HTTP(S) / SMTP(S)), the server records the hit
 and the token correlates it back to the exact probe that fired it.
 

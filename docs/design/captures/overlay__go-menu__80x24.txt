@@ -1,24 +1,24 @@
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
-    # Method Path                                  Status  Size      Type  Time
-    1 GET   ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  html 16 ms
-    2 GET   ┃  Lenses                     Tools and pages         ┃█ js   29 ms
-    3 GET   ┃▸ Traffic             20     Recast                  ┃█ css  42 ms
-    4 POST  ┃  Held                 0     Ritual                  ┃  -    55 ms
-    5 GET   ┃  Map                  0     Transmuter              ┃  html 68 ms
-    6 GET   ┃  Findings             –     Comparer                ┃  html 81 ms
-    7 GET   ┃  Signals              0     Settings                ┃  json  4 ms
-    8 GET   ┃  Jobs                 0     Extensions              ┃  json 17 ms
-    9 GET   ┃  Apprentice           0                             ┃  json 30 ms
-   10 GET   ┃                             Bench                   ┃  json 43 ms
-▸● 11 POST  ┃  Learn                      nothing pinned          ┃  json 56 ms
- ● 12 GET   ┃  k Start the tutorial                               ┃  text 69 ms
-   13 GET   ┃  b Practice tasks                                   ┃  html 82 ms
-   14 GET   ┃  w Open example project                             ┃  html  5 ms
-   15 PUT   ┃                                                     ┃  json 18 ms
-   16 DELETE┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  json 31 ms
-   17 GET    /favicon.ico                             404   182 ▎    html 44 ms
-   18 GET    /api/v1/orders                           200  2299 ██▍  json 57 ms
-   19 GET    /account                                 200   441 ▌    html 70 ms
-   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html 83 ms
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+   #▼ Method┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  Type  Time
+   20 GET   ┃  Lenses                     Tools and pages         ┃  html 83 ms
+   19 GET   ┃▸ Traffic             20     Recast                  ┃  html 70 ms
+   18 GET   ┃  Held                 0     Ritual                  ┃  json 57 ms
+   17 GET   ┃  Map                  0     Transmuter              ┃  html 44 ms
+   16 DELETE┃  Findings             –     Scry                    ┃  json 31 ms
+   15 PUT   ┃  Signals              0     v HEXE's browser        ┃  json 18 ms
+   14 GET   ┃  Jobs                 0     Settings                ┃  html  5 ms
+   13 GET   ┃  Apprentice           0     Extensions              ┃  html 82 ms
+ ● 12 GET   ┃                                                     ┃  text 69 ms
+▸● 11 POST  ┃  Learn                      Bench                   ┃  json 56 ms
+   10 GET   ┃  k Start the tutorial       1 Recast               0┃  json 43 ms
+    9 GET   ┃  b Practice tasks           2 Ritual               0┃  json 30 ms
+    8 GET   ┃  w Open example project     3 Scanner              0┃  json 17 ms
+    7 GET   ┃                                                     ┃  json  4 ms
+    6 GET   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  html 81 ms
+    5 GET    /account                                 200   441 ▌    html 68 ms
+    4 POST   /login                                   302   217 ▎    -    55 ms
+    2 GET    /static/app.js                           200  3784 ████ js   29 ms
+    1 GET    /                                        200   481 ▌    html 16 ms
 
  Traffic › Go to │ Intercept off               letter go · Enter go · Esc close

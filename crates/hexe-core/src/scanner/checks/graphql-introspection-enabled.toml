@@ -1,0 +1,28 @@
+# GraphQL introspection (SC7). A document check: the whole GraphQL document
+# at its carrier (the JSON `query` member, a `query` URL or form parameter)
+# is replaced with a minimal introspection query asking for the schema's
+# query type name. One request, no baseline: the signature is structural
+# (a `__schema` object in the answer), so a help text that merely names
+# introspection does not match. Safe (a read).
+[check]
+id = "graphql-introspection-enabled"
+name = "GraphQL introspection is enabled"
+kind = "single"
+severity = "info"
+tags = ["graphql", "information-disclosure"]
+contexts = ["body.json.query", "param.query", "body.form.query"]
+payloads = ["query{__schema{queryType{name}}}"]
+description = "The GraphQL endpoint answered an introspection query with its schema."
+verify = "Introspection exposes every type and field, including ones the client never uses. Confirm whether this endpoint is meant to be public with introspection on (a development or public API) or not."
+remediation = "Disable introspection in production, or restrict it to authenticated internal clients."
+references = ["CWE-200"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ['"__schema"\s*:\s*\{\s*"(queryType|types|mutationType)"']
+
+[check.run]
+calibrate = false
+max_requests = 1

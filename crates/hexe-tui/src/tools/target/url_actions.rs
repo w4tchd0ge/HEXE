@@ -22,6 +22,25 @@ use crate::tools::{AppRequest, ToolCx};
 /// Reason on URL rows with no URL selected (a group, or nothing).
 const NO_URL: &str = "select a URL";
 
+/// The plain `GET` for `url` and where it connects: the one builder for a
+/// URL a tool found, whoever lists it (Target's discovered URLs, a Jobs
+/// result row; playtest F1). `Err`: why not, for a toast.
+///
+/// QA-214: the Host header and the connection are built exactly like Send
+/// to Recast (L7's `UrlSpot`): `Host` names the URL's authority and, with
+/// an asset `host`, the connection pins its scanned address, so the tabs
+/// agree. Without one (a job that was not run on a service) the
+/// connection goes to the URL's own host.
+pub(crate) fn plain_request(
+    url: &str,
+    host: Option<&hexe_core::assets::Host>,
+) -> Result<(HttpMessage, hexe_core::net::Target), &'static str> {
+    let spot =
+        hexe_core::recast::template::UrlSpot::for_url(url, host).map_err(|_| "not a valid URL")?;
+    let request = hexe_core::recast::template::plain_get(&spot);
+    Ok((request, spot.target))
+}
+
 impl Target {
     /// True while the URL table takes the keys: it is open and focused,
     /// or it has the tree's place (narrow), where every pane belongs to
@@ -290,15 +309,7 @@ impl Target {
             .services_of(host)
             .find(|s| s.port == u.port && svc_text::is_http(s))
             .ok_or("no HTTP service on its port")?;
-        // QA-214: build the Host header and the connection exactly like Send
-        // to Recast (L7's `UrlSpot`): `Host` names the URL's authority and
-        // the connection pins the host's scanned address, so the two tabs
-        // agree. Reusing the example request put the host's name in `Host`
-        // while Recast put the URL's authority.
-        let spot = hexe_core::recast::template::UrlSpot::for_url(url, Some(h))
-            .map_err(|_| "not a valid URL")?;
-        let request = hexe_core::recast::template::plain_get(&spot);
-        Ok((request, spot.target))
+        plain_request(url, Some(h))
     }
 
     /// Enter (and a double click) on the table: a group opens or closes,

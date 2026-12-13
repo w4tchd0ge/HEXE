@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
+assertion_line: 895
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- 1 POST /login?q=abc ↻  +                                                       
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Ritual ▾ 1 POST /login?q=abc ↻  +                                    3 results 
  Positions  Payloads  Options  Results 3         3/6  ⏸ Pause M-P  ■ Cancel M-K 
-┏ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Requests                                                                     ┃
-┃  Concurrency   8 at once                                                     ┃
-┃  Delay         ‹ fixed ›                                                     ┃
-┃    interval    250 ms                                                        ┃
-┃  Timeout       30 s                                                          ┃
-┃  Retries       3                                                             ┃
-┃  Retry delay   1 s                                                           ┃
-┃                [ ] Also retry POST, PATCH, …                                 ┃
-┃                Only GET, HEAD, PUT, DELETE… are resent after a send          ┃
-┃  Redirects     ‹ never ›                                                     ┃
-┃                [ ] Fix Content-Length per payload                            ┃
-┃                [x] Keep connections alive                                    ┃
-┃                [x] Send the unmodified request first (baseline)              ┃
-┃ Grep · match                                                                 ┃
-┃    1           Welcome · text, any case                                      ┃
-┃                + Add match · /regex/ or text                                 ┃
-┃                [ ] Body only                                                 ┃
-┃ Grep · extract                                                               ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Ritual › Options │ Intercept off        M-Right view · ^N new tab · ^P palette
+━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Requests                                                                       
+  Concurrency   8 at once                                                       
+  Delay         ‹ fixed ›                                                       
+    interval    250 ms                                                          
+  Timeout       30 s                                                            
+  Retries       3                                                               
+  Retry delay   1 s                                                             
+                [ ] Also retry POST, PATCH, …                                   
+                Only GET, HEAD, PUT, DELETE… are resent after a send            
+  Redirects     ‹ never ›                                                       
+                [x] Fix Content-Length per payload                              
+                [x] Keep connections alive                                      
+                [x] Send the unmodified request first (baseline)                
+ Grep · match                                                                   
+    1           Welcome · text, any case                                        
+                + Add match · /regex/ or text                                   
+                [ ] Body only                                                   
+ Grep · extract                                                                 
+                + Add extract · start|end or /regex/                            
+ Ritual │ Intercept off       M-Right view · ^G go to · ^P palette · M-; menu

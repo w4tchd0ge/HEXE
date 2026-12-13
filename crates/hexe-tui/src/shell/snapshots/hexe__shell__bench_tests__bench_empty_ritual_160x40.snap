@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/shell/bench_tests.rs
+assertion_line: 151
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ Ritual ▾ + New tab                                                                                                                           
+                 │                                                                                                                                              
+  Traffic      – │                                                                                                                                              
+  Held         0 │                                                                                                                                              
+  Map          0 │                                                                                                                                              
+  Findings     – │                                                                                                                                              
+  Signals      0 │                                                                                                                                              
+  Jobs         0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Bench          │                                                                                                                                              
+  Recast       0 │                                                                                                                                              
+▸ Ritual       0 │                                                                                                                                              
+  Scanner      0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                Ritual is empty                                                               
+                 │                                                                                                                                              
+                 │                                            Attacks built from a request you send here with Alt+I.                                            
+                 │                                                                                                                                              
+                 │                                                                ^N new attack                                                                 
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Ritual › Template │ Intercept off                                                          ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

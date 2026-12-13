@@ -460,8 +460,10 @@ fn status_bar(app: &App) -> String {
 
 #[test]
 fn results_show_the_interactions_column_and_chip() {
+    // ST0.a: lens differs — the 80-cell status line keeps only the first pane hint, QA-2757
     for (w, h) in [(80, 24), (120, 40)] {
         let mut app = App::sized(w, h);
+        app.classic();
         app.install(Box::new(finished()));
         app.act(Action::SelectTab(TabId(3)));
         app.act(Action::Ritual(RitualCmd::Show(RitualView::Results)));
@@ -645,7 +647,7 @@ fn qa_oracle_count_must_be_between_1_and_the_ceiling() {
 /// has hits, and the menu has a row per set.
 #[test]
 fn two_oracle_sets_jump_to_the_payload_with_hits() {
-    // Pitchfork over `abc` and `HTTP`, an Oracle set for each.
+    // Paired over `abc` and `HTTP`, an Oracle set for each.
     let mut i = Ritual::default();
     let a = RAW.find("abc").unwrap_or(0);
     let b = RAW.find("HTTP").unwrap_or(0);
@@ -656,7 +658,7 @@ fn two_oracle_sets_jump_to_the_payload_with_hits() {
     };
     assert!(i.receive(&req, &mut cx()));
     let t = i.tab_mut().unwrap_or_else(|| panic!("tab"));
-    t.setup.attack_type = hexe_core::ritual::AttackType::Pitchfork;
+    t.setup.attack_type = hexe_core::ritual::AttackType::Paired;
     let mut set = t.setup.sets[0].clone();
     set.kind = SetKind::Oracle;
     set.oracle_count = 1;

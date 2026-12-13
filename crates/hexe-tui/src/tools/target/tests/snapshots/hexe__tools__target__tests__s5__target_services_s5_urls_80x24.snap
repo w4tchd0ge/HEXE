@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/s5.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Site map   Services 3   Scope   Credentials   Graph                            
 ┏ ▸ Services · 3 hosts ━━━━━━━━━━━━━━━━━━━━┓┌ 443/tcp · URLs ──────────────────┐
 ┃ / filter…              scope open closed ┃│ Service     443/tcp              │

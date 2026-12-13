@@ -620,6 +620,17 @@ pub const SETTINGS: &[Setting] = &[
         ),
         Guard::StopVerifying,
     ),
+    // B8: a list row; an empty one writes `[]` (hide nothing), since the
+    // key has a default of its own.
+    setting(
+        S::Proxy,
+        &["proxy"],
+        "history_hide",
+        "History hides",
+        Kind::Str { hint: LIST_HINT },
+        Now,
+        "image, media, css, font, sourcemap, script; empty: none",
+    ),
     // [scope] (SCOPE-MAN)
     setting(
         S::Scope,
@@ -659,7 +670,7 @@ pub const SETTINGS: &[Setting] = &[
         "Refuse out of scope",
         Kind::Bool,
         Now,
-        "Refuse sites outside the scope once it has a rule",
+        "Opt-in: refuse out of scope · excluded: always refused",
     ),
     // [ui]
     setting(
@@ -1508,7 +1519,7 @@ pub fn alias_of(setting: &Setting, value: &str) -> Option<&'static str> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use unicode_width::UnicodeWidthStr;
 
@@ -1604,11 +1615,66 @@ mod tests {
                 Some(&"jobs" | &"oracle" | &"apprentice" | &"scanner" | &"logging" | &"startup")
             ) && !driver_key
                 && !scanner_live)
-                || s.dotted().starts_with("proxy.");
+                // B8: the hide list reaches the open history view at once.
+                || (s.dotted().starts_with("proxy.") && s.key != "history_hide");
             assert_eq!(s.applies == Applies::Restart, restart, "{}", s.dotted());
         }
         assert!(SectionId::Jobs.restart());
         assert!(!SectionId::Mouse.restart());
+    }
+
+    /// The built-in Settings table as one text: every section of
+    /// [`SectionId::ALL`] in order, and under it its rows of [`SETTINGS`] in
+    /// order (path, key, label, kind, when it applies, guard, unset text,
+    /// heading). PC2 pin (`docs/arch/plugin-contributions.md` §6.2): taken
+    /// before the table went behind `SettingsRegistry`; the registry's
+    /// built-in view must dump to the same text
+    /// (`config::registry::tests`).
+    pub(crate) fn dump_builtins(
+        sections: impl Iterator<Item = SectionId>,
+        rows: impl Fn(SectionId) -> Vec<&'static Setting>,
+    ) -> String {
+        let mut out = String::new();
+        for s in sections {
+            out.push_str(&format!(
+                "{} · {} · {} · {}{}\n",
+                s.title(),
+                s.table().unwrap_or("-"),
+                s.root_key().unwrap_or("-"),
+                if s.editable() {
+                    "editable"
+                } else {
+                    "read-only"
+                },
+                if s.restart() { " · restart" } else { "" },
+            ));
+            for r in rows(s) {
+                out.push_str(&format!(
+                    "  {} | {} | {:?} | {:?} | {:?} | {:?} | {:?}\n",
+                    r.display_path(),
+                    r.label,
+                    r.kind,
+                    r.applies,
+                    r.guard,
+                    r.unset,
+                    r.heading,
+                ));
+            }
+        }
+        out
+    }
+
+    /// PC2 pin: the sections and rows Settings derives from
+    /// [`SectionId::ALL`] and [`SETTINGS`], row for row.
+    #[test]
+    fn the_builtin_sections_and_rows_are_pinned() {
+        let dump = dump_builtins(SectionId::ALL.into_iter(), |s| settings_in(s).collect());
+        // Every row is in exactly one listed section.
+        assert_eq!(
+            dump.lines().filter(|l| l.starts_with("  ")).count(),
+            SETTINGS.len()
+        );
+        insta::assert_snapshot!("builtin_settings_table", dump);
     }
 
     #[test]

@@ -20,7 +20,9 @@
 //!
 //! An argument is `#{ key, label, help, kind, default }` with `kind` one of
 //! `"text"` (and `max`, bytes, at most 64 KiB), `"bool"`, `"int"` (and
-//! `min`, `max`) or `"choice"` (and `choices`, an array of strings). An
+//! `min`, `max`) or `"choice"` (and `choices`, an array of strings), and
+//! since API 1.4 `"float"`, `"path"`, `"list"` and `"map"`: the field map
+//! every declaration shares (`rhai_fields`). An
 //! optional `cost` (1 to 1024, default 1) declares the work per 64 bytes of
 //! input. The script sees bytes, never text: nothing assumes UTF-8.
 //!
@@ -39,11 +41,12 @@ use std::time::Instant;
 use rhai::{Array, Dynamic, EvalAltResult, Map, Scope, AST};
 
 use crate::ops::{
-    ArgKind, ArgSpec, Args, ArgsError, Choice, Cost, OpCx, OpDef, OpError, OpGroup, OpMeta,
+    ArgKind, ArgSpec, ArgValue, Args, ArgsError, Cost, OpCx, OpDef, OpError, OpGroup, OpMeta,
     Operation,
 };
 
 use super::rhai_bridge::{get_int, get_string, sandboxed_engine, short_err, Budget};
+use super::rhai_fields::{field_spec, unknown_keys, FieldRules};
 use super::Registrar;
 
 /// Most operations one script may declare (the registry's own cap applies
@@ -73,15 +76,6 @@ struct Interned;
 
 fn intern(_: &mut Interned, text: &str) -> Option<&'static str> {
     super::intern::intern_str(text)
-}
-
-/// The choice list `values` (each its own label), kept like [`intern`].
-fn intern_choices(_: &mut Interned, values: &[String]) -> Option<&'static [Choice<'static>]> {
-    let list: Vec<Choice<'_>> = values
-        .iter()
-        .map(|v| Choice { value: v, label: v })
-        .collect();
-    super::intern::intern_choices(&list)
 }
 
 /// One operation a script declared.
@@ -126,6 +120,11 @@ impl OpDef for RhaiOpDef {
                 ArgKind::Bool { .. } => args.flag(spec.key).into(),
                 ArgKind::Int { .. } => args.int(spec.key).into(),
                 ArgKind::Choice { .. } => args.choice(spec.key).to_owned().into(),
+                // The PC2 kinds: a number, a path as text, an array, a map.
+                ArgKind::Float { .. }
+                | ArgKind::Path { .. }
+                | ArgKind::List { .. }
+                | ArgKind::Map { .. } => args.get(spec.key).map_or(Dynamic::UNIT, arg_dynamic),
                 _ => args.text(spec.key).to_owned().into(),
             };
             map.insert(spec.key.into(), value);
@@ -138,6 +137,28 @@ impl OpDef for RhaiOpDef {
             ast: Arc::clone(&self.ast),
             budget: self.budget,
         }))
+    }
+}
+
+/// An argument value of one of the PC2 kinds as a script sees it.
+fn arg_dynamic(value: &ArgValue) -> Dynamic {
+    match value {
+        ArgValue::Text(s) | ArgValue::Choice(s) | ArgValue::Path(s) => s.clone().into(),
+        ArgValue::Bool(b) => (*b).into(),
+        ArgValue::Int(n) => (*n).into(),
+        ArgValue::Float(n) => n.get().into(),
+        ArgValue::List(items) => Dynamic::from_array(items.iter().map(arg_dynamic).collect()),
+        ArgValue::Map(entries) => {
+            let mut map = Map::new();
+            for (k, v) in entries {
+                map.insert(k.as_str().into(), arg_dynamic(v));
+            }
+            Dynamic::from_map(map)
+        }
+        // Never an item of a list or a table.
+        ArgValue::Bytes { .. } | ArgValue::Toggle { .. } | ArgValue::Placeholder { .. } => {
+            Dynamic::UNIT
+        }
     }
 }
 
@@ -258,79 +279,28 @@ const OP_KEYS: &[&str] = &[
     "names",
     "keywords",
 ];
-/// The keys an argument map may have.
-const ARG_KEYS: &[&str] = &[
-    "key", "label", "help", "kind", "default", "max", "min", "choices", "secret", "required",
-];
+/// How an operation's arguments are read (the shared field reader,
+/// `rhai_fields`).
+const ARGUMENT: FieldRules = FieldRules {
+    noun: "argument",
+    max_text: MAX_TEXT_ARG,
+};
 
-/// The first key of `map` not in `known`: a declaration is refused rather
-/// than a field silently ignored (QA-TX10-T4).
-fn unknown_keys(map: &Map, known: &[&str]) -> Result<(), String> {
-    match map.keys().find(|k| !known.contains(&k.as_str())) {
-        Some(k) => Err(k.to_string()),
-        None => Ok(()),
-    }
-}
-
-/// Reads one argument declaration.
+/// Reads one argument declaration: the field map every declaration uses,
+/// kept for the life of the process like every operation's specs.
 fn arg_spec(pool: &mut Interned, map: &Map) -> Result<ArgSpec<'static>, String> {
-    let key = text(map, "key");
-    unknown_keys(map, ARG_KEYS).map_err(|k| format!("argument {key}: unknown key \"{k}\""))?;
-    let flag = |k: &str| -> Result<bool, String> {
-        match map.get(k) {
-            None => Ok(false),
-            Some(d) => d
-                .as_bool()
-                .map_err(|_| format!("argument {key}: {k} is true or false")),
-        }
-    };
-    let (secret, required) = (flag("secret")?, flag("required")?);
+    let field = field_spec(map, &ARGUMENT)?;
     let full = || "the argument texts are over hexe's limit for scripts".to_owned();
-    let kind = match text(map, "kind").as_str() {
-        "text" | "" => {
-            let max = get_int(map, "max").unwrap_or(1024);
-            let max = usize::try_from(max)
-                .ok()
-                .filter(|m| (1..=MAX_TEXT_ARG).contains(m))
-                .ok_or_else(|| format!("{key}: max is 1 to {MAX_TEXT_ARG}"))?;
-            ArgKind::Text {
-                max,
-                default: intern(pool, &text(map, "default")).ok_or_else(full)?,
-            }
-        }
-        "bool" => ArgKind::Bool {
-            default: map
-                .get("default")
-                .and_then(|d| d.as_bool().ok())
-                .unwrap_or(false),
-        },
-        "int" => ArgKind::Int {
-            min: get_int(map, "min").unwrap_or(i64::MIN),
-            max: get_int(map, "max").unwrap_or(i64::MAX),
-            default: get_int(map, "default").unwrap_or(0),
-        },
-        "choice" => {
-            let values: Vec<String> = map
-                .get("choices")
-                .and_then(|d| d.clone().try_cast::<Array>())
-                .unwrap_or_default()
-                .into_iter()
-                .take(64)
-                .filter_map(|d| d.into_string().ok())
-                .collect();
-            ArgKind::Choice {
-                choices: intern_choices(pool, &values).ok_or_else(full)?,
-                default: intern(pool, &text(map, "default")).ok_or_else(full)?,
-            }
-        }
-        other => return Err(format!("{key}: unknown kind \"{other}\"")),
-    };
+    let kind = field
+        .kind
+        .with_arg_kind(&mut |kind| super::intern::intern_kind(&kind))
+        .ok_or_else(full)?;
     Ok(ArgSpec {
-        key: intern(pool, &key).ok_or_else(full)?,
-        label: intern(pool, &text(map, "label")).ok_or_else(full)?,
-        help: intern(pool, &text(map, "help")).ok_or_else(full)?,
-        secret,
-        required,
+        key: intern(pool, &field.key).ok_or_else(full)?,
+        label: intern(pool, &field.label).ok_or_else(full)?,
+        help: intern(pool, &field.help).ok_or_else(full)?,
+        secret: field.secret,
+        required: field.required,
         random_len: None,
         kind,
     })

@@ -15,6 +15,8 @@ use crate::keymap::KeyChord;
 use crate::testkit::{assert_screen, App};
 use crate::tools::Modal as _;
 
+mod text;
+
 /// Records calls; request ids count up from 1.
 struct FakePort {
     policy: Arc<dyn TargetPolicy>,
@@ -808,7 +810,9 @@ fn snapshot_empty_state_teaches() {
         .unwrap_or_default();
     assert!(!key.is_empty());
     assert!(
-        screen.contains(&format!("{key} runs nmap, ffuf or subfinder on a target")),
+        screen.contains(&format!(
+            "{key} runs nmap, ffuf, subfinder or sslscan on a target"
+        )),
         "{screen}"
     );
 }
@@ -824,7 +828,7 @@ fn the_empty_state_names_the_rebound_key() {
     app.act(Action::SelectTab(ToolId::Tools.tab()));
     let screen = app.screen();
     assert!(
-        screen.contains("b runs nmap, ffuf or subfinder on a target"),
+        screen.contains("b runs nmap, ffuf, subfinder or sslscan on a target"),
         "{screen}"
     );
     assert!(!screen.contains("n runs nmap"), "{screen}");
@@ -1905,11 +1909,13 @@ fn results_say_the_import_and_show_in_services_goes_there() {
         screen.contains("Imported into Target › Services as job #4 nmap · 2 new hosts · 9"),
         "{screen}"
     );
-    assert!(screen.contains("s Services"), "status hint: {screen}");
+    // The lens status line writes the hint in lower case.
+    assert!(screen.contains("s services"), "status hint: {screen}");
     let (x, y) = app.find_text("[ Show in Services ]");
     app.click(x + 2, y);
     assert_eq!(app.active(), ToolId::Target);
-    assert!(app.screen().contains("Services"), "{}", app.screen());
+    // The lens draws the hosts and their services on Map › surface.
+    assert!(app.screen().contains("Map ▾ surface"), "{}", app.screen());
 
     // The key, from the table.
     let mut app = results_of(imported_row(4, 2));
@@ -2482,13 +2488,116 @@ fn browser_strip_running_and_unavailable() {
     assert_screen!(app, "browser_strip_unavailable");
 }
 
-/// QA-1773: with upstream verification off the running strip says so, in
-/// a segment that survives 80 columns; whole segments are shed and
-/// `[ Close ]` stays.
+/// A config that sets `[proxy] upstream_tls_verify = false` itself.
+fn unverified_by_choice() -> std::sync::Arc<crate::config::Config> {
+    match crate::config::from_sources(
+        std::path::Path::new("/nonexistent/hexe-test"),
+        &crate::config::Sources {
+            config: Some(
+                "[proxy]\nupstream_tls_verify = false\n[tutorial]\nmode = \"off\"\n".to_owned(),
+            ),
+            keymap: None,
+            theme: None,
+        },
+    ) {
+        Ok(c) => std::sync::Arc::new(c),
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// Playtest B1 review, lens shell: verification is off by default, so the
+/// strip's line is a standing note there, muted with a `!` (readable in 16
+/// colours and without colour: the glyph and the words carry it), and it
+/// gives way before the address and the counts at 80 columns. Only a
+/// `false` the user wrote is drawn in `warn`, and that one outlasts them
+/// (QA-1773).
+#[test]
+fn the_browser_strip_warns_only_about_a_chosen_unverified_upstream() {
+    use crate::engine::browser::BrowserNotice;
+    use crate::shell::lens::Lens;
+    use crate::theme::Depth;
+    let status = || {
+        EngineNotice::Browser(BrowserNotice::Status(Box::new(
+            crate::engine::browser::BrowserStatus {
+                upstream_unverified: true,
+                ..browser_status()
+            },
+        )))
+    };
+    let strip = |text: &str| -> (String, String) {
+        let mut lines = text.lines().skip_while(|l| !l.contains("● Browser"));
+        (
+            lines.next().unwrap_or_default().to_owned(),
+            lines.next().unwrap_or_default().to_owned(),
+        )
+    };
+    const NOTE: &str = "! upstream certificates not verified";
+
+    // The default (no key in any file), 120 columns.
+    let mut app = App::sized(120, 40);
+    app.lens();
+    app.act(Lens::Jobs.go_action());
+    app.notice(status());
+    app.settle();
+    let (line, _) = strip(&app.screen());
+    assert!(line.contains(NOTE), "{line}");
+    assert!(line.contains("214 requests") && line.contains("127.0.0.1:41873"));
+    let at = line.find(NOTE).map(|b| line[..b].chars().count());
+    let run_of = |styles: &str| -> String {
+        // The style run (`from-to name`, half open) over the note's `!`.
+        let at = at.unwrap_or(usize::MAX);
+        styles
+            .split(" | ")
+            .find(|r| {
+                let mut ends = r
+                    .trim_start_matches([' ', '·'])
+                    .split([' ', '-'])
+                    .filter_map(|n| n.parse::<usize>().ok());
+                matches!((ends.next(), ends.next()), (Some(a), Some(b)) if a <= at && at < b)
+            })
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let (_, styles) = strip(&app.styled());
+    assert!(run_of(&styles).contains("text_muted"), "{styles}");
+    assert!(!styles.contains("warn"), "{styles}");
+    for depth in [Depth::C16, Depth::None] {
+        let (line, styles) = strip(&app.styled_at(depth));
+        assert!(line.contains(NOTE), "{depth:?}: {line}");
+        assert!(!styles.contains("warn"), "{depth:?}: {styles}");
+    }
+    // 80 columns: the numbers stay, the note gives way.
+    let mut narrow = App::sized(80, 24);
+    narrow.lens();
+    narrow.act(Lens::Jobs.go_action());
+    narrow.notice(status());
+    narrow.settle();
+    let (line, _) = strip(&narrow.screen());
+    assert!(!line.contains("upstream"), "{line}");
+    assert!(line.contains("214 requests") && line.contains("12 refused"));
+    assert!(line.contains("[ Close ]"), "{line}");
+
+    // The user's own `false`: a warning, at 120 and kept at 80.
+    let _ = app.state.config_loaded(&unverified_by_choice(), true);
+    app.settle();
+    let (line, styles) = strip(&app.styled());
+    assert!(line.contains(NOTE), "{line}");
+    assert!(run_of(&styles).contains("warn"), "{styles}");
+    let _ = narrow.state.config_loaded(&unverified_by_choice(), true);
+    narrow.settle();
+    let (line, _) = strip(&narrow.screen());
+    assert!(line.contains(NOTE) && line.contains("12 refused"), "{line}");
+    assert!(line.contains("[ Close ]"), "{line}");
+}
+
+/// QA-1773: with upstream verification switched off by the user the
+/// running strip says so, in a segment that survives 80 columns; whole
+/// segments are shed and `[ Close ]` stays.
 #[test]
 fn browser_strip_says_upstream_is_unverified() {
     use crate::engine::browser::BrowserNotice;
     let mut app = App::sized(80, 24);
+    let _ = app.state.config_loaded(&unverified_by_choice(), true);
     app.act(Action::SelectTab(ToolId::Tools.tab()));
     app.notice(EngineNotice::Browser(BrowserNotice::Status(Box::new(
         crate::engine::browser::BrowserStatus {
@@ -2919,7 +3028,7 @@ fn a_small_cidr_says_how_many_addresses_it_covers() {
 #[test]
 fn the_form_marks_missing_tools_before_a_target_is_typed() {
     let port = FakePort::new(Arc::new(AlwaysConfirm));
-    for id in ["nmap", "ffuf", "subfinder"] {
+    for id in ["nmap", "ffuf", "subfinder", "sslscan"] {
         port.presence
             .borrow_mut()
             .insert(id.to_owned(), missing(&format!("apt install {id}")));
@@ -2931,7 +3040,8 @@ fn the_form_marks_missing_tools_before_a_target_is_typed() {
         [vec![
             "nmap".to_owned(),
             "ffuf".to_owned(),
-            "subfinder".to_owned()
+            "subfinder".to_owned(),
+            "sslscan".to_owned()
         ]],
         "the form's tools are looked for when it opens"
     );
@@ -2968,27 +3078,27 @@ fn the_forms_chips_follow_a_late_probe_answer() {
             .map(|f| f.tools.iter().map(|t| t.missing.is_some()).collect())
             .unwrap_or_default()
     };
-    assert_eq!(marks(&j), [false, false, false], "nothing known yet");
+    assert_eq!(marks(&j), [false, false, false, false], "nothing known yet");
     assert!(
         j.deadline().is_none(),
         "tools the registry does not list are not waited for"
     );
     // Listed and not looked for yet: Jobs reads the answer again soon.
-    for id in ["nmap", "ffuf", "subfinder"] {
+    for id in ["nmap", "ffuf", "subfinder", "sslscan"] {
         port.presence
             .borrow_mut()
             .insert(id.to_owned(), hexe_core::actions::Availability::Unknown);
     }
     j = Jobs::default();
     act(&mut j, Action::Jobs(JobsCmd::New), Some(&port));
-    assert_eq!(marks(&j), [false, false, false]);
+    assert_eq!(marks(&j), [false, false, false, false]);
     assert!(j.deadline().is_some(), "it reads the answer again soon");
     assert!(!j.none_installed);
     port.presence
         .borrow_mut()
         .insert("nmap".to_owned(), missing("apt install nmap"));
     act(&mut j, Action::FocusNext, Some(&port));
-    assert_eq!(marks(&j), [true, false, false]);
+    assert_eq!(marks(&j), [true, false, false, false]);
     // Installed since: the mark goes.
     port.presence.borrow_mut().insert(
         "nmap".to_owned(),
@@ -2998,7 +3108,7 @@ fn the_forms_chips_follow_a_late_probe_answer() {
         },
     );
     act(&mut j, Action::FocusNext, Some(&port));
-    assert_eq!(marks(&j), [false, false, false]);
+    assert_eq!(marks(&j), [false, false, false, false]);
 }
 
 /// CQ-6: with no tool installed the empty state does not advertise
@@ -3014,11 +3124,14 @@ fn the_empty_state_does_not_advertise_tools_that_are_not_installed() {
     app.act(Action::SelectTab(ToolId::Tools.tab()));
     let screen = app.screen();
     assert!(
-        screen.contains("No tool is installed yet (nmap, ffuf, subfinder)"),
+        screen.contains("No tool is installed yet (nmap, ffuf, subfinder, sslscan)"),
         "{screen}"
     );
     assert!(screen.contains("shows how to install each one"), "{screen}");
-    assert!(!screen.contains("runs nmap, ffuf or subfinder"), "{screen}");
+    assert!(
+        !screen.contains("runs nmap, ffuf, subfinder or sslscan"),
+        "{screen}"
+    );
 }
 
 /// CQ-4: the out-of-scope review of one host offers `Add to scope`. It
@@ -3055,7 +3168,7 @@ fn the_out_of_scope_review_offers_add_to_scope_and_runs_nothing() {
 fn a_tool_the_registry_does_not_list_is_not_polled_for() {
     use crate::tools::Lifecycle as _;
     let port = FakePort::new(Arc::new(AlwaysAllow));
-    for id in ["nmap", "ffuf", "subfinder"] {
+    for id in ["nmap", "ffuf", "subfinder", "sslscan"] {
         port.presence
             .borrow_mut()
             .insert(id.to_owned(), missing("apt install it"));
@@ -3131,14 +3244,14 @@ fn the_empty_state_names_only_the_installed_tools() {
             version: None,
         },
     );
-    for id in ["ffuf", "subfinder"] {
+    for id in ["ffuf", "subfinder", "sslscan"] {
         port.presence
             .borrow_mut()
             .insert(id.to_owned(), missing(long));
     }
     let mut j = Jobs::default();
     act(&mut j, Action::ScrollDown, Some(&port));
-    assert_eq!(j.missing_tools, ["ffuf", "subfinder"]);
+    assert_eq!(j.missing_tools, ["ffuf", "subfinder", "sslscan"]);
     assert!(!j.none_installed);
     // The form's help line for a missing tool fits its 66 cells.
     act(&mut j, Action::Jobs(JobsCmd::New), Some(&port));
@@ -3162,10 +3275,198 @@ fn the_empty_state_names_only_the_installed_tools() {
     let screen = app.screen();
     assert!(screen.contains("runs nmap on a target"), "{screen}");
     assert!(
-        screen.contains("Not installed: ffuf, subfinder"),
+        screen.contains("Not installed: ffuf, subfinder, sslscan"),
         "{screen}"
     );
-    assert!(!screen.contains("nmap, ffuf or subfinder"), "{screen}");
+    assert!(
+        !screen.contains("nmap, ffuf, subfinder or sslscan"),
+        "{screen}"
+    );
     assert_eq!(super::short_hint(long), "sudo apt install ffuf");
     assert_eq!(super::short_hint("go install x"), "go install x");
+}
+// ---- playtest I1: sslscan in Run a tool ---------------------------------------
+
+/// I1: sslscan is the form's fourth tool; its target is `host[:port]`, the
+/// exact command is shown first, and the run carries the sslscan parser.
+#[test]
+fn i1_sslscan_runs_from_the_form_with_the_scope_check_and_its_parser() {
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let mut j = Jobs::default();
+    act(&mut j, Action::Jobs(JobsCmd::New), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::FormTool(3)), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::FormField(1)), Some(&port));
+    let form = j.form.as_ref().expect("the form");
+    assert_eq!(form.tool_id(), "sslscan");
+    assert_eq!(form.placeholder(), "host[:port]");
+    type_in(&mut j, "shop.example:8443");
+    let reqs = act(&mut j, Action::Confirm, Some(&port));
+    let d = dialog(&reqs).expect("the command is shown first");
+    assert_eq!(d.title, "Run sslscan?");
+    assert_eq!(
+        d.message[0],
+        "sslscan --no-colour --xml=- shop.example:8443"
+    );
+    assert_eq!(d.message[1], "In scope: shop.example:8443");
+    assert!(
+        port.submitted.borrow().is_empty(),
+        "nothing runs before Run"
+    );
+    let what = j.questions.answer(d.id).expect("asked");
+    let mut cx = ToolCx::default();
+    j.answered(what, Some(&port), &mut cx);
+    let sent = port.submitted.borrow();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].meta.hosts, ["shop.example"]);
+    assert_eq!(
+        sent[0].meta.parser.as_ref().map(|p| p.id()),
+        Some("sslscan")
+    );
+}
+
+/// I1: out of scope asks with Cancel the default, excluded never asks, a
+/// URL or a range is refused in the form, and a missing binary says how
+/// to get it.
+#[test]
+fn i1_sslscan_gets_the_same_refusals_as_every_tool() {
+    let pick = |j: &mut Jobs, port: &FakePort, target: &str| {
+        act(j, Action::Jobs(JobsCmd::New), Some(port));
+        act(j, Action::Jobs(JobsCmd::FormTool(3)), Some(port));
+        act(j, Action::Jobs(JobsCmd::FormField(1)), Some(port));
+        type_in(j, target);
+        act(j, Action::Confirm, Some(port))
+    };
+    let error = |j: &Jobs| {
+        j.form
+            .as_ref()
+            .and_then(|f| f.error.clone())
+            .unwrap_or_default()
+    };
+    // Not in scope: the override confirm.
+    let port = FakePort::new(Arc::new(AlwaysConfirm));
+    let mut j = Jobs::default();
+    let reqs = pick(&mut j, &port, "scanme.example");
+    let d = dialog(&reqs).expect("asks");
+    assert!(d.destructive);
+    assert_eq!(d.selected, Button::Cancel);
+    assert!(d.message[1].starts_with("Not in scope: scanme.example"));
+    // Excluded: never asked.
+    let port = FakePort::new(Arc::new(Deny));
+    let mut j = Jobs::default();
+    let reqs = pick(&mut j, &port, "10.0.0.9:443");
+    assert!(dialog(&reqs).is_none());
+    assert_eq!(
+        error(&j),
+        "10.0.0.9:443 is excluded from scope · will not run"
+    );
+    // Not a TLS endpoint.
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    for (target, why) in [
+        (
+            "https://shop.example/",
+            "sslscan takes host[:port], not a URL",
+        ),
+        (
+            "10.0.0.0/24",
+            "sslscan takes one host[:port], not a path or a range",
+        ),
+    ] {
+        let mut j = Jobs::default();
+        let reqs = pick(&mut j, &port, target);
+        assert!(dialog(&reqs).is_none(), "{target}");
+        assert_eq!(error(&j), why, "{target}");
+    }
+    // Not installed: said in the form, with the hint.
+    port.presence
+        .borrow_mut()
+        .insert("sslscan".to_owned(), missing("sudo apt install sslscan"));
+    let mut j = Jobs::default();
+    let reqs = pick(&mut j, &port, "shop.example");
+    assert!(dialog(&reqs).is_none());
+    assert!(
+        error(&j).starts_with("sslscan is not installed (not found on PATH)"),
+        "{}",
+        error(&j)
+    );
+    assert!(error(&j).contains("apt install sslscan"), "{}", error(&j));
+}
+// ---- playtest I2: the TLS result row -------------------------------------------
+
+/// I2: a TLS result row names the certificate's subject and alternative
+/// names (counted, cut) and lists every issue with its severity word,
+/// which alone takes the theme's severity colour.
+#[test]
+fn i2_a_tls_result_row_lists_names_and_issues_by_severity() {
+    use hexe_core::assets::{TlsCert, TlsProtocol, TlsResult};
+    let alt = (0..9)
+        .map(|i| format!("DNS:h{i}.shop.example"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut t = TlsResult {
+        host: "shop.example".into(),
+        port: Some(8443),
+        protocols: vec![TlsProtocol {
+            name: "TLSv1.0".into(),
+            enabled: true,
+        }],
+        cert: Some(TlsCert {
+            subject: Some("shop.example".into()),
+            alt_names: Some(alt),
+            self_signed: Some(true),
+            ..TlsCert::default()
+        }),
+        ..TlsResult::default()
+    };
+    t.assess();
+    assert!(t.issues.len() >= 2, "{:?}", t.issues);
+    let text = super::render::result_text(&Discovery::Tls(Box::new(t.clone())));
+    assert!(
+        text.starts_with("tls    shop.example:8443  TLSv1.0  2 issues  subject shop.example"),
+        "{text}"
+    );
+    assert!(
+        text.contains("alt names (9) h0.shop.example, h1.shop.example"),
+        "{text}"
+    );
+    assert!(text.contains(", +3 more"), "{text}");
+    for issue in &t.issues {
+        assert!(
+            text.contains(&format!(
+                "{} {}",
+                issue.severity.label(),
+                issue.kind.label()
+            )),
+            "{text}"
+        );
+    }
+    // The severity words are tinted; the text is unchanged.
+    let theme = crate::theme::Theme::default();
+    let base = theme.base();
+    let line = super::render::tint_severities(
+        ratatui::text::Line::from(ratatui::text::Span::styled(text.clone(), base)),
+        &t,
+        base,
+        &theme,
+    );
+    let joined: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+    assert_eq!(joined, text);
+    for issue in &t.issues {
+        let style = crate::tools::findings::severity_style(issue.severity, &theme);
+        assert!(
+            line.spans
+                .iter()
+                .any(|s| s.content == issue.severity.label() && s.style == style),
+            "{:?} is tinted",
+            issue.severity
+        );
+    }
+    // A hostile subject is drawn escaped like every other result text.
+    let mut hostile = t.clone();
+    if let Some(c) = hostile.cert.as_mut() {
+        c.subject = Some("evil\u{1b}[2J".into());
+    }
+    let shown = escaped_text(&super::render::result_text(&Discovery::Tls(Box::new(
+        hostile,
+    ))));
+    assert!(!shown.contains('\u{1b}'), "{shown}");
 }

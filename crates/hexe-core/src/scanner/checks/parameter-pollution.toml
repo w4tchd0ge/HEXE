@@ -1,0 +1,34 @@
+# HTTP parameter pollution. Adds a second copy of a parameter carrying a unique
+# marker; when the marker comes back in the response, the server used the
+# appended copy (last-wins, or both copies reach the app). It reports only that
+# a duplicate parameter is honoured — a lead for request smuggling, filter
+# bypass or cache-key confusion to confirm by hand. Safe.
+[check]
+id = "parameter-pollution"
+name = "Duplicate parameter is honoured"
+kind = "single"
+severity = "info"
+tags = ["parameter-pollution", "reflection"]
+class = "active"
+contexts = ["param.append", "body.form.append"]
+payloads = ["hexeP4ramP0llute9"]
+description = "A second copy of the parameter, carrying a marker, was used by the application (the marker appears in the response), so duplicate parameters are not rejected."
+verify = "Which copy wins (first or last) and whether it can bypass a filter, confuse a cache key or smuggle a value needs a by-hand check."
+remediation = "Reject or canonicalise duplicate parameters, and read each parameter in exactly one place."
+references = ["CWE-235"]
+
+# SC4 review item 11: only where an existing name is repeated. With no name
+# the append point adds a bare marker, which proves nothing about duplicates.
+[check.when]
+named = true
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  max_confidence = 0.8       # firm: the appended copy is echoed
+
+[check.run]
+calibrate = false
+max_requests = 4

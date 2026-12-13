@@ -200,6 +200,8 @@ async fn pivot_rows_landing_never_move_the_row_under_the_pointer() {
 /// Stands on the host in the Graph view and opens its pivot popup (QA-1260:
 /// the Graph view's own node pivots, deterministic — no live clock column).
 async fn graph_host_pivot_popup(app: &mut App, rig: &mut RealEngine) {
+    // ST0.b: classic-only, delete with the classic shell (the lens draws Map › surface for Site map, Services and Graph, map.md §1)
+    app.classic();
     let handle = rig.engine.handle();
     app.attach(rig);
     handle
@@ -281,9 +283,11 @@ async fn a_filter_history_pivot_opens_the_logger() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_focus_node_pivot_opens_the_graph_view() {
+    // ST0.b: classic-only, delete with the classic shell (the lens draws Map › surface for Site map, Services and Graph, map.md §1)
     let mut rig = RealEngine::start().await;
     let handle = rig.engine.handle();
     let mut app = App::sized(90, 28);
+    app.classic();
     app.attach(&rig);
     handle
         .history()
@@ -309,9 +313,11 @@ async fn a_focus_node_pivot_opens_the_graph_view() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_graph_view_shows_a_focused_host_and_its_neighbours() {
+    // ST0.b: classic-only, delete with the classic shell (the lens draws Map › surface for Site map, Services and Graph, map.md §1)
     let mut rig = RealEngine::start().await;
     let handle = rig.engine.handle();
     let mut app = App::sized(90, 28);
+    app.classic();
     app.attach(&rig);
     handle
         .history()
@@ -335,9 +341,11 @@ async fn the_graph_view_shows_a_focused_host_and_its_neighbours() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn enrichment_renders_for_a_request_with_a_jwt_cookie() {
+    // ST0.b: classic-only, delete with the classic shell (Graph view; the lens draws Map › surface, map.md §1)
     let mut rig = RealEngine::start().await;
     let handle = rig.engine.handle();
     let mut app = App::sized(90, 28);
+    app.classic();
     app.attach(&rig);
     // `alg=none` JWT in a cookie; the enrichment notes it on the request.
     let jwt = "eyJhbGciOiJub25lIn0.eyJhIjoxfQ.";
@@ -360,6 +368,8 @@ async fn enrichment_renders_for_a_request_with_a_jwt_cookie() {
 
 /// Opens the Graph view and drills into the first host (so a node is focused).
 async fn graph_focus_host(app: &mut App, rig: &mut RealEngine) {
+    // ST0.b: classic-only, delete with the classic shell (the lens draws Map › surface for Site map, Services and Graph, map.md §1)
+    app.classic();
     let handle = rig.engine.handle();
     app.attach(rig);
     handle
@@ -477,9 +487,11 @@ async fn pivot_popup_shows_group_headers() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn proxy_request_detail_shows_enrichment() {
+    // ST0.a: lens differs — the Traffic preview draws no muted `derived ·` enrichment line above the request (QA-2748)
     let mut rig = RealEngine::start().await;
     let handle = rig.engine.handle();
     let mut app = App::sized(100, 30);
+    app.classic();
     app.attach(&rig);
     let jwt = "eyJhbGciOiJub25lIn0.eyJhIjoxfQ.";
     handle
@@ -523,6 +535,8 @@ async fn editor_param_selection_resolves_to_a_node() {
                    // Wait for the request editor to load (the request line, which
                    // the history table does not show).
     app.wait_for_screen(&mut rig, "HTTP/1.1").await;
+    // Open the exchange: a click in the preview opens it (lens shell).
+    app.keys("enter");
     // Locate `alice` within the request line (the one carrying `HTTP/1.1`),
     // not the history-table URL cell above it.
     let screen = app.screen();
@@ -745,7 +759,9 @@ mod world {
 
     /// The Graph view, empty, at `w`×`h` (no engine: answers are fed).
     fn graph_app(w: u16, h: u16) -> App {
+        // ST0.b: classic-only, delete with the classic shell (the lens draws Map › surface for Site map, Services and Graph, map.md §1)
         let mut app = App::sized(w, h);
+        app.classic();
         app.act(Action::SelectTab(ToolId::Target.tab()));
         app.act(Action::Target(TargetCmd::ShowGraph));
         app

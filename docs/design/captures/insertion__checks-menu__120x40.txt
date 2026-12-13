@@ -1,6 +1,7 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-─ Request · 245 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+─ Request · 245 B · 10 + 12 points ─────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
   1 POST /api/v1/cart HTTP/1.1                              │
   2 Host: 127.0.0┏ path.segment · no checks match ━━━━━━━━━━━━━━━━━━━━━━┓
   3 User-Agent: M┃  Saved Casts                                         ┃
@@ -16,7 +17,6 @@
                  ┃──────────────────────────────────────────────────────┃
                  ┃  No checks ma…  no check's contexts match this point ┃
                  ┗ Enter starts at once · scope checked ━━━━━━━━━━━━━━━━┛
-                                                            │
                                                             │
                                                             │                      No response yet
                                                             │            Appears after you send the request
@@ -35,6 +35,6 @@
                                                             │
                                                             │
                                                             │
-                                                            │
-     path.segment  path[2]=cart   3/10                      │
+  method  path  /suffix  +header  +param  +member  ▸ 2      │
+ path.segment  path[2]=cart   3/10                          │
  Recast │ Intercept off                                       Insertion mode · Tab next · Enter for checks · Esc leaves

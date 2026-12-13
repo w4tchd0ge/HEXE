@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
+assertion_line: 542
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- 1 GET /  +                                                                     
- Target https://a.test:443                                              ^L edit 
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-│  1 GET /?q=abc HTTP/1.1              ││                                      │
-│ ┏ Proposed Cast → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-│ ┃ Name        Quote breakers                                               ┃ │
-│ ┃ Payloads    ‹ list ›                                                     ┃ │
-│ ┃ Items       ',",a\,b                                                     ┃ │
-│ ┃ Insert      ‹ append ›                                                   ┃ │
-│ ┃ Encoding    ‹ context ›                                                  ┃ │
-│ ┃ Encode      url-encode  ‹ + url-encode-key › [−]                         ┃ │
-│ ┃ Save        ‹ don't save ›                                               ┃ │
-│ ┃                                                                          ┃ │
-│ ┃ 3 requests · first: %2527 · last: a%252Cb                                ┃ │
-│ ┃ Names the Ritual tab · Save below keeps it                               ┃ │
-│ ┃ Enter next field · Shift+Tab back · Esc cancels                          ┃ │
-│ ┃                           [ Run ]   [ Cancel ]                           ┃ │
-│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
-│                                      ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└─ 1:12 · 11/38 B · 3 B sel ─ No body ─┘└──────────────────────────────────────┘
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Recast ▾ 1 GET /  to https://a.test:443                                        
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 38 B ───── brief  raw  hex ─│─ Response ────────────────────────────
+  1 GET /?q=abc HTTP/1.1                │                                       
+  ┏ Proposed Cast → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+  ┃ Name        Quote breakers                                               ┃  
+  ┃ Payloads    ‹ list ›                                                     ┃  
+  ┃ Items       ',",a\,b                                                     ┃  
+  ┃ Insert      ‹ append ›                                                   ┃  
+  ┃ Encoding    ‹ context ›                                                  ┃  
+  ┃ Encode      url-encode  ‹ + url-encode-key › [−]                         ┃  
+  ┃ Save        ‹ don't save ›                                               ┃  
+  ┃                                                                          ┃  
+  ┃ 3 requests · first: %2527 · last: a%252Cb                                ┃  
+  ┃ Names the Ritual tab · Save below keeps it                               ┃  
+  ┃ Enter next field · Shift+Tab back · Esc cancels                          ┃  
+  ┃                           [ Run ]   [ Cancel ]                           ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
  Recast › New Cast │ Intercept off

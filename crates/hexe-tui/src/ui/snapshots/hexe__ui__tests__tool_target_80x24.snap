@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 86
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services   Scope   Credentials   Graph                              
-┏ ▸ Site map ━━━━━━━━━━━━━━━━━━┓┌ Contents ────────────────────────────────────┐
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃│                 No hosts yet                 │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃         No hosts yet         ┃└──────────────────────────────────────────────┘
-┃        Browse through        ┃┌ Request ─────────────────────────────────────┐
-┃        127.0.0.1:8080        ┃│                                              │
-┃  Hosts and paths appear here ┃│              No request selected             │
-┃                              ┃│            Select one in Contents            │
-┃                              ┃│                                              │
-┃                              ┃└──────────────────────────────────────────────┘
-┃                              ┃┌ Response ────────────────────────────────────┐
-┃                              ┃│                                              │
-┃                              ┃│             No response selected             │
-┃                              ┃│            Select one in Contents            │
-┃                              ┃│                                              │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
- Target │ Intercept off           / filter · a include · e exclude · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   0 hosts 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                  No hosts yet                                  
+                          Browse through 127.0.0.1:8080                         
+                          or import an nmap scan with i                         
+                      Hosts, services and paths appear here                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

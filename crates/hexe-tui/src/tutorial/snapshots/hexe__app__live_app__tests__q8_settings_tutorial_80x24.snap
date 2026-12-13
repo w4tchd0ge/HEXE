@@ -1,8 +1,8 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 675
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy            │ ▸ Help         • full  [tips]  off                 2 of 3 
@@ -22,8 +22,7 @@ expression: app.screen()
    Startup          │   [x] Flags are leads · Extensions: palett…  shown 0 of 3 
  ▸   Tutorial    •1 │   [x] Variables fill in-scope hosts only, …  shown 0 of 3 
    Logging          │   [x] palette › Reload this plugin reloads…  shown 0 of 3 
-   Keymap           │   [x] Plugin key taken · palette › Go to E…  shown 0 of 3 
- ── read-only ──    │ [tutorial] mode ──────────────────────────────────────────
-   Editors          │ How much help appears by itself                           
-     Tools          │ Unset by default · set in config.toml:2 · [ Reset ]       
- Settings │ Intercept off more  Right next · ^G go to · ^P palette · M-; menu
+   Keymap           │ [tutorial] mode ──────────────────────────────────────────
+ ── read-only ──    │ How much help appears by itself                           
+   Editors          │ Unset by default · set in config.toml:2 · [ Reset ]       
+ Settings │ Intercept off       Right next · ^G go to · ^P palette · M-; menu

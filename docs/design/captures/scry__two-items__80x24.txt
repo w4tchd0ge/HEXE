@@ -1,0 +1,24 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Scry ▾
+━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ─────────────────────────
+ ▸ #1  89 B  200 OK  Proxy #7 · response│   #1  89 B  200 OK  Proxy #7 · respon…
+   #2  79 B  403 Forbidden  Proxy #8 · …│ ▸ #2  79 B  403 Forbidden  Proxy #8 ·…
+                                        │
+                                        │
+                                        │
+                                        │
+  Compare: Words  Bytes    ◂  1/4  ▸  Modified    Text  Hex
+─ Item 1 diff · #1 · 89 B ──────────────│─ Item 2 diff · #2 · 79 B ─────────────
+ HTTP/1.1 200 OK                        │ HTTP/1.1 403 Forbidden
+ Content-Type: application/json         │ Content-Type: application/json
+                                        │
+ {"id":42,"name":"Alice","role":"user"} │ {"error":"forbidden"}
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+ Scry │ Intercept off ✓ 4 differences · A… · ^G go to · ^P palette · Space menu

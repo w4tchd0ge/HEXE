@@ -16,7 +16,7 @@
 //! # Running a tool
 //!
 //! Until the action registry (S3) and service actions (S5) land, *Run a
-//! tool…* opens a form: nmap, ffuf or subfinder on a typed target. The
+//! tool…* opens a form: nmap, ffuf, subfinder or sslscan on a typed target. The
 //! adapter builds the command and the scope guard checks every host
 //! ([`ToolRunner::prepare`](hexe_core::tools::ToolRunner::prepare)):
 //! excluded targets never run; anything else shows the **exact command**
@@ -37,6 +37,7 @@ pub mod notify;
 pub(crate) mod render;
 #[cfg(test)]
 mod tests;
+mod text;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
@@ -78,6 +79,8 @@ pub const OUTPUT: usize = 1;
 const SLOT_ROWS: usize = 0;
 /// Layout-note slot of the output's text area.
 const SLOT_TEXT: usize = 1;
+/// Layout-note slot of the Results rows (below their head lines).
+const SLOT_BODY: usize = 2;
 
 /// Output lines the pane keeps for the shown job (the engine keeps
 /// `[jobs] scrollback_lines`; this only bounds the UI's copy).
@@ -89,7 +92,7 @@ const PANES: &[PaneSpec] = &[
         context: Context::List,
         empty: &[
             "No jobs yet",
-            "{jobs.new} runs nmap, ffuf or subfinder on a target",
+            "{jobs.new} runs nmap, ffuf, subfinder or sslscan on a target",
             "You see the exact command before it runs",
             "Out-of-scope targets ask first · excluded never run",
         ],
@@ -125,6 +128,13 @@ const DONE_HINTS_RESULTS: &[Hint] = &[HINT_RERUN, HINT_OUTPUT, HINT_NEW];
 const HINT_SERVICES: Hint = Hint::new(Action::Jobs(JobsCmd::ShowInServices), "Services");
 const IMPORTED_HINTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_RESULTS, HINT_NEW];
 const IMPORTED_HINTS_RESULTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_OUTPUT, HINT_NEW];
+/// F1: the Results cursor is on a row that names a URL.
+const URL_ROW_HINTS: &[Hint] = &[
+    Hint::new(Action::SendToRecast, "recast"),
+    Hint::new(Action::SendToRitual, "ritual"),
+    Hint::new(Action::Copy, "copy row"),
+    HINT_RERUN,
+];
 
 /// The Jobs table's empty state in the example project (QA-2326): the
 /// truth up front, instead of `{jobs.new} runs nmap…` and a refusal toast.
@@ -138,7 +148,7 @@ pub const EXAMPLE_EMPTY: &[&str] = &[
 /// installed (CQ-6): it does not advertise a run that can only fail.
 pub const NONE_INSTALLED_EMPTY: &[&str] = &[
     "No jobs yet",
-    "No tool is installed yet (nmap, ffuf, subfinder)",
+    "No tool is installed yet (nmap, ffuf, subfinder, sslscan)",
     "{jobs.new} shows how to install each one",
     "Once one is installed, {jobs.new} runs it on a target",
 ];
@@ -285,8 +295,10 @@ impl Shown {
         };
     }
 
-    /// Appends lines it does not have yet (by seq).
-    fn append(&mut self, lines: &[OutputLine]) {
+    /// Appends lines it does not have yet (by seq); returns how many of
+    /// the oldest kept lines were dropped to stay in the scrollback.
+    fn append(&mut self, lines: &[OutputLine]) -> usize {
+        let mut dropped = 0;
         for l in lines {
             let have = self.lines.back().map_or(0, |b| b.seq + 1);
             if !self.lines.is_empty() && l.seq < have {
@@ -297,11 +309,13 @@ impl Shown {
         }
         while self.lines.len() > UI_SCROLLBACK {
             self.lines.pop_front();
+            dropped += 1;
             if self.top == 0 {
                 self.top_row = 0;
             }
             self.top = self.top.saturating_sub(1);
         }
+        dropped
     }
 }
 
@@ -346,6 +360,18 @@ pub struct Jobs {
     text_rows: u16,
     /// Output text columns (from the last layout; wrapping width).
     text_cols: u16,
+    /// The lower pane's text area (from the last layout).
+    text_area: Rect,
+    /// The Results rows' area, below their head lines (from the last
+    /// layout).
+    body_area: Rect,
+    /// The lower pane's text selection (playtest A5): the Render view's
+    /// model over this pane's lines.
+    pub sel: crate::render_view::select::TextSelection,
+    /// The result under the cursor in Results (playtest F1).
+    pub result_cursor: usize,
+    /// The first result drawn in Results.
+    result_top: usize,
     /// Long output lines wrap (default) instead of being cut.
     pub wrap: bool,
     /// Where the table rows were drawn (menu anchor).
@@ -407,6 +433,11 @@ impl Default for Jobs {
             table_rows: 0,
             text_rows: 0,
             text_cols: 0,
+            text_area: Rect::default(),
+            body_area: Rect::default(),
+            sel: crate::render_view::select::TextSelection::default(),
+            result_cursor: 0,
+            result_top: 0,
             wrap: true,
             rows_area: None,
             shown: Shown {
@@ -527,6 +558,7 @@ impl Jobs {
         if self.selected != Some(id) || self.shown.job != Some(id) {
             self.selected = Some(id);
             self.shown.reset(Some(id));
+            self.reset_lower();
             self.record = None;
             self.load(port);
         }
@@ -635,6 +667,7 @@ impl Jobs {
                             // Re-read the output too: a resync may have
                             // lost lines.
                             self.shown.reset(Some(id));
+                            self.sel.clear();
                             self.load(port);
                             self.reveal();
                         }
@@ -642,6 +675,7 @@ impl Jobs {
                         None => {
                             self.selected = None;
                             self.shown.reset(None);
+                            self.reset_lower();
                         }
                     }
                 }
@@ -697,6 +731,7 @@ impl Jobs {
                         // The row arrives with its JobChanged notice.
                         self.selected = Some(*id);
                         self.shown.reset(Some(*id));
+                        self.reset_lower();
                         self.load(port);
                     }
                 }
@@ -813,7 +848,11 @@ impl Jobs {
             r.lines = r.lines.max(last.seq + 1);
         }
         if self.shown.job == Some(id) {
-            self.shown.append(lines);
+            let dropped = self.shown.append(lines);
+            // The selection keeps naming the same lines.
+            if dropped > 0 && self.lower == Lower::Output {
+                self.sel.shift_up(dropped);
+            }
         }
     }
 
@@ -834,6 +873,9 @@ impl Jobs {
             JobsCmd::Cancel => self.cancel(port, cx),
             JobsCmd::Rerun => self.rerun(port, cx),
             JobsCmd::Results => {
+                if self.lower != Lower::Results {
+                    self.sel.clear();
+                }
                 self.lower = Lower::Results;
                 if self.record.as_ref().map(|r| r.summary.id) != self.shown.job {
                     if let (Some(id), Some(port)) = (self.shown.job, port) {
@@ -841,7 +883,12 @@ impl Jobs {
                     }
                 }
             }
-            JobsCmd::Output => self.lower = Lower::Output,
+            JobsCmd::Output => {
+                if self.lower != Lower::Output {
+                    self.sel.clear();
+                }
+                self.lower = Lower::Output;
+            }
             JobsCmd::ShowInServices => self.show_in_services(cx),
             JobsCmd::ToggleWrap => {
                 self.wrap = !self.wrap;
@@ -1092,6 +1139,11 @@ impl Jobs {
             form.error = Some("One target, no spaces (a host, IP, CIDR or URL)".to_owned());
             return;
         }
+        // Playtest I1: a tool with a narrower target says so by name.
+        if let Some(why) = form::target_problem(form.tool_id(), &target_text) {
+            form.error = Some(why.to_owned());
+            return;
+        }
         let target = match ToolTarget::parse(&target_text) {
             Ok(t) => t,
             Err(e) => {
@@ -1331,6 +1383,10 @@ impl Jobs {
 
     /// Scrolls the output by `delta` lines; reaching the end follows again.
     fn scroll_output(&mut self, delta: i32) {
+        if self.lower == Lower::Results {
+            self.scroll_results(delta);
+            return;
+        }
         if self.wrap && self.lower == Lower::Output && !self.shown.lines.is_empty() {
             self.scroll_wrapped(delta);
             return;
@@ -1397,6 +1453,10 @@ impl Jobs {
     }
 
     fn output_action(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
+        // A5/F1: the selection, copy and the result rows come first.
+        if self.lower_action(action, cx).is_some() {
+            return Handled::Yes;
+        }
         let page = i32::from(self.text_rows.max(2)) - 1;
         let plain = |k: &crate::keymap::KeyChord| k.mods == Mods::NONE;
         match action {
@@ -1444,6 +1504,11 @@ impl Jobs {
             self.browser_command(*cmd, cx);
             return Handled::Yes;
         }
+        // A5: any input other than a drag ends a held drag's auto-scroll (a
+        // lost release must not leave the pane scrolling).
+        if !matches!(action, Action::Drag { .. }) {
+            self.sel.stop_autoscroll();
+        }
         // CQ-6: what the probe found since the last action (a cached read).
         self.sync_presence(port);
         // Show goes to a job even under the form (it stays open).
@@ -1471,8 +1536,25 @@ impl Jobs {
                         }
                         Handled::Yes
                     }
+                    // A5/F1: a press in the lower pane's text or on a
+                    // result row.
+                    Some(ref t) if t.pane().is_some_and(|(_, p)| p == OUTPUT) => {
+                        self.panes.set_focus(OUTPUT);
+                        self.lower_click(action, cx);
+                        Handled::Yes
+                    }
                     _ => handle_pane_navigation(&mut self.panes, action),
                 }
+            }
+            Action::Drag { from, .. } | Action::DragEnd { from, .. }
+                if from
+                    .target
+                    .as_ref()
+                    .and_then(HitTarget::pane)
+                    .is_some_and(|(_, p)| p == OUTPUT) =>
+            {
+                self.lower_pointer(action, cx.now());
+                Handled::Yes
             }
             _ if self.panes.focus() == TABLE => self.table_action(action, port, cx),
             _ => self.output_action(action, cx),
@@ -1496,11 +1578,18 @@ impl Jobs {
         }
     }
 
-    fn row_menu(&self) -> Menu {
+    /// The menu of the selected job; with `lower`, the lower pane's own
+    /// rows (the result row, the text selection) lead it.
+    fn row_menu(&self, lower: bool) -> Menu {
         let row = self.selected_row();
         let has = row.is_some();
         let active = row.is_some_and(|r| !r.state.is_finished());
-        let entries: Vec<Entry> = vec![
+        let mut entries: Vec<Entry> = if lower && has {
+            self.lower_entries()
+        } else {
+            Vec::new()
+        };
+        entries.extend([
             MenuItem::new(Action::Jobs(JobsCmd::New)).into(),
             Entry::Separator,
             MenuItem::new(Action::Jobs(JobsCmd::Cancel))
@@ -1527,9 +1616,14 @@ impl Jobs {
             MenuItem::new(Action::Jobs(JobsCmd::ToggleWrap))
                 .checked(self.wrap)
                 .into(),
-        ];
+        ]);
         let menu = Menu::new(entries);
-        match render::row_cell(self) {
+        let cell = if lower {
+            self.result_cell()
+        } else {
+            render::row_cell(self)
+        };
+        match cell {
             Some(p) => menu.at(p),
             None => menu,
         }
@@ -1807,7 +1901,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Tools),
         settings_section: Some(SectionId::Jobs),
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -1820,6 +1914,11 @@ impl ToolView for Jobs {
     crate::tools::lens_data_self!();
     crate::tools::lifecycle_self!();
     crate::tools::modal_self!();
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
@@ -1862,6 +1961,7 @@ impl ToolView for Jobs {
         let results = self.lower == Lower::Results;
         match self.selected_row() {
             None => NO_JOB_HINTS,
+            Some(_) if self.panes.focus() == OUTPUT && self.cursor_url().is_some() => URL_ROW_HINTS,
             Some(r) if !r.state.is_finished() && results => ACTIVE_HINTS_RESULTS,
             Some(r) if !r.state.is_finished() => ACTIVE_HINTS,
             Some(_) if results && self.shown_import_id().is_some() => IMPORTED_HINTS_RESULTS,
@@ -1893,16 +1993,24 @@ impl ToolView for Jobs {
                 port.as_ref().map(|p| p as &dyn JobsPort),
             );
         }
+        // F1: a right press on a result row moves the cursor there.
+        if let Some(HitTarget::Row {
+            pane: OUTPUT, row, ..
+        }) = at.target
+        {
+            self.set_result_cursor(usize::try_from(row).unwrap_or(usize::MAX));
+        }
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
         if self.form.is_some() {
             return None;
         }
-        if let MenuTarget::Pointer(p) = at {
-            p.target.as_ref().and_then(HitTarget::pane)?;
-        }
-        Some(self.row_menu())
+        let lower = match at {
+            MenuTarget::Pointer(p) => p.target.as_ref().and_then(HitTarget::pane)?.1 == OUTPUT,
+            MenuTarget::Keyboard => self.panes.focus() == OUTPUT,
+        };
+        Some(self.row_menu(lower))
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
@@ -1918,7 +2026,9 @@ impl ToolView for Jobs {
                     SLOT_TEXT => {
                         self.text_rows = rect.height;
                         self.text_cols = rect.width;
+                        self.text_area = rect;
                     }
+                    SLOT_BODY => self.body_area = rect,
                     _ => {}
                 }
             }
@@ -2025,13 +2135,15 @@ impl crate::tools::Lifecycle for Jobs {
 
     fn deadline(&self) -> Option<Instant> {
         let presence = self.presence_due.map(|(at, _)| at);
-        match (self.next_tick, presence) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
+        // A5: a drag held past the pane's edge keeps scrolling.
+        [self.next_tick, presence, self.sel.deadline()]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
+        self.autoscroll(now);
         if let Some((at, left)) = self.presence_due {
             if now >= at {
                 let port = port_of(cx);
@@ -2063,6 +2175,16 @@ impl crate::tools::Lifecycle for Jobs {
 
     fn config_applied(&mut self, config: &Arc<crate::config::Config>, _cx: &mut ToolCx) {
         self.set_custom_tools(&config.settings.tools);
+        // Playtest B1: only a `false` the user wrote is a warning on the
+        // browser strip; the default is a note.
+        self.browser.upstream_explicit = config
+            .sources
+            .config
+            .as_deref()
+            .and_then(|text| {
+                crate::config::edit::raw_value(text, &["proxy"], "upstream_tls_verify")
+            })
+            .is_some();
     }
 }
 
@@ -2083,7 +2205,7 @@ impl crate::tools::LensData for Jobs {
             .selected
             .and_then(|id| self.rows.iter().position(|r| r.id == id))
             .map_or(0, |i| i.saturating_add(1));
-        line.position = Some(format!("{at}/{n}"));
+        line.position = Some(crate::ui::position(at as u64, n));
         line
     }
 }

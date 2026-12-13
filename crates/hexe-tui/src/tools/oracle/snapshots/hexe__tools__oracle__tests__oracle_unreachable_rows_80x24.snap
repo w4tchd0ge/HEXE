@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1432
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings         ›
  Interactions 4    Payloads 2              oast.fun ✗ unreachable [ Retry now ] 
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ┏ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

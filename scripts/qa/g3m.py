@@ -19,8 +19,8 @@ def menu(item, t=.6):
     s.click(f[0][0] + 1, f[0][1], t=t)
     print("[%s] ->" % item, last().strip())
 menu("Send to Transmuter")
-menu("Send to Comparer (request)")
-menu("Send to Comparer (response)")
+menu("Send to Scry (request)")
+menu("Send to Scry (response)")
 menu("Send to Ritual")
 menu("Copy URL")
 menu("Copy as curl command")
@@ -34,5 +34,5 @@ print("\n".join(l for l in s.sc.lines() if "/nf" in l));
 ln(s, 3, 6, "hdr")
 # tools tabs
 s.send(ALT("7"), .5); ln(s, 0, 12, "transmuter")
-s.send(ALT("8"), .5); ln(s, 0, 14, "comparer")
+s.send(ALT("8"), .5); ln(s, 0, 14, "scry")
 done(s)

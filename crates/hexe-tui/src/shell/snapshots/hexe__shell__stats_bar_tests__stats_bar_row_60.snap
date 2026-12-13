@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/shell/stats_bar_tests.rs
+assertion_line: 88
+expression: row.trim_end()
+---
+ intercept on │ held 3 │ 1.2 Mb/s │ findings 4 · 2 new

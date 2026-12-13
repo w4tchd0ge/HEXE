@@ -1,0 +1,41 @@
+# Access-control bypass via a different request method. A 401/403 endpoint is
+# re-requested with HEAD / OPTIONS / POST; a firm issue is raised only when the
+# status turns 2xx *and* the body is not a soft denial. Firm, not certain
+# (routing variance). The method point keeps the body and framing valid.
+[check]
+id = "forbidden-bypass-method"
+name = "Forbidden page reachable with another method"
+kind = "single"
+severity = "medium"
+tags = ["access-control", "authorization"]
+class = "active"
+contexts = ["method"]
+payloads = ["OPTIONS", "HEAD"]
+description = "Changing the request method (e.g. GET -> HEAD) turned a 401/403 into a 2xx: the authorization check is bound to one method only."
+verify = "Confirm the 2xx is the protected resource (a HEAD has no body, so check the status and headers), and that the method really reaches the same handler."
+remediation = "Enforce authorization for every method on the route, including HEAD/OPTIONS, before dispatch."
+references = ["CWE-290"]
+
+[check.when]
+status = [401, 403]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "body_similarity"]
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ["access denied|do not have access|forbidden|not authori[sz]ed|unauthori[sz]ed|please (log|sign) ?in|login required"]
+
+[check.run]
+calibrate = true
+control = "repeat"           # a canary *method* would also bypass the gate; repeat keeps calibration at the real 403 baseline
+control_samples = 2
+max_requests = 12

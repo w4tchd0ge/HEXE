@@ -1256,10 +1256,7 @@ pub(super) fn context_line<'a>(
     line.filter = Some(match &v.input {
         Some(f) => FilterSlot::Editing {
             prefix: format!("{key} "),
-            input: Field::Text {
-                text: f.text(),
-                caret: f.caret(),
-            },
+            input: Field::Line(f),
             placeholder: FILTER_PLACEHOLDER,
             focused: cx.show_focus && v.panes.focus() == TABLE,
         },
@@ -1283,7 +1280,7 @@ pub(super) fn context_line<'a>(
     if v.queried || n > 0 {
         line.count = Some(Count::of(n, "messages"));
         let at = v.selected_index().map_or(0, |i| i.saturating_add(1));
-        line.position = Some(format!("{at}/{n}"));
+        line.position = Some(crate::ui::position(at as u64, n));
     }
     line
 }

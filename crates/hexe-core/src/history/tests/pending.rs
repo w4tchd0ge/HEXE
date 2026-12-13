@@ -128,15 +128,25 @@ async fn a_pending_row_is_completed_in_place_and_observed_once() {
     assert!(again.is_none());
     assert_eq!(seen.0.lock().unwrap().len(), 1);
 
-    // Blobs: the request kept one reference, the response gained one;
-    // deleting the row frees both.
+    // Pieces (PS3 layout): the request's kept one reference each, the
+    // response's gained one (the blank line is in both); deleting the row
+    // frees them all.
     let raw = rusqlite::Connection::open(dir.path().join("h.db")).unwrap();
     let count = |sql: &str| raw.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
-    assert_eq!(count("SELECT count(*) FROM blobs"), 2);
-    assert_eq!(count("SELECT max(refcount) FROM blobs"), 1);
+    assert_eq!(count("SELECT count(*) FROM head_pieces"), 6);
+    assert_eq!(count("SELECT count(*) FROM pieces"), 1);
+    assert_eq!(
+        count("SELECT max(refcount) FROM head_pieces WHERE bytes != x'0d0a'"),
+        1
+    );
+    assert_eq!(
+        count("SELECT refcount FROM head_pieces WHERE bytes = x'0d0a'"),
+        2
+    );
     assert_eq!(count("SELECT count(*) FROM entries_fts"), 1);
     store.delete(vec![id]).await.unwrap();
-    assert_eq!(count("SELECT count(*) FROM blobs"), 0);
+    assert_eq!(count("SELECT count(*) FROM head_pieces"), 0);
+    assert_eq!(count("SELECT count(*) FROM pieces"), 0);
 }
 
 #[tokio::test]
@@ -188,12 +198,12 @@ async fn a_pending_row_fails_in_place_and_an_edited_request_frees_the_old_blob()
     let raw = rusqlite::Connection::open(dir.path().join("h.db")).unwrap();
     let before: i64 = raw
         .query_row(
-            "SELECT count(*) FROM blobs WHERE bytes LIKE 'GET /before%'",
+            "SELECT count(*) FROM head_pieces WHERE bytes LIKE 'GET /before%'",
             [],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(before, 0, "no orphan blob");
+    assert_eq!(before, 0, "no orphan piece");
     assert_eq!(
         store.get(other).await.unwrap().unwrap().summary.url,
         "/after"

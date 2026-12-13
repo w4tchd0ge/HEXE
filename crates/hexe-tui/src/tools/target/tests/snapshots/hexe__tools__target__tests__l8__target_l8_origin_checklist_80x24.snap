@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
+assertion_line: 552
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Details ─────────────────────────┐
-│ / filter…              scope open closed ││ Hosts       3                    │
-│    ▼ 192.0.2.10  www.example · Linux … 3 ││ Services    6 · 4 open           │
-│      ▶ 22/tcp    open     ssh OpenSSH 9… ││                                  │
-│┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
-│┃                                                                            ┃│
-│┃    [ ] 12 URLs  https://app.test:443                                       ┃│
-│┃  ▸ [x]  3 URLs  http://192.0.2.77:8080  · out of scope                     ┃│
-│┃    [x]  1 URL   http://[2001:db8::7]:80  · out of scope                    ┃│
-│┃                                                                            ┃│
-│┃  Checked ones get a host and service (ffuf import); the rest are skipped   ┃│
-│┃  ! Marked origins are not in scope · adding them changes no scope          ┃│
-│┃  Space toggles · A all · Enter adds 2 · Esc skips all                      ┃│
-│┃                                                                            ┃│
-│┃                          [ Add 2 ]   [ Skip all ]                          ┃│
-│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › Space · A · ⏎ · Esc
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+ ┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                                            ┃ 
+ ┃    [ ] 12 URLs  https://app.test:443                                       ┃ 
+ ┃  ▸ [x]  3 URLs  http://192.0.2.77:8080  · out of scope                     ┃ 
+ ┃    [x]  1 URL   http://[2001:db8::7]:80  · out of scope                    ┃ 
+ ┃                                                                            ┃ 
+ ┃  Checked ones get a host and service (ffuf import); the rest are skipped   ┃ 
+ ┃  ! Marked origins are not in scope · adding them changes no scope          ┃ 
+ ┃  Space toggles · A all · Enter adds 2 · Esc skips all                      ┃ 
+ ┃                                                                            ┃ 
+ ┃                          [ Add 2 ]   [ Skip all ]                          ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map › Space · A · ⏎ · Esc

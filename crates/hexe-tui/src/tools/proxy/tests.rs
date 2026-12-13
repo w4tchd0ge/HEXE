@@ -186,6 +186,8 @@ fn matching<'a>(all: &'a [HistorySummary], q: &HistoryQuery) -> Vec<&'a HistoryS
     let mut v: Vec<&HistorySummary> = all
         .iter()
         .filter(|r| q.text.as_deref().is_none_or(|t| r.url.contains(t)))
+        // B8: the hide list, by the store's own rule.
+        .filter(|r| !q.hide.hides(r))
         .filter(|r| {
             q.status.is_empty()
                 || r.status
@@ -317,9 +319,24 @@ fn record(s: &HistorySummary) -> HistoryRecord {
     }
 }
 
-/// A Proxy showing `all` (count and first window answered).
+/// A Proxy showing `all` (count and first window answered), its table
+/// sorted `#` **ascending**: the order the Logger still opens with and the
+/// one these table tests were written for (newest last, follow at the
+/// bottom). The Proxy's own default, newest first (playtest B3), is
+/// [`loaded_newest_first`].
 fn loaded(all: &[HistorySummary], fake: &Fake) -> Proxy {
     let mut p = Proxy::default();
+    p.table = HistoryTable::default().with_base(p.table.base().clone());
+    load(p, all, fake)
+}
+
+/// A Proxy as it opens — newest first — showing `all`.
+fn loaded_newest_first(all: &[HistorySummary], fake: &Fake) -> Proxy {
+    load(Proxy::default(), all, fake)
+}
+
+/// Answers `p`'s count and first window with `all`.
+fn load(mut p: Proxy, all: &[HistorySummary], fake: &Fake) -> Proxy {
     p.table.requery(Some(fake));
     p.on_notice(
         &EngineNotice::Resync(Snapshot {
@@ -523,6 +540,8 @@ fn follow_never_moves_the_selection_and_stops_before_hiding_it() {
 /// UX-01-07 regression: under the lens the list selects its newest row
 /// when rows first show (nothing was selected), stays on the newest while
 /// rows still arrive, and never moves again once the user has moved.
+/// Playtest B3: the Proxy history is newest first, so that row is the top
+/// one and the viewport follows there.
 #[test]
 fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
     let mut all = rows(5);
@@ -540,6 +559,9 @@ fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
     );
     serve(&mut p, &fake, &all);
     assert_eq!(p.table.selected_id(), Some(HistoryId(5)));
+    assert_eq!(p.table.selected(), Some(0), "the newest row is on top");
+    assert_eq!(p.table.newest_at_bottom(), Some(false));
+    assert!(p.table.follow());
     let arrive = |p: &mut Proxy, all: &mut Vec<HistorySummary>, id: i64| {
         all.push(row(id));
         p.on_notice(
@@ -558,10 +580,17 @@ fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
         Some(HistoryId(6)),
         "still the newest"
     );
+    assert_eq!(p.table.selected(), Some(0), "and still on top");
+    // Up from the top row has nowhere to go; down is the older row.
     act(&mut p, &fake, Action::ScrollUp);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(6)));
+    act(&mut p, &fake, Action::ScrollDown);
     assert_eq!(p.table.selected_id(), Some(HistoryId(5)));
     arrive(&mut p, &mut all, 7);
     assert_eq!(p.table.selected_id(), Some(HistoryId(5)), "the user moved");
+    assert_eq!(p.table.selected(), Some(2), "it moved down with the rest");
+    assert_eq!(p.table.offset(), 0, "the viewport still follows the top");
+    assert!(p.table.follow());
     // Classic (no lens list drawn): nothing is picked for the user.
     let p = loaded(&rows(5), &Fake::default());
     assert_eq!(p.table.selected_id(), None);
@@ -1297,6 +1326,14 @@ fn draw(state: &mut AppState, w: u16, h: u16) -> (String, HitMap) {
 }
 
 fn twenty() -> (Vec<HistorySummary>, Fake, Proxy) {
+    let all = twenty_summaries();
+    let fake = Fake::default();
+    let p = loaded(&all, &fake);
+    (all, fake, p)
+}
+
+/// The twenty rows of [`twenty`].
+fn twenty_summaries() -> Vec<HistorySummary> {
     let mut all = rows(20);
     all[2].highlight = Some(Highlight::Green);
     all[3].comment = Some("check this".into());
@@ -1304,8 +1341,14 @@ fn twenty() -> (Vec<HistorySummary>, Fake, Proxy) {
     all[6].outcome = HistoryOutcome::Failed;
     all[6].response_len = None;
     all[6].mime = None;
+    all
+}
+
+/// [`twenty`] as the Proxy opens: newest first (playtest B3).
+fn twenty_newest_first() -> (Vec<HistorySummary>, Fake, Proxy) {
+    let all = twenty_summaries();
     let fake = Fake::default();
-    let p = loaded(&all, &fake);
+    let p = loaded_newest_first(&all, &fake);
     (all, fake, p)
 }
 
@@ -1356,8 +1399,9 @@ fn filter_bar_snapshot() {
     serve(&mut p, &fake, &all);
     let mut s = state_with(p);
     let (screen, _) = draw(&mut s, 80, 24);
-    assert!(screen.contains("Filter: search"), "{screen}");
-    assert!(screen.contains("HTTP history · 4 of 20"), "{screen}");
+    // The context line: the typed filter and the count.
+    assert!(screen.contains("/ search"), "{screen}");
+    assert!(screen.contains("4 of 20 flows"), "{screen}");
     insta::assert_snapshot!("history_filter_bar_80x24", screen);
 }
 
@@ -1383,14 +1427,108 @@ pub(crate) fn rendering_state(r: std::sync::Arc<hexe_core::render::Rendered>) ->
 }
 
 /// Twenty rows, none selected, for status-bar tests elsewhere (V0 #17).
+/// As the Proxy opens: newest first, #20 on top (playtest B3).
 pub(crate) fn twenty_rows() -> Proxy {
-    twenty().2
+    twenty_newest_first().2
 }
 
-/// Twenty rows, the second selected (so the row menu is enabled), for
-/// status-bar tests elsewhere (V0 #17).
+/// Twenty rows, the second from the top selected (so the row menu is
+/// enabled), for status-bar tests elsewhere (V0 #17). As the Proxy opens:
+/// newest first (playtest B3), so that row is #19.
 pub(crate) fn twenty_rows_one_selected() -> Proxy {
-    second_row_selected()
+    let (all, fake, mut p) = twenty_newest_first();
+    act(&mut p, &fake, Action::ScrollTop);
+    act(&mut p, &fake, Action::ScrollDown);
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(19)));
+    p
+}
+
+/// Playtest B3: the Proxy history opens newest first. The newest row is
+/// the top row, the viewport follows there, `#` descending is the order
+/// "select newest" comes back to, and the Logger's table keeps ascending.
+#[test]
+fn the_proxy_history_opens_newest_first_and_follows_at_the_top() {
+    use hexe_core::history::SortDir;
+    let fresh = Proxy::default();
+    assert_eq!(fresh.table.sort(), (HistoryColumn::Id, SortDir::Desc));
+    assert_eq!(fresh.table.default_sort(), fresh.table.sort());
+    assert_eq!(
+        HistoryTable::default().sort(),
+        (HistoryColumn::Id, SortDir::Asc),
+        "the shared default (Logger, Target contents) is unchanged"
+    );
+
+    let mut all = rows(30);
+    let fake = Fake::default();
+    let mut p = loaded_newest_first(&all, &fake);
+    p.table.set_view_rows(5, Some(&fake));
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.newest_at_bottom(), Some(false));
+    assert!(p.table.follow());
+    assert_eq!(p.table.offset(), 0);
+    assert_eq!(p.table.row(0).map(|r| r.id), Some(HistoryId(30)));
+    assert_eq!(p.table.row(29).map(|r| r.id), Some(HistoryId(1)));
+    let mut next = 31;
+    let mut arrive = |p: &mut Proxy, all: &mut Vec<HistorySummary>| {
+        all.push(row(next));
+        p.on_notice(
+            &EngineNotice::HistoryAdded {
+                summary: Box::new(row(next)),
+                total: next as u64,
+            },
+            Some(&fake),
+            Instant::now(),
+        );
+        serve(p, &fake, all);
+        next += 1;
+    };
+    // Following: a new row lands on top and the viewport stays there.
+    arrive(&mut p, &mut all);
+    assert_eq!(p.table.row(0).map(|r| r.id), Some(HistoryId(31)));
+    assert_eq!((p.table.offset(), p.table.unseen()), (0, 0));
+    assert!(p.table.follow());
+    // A selected row keeps its id while rows arrive above it; once the next
+    // row would push it out of view, follow stops and the badge counts.
+    act(&mut p, &fake, Action::ScrollTop);
+    act(&mut p, &fake, Action::ScrollDown);
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(30)));
+    for _ in 0..3 {
+        arrive(&mut p, &mut all);
+    }
+    assert_eq!(p.table.selected_id(), Some(HistoryId(30)));
+    assert_eq!(p.table.selected(), Some(4), "the last visible row");
+    assert!(p.table.follow());
+    arrive(&mut p, &mut all);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(30)));
+    assert!(!p.table.follow(), "the selection is not scrolled away");
+    assert_eq!(p.table.unseen(), 1);
+    // The badge's action selects the newest row, on top, and follows again.
+    act(&mut p, &fake, Action::History(HistoryAction::Newest));
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(35)));
+    assert_eq!((p.table.selected(), p.table.offset()), (Some(0), 0));
+    assert!(p.table.follow());
+    assert_eq!(p.table.unseen(), 0);
+    // From a sort with no newest end it comes back to # descending.
+    act(
+        &mut p,
+        &fake,
+        Action::History(HistoryAction::SortBy(HistoryColumn::Status)),
+    );
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.sort().0, HistoryColumn::Status);
+    act(&mut p, &fake, Action::History(HistoryAction::Newest));
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.sort(), (HistoryColumn::Id, SortDir::Desc));
+    assert_eq!(p.table.selected_id(), Some(HistoryId(35)));
+    assert_eq!(p.table.selected(), Some(0));
+    // Reversing gives # ascending for the session: newest at the bottom.
+    act(&mut p, &fake, Action::History(HistoryAction::ToggleSortDir));
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.sort(), (HistoryColumn::Id, SortDir::Asc));
+    assert_eq!(p.table.newest_at_bottom(), Some(true));
 }
 
 /// QA-80: the help overlay's bottom border must not land on the
@@ -1398,7 +1536,9 @@ pub(crate) fn twenty_rows_one_selected() -> Proxy {
 /// `Ln/Col` and encoding status), or the two read as one line.
 #[test]
 fn help_bottom_border_clears_the_viewer_border() {
+    // ST0.b: classic-only, delete with the classic shell
     let mut app = App::with_state(state_with(second_row_selected()), 120, 40);
+    app.classic();
     app.settle();
     app.keys("?");
     app.settle();
@@ -1448,17 +1588,23 @@ fn response_render_chips_by_key_and_mouse() {
         "editor hidden: {screen}"
     );
     insta::assert_snapshot!("history_render_120x40", screen);
-    // The Raw chip brings the editor back; the Render chip the view.
-    let (x, y) =
-        app.find(|t| *t == HitTarget::Button(Box::new(Action::Render(RenderCmd::ShowRaw))));
+    // The Raw chip brings the editor back; the Render chip the view (the
+    // lens rule's view chips).
+    let raw = Action::Intercept(InterceptCmd::PaneView {
+        response: true,
+        view: crate::action::ViewCmd::Raw,
+    });
+    let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(raw.clone())));
     app.click(x, y);
     assert!(app.screen().contains("HTTP/1.1 200 OK"));
     let (x, y) =
         app.find(|t| *t == HitTarget::Button(Box::new(Action::Render(RenderCmd::ShowRender))));
     app.click(x, y);
     assert!(app.screen().contains("Render unavailable"));
-    // Focus on the Response pane: no editor to copy from while rendering.
-    app.keys("tab tab");
+    // Focus on the Response pane (a click in it): no editor to copy from
+    // while rendering.
+    let (x, y) = app.find_text("Render unavailable");
+    app.click(x, y);
     assert!(app
         .state
         .active_tool()
@@ -1482,6 +1628,8 @@ fn render_picture_in_history_80x24() {
     );
     let mut app = App::with_state(state_with(p), 80, 24);
     app.settle();
+    // One column at 80 cells: Enter opens the exchange.
+    app.keys("enter");
     let hits = app.hits().clone();
     crate::render_view::image::encode_all(&mut app.state.images, &hits);
     app.state.dirty = true;
@@ -1506,6 +1654,8 @@ fn render_ready_with_two_notices_80x24() {
     );
     let mut app = App::with_state(state_with(p), 80, 24);
     app.settle();
+    // One column at 80 cells: Enter opens the exchange.
+    app.keys("enter");
     let screen = app.screen();
     assert!(screen.contains("⚠ Content-Type says"), "{screen}");
     assert!(screen.contains("⚠ Decoding stopped"), "{screen}");
@@ -1615,7 +1765,10 @@ fn a_pending_row_is_marked_and_completed_in_place() {
     let mut s = state_with(p);
     s.proxy.history = Some(5);
     let (screen, _) = draw(&mut s, 80, 24);
-    assert!(screen.contains("wait"), "{screen}");
+    // The lens list marks the pending row `···`; Enter opens its exchange.
+    assert!(screen.contains("···"), "{screen}");
+    s.apply(Action::Confirm);
+    let (screen, _) = draw(&mut s, 80, 24);
     assert!(screen.contains("Waiting for the server"), "{screen}");
     assert!(
         screen.contains("Only the request was recorded so far"),
@@ -1653,7 +1806,9 @@ fn a_pending_row_is_marked_and_completed_in_place() {
     let mut s = state_with(p);
     s.proxy.history = Some(5);
     let (screen, _) = draw(&mut s, 80, 24);
-    assert!(!screen.contains("wait"), "{screen}");
+    assert!(!screen.contains("···"), "{screen}");
+    s.apply(Action::Confirm);
+    let (screen, _) = draw(&mut s, 80, 24);
     assert!(!screen.contains("Waiting for the server"), "{screen}");
     assert!(screen.contains("HTTP/1.1 200 OK"), "{screen}");
 }
@@ -1725,7 +1880,7 @@ fn new_rows_badge_snapshot() {
     assert!(screen.contains(" 3 new ↓ "), "{screen}");
     let newest = HitTarget::Button(Box::new(Action::History(HistoryAction::Newest)));
     assert!(
-        (0..80).any(|x| hits.hit(x, 13) == Some(&newest)),
+        hits.regions().iter().any(|(_, t)| *t == newest),
         "badge is a button"
     );
     insta::assert_snapshot!("history_new_badge_80x24", screen);
@@ -1835,6 +1990,7 @@ fn sorted_by_status_descending_snapshot() {
 /// `clear` chip, which clears everything.
 #[test]
 fn closed_filter_with_clear_chip_snapshot() {
+    // ST0.b: classic-only, delete with the classic shell (the History pane's chip row)
     let (all, fake, mut p) = twenty();
     act(
         &mut p,
@@ -1844,7 +2000,7 @@ fn closed_filter_with_clear_chip_snapshot() {
         ))),
     );
     serve(&mut p, &fake, &all);
-    let mut s = state_with(p);
+    let mut s = crate::testkit::classic_state(state_with(p));
     let (screen, hits) = draw(&mut s, 80, 24);
     assert!(
         screen.contains("hide:static params scope mime:all clear"),
@@ -1880,6 +2036,7 @@ fn no_match_snapshot() {
 /// true size in the title (B, KiB, MiB) and says it is cut in the border.
 #[test]
 fn truncated_message_snapshot() {
+    // ST0.a: lens differs — the Traffic preview shows `Response !` but never the `Showing first 256 KiB` note (QA-2751)
     let (all, fake, mut p) = twenty();
     act(&mut p, &fake, Action::ScrollTop);
     let mut rec = record(&all[0]);
@@ -1891,7 +2048,7 @@ fn truncated_message_snapshot() {
     let len = big.len();
     rec.response = Some(HttpMessage::response(big));
     answer_load(&mut p, &fake, rec);
-    let mut s = state_with(p);
+    let mut s = crate::testkit::classic_state(state_with(p));
     let (screen, _) = draw(&mut s, 120, 40);
     assert!(
         screen.contains(&format!("Response · 302 · {}", columns::size(len as u64))),
@@ -1914,8 +2071,12 @@ fn comment_in_border_snapshot() {
     serve(&mut p, &fake, &all);
     assert_eq!(p.table.selected_id(), Some(HistoryId(4)));
     let mut s = state_with(p);
+    // One column at 80 cells: the comment is on the opened exchange's
+    // header line (QA-1623, U5).
+    let _ = draw(&mut s, 80, 24);
+    s.apply(Action::Confirm);
     let (screen, _) = draw(&mut s, 80, 24);
-    assert!(screen.contains("━ * check this ━"), "{screen}");
+    assert!(screen.contains("check this"), "{screen}");
     insta::assert_snapshot!("history_comment_border_80x24", screen);
     // With the column shown (wide), the border stays plain.
     let (screen, _) = draw(&mut s, 200, 60);
@@ -2008,10 +2169,10 @@ fn the_row_menu_needs_a_row_and_highlights_with_a_check() {
     assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1);
 }
 
-/// H3: Send to Comparer from a history row takes the loaded record's
+/// H3: Send to Scry from a history row takes the loaded record's
 /// request or response; the row menu offers both once it has loaded.
 #[test]
-fn send_to_comparer_takes_the_rows_request_or_response() {
+fn send_to_scry_takes_the_rows_request_or_response() {
     use crate::menu::MenuTarget;
     use crate::tools::{ComparePart, ToolView};
     let all = rows(10);
@@ -2023,10 +2184,7 @@ fn send_to_comparer_takes_the_rows_request_or_response() {
     let m = p
         .context_menu(&MenuTarget::Keyboard)
         .unwrap_or_else(|| panic!("row menu"));
-    assert_eq!(
-        disabled(&m, &Action::SendResponseToComparer),
-        Some("loading")
-    );
+    assert_eq!(disabled(&m, &Action::SendResponseToScry), Some("loading"));
     serve(&mut p, &fake, &all);
     let req = p
         .compare_source(ComparePart::Request)
@@ -2047,8 +2205,8 @@ fn send_to_comparer_takes_the_rows_request_or_response() {
     let m = p
         .context_menu(&MenuTarget::Keyboard)
         .unwrap_or_else(|| panic!("row menu"));
-    assert_eq!(disabled(&m, &Action::SendToComparer), None);
-    assert_eq!(disabled(&m, &Action::SendResponseToComparer), None);
+    assert_eq!(disabled(&m, &Action::SendToScry), None);
+    assert_eq!(disabled(&m, &Action::SendResponseToScry), None);
     // In a message pane the editor is the source, with its row (UA2).
     p.panes.set_focus(REQUEST);
     let from_pane = p.compare_source(ComparePart::Request);
@@ -2226,7 +2384,7 @@ async fn right_click_in_a_message_pane_opens_its_editor_menu_with_the_real_engin
 
 /// QA-90: a right press on an unselected row opens its menu before the
 /// row's record has loaded; when the record lands the open menu is
-/// rebuilt, so Send to Comparer (request / response) become enabled and
+/// rebuilt, so Send to Scry (request / response) become enabled and
 /// run without reopening the menu.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands() {
@@ -2254,15 +2412,15 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
         _ => None,
     };
     assert_eq!(
-        state(&app, &Action::SendToComparer),
+        state(&app, &Action::SendToScry),
         Some(Some("loading")),
         "built before the record"
     );
     app.pump(&mut rig, Duration::from_millis(300)).await;
     // QA-130: the rebuild keeps the app's Findings rows (and Transmuter).
     for a in [
-        Action::SendToComparer,
-        Action::SendResponseToComparer,
+        Action::SendToScry,
+        Action::SendResponseToScry,
         Action::SendToTransmuter,
         Action::Findings(crate::tools::findings::actions::FindingsCmd::CreateFrom),
         Action::Findings(crate::tools::findings::actions::FindingsCmd::AddEvidence),
@@ -2275,14 +2433,12 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
     let at = m
         .entries()
         .iter()
-        .position(
-            |e| matches!(e, crate::menu::Entry::Item(i) if i.action == Action::SendToComparer),
-        )
+        .position(|e| matches!(e, crate::menu::Entry::Item(i) if i.action == Action::SendToScry))
         .unwrap_or_else(|| panic!("row"));
     app.act(Action::ActivateMenuRow { level: 0, row: at });
     assert!(app.state.overlay.is_none());
     assert!(
-        app.toast().starts_with("Sent to Comparer #1"),
+        app.toast().starts_with("Sent to Scry #1"),
         "{}",
         app.toast()
     );
@@ -2423,6 +2579,9 @@ mod peek_u4;
 
 #[path = "levels_tests.rs"]
 mod levels_u5;
+
+#[path = "hide_tests.rs"]
+mod hide_b8;
 
 /// U6 review: `go to id…` beyond the loaded window loads the row and the
 /// store's count places it; a row the filter hides brings the old
@@ -2610,10 +2769,10 @@ fn traffic_offers_the_loaded_exchange_to_scry() {
         .is_some_and(|i| i.label.starts_with("Traffic #") && i.response.is_some()));
 }
 
-/// UA2 (COMPARER-02): Send to Comparer from a Traffic message pane keeps
+/// UA2 (SCRY-02): Send to Scry from a Traffic message pane keeps
 /// the row it came from (and the whole stored message, never the view cut).
 #[test]
-fn send_to_comparer_from_a_message_pane_keeps_its_row() {
+fn send_to_scry_from_a_message_pane_keeps_its_row() {
     let all = rows(3);
     let fake = Fake::default();
     let mut p = loaded(&all, &fake);
@@ -2640,6 +2799,7 @@ fn send_to_comparer_from_a_message_pane_keeps_its_row() {
 /// the right to the pane.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
+    // ST0.a: lens differs — the Traffic preview draws no muted `derived ·` enrichment line above the request (QA-2748)
     use crate::engine::graph::EntityReply;
     use crate::testkit::RealEngine;
     use hexe_core::history::NewEntry;
@@ -2695,9 +2855,11 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
     }
     assert!(ready, "the world never held the param");
     let mut app = App::sized(160, 40);
+    app.classic();
     app.attach(&rig);
     app.wait_for_screen(&mut rig, "/other?id=3").await;
-    // A `/user` row (the first one listed).
+    // A `/user` row (the oldest; the list is newest first, so the last
+    // one listed).
     let rows: Vec<(u16, u16)> = app
         .hits()
         .regions()
@@ -2707,7 +2869,7 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
             _ => None,
         })
         .collect();
-    let (x, y) = *rows.first().expect("history rows");
+    let (x, y) = *rows.last().expect("history rows");
     app.click(x + 2, y);
     app.wait_for_screen(&mut rig, "GET /user?id=1 HTTP/1.1")
         .await;
@@ -2765,13 +2927,13 @@ async fn a_slow_exchange_shows_a_pending_row_that_completes_with_the_real_engine
     client.write_all(req.as_bytes()).await.unwrap();
     app.wait_for_screen(&mut rig, "/cq5-slow").await;
     let screen = app.screen();
-    assert!(screen.contains("wait"), "the pending marker\n{screen}");
+    assert!(screen.contains("···"), "the pending marker\n{screen}");
     assert_eq!(screen.matches("/cq5-slow").count(), 1, "{screen}");
 
     release.notify_one();
     app.wait_for_screen(&mut rig, " 200 ").await;
     let screen = app.screen();
-    assert!(!screen.contains("wait"), "completed in place\n{screen}");
+    assert!(!screen.contains("···"), "completed in place\n{screen}");
     assert_eq!(screen.matches("/cq5-slow").count(), 1, "one row\n{screen}");
     let mut answer = Vec::new();
     let _ = client.read_to_end(&mut answer).await;

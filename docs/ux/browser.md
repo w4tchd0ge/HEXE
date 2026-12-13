@@ -17,13 +17,16 @@ decisions at its end). This page is what the build shows.
   `Profile` (path · kept / throwaway), `Trust` (the project's CA, key pin,
   flag warning bar), `Outside scope`, `!` warning lines — **`upstream
   certificates are not verified — errors will not show` first and in `warn`**
-  when `[proxy] upstream_tls_verify = false` (QA-1773), then branded build,
+  when `[proxy] upstream_tls_verify = false` (QA-1773; the default since
+  playtest B1, so the line and the strip's note show on every
+  launch until the user sets it to `true` — kept on purpose, it is true),
+  then branded build,
   newer than tested, launcher script bypassed, settings reset, no scope
   (`No scope · everything this browser asks for is proxied and recorded,
   this machine and the local network too · add a scope rule to narrow it ·
   browser self-traffic, HEXE's own ports and link-local or metadata
   addresses are refused`; `… except excluded hosts …` when exclude rules
-  are set) —
+  are set and `Refuse out of scope` is on) —
   then the exact argv as a `$` command block (escaped, wrapped between
   tokens with a 2-cell hanging indent, a long path after its `/`s, never
   cut). Confirmable only while shown in full; `Launch` / `Cancel`, Enter
@@ -33,8 +36,14 @@ decisions at its end). This page is what the build shows.
   <host> (n)` with `[ Close ]` (mouse; `browser.close` by keyboard). Whole
   segments are shed as the width shrinks — the most-refused host first, then
   the address, then the request count — and `[ Close ]` always stays. With
-  upstream verification off a `warn` segment `upstream certificates not
-  verified` is kept before the count goes. `N refused` and the most-refused
+  upstream verification off the strip says `! upstream certificates not
+  verified`, in two weights (playtest B1 review, 2026-12-12): under the
+  **default** (no `upstream_tls_verify` key in `config.toml`) it is a
+  standing note, `text_muted`, and gives way right after the most-refused
+  host, before the address and the counts (at 80 columns the numbers stay
+  and the note is gone); when the **user wrote `false`** it is a `warn`
+  segment that is kept before the count goes (QA-1773). The `!` and the
+  words carry it in 16 colours and without colour. `N refused` and the most-refused
   host are hit targets that open the refused-hosts list. Hosts come from the
   browser's traffic and are escaped.
 - **Refused-hosts list** (`browser.refused_hosts`, or a click on `N refused`):
@@ -56,26 +65,108 @@ decisions at its end). This page is what the build shows.
 - In the browser: `http://hexe/` landing page (project, scope mode, trust),
   the block page for refused navigations (a sub-resource gets a plain
   `403`), `http://hexe/search` "No search engine here" (`Type a full address
-  starting with http:// or https://.`) for typed words.
-- **Block page copy** (host escaped):
+  starting with http:// or https://.`) for typed words, and the proxy's
+  error page when HEXE cannot reach a site.
+- **One page layout** (playtest D1/D2, `hexe_core::page`; QA-2424): every
+  page HEXE serves to a browser is one card in the terminal's own
+  monospace look, drawn in the **active theme's colours** (background,
+  surface, text, muted text, accent, `warn` for a refusal's title, `danger`
+  for a failure's, border; 16-colour and `none` themes get HEXE's built-in
+  dark or light look, since the terminal's real colours are not known; a
+  theme reload re-colours the next page served). Top to bottom:
+  1. the brand line `HEXE · …` saying whose page this is (`this page is
+     from HEXE, not from the site` on a failure, `nothing was sent to the
+     site` on a refusal);
+  2. the **title**: what happened, in a few words;
+  3. the **cause** in one plain sentence, the host in bold;
+  4. **What you can do** (accent heading): one option per bullet, a setting
+     always by its full Settings path, with when it applies;
+  5. a muted remark where one is needed (which refusals always hold);
+  6. **Technical details**, muted and set apart by a rule: the raw error
+     text, never mixed into the cause.
+  The page is self-contained (inline style only; no script, image, font or
+  link), wraps on a narrow window, and escapes every value that comes from
+  outside (host, project name, error text).
+- **Who gets the page**: only a request a person is looking at. With
+  `Sec-Fetch-*` headers: `Sec-Fetch-Mode: navigate` or `Sec-Fetch-Dest:
+  document`. Without them (plain-HTTP sites, old clients): an `Accept` that
+  lists `text/html` itself. Never a `CONNECT`. Everything else
+  (sub-resources, `fetch`, curl, tools sent through the proxy) keeps a short
+  `text/plain` body; status codes and the `X-Hexe-Error` / `X-Hexe-Refused`
+  headers are the same either way.
+- **Block page copy** (title `Refused by HEXE`; host escaped):
+  - out of scope (playtest D2): `<host> is outside this project's scope.`
+    What you can do, both options: `Add it to the scope: in HEXE, run Show
+    hosts HEXE's browser refused… from the command palette (or click the
+    refused count on the browser's strip in Jobs) and choose Add to scope
+    on this host. Then reload this page.` and `Or stop refusing sites
+    outside the scope in this browser: turn off Settings › Browser › Refuse
+    out of scope in HEXE. It applies at once, without a restart; then
+    reload this page.`
+  - excluded (playtest B2, QA-2904): `<host> is excluded by this project's
+    scope: an exclude rule matches it.` What you can do: `To visit it with
+    this browser, remove or turn off that exclude rule in HEXE: Map ›
+    Scope, the Exclude list. Then reload this page.` Remark: `This refusal
+    does not depend on Settings › Browser › Refuse out of scope: an
+    excluded host is refused with that setting on or off.` A sub-resource
+    gets `Refused by HEXE: excluded by this project's scope`
+    (`X-Hexe-Refused: excluded`). In the refused-hosts list the row reads
+    `excluded by scope · remove the exclude rule` and is not an Add to
+    scope row.
   - self-traffic: `<host> is one of the browser's own background services,
-    so HEXE refuses it here whatever the scope says. To test that host, send
-    a request to it from Recast.`
-  - out of scope: `<host> is outside this project's scope. Add it to the
-    scope in HEXE to visit it with this browser.`
+    so HEXE refuses it here whatever the scope says.` What you can do: `To
+    test that host, send a request to it from Recast in HEXE.`
+  - own port: `… is one of HEXE's own listeners (its proxy, its MCP server
+    or this browser's listener), so HEXE refuses it here whatever the scope
+    says.` What you can do: `HEXE's own page for this browser is
+    http://hexe/.` A request naming the listener's own address
+    (`http://127.0.0.1:<its port>/`) gets this page (QA-1973); only
+    `http://hexe/` is the landing page.
+  - link-local / metadata: `… is a link-local or cloud-metadata address, so
+    HEXE refuses it here whatever the scope says.` What you can do: Recast,
+    as above.
+  - the three that are not about scope end with the remark `This refusal
+    always holds: adding the host to the scope or turning off Settings ›
+    Browser › Refuse out of scope does not lift it. HEXE's browser never
+    reaches HEXE's own ports, link-local or cloud-metadata addresses, or
+    the browser's own background services.`
   - (no "local network" page since 2026-11-20: with no scope this machine
     and the local network are proxied and recorded like any site.)
-  - own port / link-local: `… so HEXE refuses it here whatever the scope
-    says.` A request naming the listener's own address
-    (`http://127.0.0.1:<its port>/`) gets the own-port page (QA-1973); only
-    `http://hexe/` is the landing page.
   - a name that only resolves to a refused address (DNS rebinding) gets
-    HEXE's `403` error page `HEXE's browser refuses <host>: it resolves to
-    <addr>, which …`.
+    HEXE's `403` error page in the same layout: `Refused by HEXE`, cause
+    `HEXE's browser refuses <host>: it resolves to <addr>, which …`.
+- **Error page copy** (the proxy's, also on the user's own browser through
+  the main listener):
+  - upstream TLS failure (playtest D1): title `Secure connection to <host>
+    failed`; cause, one sentence from `net::tls_words` (`The server's
+    certificate has expired.`); What you can do, for a certificate HEXE
+    refused: `Verify upstream TLS is on in this project. To test this host
+    anyway, turn it off in Settings › Proxy (HEXE ships with it off).`
+    (it says the setting is on first: "turn off … (off is the default)"
+    read as a contradiction) and `The setting applies
+    after HEXE restarts, and to every host, not only this one.`; Technical
+    details: the library's text (`invalid peer certificate: Expired`). The
+    text form keeps the same parts on separate lines.
+  - a server limited to old TLS (playtest D3, warning only): cause `The
+    server only offers a TLS/SSL version older than TLS 1.2, which HEXE
+    cannot speak.`; What you can do says the truth, `HEXE cannot connect to
+    servers limited to TLS 1.0, TLS 1.1 or SSLv3 today: it speaks TLS 1.2
+    and TLS 1.3 only, and has no setting that adds the old versions.` and
+    `Changing Settings › Proxy › Verify upstream TLS does not help: that
+    setting is about certificates, not protocol versions.` No cipher suite
+    in common (`The server and HEXE have no cipher suite in common.`) and
+    the unexplained `handshake_failure` alert have their own sentences and
+    the same "does not help". The same words are the failed row's note and
+    the toast in the TUI.
+  - connect, timeout, unusable answer: `Could not connect to <host>`,
+    `<host> did not answer in time`, `<host> sent an answer HEXE could not
+    use`, each with a one-sentence cause, `Reload the page to try again.`
+    and the raw error under Technical details.
 - **No scope** (user decision 2026-11-20): while the project has no enabled
   include rule, nothing the browser asks for is dropped for scope reasons —
   public hosts, this machine and the local network are proxied and recorded
-  as on the main proxy. Exclude rules still refuse their hosts. Always
+  as on the main proxy. Exclude rules still refuse their hosts when
+  `Refuse out of scope` is on. Always
   refused, scope or no scope: the browser's own background services (a host
   list; a user navigating to one on purpose is refused too, because the
   browser's own requests to it cannot be told apart — send it from Recast),
@@ -92,7 +183,25 @@ decisions at its end). This page is what the build shows.
   for chromium on PATH` (QA-1972).
 - **Settings › Browser**: `Binary` (`Empty searches PATH · extra flags:
   config.toml only`), `Profile` (`Keep the profile with the project, or
-  fresh each launch`), `Refuse out of scope`.
+  fresh each launch`), `Refuse out of scope` (`Opt-in: refuse out of scope · excluded: always refused`).
+- **Out of scope is allowed by default** (user decision 2026-12-12,
+  playtest B2; `[browser] block_out_of_scope = false`). With a scope set
+  and the switch off, sites outside it load and are
+  recorded, not held: the launch dialog's `Outside scope` line reads
+  `allowed, not held (the default; Settings › Browser › Refuse out of scope
+  refuses them)` (with `· excluded hosts are refused` when the scope has an
+  exclude rule) and the landing page `Sites outside the project scope are
+  allowed (not held); turn on Settings › Browser › Refuse out of scope to
+  refuse them · hosts an exclude rule names and browser self-traffic are
+  refused`. **A host an exclude rule names is refused whatever the switch
+  says** (user decision 2026-12-13, QA-2904): the switch is about hosts the
+  scope does not mention, an exclude rule is the user saying "never". Switched on (key or
+  click on the row; it applies to a running browser at once) the line reads
+  `refused (N include rules)`, out-of-scope navigations get the block page
+  and the refused-hosts list offers **Add to scope**. The refusals that are
+  not about scope (browser self-traffic, HEXE's own listeners, link-local
+  and metadata addresses) hold either way, so `N refused` can be non-zero
+  with the switch off.
 
 Works in both shells (the Tools tool is the Jobs lens).
 
@@ -107,9 +216,10 @@ Works in both shells (the Tools tool is the Jobs lens).
   dialog renderer).
 
 ## Tutorial checklist
-- Main tutorial:  none (Q6 is not built) | when Q6/Q8 add it: chapter 1, after "Set up my browser": `[ Open HEXE's browser ]` lit · "Or let HEXE open a browser that is already set up · {browser.launch}" · completes when the state check "HEXE's browser is open" holds (a `BrowserNotice::Started`, the Tools strip shown)
+- Main tutorial:  **built (playtest B4):** the last card offers `[ Open HEXE's browser ]` first and `[ Set up my own browser ]` second (`tour.md` §8), and the walkthrough's certificate and proxy steps lead with the same offer (`onboarding.md` §3; `b`); with no browser to start both say so and lead with the manual setup. No step inside a chapter (the tutorial needs no browser) | earlier plan, not built: chapter 1, after "Set up my browser": `[ Open HEXE's browser ]` lit · "Or let HEXE open a browser that is already set up · {browser.launch}" · completes when the state check "HEXE's browser is open" holds (a `BrowserNotice::Started`, the Tools strip shown)
 - First visit:    Tools (Jobs lens) with the browser running: the strip's `[ Close ]` button · the `N refused` hit target (opens the refused-hosts list) · `browser.refused_hosts` in the palette
 - Live tip:       the first refusal of an out-of-scope host while the scope has a rule → "HEXE's browser refused <host> · {browser.refused_hosts} lists it with Add to scope"
-- Practice:       in the example project, open HEXE's browser and add a refused host to scope · hint: the `N refused` segment on the Tools strip · done when: the host is in the project scope (`Scope::host_in_scope`)
-- Last card/help: browser.launch — opens HEXE's own browser through its own listener, after the confirm dialog (never a hard-coded key; it ships unbound)
+- Practice:       in the example project, open HEXE's browser and add a refused host to scope · hint: the `N refused` segment on the Tools strip · done when: the host is in the project scope (`Scope::host_in_scope`) · since playtest B2 (refusing is off by default) the task and the live tip above only arise with `Refuse out of scope` on, so the task first has the user turn it on in Settings › Browser
+- Last card/help: browser.launch — opens HEXE's own browser through its own listener, after the confirm dialog (never a hard-coded key; it has no chord of its own: the last card's button, the navigation menu row `HEXE's browser` (letter `v`, provisional, `keybindings.md` §3.11) and the palette reach it)
+- Pages (D1/D2/D3): none — the block, error, landing and search pages are drawn inside the browser, not in the TUI; they carry their own instructions (`What you can do`) and no key, anchor or action of HEXE's, so no step, tour, tip or last-card row applies. The existing out-of-scope live tip and practice task above already lead to Add to scope
 - Data and test:  **owed** (QA-1938): no "HEXE's browser is running" moment or "host in scope" practice check exists in the tutorial data yet, so the Tools tour, the refusal tip and the practice task are not built; the example project should open on the demo shop's address (`PlanInput::start_url` exists, not wired)

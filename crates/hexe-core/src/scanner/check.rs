@@ -25,11 +25,13 @@ use crate::plugin::scanner::ScanClass;
 use crate::recipe::{self, BuiltRecipe, Profile, Recipe, RunLimits};
 use crate::send::{Capture, CaptureSource, CaptureVia, PointLabel, Rewrite, StepSource, Sync};
 
+use super::derive::Derivation;
 use super::error::CheckLoadError;
 use super::oast;
+use super::params::{self, ParamSpec, MAX_PARAMS};
 use super::spec::{
-    CaptureSpec, CheckFile, CheckSpec, KindSpec, MatcherSpec, ModeSpec, PatternSpec, PayloadsSpec,
-    RaiseSpec, RecipeSpec, StepSpec, WhenSpec,
+    CaptureSpec, CheckFile, CheckSpec, HintsSpec, KindSpec, MatcherSpec, ModeSpec, PairSpec,
+    ParamDeclSpec, PatternSpec, PayloadsSpec, RaiseSpec, RecipeSpec, ScaleSpec, StepSpec, WhenSpec,
 };
 
 /// The confidence a corroborated issue is raised to (`[check.run]
@@ -52,6 +54,10 @@ const DEFAULT_CONTROL_SAMPLES: usize = 2;
 pub const MAX_CONTROL_SAMPLES: usize = 8;
 /// Default request budget for one run.
 pub const DEFAULT_MAX_REQUESTS: usize = 200;
+
+/// The value a `{{params.*}}` pattern compiles with at load time (the real
+/// value is filled per run).
+const PARAM_STAND_IN: &str = "hexeParamValue";
 /// Ceiling of a per-run `max_requests` override ([`RunOverrides`], Q5).
 /// **Proposal** (`docs/design/scan-tasks.md` §3: five times
 /// [`DEFAULT_MAX_REQUESTS`]); the user approved raising above a check's own
@@ -60,6 +66,15 @@ pub const MAX_OVERRIDE_REQUESTS: usize = 1000;
 /// Upper bound on the samples a `time` member can make the loader send per
 /// payload (a hostile file cannot inflate the cost).
 const MAX_TIME_SAMPLES: usize = 8;
+/// The most bytes of a point's value a `[check.hints] value` regex reads
+/// (SC8.a): a huge value is cut before the regex runs, so ranking the
+/// dropdown stays bounded.
+pub const HINT_VALUE_CAP: usize = 4096;
+/// The most `[[check.pair]]` tables (and `@base` derivations) one check may
+/// have.
+const MAX_PAIRS: usize = 32;
+/// The `payloads` string that names the point's own value (SC5.a).
+const BASE_SOURCE: &str = "@base";
 /// Default seconds a run waits for out-of-band interactions (M8).
 pub const DEFAULT_OAST_WAIT_SECS: u64 = 10;
 /// Longest out-of-band wait a check may ask for.
@@ -291,9 +306,42 @@ pub(super) struct When {
     schemes: Vec<crate::net::Scheme>,
     methods: Vec<String>,
     value: Option<Regex>,
+    /// `when.named`: the point must carry a name (SC4 review item 11).
+    named: bool,
+    /// `when.name`: the point's name must match (a login-like field, SC5).
+    name: Option<Regex>,
     status: Vec<u16>,
     media_types: Vec<String>,
     headers: Vec<String>,
+}
+
+/// Compiled `[check.hints]` (SC8.a): the name and value shapes a check
+/// suits. Read only to order the dropdown.
+#[derive(Debug, Clone)]
+struct Hints {
+    name: Option<Regex>,
+    value: Option<Regex>,
+}
+
+impl Hints {
+    /// True when every declared hint holds at `point`. The value is cut to
+    /// [`HINT_VALUE_CAP`] bytes first, so an anchored shape is judged on
+    /// that prefix.
+    fn hold(&self, point: &InsertionPoint) -> bool {
+        if let Some(re) = &self.name {
+            if !re.is_match(point.name.as_bytes()) {
+                return false;
+            }
+        }
+        if let Some(re) = &self.value {
+            let end = point.base_value.len().min(HINT_VALUE_CAP);
+            let head = point.base_value.get(..end).unwrap_or_default();
+            if !re.is_match(head) {
+                return false;
+            }
+        }
+        true
+    }
 }
 
 impl When {
@@ -330,6 +378,14 @@ impl When {
             let holds = point.is_some_and(|p| re.is_match(&p.base_value));
             if !holds {
                 return Some("the value at the point does not have the expected shape".into());
+            }
+        }
+        if self.named && !point.is_some_and(|p| !p.name.is_empty()) {
+            return Some("the point names no existing parameter to repeat".into());
+        }
+        if let Some(re) = &self.name {
+            if !point.is_some_and(|p| re.is_match(p.name.as_bytes())) {
+                return Some("the point's name is not one this check reads".into());
             }
         }
         None
@@ -408,6 +464,118 @@ pub struct RunConfig {
     /// How long to wait for out-of-band interactions after the payloads of
     /// a check that plants `{{oast.*}}` (M8).
     pub oast_wait: Duration,
+    /// Before the payloads, a benign canary must change the response (the
+    /// value is read at all), else the run is not applicable (SC5).
+    pub contrast: bool,
+    /// Every probe re-sends the request under test as it is (SC6 race
+    /// checks, `payloads = "@base"` with no derivation or recipe).
+    pub unmodified: bool,
+}
+
+/// A scan-time parameter's value rule beyond required / length (SC6):
+/// `min_length` and `one_of` from `[check.params.<name>]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParamRule {
+    /// The parameter it applies to.
+    pub name: String,
+    /// The fewest characters the trimmed value may have.
+    pub min_length: Option<usize>,
+    /// The only values accepted (trimmed, ASCII case folded).
+    pub one_of: Option<Vec<String>>,
+}
+
+impl ParamRule {
+    /// Why `value` is refused, or `None` when it passes.
+    pub fn refusal(&self, value: &[u8]) -> Option<String> {
+        let trimmed = value.trim_ascii();
+        if let Some(min) = self.min_length {
+            let chars = String::from_utf8_lossy(trimmed).chars().count();
+            if chars < min {
+                return Some(format!(
+                    "too short · at least {min} characters (a short value matches too much)"
+                ));
+            }
+        }
+        if let Some(allowed) = &self.one_of {
+            if !allowed
+                .iter()
+                .any(|a| a.as_bytes().eq_ignore_ascii_case(trimmed))
+            {
+                return Some(format!("must be {}", allowed.join(" or ")));
+            }
+        }
+        None
+    }
+}
+
+/// The `[check.detect]` members as written, kept when a `signature` pattern
+/// reads a `{{params.*}}` value (SC6 `limit-overrun`): the expression is
+/// rebuilt per run with the value regex-escaped into the pattern.
+#[derive(Debug)]
+struct DetectTemplate {
+    mode: ModeSpec,
+    of: Vec<MatcherSpec>,
+}
+
+impl DetectTemplate {
+    /// The members with every `{{params.<name>}}` in a pattern replaced by
+    /// `value(name)`; `Err(name)` when a value is missing.
+    fn filled(&self, value: &dyn Fn(&str) -> Option<String>) -> Result<Vec<MatcherSpec>, String> {
+        let mut of = self.of.clone();
+        for m in &mut of {
+            for p in m.patterns.iter_mut().flatten() {
+                let text = match p {
+                    PatternSpec::Plain(t) => t,
+                    PatternSpec::Weighted(w) => &mut w.pattern,
+                };
+                *text = fill_pattern(text, value)?;
+            }
+        }
+        Ok(of)
+    }
+}
+
+/// `pattern` with each `{{params.<name>}}` replaced by `value(name)`.
+fn fill_pattern(pattern: &str, value: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
+    let bytes = pattern.as_bytes();
+    let mut out = String::with_capacity(pattern.len());
+    let mut at = 0usize;
+    for ph in crate::send::placeholders(bytes) {
+        let Some(name) = ph.name.strip_prefix("params.") else {
+            continue;
+        };
+        out.push_str(pattern.get(at..ph.span.start).unwrap_or_default());
+        out.push_str(&value(name).ok_or_else(|| name.to_owned())?);
+        at = ph.span.end;
+    }
+    out.push_str(pattern.get(at..).unwrap_or_default());
+    Ok(out)
+}
+
+/// The `{{params.*}}` names a member's patterns read, in order.
+fn member_params(m: &MatcherSpec) -> Vec<String> {
+    m.patterns
+        .iter()
+        .flatten()
+        .flat_map(|p| {
+            let text = match p {
+                PatternSpec::Plain(t) => t,
+                PatternSpec::Weighted(w) => &w.pattern,
+            };
+            params::referenced(text.as_bytes())
+        })
+        .collect()
+}
+
+/// True when a member's pattern reads a `{{params.*}}` value.
+fn reads_params(m: &MatcherSpec) -> bool {
+    m.patterns.iter().flatten().any(|p| {
+        let text = match p {
+            PatternSpec::Plain(t) => t,
+            PatternSpec::Weighted(w) => &w.pattern,
+        };
+        !params::referenced(text.as_bytes()).is_empty()
+    })
 }
 
 /// One effective step of a check. For a `single` check there is exactly one,
@@ -430,6 +598,12 @@ pub struct CheckStep {
     pub(super) sync: Sync,
     pub(super) repeat: usize,
     pub(super) rate: Option<f64>,
+    /// `source = "original"`: the request under test, re-sent unmodified
+    /// (rewrites still apply; SC5.b).
+    pub(super) original: bool,
+    /// A template step sent as the original when an optional
+    /// `{{params.*}}` it reads has no value (`fallback = "original"`).
+    pub(super) fallback_original: bool,
 }
 
 impl CheckStep {
@@ -437,6 +611,66 @@ impl CheckStep {
     pub fn is_insertion(&self) -> bool {
         matches!(self.source, StepSource::Insertion)
     }
+
+    /// Whether this step re-sends the request under test (`source =
+    /// "original"`).
+    pub fn is_original(&self) -> bool {
+        self.original
+    }
+
+    /// How many parallel copies of this step one pass sends (`parallel`,
+    /// default 1; above 1 the insertion step of a one-step check races).
+    pub fn parallel(&self) -> usize {
+        self.parallel
+    }
+
+    /// How the parallel copies are synchronised (`sync`).
+    pub fn sync(&self) -> Sync {
+        self.sync
+    }
+
+    /// How many times one pass sends this step (`repeat`, default 1).
+    pub fn repeat(&self) -> usize {
+        self.repeat
+    }
+
+    /// The step's send rate in requests per second (`rate`), if any.
+    pub fn rate(&self) -> Option<f64> {
+        self.rate
+    }
+
+    /// The step's source as the check spells it: `insertion`, `template` or
+    /// `original`.
+    pub fn source_label(&self) -> &'static str {
+        if self.original {
+            "original"
+        } else if self.is_insertion() {
+            "insertion"
+        } else {
+            "template"
+        }
+    }
+}
+
+/// Where a check's payloads come from (SC5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PayloadKind {
+    /// A list (inline or `@file`): each line is one probe.
+    Lines,
+    /// `payloads = "@base"`: derived from the point's own value, one probe per
+    /// derivation (none: the base itself, through the recipe).
+    Base(Vec<Derivation>),
+    /// `[[check.pair]]`: two probes per pair, `a` judged against `b`.
+    Pairs,
+}
+
+/// The E9 delay-scaling shape of a `time` check (`[check.scale]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scale {
+    /// The shape asking for `factor` times the delay.
+    pub payload: Vec<u8>,
+    /// How many times the first shape's delay it asks for.
+    pub factor: f64,
 }
 
 /// One compiled `[[check.raise]]`: when `when` holds on a matched payload,
@@ -494,7 +728,11 @@ pub struct Check {
     run: RunConfig,
     info: Arc<CheckInfo>,
     class: ScanClass,
+    /// `[check] disabled`: loaded but never offered (QA-2634).
+    disabled: bool,
     when: Option<Arc<When>>,
+    /// `[check.hints]`: the shapes the check is suggested at (SC8.a).
+    hints: Option<Arc<Hints>>,
     /// A `signature` member is `new_only`, so a real baseline must be sent
     /// even when the check does not calibrate.
     baseline_for_detect: bool,
@@ -504,6 +742,23 @@ pub struct Check {
     has_callback: bool,
     /// The detect rules of a `passive` check (SC2).
     passive: Option<Arc<super::passive::rules::PassiveRules>>,
+    /// Where the payloads come from (SC5).
+    payload_kind: PayloadKind,
+    /// `[[check.pair]]` shapes `(a, b)` (SC5.c).
+    pairs: Vec<(Vec<u8>, Vec<u8>)>,
+    /// The declared scan-time parameters, in name order (SC5.a).
+    params: Arc<Vec<ParamSpec>>,
+    /// Some payload, step or rewrite reads `{{nonce}}`.
+    uses_nonce: bool,
+    /// The E9 delay-scaling shape.
+    scale: Option<Scale>,
+    /// The detect members as written when a pattern reads a parameter (SC6).
+    detect_template: Option<Arc<DetectTemplate>>,
+    /// Value rules of the declared parameters (SC6 `min_length`, `one_of`).
+    param_rules: Arc<Vec<ParamRule>>,
+    /// The plugin matchers the check's members name (SC7 review M2): the
+    /// check is offered only while every one is still loaded and enabled.
+    plugin_matchers: Vec<crate::matcher::PluginMatcher>,
 }
 
 impl std::fmt::Debug for Check {
@@ -553,6 +808,69 @@ impl Check {
         Self::compile(file.check, text, payloads, recipes)
     }
 
+    /// [`from_toml_with`](Self::from_toml_with), resolving a matcher
+    /// member `type = "plugin:<id>"` against the matchers registered on
+    /// `plugins` (SC7.b). An id that is not registered (or whose plugin is
+    /// disabled) is a load error naming `plugin:<id>` and the line of its
+    /// `type`. At run time the member is evaluated through the registry,
+    /// contained: a panicking plugin matcher, or one unloaded since, makes
+    /// the run inconclusive, never a claim and never a crash.
+    pub fn from_toml_with_plugins(
+        bytes: &[u8],
+        payloads: &dyn PayloadResolver,
+        recipes: &dyn RecipeResolver,
+        plugins: &crate::plugin::PluginRegistry,
+    ) -> Result<Self, CheckLoadError> {
+        if bytes.len() > MAX_CHECK_BYTES {
+            return Err(CheckLoadError::TooLarge {
+                len: bytes.len(),
+                max: MAX_CHECK_BYTES,
+            });
+        }
+        let text = std::str::from_utf8(bytes)
+            .map_err(|e| CheckLoadError::Toml(format!("check file is not valid UTF-8: {e}")))?;
+        let mut file: CheckFile = toml::from_str(text).map_err(|e| {
+            CheckLoadError::Toml(crate::project::fsutil::toml_error_position(text, &e))
+        })?;
+        let id = file.check.id.clone();
+        let spec = &mut file.check;
+        let members = spec
+            .detect
+            .of
+            .iter_mut()
+            .chain(spec.raise.iter_mut().map(|r| &mut r.if_));
+        let mut resolved_all = Vec::new();
+        for m in members {
+            let Some(name) = m.kind.strip_prefix(crate::matcher::PLUGIN_TYPE_PREFIX) else {
+                continue;
+            };
+            let resolved = (!name.is_empty())
+                .then(|| crate::matcher::PluginMatcher::resolve(plugins, name))
+                .flatten();
+            match resolved {
+                Some(p) => {
+                    resolved_all.push(p.clone());
+                    m.plugin = Some(p);
+                }
+                None => {
+                    let at = type_line(text, &m.kind)
+                        .map(|l| format!(" (line {l})"))
+                        .unwrap_or_default();
+                    return Err(CheckLoadError::Invalid {
+                        id,
+                        reason: format!(
+                            "matcher type `{}` is not a loaded plugin matcher{at}",
+                            m.kind
+                        ),
+                    });
+                }
+            }
+        }
+        let mut check = Self::compile(file.check, text, payloads, recipes)?;
+        check.plugin_matchers = resolved_all;
+        Ok(check)
+    }
+
     fn compile(
         spec: CheckSpec,
         text: &str,
@@ -592,15 +910,80 @@ impl Check {
             ));
         }
 
-        // Payloads.
-        let payloads_from_file = matches!(spec.payloads, Some(PayloadsSpec::Ref(_)));
-        let payloads = resolve_payloads(&id, spec.payloads, resolver)?;
-        if payloads.is_empty() {
-            return Err(invalid("a check needs at least one payload".into()));
+        // Payloads: a list, `@base` or pairs (SC5).
+        let is_base =
+            matches!(&spec.payloads, Some(PayloadsSpec::Ref(s)) if s.trim() == BASE_SOURCE);
+        if spec.derive.is_some() && !is_base {
+            return Err(invalid(
+                "`derive` applies to `payloads = \"@base\"` only".into(),
+            ));
         }
+        let (payload_kind, payloads, pairs, payloads_from_file) = if !spec.pair.is_empty() {
+            if spec.payloads.is_some() {
+                return Err(invalid(
+                    "a check takes `payloads` or `[[check.pair]]`, not both".into(),
+                ));
+            }
+            let pairs = compile_pairs(&id, &spec.pair)?;
+            let flat = pairs
+                .iter()
+                .flat_map(|(a, b)| [a.clone(), b.clone()])
+                .collect();
+            (PayloadKind::Pairs, flat, pairs, false)
+        } else if is_base {
+            let mut derive = Vec::new();
+            for name in spec.derive.as_deref().unwrap_or_default() {
+                let d = Derivation::parse(name).ok_or_else(|| {
+                    let known: Vec<&str> = Derivation::ALL.iter().map(|(n, _)| *n).collect();
+                    invalid(format!(
+                        "unknown derivation `{name}` (use {})",
+                        known.join(", ")
+                    ))
+                })?;
+                if derive.contains(&d) {
+                    return Err(invalid(format!("derivation `{name}` is listed twice")));
+                }
+                derive.push(d);
+            }
+            if derive.len() > MAX_PAIRS {
+                return Err(invalid(format!("at most {MAX_PAIRS} derivations")));
+            }
+            (PayloadKind::Base(derive), Vec::new(), Vec::new(), false)
+        } else {
+            let from_file = matches!(spec.payloads, Some(PayloadsSpec::Ref(_)));
+            let payloads = resolve_payloads(&id, spec.payloads, resolver)?;
+            if payloads.is_empty() {
+                return Err(invalid("a check needs at least one payload".into()));
+            }
+            (PayloadKind::Lines, payloads, Vec::new(), from_file)
+        };
+        let mut params = compile_params(&id, &spec.params)?;
+        // QA-2644: the form lists parameters in the order the author wrote
+        // them (the spec map is sorted by name).
+        let order = declared_param_order(text);
+        params.sort_by_key(|p| {
+            order
+                .iter()
+                .position(|n| *n == p.name)
+                .unwrap_or(usize::MAX)
+        });
 
         // Recipe (optional transmutation chain): a named reference or inline.
         let recipe = build_recipe(&id, &spec.recipe, recipes)?;
+
+        // SC6: a race over copies of the request under test.
+        let unmodified = spec.run.unmodified.unwrap_or(false);
+        if unmodified {
+            let plain_base = matches!(&payload_kind, PayloadKind::Base(d) if d.is_empty());
+            if !plain_base || recipe.is_some() || spec.scale.is_some() {
+                return Err(invalid(
+                    "`unmodified` re-sends the request as it is: it takes `payloads = \"@base\"` \
+                     with no `derive`, recipe or `[check.scale]`"
+                        .into(),
+                ));
+            }
+        }
+        let param_rules = compile_param_rules(&id, &spec.params)?;
 
         // Steps — one path: single compiles to one synthetic insertion step.
         let mut steps = match kind {
@@ -670,6 +1053,80 @@ impl Check {
             None => steps.len() - 1,
         };
 
+        // Every `{{params.<name>}}` a payload, step or rewrite reads must be
+        // declared; `{{nonce}}` is noted (SC5.a).
+        let scale = spec
+            .scale
+            .as_ref()
+            .map(|sc| compile_scale(&id, sc, &spec.detect.of))
+            .transpose()?;
+        let texts: Vec<&[u8]> = payloads
+            .iter()
+            .map(Vec::as_slice)
+            .chain(
+                steps
+                    .iter()
+                    .filter_map(|s| s.request.as_ref().map(HttpMessage::as_bytes)),
+            )
+            .chain(
+                steps
+                    .iter()
+                    .flat_map(|s| s.rewrites.iter().map(|r| r.value.as_bytes())),
+            )
+            .chain(scale.iter().map(|s| s.payload.as_slice()))
+            .collect();
+        let mut uses_nonce = false;
+        for text in &texts {
+            for name in params::referenced(text) {
+                if !params.iter().any(|p| p.name == name) {
+                    return Err(invalid(format!(
+                        "`{{{{params.{name}}}}}` names no declared parameter (add [check.params.{name}])"
+                    )));
+                }
+            }
+            uses_nonce |= crate::send::placeholders(text)
+                .iter()
+                .any(|p| p.name == "nonce");
+        }
+        // SC8.c: a planted `{{canary}}` is judged when it surfaces later, by
+        // the check's `reflect` member over the full payload; without one
+        // nothing could grade a surfacing.
+        let plants_canary = texts.iter().any(|text| {
+            crate::send::placeholders(text)
+                .iter()
+                .any(|p| p.name == "canary")
+        });
+        if plants_canary
+            && !spec
+                .detect
+                .of
+                .iter()
+                .any(|m| m.kind == "reflect" && m.negate != Some(true))
+        {
+            return Err(invalid(
+                "a check that plants `{{canary}}` needs a `reflect` member in [check.detect] (it grades the marker when it surfaces)"
+                    .into(),
+            ));
+        }
+        if spec.run.require_nonce == Some(true) && !uses_nonce {
+            return Err(invalid(
+                "`require_nonce`: the check plants no `{{nonce}}` (a cache-buster is required)"
+                    .into(),
+            ));
+        }
+        for step in steps.iter().filter(|s| s.fallback_original) {
+            let reads_param = step
+                .request
+                .as_ref()
+                .is_some_and(|r| !params::referenced(r.as_bytes()).is_empty());
+            if !reads_param {
+                return Err(invalid(format!(
+                    "step `{}`: `fallback = \"original\"` needs a request that reads a `{{{{params.*}}}}`",
+                    step.id
+                )));
+            }
+        }
+
         // Out-of-band (M8): a `callback` member only ever sees interactions
         // with payloads the run minted, so some payload must plant one.
         let uses_oast = payloads.iter().any(|p| oast::references_oast(p));
@@ -682,8 +1139,53 @@ impl Check {
             ));
         }
 
-        // Detect expression.
-        let detect = build_expr(&id, spec.detect.mode, &spec.detect.of)?;
+        // Detect expression. A `signature` pattern may read a parameter
+        // (SC6 `{{params.success_marker}}`): the members are kept as written
+        // and rebuilt per run with the value; here they compile with a
+        // stand-in value so a bad pattern is still a load error.
+        if spec.raise.iter().any(|r| reads_params(&r.if_)) {
+            return Err(invalid(
+                "a pattern reads `{{params.*}}` only in `[check.detect]`, not in a raise".into(),
+            ));
+        }
+        let detect_template = if spec.detect.of.iter().any(reads_params) {
+            for m in spec.detect.of.iter().filter(|m| reads_params(m)) {
+                if m.kind != "signature" {
+                    return Err(invalid(format!(
+                        "`{{{{params.*}}}}` in a pattern applies to `signature` only, not `{}`",
+                        m.kind
+                    )));
+                }
+                for p in m.patterns.iter().flatten() {
+                    let text = match p {
+                        PatternSpec::Plain(t) => t,
+                        PatternSpec::Weighted(w) => &w.pattern,
+                    };
+                    for name in params::referenced(text.as_bytes()) {
+                        if !params.iter().any(|p| p.name == name && p.required) {
+                            return Err(invalid(format!(
+                                "a pattern reads `{{{{params.{name}}}}}`, which must be a declared, required parameter"
+                            )));
+                        }
+                    }
+                }
+            }
+            Some(Arc::new(DetectTemplate {
+                mode: spec.detect.mode,
+                of: spec.detect.of.clone(),
+            }))
+        } else {
+            None
+        };
+        let detect = match &detect_template {
+            Some(t) => {
+                let filled = t
+                    .filled(&|_| Some(PARAM_STAND_IN.to_owned()))
+                    .map_err(|name| invalid(format!("unknown parameter `{name}`")))?;
+                build_expr(&id, spec.detect.mode, &filled)?
+            }
+            None => build_expr(&id, spec.detect.mode, &spec.detect.of)?,
+        };
         let raises = build_raises(&id, &spec.raise, &payloads)?;
         let all_members = || {
             spec.detect
@@ -692,7 +1194,9 @@ impl Check {
                 .chain(spec.raise.iter().map(|r| &r.if_))
         };
         let baseline_for_detect = all_members().any(|m| m.new_only == Some(true));
-        let uses_calibration = all_members().any(|m| matches!(m.kind.as_str(), "diff" | "anomaly"));
+        // A `within_set` anomaly judges the set against itself (SC6).
+        let uses_calibration = all_members()
+            .any(|m| m.kind == "diff" || (m.kind == "anomaly" && m.within_set != Some(true)));
         let corroborate = spec.run.corroborate.unwrap_or(false);
         if corroborate && spec.run.stop_on_first == Some(false) {
             return Err(invalid(
@@ -712,6 +1216,11 @@ impl Check {
         let when = spec
             .when
             .map(|w| compile_when(&id, w))
+            .transpose()?
+            .map(Arc::new);
+        let hints = spec
+            .hints
+            .map(|h| compile_hints(&id, text, h))
             .transpose()?
             .map(Arc::new);
         let control = match spec.run.control.as_deref() {
@@ -750,6 +1259,8 @@ impl Check {
                     .unwrap_or(DEFAULT_OAST_WAIT_SECS)
                     .clamp(1, MAX_OAST_WAIT_SECS),
             ),
+            contrast: spec.run.contrast.unwrap_or(false),
+            unmodified,
         };
 
         Ok(Self {
@@ -774,11 +1285,21 @@ impl Check {
             run,
             info: Arc::new(info),
             class,
+            disabled: spec.disabled,
             when,
+            hints,
             baseline_for_detect,
             uses_oast,
             has_callback,
             passive: None,
+            payload_kind,
+            pairs,
+            params: Arc::new(params),
+            uses_nonce,
+            scale,
+            detect_template,
+            param_rules: Arc::new(param_rules),
+            plugin_matchers: Vec::new(),
         })
     }
 
@@ -828,6 +1349,40 @@ impl Check {
         match spec.class.as_deref() {
             None | Some("active") => {}
             Some(_) => return Err(invalid("a passive check has no `class`")),
+        }
+        if spec.disabled {
+            return Err(invalid(
+                "a passive check is never offered: `disabled` does not apply",
+            ));
+        }
+        if !spec.pair.is_empty()
+            || spec.derive.is_some()
+            || !spec.params.is_empty()
+            || spec.scale.is_some()
+        {
+            return Err(invalid(
+                "a passive check sends nothing: it takes no pairs, derivations, params or scale",
+            ));
+        }
+        if spec.run.require_nonce.is_some() || spec.run.contrast.is_some() {
+            return Err(invalid(
+                "a passive check sends nothing: it takes no [check.run]",
+            ));
+        }
+        if spec.when.as_ref().is_some_and(|w| w.name.is_some()) {
+            return Err(invalid(
+                "a passive check has no point: `when.name` does not apply",
+            ));
+        }
+        if spec.when.as_ref().is_some_and(|w| w.named.is_some()) {
+            return Err(invalid(
+                "a passive check has no point: `when.named` does not apply",
+            ));
+        }
+        if spec.hints.is_some() {
+            return Err(invalid(
+                "a passive check has no point: `[check.hints]` does not apply",
+            ));
         }
         if spec.when.as_ref().is_some_and(|w| w.value.is_some()) {
             return Err(invalid(
@@ -881,15 +1436,76 @@ impl Check {
                 corroborate: false,
                 recheck: false,
                 oast_wait: Duration::from_secs(DEFAULT_OAST_WAIT_SECS),
+                contrast: false,
+                unmodified: false,
             },
             info: Arc::new(info),
             class: ScanClass::Active,
+            disabled: false,
             when,
+            hints: None,
             baseline_for_detect: false,
             uses_oast: false,
             has_callback: false,
             passive: Some(Arc::new(rules)),
+            payload_kind: PayloadKind::Lines,
+            pairs: Vec::new(),
+            params: Arc::new(Vec::new()),
+            uses_nonce: false,
+            scale: None,
+            detect_template: None,
+            param_rules: Arc::new(Vec::new()),
+            plugin_matchers: Vec::new(),
         })
+    }
+
+    /// The scan-time parameters the check declares (`[check.params]`,
+    /// SC5.a), in name order.
+    pub fn params(&self) -> &[ParamSpec] {
+        &self.params
+    }
+
+    /// The required parameters `given` leaves without a value (a default
+    /// counts as a value; an empty value is no value), in name order.
+    pub fn missing_params(&self, given: &super::CheckParams) -> Vec<String> {
+        self.params
+            .iter()
+            .filter(|p| p.required)
+            .filter(|p| given.get(&p.name).is_none_or(<[u8]>::is_empty))
+            .filter(|p| p.default.as_deref().is_none_or(str::is_empty))
+            .map(|p| p.name.clone())
+            .collect()
+    }
+
+    /// Where the payloads come from (`payloads`, `@base` or pairs).
+    pub fn payload_kind(&self) -> &PayloadKind {
+        &self.payload_kind
+    }
+
+    /// The `[[check.pair]]` shapes `(a, b)`, in file order (empty unless
+    /// [`payload_kind`](Self::payload_kind) is `Pairs`).
+    pub fn pairs(&self) -> &[(Vec<u8>, Vec<u8>)] {
+        &self.pairs
+    }
+
+    /// True when a payload, step or rewrite reads `{{nonce}}` (one fresh
+    /// value per probe).
+    pub fn uses_nonce(&self) -> bool {
+        self.uses_nonce
+    }
+
+    /// True when the check plants the stored-input tracer's `{{canary}}`
+    /// marker (SC8.c): a scan-owned canary token spliced into the payload so a
+    /// later surfacing can be traced back to this check.
+    pub fn uses_canary(&self) -> bool {
+        crate::send::placeholders(self.source.as_bytes())
+            .iter()
+            .any(|p| p.name == "canary")
+    }
+
+    /// The E9 delay-scaling shape (`[check.scale]`), if any.
+    pub fn scale(&self) -> Option<&Scale> {
+        self.scale.as_ref()
     }
 
     /// The detect rules of a `passive` check.
@@ -918,6 +1534,24 @@ impl Check {
     /// offered unless intrusive checks are enabled.
     pub fn is_intrusive(&self) -> bool {
         self.class == ScanClass::Intrusive
+    }
+    /// True for a check declared `disabled`: it loads (its ground truth
+    /// keeps scoring it) but is never offered in a dropdown or list.
+    pub fn is_disabled(&self) -> bool {
+        self.disabled
+    }
+    /// False once a plugin matcher the check names is unloaded or disabled
+    /// (SC7 review M2): the check leaves the dropdown with its plugin.
+    pub fn plugins_available(&self) -> bool {
+        self.plugin_matchers.iter().all(|m| m.available())
+    }
+    /// True when the check's `[check.hints]` (name and value shapes) all
+    /// hold at `point`: the dropdown lists it first, marked suggested
+    /// (SC8.a). Hints only reorder; they never hide a check or send.
+    ///
+    /// A check without hints is never hinted. Pure: no I/O.
+    pub fn hinted(&self, point: &InsertionPoint) -> bool {
+        self.hints.as_ref().is_some_and(|h| h.hold(point))
     }
     /// The compiled preconditions, if the check declares any.
     pub(super) fn when(&self) -> Option<&When> {
@@ -1085,6 +1719,57 @@ impl Check {
         &self.detect
     }
 
+    /// The detect expression one run judges with (SC6): when a pattern reads
+    /// a `{{params.*}}` value, the members rebuilt with `params`' values
+    /// (regex-escaped, trimmed); `Ok(None)` when no pattern reads one (use
+    /// [`detect`](Self::detect)). `Err((name, reason))` when a value is
+    /// missing or its pattern does not compile.
+    pub fn detect_for_params(
+        &self,
+        params: &crate::send::Vars,
+    ) -> Result<Option<MatcherExpr>, (String, String)> {
+        let Some(t) = &self.detect_template else {
+            return Ok(None);
+        };
+        // A pattern is text: a value that is not UTF-8 is refused, never
+        // read lossily into a different pattern.
+        for name in t.of.iter().flat_map(member_params) {
+            if let Some(v) = params.get(&format!("params.{name}")) {
+                if std::str::from_utf8(v).is_err() {
+                    return Err((name, "is not text (UTF-8)".to_owned()));
+                }
+            }
+        }
+        let filled = t
+            .filled(&|name| {
+                params
+                    .get(&format!("params.{name}"))
+                    .and_then(|v| std::str::from_utf8(v.trim_ascii()).ok())
+                    .map(regex::escape)
+            })
+            .map_err(|name| (name, "required".to_owned()))?;
+        // Built member by member, so a pattern that does not compile names
+        // the parameter it reads.
+        for (written, m) in t.of.iter().zip(&filled) {
+            if let Err(e) = build_member(&self.id, m) {
+                let name = member_params(written)
+                    .into_iter()
+                    .next()
+                    .unwrap_or_default();
+                return Err((name, e.to_string()));
+            }
+        }
+        build_expr(&self.id, t.mode, &filled)
+            .map(Some)
+            .map_err(|e| (String::new(), e.to_string()))
+    }
+
+    /// The value rules of the declared parameters (SC6 `min_length`,
+    /// `one_of`); the runner refuses a value that breaks one before any send.
+    pub fn param_rules(&self) -> &[ParamRule] {
+        &self.param_rules
+    }
+
     /// The grade raises (`[[check.raise]]`), in file order.
     pub fn raises(&self) -> &[Raise] {
         &self.raises
@@ -1224,6 +1909,41 @@ fn sha256(bytes: &[u8]) -> [u8; 32] {
     d.as_slice().try_into().unwrap_or([0; 32])
 }
 
+/// Compiles the `[check.hints]` scan hints (SC8.a). A bad regex names its
+/// key and its line in `text`.
+fn compile_hints(id: &str, text: &str, spec: HintsSpec) -> Result<Hints, CheckLoadError> {
+    let build = |key: &str, pattern: Option<toml::Spanned<String>>| {
+        pattern
+            .map(|p| {
+                let start = p.span().start;
+                RegexBuilder::new(p.get_ref())
+                    .size_limit(CAPTURE_REGEX_LIMIT)
+                    .dfa_size_limit(CAPTURE_REGEX_LIMIT)
+                    .build()
+                    .map_err(|e| {
+                        let head = text.as_bytes().get(..start).unwrap_or_default();
+                        let line = head.iter().filter(|b| **b == b'\n').count() + 1;
+                        CheckLoadError::Invalid {
+                            id: id.to_owned(),
+                            reason: format!(
+                                "`hints.{key}` (line {line}) is not a valid regex: {e}"
+                            ),
+                        }
+                    })
+            })
+            .transpose()
+    };
+    let name = build("name", spec.name)?;
+    let value = build("value", spec.value)?;
+    if name.is_none() && value.is_none() {
+        return Err(CheckLoadError::Invalid {
+            id: id.to_owned(),
+            reason: "`[check.hints]` declares neither `name` nor `value`".into(),
+        });
+    }
+    Ok(Hints { name, value })
+}
+
 /// Compiles the `[check.when]` preconditions.
 fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
     let invalid = |reason: String| CheckLoadError::Invalid {
@@ -1238,6 +1958,16 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
                 .dfa_size_limit(CAPTURE_REGEX_LIMIT)
                 .build()
                 .map_err(|e| invalid(format!("`when.value` is not a valid regex: {e}")))
+        })
+        .transpose()?;
+    let name = spec
+        .name
+        .map(|pattern| {
+            RegexBuilder::new(&pattern)
+                .size_limit(CAPTURE_REGEX_LIMIT)
+                .dfa_size_limit(CAPTURE_REGEX_LIMIT)
+                .build()
+                .map_err(|e| invalid(format!("`when.name` is not a valid regex: {e}")))
         })
         .transpose()?;
     let methods: Vec<String> = spec
@@ -1272,6 +2002,8 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
         schemes,
         methods,
         value,
+        named: spec.named.unwrap_or(false),
+        name,
         status,
         media_types: spec
             .media_type
@@ -1297,6 +2029,8 @@ fn synthetic_insertion_step(use_cookie_jar: bool) -> CheckStep {
         sync: Sync::default(),
         repeat: 1,
         rate: None,
+        original: false,
+        fallback_original: false,
     }
 }
 
@@ -1318,27 +2052,53 @@ fn compile_steps(
         if steps.iter().any(|s: &CheckStep| s.id == spec.id) {
             return Err(invalid(format!("duplicate step id `{}`", spec.id)));
         }
-        let source = match spec.source.as_str() {
-            "insertion" => StepSource::Insertion,
-            "template" => StepSource::Template,
+        let (source, original) = match spec.source.as_str() {
+            "insertion" => (StepSource::Insertion, false),
+            "template" => (StepSource::Template, false),
+            // The request under test, re-sent (SC5.b): a template the runner
+            // fills with that request.
+            "original" => (StepSource::Template, true),
             other => {
                 return Err(invalid(format!(
-                    "step `{}`: unknown source `{other}`",
+                    "step `{}`: unknown source `{other}` (use insertion, template or original)",
                     spec.id
                 )))
             }
         };
-        let request = match (source, &spec.request) {
-            (StepSource::Template, Some(text)) => {
+        let fallback_original = match spec.fallback.as_deref() {
+            None => false,
+            Some("original") if source == StepSource::Template && !original => true,
+            Some("original") => {
+                return Err(invalid(format!(
+                    "step `{}`: `fallback = \"original\"` applies to a template step",
+                    spec.id
+                )))
+            }
+            Some(other) => {
+                return Err(invalid(format!(
+                    "step `{}`: unknown fallback `{other}` (use original)",
+                    spec.id
+                )))
+            }
+        };
+        let request = match (source, original, &spec.request) {
+            (StepSource::Template, true, Some(_)) => {
+                return Err(invalid(format!(
+                    "original step `{}` takes no `request` (it re-sends the request under test)",
+                    spec.id
+                )))
+            }
+            (StepSource::Template, true, None) => None,
+            (StepSource::Template, false, Some(text)) => {
                 Some(HttpMessage::request(normalise_request(text)))
             }
-            (StepSource::Template, None) => {
+            (StepSource::Template, false, None) => {
                 return Err(invalid(format!(
                     "template step `{}` needs a `request`",
                     spec.id
                 )))
             }
-            (StepSource::Insertion, _) => None,
+            (StepSource::Insertion, _, _) => None,
         };
         let captures = spec
             .capture
@@ -1378,9 +2138,193 @@ fn compile_steps(
             sync,
             repeat: spec.repeat.unwrap_or(1).max(1),
             rate: spec.rate,
+            original,
+            fallback_original,
         });
     }
     Ok(steps)
+}
+
+/// Compiles the `[[check.pair]]` tables: two different, non-empty shapes
+/// each.
+/// A compiled `[[check.pair]]`: its `a` and `b` shapes.
+type Pair = (Vec<u8>, Vec<u8>);
+
+fn compile_pairs(id: &str, specs: &[PairSpec]) -> Result<Vec<Pair>, CheckLoadError> {
+    let invalid = |reason: String| CheckLoadError::Invalid {
+        id: id.to_owned(),
+        reason,
+    };
+    if specs.len() > MAX_PAIRS {
+        return Err(invalid(format!(
+            "at most {MAX_PAIRS} `[[check.pair]]` tables"
+        )));
+    }
+    specs
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            if p.a.is_empty() || p.b.is_empty() {
+                return Err(invalid(format!(
+                    "pair {}: `a` and `b` must not be empty",
+                    i + 1
+                )));
+            }
+            if p.a == p.b {
+                return Err(invalid(format!(
+                    "pair {}: `a` and `b` are the same shape (nothing to compare)",
+                    i + 1
+                )));
+            }
+            Ok((p.a.as_bytes().to_vec(), p.b.as_bytes().to_vec()))
+        })
+        .collect()
+}
+
+/// Compiles the `[check.params.<name>]` declarations (name order).
+/// The `[check.params]` names in the order the file declares them (empty
+/// when the text does not re-parse, which `toml` already accepted).
+fn declared_param_order(text: &str) -> Vec<String> {
+    let Ok(doc) = text.parse::<toml_edit::DocumentMut>() else {
+        return Vec::new();
+    };
+    doc.get("check")
+        .and_then(|c| c.get("params"))
+        .and_then(toml_edit::Item::as_table_like)
+        .map(|t| t.iter().map(|(k, _)| k.to_owned()).collect())
+        .unwrap_or_default()
+}
+
+fn compile_params(
+    id: &str,
+    specs: &std::collections::BTreeMap<String, ParamDeclSpec>,
+) -> Result<Vec<ParamSpec>, CheckLoadError> {
+    let invalid = |reason: String| CheckLoadError::Invalid {
+        id: id.to_owned(),
+        reason,
+    };
+    if specs.len() > MAX_PARAMS {
+        return Err(invalid(format!("at most {MAX_PARAMS} parameters")));
+    }
+    specs
+        .iter()
+        .map(|(name, d)| {
+            let valid_name = !name.is_empty()
+                && name.len() <= 64
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+            if !valid_name {
+                return Err(invalid(format!(
+                    "parameter `{name}`: a name is 1 to 64 letters, digits, `_` or `-`"
+                )));
+            }
+            if let Some(def) = &d.default {
+                if def.len() > params::MAX_PARAM_BYTES
+                    || def.bytes().any(|b| matches!(b, b'\r' | b'\n' | 0))
+                {
+                    return Err(invalid(format!(
+                        "parameter `{name}`: the default must be one line of at most {} bytes",
+                        params::MAX_PARAM_BYTES
+                    )));
+                }
+            }
+            let label = d
+                .label
+                .as_deref()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .unwrap_or(name)
+                .to_owned();
+            Ok(ParamSpec {
+                name: name.clone(),
+                label,
+                required: d.required.unwrap_or(false),
+                default: d.default.clone().filter(|v| !v.is_empty()),
+                // QA-2649: a secret-looking name is masked even when the
+                // check does not flag it.
+                secret: d.secret.unwrap_or(false) || super::params::secret_name(name),
+            })
+        })
+        .collect()
+}
+
+/// Compiles the parameters' value rules (`min_length`, `one_of`; SC6).
+fn compile_param_rules(
+    id: &str,
+    specs: &std::collections::BTreeMap<String, ParamDeclSpec>,
+) -> Result<Vec<ParamRule>, CheckLoadError> {
+    let invalid = |reason: String| CheckLoadError::Invalid {
+        id: id.to_owned(),
+        reason,
+    };
+    let mut rules = Vec::new();
+    for (name, d) in specs {
+        if d.min_length.is_none() && d.one_of.is_none() {
+            continue;
+        }
+        if let Some(min) = d.min_length {
+            if min == 0 || min > params::MAX_PARAM_BYTES {
+                return Err(invalid(format!(
+                    "parameter `{name}`: `min_length` must be 1 to {}",
+                    params::MAX_PARAM_BYTES
+                )));
+            }
+        }
+        if let Some(list) = &d.one_of {
+            let bad = list.is_empty()
+                || list.len() > 16
+                || list.iter().any(|v| {
+                    v.trim().is_empty()
+                        || v.len() > 64
+                        || v.bytes().any(|b| matches!(b, b'\r' | b'\n' | 0))
+                });
+            if bad {
+                return Err(invalid(format!(
+                    "parameter `{name}`: `one_of` lists 1 to 16 one-line values of at most 64 bytes"
+                )));
+            }
+        }
+        let rule = ParamRule {
+            name: name.clone(),
+            min_length: d.min_length,
+            one_of: d
+                .one_of
+                .as_ref()
+                .map(|l| l.iter().map(|v| v.trim().to_owned()).collect()),
+        };
+        if let Some(def) = &d.default {
+            if let Some(why) = rule.refusal(def.as_bytes()) {
+                return Err(invalid(format!(
+                    "parameter `{name}`: the default is refused by its own rule ({why})"
+                )));
+            }
+        }
+        rules.push(rule);
+    }
+    Ok(rules)
+}
+
+/// Compiles `[check.scale]`: it needs a `time` member and a factor of
+/// 1.5 to 8.
+fn compile_scale(id: &str, spec: &ScaleSpec, of: &[MatcherSpec]) -> Result<Scale, CheckLoadError> {
+    let invalid = |reason: &str| CheckLoadError::Invalid {
+        id: id.to_owned(),
+        reason: reason.to_owned(),
+    };
+    if !of.iter().any(|m| m.kind == "time") {
+        return Err(invalid("`[check.scale]` needs a `time` member in detect"));
+    }
+    if !(1.5..=8.0).contains(&spec.factor) {
+        return Err(invalid("`[check.scale] factor` must be 1.5 to 8"));
+    }
+    if spec.payload.is_empty() {
+        return Err(invalid("`[check.scale] payload` must not be empty"));
+    }
+    Ok(Scale {
+        payload: spec.payload.as_bytes().to_vec(),
+        factor: spec.factor,
+    })
 }
 
 /// Normalises a template request: bare `\n` line endings become CRLF (TOML
@@ -1569,6 +2513,24 @@ fn build_raises(
         .collect()
 }
 
+/// The 1-based line of the first `type = "<kind>"` in `text` (either
+/// quote), for a positioned load error.
+fn type_line(text: &str, kind: &str) -> Option<usize> {
+    text.lines()
+        .position(|line| {
+            let Some(rest) = line.trim_start().strip_prefix("type") else {
+                return false;
+            };
+            let Some(value) = rest.trim_start().strip_prefix('=') else {
+                return false;
+            };
+            let value = value.trim();
+            let value = value.split('#').next().unwrap_or_default().trim();
+            value == format!("\"{kind}\"") || value == format!("'{kind}'")
+        })
+        .map(|i| i + 1)
+}
+
 /// Builds one configured matcher and its weight.
 fn build_matcher(id: &str, m: &MatcherSpec) -> Result<(Arc<dyn Matcher>, f64), CheckLoadError> {
     let invalid = |reason: String| CheckLoadError::Invalid {
@@ -1576,8 +2538,19 @@ fn build_matcher(id: &str, m: &MatcherSpec) -> Result<(Arc<dyn Matcher>, f64), C
         reason,
     };
     let weight = m.weight.unwrap_or(1.0);
+    if m.part.is_some() && m.kind != "reflect" {
+        return Err(invalid("`part` applies to `reflect` only".into()));
+    }
     if m.new_only.is_some() && m.kind != "signature" {
         return Err(invalid("`new_only` applies to `signature` only".into()));
+    }
+    if m.refuse_generic.is_some() && m.kind != "signature" {
+        return Err(invalid(
+            "`refuse_generic` applies to `signature` only".into(),
+        ));
+    }
+    if m.within_set.is_some() && m.kind != "anomaly" {
+        return Err(invalid("`within_set` applies to `anomaly` only".into()));
     }
     if let Some(min) = m.min_matched {
         if min == 0 {
@@ -1615,7 +2588,11 @@ fn build_matcher(id: &str, m: &MatcherSpec) -> Result<(Arc<dyn Matcher>, f64), C
                         source,
                     }
                 })?;
-            Arc::new(built.new_only(m.new_only.unwrap_or(false)))
+            Arc::new(
+                built
+                    .new_only(m.new_only.unwrap_or(false))
+                    .refuse_generic(m.refuse_generic.unwrap_or(false)),
+            )
         }
         "diff" => {
             let dims = match &m.dimensions {
@@ -1651,11 +2628,23 @@ fn build_matcher(id: &str, m: &MatcherSpec) -> Result<(Arc<dyn Matcher>, f64), C
                     return Err(invalid(format!("`reflect`: unknown `where` `{other}`")))
                 }
             };
-            Arc::new(ReflectMatcher::new(
-                where_,
-                m.decoded.unwrap_or(false),
-                m.case_insensitive.unwrap_or(false),
-            ))
+            let value_part = match m.part.as_deref() {
+                None | Some("whole") => false,
+                Some("value") => true,
+                Some(other) => {
+                    return Err(invalid(format!(
+                        "`reflect`: unknown `part` `{other}` (use whole or value)"
+                    )))
+                }
+            };
+            Arc::new(
+                ReflectMatcher::new(
+                    where_,
+                    m.decoded.unwrap_or(false),
+                    m.case_insensitive.unwrap_or(false),
+                )
+                .value_part(value_part),
+            )
         }
         "callback" => {
             let channels = match &m.channels {
@@ -1668,8 +2657,19 @@ fn build_matcher(id: &str, m: &MatcherSpec) -> Result<(Arc<dyn Matcher>, f64), C
             };
             Arc::new(CallbackMatcher::new(channels))
         }
-        "anomaly" => Arc::new(AnomalyMatcher::new()),
-        other => return Err(invalid(format!("unknown matcher type `{other}`"))),
+        "anomaly" => Arc::new(AnomalyMatcher::new().within_set(m.within_set.unwrap_or(false))),
+        other => match (
+            &m.plugin,
+            other.starts_with(crate::matcher::PLUGIN_TYPE_PREFIX),
+        ) {
+            (Some(p), true) => Arc::new(p.clone()),
+            (None, true) => {
+                return Err(invalid(format!(
+                    "matcher type `{other}` names a plugin matcher; load the check with its plugins"
+                )))
+            }
+            _ => return Err(invalid(format!("unknown matcher type `{other}`"))),
+        },
     };
     Ok((matcher, weight))
 }
@@ -1777,7 +2777,136 @@ const BUILTIN_CHECKS: &[(&str, &str)] = &[
         "identifier-enumeration.toml",
         include_str!("checks/identifier-enumeration.toml"),
     ),
+    (
+        "external-interaction.toml",
+        include_str!("checks/external-interaction.toml"),
+    ),
+    (
+        "blind-injection-oast.toml",
+        include_str!("checks/blind-injection-oast.toml"),
+    ),
+    (
+        "rendered-fetch.toml",
+        include_str!("checks/rendered-fetch.toml"),
+    ),
+    (
+        "mail-interaction.toml",
+        include_str!("checks/mail-interaction.toml"),
+    ),
+    (
+        "canary-oracle.toml",
+        include_str!("checks/canary-oracle.toml"),
+    ),
+    // SC4 structural-point checks.
+    (
+        "operator-shape.toml",
+        include_str!("checks/operator-shape.toml"),
+    ),
+    (
+        "prototype-pollution-server.toml",
+        include_str!("checks/prototype-pollution-server.toml"),
+    ),
+    (
+        "mass-assignment.toml",
+        include_str!("checks/mass-assignment.toml"),
+    ),
+    (
+        "parameter-pollution.toml",
+        include_str!("checks/parameter-pollution.toml"),
+    ),
+    (
+        "method-override.toml",
+        include_str!("checks/method-override.toml"),
+    ),
+    (
+        "forbidden-bypass-method.toml",
+        include_str!("checks/forbidden-bypass-method.toml"),
+    ),
+    (
+        "forbidden-bypass-path.toml",
+        include_str!("checks/forbidden-bypass-path.toml"),
+    ),
+    (
+        "forbidden-bypass-header.toml",
+        include_str!("checks/forbidden-bypass-header.toml"),
+    ),
+    (
+        "host-override-headers.toml",
+        include_str!("checks/host-override-headers.toml"),
+    ),
+    // SC5 variable, step and pair checks.
+    (
+        "object-reference-neighbour.toml",
+        include_str!("checks/object-reference-neighbour.toml"),
+    ),
+    (
+        "stored-reflection.toml",
+        include_str!("checks/stored-reflection.toml"),
+    ),
+    (
+        "cache-poisoning-confirm.toml",
+        include_str!("checks/cache-poisoning-confirm.toml"),
+    ),
+    (
+        "persistent-mass-assignment.toml",
+        include_str!("checks/persistent-mass-assignment.toml"),
+    ),
+    (
+        "normalisation-collision.toml",
+        include_str!("checks/normalisation-collision.toml"),
+    ),
+    (
+        "boolean-differential.toml",
+        include_str!("checks/boolean-differential.toml"),
+    ),
+    // SC6 race and rate checks (intrusive; `state-changing` profile only).
+    (
+        "limit-overrun.toml",
+        include_str!("checks/limit-overrun.toml"),
+    ),
+    (
+        "parallel-divergence.toml",
+        include_str!("checks/parallel-divergence.toml"),
+    ),
+    (
+        "rate-limit-missing.toml",
+        include_str!("checks/rate-limit-missing.toml"),
+    ),
+    // SC7 detector checks (the JWT checks are deferred, pending the user).
+    (
+        "xml-external-resolution.toml",
+        include_str!("checks/xml-external-resolution.toml"),
+    ),
+    (
+        "graphql-introspection-enabled.toml",
+        include_str!("checks/graphql-introspection-enabled.toml"),
+    ),
+    (
+        "graphql-field-suggestions.toml",
+        include_str!("checks/graphql-field-suggestions.toml"),
+    ),
+    (
+        "graphql-alias-batching.toml",
+        include_str!("checks/graphql-alias-batching.toml"),
+    ),
+    (
+        "upload-filename-reflection.toml",
+        include_str!("checks/upload-filename-reflection.toml"),
+    ),
+    (
+        "upload-type-trust.toml",
+        include_str!("checks/upload-type-trust.toml"),
+    ),
+    ("stored-input-tracer.toml", STORED_INPUT_TRACER_CHECK),
 ];
+
+/// The stored-input tracer check (SC8.c, intrusive): a built-in like the
+/// rest, so the `[scanner] intrusive_checks` gate and the Apprentice's
+/// refusal of intrusive checks apply to it. A run needs the engine's watch
+/// ([`ScanRunner::with_tracer`](super::ScanRunner::with_tracer)); without
+/// one it ends inconclusive before anything is sent, see
+/// `docs/design/scanner-checks-plan.md` §31.
+pub const STORED_INPUT_TRACER_CHECK: &str = include_str!("checks/stored-input-tracer.toml");
 
 /// The TOML sources of the built-in checks.
 pub fn builtin_check_sources() -> Vec<&'static str> {
@@ -1797,4 +2926,108 @@ pub fn load_builtin_checks() -> Result<Vec<Check>, CheckLoadError> {
         .iter()
         .map(|(_, src)| Check::from_toml(src.as_bytes(), &NoFileResolver))
         .collect()
+}
+
+#[cfg(test)]
+mod sc6_tests {
+    //! SC6 check grammar: `[check.run] unmodified`, `{{params.*}}` in a
+    //! `signature` pattern, `refuse_generic` and the parameter value rules.
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::*;
+
+    fn load(body: &str) -> Result<Check, CheckLoadError> {
+        Check::from_toml(body.as_bytes(), &NoFileResolver)
+    }
+
+    const MARKER_DETECT: &str = r#"
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ["{{params.marker}}"]
+  refuse_generic = true
+"#;
+
+    fn race(params: &str, run: &str) -> String {
+        format!(
+            "[check]\nid = \"r\"\nkind = \"single\"\ncontexts = [\"method\"]\npayloads = \"@base\"\n\
+             {params}\n{MARKER_DETECT}\n[check.run]\ncalibrate = false\n{run}\n"
+        )
+    }
+
+    const MARKER: &str = "[check.params.marker]\nrequired = true\nmin_length = 4\n";
+
+    #[test]
+    fn a_param_pattern_is_filled_and_escaped_per_run() {
+        let c = load(&race(MARKER, "unmodified = true")).unwrap();
+        assert!(c.run_config().unmodified);
+        let mut vars = crate::send::Vars::new();
+        vars.set("params.marker", b"  a.b (ok)  ".to_vec());
+        let expr = c.detect_for_params(&vars).unwrap().unwrap();
+        assert_eq!(expr.of.len(), 1);
+        // Missing value: refused, naming the parameter.
+        let err = c.detect_for_params(&crate::send::Vars::new()).unwrap_err();
+        assert_eq!(err.0, "marker");
+    }
+
+    #[test]
+    fn a_pattern_param_must_be_declared_and_required() {
+        assert!(load(&race("", "")).is_err());
+        assert!(load(&race("[check.params.marker]\nlabel = \"m\"\n", "")).is_err());
+    }
+
+    #[test]
+    fn unmodified_takes_a_plain_base_only() {
+        let lines =
+            race(MARKER, "unmodified = true").replace("payloads = \"@base\"", "payloads = [\"x\"]");
+        assert!(load(&lines).is_err());
+        let derived = race(MARKER, "unmodified = true").replace(
+            "payloads = \"@base\"",
+            "payloads = \"@base\"\nderive = [\"swap-case\"]",
+        );
+        assert!(load(&derived).is_err());
+    }
+
+    #[test]
+    fn refuse_generic_is_signature_only() {
+        let bad = r#"
+[check]
+id = "g"
+kind = "single"
+payloads = ["p"]
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "anomaly"
+  refuse_generic = true
+"#;
+        assert!(load(bad).is_err());
+    }
+
+    #[test]
+    fn param_rules_refuse_short_and_unlisted_values() {
+        let short = ParamRule {
+            name: "m".into(),
+            min_length: Some(4),
+            one_of: None,
+        };
+        assert!(short.refusal(b"  ok  ").is_some());
+        assert!(short.refusal(b"Coupon").is_none());
+        let safe = ParamRule {
+            name: "s".into(),
+            min_length: None,
+            one_of: Some(vec!["true".into()]),
+        };
+        assert!(safe.refusal(b" TRUE ").is_none());
+        for v in ["false", "no", "0", "maybe", ""] {
+            assert!(safe.refusal(v.as_bytes()).is_some(), "{v}");
+        }
+        // A default its own rule refuses is a load error.
+        let bad = race(
+            "[check.params.marker]\nrequired = true\nmin_length = 4\ndefault = \"ok\"\n",
+            "",
+        );
+        assert!(load(&bad).is_err());
+    }
 }

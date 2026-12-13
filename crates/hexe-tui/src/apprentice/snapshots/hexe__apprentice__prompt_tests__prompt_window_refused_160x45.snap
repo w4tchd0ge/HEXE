@@ -2,48 +2,48 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
- Intercept   HTTP history   WebSockets history                                                                                                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                        No traffic yet                                                                        │
-│                                                             Point your browser at 127.0.0.1:8080                                                             │
-│                                                     Get the CA certificate at http://127.0.0.1:8080/cert                                                     │
-│                                                                   Ctrl+T toggles intercept                                                                   │
-│                                                         Select a row · . pivots to every next action                                                         │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-│                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice ━ Tier 1 · remote · api.example.com:443 · not in use ━┓┘
-┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃ Not ready · qwen on api.example.com:443 · remote                 ┃│
-│                                                                              ││          ┃ model endpoint refused · api.example.com:443 is not loopback ·   ┃│
-│                                                                              ││          ┃ Settings › Apprentice › Allow remote                             ┃│
-│                                                                              ││          ┃ Ask about what is on screen. It reads this project through       ┃│
-│                                                                              ││          ┃ read-only tools.                                                 ┃│
-│                                                                              ││          ┃ Anything it hands over shows up here. Nothing is sent to a       ┃│
-│                              No request selected                             ││          ┃ target.                                                          ┃│
-│                          Select one in HTTP history                          ││          ┃                                                                  ┃│
-│                         Ctrl+R Recast · Alt+I Ritual                         ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃                                                                  ┃│
-│                                                                              ││          ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃│
-│                                                                              ││          ┃   Settings › Apprentice › Allow remote                           ┃│
-└──────────────────────────────────────────────────────────────────────────────┘└──────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
- Apprentice │ 127.0.0.1:8080 · Intercept off                                                                                     z open · Sh-F9 halt · Esc hide
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │                                                              │                                                                               
+  Findings     – │                                                              │                                                                               
+  Signals      0 │                                                              │                                                                               
+  Jobs         0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                              No request selected                              
+  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+  Scanner      0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                        No traffic yet                        │                                                                               
+                 │             Point your browser at 127.0.0.1:8080             │                                                                               
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
+                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next action         │          ┏ Apprentice ━ Tier 1 · remote · api.example.com:443 · not in use ━┓ 
+                 │                                                              │          ┃ about  no selection attached                                     ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃ Not ready · qwen on api.example.com:443 · remote                 ┃ 
+                 │                                                              │          ┃ model endpoint refused · api.example.com:443 is not loopback ·   ┃ 
+                 │                                                              │          ┃ Settings › Apprentice › Allow remote                             ┃ 
+                 │                                                              │          ┃ Ask about what is on screen. It reads this project through       ┃ 
+                 │                                                              │          ┃ read-only tools.                                                 ┃ 
+                 │                                                              │          ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
+                 │                                                              │          ┃ target.                                                          ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+  Apprentice   0 │                                                              │          ┃                                                                  ┃ 
+  ● T1 · remote  │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+  Proxy          │                                                              │          ┃                                                                  ┃ 
+  ○ 127.0.0.1    │                                                              │          ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃ 
+    :8080        │                                                              │          ┃   Settings › Apprentice › Allow remote                           ┃ 
+  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Apprentice │ Intercept off                                                                 z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

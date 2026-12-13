@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 1280
+assertion_line: 1286
 expression: table
 ---
       traffic list 160 │ Traffic › 2/20 │ Intercept off             Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^G go to · ^P palette · Space menu
@@ -8,7 +8,7 @@ expression: table
       traffic list 100 │ 2/20 │ Intercept off         Enter open · F8 mode · ^R recast · ^G go to · ^P palette · Space menu
       traffic list  80 │ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu
       traffic list  60 │ 2/20 │ Intercept off        Enter open · v peek · ^G go to
-   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · 0/103 B         ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu
+   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · 0/101 B         ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu
    opened exchange 120 │ 2/20 │ Intercept off  1:1             ^R recast · F8 mode · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
    opened exchange 100 │ 2/20 │ Intercept off  1:1      ^R recast · F8 mode · Esc back · ^G go to · ^P palette · M-; menu
    opened exchange  80 │ 2/20 │ Intercept off            ^R recast · ^G go to · ^P palette · M-; menu

@@ -5,7 +5,7 @@ expression: "a.styled_at(Depth::None)"
 ---
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-8 accent@surface b | 8-60 border_focus@surface
-  Go             Act on #2      Find           App
+  Go             Act on #19     Find           App
     · 0-2 @surface | 2-60 text_muted@surface
   Traffic   20 ▸ recast         / filter       modes…
     · 0-2 @surface | 2-3 accent@surface bu | 3-12 text@surface | 12-15 text_muted@surface | 15-17 text@surface br | 17-18 text@surface bur | 18-30 text@surface br | 30-32 @surface | 32-34 accent@surface bu | 34-60 text@surface

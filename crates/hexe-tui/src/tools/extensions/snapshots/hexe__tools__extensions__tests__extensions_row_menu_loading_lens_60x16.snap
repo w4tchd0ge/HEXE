@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 439
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Extensions ▾                                               
-─ Extensions (4) ───────────────────────────────────────────
-  ● ENABLED ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
-  ○ DISABLED┃▸ Load plugins                  l ┃            
-  ✖ FAULTED ┃──────────────────────────────────┃            
-▸ ◌ LOADING ┃  Enable plugin    still starting ┃            
-            ┃  Disable plugin   still starting ┃            
-─ Details ──┃  Reload plugin    still starting ┃────────────
-Demo slow st┃  Unload plugin                 x ┃            
-id       hex┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
+─ Extensions┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓────────────
+  ● ENABLED ┃▸ Load plugins                  l ┃            
+  ○ DISABLED┃──────────────────────────────────┃            
+  ✖ FAULTED ┃  Enable plugin    still starting ┃            
+▸ ◌ LOADING ┃  Disable plugin   still starting ┃            
+            ┃  Reload plugin    still starting ┃            
+─ Details ──┃  Unload plugin                 x ┃────────────
+Demo slow st┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
+id       hexe.demo.slow_start                               
 version  1.0  api      1.0                                  
 source   native  state    LOADING                           
 surfaces none                                               
                                                             
-Demo slow start (HEXE_DEMO_PLUGINS) sample                  
  Extensions › Menu │ Intercept off   Enter run · ^P palette

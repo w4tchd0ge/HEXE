@@ -393,7 +393,7 @@ mod tests {
             assert!(!t.contains('{'), "unfilled: {t}");
         }
         assert_eq!(fill(&hits_toast(1)), "1 Oracle hit · Alt+Shift+C shows it");
-        // 44, the cap, when it said "Collaborator".
+        // 44, the cap, under the tool's older, longer name.
         assert_eq!(fill(&hits_toast(500)).chars().count(), 38);
         assert_eq!(
             fill(&away_toast(12)),

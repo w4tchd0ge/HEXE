@@ -172,6 +172,8 @@ fn member(id: &str, index: usize, m: &MatcherSpec) -> Result<Member, CheckLoadEr
     }
     let probe_only = [
         ("new_only", m.new_only.is_some()),
+        ("refuse_generic", m.refuse_generic.is_some()),
+        ("within_set", m.within_set.is_some()),
         ("min_matched", m.min_matched.is_some()),
         ("where", m.where_.is_some()),
         ("decoded", m.decoded.is_some()),

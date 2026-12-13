@@ -13,6 +13,6 @@ try:
     for l in s.sc.lines():
         if l.strip() and l.strip("│┃ ") != "": print(l[:120])
     s.click(30, 6, b=2, t=1.0)
-    print([l[25:75] for l in s.sc.lines() if "Comparer (" in l]); s.send('\x1b',.3); s.click(30, 7, t=3.0); s.click(30, 7, b=2, t=1.0); print([l[25:75] for l in s.sc.lines() if "Comparer (" in l]); s.send('\x1b',.3); s.click(30, 7, b=2, t=1.0); print([l[25:75] for l in s.sc.lines() if "Comparer (" in l])
+    print([l[25:75] for l in s.sc.lines() if "Scry (" in l]); s.send('\x1b',.3); s.click(30, 7, t=3.0); s.click(30, 7, b=2, t=1.0); print([l[25:75] for l in s.sc.lines() if "Scry (" in l]); s.send('\x1b',.3); s.click(30, 7, b=2, t=1.0); print([l[25:75] for l in s.sc.lines() if "Scry (" in l])
 finally:
     s.kill(); org.kill()

@@ -28,6 +28,9 @@ fn app(lens: bool) -> App {
     if lens {
         // Recast learns the shell from its own drawn frame.
         app.lens().act(crate::action::Action::SwitchToRecast);
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     let spec = ViewSpec::new(
         ViewId::new("hosts").unwrap(),
@@ -104,7 +107,7 @@ async fn every_tab_answers_the_lens_questions_as_before() {
         r#"Target count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Map) [ Map ▾ surface  scope  creds   / filter…                    in scope hide:404 hide:static   0 hosts]"#,
         r#"Scanner count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scanner ▾                                                                                 0 issues]"#,
         r#"Transmuter count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Transmuter ▾ │ panels  recipe]"#,
-        r#"Comparer count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Comparer ▾]"#,
+        r#"Scry count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scry ▾]"#,
         r#"Logger count=None goes_to_id=true strip_row=false exchange=false act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all ▾   / filter…            from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause clear…]"#,
         r#"Findings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Findings) [ Findings ▾]"#,
         r#"Tools count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans                                                                         0 jobs]"#,
@@ -129,7 +132,7 @@ async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
         r#"Target count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Map) [ Map ▾ surface  scope  creds   / filter…                             hide:404 hide:static   0 hosts]"#,
         r#"Scanner count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans · 0 tasks]"#,
         r#"Transmuter count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Transmuter ▾ │ panels  recipe]"#,
-        r#"Comparer count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Comparer ▾]"#,
+        r#"Scry count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scry ▾]"#,
         r#"Logger count=None goes_to_id=true strip_row=false exchange=false act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all ▾   / filter…            from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause clear…]"#,
         r#"Findings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Findings) [ Findings ▾]"#,
         r#"Tools count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans                                                                         0 jobs]"#,

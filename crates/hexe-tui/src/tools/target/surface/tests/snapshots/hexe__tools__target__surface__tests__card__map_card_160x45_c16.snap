@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 506
 expression: "a.styled_at(Depth::C16)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-28 text@surface bu | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 119-159 text_muted
                  │   Host, service, path                        Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────
@@ -25,12 +27,12 @@ expression: "a.styled_at(Depth::C16)"
     · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-81 border | 83-98 text_muted | 100-106 http.query_name | 108-117 http.query_value
   Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │─ Cookies 1 ───────────────────────────────────────────────────────────────────
     · 2-7 text_muted | 17-18 border | 18-29 text br | 29-75 text r | 75-80 severity.high br | 80-82 border | 83-90 text | 91-92 text_muted | 93-160 border
-  nothing pinned │           debug  unseen · ffuf 403                           │  sid  ••• (10)  in 17 requests on this host                    click reveals
-    · 2-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border | 83-86 http.query_name | 88-96 http.query_value | 98-158 text_muted
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Findings 1 ──────────────────────────────────────────────────────────────────
-    · 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-82 border | 83-91 text | 92-93 text_muted | 94-160 border
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23
-    · 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-87 severity.high b | 89-127 text | 129-146 text_muted
+  Recast       0 │           debug  unseen · ffuf 403                           │  sid  ••• (10)  in 17 requests on this host                    click reveals
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border | 83-86 http.query_name | 88-96 http.query_value | 98-158 text_muted
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Findings 1 ──────────────────────────────────────────────────────────────────
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-82 border | 83-91 text | 92-93 text_muted | 94-160 border
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-87 severity.high b | 89-127 text | 129-146 text_muted
                  │         ▼ users                                5 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────
     · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-82 border | 83-87 text | 88-160 border
                  │             1  GET                             1 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast
@@ -63,8 +65,6 @@ expression: "a.styled_at(Depth::C16)"
     · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border | 82-84 text_muted b | 85-99 text_disabled
                  │                                                              │ {"ok": true, "items": -3}
     · 17-81 border | 82-83 json.punctuation | 83-87 json.key | 87-88 json.punctuation | 89-93 json.literal b | 93-94 json.punctuation | 95-102 json.key | 102-103 json.punctuation | 104-106 json.number | 106-107 json.punctuation
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

@@ -60,7 +60,7 @@
       "evidence": ["docs/hexe-spec.md:§7", "PROJECT_CHECKLIST.md:299", "crates/hexe-core/src/ops/mod.rs:1", "crates/hexe-core/src/recipe/mod.rs:1"]
     },
     {
-      "feature": "Recast — Repeater equivalent, bound tabs, four send modes (§8)",
+      "feature": "Recast — re-send requests, bound tabs, four send modes (§8)",
       "intended": "Bind multiple request tabs; send with the four send modes; a bound Recast sequence IS the sequence-check step engine (capture/rewrite) minus payloads/matcher. §8.",
       "current_status": "done — RecastEngine consumes SendEngine::single_exchange for single cast; group_cast implements sequence-shared/sequence-multi/parallel-single-packet with {{var}} capture passing between bound members; curl import, groups, redirect/history, recast.json persistence.",
       "missing_work": "None against the spec.",
@@ -118,7 +118,7 @@
     {
       "feature": "Panel layout — resize and move every panel (Phase PL)",
       "intended": "Not in the spec; code + PROJECT_CHECKLIST Phase PL gesture at it. A shared layout tree so every panel resizes AND moves (swap/reorder/re-dock) by mouse and keyboard, persisted per view, across both shells.",
-      "current_status": "partial — the shared layout tree (resize half, PL1) is built: split nodes/slots/decks, fit→rects/gutters, persisted grammar; PaneSet adapter + Scanner/Canary migrated; PL2 per-view persistence built. MANY #[allow(dead_code)] fields are reserved for the move half; Proxy/Logger/Findings/Comparer/Recast and most views are still on hand-rolled SplitPct hooks.",
+      "current_status": "partial — the shared layout tree (resize half, PL1) is built: split nodes/slots/decks, fit→rects/gutters, persisted grammar; PaneSet adapter + Scanner/Canary migrated; PL2 per-view persistence built. MANY #[allow(dead_code)] fields are reserved for the move half; Proxy/Logger/Findings/Scry/Recast and most views are still on hand-rolled SplitPct hooks.",
       "missing_work": "PL3 move (swap/reorder/re-dock by mouse + keyboard, decks with user-set membership); PL4 migrate every remaining view onto the tree so each resizes AND moves AND restores (the long per-view audit list, ~30 views); PL5 shell chrome + standing windows (rail, lens levels, Apprentice window, overlays) adopt it; PL6 docs + tutorial + the full qa-tester pass. PL0 still owes the user's scope answers recorded to CLAUDE.md.",
       "evidence": ["PROJECT_CHECKLIST.md:384", "crates/hexe-tui/src/tools/layout/mod.rs:131", "PROJECT_CHECKLIST.md:387"]
     },

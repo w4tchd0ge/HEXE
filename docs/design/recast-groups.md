@@ -172,5 +172,5 @@ Approved with these answers; they override any recommendation above that differs
 - **An item belongs to at most one group.** An item with no group is a regular Recast item.
 - **Redirects are not followed automatically by default.** The response offers a **`follow redirect`** control the operator clicks; whether redirects are followed directly is a per-request setting (below).
 - **Per-request settings panel.** The side pane gets a small options panel for the current request: at least **HTTP version (HTTP/1.1 or HTTP/2)** and **follow redirects directly (on/off)**. Group members carry their own settings.
-- **The pane is called "Cast Settings", not "Inspector"** (UI text, action titles, spec). It still holds the selection/decode views specified for the Inspector; action ids and code names follow the new name where they are not yet built.
+- **The pane is called "Cast Settings"** (UI text, action titles, spec). It still holds the selection/decode views the brief specified; action ids and code names follow the new name where they are not yet built.
 - Not answered, so the note's recommendation stands: the meaning of `one request` for a group; `at once, single packet` must not claim more than last-byte sync over HTTP/1.1.

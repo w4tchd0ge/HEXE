@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 729
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
    Host, service, path                                        Req Status Sev.   
  ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
@@ -25,5 +26,4 @@ expression: app.screen()
          /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
          /login  POST                                           1 ▄▄▄▄▄▄       ▀
          /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
-       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
  cart │ Intercept off           Enter open · ^G go to · ^P palette · Space menu

@@ -143,6 +143,54 @@ impl RecipeChoice {
     }
 }
 
+/// Which identity a scan replays a chosen request as (SC8.b, the
+/// authorization differential). Only [`Identity::None`] (anonymous: every
+/// credential header stripped before replay — [`crate::redact::SECRET_HEADERS`])
+/// resolves in this pass; the donor-row and stored-credential identities are
+/// later passes (SC8.d), parsed here but not yet resolvable.
+///
+/// Ids only, never bytes: an identity names a history row or a credential by
+/// id, so the spec and the task book never carry a secret.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Identity {
+    /// Replay with every credential header stripped (anonymous; B =
+    /// unauthenticated). The only identity resolved in SC8.b.
+    #[default]
+    None,
+    /// Replay as the credentials of a donor history row (SC8.d; the row id,
+    /// never its bytes). Parsed now, not yet resolvable.
+    Row(i64),
+    /// Replay as a stored credential, by id (SC8.d; never its bytes, and
+    /// never offered to the Apprentice). Parsed now, not yet resolvable.
+    Cred(String),
+}
+
+impl Identity {
+    /// Parses `none`, `row:<history-id>` or `cred:<credential-id>`; any other
+    /// spelling is `None` (the caller rejects it, never a silent fallback).
+    pub fn parse(s: &str) -> Option<Self> {
+        let s = s.trim();
+        if s == "none" {
+            return Some(Self::None);
+        }
+        if let Some(id) = s.strip_prefix("row:") {
+            return id.trim().parse().ok().map(Self::Row);
+        }
+        if let Some(id) = s.strip_prefix("cred:") {
+            let id = id.trim();
+            return (!id.is_empty()).then(|| Self::Cred(id.to_owned()));
+        }
+        None
+    }
+
+    /// Whether this identity resolves in this pass. Only [`Identity::None`]
+    /// does; a donor-row or credential identity is refused until SC8.d, never
+    /// treated as anonymous.
+    pub fn resolved(&self) -> bool {
+        matches!(self, Self::None)
+    }
+}
+
 /// Everything needed to start the same scan again.
 #[derive(Debug, Clone)]
 pub struct ScanSpec {
@@ -171,6 +219,14 @@ pub struct ScanSpec {
     pub recipe: RecipeChoice,
     /// The per-run options (empty: the check's own `[check.run]`).
     pub overrides: RunOverrides,
+    /// The scan-time parameter values it ran with (`[check.params]`, SC5.a);
+    /// a rerun keeps them, and the task book keeps them (a parameter the
+    /// check marks `secret` is never written).
+    pub params: super::CheckParams,
+    /// Which identity the probes replay as (SC8.b). Defaults to
+    /// [`Identity::None`] (anonymous); set by `scan_rows` for an
+    /// authorization-differential batch.
+    pub identity: Identity,
 }
 
 /// Why a spec cannot run.
@@ -210,6 +266,8 @@ impl ScanSpec {
             check: Some(check),
             recipe: RecipeChoice::CheckDefault,
             overrides: RunOverrides::default(),
+            params: super::CheckParams::new(),
+            identity: Identity::None,
         }
     }
 
@@ -391,6 +449,18 @@ pub struct ScanTask {
     pub spec: Arc<ScanSpec>,
     /// Who started it.
     pub by: TaskBy,
+    /// Late out-of-band issues that reopened it (SC3).
+    pub late: u32,
+    /// When the last late issue arrived (Unix ms).
+    pub late_ms: Option<u64>,
+    /// An out-of-band task still listening for late hits: until when (Unix
+    /// ms). `None` once nothing is listened for.
+    pub listen_until_ms: Option<u64>,
+    /// The markers a stored-input tracer run planted (SC8.c), at most
+    /// [`MAX_PLANTS`](super::tracer::MAX_PLANTS): persisted, so the watch is
+    /// rebuilt when the project opens
+    /// ([`TracerBook::rebuild`](super::tracer::TracerBook::rebuild)).
+    pub plants: Vec<super::tracer::PersistedPlant>,
 }
 
 /// Two snapshots are equal when they describe the same task in the same
@@ -413,6 +483,10 @@ impl PartialEq for ScanTask {
             && self.spec.point == other.spec.point
             && self.spec.overrides == other.spec.overrides
             && self.by == other.by
+            && self.late == other.late
+            && self.late_ms == other.late_ms
+            && self.listen_until_ms == other.listen_until_ms
+            && self.plants == other.plants
     }
 }
 
@@ -600,6 +674,10 @@ impl TaskBook {
             txns: Vec::new(),
             spec: Arc::new(spec),
             by,
+            late: 0,
+            late_ms: None,
+            listen_until_ms: None,
+            plants: Vec::new(),
         };
         self.journal.touch(&task.id);
         self.tasks.push(task.clone());
@@ -906,8 +984,23 @@ struct TaskRecord {
     recipe: RecipeRecord,
     #[serde(default)]
     overrides: RunOverrides,
+    /// The scan-time parameter values (SC5.a), secrets left out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    params: std::collections::BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "TaskBy::is_operator")]
     by: TaskBy,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    late: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    late_ms: Option<u64>,
+    /// The stored-input tracer's plants (SC8.c): token, payload, plant row
+    /// and time; never response bytes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    plants: Vec<super::tracer::PersistedPlant>,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 fn b64() -> base64::engine::GeneralPurpose {
@@ -986,7 +1079,31 @@ impl TaskRecord {
                 },
             },
             overrides: spec.overrides,
+            params: spec
+                .params
+                .iter()
+                // Fail closed: without the check it ran, which parameter is
+                // a secret is unknown, so none is written.
+                // QA-2649: nor one whose name looks secret.
+                .filter(|(name, _)| {
+                    !super::params::secret_name(name)
+                        && check.is_some_and(|c| {
+                            !c.params().iter().any(|p| p.name == *name && p.secret)
+                        })
+                })
+                .take(super::MAX_PARAMS)
+                .map(|(name, value)| (name.to_owned(), String::from_utf8_lossy(value).into_owned()))
+                .collect(),
             by: t.by,
+            late: t.late,
+            late_ms: t.late_ms,
+            plants: t
+                .plants
+                .iter()
+                .filter(|p| p.fits())
+                .take(super::tracer::MAX_PLANTS)
+                .cloned()
+                .collect(),
         }
     }
 
@@ -1090,6 +1207,23 @@ impl TaskRecord {
             check_digest: digest,
             recipe,
             overrides: self.overrides,
+            params: {
+                // A hostile record keeps at most the bounded, one-line values.
+                let mut params = super::CheckParams::new();
+                for (name, value) in self.params.into_iter().take(super::MAX_PARAMS) {
+                    let fine = !name.is_empty()
+                        && name.len() <= 64
+                        && value.len() <= super::MAX_PARAM_BYTES
+                        && !value.bytes().any(|b| matches!(b, b'\r' | b'\n' | 0));
+                    if fine {
+                        params.set(name, value.into_bytes());
+                    }
+                }
+                params
+            },
+            // SC8.b is not yet persisted to the task record; a reloaded task
+            // replays as the default (anonymous) identity.
+            identity: Identity::None,
         };
         let mut txns = self.txns;
         txns.truncate(MAX_TXNS);
@@ -1107,6 +1241,17 @@ impl TaskRecord {
             txns,
             spec: Arc::new(spec),
             by: self.by,
+            late: self.late,
+            late_ms: self.late_ms,
+            // The watch (its planted labels) lives in memory only: after a
+            // restart nothing listens any more (UX `scanner-oast.md` §9).
+            listen_until_ms: None,
+            plants: self
+                .plants
+                .into_iter()
+                .filter(super::tracer::PersistedPlant::fits)
+                .take(super::tracer::MAX_PLANTS)
+                .collect(),
         })
     }
 }

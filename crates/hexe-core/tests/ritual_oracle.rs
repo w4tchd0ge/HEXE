@@ -216,7 +216,7 @@ async fn five_requests_two_with_interactions_correlate_to_their_rows() {
     set.custom_data = OracleData::RequestNumber;
     let cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         1,
         vec![PayloadSet::Oracle(set)],
         Some(minter),
@@ -301,15 +301,15 @@ async fn five_requests_two_with_interactions_correlate_to_their_rows() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn battering_ram_reuses_one_payload_per_request_and_cluster_bomb_counts_it_as_a_set() {
+async fn mirror_reuses_one_payload_per_request_and_combinations_counts_it_as_a_set() {
     let (addr, seen) = spawn_origin().await;
     let oast = Oast::start().await;
     let minter: Arc<dyn PayloadMinter> = Arc::new(oast.handle());
 
-    // Battering ram: the same fresh payload in both positions.
+    // Mirror: the same fresh payload in both positions.
     let cfg = config(
         addr.port(),
-        AttackType::BatteringRam,
+        AttackType::Mirror,
         2,
         vec![oracle(3)],
         Some(minter.clone()),
@@ -325,11 +325,11 @@ async fn battering_ram_reuses_one_payload_per_request_and_cluster_bomb_counts_it
             .any(|x| String::from_utf8_lossy(x).contains(&format!("a={p}&b={p} "))));
     }
 
-    // Cluster bomb: 2 numbers × 3 Oracle items = 6 requests, each
+    // Combinations: 2 numbers × 3 Oracle items = 6 requests, each
     // with its own payload.
     let cfg = config(
         addr.port(),
-        AttackType::ClusterBomb,
+        AttackType::Combinations,
         2,
         vec![PayloadSet::list(["x", "y"]), oracle(3)],
         Some(minter.clone()),
@@ -339,11 +339,11 @@ async fn battering_ram_reuses_one_payload_per_request_and_cluster_bomb_counts_it
     let ids: std::collections::HashSet<_> = results.iter().flat_map(|r| r.oracle.clone()).collect();
     assert_eq!(ids.len(), 6, "a fresh payload per request");
 
-    // Sniper over two positions: every request (and so every position)
+    // Single over two positions: every request (and so every position)
     // gets a new payload.
     let cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         2,
         vec![oracle(2)],
         Some(minter),
@@ -373,7 +373,7 @@ async fn oracle_sets_are_refused_without_a_ready_minter_and_send_nothing() {
     let (addr, seen) = spawn_origin().await;
     let client = Client::new(ClientConfig::default()).unwrap();
     for minter in [None, Some(Arc::new(Unready) as Arc<dyn PayloadMinter>)] {
-        let cfg = config(addr.port(), AttackType::Sniper, 1, vec![oracle(5)], minter);
+        let cfg = config(addr.port(), AttackType::Single, 1, vec![oracle(5)], minter);
         let err = Attack::start(cfg, client.clone(), None, Arc::new(AlwaysAllow))
             .await
             .unwrap_err();
@@ -382,7 +382,7 @@ async fn oracle_sets_are_refused_without_a_ready_minter_and_send_nothing() {
     // Other payload types need no minter.
     let cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         1,
         vec![PayloadSet::Null(1)],
         None,
@@ -471,7 +471,7 @@ async fn a_paused_attack_records_its_minted_payloads_and_cancel_loses_none() {
     let minter: Arc<dyn PayloadMinter> = rec.clone();
     let mut cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         1,
         vec![oracle(10_000)],
         Some(minter),
@@ -534,7 +534,7 @@ async fn a_fast_attack_records_in_batches() {
     let minter: Arc<dyn PayloadMinter> = rec.clone();
     let mut cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         1,
         vec![oracle(600)],
         Some(minter),
@@ -547,7 +547,7 @@ async fn a_fast_attack_records_in_batches() {
     assert!(batches <= 10, "{batches} store writes for 600 payloads");
 }
 
-/// Two Oracle sets in one request (Pitchfork) mint one payload each;
+/// Two Oracle sets in one request (Paired) mint one payload each;
 /// both ids belong to the row. A client that goes away mid-attack turns
 /// the remaining requests into errors without sending them.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -557,7 +557,7 @@ async fn two_oracle_sets_mint_two_ids_and_a_vanished_client_sends_nothing() {
     let minter: Arc<dyn PayloadMinter> = rec.clone();
     let cfg = config(
         addr.port(),
-        AttackType::Pitchfork,
+        AttackType::Paired,
         2,
         vec![oracle(3), oracle(3)],
         Some(minter),
@@ -581,7 +581,7 @@ async fn two_oracle_sets_mint_two_ids_and_a_vanished_client_sends_nothing() {
     let minter: Arc<dyn PayloadMinter> = rec.clone();
     let cfg = config(
         addr.port(),
-        AttackType::Sniper,
+        AttackType::Single,
         1,
         vec![oracle(5)],
         Some(minter),

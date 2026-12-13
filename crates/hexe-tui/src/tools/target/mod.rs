@@ -48,6 +48,7 @@ pub mod batch;
 pub(crate) mod card;
 mod card_ops;
 mod card_render;
+pub(crate) mod cert_names;
 mod change;
 pub mod creds;
 pub mod graph;
@@ -84,6 +85,7 @@ use self::scope::{
 };
 use self::services::{text as svc_text, Services};
 use self::tree::Tree;
+pub(crate) use self::url_actions::plain_request;
 use super::proxy::filter::LineInput;
 use super::proxy::table::HistoryTable;
 use super::proxy::{self, columns, HistoryApi};
@@ -743,6 +745,14 @@ enum Pending {
     Origin,
     /// `Already imported · ffuf.json`: Import again (L8 UX review 4).
     ImportAgain(String),
+    /// The hosts-file preview (QA-2914): `Copy` copies this line, the
+    /// one the dialog listed, or (`command`) the command that adds it.
+    HostsCopy {
+        /// The line as shown.
+        line: Box<hexe_core::assets::hosts_line::HostsLine>,
+        /// The command, not the bare line.
+        command: bool,
+    },
 }
 
 /// What `a` does with a host's PTR or certificate tool name (M1).
@@ -813,6 +823,10 @@ pub struct Target {
     /// the Map lens it fires only while the selection is still that
     /// service (the tree may rebuild under an open menu).
     run_menu_for: Option<(hexe_core::assets::HostId, hexe_core::assets::ServiceId)>,
+    /// A hosts-file copy waiting for a service's results (playtest I3:
+    /// the Map lens reads them only when asked, so the first use asks
+    /// and finishes when they land).
+    hosts_pending: Option<cert_names::HostsPending>,
     /// The entity-graph view's state (M9b).
     graph: graph::GraphView,
     /// The Credentials view (S6).
@@ -887,6 +901,7 @@ impl Default for Target {
             pivot_missed: false,
             level: crate::shell::levels::Level::default(),
             run_menu_for: None,
+            hosts_pending: None,
             graph: graph::GraphView::default(),
             creds: creds::CredsView::default(),
             tree: Tree::default(),
@@ -1365,6 +1380,8 @@ impl Target {
                 if let Ok(AssetsReply::Results { urls, .. }) = result {
                     self.discover_urls(urls);
                 }
+                // Playtest I3: a hosts-file copy that waited for these.
+                self.hosts_pending_landed(cx);
             }
             // L1: a `[ Show in Services ]` whose hosts a later scan listed
             // again (they are its now) says so.
@@ -2592,6 +2609,8 @@ impl Target {
             | TargetCmd::ServicesStopReplay
             | TargetCmd::ServicesTlsFinding
             | TargetCmd::ServicesSmbFinding
+            | TargetCmd::ServicesCopyHostsLine
+            | TargetCmd::ServicesCopyHostsCommand
             | TargetCmd::UrlsOpen
             | TargetCmd::UrlsBack
             | TargetCmd::UrlsGroup
@@ -2635,6 +2654,7 @@ impl Target {
             | TargetCmd::MapCrumb(_)
             | TargetCmd::MapRevealValue
             | TargetCmd::MapRevealAt(_)
+            | TargetCmd::MapCopyCertName
             | TargetCmd::MapCardRetry => {}
             TargetCmd::MapShowInTraffic => {
                 cx.toast("Show in Traffic is the Map lens's", ToastLevel::Info);
@@ -3018,6 +3038,8 @@ impl Target {
             TargetCmd::ServicesStopReplay => self.stop_replay(api, cx),
             TargetCmd::ServicesTlsFinding => self.tls_finding(cx),
             TargetCmd::ServicesSmbFinding => self.smb_finding(cx),
+            TargetCmd::ServicesCopyHostsLine => self.copy_hosts_line(false, api, cx),
+            TargetCmd::ServicesCopyHostsCommand => self.copy_hosts_line(true, api, cx),
             TargetCmd::ServicesBatch => {
                 s.close_field(true);
                 if !s.loaded() {
@@ -3394,6 +3416,36 @@ impl Target {
     /// Create finding from TLS result (S5): straight through Findings' own
     /// create path, as V3's Create finding from this (`Alt+F`) does: no
     /// confirm (the draft can be edited, duplicate hints catch repeats).
+    /// The hosts-file line of the selection (playtest I3): the host's
+    /// scanned address and the names of the newest TLS result's
+    /// certificate (the selected service's; on a host row, the first of
+    /// its services that has one). `Err`: the toast's reason.
+    fn hosts_line(&self) -> Result<hexe_core::assets::hosts_line::HostsLine, String> {
+        use hexe_core::assets::hosts_line::{cert_names, HostsLine};
+        let (Some(h), svc) = self.services.selection() else {
+            return Err("select a service with a TLS scan".to_owned());
+        };
+        let cert_of = |id| {
+            self.services
+                .results(id)
+                .and_then(|r| r.tls.first())
+                .and_then(|rec| rec.result.cert.as_ref())
+        };
+        let cert = match svc {
+            Some(s) => cert_of(s.id),
+            None => self.services.services_of(h.id).find_map(|s| cert_of(s.id)),
+        };
+        let Some(cert) = cert else {
+            return Err("no TLS scan with a certificate yet · run sslscan first".to_owned());
+        };
+        // The scanned address, never a name: the line maps names to it.
+        let Some(address) = h.addresses.first() else {
+            return Err("this host has no scanned address".to_owned());
+        };
+        let names = cert_names(cert);
+        HostsLine::new(*address, names.iter().map(String::as_str)).map_err(|e| e.to_string())
+    }
+
     fn tls_finding(&mut self, cx: &mut ToolCx) {
         match self.tls_finding_source() {
             Ok(src) => cx.request(AppRequest::CreateFinding(Box::new(src))),
@@ -4253,7 +4305,7 @@ impl Target {
         let response = request.or(loaded
             .is_some_and(|l| l.record.response.is_none())
             .then_some("no response"));
-        entries.extend(menu::comparer_row_entries(request, response));
+        entries.extend(menu::scry_row_entries(request, response));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
         Menu::new(entries)
@@ -4432,7 +4484,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Target),
         settings_section: Some(SectionId::Wordlists),
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -4709,6 +4761,28 @@ impl ToolView for Target {
             if let MenuTarget::Pointer(p) = at {
                 if matches!(p.target, Some(HitTarget::Button(_))) {
                     return None;
+                }
+            }
+            // Playtest I3: a certificate name of the card has its own
+            // menu (a right click selected the row first, `point_at`).
+            if let Some(m) = self.cert_menu() {
+                let on_card = match at {
+                    // The row under the pointer is the selected name.
+                    MenuTarget::Pointer(p) => match p.target {
+                        Some(HitTarget::Row {
+                            pane: SURF_CARD,
+                            row,
+                            ..
+                        }) => {
+                            let (gen, i) = card::row_of_hit(row);
+                            self.card.remap(gen, i) == self.card.sel
+                        }
+                        _ => false,
+                    },
+                    MenuTarget::Keyboard => true,
+                };
+                if on_card {
+                    return Some(m);
                 }
             }
             return self.surface_menu();
@@ -5784,6 +5858,10 @@ impl Target {
                     };
                     cx.toast(text, ToastLevel::Info);
                 }
+                return;
+            }
+            Some(Pending::HostsCopy { line, command }) => {
+                self.hosts_preview_answered(&line, command, confirmed, cx);
                 return;
             }
             None => return,

@@ -1,0 +1,50 @@
+# Mail interaction (SC3, out-of-band). Replaces an email-shaped value with an
+# address at a fresh Oracle domain (your own Oracle server, nothing else; the
+# label is the local part too, so a bounce or a forward still names it) and
+# reports when the target sends mail to it (an SMTP interaction). A lookup of
+# the domain without mail is shown as a tentative lead ("the address
+# resolved, no mail arrived"). Intrusive: it makes the target send mail.
+# Needs an Oracle backend; a miss is inconclusive, never "safe".
+[check]
+id = "mail-interaction"
+name = "Input address receives mail (out-of-band)"
+kind = "single"
+severity = "low"
+class = "intrusive"
+tags = ["out-of-band", "oast", "mail"]
+contexts = [
+  "param.value", "body.form.value", "body.json.value", "body.multipart.value",
+  "header.value:custom", "cookie.value",
+]
+payloads = ["{{oast.id}}@{{oast.host}}"]
+description = "The target sent mail to an address it was given in this input (or, as a lead, resolved its domain): the input reaches a mail sender."
+verify = "Open the interaction in Oracle: an SMTP session confirms it, and its envelope shows what was sent. A lookup alone may be a validation step that never sends."
+remediation = "Send mail only to verified addresses, rate-limit mail per account, and keep user text out of headers and templates."
+references = ["CWE-799"]
+
+# The value must already look like an email address (also with `@` encoded).
+[check.when]
+value = '(?i)^[^\s@]+(?:@|%40)[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?)+$'
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["smtp"]
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns"]
+  weight = 0.2
+  max_confidence = 0.5       # the address resolved, no mail: a lead
+
+# Mail arrived: certain, whatever else was seen.
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["smtp"]
+
+[check.run]
+calibrate = false
+max_requests = 4
+oast_wait_secs = 10

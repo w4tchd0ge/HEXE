@@ -1,5 +1,6 @@
-//! The whole fixture catalogue: every SC1 check (plan §4) and every SC2
-//! passive check (plan §5), in plan order.
+//! The whole fixture catalogue: every SC1 check (plan §4), every SC2
+//! passive check (plan §5) and every SC3 out-of-band check (plan §6), in
+//! plan order.
 
 use crate::checks;
 use crate::fixture::Fixture;
@@ -68,6 +69,15 @@ pub const SC1_CHECKS: &[&str] = &[
     "identifier-enumeration",
 ];
 
+/// The SC3 out-of-band checks (plan §6).
+pub const SC3_CHECKS: &[&str] = &[
+    "external-interaction",
+    "blind-injection-oast",
+    "rendered-fetch",
+    "mail-interaction",
+    "canary-oracle",
+];
+
 /// Every catalogued fixture, freshly built (stateful apps start clean).
 pub fn all() -> Vec<Fixture> {
     let mut v = Vec::new();
@@ -85,7 +95,119 @@ pub fn all() -> Vec<Fixture> {
     v.extend(checks::oob::fixtures());
     v.extend(checks::access::all());
     v.extend(checks::adversarial::all());
+    v.extend(checks::sc3::all());
+    v.extend(checks::structural::all());
+    v.extend(checks::sc5::all());
+    v.extend(checks::sc6::all());
+    v.extend(checks::sc7::all());
     v
+}
+
+/// The SC7 detector checks (plan §8).
+pub use checks::sc7::SC7_CHECKS;
+
+#[test]
+fn every_sc7_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SC7_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c)
+                && !PASSIVE_CHECKS.contains(c)
+                && !SC4_CHECKS.contains(c)
+                && !SC5_CHECKS.contains(c)
+                && !SC6_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
+
+/// The SC6 race and rate checks (plan §7).
+pub use checks::sc6::SC6_CHECKS;
+
+#[test]
+fn every_sc6_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SC6_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c)
+                && !PASSIVE_CHECKS.contains(c)
+                && !SC4_CHECKS.contains(c)
+                && !SC5_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
+
+/// The SC5 checks (plan §7).
+pub use checks::sc5::SC5_CHECKS;
+
+#[test]
+fn every_sc5_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SC5_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c) && !PASSIVE_CHECKS.contains(c) && !SC4_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
+
+/// The SC4 structural-point checks (plan §7).
+pub use checks::structural::SC4_CHECKS;
+
+#[test]
+fn every_sc4_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SC4_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c) && !PASSIVE_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
 }
 
 #[test]
@@ -137,4 +259,35 @@ fn every_passive_check_is_catalogued_and_ids_are_unique() {
     for c in PASSIVE_CHECKS {
         assert!(!SC1_CHECKS.contains(c), "{c} is also an active check");
     }
+}
+
+#[test]
+fn every_sc3_check_is_catalogued() {
+    let all = all();
+    for c in SC3_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(!SC1_CHECKS.contains(c), "{c} is also an SC1 check");
+        assert!(!PASSIVE_CHECKS.contains(c), "{c} is also a passive check");
+        assert!(
+            crate::fixture::budget(c) != usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
+
+/// The SC3 checks are built-ins (fails `unknown check` until SC3 ships them).
+#[test]
+fn every_sc3_check_is_a_builtin() {
+    let reg = hexe_core::scanner::CheckRegistry::builtin().unwrap();
+    let missing: Vec<&str> = SC3_CHECKS
+        .iter()
+        .copied()
+        .filter(|c| reg.get(c).is_none())
+        .collect();
+    assert!(missing.is_empty(), "unknown check: {missing:?}");
 }

@@ -304,7 +304,7 @@ pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
     let point = if need > 1 {
         cx.points.get(cx.set).map_or_else(String::new, |p| {
             format!(
-                " · § {}",
+                " · ¤ {}",
                 clean(&p.name.chars().take(40).collect::<String>())
             )
         })
@@ -909,20 +909,26 @@ impl Form<'_> {
 
     /// Adds one item per line of `text` to the shown list; how many.
     pub fn paste_items(&mut self, text: &str) -> usize {
+        self.insert_items(usize::MAX, &paste_lines(text))
+    }
+
+    /// Inserts `lines` as items at index `at` of the shown list (clamped
+    /// to its end), up to [`MAX_LIST_ITEMS`]; how many went in. Zero on a
+    /// payload type that has no item list.
+    pub fn insert_items(&mut self, at: usize, lines: &[&str]) -> usize {
         let set = self.set_mut();
         if !matches!(set.kind, SetKind::SimpleList | SetKind::CaseModification) {
             return 0;
         }
         let room = MAX_LIST_ITEMS.saturating_sub(set.items.len());
-        let lines: Vec<Vec<u8>> = text
-            .split('\n')
-            .map(|l| l.strip_suffix('\r').unwrap_or(l))
-            .filter(|l| !l.is_empty())
+        let at = at.min(set.items.len());
+        let new: Vec<Vec<u8>> = lines
+            .iter()
             .take(room)
             .map(|l| l.as_bytes().to_vec())
             .collect();
-        let n = lines.len();
-        set.items.extend(lines);
+        let n = new.len();
+        set.items.splice(at..at, new);
         n
     }
 
@@ -1126,6 +1132,14 @@ fn parse_whole(text: &str) -> Result<i64, String> {
     })
 }
 
+/// The non-empty lines of a pasted `text`: what a paste into an item list
+/// turns into, one item each. `\n`, `\r\n` and a bare `\r` all end a line
+/// (QA-2905: xterm and others send a pasted newline as CR), so no item
+/// ever holds a line break.
+pub fn paste_lines(text: &str) -> Vec<&str> {
+    text.split(['\n', '\r']).filter(|l| !l.is_empty()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1142,6 +1156,24 @@ mod tests {
             rule_kind: kind,
             points: 2,
         }
+    }
+
+    /// QA-2905: LF, CRLF and bare CR end a line alike; blank lines give
+    /// no item and no item keeps a CR.
+    #[test]
+    fn a_paste_splits_on_lf_crlf_and_bare_cr_alike() {
+        assert_eq!(paste_lines("a\nb\nc"), ["a", "b", "c"]);
+        assert_eq!(paste_lines("a\r\nb\r\nc\r\n"), ["a", "b", "c"]);
+        assert_eq!(paste_lines("cr1\rcr2\rcr3"), ["cr1", "cr2", "cr3"]);
+        assert_eq!(
+            paste_lines("a\rb\nc\r\nd\n\r\n\re\r"),
+            ["a", "b", "c", "d", "e"]
+        );
+        assert_eq!(paste_lines("one line"), ["one line"]);
+        assert!(paste_lines("\r\n\r").is_empty());
+        let (mut s, mut set, mut kind) = (AttackSetup::default(), 0, RuleKind::Prefix);
+        let mut f = form(&mut s, &mut set, &mut kind);
+        assert_eq!(f.paste_items("cr1\rcr2\rcr3"), 3);
     }
 
     /// CQ-7: a whole number that does not fit the field is "too large"
@@ -1237,7 +1269,7 @@ mod tests {
     #[test]
     fn sets_follow_the_attack_type() {
         let mut s = AttackSetup {
-            attack_type: AttackType::ClusterBomb,
+            attack_type: AttackType::Combinations,
             ..AttackSetup::default()
         };
         let (mut set, mut kind) = (0, RuleKind::Prefix);

@@ -363,14 +363,16 @@ fn note(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
     } else {
         let (caret_row, caret_col) = d.note.caret(&rows);
         let top = caret_row.saturating_sub(text_rows.saturating_sub(1));
+        // Ctrl+A (E8): the selected text wears the selection tokens.
+        let text_st = if d.note.all_selected() {
+            theme.on_selection(Style::default().fg(theme.selection_fg))
+        } else {
+            Style::default().fg(theme.text)
+        };
         for (k, r) in rows.iter().skip(top).take(text_rows).enumerate() {
             let y = area_text.y + u16::try_from(k).unwrap_or(0);
-            put(
-                frame,
-                Rect::new(area_text.x, y, area_text.width, 1),
-                &r.shown,
-                Style::default().fg(theme.text),
-            );
+            let w = r.width.min(area_text.width);
+            put(frame, Rect::new(area_text.x, y, w, 1), &r.shown, text_st);
         }
         if d.focus == Focus::Field && d.waiting.is_none() {
             let y = area_text.y + u16::try_from(caret_row - top).unwrap_or(0);

@@ -210,6 +210,15 @@ one per host. A passive file loaded from `checks/` sweeps the existing
 history once when it is new or changed. The built-in profile
 `passive-baseline` names every built-in passive check.
 
+An active check may declare **scan hints**: `[check.hints]` with `name` and/or
+`value`, regexes on the insertion point's name and on its current value (only
+the first 4096 bytes are read). Where every declared hint holds, the check is
+listed first in the insertion dropdown and the Quick Cast list, marked
+`suggested`; inside the suggested group and after it the order stays severity,
+then load order. Hints only reorder: no check is hidden and nothing is sent.
+An unknown key, a bad regex (reported with its line) or an empty table is a
+load error; a passive check takes no hints.
+
 `time-delay` is time-based: no built-in profile runs it. Start it from the
 insertion dropdown, and give it your own delay shapes with `payloads =
 "@…"` in a copy under `checks/` (the built-in payload is a benign marker).
@@ -669,7 +678,9 @@ write, and the file stays the source of truth:
   write in the few milliseconds between Settings' read and its rename is
   lost, as with any two editors.
 - Values that weaken a security property ask first, with Cancel as the
-  default: a non-loopback `[proxy] listen`, `upstream_tls_verify = false`,
+  default: a non-loopback `[proxy] listen`, turning `upstream_tls_verify`
+  off after it was set to `true` (off is the default; turning it on never
+  asks),
   `[oracle] accept_invalid_certs = true`, a plain `http://`
   `server_url` to another machine, `[render] allow_tmux_passthrough = true`.
 - Settings › Keymap edits `keymap.toml` the same way (J2,
@@ -727,7 +738,7 @@ pane, `Ctrl+Shift+F11` swaps rows ⇄ columns — see
 layout-preserving editor as the rest of `config.toml`, off the UI thread.
 
 `<tool>` is the tool's stable id: `recast`, `extensions`, `target`, `oast`,
-`proxy`, `logger`, `scanner`, `findings`, `canary`, `comparer`, `ritual`,
+`proxy`, `logger`, `scanner`, `findings`, `canary`, `scry`, `ritual`,
 `tools` (independent of the display name).
 
 **Per view (PL2).** Every view of a tool is saved in one write and restored at
@@ -753,7 +764,7 @@ stays), never a load error.
 | `target` | `services`, `map` | `services`: `tree`; `map` (the lens Map's tree │ card): `ratio = [tree %, card %]` |
 | `oast` | `interactions` | `tree` |
 | `ritual` | `positions`, `results` | `positions`: `tree`; `results`: `ratio = [table %, request %]` (an old four-number `[layout.ritual]` loads into both) |
-| `recast`, `proxy`, `logger`, `findings`, `comparer` | `main` | the pair in `[layout.<tool>]`, as before |
+| `recast`, `proxy`, `logger`, `findings`, `scry` | `main` | the pair in `[layout.<tool>]`, as before |
 | `plugin-<plugin>-<view>` (a plugin's tab) | `main`, `stacked` | `tree` (`pane0` … `pane3`, the view's panes in the order it declares them) |
 
 A **plugin's tab** saves its layout under its own key,
@@ -782,7 +793,7 @@ for every tab, plus Results), whichever view is shown at startup.
 | Key | Meaning |
 |---|---|
 | `orientation` | `"cols"` (side by side) or `"rows"` (stacked). Columns still auto-stack below 80 columns. An unknown value is ignored (the tool's default is kept). Used where a single-axis flip is meaningful (the flat tools, and Proxy/Logger request↔response). |
-| `ratio` | The split percentage(s) for the tool. For a flat tool it is one entry per pane (e.g. `[70, 30]`). For a tool with its own layout it is the boundary percentage(s): Proxy and Logger `[history/log %, request %]`; Canary/Comparer a single `[top-or-list %]`; Scanner `[top %, scan tasks %]` and Findings `[list %, detail %]` (a single number, as older files have, still loads); Ritual `[template %, positions %, results table %, request %]` (an older two-number ratio is the Positions split's). Clamped so no pane drops below ~6 columns / ~3 rows; a wrong-length ratio (an old file, a changed tool) is ignored, never an error. |
+| `ratio` | The split percentage(s) for the tool. For a flat tool it is one entry per pane (e.g. `[70, 30]`). For a tool with its own layout it is the boundary percentage(s): Proxy and Logger `[history/log %, request %]`; Canary/Scry a single `[top-or-list %]`; Scanner `[top %, scan tasks %]` and Findings `[list %, detail %]` (a single number, as older files have, still loads); Ritual `[template %, positions %, results table %, request %]` (an older two-number ratio is the Positions split's). Clamped so no pane drops below ~6 columns / ~3 rows; a wrong-length ratio (an old file, a changed tool) is ignored, never an error. |
 
 ```toml
 [layout.recast]
@@ -811,7 +822,7 @@ Every multi-pane tool is resizable. The resized boundary per tool:
 - **Canary** — the list/forms/hits row vs the detail viewer; it turns (PL1).
 - **Findings** — the list vs the detail/viewer deck, and Detail over Viewer
   (side by side only; below 80 columns they are one deck).
-- **Comparer** — the item-lists row vs the diff panes.
+- **Scry** — the item-lists row vs the diff panes.
 - **Ritual** — Positions' template │ positions (and its turn), Results' table
   vs request/response and request │ response.
 - **Tools** — the jobs table vs the output (and its turn).
@@ -820,7 +831,7 @@ Recast, Extensions, Target, Oracle, Tools, Dashboard, Scanner and Canary are
 laid out by the shared layout tree (PL1, [`docs/ux/panels.md`](ux/panels.md)):
 every split of it records its divider, resizes, turns and resets alike.
 
-Some splits stay static (Comparer's left/right halves, Canary's list and
+Some splits stay static (Scry's left/right halves, Canary's list and
 forms strip, Target's Site map and URL table, Recast's three Cast Settings
 columns from 182 cells); Proxy's Intercept and WebSockets sub-views keep a
 fixed layout. See [`docs/qa/ISSUES.md`](qa/ISSUES.md) QA-1521..1528 and the
@@ -917,7 +928,8 @@ nothing uses, so check spelling if a setting seems ignored.
 |---|---|---|
 | `listen` | `"127.0.0.1:8080"` | Address and port of the intercepting proxy. Must be `ip:port`; host names are rejected. Only use `0.0.0.0` on networks you trust. |
 | `intercept_on_start` | `false` | Start with interception on. |
-| `upstream_tls_verify` | `true` | Verify upstream server certificates. Turning this off allows hosts with self-signed certificates, but hides attacks on your own connection. |
+| `upstream_tls_verify` | `false` | Verify upstream server certificates. Off by default, so hosts with self-signed or private-CA certificates work out of the box; while it is off HEXE accepts any certificate from the servers you test, which hides attacks on your own connection (HEXE's browser strip and launch dialog say so). Set it to `true` to verify against the public roots. Applies at the next start. |
+| `history_hide` | `["image", "media", "css", "font", "sourcemap"]` | What **Proxy history** (Traffic › `proxy`) hides when it opens — a default filter, not a rule: the `assets` chip in the filter line (`hide:assets` in the classic shell) turns the list off and on for the session by click, the palette row **Toggle history filter: hide page assets (the hide list)** does it by key (`history.filter.hide_list`, unbound by default), and **Clear history filters** turns it off with the rest. While rows are hidden the count reads `N of M`. Hidden rows are only filtered from the view: they stay in the project, the Logger shows them, and text search and every other filter compose with the list. Classes: `image` (images, SVG included: any `image/*` type), `media` (audio and video), `css`, `font`, `sourcemap` (a request path ending in `.map`, such as `app.js.map`; the query string is ignored), `script` (JavaScript — not in the default, so scripts stay visible; add it to hide them too). A class is read from the stored response kind, its media type and the request path, never from a body, and a request without a response is never hidden. `[]` hides nothing and removes the chip. An unknown name is an error. This is separate from the `static` chip, which is unchanged and hides images, fonts, CSS, **scripts** and media while it is on. Settings › Proxy › History hides (comma-separated; empty writes `[]`). Applies at once: a changed list starts applied. |
 
 The proxy starts in the background when hexe starts. If it cannot listen
 (the port is in use, say), hexe still runs: the status bar reads
@@ -929,6 +941,17 @@ no address to point a browser at: hexe does not own that port. Port `0`
 (`listen = "127.0.0.1:0"`) lets the system pick a free port; the status bar
 and the empty states then show the port that was bound.
 
+**When the port is taken (playtest C1).** If the reason is that other
+software holds the port, hexe also asks at once, in a dialog named
+`Port <n> is in use by other software`: a port field prefilled with the
+next free port on the same address, `[ Use this port ]` (the default) and
+`[ Keep stopped ]`. Using a port starts the proxy there; with the dialog's
+checkbox ticked (the default) the address is also written to `listen`
+here, comments kept. The dialog waits behind the first-start steps and any
+other dialog, is never shown for the example project, and is reopened from
+the palette with **Choose another proxy port…** (`proxy.choose_port`, no
+default key) while the port is still taken. See `docs/ux/proxy-port.md`.
+
 **Data directory.** The local CA and the projects live under the
 same platform directory as the logs (on Linux `$XDG_STATE_HOME/hexe`,
 usually `~/.local/state/hexe`), or under `--data-dir <PATH>`:
@@ -939,7 +962,31 @@ usually `~/.local/state/hexe`), or under `--data-dir <PATH>`:
 <data>/recent-projects.toml            projects opened lately (0600)
 <data>/projects/<name>/                one directory per named project (0700)
 <data>/tutorial.toml                   what the tutorial remembers (tours seen, tips)
+<data>/plugins/grants.toml             plugin access and autoload, pinned to a hash (0600)
 ```
+
+`plugins/grants.toml` (PC6) is written only by Extensions when you answer a
+plugin's consent dialog, revoke a capability or turn autoload on or off;
+never by hand, never by a plugin. Per directory plugin id it keeps the
+SHA-256 of the plugin's files, the capabilities you granted and `autoload`:
+
+```toml
+format = "hexe.plugin-grants/v1"
+
+[plugins."acme.oast"]
+hash = "9f3c1a2b…"                     # 64 hex digits
+granted = ["history.read", "net:oast.acme.example"]
+autoload = true
+```
+
+It is written atomically with mode 0600, holds at most 256 entries and
+1 MiB, and is **never** part of `config.toml` or `project.toml`: a shared
+dotfile must not be able to load code. A changed file in a plugin's folder
+makes its entry stop counting (the plugin asks again; autoload is off for it).
+A file HEXE cannot read (another format tag, bad TOML, too big) means
+nothing is granted and nothing autoloads; it is left untouched and every
+enable that would write it is refused until you fix or remove it. Entries
+for folders HEXE cannot see are kept.
 
 `--config-dir`, `--data-dir` and `--log-dir` together isolate a run: with all
 three set, hexe reads and writes nothing under your own config, state or log
@@ -951,7 +998,15 @@ While the proxy runs, the certificate is also served at
 `http://<listen>/cert`, and at `http://hexe/cert` to a browser that
 already uses the proxy (`http://hexe/` says the proxy is reached). If the history database cannot be opened
 (unreadable), history is kept in memory for the session and a warning says
-so.
+so. A history file from an older hexe is upgraded once when the project
+opens (to the piece store, schema v9, usually several times smaller); a
+toast shows progress, and the original is kept beside it in the project
+folder as `history.sqlite.pre-pieces`. It is safe to delete once you are
+happy with the upgraded project; hexe never deletes it. If the upgrade fails,
+the file is left as it was and history is kept in memory for that session
+(the warning names the cause when it is known: disk full, rows that did not
+match their checksum, no permission to write); the next start tries again
+with a fresh copy.
 
 Directories hexe creates there are owner-only (`0700`); an existing
 `--data-dir` keeps its permissions.
@@ -962,7 +1017,8 @@ holding a manifest and one file per tool. The CA is shared by all projects.
 ```
 <project>/project.toml     manifest: id, name, schema version, created (0600)
 <project>/project.lock     held while a hexe has the project open
-<project>/history.sqlite   proxy history
+<project>/history.sqlite   history, findings and assets (one SQLite file)
+<project>/history.sqlite.pre-pieces  copy kept by the one-time upgrade (0600; safe to delete once you are happy)
 <project>/scope.toml       target scope (0600)
 <project>/oast/            Oracle client and hits (0700)
 <project>/recast.json    Recast tabs (0600)
@@ -1141,9 +1197,8 @@ Logs go to a file, never to the terminal. See `hexe --help` for the location.
 ### `[oracle]`
 
 Oracle (OAST): payloads whose out-of-band DNS, HTTP and SMTP callbacks
-are collected from a server and shown in hexe. Off by default. Called
-`[collaborator]` before the Collaborator → Oracle rename; that name is
-still read (see *Renamed names / aliases* above).
+are collected from a server and shown in hexe. Off by default. Older versions
+called the table `[collaborator]`; that name is still read (see *Renamed names / aliases* above).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -1317,7 +1372,7 @@ blind. Every launch shows the exact command in a confirm dialog first.
 |---|---|---|
 | `binary` | unset | A name on `PATH` or an absolute path. Unset searches `PATH` for `chromium`, `chromium-browser`, `ungoogled-chromium`, `brave-browser`, `google-chrome`, `google-chrome-stable`, `chrome`, `microsoft-edge`, open-source builds first. Branded builds are supported with a warning (more background services; HEXE refuses their traffic; a vendor's separate updater is not covered). Snap and Flatpak builds are refused: their confinement cannot use HEXE's profile. A distribution launcher script with a known real binary (Debian's `/usr/bin/chromium` → `/usr/lib/chromium/chromium`) is bypassed so its own flags do not apply. |
 | `profile` | `"project"` | `"project"`: `<project>/browser/profile` (0700), kept with the project; its cookies and saved logins (plain SQLite) are **engagement data** — protected like the rest of the project, never committed. `browser.reset_profile` deletes it. `"throwaway"`: a fresh profile per launch, removed when the browser closes. |
-| `block_out_of_scope` | `true` | Refuse sites outside the project scope (navigations get HEXE's block page, sub-resources a plain `403`; nothing is dialled). Takes effect once the scope has an include rule; until then (no scope) everything the browser asks for loads and is recorded, this machine and the local network included — exclude rules still refuse their hosts. Add a scope rule to narrow it. Refused whatever the scope says: the browser's own background traffic (update, sign-in, Safe Browsing, … — a host list shipped with HEXE; a listed host is refused even in scope, since the browser's own requests to it cannot be told from yours), HEXE's own listeners, and link-local / cloud-metadata addresses (also when a name resolves to one). |
+| `block_out_of_scope` | `false` | **Off (the default): sites outside the project scope load** and are recorded, not held; the launch dialog and the landing page say so. **A host that a scope exclude rule names is refused whatever this key says** (`X-Hexe-Refused: excluded`; the block page names the rule and where to change it, Map › Scope). `true` (Settings › Browser › Refuse out of scope, an opt-in since 2026-12-12) refuses sites outside the project scope (navigations get HEXE's block page, sub-resources a plain `403`; nothing is dialled). That takes effect once the scope has an include rule; until then (no scope) everything the browser asks for loads and is recorded, this machine and the local network included — exclude rules still refuse their hosts. Add a scope rule to narrow it. Refused whatever the scope and this key say: the browser's own background traffic (update, sign-in, Safe Browsing, … — a host list shipped with HEXE; a listed host is refused even in scope, since the browser's own requests to it cannot be told from yours), HEXE's own listeners, and link-local / cloud-metadata addresses (also when a name resolves to one). |
 | `extra_flags` | `[]` | Flags appended to the command line (`--flag` or `--flag=value`). Refused, blocking the launch with the flag named: sandbox switches (`--no-sandbox` is never used), debugging ports and pipes, `--ignore-certificate-errors`, extensions, host rules, every way around the proxy, `--headless`, `--test-type`, and every flag HEXE sets itself (`--user-data-dir`, `--proxy-*`, the pin, `--disable-features`, `--enable-features`). |
 | `extra_disable_features` | `[]` | Feature names merged into the one `--disable-features`. |
 
@@ -1363,7 +1418,8 @@ Hot-reloaded: switching to `"off"` while the tutorial runs pauses it.
 **First start.** After the authorized-use statement and "Your terminal",
 HEXE asks once: *Full tutorial* (`"full"`: restarts into the example
 project and starts the tutorial; the certificate and proxy steps wait for
-its last card, `[ Set up my browser ]`), *Live tips only* (`"tips"`: the
+its last card, which offers HEXE's own browser first and
+`[ Set up my own browser ]` second), *Live tips only* (`"tips"`: the
 walkthrough's certificate steps follow) or *No tutorial* (`"off"`). The
 answer is written here through the same writer as Settings (comments kept,
 off the UI thread); a failed write toasts and the question returns at the
@@ -1912,6 +1968,42 @@ skipped with a warning.
 service). To run one against services, write an `[[actions]]` entry whose
 `tool` is the `<id>`: the action then uses the entry's `binary`,
 `version_args` and `install_hint`.
+
+### `[plugins.<key>]`
+
+The settings of plugins (PC2), one table per plugin **config key**: the
+plugin's id with `.` written `-` (`acme.oast` is `[plugins.acme-oast]`).
+A plugin declares its fields; hexe draws them in **Settings** under
+`── Plugins ──`, checks every value and writes it here through the same
+write as any other setting (comments kept, one key per change, undo).
+
+```toml
+[plugins.acme-oast]
+timeout = 30
+mode = "slow"
+hosts = ["a.example.test", "b.example.test"]   # a list field: an array
+labels = { env = "prod", team = "red" }        # a map field: an inline table
+```
+
+- The tables are opaque to the loader: nothing under `[plugins.<key>]` is
+  ever an "unknown key", and the table of a plugin that is not loaded is
+  kept byte for byte and shown nowhere.
+- A value is checked against the plugin's field only while that plugin is
+  loaded. One that does not fit reads as the field's default and adds a
+  row to Settings > Problems: `◇ <plugin>: <field> · <reason>`.
+- Anything directly under `[plugins]` that is not a table is **reserved
+  for hexe**: ignored, with a warning.
+- A field the plugin marks `secret` is never stored here. It lives in the
+  OS keychain (service `hexe`, account `plugin/<plugin id>/<field>`, the id
+  and not the folded key, so `a.b` and `a-b` never share one); with no
+  keychain the row says why and cannot be edited. A secret's key found in
+  this table is ignored, never shown, and `Del` on its row removes it.
+- A field the plugin marks `project` may also be set by the open project,
+  in `project.toml` under `[settings.plugins.<key>]`; the project's value
+  wins while that project is open. Settings shows it with `◆` and edits
+  your own value here; nothing in hexe writes the project's.
+- What a plugin stores (not settings) is under `<project>/plugins/<key>/`
+  and `<data dir>/plugins/<key>/`; Extensions shows it and can delete it.
 
 ### `[wordlists]`
 

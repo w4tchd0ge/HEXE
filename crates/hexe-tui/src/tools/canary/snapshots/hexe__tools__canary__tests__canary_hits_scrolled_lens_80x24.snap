@@ -1,23 +1,23 @@
 ---
 source: crates/hexe-tui/src/tools/canary/tests.rs
-assertion_line: 329
+assertion_line: 358
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Signals ▾ oracle  canary                                           30 canaries 
-─ Canaries ─────── ↓ 17 more ─│─ Forms ─────────────────────────────────────────
+─ Canaries ─────── ↓ 18 more ─│─ Forms ─────────────────────────────────────────
  ● cnry_AAAAbbbb00  c0        │[x]raw·20 [x]url-encode·0 [x]url-encode-all·0    
  ● cnry_AAAAbbbb01  c1        │[x]double-url·0 [x]base64·0 [x]hex·0             
  ● cnry_AAAAbbbb02  c2        │[x]html-entity·0 [x]unicode-escape·0             
- ● cnry_AAAAbbbb03  c3        │━ ▸ Hits (20) · src all ━━━━━━━━━━━━ ↑ 12 above ━
+ ● cnry_AAAAbbbb03  c3        │━ ▸ Hits (20) · src all ━━━━━━━━━━━━ ↑ 13 above ━
  ● cnry_AAAAbbbb04  c4        │ #   Source Side Form Request                    
- ● cnry_AAAAbbbb05  c5        │ #8  Proxy  resp raw  GET shop.test/t/8          
- ● cnry_AAAAbbbb06  c6        │ #7  Proxy  resp raw  GET shop.test/t/7          
- ● cnry_AAAAbbbb07  c7        │ #6  Proxy  resp raw  GET shop.test/t/6          
- ● cnry_AAAAbbbb08  c8        │ #5  Proxy  resp raw  GET shop.test/t/5          
- ● cnry_AAAAbbbb09  c9        │ #4  Proxy  resp raw  GET shop.test/t/4          
- ● cnry_AAAAbbbb10  c10       │ #3  Proxy  resp raw  GET shop.test/t/3          
- ● cnry_AAAAbbbb11  c11       │ #2  Proxy  resp raw  GET shop.test/t/2          
- ● cnry_AAAAbbbb12  c12       │ #1  Proxy  req  raw  GET shop.test/t/1          
+ ● cnry_AAAAbbbb05  c5        │ #7  Proxy  resp raw  GET shop.test/t/7          
+ ● cnry_AAAAbbbb06  c6        │ #6  Proxy  resp raw  GET shop.test/t/6          
+ ● cnry_AAAAbbbb07  c7        │ #5  Proxy  resp raw  GET shop.test/t/5          
+ ● cnry_AAAAbbbb08  c8        │ #4  Proxy  resp raw  GET shop.test/t/4          
+ ● cnry_AAAAbbbb09  c9        │ #3  Proxy  resp raw  GET shop.test/t/3          
+ ● cnry_AAAAbbbb10  c10       │ #2  Proxy  resp raw  GET shop.test/t/2          
+ ● cnry_AAAAbbbb11  c11       │ #1  Proxy  req  raw  GET shop.test/t/1          
 ─ Hit detail ───────────────────────────────────────────────────────────────────
                                                                                 
                                                                                 

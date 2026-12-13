@@ -131,7 +131,7 @@
       "notes": "Operation adapters over Transmuter, find-replace, JSON beautify/minify; TOML [[steps]] recipe format, runner, library, hexe:transmutation:v1 share. The N3 Cauldron TUI tool is NOT present (see Missing)."
     },
     {
-      "name": "Comparer diff",
+      "name": "Scry diff",
       "status": "done",
       "files": ["crates/hexe-core/src/compare/mod.rs:1", "crates/hexe-core/src/compare/myers.rs:1"],
       "notes": "Own linear-space Myers with a fixed work budget."
@@ -308,12 +308,12 @@
       "name": "TUI tool: Transmuter",
       "status": "done",
       "files": ["crates/hexe-tui/src/tools/transmuter/mod.rs:1", "crates/hexe-tui/src/tools/transmuter/render.rs:1", "crates/hexe-tui/src/tools/transmuter/jwt.rs:1"],
-      "notes": "Encode/decode workbench (witch-rename of Decoder)."
+      "notes": "Encode/decode workbench."
     },
     {
-      "name": "TUI tool: Comparer",
+      "name": "TUI tool: Scry",
       "status": "done",
-      "files": ["crates/hexe-tui/src/tools/comparer/mod.rs:1", "crates/hexe-tui/src/tools/comparer/render.rs:1"],
+      "files": ["crates/hexe-tui/src/tools/scry/mod.rs:1", "crates/hexe-tui/src/tools/scry/render.rs:1"],
       "notes": "Two item lists + diff view over the Myers engine."
     },
     {
@@ -380,7 +380,7 @@
       "name": "TUI: Layout tree (resizable panes PL1/PL2)",
       "status": "partial",
       "files": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/layout/grammar.rs:1", "crates/hexe-tui/src/tools/mod.rs:237"],
-      "notes": "Shared layout tree built (split nodes/slots/decks, fit→rects/gutters, persisted grammar); PaneSet adapter + Scanner/Canary migrated. Many #[allow(dead_code)] fields reserved for the move half (PL3) and per-view saves (PL2); Proxy/Logger/Findings/Comparer/Recast still on SplitPct hooks (PL4). Move by mouse/keyboard (PL3) not built."
+      "notes": "Shared layout tree built (split nodes/slots/decks, fit→rects/gutters, persisted grammar); PaneSet adapter + Scanner/Canary migrated. Many #[allow(dead_code)] fields reserved for the move half (PL3) and per-view saves (PL2); Proxy/Logger/Findings/Scry/Recast still on SplitPct hooks (PL4). Move by mouse/keyboard (PL3) not built."
     },
     {
       "name": "TUI: Overlays, menu, palette, help, dialogs, toasts",

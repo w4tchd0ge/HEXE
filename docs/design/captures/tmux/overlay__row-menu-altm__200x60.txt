@@ -20,8 +20,8 @@
                  │  ┃  Send to Recast            Ctrl+R ┃        200   936 █▉   │
                  │  ┃  Send to Ritual             Alt+I ┃        200   815 █▋   │
                  │  ┃  Send to Transmuter   Alt+Shift+D ┃page=2  200   891 █▊   │
-                 │  ┃  Send to Comparer (request)       ┃                       │
-                 │  ┃  Send to Comparer (response)      ┃                       │
+                 │  ┃  Send to Scry (request)           ┃                       │
+                 │  ┃  Send to Scry (response)          ┃                       │
                  │  ┃  Create finding from this   Alt+F ┃                       │
                  │  ┃  Add as evidence to…              ┃                       │
                  │  ┃───────────────────────────────────┃                       │

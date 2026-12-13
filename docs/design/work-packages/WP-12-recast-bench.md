@@ -37,7 +37,7 @@ Cast names its target and asks above the threshold; insertion mode is readable a
 
 ## Acceptance criteria
 Captures `recast__*` (incl. new `recast__pending`, `recast__cancelled`, `recast__failed`,
-`recast__out-of-scope-confirm`), `insertion__*`, `recast__group-dialog`, `recast__inspector*`
+`recast__out-of-scope-confirm`), `insertion__*`, `recast__group-dialog`, `recast__cast-settings*`
 match §4.14–4.21 at 80/120/200. Tests: single Cast out of scope asks; Quick Cast > 100 asks; Esc
 cancels in flight; pivot lands in insertion mode; keyboard + mouse for the bar and chip. Gate green.
 

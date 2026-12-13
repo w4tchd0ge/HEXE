@@ -227,6 +227,7 @@ fn texts(t: &Target, width: u16) -> Vec<String> {
 /// with and without a stored credential.
 #[test]
 fn smb_run_rows_keep_workflow_order_and_fit_80x24() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for refs in [Vec::new(), vec![password()]] {
         let (t, _, _) = smb_rows(&refs);
         let rows = s3::run_menu(&t);
@@ -245,7 +246,7 @@ fn smb_run_rows_keep_workflow_order_and_fit_80x24() {
             })
             .collect();
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{labels:?}");
-        let mut app = app_with(t, 80, 24);
+        let mut app = classic_app_with(t, 80, 24);
         app.settle();
         app.keys("alt+m");
         app.keys("enter");
@@ -318,6 +319,7 @@ fn a_wrong_kind_row_names_the_kind_and_leads_to_a_preset_form() {
 /// `Alt+F`, the row and the palette say nxc, never sslscan.
 #[test]
 fn alt_f_on_an_smb_service_talks_about_nxc() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let (mut t, api, _) = smb_rows(&[]);
     t.services.set_results(SMB_SVC, Results::default());
     assert_eq!(
@@ -329,7 +331,7 @@ fn alt_f_on_an_smb_service_talks_about_nxc() {
         toasts(&reqs),
         [crate::tools::target::NO_SMB_RESULT.to_owned()]
     );
-    let mut app = app_with(t, 100, 30);
+    let mut app = classic_app_with(t, 100, 30);
     app.settle();
     app.keys("alt+f");
     let toast = app.toast();
@@ -350,7 +352,7 @@ fn alt_f_on_an_smb_service_talks_about_nxc() {
         SMB_SVC,
         Results::new(Vec::new(), Vec::new(), &[rec(3, 1, fine)]),
     );
-    let mut app = app_with(t, 100, 30);
+    let mut app = classic_app_with(t, 100, 30);
     app.settle();
     app.keys("alt+f");
     assert_eq!(app.toast(), crate::tools::target::SMB_NOTHING_RISKY);
@@ -525,15 +527,16 @@ fn qa183_a_cut_run_is_shown_not_dropped() {
 /// scrolled to the Issues with both identities (#4), at 80×24.
 #[test]
 fn snapshots_s7_surfaces() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let (t, _, _) = smb_rows(&[]);
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.keys("alt+m");
     app.keys("enter");
     assert_screen!(app, "s7_run_submenu");
 
     let (t, _, _) = smb_rows(&[password()]);
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.keys("alt+m");
     app.keys("enter");
@@ -545,7 +548,7 @@ fn snapshots_s7_surfaces() {
     let i = index_of(&entries, "smb.nxc.shares.hash");
     let reqs = cmd(&mut t, &api, TargetCmd::RunEntry(i));
     let d = dialog(&reqs).clone();
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.request(AppRequest::Confirm(Box::new(d)));
     assert!(
@@ -581,7 +584,7 @@ fn snapshots_s7_surfaces() {
     let run::RunStart::Ask { dialog, .. } = run::RunConfirm::start(p, ToolId::Target) else {
         panic!("a first run asks");
     };
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     app.request(AppRequest::Confirm(dialog));
     let screen = app.screen();
@@ -593,7 +596,7 @@ fn snapshots_s7_surfaces() {
     t.services.set_observations(SMB_SVC, Vec::new());
     t.services.set_results(SMB_SVC, two_identities());
     t.services_panes.set_focus(SVC_DETAIL);
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     for _ in 0..80 {
         if app.screen().contains(svc_render::SMB_FINDING_BUTTON) {

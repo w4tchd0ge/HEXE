@@ -12,7 +12,7 @@ use std::time::Instant;
 use hexe_core::http::{Glyphs, LineEnding, Region, Span};
 
 use super::history::EditKind;
-use super::{DragState, Editor, EditorOutcome, Rejection, AUTOSCROLL_EVERY};
+use super::{DragState, Editor, EditorOutcome, Geometry, Rejection, AUTOSCROLL_EVERY};
 use crate::action::{Action, MouseAt, ScrollDir};
 use crate::keymap::chord::Key;
 use crate::keymap::KeyChord;
@@ -102,6 +102,7 @@ impl Editor {
                 Some(sel) => self.edit(sel, Vec::new(), EditKind::Other),
                 None => EditorOutcome::Rejected(Rejection::NoSelection),
             },
+            Action::DeleteLine => self.delete_line(),
             Action::ExpandSelection => self.expand(),
             Action::ShrinkSelection => self.shrink(),
             Action::SelectAll => {
@@ -356,8 +357,14 @@ impl Editor {
 
     /// Scrolls the view by `rows` without moving the caret.
     fn scroll_rows(&mut self, rows: isize) -> EditorOutcome {
-        let h = self.page_rows();
-        let lay = self.layout();
+        self.scroll_rows_in(self.geometry(self.view.area), rows)
+    }
+
+    /// [`scroll_rows`](Self::scroll_rows) for a geometry `g` the caller
+    /// already has (a drag works its geometry out once per event).
+    fn scroll_rows_in(&mut self, g: Geometry, rows: isize) -> EditorOutcome {
+        let h = usize::from(g.text.height).max(1);
+        let lay = self.layout_for(g.text.width);
         let top = lay.clamp(self.top);
         let n = rows.unsigned_abs();
         self.top = if rows < 0 {
@@ -483,6 +490,43 @@ impl Editor {
         self.edit(Span::new(p, self.cursor), Vec::new(), EditKind::Other)
     }
 
+    /// The bytes [`Action::DeleteLine`] removes: the caret's whole line
+    /// with its line end, or every line the selection touches (a selection
+    /// that ends right after a line end does not take the next line). Lines
+    /// end at LF (a CR before it goes with it); the last line has no line
+    /// end and loses its text only, so the line end before it stays (in a
+    /// request that can be the blank line that ends the head). Raw bytes,
+    /// so it is the same on a buffer that is not UTF-8.
+    fn line_delete_span(&self) -> Span {
+        let buf = self.msg.as_bytes();
+        let (from, to) = match self.selection() {
+            // The last selected byte decides the last line.
+            Some(sel) => (sel.start, sel.end.saturating_sub(1).max(sel.start)),
+            None => (self.cursor, self.cursor),
+        };
+        let from = from.min(buf.len());
+        let to = to.min(buf.len());
+        let start = buf
+            .get(..from)
+            .and_then(|b| b.iter().rposition(|&c| c == b'\n'))
+            .map_or(0, |i| i + 1);
+        let end = buf
+            .get(to..)
+            .and_then(|b| b.iter().position(|&c| c == b'\n'))
+            .map_or(buf.len(), |i| to + i + 1);
+        Span::new(start, end.max(start))
+    }
+
+    /// [`Action::DeleteLine`] (K3): one edit, so one undo step; refused on
+    /// a read-only buffer and in the hex view like any other edit.
+    fn delete_line(&mut self) -> EditorOutcome {
+        let span = self.line_delete_span();
+        self.history.close_group();
+        let out = self.edit(span, Vec::new(), EditKind::Other);
+        self.history.close_group();
+        out
+    }
+
     fn delete_word_forward(&mut self) -> EditorOutcome {
         if let Some(sel) = self.selection() {
             return self.edit(sel, Vec::new(), EditKind::Other);
@@ -602,7 +646,12 @@ impl Editor {
     /// Offset under a screen cell. With `clamp`, cells outside the text area
     /// map to the nearest edge (drags); without, they map to `None`.
     pub(super) fn offset_at_cell(&self, col: u16, row: u16, clamp: bool) -> Option<usize> {
-        let g = self.geometry(self.view.area);
+        self.offset_in(self.geometry(self.view.area), col, row, clamp)
+    }
+
+    /// [`offset_at_cell`](Self::offset_at_cell) for a geometry `g` the
+    /// caller already has.
+    fn offset_in(&self, g: Geometry, col: u16, row: u16, clamp: bool) -> Option<usize> {
         let body = ratatui::layout::Rect {
             x: g.gutter.x,
             width: g.gutter.width + g.text.width,
@@ -617,7 +666,7 @@ impl Editor {
         }
         let row = row.clamp(body.y, body.bottom() - 1);
         let col = col.clamp(body.x, body.right().saturating_sub(1));
-        let lay = self.layout();
+        let lay = self.layout_for(g.text.width);
         let mut a = lay.clamp(self.top);
         for _ in 0..(row - body.y) {
             match lay.next(a) {
@@ -702,10 +751,13 @@ impl Editor {
     }
 
     fn drag_to(&mut self, from: &MouseAt, to: &MouseAt, end: bool) -> EditorOutcome {
+        // Playtest A2: the geometry is worked out once per drag event
+        // (it was built again for every offset, scroll and layout).
+        let g = self.geometry(self.view.area);
         let cell = (from.column, from.row);
         let anchor = match self.drag {
             Some(d) if d.from == cell => d.anchor,
-            _ => match self.offset_at_cell(from.column, from.row, false) {
+            _ => match self.offset_in(g, from.column, from.row, false) {
                 Some(a) => a,
                 None => return EditorOutcome::Ignored,
             },
@@ -713,7 +765,7 @@ impl Editor {
         // Dragging past the top or bottom edge scrolls one row per event,
         // and (driven by `tick`) keeps scrolling while the mouse is held
         // still out there.
-        let text = self.geometry(self.view.area).text;
+        let text = g.text;
         let outside =
             (!end && (to.row < text.y || to.row >= text.bottom())).then_some((to.column, to.row));
         self.drag = (!end).then_some(DragState {
@@ -722,20 +774,20 @@ impl Editor {
             outside,
             scrolled_at: Instant::now(),
         });
-        self.drag_scroll(anchor, to.column, to.row);
+        self.drag_scroll(g, anchor, to.column, to.row);
         EditorOutcome::Handled
     }
 
     /// One drag step at pointer cell (`col`, `row`): scroll a row if it is
     /// past the top or bottom edge, then extend the selection to it.
-    fn drag_scroll(&mut self, anchor: usize, col: u16, row: u16) {
-        let text = self.geometry(self.view.area).text;
+    fn drag_scroll(&mut self, g: Geometry, anchor: usize, col: u16, row: u16) {
+        let text = g.text;
         if row < text.y {
-            self.scroll_rows(-1);
+            self.scroll_rows_in(g, -1);
         } else if row >= text.bottom() {
-            self.scroll_rows(1);
+            self.scroll_rows_in(g, 1);
         }
-        let Some(off) = self.offset_at_cell(col, row, true) else {
+        let Some(off) = self.offset_in(g, col, row, true) else {
             return;
         };
         let len = self.msg.len();
@@ -745,7 +797,7 @@ impl Editor {
         self.history.close_group();
         self.expand_stack.clear();
         if !self.opts.wrap {
-            self.ensure_visible();
+            self.ensure_visible_in(g);
         }
     }
 
@@ -761,7 +813,8 @@ impl Editor {
             return false;
         }
         let before = (self.top, self.cursor);
-        self.drag_scroll(d.anchor, col, row);
+        let g = self.geometry(self.view.area);
+        self.drag_scroll(g, d.anchor, col, row);
         if let Some(d) = self.drag.as_mut() {
             d.scrolled_at = Instant::now();
         }

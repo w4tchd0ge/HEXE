@@ -1,4 +1,4 @@
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  1 POST /api/login  +
  Target https://shop.test:443                                                                                   ^L edit
 ┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ────────── 200 OK · 97 B · 87 ms ┐

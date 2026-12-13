@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Ritual ▾ 1 POST /login?q=abc ↻  +                                                                            3 results
  Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -6,7 +7,6 @@
  ▸  1 admin! · 1                                       200         100                      10ms ✓
     2 root! · 1                                        302         101                      11ms
     3 admin!                                           —           102                      12ms ✓       connection ref…
-
 
 
 

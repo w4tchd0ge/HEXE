@@ -1,35 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
-assertion_line: 359
+assertion_line: 355
 expression: app.screen()
 ---
-‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
- Panels  Recipe   Untitled •                                      payload-safe  Open…  Save  Share… 
-┌ Operations · 146 ──────────────────┐┌ Input ─────────────────────────────────────────────────────┐
-│ ›                                  ││                                                            │
-│ Text                            15 ││                                                            │
-│▸ Find & replace                    ││                                                            │
-│  Upper case                        ││                        No input yet                        │
-│  Lower case                        ││                     Type or paste here                     │
-│ ────────────────────────────────── ││       Alt+Shift+D sends a selection from any message       │
-│ Find & replace · Replace text or r…││                                                            │
-└──────────┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     │
-┌ Recipe · ┃  Edit arguments    no arguments ┃                                                     │
-│▸≡ 1 [x] ✓┃  Turn off                       ┃─────────────────────────────────────────────────────┘
-│          ┃  Preview output after this step ┃ · 32 B ───────────────────────────────── Text  Hex ─┐
-│          ┃  Move up          already first ┃d98f00b204e9800998ecf8427e                           │
-│          ┃  Move down         already last ┃                                                     │
-│          ┃  Duplicate                      ┃                                                     │
-│          ┃  Delete                         ┃                                                     │
-│          ┃─────────────────────────────────┃                                                     │
-│          ┃  Add step after…                ┃                                                     │
-│          ┃  Suggest steps after…           ┃                                                     │
-│          ┃─────────────────────────────────┃                                                     │
-│          ┃  Undo                           ┃                                                     │
-│          ┃  Redo           nothing to redo ┃                                                     │
-│          ┃─────────────────────────────────┃                                                     │
-│          ┃  Describe operation             ┃                                                     │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     │
-│                                    ││                                                            │
-└────────────────────────────────────┘└────────────────────────────────────────────────────────────┘
- Transmuter › Menu │ 127.0.0.1:8080 · Intercept off              Enter run · Esc close · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Transmuter ▾ │ panels  recipe · Untitled •                           payload-safe  open save share 
+─ Operations · 146 ───────────────────│─ Input ─────────────────────────────────────────────────────
+ ›                                    │                                                             
+ Text                              15 │                                                             
+▸ Find & replace                      │                                                             
+  Upper case                          │                        No input yet                         
+  Lower case                          │                     Type or paste here                      
+ ──────────────────────────────────── │       Alt+Shift+D sends a selection from any message        
+ Find & replace · Replace text or reg…│                                                             
+ find · re┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                       
+─ Recipe ·┃  Edit arguments    no arguments ┃                                                       
+▸≡ 1 [x] ✓┃  Turn off                       ┃                                                       
+          ┃  Preview output after this step ┃ut · 32 B ───────────────────────────────── text  hex ─
+          ┃  Move up          already first ┃cd98f00b204e9800998ecf8427e                            
+          ┃  Move down         already last ┃                                                       
+          ┃  Duplicate                      ┃                                                       
+          ┃  Delete                         ┃                                                       
+          ┃─────────────────────────────────┃                                                       
+          ┃  Add step after…                ┃                                                       
+          ┃  Suggest steps after…           ┃                                                       
+          ┃─────────────────────────────────┃                                                       
+          ┃  Undo                           ┃                                                       
+          ┃  Redo           nothing to redo ┃                                                       
+          ┃─────────────────────────────────┃                                                       
+          ┃  Describe operation             ┃                                                       
+          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                       
+                                      │                                                             
+                                      │                                                             
+ Transmuter › Menu │ Intercept off                               Enter run · Esc close · ^P palette

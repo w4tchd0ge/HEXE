@@ -1047,10 +1047,7 @@ pub fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
     line.filter = Some(match &t.filter {
         Some(f) => FilterSlot::Editing {
             prefix: format!("{key} "),
-            input: cl::Field::Text {
-                text: f.text(),
-                caret: f.caret(),
-            },
+            input: cl::Field::Line(f),
             placeholder: "host, port, path, method",
             focused: tree_focused(t, cx),
         },

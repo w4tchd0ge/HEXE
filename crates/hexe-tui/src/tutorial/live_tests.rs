@@ -928,16 +928,21 @@ fn a_linked_progress_file_is_not_followed() {
     );
 }
 
-/// QA-1933, QA-2304: Ritual's tour comes up on the first typed byte and
-/// takes no key: the next one carries on (the tour is seen) and is typed
-/// into the editor, `Enter` stays a newline.
+/// QA-1933, QA-2304: Ritual's tour comes up with the first attack (never
+/// on the empty tool) and takes no key: the next one carries on (the tour
+/// is seen) and is typed into the editor, `Enter` stays a newline.
 #[test]
 fn a_tour_over_a_text_editor_never_takes_a_typing_key() {
     let (mut app, _dir) = app_with(120, 40, "");
     app.act(Action::SelectTab(ToolId::Ritual.tab()));
     app.settle();
     assert_eq!(tour_id(&app), None);
+    // Typing into the empty tool creates nothing, so no tour either.
     app.type_text("G");
+    assert_eq!(tour_id(&app), None);
+    assert_eq!(app.state.bench_total(), 0);
+    app.act(Action::Ritual(crate::action::RitualCmd::TabNew));
+    app.settle();
     assert_eq!(tour_id(&app), Some("ritual"));
     let msg = |a: &App| {
         a.state
@@ -945,7 +950,7 @@ fn a_tour_over_a_text_editor_never_takes_a_typing_key() {
             .and_then(|t| t.focused_editor())
             .map(|e| String::from_utf8_lossy(e.editor.message().as_bytes()).into_owned())
     };
-    app.type_text("ET");
+    app.type_text("GET");
     assert_eq!(tour_id(&app), None, "a key carries on");
     assert!(app.state.tutorial.progress.toured("ritual"));
     app.keys("enter");
@@ -1281,6 +1286,70 @@ fn the_recipe_view_has_its_own_card_and_the_chain_tip_comes_at_three() {
             .text,
     );
     assert!(line.contains("Recipe from panels"), "{line}");
+}
+
+/// Playtest B8 / QA-2903: the first time Traffic › `proxy` shows rows
+/// hidden by its hide list alone, the `assets` tip names the chip (a rising
+/// edge; look only, it asks for nothing). Not while the user's own filter
+/// narrows the list, and not with the list off.
+#[test]
+fn rows_hidden_by_the_list_bring_the_assets_tip() {
+    use crate::shell::lens::{Lens, LensView};
+    use crate::testkit::capture::fake::{shop_rows, History};
+    let (mut app, _dir) = app_with(120, 40, "");
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "assets-hidden")
+        .expect("the tip");
+    assert_eq!(tip.moment, Moment::AssetsHidden);
+    // Harmless: it names a click on a chip that only changes what is
+    // listed, and no key (the toggle ships unbound).
+    assert!(
+        !tip.text.contains('{') && !tip.short.contains('{'),
+        "{tip:?}"
+    );
+    assert!(tip.text.contains("assets") && tip.text.contains("click"));
+
+    let h = History::new(shop_rows());
+    app.state.proxy.history = Some(h.len());
+    app.install(Box::new(h.proxy()));
+    assert_eq!(tip_id(&app), None, "installing is no action");
+    app.act(LensView::Proxy.action());
+    app.settle();
+    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    assert!(
+        line.contains("● assets") && line.contains("19 of 20"),
+        "{line}"
+    );
+    assert_eq!(tip_id(&app), Some("assets-hidden"));
+    let screen = app.screen();
+    assert!(screen.contains(&tip.text), "{screen}");
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    // Still hidden: no second showing without a new edge.
+    app.keys("down");
+    assert_eq!(tip_id(&app), None);
+    // Away and back: the edge again (at most three showings in all).
+    app.act(Lens::Jobs.go_action());
+    app.act(LensView::Proxy.action());
+    assert_eq!(tip_id(&app), Some("assets-hidden"));
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+
+    // A Proxy with the list off never brings it.
+    let (mut app, _dir) = app_with(120, 40, "[proxy]\nhistory_hide = []\n");
+    let h = History::new(shop_rows());
+    app.state.proxy.history = Some(h.len());
+    let mut p = crate::tools::proxy::Proxy::default();
+    {
+        use crate::tools::Lifecycle as _;
+        let cfg = crate::config::load(_dir.path()).unwrap_or_else(|e| panic!("{e}"));
+        p.config_applied(
+            &std::sync::Arc::new(cfg),
+            &mut crate::tools::ToolCx::default(),
+        );
+    }
+    app.install(Box::new(p));
+    app.act(LensView::Proxy.action());
+    assert_eq!(tip_id(&app), None);
 }
 
 /// TX-T17: an empty recipe over some input in the recipe view brings the

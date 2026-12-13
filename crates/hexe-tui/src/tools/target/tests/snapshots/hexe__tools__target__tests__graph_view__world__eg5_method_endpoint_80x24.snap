@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Site map   Services   Scope   Credentials   Graph                              
 ┏ ▸ Graph · PUT /api/v1/users/42 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Hosts › PUT /api/v1/users/42                                                 ┃

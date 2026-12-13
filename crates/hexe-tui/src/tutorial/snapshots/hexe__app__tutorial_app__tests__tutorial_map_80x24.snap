@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 603
+assertion_line: 605
 expression: steady(app.screen())
 ---
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
-    # Method Path                                  Status  Size      Type  Time 
-    1 GET    /                                        200   914 █▊   html  0 ms 
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms 
-    3┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms 
-    4┃                                                                    ┃0 ms 
-    5┃✓ 1 Look around        1 min   top line, bottom line, help          ┃0 ms 
-    6┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃0 ms 
-    7┃  3 Getting around     1 min   navigation menu, Space, palette      ┃0 ms 
-    8┃  4 Map                1 min   the tree and the card                ┃0 ms 
-    9┃  5 Recast             3 min   change a request and send it         ┃0 ms 
-   10┃  6 Insertion points   1 min   where a test value can go            ┃0 ms 
-   11┃  7 Scan               2 min   run a check, read the evidence       ┃0 ms 
-   12┃  8 Settings           1 min   make it yours                        ┃0 ms 
-   13┃                                                                    ┃0 ms 
-   14┃                                                                    ┃0 ms 
-   15┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃0 ms 
-   16┃                                                                    ┃0 ms 
-   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
-   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms 
-   19 GET    /account                                 200   815 █▋   html  0 ms 
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000 
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows 
+   #▼ Method Path                                  Status  Size      Type  Time 
 ▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
+   19┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms 
+   18┃                                                                    ┃0 ms 
+   17┃✓ 1 Look around        1 min   top line, bottom line, help          ┃0 ms 
+   16┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃0 ms 
+   15┃  3 Getting around     1 min   navigation menu, Space, palette      ┃0 ms 
+   14┃  4 Map                1 min   the tree and the card                ┃0 ms 
+   13┃  5 Recast             3 min   change a request and send it         ┃0 ms 
+   12┃  6 Insertion points   1 min   where a test value can go            ┃0 ms 
+   11┃  7 Scan               2 min   run a check, read the evidence       ┃0 ms 
+   10┃  8 Settings           1 min   make it yours                        ┃0 ms 
+    9┃                                                                    ┃0 ms 
+    8┃                                                                    ┃0 ms 
+    7┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃0 ms 
+    6┃                                                                    ┃0 ms 
+    5┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
+    4 POST   /login                                   302   462 ▉    -     0 ms 
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms 
+    1 GET    /                                        200   914 █▊   html  0 ms 
                                                                                 
  Tutorial │ example project · nothing leaves this m… Enter continue · Esc close

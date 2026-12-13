@@ -1,0 +1,38 @@
+# Normalisation collision (SC5). Takes the account-like value at the point
+# (a login-like field name) and sends spellings that a normaliser may fold to
+# the same account: swapped case, a trailing space, the fullwidth (NFKC) form.
+# Fires when one of them answers like the original (a negated diff), after a
+# benign canary proved the field is read at all. Low, tentative: a collision
+# is a lead for account takeover, not one.
+[check]
+id = "normalisation-collision"
+name = "Different spelling reaches the same account"
+kind = "single"
+severity = "low"
+tags = ["normalisation", "account", "authentication"]
+class = "active"
+contexts = ["body.form.value", "body.json.value", "param.value"]
+payloads = "@base"
+derive = ["swap-case", "trailing-space", "fullwidth"]
+description = "Another spelling of the value at this account field (case, whitespace or a Unicode compatibility form) was answered like the original: the server folds identifiers, so two different names can reach one account."
+verify = "Try to register or reset a password with the colliding spelling and see whether it reaches the existing account; a search field that folds case is not a finding."
+remediation = "Normalise identifiers once (case fold, trim, NFKC) at registration and at login alike, and store the canonical form with a unique constraint."
+references = ["CWE-178", "CWE-1289"]
+
+[check.when]
+# Login-like fields only (a case-insensitive search box is not an identifier).
+name = "(?i)^(user(name)?|login|e-?mail|account|handle|nick(name)?)$"
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "diff"
+  negate = true
+  dimensions = ["status", "length", "body_similarity"]
+
+[check.run]
+calibrate = true
+control = "repeat"
+control_samples = 2
+contrast = true
+max_requests = 8

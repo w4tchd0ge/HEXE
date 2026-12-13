@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Findings ▾                                                          5 findings
 ━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────
  / filter                               │ Title       Missing HSTS header
@@ -12,7 +13,6 @@
                                         │ Risk        empty · Enter writes it
                                         │ Remediation empty · Enter writes it
                                         │─ Description ─────────────────────────
-                                        │
                                         │
                                         │
                                         │

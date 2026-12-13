@@ -1,18 +1,19 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 111
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200 
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 144 B ──── brief  raw  hex ─│─ Response · 97 B ─────── raw  render ─
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK                    
   2 Host: shop.test                     │  2 Content-Type: application/json     
-  3 Content-Type: application/json      │  3 Content-Length: 27                 
-  4 Content┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
-  5 Cookie:┃                                                        ┃"}         
-  6        ┃▸ Insertion points   show where a payload can go     F9 ┃           
-  7 {"user"┃  Mark rows          pick several, act on all           ┃           
-           ┃  Resize panes       arrows move the split              ┃           
+  3 Content┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+  4 Content┃                                                        ┃           
+  5 Cookie:┃▸ Insertion points   show where a payload can go     F9 ┃"}         
+  6        ┃  Mark rows          pick several, act on all           ┃           
+  7 {"user"┃  Resize panes       arrows move the split              ┃           
            ┃  Intercept          hold requests · now off         ^T ┃           
            ┃                                                        ┃           
            ┃  Esc leaves any mode                                   ┃           

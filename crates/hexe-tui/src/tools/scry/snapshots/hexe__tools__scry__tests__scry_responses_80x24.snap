@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/scry/tests.rs
+assertion_line: 774
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Scry ▾                                                                         
+━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ─────────────────────────
+ ▸ #1  30 B  200 OK  Proxy #3 · response│   #1  30 B  200 OK  Proxy #3 · respon…
+   #2  36 B  200 OK  Proxy #4 · response│ ▸ #2  36 B  200 OK  Proxy #4 · respon…
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+  Compare: Words  Bytes    Text  Hex    Modified  Removed  Added                
+─ Item 1 diff ──────────────────────────│─ Item 2 diff ─────────────────────────
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+            No comparison yet           │            No comparison yet          
+         Differences appear here        │        Alt+W words · Alt+B bytes      
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Scry   ✓ Sent to Scry #2 · goes to Scry ↗ · ^G go to · ^P palette · Space menu

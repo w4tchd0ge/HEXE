@@ -1,44 +1,45 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/tests.rs
+assertion_line: 500
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
-┌ Scan tasks · 2 running ──────────────────────────────────┐┏ ▸ Issues (2) · 2 marked · source: all ━━━━━━━━━━━━━━━━━━━┓
-│  #     Check           Point           Requests  Issues  │┃   sev  conf s   × check                                  ┃
-│▸     ✓ Path traversal… param.value     7         1 HIGH  │┃A▸ high   90 A   · Path traversal (Unix)                  ┃
-│      ↻ Reflected input header.value:c… 0         1 HIGH  │┃B▸ high   90 A   · Reflected input (unencoded)            ┃
-│      ↻ Host header in… header:Host     0         0       │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-│                                                          │┃                                                          ┃
-└──────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Issue detail ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                   No issue selected                                                  │
-│                                                Select a row in Issues                                                │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Scanner › Issues │ 127.0.0.1:8080 · Intercept off       ^F12 compare · m mark/unmark · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Jobs ▾ tools  scans · 3 tasks                                                                  source: all   2 running 
+─ Scan tasks · 2 running ───────────────────────────────────│━ ▸ Issues (2) · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   
+▸     ✓ Path traversal… param.value       7         1 HIGH  │A▸ high   90 A   · Path traversal (Unix)                   
+      ↻ Reflected input header.value:cus… 0         1 HIGH  │B▸ high   90 A   · Reflected input (unencoded)             
+      ↻ Host header in… header:Host       0         0       │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                    No issue selected                                                   
+                                                 Select a row in Issues                                                 
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+ 1/3 │ Intercept off  ^F12 compare · F8 mode · m mark/unmark · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

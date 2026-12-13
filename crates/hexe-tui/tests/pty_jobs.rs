@@ -103,8 +103,8 @@ fn start_job() -> (PtyRun, tempfile::TempDir) {
         .env("PATH", bin.to_str().unwrap())
         .env("QA_DIR", qa.path().to_str().unwrap())
         .spawn();
-    run.wait_for_text("Proxy");
-    // The engine is attached (the form needs it to review): the Proxy
+    run.wait_for_text("Traffic");
+    // The engine is attached (the form needs it to review): the Traffic
     // empty state names the bound port instead of the configured `:0`.
     run.wait_until("the engine to attach", WAIT, |raw| {
         let mut p = support::pty::parser(30, 100);

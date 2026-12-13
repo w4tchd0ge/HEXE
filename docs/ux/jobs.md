@@ -99,7 +99,7 @@ kept byte for byte.
 
 ## 2. Empty states
 
-- Table: `No jobs yet` / `{jobs.new} runs nmap, ffuf or subfinder on a
+- Table: `No jobs yet` / `{jobs.new} runs nmap, ffuf, subfinder or sslscan on a
   target` / `You see the exact command before it runs` / `Out-of-scope
   targets ask first · excluded never run`.
 - Lower pane with no job: `No job selected` / `A job's live output and
@@ -121,6 +121,7 @@ kept byte for byte.
 | Copy job command | `c` | row menu |
 | Show job's hosts in Services (L1) | `s`, `Enter` on Results | `[ Show in Services ]` |
 | Scroll the output | `↑`/`↓`, PgUp/PgDn, Home/End in the lower pane | wheel |
+| Select and copy text, result rows, Send to Recast | see "Selectable output and result rows" below | drag, click, menu |
 | Row menu | `Alt+M`, `Menu`, `Shift+F10` | right click |
 
 The row menu: *Run a tool…*, —, *Cancel job* (disabled: `job ended`),
@@ -139,7 +140,7 @@ finished job whose output went into Services adds `s Services` first.
 ```
 ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                                                      ┃
-┃  Tool       nmap   ffuf   subfinder                                  ┃
+┃  Tool       nmap   ffuf   subfinder   sslscan                        ┃
 ┃  Target     10.0.0.5_                                                ┃
 ┃                                                                      ┃
 ┃  Host, IP or CIDR · top 1000 ports, service versions                 ┃
@@ -149,6 +150,20 @@ finished job whose output went into Services adds `s Services` first.
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
 
+The built-in subfinder run is `subfinder -d <domains> -all -oJ -silent`
+(playtest B5, 2026-12: `-all`, one dash, asks every source subfinder knows
+instead of its default subset; slower, more names). The flag is part of the
+argv the review dialog and the job row show, like every other argument.
+
+- **sslscan (playtest I1).** The fourth chip. Its target is one TLS
+  endpoint, `host[:port]` (the placeholder says so; port 443 when left out),
+  help line `host[:port] · TLS protocols, ciphers and the certificate`. A URL,
+  a path or a CIDR block is refused in the form (`sslscan takes host[:port],
+  not a URL`). The run is `sslscan --no-colour --xml=- <target>`: the review
+  shows it, the scope check and the confirmation are the ones every tool
+  gets, a missing binary is marked on the chip with its install hint, and the
+  report is read by the same parser as the service action's (Results: one
+  `tls` row per endpoint, section "TLS results" below).
 - *Tool* chips: `←`/`→` (or `Space`) while focused, or click. ffuf adds a
   *Wordlist* field (`~` is your home). Placeholders show an example
   target per tool. The last target and wordlist are kept for the next form.
@@ -545,6 +560,19 @@ toast). Request 6 (raw escape view) is an L12 follow-up.
 - **Re-running a job that used a credential** (QA-2355) is refused with `job N used credential «cred:x», whose secret is not kept after a run · run its action again from the Map or Services`: a finished job never re-runs with its wiped (empty) secret; the action reads the keychain again.
 - Tutorial checklist: none (no tutorial step runs a tool or a custom tool).
 
+## TLS results (playtest I2, 2026-12-13)
+
+A TLS result is one row, like every result: `tls    <host>[:port]
+<enabled protocols>  <N issues | no issues>`, then, when the report has a
+certificate, `subject <name>` and `alt names (<count>) <first six>, +N
+more`, then after `·` every issue as `<Severity> <kind> (<detail>)`,
+separated by `;`. The severity word of each issue is drawn in the theme's
+`severity.*` colour and says the severity without colour. The row wraps with
+`alt+z` like any other; a severity word a wrap splits stays plain. All of it
+is the scanned server's or the tool's text and is drawn escaped.
+
+- Tutorial checklist: none (no tutorial step runs sslscan).
+
 ## Example project empty state (QA-2326, 2026-11-20)
 
 **As built.** In the example project the empty Jobs table says `No jobs in the
@@ -602,10 +630,69 @@ As built for CQ-2, CQ-6 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
   <host>`; nothing runs and the form stays open, and reviewing again finds
   the host in scope.
 
+## Selectable output and result rows (playtest A5 + F1, 2026-12-12)
+
+**As built.** The lower pane is no longer a plain paragraph.
+
+- **Text selection (Output and Results).** The Render view's selection
+  model (`render_view/select.rs`, now over a small `Lines` trait) runs over
+  this pane's lines: press places the caret, drag selects (past the top or
+  bottom edge the pane scrolls a row per event and keeps scrolling while
+  held), double press selects the word, triple press the line.
+  `Shift`+arrows / `Home` / `End` extend it from the keyboard, `ctrl+a`
+  (`editor.select_all`, bound in `[jobs]`) selects every line, `Esc` drops
+  the selection. Copy (`editor.copy`, the global `ctrl+c`) copies **what
+  is shown** (control bytes as their `\xNN` escapes, lines joined with a
+  line break; a wrapped line is one line) and says `Copied N ch (as
+  shown)`. The selection is drawn with the theme's selection style. Only
+  the lines on screen are laid out for a gesture or a frame; a running
+  job's scrollback dropping its oldest lines moves the selection with the
+  text. In Results the selectable text is the result rows; the head lines
+  above them (the import summary, the count, a parser error) are not.
+- **Result rows (Results).** Every result is a row: click moves the cursor
+  to it, `↑`/`↓`, `j`/`k`, PgUp/PgDn, Home/End walk it (the wheel scrolls
+  without moving it). The cursor row takes the list selection style. With
+  nothing selected, Copy copies the cursor row's text.
+- **Rows that name a URL** (an ffuf hit; a TLS result as
+  `https://host[:port]/`): `Enter`, a double click and Send to Recast
+  (`recast.send_to`) open a preloaded Recast tab; Send to Ritual
+  (`ritual.send_to`) a Ritual one; **nothing is sent** (rule 9). The
+  request is built by the same builder as Target's discovered URLs
+  (`tools::target::plain_request`: `UrlSpot` + plain `GET`); a Jobs row has
+  no asset host, so the connection goes to the URL's own host and the L7
+  session-template picker (which is keyed by an asset host) is not offered.
+  Copy URL (`message.copy_url`) copies the URL. On a job imported into
+  Services, `Enter` on a row with no URL is still `[ Show in Services ]`.
+- **Menu** (right click in the lower pane, or the menu key with it
+  focused): Results: *Send to Recast*, *Send to Ritual* (disabled: `this
+  row has no URL`), —, *Copy row* / *Copy selection*, *Copy URL*, *Select
+  all*, —, then the job's rows as before. Output: *Copy selection*
+  (disabled: `select text first`), *Select all*, —, the job's rows. A
+  right click on a result row moves the cursor there first.
+- **Status hints** with the cursor on a URL row and the lower pane
+  focused: `recast`, `ritual`, `copy row`, `again`.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Select text | `Shift`+arrows, `Home`/`End`; `ctrl+a` all | drag; double / triple click |
+| Copy the selection (else the cursor row) | `ctrl+c` | menu |
+| Move the result cursor | `↑`/`↓`, `j`/`k`, PgUp/PgDn, Home/End | click a row |
+| Open a URL row in Recast (never sends) | `Enter`, `ctrl+r` | double click, menu |
+| Open a URL row in Ritual | `ctrl+i` / `alt+i` | menu |
+| Copy URL | palette, menu | menu |
+
+No new action: every row above is an existing `Action` with its existing
+default, except `editor.select_all` gaining a `[jobs]` binding with the
+chord it has in `[editor]` (listed in `keybindings.md` §3.11).
+
+Not done here: search in the output (F2), the session-template picker for
+Jobs rows, Send to Recast for SMB rows (they name no URL).
+
 ## Tutorial checklist
-- Main tutorial:  none
+- Main tutorial:  none (no tutorial step runs an external tool: the example
+  project refuses them, so there is no output or result to select)
 - First visit:    none
 - Live tip:       none
 - Practice:       none
-- Last card/help: none
+- Last card/help: none (the keys are in the help overlay through `[jobs]`)
 - Data and test:  not needed

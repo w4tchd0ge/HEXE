@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 675
 expression: app.screen()
 ---
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
   Held         0 │                                                              │                                                                               
@@ -12,21 +12,20 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  nothing pinned │                                                              │                          Select one in HTTP history                           
-                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-                 │                                                              │                                                                               
+                 │                                                              │                              No request selected                              
+  Bench          │                                                              │                          Select one in HTTP history                           
+  Recast       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+  Ritual       0 │                                                              │                                                                               
+  Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                        No traffic yet                        │                                                                               
                  │             Point your browser at 127.0.0.1:8080             │                                                                               
-                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
-                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │─ Response ────────────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept                   │                                                                               
                  │         Select a row · . pivots to every next action         │                                                                               
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

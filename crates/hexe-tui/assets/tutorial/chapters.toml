@@ -47,6 +47,8 @@ last_keys = [
   { action = "recast.cast", does = "cast" },
   { action = "insertion.toggle", does = "insertion points" },
   { action = "scanner.source_next", does = "issue source" },
+  { action = "scanner.evidence_diff", does = "pair: b against a" },
+  { action = "insertion.inside", does = "inside encoded values" },
 ]
 
 # ---- 1 · Look around --------------------------------------------------------
@@ -81,13 +83,14 @@ introduces = ["top line"]
 kind = "press"
 anchors = ["region:list"]
 words = "Move with the arrows or the wheel. A click selects."
-# UX-01-07: the list starts on its newest row, the last one, so the step
-# moves up (down would have nowhere to go).
-plain = "Press the up arrow once, or click a row of the list."
-nudge = "{nav.up@list} moves the selection in the list"
+# UX-01-07: the list starts on its newest row. Since playtest B3 the list is
+# newest first, so that is the top row and the step moves down (up would
+# have nowhere to go).
+plain = "Press the down arrow once, or click a row of the list."
+nudge = "{nav.down@list} moves the selection in the list"
 check = "selection is moved"
-show_me = ["act nav.up"]
-show_me_says = "Moved up one row · that is what {nav.up@list} does"
+show_me = ["act nav.down"]
+show_me_says = "Moved down one row · that is what {nav.down@list} does"
 
 # One idea per step (UX review): the bottom line is its own Look, after a
 # Press so that no three Looks run in a row.
@@ -132,7 +135,7 @@ title = "Traffic"
 minutes = 2
 summary = "filter, peek, open, back"
 learned = "Learned · {nav.search} filter · {traffic.peek} peek · {nav.confirm} open · {nav.cancel} back · brief and raw"
-restore = ["act lens.traffic", "act history.filter.clear"]
+restore = ["act lens.traffic", "act history.filter.reset"]
 
 [[chapter.step]]
 kind = "do"
@@ -151,7 +154,7 @@ allowed = ["nav.search", "nav.confirm", "history.filter.5xx", "history.filter.cl
 typing = true
 show_me = ["act history.filter.5xx"]
 show_me_says = "Clicked 5xx · only the failed request is listed"
-restore = ["act history.filter.clear"]
+restore = ["act history.filter.reset"]
 
 # Only the failed request completes it (QA-1921): a peek at another row
 # arms the step, and it completes once the export row is the one peeked.
@@ -252,7 +255,7 @@ title = "Getting around"
 minutes = 1
 summary = "navigation menu, Space, palette"
 learned = "Learned · {shell.go_menu} go anywhere · {leader.open@history} every verb · {app.palette} any action"
-restore = ["act lens.traffic", "act history.filter.clear", "act nav.top"]
+restore = ["act lens.traffic", "act history.filter.reset", "act nav.top"]
 
 [[chapter.step]]
 kind = "press"
@@ -457,7 +460,7 @@ minutes = 3
 summary = "change a request and send it"
 sends = true
 learned = "Learned · {recast.send_to} recast · {recast.cast} cast · the attempts · a finding"
-restore = ["act lens.traffic", "act history.filter.clear"]
+restore = ["act lens.traffic", "act history.filter.reset"]
 
 [[chapter.step]]
 kind = "do"
@@ -579,7 +582,7 @@ title = "Insertion points"
 minutes = 1
 summary = "where a test value can go"
 learned = "Learned · {insertion.toggle} points · {insertion.next@insertion} next · how HEXE names a point (param.value q)"
-restore = ["act lens.traffic", "act history.filter.clear"]
+restore = ["act lens.traffic", "act history.filter.reset"]
 
 [[chapter.step]]
 kind = "do"
@@ -624,6 +627,18 @@ check = "point is param.value q"
 allowed = ["insertion.next", "insertion.prev", "insertion.line_next", "insertion.line_prev"]
 show_me = ["point param.value q"]
 show_me_says = "Moved to param.value q"
+
+# SC4 (`insertion-structural.md` tutorial checklist): the Structural row.
+# A Look (its key has no default chord yet, `keybindings.md` §3.11); the
+# hot point stays on q for the Scan chapter.
+[[chapter.step]]
+kind = "look"
+anchors = ["region:structural strip", "region:insertion legend"]
+words = "Shape changes (the method, the path, an added header) are in the Structural row: {insertion.structural}."
+short = "Shape changes: the Structural row, {insertion.structural}."
+plain = "Read the lit row, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
 
 # ---- 7 · Scan · lead 3 ------------------------------------------------------
 

@@ -8,8 +8,8 @@
 //! | 3 | a **link-local or cloud-metadata** address (`169.254.0.0/16`, `fe80::/10`, …) | refused `link-local`, whatever the scope says |
 //! | 4 | on the **self-traffic list** | refused, counted `self-traffic`, never dialled, **whatever the scope says** |
 //! | 5 | in project scope | intercepted and recorded as on the main listener |
-//! | 6 | matched by an **exclude rule**, `block_out_of_scope` on | refused `out-of-scope`, with or without an include rule |
-//! | 7 | out of scope, `block_out_of_scope` on, and the scope has an include rule | refused, counted, host listed |
+//! | 6 | matched by an **exclude rule** | refused `excluded`, with or without an include rule, **whatever `block_out_of_scope` says** (playtest B2 / QA-2904) |
+//! | 7 | out of scope, `block_out_of_scope` on, and the scope has an include rule | refused `out-of-scope`, counted, host listed |
 //! | 8 | otherwise (incl. **no scope**: no enabled include rule) | forwarded and intercepted (never tunnelled), recorded, not held |
 //!
 //! **No scope is not a reason to refuse** (user decision 2026-11-20, which
@@ -54,11 +54,13 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use crate::http::HttpMessage;
 use crate::net::local::reaches_listener;
 use crate::net::{AddrGuard, Target};
+pub use crate::page::escape_html;
+use crate::page::{self, Line, Page, PageStyle, SharedPageStyle, Tone};
 use crate::proxy::{
     BoxFuture, ConnectContext, ConnectDecision, ExchangeContext, ProxyHooks, RequestDecision,
     ResponseDecision, UpgradeDecision, WsContext, WsDecision, WsIntercepted,
 };
-use crate::scope::{Scope, SharedScope};
+use crate::scope::{Scope, ScopeStatus, SharedScope, UrlParts};
 use crate::websocket::WsDirection;
 
 /// The self-traffic list (suffix rules, optionally path-scoped), shipped as
@@ -76,6 +78,9 @@ pub enum Refusal {
     SelfTraffic,
     /// Outside the project's scope (`block_out_of_scope`).
     OutOfScope,
+    /// Matched by one of the scope's exclude rules: refused whatever
+    /// `block_out_of_scope` says (QA-2904).
+    Excluded,
     /// One of HEXE's own listeners (main proxy, MCP, this one).
     OwnPort,
     /// A link-local or cloud-metadata address.
@@ -88,6 +93,7 @@ impl Refusal {
         match self {
             Refusal::SelfTraffic => "self-traffic",
             Refusal::OutOfScope => "out-of-scope",
+            Refusal::Excluded => "excluded",
             Refusal::OwnPort => "own-port",
             Refusal::LinkLocal => "link-local",
         }
@@ -98,6 +104,7 @@ impl Refusal {
         match self {
             Refusal::SelfTraffic => "self-traffic",
             Refusal::OutOfScope => "out of scope",
+            Refusal::Excluded => "excluded by scope",
             Refusal::OwnPort => "HEXE's own port",
             Refusal::LinkLocal => "link-local",
         }
@@ -105,7 +112,7 @@ impl Refusal {
 
     /// True if adding the host to the project scope lets it through (out
     /// of scope); never for self-traffic, HEXE's own ports or link-local
-    /// addresses.
+    /// addresses, nor for an excluded host (its exclude rule has to go).
     pub fn scope_allows(self) -> bool {
         matches!(self, Refusal::OutOfScope)
     }
@@ -337,6 +344,18 @@ pub fn is_self_traffic_request(host: &str, path: &[u8]) -> bool {
     })
 }
 
+/// True if an enabled exclude rule of `scope` matches this request (its
+/// host, port, protocol and path, as the scope reads every URL).
+fn excluded(scope: &Scope, target: &Target, request: &HttpMessage) -> bool {
+    let path = String::from_utf8_lossy(request.path().unwrap_or(b"/"));
+    scope.url_status(&UrlParts::new(
+        target.scheme,
+        &target.host,
+        target.port,
+        &path,
+    )) == ScopeStatus::Excluded
+}
+
 /// The rule table (module docs) for a request to `target`. Case 1 (host
 /// `hexe`) is answered by the proxy before any hook runs.
 pub fn decide(
@@ -361,123 +380,156 @@ pub fn decide(
     if scope.request_in_scope(target, request) {
         return Verdict::Allow;
     }
+    // Case 6 (QA-2904): an exclude rule binds this browser whatever the
+    // out-of-scope switch says, with or without an include rule.
+    if excluded(scope, target, request) {
+        return Verdict::Refuse(Refusal::Excluded);
+    }
     // No scope is not a refusal (2026-11-20): with no include rule every
-    // site, this machine and the local network included, is allowed; an
-    // explicit exclude is honoured on its own.
+    // site, this machine and the local network included, is allowed.
     if block_out_of_scope && !scope.request_in_scope_or_everything(target, request) {
         return Verdict::Refuse(Refusal::OutOfScope);
     }
     Verdict::Allow
 }
 
-/// True if `request` is a top-level navigation (`Sec-Fetch-Mode: navigate`
-/// or `Sec-Fetch-Dest: document`).
-pub fn is_navigation(request: &HttpMessage) -> bool {
-    let is = |name: &str, want: &[u8]| {
-        request
-            .header_value(name)
-            .is_some_and(|v| v.trim_ascii().eq_ignore_ascii_case(want))
-    };
-    is("sec-fetch-mode", b"navigate") || is("sec-fetch-dest", b"document")
-}
-
-/// HTML-escapes `s` (`& < > " '`); control characters become `?`.
-pub fn escape_html(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            c if c.is_control() => out.push('?'),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
 /// A complete `HTTP/1.1` response with a fixed body.
 fn response(status: &str, ctype: &str, extra: &str, body: &str) -> HttpMessage {
-    HttpMessage::response(
-        format!(
-            "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n\
-             Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
-             Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\n\
-             {extra}\r\n{body}",
-            body.len()
-        )
-        .into_bytes(),
-    )
+    page::respond(status, ctype, extra, body)
 }
 
-/// A small fixed HTML page.
-fn html(title: &str, body: &str) -> String {
-    format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title>\
-         <style>body{{font:16px/1.5 sans-serif;max-width:40em;margin:3em auto;padding:0 1em}}\
-         h1{{font-size:1.3em}}</style></head><body><h1>{title}</h1>{body}</body></html>"
-    )
-}
-
-/// The answer to a refused request: a block page for a navigation, a plain
-/// `403` for a sub-resource. Only `host` is reflected, escaped.
-pub fn refusal_page(host: &str, why: Refusal, navigation: bool) -> HttpMessage {
+/// The answer to a refused request: the block page for a navigation
+/// ([`page::wants_html`]), a plain `403` for a sub-resource. Only `host` is
+/// reflected, escaped when the page is drawn.
+pub fn refusal_page(host: &str, why: Refusal, navigation: bool, style: &PageStyle) -> HttpMessage {
     let header = format!("X-Hexe-Refused: {}\r\n", why.as_str());
-    let shown = escape_html(host);
     if !navigation {
         let body = match why {
             Refusal::SelfTraffic => "Refused by HEXE: browser background traffic\n",
             Refusal::OutOfScope => "Refused by HEXE: outside this project's scope\n",
+            Refusal::Excluded => "Refused by HEXE: excluded by this project's scope\n",
             Refusal::OwnPort => "Refused by HEXE: one of HEXE's own listeners\n",
             Refusal::LinkLocal => "Refused by HEXE: link-local or cloud-metadata address\n",
         };
-        return response("403 Forbidden", "text/plain; charset=utf-8", &header, body);
+        return response("403 Forbidden", page::PLAIN_TYPE, &header, body);
     }
-    let text = match why {
-        Refusal::SelfTraffic => format!(
-            "<p>Refused by HEXE · <b>{shown}</b> is one of the browser's own background \
-             services, so HEXE refuses it here whatever the scope says.</p><p>To test that \
-             host, send a request to it from Recast.</p>"
-        ),
-        Refusal::OutOfScope => format!(
-            "<p>Refused by HEXE · <b>{shown}</b> is outside this project's scope.</p>\
-             <p>Add it to the scope in HEXE to visit it with this browser.</p>"
-        ),
-        Refusal::OwnPort => format!(
-            "<p>Refused by HEXE · <b>{shown}</b> is one of HEXE's own listeners (its proxy, \
-             its MCP server or this browser's listener), so HEXE refuses it here whatever the \
-             scope says.</p>"
-        ),
-        Refusal::LinkLocal => format!(
-            "<p>Refused by HEXE · <b>{shown}</b> is a link-local or cloud-metadata address, \
-             so HEXE refuses it here whatever the scope says.</p><p>To test that host, send \
-             a request to it from Recast.</p>"
-        ),
-    };
-    response(
-        "403 Forbidden",
-        "text/html; charset=utf-8",
-        &header,
-        &html("Refused by HEXE", &text),
-    )
+    refusal_document(host, why).response("403 Forbidden", &header, true, style)
+}
+
+/// The switch that turns the out-of-scope refusal off, as Settings shows
+/// it.
+pub const REFUSE_SETTING: &str = "Settings › Browser › Refuse out of scope";
+
+/// Where the project's scope rules are edited.
+const SCOPE_VIEW: &str = "Map › Scope";
+
+/// The palette entry that lists the refused hosts with Add to scope.
+const REFUSED_LIST: &str = "Show hosts HEXE's browser refused…";
+
+/// The block page for `host`, refused for `why` (playtest D2): the cause
+/// in one sentence, then what the user can do. Out of scope has two ways
+/// out, both named: put the host in scope, or turn the refusal off for
+/// this browser. The refusals that are not about scope say that neither
+/// lifts them.
+fn refusal_document(host: &str, why: Refusal) -> Page {
+    let page = Page::new(Tone::Refused, "Refused by HEXE");
+    let recast = "To test that host, send a request to it from Recast in HEXE.";
+    let always = Line::new()
+        .text("This refusal always holds: adding the host to the scope or turning off ")
+        .code(REFUSE_SETTING)
+        .text(
+            " does not lift it. HEXE's browser never reaches HEXE's own ports, link-local or \
+             cloud-metadata addresses, or the browser's own background services.",
+        );
+    match why {
+        Refusal::OutOfScope => page
+            .lead(
+                Line::new()
+                    .strong(host)
+                    .text(" is outside this project's scope."),
+            )
+            .action(
+                Line::new()
+                    .text("Add it to the scope: in HEXE, run ")
+                    .code(REFUSED_LIST)
+                    .text(
+                        " from the command palette (or click the refused count on the \
+                         browser's strip in Jobs) and choose Add to scope on this host. Then \
+                         reload this page.",
+                    ),
+            )
+            .action(
+                Line::new()
+                    .text("Or stop refusing sites outside the scope in this browser: turn off ")
+                    .code(REFUSE_SETTING)
+                    .text(
+                        " in HEXE. It applies at once, without a restart; then reload this page.",
+                    ),
+            ),
+        Refusal::Excluded => page
+            .lead(
+                Line::new()
+                    .strong(host)
+                    .text(" is excluded by this project's scope: an exclude rule matches it."),
+            )
+            .action(
+                Line::new()
+                    .text("To visit it with this browser, remove or turn off that exclude rule in HEXE: ")
+                    .code(SCOPE_VIEW)
+                    .text(", the Exclude list. Then reload this page."),
+            )
+            .note(
+                Line::new()
+                    .text("This refusal does not depend on ")
+                    .code(REFUSE_SETTING)
+                    .text(": an excluded host is refused with that setting on or off."),
+            ),
+        Refusal::SelfTraffic => page
+            .lead(Line::new().strong(host).text(
+                " is one of the browser's own background services, so HEXE refuses it here \
+                 whatever the scope says.",
+            ))
+            .action(recast)
+            .note(always),
+        Refusal::OwnPort => page
+            .lead(Line::new().strong(host).text(
+                " is one of HEXE's own listeners (its proxy, its MCP server or this browser's \
+                 listener), so HEXE refuses it here whatever the scope says.",
+            ))
+            .action(
+                Line::new()
+                    .text("HEXE's own page for this browser is ")
+                    .code("http://hexe/")
+                    .text("."),
+            )
+            .note(always),
+        Refusal::LinkLocal => page
+            .lead(Line::new().strong(host).text(
+                " is a link-local or cloud-metadata address, so HEXE refuses it here whatever \
+                 the scope says.",
+            ))
+            .action(recast)
+            .note(always),
+    }
 }
 
 /// `http://hexe/search?…`: where every typed word lands (the seeded default
 /// search engine). Nothing typed is reflected or sent anywhere.
-pub fn search_page() -> HttpMessage {
-    response(
-        "200 OK",
-        "text/html; charset=utf-8",
-        "",
-        &html(
-            "No search engine here",
-            "<p>This browser has no search engine: what you type in the address bar is \
-             never sent anywhere.</p><p>Type a full address starting with \
-             <code>http://</code> or <code>https://</code>.</p>",
-        ),
-    )
+pub fn search_page(style: &PageStyle) -> HttpMessage {
+    Page::new(Tone::Info, "No search engine here")
+        .lead(
+            "This browser has no search engine: what you type in the address bar is never sent \
+             anywhere.",
+        )
+        .action(
+            Line::new()
+                .text("Type a full address starting with ")
+                .code("http://")
+                .text(" or ")
+                .code("https://")
+                .text("."),
+        )
+        .response("200 OK", "", true, style)
 }
 
 /// What the landing page names.
@@ -493,7 +545,8 @@ pub struct LandingInfo {
 
 /// What the browser does while the project has no scope (no enabled
 /// include rule): the landing page and the launch warning say this.
-/// `excludes` = exclude rules are set and refused.
+/// `excludes` = exclude rules are set (they are refused whatever
+/// `block_out_of_scope` says, QA-2904).
 pub fn no_scope_line(excludes: bool) -> String {
     let what = if excludes {
         "No scope · everything this browser asks for except excluded hosts is proxied and \
@@ -508,30 +561,35 @@ pub fn no_scope_line(excludes: bool) -> String {
 }
 
 /// `http://hexe/`: the landing page.
-fn landing_page(info: &LandingInfo, scope: &Scope, block: bool) -> HttpMessage {
+fn landing_page(info: &LandingInfo, scope: &Scope, block: bool, style: &PageStyle) -> HttpMessage {
     let mode = if scope.is_empty() {
-        no_scope_line(scope.exclude.iter().any(|r| r.enabled) && block)
+        no_scope_line(scope.exclude.iter().any(|r| r.enabled))
     } else if block {
         "Sites outside the project scope are refused · browser self-traffic is refused".to_owned()
     } else {
-        "Sites outside the project scope are allowed (not held) · browser self-traffic is refused"
+        "Sites outside the project scope are allowed (not held); turn on Settings › Browser › \
+         Refuse out of scope to refuse them · hosts an exclude rule names and browser \
+         self-traffic are refused"
             .to_owned()
     };
-    let body = format!(
-        "<p>This browser is opened by HEXE for project <b>{}</b>. Everything it loads goes \
-         through HEXE.</p><p>{}</p><p>It trusts the project's own certificate authority \
-         (<b>{}</b>) in this profile only; nothing was added to the system or your own \
-         browser.</p>",
-        escape_html(&info.project),
-        escape_html(&mode),
-        escape_html(&info.ca_name),
-    );
-    response(
-        "200 OK",
-        "text/html; charset=utf-8",
-        "",
-        &html("HEXE's browser", &body),
-    )
+    Page::new(Tone::Info, "HEXE's browser")
+        .lead(
+            Line::new()
+                .text("This browser is opened by HEXE for project ")
+                .strong(info.project.as_str())
+                .text(". Everything it loads goes through HEXE."),
+        )
+        .lead(mode)
+        .lead(
+            Line::new()
+                .text("It trusts the project's own certificate authority (")
+                .strong(info.ca_name.as_str())
+                .text(
+                    ") in this profile only; nothing was added to the system or your own \
+                     browser.",
+                ),
+        )
+        .response("200 OK", "", true, style)
 }
 
 /// Counters and the refused hosts of one managed browser run.
@@ -606,6 +664,7 @@ pub struct ManagedHooks {
     stats: Arc<BrowserStats>,
     landing: LandingInfo,
     own: OwnListeners,
+    pages: SharedPageStyle,
 }
 
 impl fmt::Debug for ManagedHooks {
@@ -632,7 +691,16 @@ impl ManagedHooks {
             stats: Arc::default(),
             landing,
             own,
+            pages: SharedPageStyle::default(),
         }
+    }
+
+    /// Draws this listener's pages in the colours of `pages` (the handle
+    /// the front end keeps equal to its theme) instead of the built-in look.
+    #[must_use]
+    pub fn with_pages(mut self, pages: SharedPageStyle) -> Self {
+        self.pages = pages;
+        self
     }
 
     /// The counters (shared with the UI's snapshots).
@@ -700,7 +768,12 @@ impl ProxyHooks for ManagedHooks {
             Verdict::Refuse(why) => {
                 self.stats.refused(&ctx.target.host, why);
                 tracing::debug!(host = %ctx.target.host, why = why.as_str(), "managed browser request refused");
-                let page = refusal_page(&ctx.target.host, why, is_navigation(&request));
+                let page = refusal_page(
+                    &ctx.target.host,
+                    why,
+                    page::wants_html(&request),
+                    &self.pages.get(),
+                );
                 Box::pin(async move { RequestDecision::Respond(page) })
             }
         }
@@ -727,14 +800,19 @@ impl ProxyHooks for ManagedHooks {
     fn local_page(&self, path: &[u8]) -> Option<HttpMessage> {
         let base = path.split(|&b| b == b'?').next().unwrap_or_default();
         Some(match base {
-            b"/search" => search_page(),
+            b"/search" => search_page(&self.pages.get()),
             b"/cert" => response(
                 "200 OK",
                 "application/x-x509-ca-cert",
                 "Content-Disposition: attachment; filename=\"hexe-project-ca.pem\"\r\n",
                 &self.landing.ca_pem,
             ),
-            b"/" | b"" => landing_page(&self.landing, &self.scope.get(), self.blocks()),
+            b"/" | b"" => landing_page(
+                &self.landing,
+                &self.scope.get(),
+                self.blocks(),
+                &self.pages.get(),
+            ),
             _ => response(
                 "404 Not Found",
                 "text/plain; charset=utf-8",
@@ -750,7 +828,12 @@ impl ProxyHooks for ManagedHooks {
         // of this listener), so the page names the listener.
         self.stats.saw_request();
         self.stats.refused("this listener", Refusal::OwnPort);
-        Some(refusal_page("this listener", Refusal::OwnPort, true))
+        Some(refusal_page(
+            "this listener",
+            Refusal::OwnPort,
+            true,
+            &self.pages.get(),
+        ))
     }
 
     fn on_upgrade(
@@ -922,6 +1005,196 @@ mod tests {
         );
     }
 
+    /// Playtest B2 (user decision 2026-12-12): refusing out of scope is an
+    /// opt-in. With the default setting an out-of-scope host loads; the
+    /// refusals that are not about the switch hold all the same (an
+    /// excluded host among them, QA-2904), and an explicit `true` refuses.
+    #[test]
+    fn the_default_allows_out_of_scope_and_keeps_the_fixed_refusals() {
+        let block = crate::browser::BrowserSettings::default().block_out_of_scope;
+        assert!(!block, "off by default");
+        let shop = scoped("shop.test");
+        let excludes = Scope::new().exclude(ScopeRule::host("admin.test").unwrap());
+        let r = req("x", "");
+        let own = OwnListeners::default();
+        own.set(vec![sa("127.0.0.1:8080")]);
+        assert_eq!(
+            decide(&shop, block, &own, &https("cdn.example"), &r),
+            Verdict::Allow
+        );
+        assert_eq!(
+            decide(&excludes, block, &own, &https("admin.test"), &r),
+            Verdict::Refuse(Refusal::Excluded)
+        );
+        assert_eq!(
+            decide(&excludes, block, &own, &https("cdn.example"), &r),
+            Verdict::Allow
+        );
+        // Own port, link-local / metadata, self traffic: whatever the
+        // setting, in scope or not.
+        for s in [&shop, &excludes, &Scope::new()] {
+            assert_eq!(
+                decide(s, block, &own, &at("127.0.0.1", 8080), &r),
+                Verdict::Refuse(Refusal::OwnPort)
+            );
+            assert_eq!(
+                decide(s, block, &own, &at("169.254.169.254", 80), &r),
+                Verdict::Refuse(Refusal::LinkLocal)
+            );
+            assert_eq!(
+                decide(s, block, &own, &https("update.googleapis.com"), &r),
+                Verdict::Refuse(Refusal::SelfTraffic)
+            );
+        }
+        // The opt-in.
+        assert_eq!(
+            decide(&shop, true, &own, &https("cdn.example"), &r),
+            Verdict::Refuse(Refusal::OutOfScope)
+        );
+        assert_eq!(
+            decide(&excludes, true, &own, &https("admin.test"), &r),
+            Verdict::Refuse(Refusal::Excluded)
+        );
+    }
+
+    /// Playtest B2 / QA-2904 (user decision 2026-12-13): an exclude rule
+    /// binds the browser whatever `block_out_of_scope` says. Off: in scope
+    /// and plainly out of scope load, excluded is refused. On: out of
+    /// scope is refused as before, excluded says it is excluded.
+    #[test]
+    fn an_excluded_host_is_refused_whatever_the_switch_says() {
+        let scope = scoped("shop.test").exclude(ScopeRule::host("admin.shop.test").unwrap());
+        let only_excludes = Scope::new().exclude(ScopeRule::host("admin.shop.test").unwrap());
+        let own = no_own();
+        let r = req("x", "");
+        for block in [false, true] {
+            for s in [&scope, &only_excludes] {
+                assert_eq!(
+                    decide(s, block, &own, &https("admin.shop.test"), &r),
+                    Verdict::Refuse(Refusal::Excluded),
+                    "block {block}"
+                );
+            }
+            assert_eq!(
+                decide(&scope, block, &own, &https("shop.test"), &r),
+                Verdict::Allow
+            );
+            // Only exclude rules: no scope, every other host loads.
+            assert_eq!(
+                decide(&only_excludes, block, &own, &https("cdn.example"), &r),
+                Verdict::Allow
+            );
+        }
+        assert_eq!(
+            decide(&scope, false, &own, &https("cdn.example"), &r),
+            Verdict::Allow,
+            "key off: out of scope loads"
+        );
+        assert_eq!(
+            decide(&scope, true, &own, &https("cdn.example"), &r),
+            Verdict::Refuse(Refusal::OutOfScope),
+            "key on: unchanged"
+        );
+        // A disabled exclude rule excludes nothing.
+        let off =
+            scoped("shop.test").exclude(ScopeRule::host("admin.shop.test").unwrap().enabled(false));
+        assert_eq!(
+            decide(&off, false, &own, &https("admin.shop.test"), &r),
+            Verdict::Allow
+        );
+        // An exclude limited to a path refuses that path only.
+        let path = scoped("shop.test").exclude(
+            ScopeRule::host("shop.test")
+                .unwrap()
+                .with_path("/admin")
+                .unwrap(),
+        );
+        let admin =
+            HttpMessage::request(b"GET /admin/x HTTP/1.1\r\nHost: shop.test\r\n\r\n".to_vec());
+        assert_eq!(
+            decide(&path, false, &own, &https("shop.test"), &admin),
+            Verdict::Refuse(Refusal::Excluded)
+        );
+        assert_eq!(
+            decide(&path, false, &own, &https("shop.test"), &r),
+            Verdict::Allow
+        );
+        assert!(!Refusal::Excluded.scope_allows());
+    }
+
+    #[test]
+    fn the_excluded_page_names_the_rule_and_says_the_switch_does_not_matter() {
+        let page = refusal_page(
+            "ad<min.shop.test",
+            Refusal::Excluded,
+            true,
+            &PageStyle::DARK,
+        );
+        assert_eq!(page.status_code(), Some(403));
+        assert_eq!(page.header_value("x-hexe-refused"), Some(&b"excluded"[..]));
+        let body = String::from_utf8_lossy(page.body()).into_owned();
+        assert!(
+            body.contains(
+                "<p><strong>ad&lt;min.shop.test</strong> is excluded by this project&#39;s \
+                 scope: an exclude rule matches it.</p>"
+            ),
+            "{body}"
+        );
+        assert!(body.contains("<h2>What you can do</h2>"), "{body}");
+        assert!(
+            body.contains(
+                "remove or turn off that exclude rule in HEXE: <code>Map › Scope</code>, the \
+                 Exclude list"
+            ),
+            "{body}"
+        );
+        assert!(
+            body.contains(
+                "This refusal does not depend on <code>Settings › Browser › Refuse out of \
+                 scope</code>"
+            ),
+            "{body}"
+        );
+        // Not the out-of-scope page: no Add to scope, no "turn off".
+        assert!(!body.contains("Add it to the scope"), "{body}");
+        assert!(!body.contains("turn off <code>Settings"), "{body}");
+        let plain = refusal_page(
+            "admin.shop.test",
+            Refusal::Excluded,
+            false,
+            &PageStyle::DARK,
+        );
+        assert_eq!(plain.status_code(), Some(403));
+        assert_eq!(
+            plain.body(),
+            b"Refused by HEXE: excluded by this project's scope\n"
+        );
+        assert_eq!(plain.header_value("x-hexe-refused"), Some(&b"excluded"[..]));
+    }
+
+    /// The landing page says which way the switch is, and names it when off.
+    #[test]
+    fn the_landing_page_names_the_opt_in() {
+        let info = LandingInfo {
+            project: "p".into(),
+            ca_name: "c".into(),
+            ca_pem: String::new(),
+        };
+        let shop = scoped("shop.test");
+        let body = |block| {
+            String::from_utf8_lossy(landing_page(&info, &shop, block, &PageStyle::DARK).body())
+                .into_owned()
+        };
+        let off = body(false);
+        assert!(off.contains("are allowed (not held)"), "{off}");
+        assert!(off.contains("Refuse out of scope"), "{off}");
+        let on = body(true);
+        assert!(
+            on.contains("Sites outside the project scope are refused"),
+            "{on}"
+        );
+    }
+
     /// No scope (2026-11-20, supersedes QA-1770's `private-address`): this
     /// machine and the LAN are proxied like any site; link-local/metadata
     /// addresses and HEXE's own ports stay refused whatever the scope says.
@@ -1071,7 +1344,7 @@ mod tests {
     }
 
     /// Excludes still bind with no include rule: an excluded host is
-    /// refused (block on), every other host passes.
+    /// refused, every other host passes.
     #[test]
     fn an_excludes_only_scope_refuses_the_excluded_host_only() {
         let s = Scope::new().exclude(ScopeRule::host("admin.test").unwrap());
@@ -1080,7 +1353,7 @@ mod tests {
         let own = no_own();
         assert_eq!(
             decide(&s, true, &own, &https("admin.test"), &r),
-            Verdict::Refuse(Refusal::OutOfScope)
+            Verdict::Refuse(Refusal::Excluded)
         );
         assert_eq!(
             decide(&s, true, &own, &https("cdn.example"), &r),
@@ -1136,38 +1409,60 @@ mod tests {
 
     #[test]
     fn the_self_traffic_page_does_not_promise_scope() {
-        let page = refusal_page("u<x>.test", Refusal::SelfTraffic, true);
+        let page = refusal_page("u<x>.test", Refusal::SelfTraffic, true, &PageStyle::DARK);
         let body = String::from_utf8_lossy(page.body()).into_owned();
         assert!(body.contains("whatever the scope says"), "{body}");
         assert!(body.contains("send a request to it from Recast"), "{body}");
         assert!(!body.contains("add it to the project scope"), "{body}");
-        assert!(body.contains("u&lt;x&gt;.test"));
-        for why in [Refusal::OwnPort, Refusal::LinkLocal] {
-            let page = refusal_page("h", why, true);
+        assert!(body.contains("<strong>u&lt;x&gt;.test</strong>"));
+        for why in [Refusal::SelfTraffic, Refusal::OwnPort, Refusal::LinkLocal] {
+            let page = refusal_page("h", why, true, &PageStyle::DARK);
+            // D2: these hold whatever the user sets; the page says so and
+            // names all three, and offers neither way out of an
+            // out-of-scope refusal as a fix.
+            let body = String::from_utf8_lossy(page.body()).into_owned();
+            assert!(body.contains("This refusal always holds"), "{body}");
+            assert!(
+                body.contains(
+                    "HEXE&#39;s own ports, link-local or cloud-metadata addresses, or the \
+                     browser&#39;s own background services"
+                ),
+                "{body}"
+            );
+            assert!(!body.contains("Add it to the scope"), "{body}");
+            assert!(!body.contains("turn off <code>"), "{body}");
             assert_eq!(
                 page.header_value("x-hexe-refused"),
                 Some(why.as_str().as_bytes())
             );
-            assert_eq!(refusal_page("h", why, false).status_code(), Some(403));
+            assert_eq!(
+                refusal_page("h", why, false, &PageStyle::DARK).status_code(),
+                Some(403)
+            );
         }
     }
 
     #[test]
     fn navigations_get_a_page_and_subresources_a_plain_403() {
-        assert!(is_navigation(&req("x", "Sec-Fetch-Mode: navigate\r\n")));
-        assert!(is_navigation(&req("x", "Sec-Fetch-Dest: document\r\n")));
-        assert!(!is_navigation(&req("x", "Sec-Fetch-Mode: no-cors\r\n")));
-        let page = refusal_page("<b>evil</b>.test", Refusal::OutOfScope, true);
+        assert!(page::wants_html(&req("x", "Sec-Fetch-Mode: navigate\r\n")));
+        assert!(page::wants_html(&req("x", "Sec-Fetch-Dest: document\r\n")));
+        assert!(!page::wants_html(&req("x", "Sec-Fetch-Mode: no-cors\r\n")));
+        let page = refusal_page(
+            "<b>evil</b>.test",
+            Refusal::OutOfScope,
+            true,
+            &PageStyle::DARK,
+        );
         assert_eq!(page.status_code(), Some(403));
         let body = String::from_utf8_lossy(page.body()).into_owned();
-        assert!(body.contains("Refused by HEXE"));
+        assert!(body.contains("<h1>Refused by HEXE</h1>"));
         assert!(body.contains("&lt;b&gt;evil&lt;/b&gt;.test"));
         assert!(!body.contains("<b>evil"));
         assert_eq!(
             page.header_value("x-hexe-refused"),
             Some(&b"out-of-scope"[..])
         );
-        let plain = refusal_page("x.test", Refusal::SelfTraffic, false);
+        let plain = refusal_page("x.test", Refusal::SelfTraffic, false, &PageStyle::DARK);
         assert_eq!(plain.status_code(), Some(403));
         assert!(plain.body().starts_with(b"Refused by HEXE"));
         assert_eq!(
@@ -1176,9 +1471,36 @@ mod tests {
         );
     }
 
+    /// Playtest D2: the out-of-scope page gives the cause, then both ways
+    /// out, each with where to find it, and no "always" line.
+    #[test]
+    fn the_out_of_scope_page_names_both_ways_out() {
+        let page = refusal_page("shop.test", Refusal::OutOfScope, true, &PageStyle::DARK);
+        let body = String::from_utf8_lossy(page.body()).into_owned();
+        let at = |needle: &str| {
+            body.find(needle)
+                .unwrap_or_else(|| panic!("{needle}: {body}"))
+        };
+        let cause = at("<p><strong>shop.test</strong> is outside this project&#39;s scope.</p>");
+        let block = at("<h2>What you can do</h2>");
+        let add = at(
+            "<li>Add it to the scope: in HEXE, run <code>Show hosts HEXE&#39;s browser \
+             refused…</code> from the command palette",
+        );
+        let off = at(
+            "<li>Or stop refusing sites outside the scope in this browser: turn off \
+             <code>Settings › Browser › Refuse out of scope</code> in HEXE. It applies at once",
+        );
+        assert!(cause < block && block < add && add < off);
+        assert!(body.contains("choose Add to scope on this host"), "{body}");
+        assert!(!body.contains("always holds"), "{body}");
+        // The title is not repeated in the text (QA-2424).
+        assert_eq!(body.matches("Refused by HEXE").count(), 2, "{body}");
+    }
+
     #[test]
     fn the_search_page_reflects_nothing() {
-        let page = search_page();
+        let page = search_page(&PageStyle::DARK);
         assert_eq!(page.status_code(), Some(200));
         assert!(String::from_utf8_lossy(page.body()).contains("No search engine here"));
     }

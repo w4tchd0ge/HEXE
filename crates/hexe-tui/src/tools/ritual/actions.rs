@@ -234,11 +234,16 @@ pub enum RitualCmd {
     ClearPoints,
     /// Mark every parameter, cookie and path segment (core `discover`).
     AutoPoints,
-    /// Auto § plus header values (never hop-by-hop, `Host` or
+    /// Auto points plus header values (never hop-by-hop, `Host` or
     /// `Content-Length`); palette and menu only.
     AutoPointsHeaders,
     /// Cycle the attack type.
     AttackType,
+    /// K2: encode payloads at every point by the point's own default (what
+    /// a new point gets: URL form in a query, JSON string in JSON, …).
+    EncodeDefault,
+    /// K2: insert payloads raw at every point (no encoding at all).
+    EncodeNone,
     /// Start the attack (never automatic; out of scope asks first).
     Start,
     /// Pause a running attack, or resume a paused one.
@@ -268,6 +273,15 @@ pub enum RitualCmd {
     /// Step the attack type back (`false`) or forward (`true`): a click on
     /// the Attack row's `‹` / `›` (UX-02-01; mouse only).
     AttackStep(bool),
+    /// K2: step the encoding of every point (`default` / `none`): a click
+    /// on the `Encode payloads` row's `‹` / `›` (mouse only).
+    EncodeAllStep(bool),
+    /// K2: step point `i`'s payload encoding back or forward: a click on
+    /// its row's `‹` / `›` (mouse only).
+    EncodingStep(usize, bool),
+    /// K2: set point `i`'s payload encoding to choice `c` of its list (a
+    /// row of the point's menu).
+    SetEncoding(usize, usize),
     /// Select the result shown at view position `i` and show its
     /// Oracle interactions (a click on its Interactions cell; mouse
     /// only).
@@ -302,6 +316,8 @@ impl RitualCmd {
             Self::AutoPoints,
             Self::AutoPointsHeaders,
             Self::AttackType,
+            Self::EncodeDefault,
+            Self::EncodeNone,
             Self::TabNew,
             Self::TabClose,
             Self::TabRename,
@@ -342,11 +358,28 @@ impl RitualCmd {
             Self::Show(RitualView::Payloads) => ("ritual.show_payloads", "Show Ritual payloads"),
             Self::Show(RitualView::Options) => ("ritual.show_options", "Show Ritual options"),
             Self::Show(RitualView::Results) => ("ritual.show_results", "Show Ritual results"),
-            Self::AddPoint => ("ritual.add_point", "Add § (selection becomes a position)"),
-            Self::ClearPoints => ("ritual.clear_points", "Clear § (remove every position)"),
-            Self::AutoPoints => ("ritual.auto_points", "Auto § (mark every parameter)"),
-            Self::AutoPointsHeaders => ("ritual.auto_points_headers", "Auto § including headers"),
+            Self::AddPoint => (
+                "ritual.add_point",
+                "Add point (selection becomes a position)",
+            ),
+            Self::ClearPoints => (
+                "ritual.clear_points",
+                "Clear points (remove every position)",
+            ),
+            Self::AutoPoints => ("ritual.auto_points", "Auto points (mark every parameter)"),
+            Self::AutoPointsHeaders => (
+                "ritual.auto_points_headers",
+                "Auto points including headers",
+            ),
             Self::AttackType => ("ritual.attack_type", "Change attack type"),
+            Self::EncodeDefault => (
+                "ritual.encode_default",
+                "Encode payloads at every point (each point's default)",
+            ),
+            Self::EncodeNone => (
+                "ritual.encode_none",
+                "Insert payloads raw at every point (no encoding)",
+            ),
             Self::Start => ("ritual.start", "Start attack"),
             Self::PauseResume => ("ritual.pause", "Pause or resume attack"),
             Self::Cancel => ("ritual.cancel", "Cancel attack"),
@@ -419,6 +452,18 @@ impl RitualCmd {
             Self::CloseTabAt(_) => ("mouse.ritual_tab_close", "Close Ritual tab"),
             Self::FormStep(..) => ("mouse.ritual_form_step", "Step a Ritual setting's value"),
             Self::AttackStep(_) => ("mouse.ritual_attack_step", "Step the attack type"),
+            Self::EncodeAllStep(_) => (
+                "mouse.ritual_encode_all_step",
+                "Step the payload encoding of every point",
+            ),
+            Self::EncodingStep(..) => (
+                "mouse.ritual_encoding_step",
+                "Step the point's payload encoding",
+            ),
+            Self::SetEncoding(..) => (
+                "menu.ritual_point_encoding",
+                "Set the point's payload encoding",
+            ),
             Self::ShowInteractionsAt(_) => (
                 "mouse.ritual_interactions",
                 "Show the result's Oracle interactions",

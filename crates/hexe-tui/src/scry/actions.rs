@@ -1,12 +1,12 @@
-//! Scry actions ([`Action::Scry`](crate::action::Action::Scry)): the two
-//! global anchor actions and the overlay's own keys (`[scry]`).
+//! Scry actions ([`Action::ScryOverlay`](crate::action::Action::ScryOverlay)): the two
+//! global anchor actions and the overlay's own keys (`[scry_overlay]`).
 
 use super::ScryPart;
 use crate::action::Category;
 
 /// Something the user can do with Scry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ScryCmd {
+pub enum ScryOverlayCmd {
     /// Mark the shown response as anchor A (again on the same one clears it).
     Anchor,
     /// Open Scry: anchor A against the shown response.
@@ -25,15 +25,15 @@ pub enum ScryCmd {
     Decoded,
     /// Request ⇄ response.
     Part,
-    /// Add both compared messages to the Comparer tab's items.
-    ToComparer,
+    /// Add both compared messages to the Scry tab's items.
+    ToTab,
     /// Show this part (a click on the part tabs; mouse only).
     ShowPart(ScryPart),
 }
 
-impl ScryCmd {
+impl ScryOverlayCmd {
     /// Every bindable command, in palette order.
-    pub fn all() -> Vec<ScryCmd> {
+    pub fn all() -> Vec<ScryOverlayCmd> {
         vec![
             Self::Anchor,
             Self::Compare,
@@ -44,7 +44,7 @@ impl ScryCmd {
             Self::Mode,
             Self::Decoded,
             Self::Part,
-            Self::ToComparer,
+            Self::ToTab,
         ]
     }
 
@@ -54,16 +54,16 @@ impl ScryCmd {
             Self::Anchor => ("scry.anchor", "Mark response as A (Scry)"),
             Self::Compare => ("scry.compare", "Compare with A (Scry)"),
             Self::ClearAnchor => ("scry.clear_anchor", "Clear Scry anchor A"),
-            Self::NextDiff => ("scry.next_diff", "Scry: next difference"),
-            Self::PrevDiff => ("scry.prev_diff", "Scry: previous difference"),
-            Self::Layout => ("scry.layout", "Scry: side by side or unified"),
-            Self::Mode => ("scry.mode", "Scry: compare words or bytes"),
-            Self::Decoded => ("scry.decoded", "Scry: decoded or raw response body"),
-            Self::Part => ("scry.part", "Scry: request or response"),
-            Self::ToComparer => ("scry.to_comparer", "Scry: send both to Comparer"),
+            Self::NextDiff => ("scry_overlay.next_diff", "Scry: next difference"),
+            Self::PrevDiff => ("scry_overlay.prev_diff", "Scry: previous difference"),
+            Self::Layout => ("scry_overlay.layout", "Scry: side by side or unified"),
+            Self::Mode => ("scry_overlay.mode", "Scry: compare words or bytes"),
+            Self::Decoded => ("scry_overlay.decoded", "Scry: decoded or raw response body"),
+            Self::Part => ("scry_overlay.part", "Scry: request or response"),
+            Self::ToTab => ("scry_overlay.to_tab", "Scry: send both to the Scry tab"),
             Self::ShowPart(_) => return ("mouse.scry_part", "Show part", Category::Mouse),
         };
-        (id, title, Category::Comparer)
+        (id, title, Category::Scry)
     }
 }
 
@@ -73,12 +73,14 @@ mod tests {
 
     #[test]
     fn ids_are_unique_and_namespaced() {
-        let all = ScryCmd::all();
+        let all = ScryOverlayCmd::all();
         let ids: std::collections::HashSet<_> = all.iter().map(|c| c.meta().0).collect();
         assert_eq!(ids.len(), all.len());
-        assert!(ids.iter().all(|id| id.starts_with("scry.")));
+        assert!(ids
+            .iter()
+            .all(|id| id.starts_with("scry.") || id.starts_with("scry_overlay.")));
         assert_eq!(
-            ScryCmd::ShowPart(ScryPart::Request).meta().2,
+            ScryOverlayCmd::ShowPart(ScryPart::Request).meta().2,
             Category::Mouse
         );
     }

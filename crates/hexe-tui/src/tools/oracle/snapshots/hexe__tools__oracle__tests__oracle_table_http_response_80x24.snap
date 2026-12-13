@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1269
+assertion_line: 1282
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
- Interactions 4    Payloads 2              oast.fun ✓ 22:23:32 UTC [ Poll now ] 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Signals ▾ oracle ▾  │ Interactions 4  Payloads 2                               
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
-┏ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃dns http smtp  payload:all                                                    ┃
-┃  UTC      Type Payload   Custom Client IP          Detail                    ┃
-┃  22:23:30 DNS  …a5g00001 —      192.0.2.53         NS query                  ┃
-┃  22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53         A query                   ┃
-┃▸ 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7        GET /x HTTP/1.1           ┃
-┃  22:23:40 SMTP …a5g00002 —      2001:db8…:370:7334 220 oast.fun ESMTP        ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Interaction #12 · HTTP ──────────────────────────────────────────────────────┐
-│ from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC                       │
-│  Request   Response     Raw   Render                                         │
-│ HTTP/1.1 200 OK                                                              │
-│ Content-Type: text/html                                                      │
-│ Server: oast.fun                                                             │
-│                                                                              │
-│ <html><head></head><body>zaq</body></html>                                   │
-└─ Ln 1, Col 1 · 0/104 B ──────────────────── read-only · HTML · ascii · CRLF ─┘
- Oracle │ Intercept off  M-C copy payload · F5 poll · p by payload · ^P palette
+━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dns http smtp  payload:all                                                      
+     # UTC      Type Payload   Custom Client IP       Detail                    
+    10 22:23:30 DNS  …a5g00001 —      192.0.2.53      NS query                  
+    11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query                   
+▸   12 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7     GET /x HTTP/1.1           
+    13 22:23:40 SMTP …a5g00002 —      2001:db…70:7334 220 oast.fun ESMTP        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Interaction #12 · HTTP ───────────────────────────────────────────────────────
+ from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC                         
+ payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                       
+  Request   Response     Raw   Render                                           
+ HTTP/1.1 200 OK                                                                
+ Content-Type: text/html                                                        
+ Server: oast.fun                                                               
+                                                                                
+ <html><head></head><body>zaq</body></html>                                     
+ Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu

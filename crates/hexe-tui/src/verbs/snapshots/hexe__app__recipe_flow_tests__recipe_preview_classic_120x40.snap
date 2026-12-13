@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/verbs/recipe_tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  1 GET /  +                                                                                                             
  Target http://127.0.0.1:80                                                                                     ^L edit 
 ┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐

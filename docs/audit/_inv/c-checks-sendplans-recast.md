@@ -11,7 +11,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
   "there is no engine to drive them yet" comment; the scanner is deferred to Phase H.
   There is no `kind = single|sequence` model, no TOML check loader, no step/detect/
   capture/rewrite machinery, no send-plan type.
-- **Recast is single-cast only** (the Repeater). It sends exactly one tab's request
+- **Recast is single-cast only**. It sends exactly one tab's request
   through `net::Client`. There is no tab binding, no bound-group sequence, no four
   send modes, no capture/rewrite (`{{csrf}}`) passing between tabs.
 - **No shared send-plan primitive.** HTTP *sending of one request* is shared once
@@ -29,7 +29,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 | Check model with `kind = "single" \| "sequence"` discriminator | §6 | **Missing** | `crates/hexe-core/src/plugin/scanner.rs:33` (`CheckMeta`) | `CheckMeta` is reserved registration *metadata* (id/name/class/default_enabled/api_version) only; module header (`scanner.rs:1-12`) states "The scanner engine is not built (Phase H)… there is no engine to drive them yet." No `kind` field, no single/sequence concept. |
 | `single` = degenerate one-step sequence; one execution path | §6 | **Missing** | — | No check/sequence engine of any kind. **UNVERIFIED** that any shared execution path exists. |
 | Any check TOML model / loader | §6 | **Missing** | — | No `[check]` TOML schema or deserializer found. Recipe TOML (`recipe/`, §7) exists but is payload-transform only, unrelated to checks. |
-| Sequence: ordered steps | §6 | **Missing** | — | No `[[check.step]]` type. Ritual's `AttackPlan` (`ritual/attack.rs`: Sniper/Pitchfork/Cluster-bomb) orders *payload assignments across one request*, not multi-step request sequences. |
+| Sequence: ordered steps | §6 | **Missing** | — | No `[[check.step]]` type. Ritual's `AttackPlan` (`ritual/attack.rs`: Single/Paired/Combinations) orders *payload assignments across one request*, not multi-step request sequences. |
 | Step `source = "insertion" \| "template"`; exactly one insertion step | §6 | **Missing** | `crates/hexe-core/src/insertion/` (insertion-point model, F1) | Insertion-point model exists and is shared with Ritual, but there is no step/source concept layered on it. |
 | `detect.on` naming a step's response; matcher | §6 | **Missing** | `crates/hexe-core/src/plugin/scanner.rs` (`DetectorMeta`, `ContentDetector`/`TimingDetector`/`OobDetector` traits, `DetectorKind`) | Only reserved marker traits (no body). No matcher engine, no `detect.of`/signature/diff evaluation. (Ritual `grep.rs` flags responses but is display/result-row only — see capture row.) |
 | Capture (`regex`/`json`/`header`) → later `{{name}}` | §6 | **Missing** (partial analog) | `crates/hexe-core/src/ritual/grep.rs:1-16` (`GrepExtract`, `ExtractRule`) | Ritual grep-extract pulls values from each attack response for *result-row display only* (capped lossy UTF-8); extracted values are **not** fed into any later request. No json/header capture modes; no variable binding. Closest existing code, but not the capture→rewrite mechanism. |
@@ -47,7 +47,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 | Axis 1: `parallel` + `sync` (simultaneity) | §6 | **Missing** (partial) | `ritual/runner.rs:94` `AttackOptions.concurrency` (1..=`MAX_CONCURRENCY`), worker pool `runner.rs:16,1141` | Ritual runs N requests concurrently via a worker pool (volume parallelism), but workers start independently — **no `sync` barrier**, no simultaneity guarantee. Not the spec's `parallel`. |
 | `sync = "single_packet" \| "last_byte"` (race sync) | §6 | **Missing** | — | No single-packet/last-byte synchronization anywhere (`grep single_packet\|last_byte` finds only an unrelated terminal decode local and test `Barrier`s). **DIVERGENT risk**: the headline race feature is absent. |
 | Axis 2: `repeat` + `rate` (volume/throughput) | §6 | **Missing** (partial) | `ritual/runner.rs:77` `Delay` (`None`/`Fixed`/`Random{min,max}`) | `Delay` spaces request *starts* (a rate approximation), and payload-set size gives repeat-like volume. But there is no `repeat`/`rate` (req/sec) field pair on any shared plan; it is Ritual-internal attack config only. |
-| Send mode `single` | §6 / §8 | **Implemented** (Recast) | `crates/hexe-core/src/recast/engine.rs:302` (`RecastEngine::send(set, tab)`) | Single-request cast of one tab works. This is the Repeater. |
+| Send mode `single` | §6 / §8 | **Implemented** (Recast) | `crates/hexe-core/src/recast/engine.rs:302` (`RecastEngine::send(set, tab)`) | Single-request cast of one tab works. |
 | Send mode `sequence.shared_conn` | §6 / §8 | **Missing** | connection reuse exists: `ritual/runner.rs` `reuse_connections`, `net::Connection` (`client.rs:147`, `is_reusable` `:324`) | Keep-alive reuse exists at the connection layer, but there is no multi-step "sequence over one connection" send mode. |
 | Send mode `sequence.multi_conn` | §6 / §8 | **Missing** | `net::Client::connect` (`client.rs:187`) can open fresh connections | Primitive exists; no sequence mode consuming it. |
 | Send mode `parallel.single_packet` (race) | §6 / §8 | **Missing** | — | Not implemented (see `sync` row). |
@@ -56,7 +56,7 @@ Code audited read-only on branch `main`. Status ∈ {Implemented, Partial, Missi
 
 | Feature | Spec § | Status | Code references | Notes/divergences |
 |---|---|---|---|---|
-| Repeater-equivalent single cast | §8 | **Implemented** | `recast/mod.rs`, `recast/engine.rs:302` (`send`), `recast/tab.rs` (`RecastTab`, `TabOptions`, `SendSpec`), `recast/set.rs` (`RecastSet`); TUI `crates/hexe-tui/src/tools/recast/` | Full single-tab Repeater: editable request draft, per-tab target, send history + cursor, protocol/redirect/`Content-Length` options, curl import/export, smart paste. Sends one request via shared `net::Client`. |
+| Single cast (re-send one request) | §8 | **Implemented** | `recast/mod.rs`, `recast/engine.rs:302` (`send`), `recast/tab.rs` (`RecastTab`, `TabOptions`, `SendSpec`), `recast/set.rs` (`RecastSet`); TUI `crates/hexe-tui/src/tools/recast/` | Full single-tab re-send: editable request draft, per-tab target, send history + cursor, protocol/redirect/`Content-Length` options, curl import/export, smart paste. Sends one request via shared `net::Client`. |
 | Bind multiple request tabs into a group | §8 | **Missing** | — | `grep -ni bind\|bound` over `recast/` and TUI recast = only unrelated hits (Ctrl+W keybind, TcpListener::bind in tests). No bound-group model. |
 | Four send modes on Recast | §8 | **Missing** | — | Only `single` cast exists (above). No sequence.shared_conn / sequence.multi_conn / parallel.single_packet selector in core or TUI. |
 | Capture/rewrite passing `{{csrf}}` between bound tabs (= sequence step engine minus payloads/detect) | §8 | **Missing** | — | The shared step engine the spec says Recast and the scanner both consume ("Binding is implemented once") **does not exist**; neither consumer has it. |

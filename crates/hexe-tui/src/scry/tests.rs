@@ -517,11 +517,12 @@ fn long_unified_lines_wrap_and_keep_the_mark_in_view() {
     let screen = app.screen();
     // Wrapped: no cut marker; continuation lines carry the sign only.
     assert!(!screen.contains('›'), "{screen}");
-    assert!(screen.contains("│    + word"), "{screen}");
+    // The diff pane has no frame of its own inside the overlay's.
+    assert!(screen.contains("┃    + "), "{screen}");
     app.keys("n");
     let screen = app.screen();
     assert!(screen.contains("alpha"), "the mark is in view: {screen}");
-    assert!(screen.contains("│    - word"), "{screen}");
+    assert!(screen.contains("┃    - "), "{screen}");
     assert_screen!(app, "scry_unified_wrapped");
 }
 
@@ -593,7 +594,7 @@ fn pair(w: u16, h: u16) -> App {
     )
 }
 
-fn scry(app: &App) -> &Scry {
+fn scry(app: &App) -> &ScryOverlay {
     app.state
         .scry
         .as_deref()
@@ -606,7 +607,7 @@ fn the_overlay_opens_wide_side_by_side_and_narrow_unified() {
     let s = scry(&app);
     assert_eq!(s.layout(), DiffLayout::SideBySide);
     assert_eq!(s.part(), ScryPart::Response);
-    assert_eq!(app.chain(), [Context::Scry]);
+    assert_eq!(app.chain(), [Context::ScryOverlay]);
     let screen = app.screen();
     assert!(
         screen.contains("Scry · A: Recast GET /a · #1 · 200  ↔  B: Recast GET /a · #2 · 403"),
@@ -749,7 +750,7 @@ fn gz_item(label: &str, response: HttpMessage) -> ScryItem {
 }
 
 /// QA-2420: gzip responses diff decoded (the Ritual W/L view), with a
-/// `decoded body` note; `scry.decoded` reaches the raw bytes and back.
+/// `decoded body` note; `scry_overlay.decoded` reaches the raw bytes and back.
 #[test]
 fn qa_gzip_responses_diff_decoded_with_raw_reachable() {
     let body = "<html>same page text</html>\n".repeat(20);
@@ -809,7 +810,7 @@ fn qa_undecodable_or_plain_responses_compare_raw() {
 fn large_items_compare_on_the_engine_lane() {
     let big_a: String = (0..4000).map(|i| format!("row {i} alpha\n")).collect();
     let big_b = big_a.replace("row 77 alpha", "row 77 beta");
-    let mut s = Scry::new(
+    let mut s = ScryOverlay::new(
         item("A", REQ, Some(&big_a)),
         item("B", REQ, Some(&big_b)),
         120,
@@ -823,7 +824,7 @@ fn large_items_compare_on_the_engine_lane() {
     // A reply for another request is not ours.
     assert!(!s.on_compared(9_999, &Ok(Box::new(result.clone()))));
     struct Fake;
-    impl ComparerApi for Fake {
+    impl ScryApi for Fake {
         fn compare(&self, _job: CompareJob) -> RequestId {
             7
         }
@@ -834,17 +835,17 @@ fn large_items_compare_on_the_engine_lane() {
 }
 
 #[test]
-fn send_both_to_comparer_keeps_the_pair() {
+fn send_both_to_scry_keeps_the_pair() {
     let mut app = pair(120, 40);
     app.keys("c");
     assert!(app.state.scry.is_some(), "stays open");
     assert!(
-        app.toast().starts_with("Sent A and B to Comparer as items"),
+        app.toast().starts_with("Sent A and B to Scry as items"),
         "{}",
         app.toast()
     );
     app.keys("esc");
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
     let screen = app.screen();
     assert!(screen.contains("Scry A"), "{screen}");
     assert!(screen.contains("Scry B"), "{screen}");
@@ -854,9 +855,9 @@ fn send_both_to_comparer_keeps_the_pair() {
 fn a_click_on_a_part_tab_switches_and_outside_closes() {
     let mut app = pair(120, 40);
     let (x, y) = app.find(|t| {
-        *t == crate::hit::HitTarget::Button(Box::new(Action::Scry(ScryCmd::ShowPart(
-            ScryPart::Request,
-        ))))
+        *t == crate::hit::HitTarget::Button(Box::new(Action::ScryOverlay(
+            ScryOverlayCmd::ShowPart(ScryPart::Request),
+        )))
     });
     app.click(x, y);
     assert_eq!(scry(&app).part(), ScryPart::Request);
@@ -897,7 +898,7 @@ async fn anchor_then_history_prev_then_compare() {
     assert!(app.state.scry_anchor.is_some());
     let screen = app.screen();
     assert!(
-        screen.contains(" A  404"),
+        screen.contains("Response · A · "),
         "badge on the response: {screen}"
     );
     assert!(screen.contains(" A set · "), "status chip: {screen}");
@@ -988,12 +989,12 @@ fn the_footer_keeps_close_and_never_cuts_an_entry() {
 }
 
 #[test]
-fn send_both_names_the_comparer_items() {
+fn send_both_names_the_scry_items() {
     let mut app = pair(120, 40);
     app.keys("c");
     assert!(
         app.toast()
-            .starts_with("Sent A and B to Comparer as items 1 and 2"),
+            .starts_with("Sent A and B to Scry as items 1 and 2"),
         "{}",
         app.toast()
     );
@@ -1034,9 +1035,9 @@ fn a_too_small_terminal_closes_the_overlay() {
 }
 
 #[test]
-fn the_stepper_outranks_to_comparer() {
+fn the_stepper_outranks_to_scry() {
     let widths = [(0, 20), (3, 16), (2, 25), (1, 9), (4, 12)];
-    // Room for all but one: `→ Comparer` (priority 4) goes first.
+    // Room for all but one: `→ Scry tab` (priority 4) goes first.
     let keep = render::fitting_groups(&widths, 85);
     assert_eq!(keep, [true, true, true, true, false]);
     let keep = render::fitting_groups(&widths, 60);
@@ -1079,7 +1080,9 @@ async fn closing_a_compare_from_a_says_a_is_kept_once() {
     // Back on A, a click on the chip clears it.
     app.keys("ctrl+shift+.");
     let (x, y) = app.find(|t| {
-        *t == crate::hit::HitTarget::Button(Box::new(Action::Scry(ScryCmd::ClearAnchor)))
+        *t == crate::hit::HitTarget::Button(Box::new(Action::ScryOverlay(
+            ScryOverlayCmd::ClearAnchor,
+        )))
     });
     app.click(x, y);
     assert!(app.state.scry_anchor.is_none());

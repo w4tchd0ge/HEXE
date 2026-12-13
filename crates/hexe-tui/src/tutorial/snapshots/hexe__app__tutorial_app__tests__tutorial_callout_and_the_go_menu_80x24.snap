@@ -1,23 +1,24 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 1174
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
-                                                                                
             ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
             ┃  Lenses                      Tools and pages         ┃            
             ┃▸ Traffic               –     Recast                  ┃            
             ┃  Held                  0     Ritual                  ┃            
             ┃  Map                   0     Transmuter              ┃            
-            ┃  Findings              –     Comparer                ┃            
-            ┃  Signals               0     Settings                ┃            
-            ┃  Jobs                  0     Extensions              ┃            
-            ┃  Apprentice            0                             ┃            
-            ┃                              Bench                   ┃            
-            ┃  Learn                       nothing pinned          ┃            
-            ┃  k Start the tutorial                                ┃            
-            ┃  b Practice tasks                                    ┃            
-            ┃  y Close example project                             ┃            
+            ┃  Findings              –     Scry                    ┃            
+            ┃  Signals               0     v HEXE's browser        ┃            
+            ┃  Jobs                  0     Settings                ┃            
+            ┃  Apprentice            0     Extensions              ┃            
+            ┃                                                      ┃            
+            ┃  Learn                       Bench                   ┃            
+            ┃  k Start the tutorial        1 Recast               0┃            
+            ┃  b Practice tasks            2 Ritual               0┃            
+            ┃  y Close example project     3 Scanner              0┃            
             ┃                                                      ┃            
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
  ┏ Tutorial · Getting around ━━━━━━━━━━━━━━━━━━━━━━━━━━ 2 of 6 ━┓               

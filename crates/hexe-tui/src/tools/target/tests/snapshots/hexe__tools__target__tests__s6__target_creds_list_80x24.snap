@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s6.rs
+assertion_line: 272
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services   Scope   Credentials 3   Graph                            
-┏ ▸ Credentials · 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Keychain: Secret Service · the project stores no secrets                     ┃
-┃ + Add  Edit  Test unlock  Delete                                             ┃
-┃   Label                 Kind      User                Secret Hosts           ┃
-┃ ▸ lab admin             Password  CORP\admin          stored 192.0.2.10, …   ┃
-┃   api token             Token     —                   stored —               ┃
-┃   deploy key            Key file  deploy              none   *.example       ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target │ Intercept off      a add · F2 edit · t test · Del delete · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds                                      3 credentials 
+━ ▸ Credentials · 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Keychain: Secret Service · the project stores no secrets                       
+ + Add  Edit  Test unlock  Delete                                               
+   Label                 Kind      User                Secret Hosts             
+ ▸ lab admin             Password  CORP\admin          stored 192.0.2.10, 192…  
+   api token             Token     —                   stored —                 
+   deploy key            Key file  deploy              none   *.example         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Credentials │ Intercept off         a add · ^G go to · ^P palette · Space menu

@@ -202,3 +202,56 @@ fn back_skip_leave_and_resume() {
     );
     assert_eq!(r.skip(now, &p), Moved::Finished);
 }
+
+/// QA-2907: a Do step's parts are done in order. A later part whose check
+/// already holds as the step comes on (`back to brief` while the view is
+/// brief) is not ticked before the earlier one, so the step waits for
+/// both: `raw` alone does not complete it.
+#[test]
+fn parts_are_ticked_in_order_and_a_later_one_waits_its_turn() {
+    let t = parse_tutorial(
+        r#"label = "test"
+mission = "m"
+left_for_you = "l"
+[[chapter]]
+id = "a"
+title = "A"
+minutes = 1
+summary = "s"
+learned = "Learned"
+[[chapter.step]]
+kind = "do"
+anchors = ["region:list"]
+words = "w"
+plain = "p"
+nudge = "n"
+show_me_says = "s"
+[[chapter.step.parts]]
+label = "open help"
+check = "view is help"
+[[chapter.step.parts]]
+label = "close it"
+check = "view is no overlay"
+"#,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let mut r = Runner::new(Box::leak(Box::new(t)));
+    let now = Instant::now();
+    let closed = Probe::default();
+    let help = Probe {
+        overlay: Some("help"),
+        ..Probe::default()
+    };
+    r.start(0, now, &closed);
+    let done = |r: &Runner| r.step.as_ref().map(|s| s.parts_done.clone());
+    // The second part holds already; it is not ticked, nothing completes.
+    assert!(!r.satisfied(&closed));
+    assert_eq!(done(&r), Some(vec![false, false]));
+    // The first part alone does not complete the step.
+    assert!(!r.satisfied(&help));
+    assert_eq!(done(&r), Some(vec![true, false]));
+    // Then the second, and a done part stays done.
+    assert!(r.satisfied(&closed));
+    assert_eq!(done(&r), Some(vec![true, true]));
+    assert!(r.satisfied(&help));
+}

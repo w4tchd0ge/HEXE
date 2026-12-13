@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/proxy/hide_tests.rs
+assertion_line: 687
+expression: screen
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾     2xx 3xx 4xx 5xx ● assets  5 of 12 │                                                              
+   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
+   12 GET    api.example.com  /img/slow.png      —  1444 │                                                              
+   11 GET    www.example.com  /search?file=a.… 200  1407 │                                                              
+    3 GET    api.example.com  /static/app.js   200  1111 │                                                              
+    2 GET    www.example.com  /api/v1/me       200  1074 │                                                              
+    1 POST   www.example.com  /                200  1037 │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │─ Response ───────────────────────────────────────────────────
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ assets hides 7: images, media, CSS, fonts, source maps  │                                                              
+ 0/5 │ Intercept off       Enter open · F8 mode · ^R recast · M-I ritual · . pivot · ^G go to · ^P palette · Space menu

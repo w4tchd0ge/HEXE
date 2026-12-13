@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
 expression: plain
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
     · 0-3 @surface | 3-28 text_muted@surface | 28-29 @surface r | 29-36 accent@surface br | 36-37 @surface | 37-79 text_muted@surface | 79-80 accent@surface b
  1 Quick Cast: Byte range …  +
     · 1-27 text bu | 29-30 accent b

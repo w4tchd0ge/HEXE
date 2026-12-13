@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 332
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                     
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 51 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -21,11 +23,10 @@ expression: screen
                            ┃                                                                ┃                           
                            ┃▸ Add GET /api/v1/cart to   login flow ▾                        ┃                           
                            ┃                            New group…                          ┃                           
+                           ┃                                                                ┃e yet                      
+                           ┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃nd the request             
                            ┃                                                                ┃                           
-                           ┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃e yet                      
-                           ┃                                                                ┃nd the request             
                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                           
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

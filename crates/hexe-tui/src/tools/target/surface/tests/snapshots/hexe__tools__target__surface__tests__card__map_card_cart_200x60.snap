@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 484
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │  #11  201    193 B  proxy                                                                                             
@@ -14,9 +15,9 @@ expression: app.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │  body.json.value  qty     3 values: 3 · 0 · -3                                                                        
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  body.json.value  coupon  WELCOME10                                                                                   
   Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │─ Cookies 1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-  nothing pinned │           debug  unseen · ffuf 403                           │  sid  ••• (10)  in 17 requests on this host                                                            click reveals  
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Findings 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23                                                      
+  Recast       0 │           debug  unseen · ffuf 403                           │  sid  ••• (10)  in 17 requests on this host                                                            click reveals  
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Findings 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23                                                      
                  │         ▼ users                                5 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                  │             1  GET                             1 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast                                                                                  
                  │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  recast #23                                                                                                       ^R  
@@ -32,7 +33,6 @@ expression: app.screen()
                  │       3389 rdp                                               │                                                            │                                                          
                  │       5985 winrm                                             │                                                            │                                                          
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
                  │                                                              │                                                            │                                                          
                  │                                                              │                                                            │                                                          
                  │                                                              │                                                            │                                                          

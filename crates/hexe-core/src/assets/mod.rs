@@ -62,6 +62,7 @@
 
 pub mod batch;
 mod gnmap;
+pub mod hosts_line;
 mod model;
 mod smb;
 pub mod sniff;

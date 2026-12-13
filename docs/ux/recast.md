@@ -362,8 +362,8 @@ Brief: `docs/design/lens-shell-additions.md` (design §2–§4, mock 3). Engine
 notes: `docs/design/recast-groups.md` (Q3, awaits the user's go; this spec
 assumes each recommendation there). Shell-level rules (quick menus, modes,
 the header correction) are `shell.md` L18–L25. **User decisions
-(2026-11-18) override the brief here:** (a) the pane the brief calls the
-Inspector is named **Cast Settings** (UI text, action titles, the button
+(2026-11-18) override the brief here:** (a) the brief's selection pane
+is named **Cast Settings** (UI text, action titles, the button
 `[ Cast Settings ]`, ids `cast_settings.*`); (b) Cast Settings has a small
 **options** panel for the current request (HTTP version, follow
 redirects); (c) redirects are **not** followed by default: a `3xx` offers
@@ -463,7 +463,7 @@ lens shell the request editor draws `▎` in `warn` in the gutter's last
 column on each line of the **shown** request that differs from `original`
 (changed or inserted; a deleted line marks nothing after it; CRLF → LF is a
 change; bytes compared as bytes, non-UTF-8 included). The line diff is the
-Comparer's budgeted Myers (`hexe_core::recast::marks`), computed after an
+Scry's budgeted Myers (`hexe_core::recast::marks`), computed after an
 edit (cached by the shown buffer), never in `render`; over 4 MiB or 100 000
 lines it draws none. **Off the UI thread (QA-1847, fix round):** a request
 up to 64 KiB is diffed at once; a larger one on a worker (tokio's blocking
@@ -527,9 +527,10 @@ tab strip keeps its `+` unchanged.
   every row and button is clickable. `[ Remove this item ]` removes the
   selected item at once. Captures show as `name  where expression ✕` (✕
   removes).
-- Mark rows: Recast's bench takes marks (`space` marks the shown item and
-  shows the next; a click on a rail bench row marks it); `Act on N marked`
-  → `Group N items…` opens state 1 for them in bench order.
+- Mark rows: Recast's items take marks (`space` marks the shown item and
+  shows the next; a marked item reads `+` before its name in the
+  switcher); `Act on N marked` → `Group N items…` opens state 1 for them
+  in bench order.
 - The status line names the group (`Recast › login flow · 3 of 3`) while
   the shown item is in one (the context line's `position`, read by
   `status_bar::lens_left` for a tool with no lens); a Recast dialog shows
@@ -689,31 +690,28 @@ State 2, the shown item **is** in a group:
   from the mixed-hosts note. `[ Cast group ]` refuses with the same words
   and sends nothing.
 
-### B.5 The bench shows a group
+### B.5 Groups in the switcher
 
-Under the rail (L10) a group is a heading with its members indented in
-order (mock 3): `▼ login flow` (collapsed `▶`), each member `title  attempts`,
-the shown item `▸` (exactly one `▸` in the rail; a heading never carries it
-unless the cursor is on it). Groups sit at the place of their first member's
-tab, ungrouped items keep tab order. **As built (fix round):** a click on
-the heading shows its item and collapses or expands the group
-(`ShellCmd::BenchHeading`); `recast.group_collapse` (`ctrl+shift+f5`,
-provisional; palette `Collapse or expand group`) does it for the shown
-item's group. State is per session. A collapsed group is its heading
-`▶ (3) login flow` (the count first, so a narrow rail never cuts it) over
-one row: the shown member when it is one of them (with its `▸` and state
-marker), else the first member. **Right-click** on a member row or a
-heading (Recast in front) shows that item and opens the group menu: `group
-<name>` (muted), `Cast group`, `Rename group…`, `Change mode…`,
-`Collapse`/`Expand`, `Group…`, `Delete group…`, then `item <title>`
-(muted), `Remove from group` (`recast.group_remove_item`). Every row is the
-key's or the dialog's `Action`. **As built (QA-2321, 2026-11-20):** the item
-section's `Ungroup all…` ran `recast.group_delete` again under a second name
-(one menu, one command, one name), so it is gone; `Delete group…` (the delete
-confirm; items stay open) is the one row for it. An item in no group offers `Add to group…`. Heading text
-`text_muted`, members `text`. Under 150 columns the group shows only as the
-chip and the dialog (there is no rail). Mark rows applies to bench items
-(`shell.md` L22).
+**As built (`docs/design/lens-shell-bench-statsbar.md` Part 1):** the rail's
+Bench is one row per tool, so a group no longer draws as a heading with
+member rows there. What the rail tree carried lives in Recast itself:
+
+- `recast.group_collapse` (`ctrl+shift+f5`, provisional; palette `Collapse
+  or expand group`) folds the shown item's group in the context line's
+  switcher to one item, `▶ (3) <item>` (the count first): the shown member
+  when it is one of them, else the first member. State is per session.
+- **Right-click** on an item in the switcher shows that item and opens its
+  menu; under the lens the tab rows are followed by the group rows: `group
+  <name>` (muted), `Cast group`, `Rename group…`, `Change mode…`,
+  `Collapse`/`Expand`, `Group…`, `Delete group…`, then `item <title>`
+  (muted), `Remove from group` (`recast.group_remove_item`). Every row is
+  the key's or the dialog's `Action`. An item in no group offers `Add to
+  group…`. (QA-2321: there is no second `Ungroup all…` row; `Delete
+  group…` is the one row for it.)
+- Marking order (Mark rows, `shell.md` L22) is unchanged: ungrouped items
+  in tab order, a group at the place of its first member's tab.
+- The group itself shows as the bar's chip, the status line (`Recast ›
+  login flow · 3 of 3`) and the dialog, at every width.
 
 ### B.6 `[ Cast group ]`
 
@@ -771,7 +769,7 @@ resp  opts`. Code: `tools/cast_settings/` (state, rows, render),
 `tools/recast/settings.rs` (Recast's side), core
 `hexe_core::transmuter::selection` (layers, encode-back, the selection
 transform N4 reuses). Differences from the Q0 text: the two dialogs use
-`[text_input]` over `[cast_settings]` (no `[inspector_edit]` /
+`[text_input]` over `[cast_settings]` (no `[cast_settings_edit]` /
 `[transmute_picker]` contexts); Edit decoded is a one-line field (a value
 with control characters or line breaks is refused with `use Transmute…`,
 so no `Ctrl+Enter` multi-line mode; `Enter`, `alt+enter`/`ctrl+enter` or
@@ -830,7 +828,7 @@ authoritative); decoded values are a view.
 - Default split under the response: response 55 % / Cast Settings 45 %, each at
   least 5 / 6 content rows; the gutter between them drags and persists in
   `[layout.recast]`. As a third column the three split `request 33 / response
-  33 / inspector 33` of the Recast area.
+  33 / cast settings 33` of the Recast area.
 - Sizes: **80×24** (request 40 │ response 39; the right column 20 rows):
   response 11, Cast Settings 9 (rule + 8). **120×40**: response column 62 wide,
   Cast Settings ≈ 16 rows. **160×45** (mock 3, rail 17): request 71 │
@@ -1111,11 +1109,11 @@ Keys are action ids, never chords (`tour.md` §6.3). Covers §A–§D: the actio
 - Main tutorial:  chapter 4 (Recast), steps 2 to 8 (`tour.md` §7): `row(selected)` · makes it yours to change, nothing is sent yet · `recast.send_to`; `button(recast.cast)` · cast it once as it is · `recast.cast` then `attempt count is 1`; `region(request body line)` · change `3` to `-3`, then cast · `body contains "qty":-3` and `attempt count is 2`; `context(attempts › 1)` · step back to the first attempt · `recast.history_select.1`; `region(change marks)` · what you changed from the captured request · `tutorial.next`. **Needs from this spec:** `[ Cast ]` (§A.2, Q2), the attempts strip (§A.5) and the change marks. The attempts strip is assigned to Q2 by `shell.md` L18 but not named in Q2's checklist line; **change marks have no item** (recommend Q2, `tour.md` §20.2).
 - First visit:    Recast (if chapter 4 was skipped): `[ Cast ]` sends only when you press it (look) · where attempts appear · `{recast.tab_new}` opens a new item. Look-only: never asks for a cast in the user's own project.
 - Live tip:       the first selection in a request → Select bytes and Cast Settings decodes them. Press `{pivot.open}` to pivot on them. (Q4); a `curl` command pasted outside a Recast request → Paste a curl command into Recast to get the request.
-- Practice:       Cast two requests as a group · hint: mark both on the bench, then group them · done when: a group cast recorded two attempts (Q3; state check: the shown item is in a group and at least two of its members gained an attempt from one cast, i.e. two `ToolSource::Recast` rows with one `session_id` `recast-group:*`). Decode a value and edit it · hint: select it and open the Cast Settings · done when: an edit through Cast Settings changed the request (Q4, state check `edit applied cast_settings`).
+- Practice:       Cast two requests as a group · hint: mark both in Recast, then group them · done when: a group cast recorded two attempts (Q3; state check: the shown item is in a group and at least two of its members gained an attempt from one cast, i.e. two `ToolSource::Recast` rows with one `session_id` `recast-group:*`). Decode a value and edit it · hint: select it and open the Cast Settings · done when: an edit through Cast Settings changed the request (Q4, state check `edit applied cast_settings`).
 - Last card/help: `recast.send_to` — recast a request; `recast.cast` — cast; `cast_settings.toggle` — Cast Settings; `recast.group_dialog` — group requests
 - Data and test:  the steps are in the tutorial data and the tutorial test passes (Q6 builds the tutorial engine; Q2/Q4 add no tutorial data).
 - `{{name}}` highlighting (2026-11-20): none (no step casts a group with a capture; the practice "Cast two requests as a group" needs no placeholder).
-- Anchors owed to Q6 (built in Q2/Q4): `button(recast.cast)` = the bar's cast spot, a `HitTarget::Label` whose press is `recast.cast` (row 1 under the lens context line; QA-1843); `context(attempts › N)` = `HitTarget::Button(Action::RecastHistorySelect(Some(N-1)))` on row 0 (completes chapter 4 step 6 on that action or `recast.history_prev`); `button(cast_settings.toggle)` = the bar's `[ Cast Settings ]`; the pane = `HitTarget::Pane { pane: 2 }` of Recast; its buttons `cast_settings.edit_decoded` / `.transmute` / `.copy_decoded`; the layer rows `mouse.cast_settings_row`. Practice "Decode a value and edit it": select a value → `cast_settings.toggle` → `cast_settings.edit_decoded` → `cast_settings.apply` (state check: the request differs from before only inside the selection). **Change marks are built (Q3, §A.5):** chapter 4 step 7's `region(change marks)` is the request editor's gutter (Recast's `LayoutNote::Editor`, slot 0, `EditorView::gutter`), shown when the request differs from the tab's `original`. Q3 anchors: `button(recast.cast_group)` = the bar's `HitTarget::Label` whose press is `Action::RecastGroup(GroupCmd::Cast)`; the group chip = `HitTarget::Button(Action::RecastGroup(GroupCmd::ModeMenu))`; `button(recast.group_dialog)` = the bar's `[ Group… ]`; the bench group heading = the rail row `  ▼ <name>` (`  ▶ (N) <name>` collapsed; its hit is `ShellCmd::BenchHeading(N)` of the item under it) and the navigation menu's disabled row `▼ <name>`. Q3 adds no tutorial data (the tutorial engine is built in parallel).
+- Anchors owed to Q6 (built in Q2/Q4): `button(recast.cast)` = the bar's cast spot, a `HitTarget::Label` whose press is `recast.cast` (row 1 under the lens context line; QA-1843); `context(attempts › N)` = `HitTarget::Button(Action::RecastHistorySelect(Some(N-1)))` on row 0 (completes chapter 4 step 6 on that action or `recast.history_prev`); `button(cast_settings.toggle)` = the bar's `[ Cast Settings ]`; the pane = `HitTarget::Pane { pane: 2 }` of Recast; its buttons `cast_settings.edit_decoded` / `.transmute` / `.copy_decoded`; the layer rows `mouse.cast_settings_row`. Practice "Decode a value and edit it": select a value → `cast_settings.toggle` → `cast_settings.edit_decoded` → `cast_settings.apply` (state check: the request differs from before only inside the selection). **Change marks are built (Q3, §A.5):** chapter 4 step 7's `region(change marks)` is the request editor's gutter (Recast's `LayoutNote::Editor`, slot 0, `EditorView::gutter`), shown when the request differs from the tab's `original`. Q3 anchors: `button(recast.cast_group)` = the bar's `HitTarget::Label` whose press is `Action::RecastGroup(GroupCmd::Cast)`; the group chip = `HitTarget::Button(Action::RecastGroup(GroupCmd::ModeMenu))`; `button(recast.group_dialog)` = the bar's `[ Group… ]`; the group heading = the switcher's folded item `▶ (N) <item>` (`recast.group_collapse`; the rail's Bench is one row per tool since `docs/design/lens-shell-bench-statsbar.md` Part 1, so it has no group rows). Q3 adds no tutorial data (the tutorial engine is built in parallel).
 
 ## Responses kept by reference (QA-2324, 2026-11-20)
 

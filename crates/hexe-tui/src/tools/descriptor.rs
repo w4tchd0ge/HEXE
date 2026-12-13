@@ -14,7 +14,7 @@
 
 use std::borrow::Cow;
 
-use super::ToolId;
+use super::{Hint, ToolId};
 use crate::action::{Action, Category};
 use crate::config::schema::SectionId;
 use crate::keymap::Context;
@@ -39,11 +39,42 @@ pub struct TabDescriptor {
     /// Where the tab shows in the lens shell: the lenses it is the home of
     /// and the views it shows.
     pub lens: Cow<'static, [LensPlacement]>,
-    /// True when the tab's work in progress is on the bench (shell.md L10).
-    pub bench: bool,
+    /// `Some` when the tab's work in progress is on the Bench (shell.md
+    /// L10): it gets a rail row with its item count, a navigation-menu row
+    /// and, while it holds nothing, the shared empty state described here
+    /// ([`crate::shell::bench::render_empty`]).
+    pub bench: Option<BenchEntry>,
     /// The tab's `Go to …` rows in the navigation menu, the Space menu and
     /// the lens menu.
     pub palette: Cow<'static, [PaletteEntry]>,
+}
+
+/// What a Bench tab shows while it holds no item: the shared empty state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BenchEntry {
+    /// The first line (`Recast is empty`).
+    pub empty_title: Cow<'static, str>,
+    /// What goes there; `{action.id}` marks are filled with live keys.
+    pub empty_what: Cow<'static, str>,
+    /// Up to three actions that create the first item when run from the
+    /// empty tab. Each shows its live key and is a click target for the
+    /// same action; one with no binding in the tab's key chain is left out.
+    pub hints: Cow<'static, [Hint]>,
+}
+
+impl BenchEntry {
+    /// An entry reading `empty_title`, then `empty_what`, then `hints`.
+    pub const fn new(
+        empty_title: &'static str,
+        empty_what: &'static str,
+        hints: &'static [Hint],
+    ) -> Self {
+        Self {
+            empty_title: Cow::Borrowed(empty_title),
+            empty_what: Cow::Borrowed(empty_what),
+            hints: Cow::Borrowed(hints),
+        }
+    }
 }
 
 /// One place a tab takes in the lens shell.
@@ -254,7 +285,7 @@ pub const fn bench_tools<const N: usize>() -> [ToolId; N] {
     let (mut t, mut n) = (0, 0);
     while t < ToolId::ALL.len() {
         let tool = ToolId::ALL[t];
-        if tool.desc().bench {
+        if tool.desc().bench.is_some() {
             assert!(n < N, "more bench tabs than the table holds");
             out[n] = tool;
             n += 1;
@@ -479,7 +510,7 @@ mod app_tests {
             category: None,
             settings_section: Some(SectionId::Jobs),
             lens: Cow::Borrowed(&[]),
-            bench: false,
+            bench: None,
             palette: Cow::Borrowed(&[]),
         };
         let probe = Box::new(Probe(PaneSet::new(PANES, Split::Rows(&[100]))));
@@ -491,7 +522,9 @@ mod app_tests {
 
     #[test]
     fn the_tab_bar_and_settings_read_the_registered_descriptor() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut app = App::sized(400, 30);
+        app.classic();
         let slot = add(&mut app, "claims", "JWT claims");
         app.act(Action::SelectTab(slot));
         assert_eq!(app.state.active, slot);
@@ -513,6 +546,7 @@ mod app_tests {
         app.act(Action::Settings(SettingsCmd::ShowForTool));
         app.settle();
         let mut want = App::sized(400, 30);
+        want.classic();
         add(&mut want, "claims", "JWT claims");
         want.act(Action::Settings(SettingsCmd::OpenSection(SectionId::Jobs)));
         want.settle();
@@ -524,7 +558,9 @@ mod app_tests {
     /// number as a position, which scrolled an overflowing bar to its end.
     #[test]
     fn an_empty_active_slot_leaves_the_tab_bar_at_its_start() {
+        // ST0.b: classic-only, delete with the classic shell
         let mut app = App::sized(80, 30);
+        app.classic();
         let gone = add(&mut app, "gone", "Gone");
         let live = add(&mut app, "live", "Live");
         assert!(app.state.tools.unregister(gone).is_some());

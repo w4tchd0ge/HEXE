@@ -137,7 +137,7 @@ Counts: **yes 81, partial 7, no 9, n/a 6** (103 ids). The no rows: held-leave-co
 - **toast**: in variables-view, `click 72 24` (`[ Reload ]`). The status line then shows `Variables reloaded`.
 - **close-example-confirm**: `click 72 39` (`^G`), then `click 60 21`.
 - **project-picker-open / new / save-as**: `^P`, then about 20–85 wheel notches until the row shows. The first click selects and re-centres the list; a second click runs the row. In the example, Save-as says `Save project as is unavailable in the example project`. In a temporary project it opens the `Save project as` picker, not the `Save project as?` modal.
-- **scry**: select row 6, `^P`, about 18 wheel notches to `Comparer: Mark response as A (Scry)`, then 2 clicks. Then I needed `Esc back`, because rail › Traffic does not leave the open exchange. Select row 7, then `click 26 39` (`^F12 compare` hint): `┏ Scry · A … ↔ B …`. `click 61 4` gives Unified. For identical: A = #10, B = #18, which gives `Identical responses`.
+- **scry**: select row 6, `^P`, about 18 wheel notches to `Scry: Mark response as A (Scry)`, then 2 clicks. Then I needed `Esc back`, because rail › Traffic does not leave the open exchange. Select row 7, then `click 26 39` (`^F12 compare` hint): `┏ Scry · A … ↔ B …`. `click 61 4` gives Unified. For identical: A = #10, B = #18, which gives `Identical responses`.
 - **entity-tags/note**: rail Map, `click 30 2 right` (host), `Tags…` or `Note…`.
 - **settings**: `^G`, then `click 83 14`. Sections: `click 22 <row>`. **settings-guard**: Proxy, then click `[x]` at col 71 of the `Verify upstream TLS` row. Clicking the label did nothing.
 - **tutorial-forget-confirm**: Tutorial section, then `[ Reset tutorial progress ]`. The first click only focused the pane.

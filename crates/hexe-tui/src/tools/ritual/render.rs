@@ -19,8 +19,8 @@ use super::form::{Field, Look, Row};
 use super::results::{lines, payloads_tail_text, payloads_text, words, SortDir};
 use super::setup::thousands;
 use super::{
-    point_label, AttackState, Ritual, Tab, FORM, POINTS, REQUEST, RESPONSE, SLOT_REQUEST,
-    SLOT_RESPONSE, SLOT_ROWS, SLOT_TEMPLATE, TABLE, TEMPLATE,
+    encode_all, point_parts, AttackState, Ritual, Tab, FIRST_POINT, FORM, POINTS, REQUEST,
+    RESPONSE, ROW_ENCODE, SLOT_REQUEST, SLOT_RESPONSE, SLOT_ROWS, SLOT_TEMPLATE, TABLE, TEMPLATE,
 };
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
@@ -32,8 +32,7 @@ use crate::tools::proxy::columns::{clean, fit, pad};
 use crate::tools::recast::input::{target_label, LineInput};
 use crate::tools::tab::TabId;
 use crate::tools::{
-    border, fill_marked, pane_block, pane_block_marked, render_placeholder_pane, RenderCx,
-    ToolView, STACK_BELOW,
+    border, fill_marked, pane_block, pane_block_marked, RenderCx, ToolView, STACK_BELOW,
 };
 use crate::ui::{ellipsize, strip, width};
 
@@ -176,19 +175,17 @@ pub fn render(
     let typing = r.target_edit.is_some() || r.rename.is_some();
     let focused = |i: usize| cx.show_focus && !typing && focus == i;
     let Some(t) = r.tab() else {
-        for (i, rect) in a.panes.iter().enumerate() {
-            let chain = r.pane_chain(i);
-            render_placeholder_pane(&r.no_tab, i, &chain, *rect, frame, cx);
-            hits.push(
-                *rect,
-                HitTarget::Pane {
-                    tool: index,
-                    pane: i,
-                },
-            );
+        // No attack: the shared Bench empty state (the shell draws it
+        // itself in place of this render).
+        if let Some(d) = crate::shell::bench::descriptor(crate::tools::ToolId::Ritual) {
+            let top = a.strip.bottom().min(area.bottom());
+            let body = Rect {
+                y: top,
+                height: area.bottom().saturating_sub(top),
+                ..area
+            };
+            crate::shell::bench::render_empty(d, &r.focus_chain(), body, frame, hits, cx);
         }
-        crate::shell::draw_separators(frame.buffer_mut(), &a.panes, cx.theme);
-        note_split(&a, index, hits);
         return;
     };
     if let Some(v) = a.views {
@@ -211,7 +208,7 @@ pub fn render(
             if let Some(rect) = a.panes.get(TEMPLATE) {
                 let title = match t.points.len() {
                     0 => "Template".to_owned(),
-                    n => format!("Template · {n} §"),
+                    n => format!("Template · {n} ¤"),
                 };
                 if let Some(v) = editor_pane(
                     &t.template,
@@ -440,34 +437,6 @@ fn render_strip(r: &Ritual, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
 /// controls, stays a view-owned row (shell.md L7 "bars the brief does not
 /// name stay as built"). While a tab is renamed the strip's field owns the
 /// row.
-/// The attacks as bench items (Q1 navigation menu): title, a state glyph
-/// (`↻` running, `✗` failed), and the tab to select.
-pub(super) fn bench_items(r: &Ritual) -> Vec<crate::tools::BenchItem> {
-    r.tabs
-        .iter()
-        .enumerate()
-        .map(|(i, t)| {
-            let state = match &t.attack {
-                AttackState::Running { .. } | AttackState::Starting(_) => Some("↻"),
-                AttackState::Ended {
-                    end: AttackEnd::Failed(_),
-                    ..
-                }
-                | AttackState::Rejected(_) => Some("✗"),
-                _ => None,
-            };
-            crate::tools::BenchItem {
-                title: format!("{} {}", t.id, ellipsize(&clean(&t.title()), MAX_TAB_TITLE)),
-                state: state.map(str::to_owned),
-                open: Action::Ritual(RitualCmd::SelectTab(i)),
-                heading: None,
-                member: false,
-                marked: false,
-            }
-        })
-        .collect()
-}
-
 pub(super) fn context_line(r: &Ritual) -> ContextLine<'_> {
     use crate::shell::context_line::Marker;
     let mut line = ContextLine::chip(crate::tools::ToolId::Ritual.title());
@@ -780,6 +749,13 @@ fn list_line(text: Vec<Span<'static>>, selected: bool, theme: &Theme, w: u16) ->
     Line::from(spans)
 }
 
+/// The label of the whole-attack encoding switch (K2).
+const ENCODE_ALL: &str = "Encode payloads";
+/// The label of a point's encoding control (K2).
+const ENCODE_POINT: &str = "encode";
+/// [`ENCODE_POINT`] where the row has no room for it.
+const ENCODE_POINT_SHORT: &str = "enc";
+
 #[allow(clippy::too_many_arguments)]
 fn render_points(
     r: &Ritual,
@@ -834,14 +810,65 @@ fn render_points(
     if y >= inner.bottom() {
         return;
     }
-    // Buttons.
-    let mut x = inner.x + 1;
+    // Row 1 (K2): the encoding of every point at once. Where a step
+    // could change nothing (no points, only layered points, raw is every
+    // point's default) it is a plain muted word without the marks: what
+    // is in effect, not a choice (QA-2915).
+    let state = encode_all(&t.points);
+    let steps = state.fixed_why().is_none();
+    let (all, all_style) = if steps {
+        (format!("‹ {} ›", state.label()), theme.accented())
+    } else {
+        (state.label().to_owned(), theme.muted())
+    };
+    let line = list_line(
+        vec![
+            Span::styled(format!("{ENCODE_ALL} "), theme.muted()),
+            Span::styled(all.clone(), all_style),
+        ],
+        sel(ROW_ENCODE),
+        theme,
+        inner.width,
+    );
+    frame.render_widget(Paragraph::new(line), row_rect(y));
+    hits.push(
+        row_rect(y),
+        HitTarget::Row {
+            tool: index,
+            pane: POINTS,
+            row: ROW_ENCODE as u64,
+        },
+    );
+    let ex = inner
+        .x
+        .saturating_add(1)
+        .saturating_add(width(ENCODE_ALL) + 1);
+    if steps {
+        for (rect, fwd) in step_marks(&all, ex, y, inner.right()) {
+            let cmd = RitualCmd::EncodeAllStep(fwd);
+            hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+        }
+    }
+    y += 1;
+    if y >= inner.bottom() {
+        return;
+    }
+    // Buttons; one that does not fit the row starts the next one.
+    let left = inner.x + 1;
+    let mut x = left;
     for (label, cmd) in [
-        ("Add §", RitualCmd::AddPoint),
-        ("Clear §", RitualCmd::ClearPoints),
-        ("Auto §", RitualCmd::AutoPoints),
+        ("Add point", RitualCmd::AddPoint),
+        ("Clear points", RitualCmd::ClearPoints),
+        ("Auto points", RitualCmd::AutoPoints),
     ] {
         let text = format!("[{label}]");
+        if x > left && x.saturating_add(width(&text)) > inner.right() {
+            x = left;
+            y += 1;
+            if y >= inner.bottom() {
+                return;
+            }
+        }
         let w = width(&text).min(inner.right().saturating_sub(x));
         if w == 0 {
             break;
@@ -860,8 +887,14 @@ fn render_points(
         .as_ref()
         .map(|e| (clean(e), Style::default().fg(theme.danger)))
         .or_else(|| {
-            (t.point_row > 0 && focused)
-                .then(|| ("←/→ encoding · Del removes".to_owned(), theme.muted()))
+            let hint = match t.point_row {
+                ROW_ENCODE => state
+                    .fixed_hint()
+                    .unwrap_or("←/→ or Enter: every point default / none"),
+                r if r >= FIRST_POINT => "←/→ or a click on ‹ › sets the encoding · Del removes",
+                _ => return None,
+            };
+            focused.then(|| (hint.to_owned(), theme.muted()))
         });
     let bottom = if footer.is_some() {
         inner.bottom().saturating_sub(1)
@@ -894,30 +927,65 @@ fn render_points(
         centered(lines, body, frame);
     } else {
         let page = usize::from(body.height).max(1);
-        let sel_point = t.point_row.checked_sub(1);
+        let sel_point = t.point_row.checked_sub(FIRST_POINT);
         let offset = sel_point.map_or(0, |s| s.saturating_sub(page - 1));
         for (k, p) in t.points.iter().enumerate().skip(offset).take(page) {
             let ry = body.y + u16::try_from(k - offset).unwrap_or(0);
-            let (name, kind) = point_label(p);
-            let line = list_line(
-                vec![
-                    Span::styled(format!("{} ", k + 1), theme.muted()),
-                    Span::styled(format!("{name} "), Style::default().fg(theme.text)),
-                    Span::styled(kind, theme.muted()),
-                ],
-                sel(k + 1),
-                theme,
-                body.width,
-            );
+            let (name, place, encoding) = point_parts(p);
+            // K2: the point's encoding as a labelled control, `encode
+            // ‹ URL (form) ›`; its marks step it on a click. The control
+            // never drops: a narrow pane loses the place (`JSON ·`)
+            // first, then shortens the label to `enc` (80×24 keeps `enc
+            // ‹ … ›`), and only then drops the label (the marks still
+            // say it is a choice).
+            let control = encoding.map(|e| format!("‹ {e} ›"));
+            let number = format!("{} ", k + 1);
+            let room = body.width.saturating_sub(2);
+            let fits = |place: &str, label: &str| {
+                let c = control.as_deref().map_or(0, width);
+                width(&number) + width(&name) + 1 + width(place) + width(label) + c <= room
+            };
+            let label = format!(" · {ENCODE_POINT} ");
+            let bare = format!("{ENCODE_POINT} ");
+            let short = format!("{ENCODE_POINT_SHORT} ");
+            let (place, label) = match &control {
+                None => (place, String::new()),
+                Some(_) if fits(&place, &label) => (place, label),
+                Some(_) if fits("", &bare) => (String::new(), bare),
+                Some(_) if fits("", &short) => (String::new(), short),
+                Some(_) => (String::new(), String::new()),
+            };
+            let mut spans = vec![
+                Span::styled(number, theme.muted()),
+                Span::styled(format!("{name} "), Style::default().fg(theme.text)),
+                Span::styled(place, theme.muted()),
+            ];
+            let lead: u16 = spans.iter().map(|s| width(&s.content)).sum();
+            if let Some(c) = &control {
+                spans.push(Span::styled(label.clone(), theme.muted()));
+                spans.push(Span::styled(c.clone(), theme.accented()));
+            }
+            let line = list_line(spans, sel(k + FIRST_POINT), theme, body.width);
             frame.render_widget(Paragraph::new(line), row_rect(ry));
             hits.push(
                 row_rect(ry),
                 HitTarget::Row {
                     tool: index,
                     pane: POINTS,
-                    row: (k + 1) as u64,
+                    row: (k + FIRST_POINT) as u64,
                 },
             );
+            if let Some(c) = &control {
+                let cx_ = inner
+                    .x
+                    .saturating_add(1)
+                    .saturating_add(lead)
+                    .saturating_add(width(&label));
+                for (rect, fwd) in step_marks(c, cx_, ry, inner.right()) {
+                    let cmd = RitualCmd::EncodingStep(k, fwd);
+                    hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+                }
+            }
         }
     }
     if let Some((text, style)) = footer {

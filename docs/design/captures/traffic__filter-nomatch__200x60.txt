@@ -1,5 +1,6 @@
- ◆               │ proxy ▾   / nothing-matches   2xx 3xx 4xx 5xx clear  0 of 20 │
-                 │    # Method Host             Path               Status  Size │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ ◆               │ proxy ▾   / nothing-matches   ● assets clear   0 of 20 flows │
+                 │   #▼ Method Host             Path               Status  Size │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic     20 │                                                              │
   Held         0 │                                                              │
   Map          0 │                                                              │
@@ -9,9 +10,9 @@
                  │                                                              │
                  │                                                              │
   Bench          │                                                              │
-  nothing pinned │                                                              │
-                 │                                                              │
-                 │                                                              │
+  Recast       0 │                                                              │
+  Ritual       0 │                                                              │
+  Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                              Select one in HTTP history
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
@@ -26,11 +27,10 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
                  │                       No matching items                      │
                  │                 20 items hidden by the filter                │─ Response ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │     assets hidden: images, media, CSS, fonts, source maps    │
                  │                   / edit · x clear filters                   │
-                 │                                                              │
                  │                                                              │
                  │                                                              │
                  │                                                              │

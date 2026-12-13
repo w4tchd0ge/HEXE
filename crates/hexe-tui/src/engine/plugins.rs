@@ -42,6 +42,7 @@ use hexe_core::plugin::{
 use tokio::sync::mpsc;
 
 use super::notice::{EngineNotice, NoticeTx, RequestId};
+use super::plugin_packages::{self as packages, Decision, PackageFailure, Packages};
 use super::EngineHandle;
 
 /// Longest a discovered Rhai script file may be (bytes). A script is text;
@@ -98,6 +99,9 @@ pub struct PluginRow {
     pub operations: Vec<String>,
     /// The operations it offered that were refused: `(offered, why)`.
     pub refused_operations: Vec<(String, String)>,
+    /// A file-backed plugin's folder or script, access and autoload (PC6);
+    /// `None` for a built-in.
+    pub pkg: Option<Box<packages::PackageInfo>>,
 }
 
 impl PluginRow {
@@ -114,6 +118,7 @@ impl PluginRow {
             fault: v.fault.as_ref().map(|f| f.message.clone()),
             operations: v.operations.clone(),
             refused_operations: v.refused_operations.clone(),
+            pkg: None,
         }
     }
 }
@@ -162,6 +167,8 @@ pub enum PluginsFailure {
     Busy(String),
     /// Anything else, worded for a toast.
     Other(String),
+    /// A directory plugin's enable, grant, revoke or autoload (PC6).
+    Package(Box<PackageFailure>),
 }
 
 impl std::fmt::Display for PluginsFailure {
@@ -169,6 +176,7 @@ impl std::fmt::Display for PluginsFailure {
         match self {
             PluginsFailure::Busy(id) => write!(f, "{id} is busy · still starting"),
             PluginsFailure::Other(text) => f.write_str(text),
+            PluginsFailure::Package(e) => write!(f, "{e:?}"),
         }
     }
 }
@@ -186,6 +194,10 @@ pub struct PluginsSlot {
     /// Told after every load, enable, disable, unload and contained fault
     /// (TV3: the plugin views follow the set of enabled plugins).
     changed: Arc<StdMutex<Option<ChangeHook>>>,
+    /// The settings and stores service (PC2), once the engine started it.
+    settings: std::sync::OnceLock<Arc<super::plugin_settings::SettingsSvc>>,
+    /// Directory plugins, grants and what runs (PC6).
+    packages: Packages,
 }
 
 impl std::fmt::Debug for PluginsSlot {
@@ -198,14 +210,38 @@ impl std::fmt::Debug for PluginsSlot {
 
 impl PluginsSlot {
     /// A slot over a fresh registry, discovering `.rhai` scripts under `dir`.
+    #[cfg(test)]
     pub fn new(dir: Option<PathBuf>) -> Self {
+        Self::with_state(dir, None)
+    }
+
+    /// [`PluginsSlot::new`] with hexe's state dir, where the grants are
+    /// kept (`<state dir>/plugins/grants.toml`, PC6).
+    pub fn with_state(dir: Option<PathBuf>, state: Option<&std::path::Path>) -> Self {
         let registry = PluginRegistry::new();
         Self {
             host: Arc::new(StdMutex::new(PluginHost::new(registry.clone()))),
             registry,
+            packages: packages::packages(dir.clone(), state),
             dir,
             changed: Arc::default(),
+            settings: std::sync::OnceLock::new(),
         }
+    }
+
+    /// The directory plugins' shared state (PC6).
+    pub(super) fn packages(&self) -> Packages {
+        Arc::clone(&self.packages)
+    }
+
+    /// Ties the settings service to this slot (once).
+    pub(super) fn set_settings(&self, svc: Arc<super::plugin_settings::SettingsSvc>) {
+        let _ = self.settings.set(svc);
+    }
+
+    /// The settings service, if the engine started one.
+    pub(super) fn settings(&self) -> Option<Arc<super::plugin_settings::SettingsSvc>> {
+        self.settings.get().cloned()
     }
 
     /// Sets what [`PluginsSlot::changed`] calls. It must return at once.
@@ -233,6 +269,7 @@ impl PluginsSlot {
     /// as the hook dispatcher does after a contained panic.
     pub(super) fn fault_notifier(&self, ui: NoticeTx) -> Arc<dyn Fn() + Send + Sync> {
         let host = self.host();
+        let pk = self.packages();
         let changed = Arc::clone(&self.changed);
         Arc::new(move || {
             let faulted = host
@@ -240,11 +277,59 @@ impl PluginsSlot {
                 .unwrap_or_else(PoisonError::into_inner)
                 .poll_faults();
             if faulted > 0 {
-                ui.offer(EngineNotice::PluginsChanged(rows(&host)));
+                ui.offer(EngineNotice::PluginsChanged(rows(&host, &pk)));
                 notify_changed(&changed);
             }
         })
     }
+}
+
+/// Start (PC6, D3): scans the plugins folder on a plugin thread and loads
+/// the directory plugins whose `grants.toml` entry says autoload and whose
+/// files still hash to it; nothing else. Those skipped because their files
+/// changed are named in one [`EngineNotice::PluginsAutoloadSkipped`]. No
+/// dialog can open from here.
+pub(super) fn spawn_autoload(slot: &PluginsSlot, ui: NoticeTx) {
+    // No plugins folder (tests, the example project): nothing to scan,
+    // and nothing is said. QA-2721: `Engine::start` waits for room for
+    // its own startup notices, so news at every start (and the views
+    // announcement a change wakes) filled a small channel nobody read yet.
+    if slot.dir.is_none() {
+        return;
+    }
+    let host = slot.host();
+    let pk = slot.packages();
+    let changed = Arc::clone(&slot.changed);
+    let settings = slot.settings();
+    let done = off_thread(move || {
+        let before = lock(&host).views().len();
+        let (skipped, errors) = packages::autoload(&host, &pk);
+        let loaded = lock(&host).views().len() != before;
+        // The manifests' settings sections (§13.8) follow the scan.
+        if let Some(svc) = settings {
+            svc.poke();
+        }
+        (skipped, errors, loaded, rows(&host, &pk))
+    });
+    tokio::spawn(async move {
+        let Ok((skipped, errors, loaded, rows)) = done.await else {
+            return;
+        };
+        // Said only when something loaded (the list shows its rows when
+        // Extensions is first shown otherwise).
+        if loaded {
+            notify_changed(&changed);
+            ui.deliver(EngineNotice::PluginsChanged(rows)).await;
+        }
+        for e in errors {
+            ui.deliver(EngineNotice::Warning(format!("Plugin not loaded · {e}")))
+                .await;
+        }
+        if !skipped.is_empty() {
+            ui.deliver(EngineNotice::PluginsAutoloadSkipped(skipped))
+                .await;
+        }
+    });
 }
 
 /// Calls the change hook, outside its lock.
@@ -261,7 +346,7 @@ fn notify_changed(changed: &StdMutex<Option<ChangeHook>>) {
 /// Loads the built-in samples into `slot` (tests of the plugin views).
 #[cfg(test)]
 pub(super) fn load_samples_for_test(slot: &PluginsSlot) {
-    let errors = discover_and_load(&slot.host(), None, false);
+    let errors = discover_and_load(&slot.host(), &slot.packages(), None, false);
     assert!(errors.is_empty(), "{errors:?}");
 }
 
@@ -316,9 +401,19 @@ fn enable_one(host: &StdMutex<PluginHost>, id: &str) -> Result<(), PluginsFailur
 /// compiles is reported and the loaded one stays as it is.
 fn reload_one(
     host: &StdMutex<PluginHost>,
+    pk: &Packages,
     dir: Option<&PathBuf>,
     id: &str,
 ) -> Result<(), PluginsFailure> {
+    // PC6: a directory plugin is read again from its folder; files that
+    // need a new answer are not loaded (an enable asks).
+    if packages::is_directory(pk, id) {
+        if lock(host).is_busy(id) {
+            return Err(PluginsFailure::Busy(id.to_owned()));
+        }
+        return packages::enable_package(host, pk, id, None, Decision::Answered)
+            .map_err(packages::failed);
+    }
     let replacement = match script_source(dir, id) {
         Some((meta, source)) => Some(
             plugin::rhai_bridge::load_rhai(meta, &source, plugin::rhai_bridge::Budget::default())
@@ -384,6 +479,7 @@ fn builtin_samples(faulty: bool) -> Vec<Result<Arc<dyn Plugin>, String>> {
 /// plugin another call is still registering is skipped.
 fn discover_and_load(
     host: &Arc<StdMutex<PluginHost>>,
+    pk: &Packages,
     dir: Option<&PathBuf>,
     faulty: bool,
 ) -> Vec<String> {
@@ -416,6 +512,18 @@ fn discover_and_load(
         {
             Ok(p) => load(p, &mut errors),
             Err(e) => errors.push(e.to_string()),
+        }
+    }
+    // PC6: the directory plugins that need no question (nothing
+    // requested, or answered for these files); one that asks waits for
+    // the user's enable.
+    packages::rescan(pk);
+    for (package, granted) in packages::loadable(pk) {
+        if known(&package.manifest.id) {
+            continue;
+        }
+        if let Err(e) = packages::load_loadable(host, pk, &package, &granted) {
+            errors.push(e);
         }
     }
     // Last of all: nothing waits behind the one that is slow to register.
@@ -468,7 +576,8 @@ fn read_scripts(dir: Option<&PathBuf>) -> Vec<(plugin::PluginMeta, String)> {
                 id: format!("script.{stem}"),
                 name: stem.clone(),
                 version: "—".to_owned(),
-                api_version: plugin::API_VERSION,
+                // D9: a bare script is API 1.2 forever.
+                api_version: packages::SCRIPT_API,
                 description: format!("Rhai script {}", path.display()),
             },
             source,
@@ -503,11 +612,20 @@ fn read_script(path: &std::path::Path) -> std::io::Result<Option<String>> {
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// The current rows, draining any pending faults first so FAULTED shows.
-fn rows(host: &Arc<StdMutex<PluginHost>>) -> Vec<PluginRow> {
+/// The loaded plugins' rows, draining any pending faults first so
+/// FAULTED shows.
+fn host_rows(host: &Arc<StdMutex<PluginHost>>) -> Vec<PluginRow> {
     let mut host = lock(host);
     host.poll_faults();
     host.views().iter().map(PluginRow::from_view).collect()
+}
+
+/// The Extensions rows: the loaded plugins, then the directory plugins and
+/// scripts that are not loaded (PC6).
+pub(super) fn rows(host: &Arc<StdMutex<PluginHost>>, pk: &Packages) -> Vec<PluginRow> {
+    let loaded = host_rows(host);
+    let registry = lock(host).registry().clone();
+    packages::merge_rows(loaded, &registry, pk)
 }
 
 /// Request-id access to the plugin host ([`EngineHandle::plugins`]). Every
@@ -541,9 +659,10 @@ impl<'a> PluginsApi<'a> {
         let ui = self.handle.inner.ui.clone();
         let changed = Arc::clone(&self.handle.inner.plugins.changed);
         let on_thread = Arc::clone(&host);
+        let pk = self.handle.inner.plugins.packages();
         let mut done = off_thread(move || {
             let result = work(&on_thread);
-            (result, rows(&on_thread))
+            (result, rows(&on_thread, &pk))
         });
         tokio::spawn(async move {
             let outcome = match tokio::time::timeout(SLOW_REGISTER, &mut done).await {
@@ -552,7 +671,7 @@ impl<'a> PluginsApi<'a> {
                     // Still in a plugin's `register`: say what is known.
                     // `try_lock`: this is a runtime thread and must not
                     // wait, whoever holds the host.
-                    let now = match host.try_lock() {
+                    let now: Option<Vec<PluginRow>> = match host.try_lock() {
                         Ok(mut h) => {
                             h.poll_faults();
                             Some(h.views().iter().map(PluginRow::from_view).collect())
@@ -601,10 +720,113 @@ impl<'a> PluginsApi<'a> {
         request
     }
 
-    /// The loaded plugins, in load order.
+    /// The loaded plugins, in load order, then the directory plugins and
+    /// scripts that are not loaded (the plugins folder is scanned again
+    /// first, PC6).
     pub fn list(&self) -> RequestId {
         let request = self.handle.next_request();
-        self.run(request, |_| Ok(Vec::new()));
+        let pk = self.handle.inner.plugins.packages();
+        let settings = self.handle.inner.plugins.settings();
+        self.run(request, move |_| {
+            packages::rescan(&pk);
+            // The manifests' settings sections (§13.8) follow the scan.
+            if let Some(svc) = settings {
+                svc.poke();
+            }
+            Ok(Vec::new())
+        });
+        request
+    }
+
+    /// Scans the plugins folder again (`extensions.rescan`, PC6): reads
+    /// manifests and hashes files, runs no plugin code.
+    pub fn rescan(&self) -> RequestId {
+        self.list()
+    }
+
+    /// Enables directory plugin `id` (PC6): loads it, or reloads it when it
+    /// is loaded, with `decision`. `expected` is the hash the user saw:
+    /// files that changed since grant and load nothing
+    /// ([`PackageFailure::Changed`]).
+    pub fn enable_package(
+        &self,
+        id: String,
+        expected: Option<hexe_core::plugin::package::PluginHash>,
+        decision: Decision,
+    ) -> RequestId {
+        let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
+        self.run(request, move |host| {
+            if lock(host).is_busy(&id) {
+                return Err(PluginsFailure::Busy(id));
+            }
+            packages::enable_package(host, &pk, &id, expected, decision)
+                .map(|()| Vec::new())
+                .map_err(packages::failed)
+        });
+        request
+    }
+
+    /// Loads bare script `script.<stem>` alone (PC6: an `UNLOADED` script
+    /// row's enable).
+    pub fn enable_script(&self, stem: String) -> RequestId {
+        let request = self.handle.next_request();
+        let dir = self.handle.inner.plugins.dir.clone();
+        self.run(request, move |host| {
+            let id = format!("script.{stem}");
+            let Some((meta, source)) = script_source(dir.as_ref(), &id) else {
+                return Err(PluginsFailure::Other(format!("{id} · not found")));
+            };
+            let p = plugin::rhai_bridge::load_rhai(
+                meta,
+                &source,
+                plugin::rhai_bridge::Budget::default(),
+            )
+            .map_err(|e| PluginsFailure::Other(e.to_string()))?;
+            load_one(host, p).map(|()| Vec::new()).map_err(|e| said(&e))
+        });
+        request
+    }
+
+    /// Grants running directory plugin `id` more of what it requested
+    /// (PC6 review dialog): written pinned to `expected`, applied at once.
+    pub fn grant_more(
+        &self,
+        id: String,
+        expected: hexe_core::plugin::package::PluginHash,
+        caps: Vec<hexe_core::plugin::Capability>,
+    ) -> RequestId {
+        let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
+        self.run(request, move |host| {
+            packages::grant_more(host, &pk, &id, expected, caps)
+                .map(|()| Vec::new())
+                .map_err(packages::failed)
+        });
+        request
+    }
+
+    /// Withdraws `cap` from plugin `id` at once (PC6); never unloads it.
+    pub fn revoke(&self, id: String, cap: hexe_core::plugin::Capability) -> RequestId {
+        let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
+        self.run(request, move |host| {
+            packages::revoke(host, &pk, &id, &cap)
+                .map(|()| Vec::new())
+                .map_err(packages::failed)
+        });
+        request
+    }
+
+    /// Turns autoload on or off for plugin `id` (PC6, pinned to its hash).
+    pub fn set_autoload(&self, id: String, on: bool) -> RequestId {
+        let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
+        self.run(request, move |host| {
+            packages::set_autoload(host, &pk, &id, on)
+                .map(|_| Vec::new())
+                .map_err(packages::failed)
+        });
         request
     }
 
@@ -617,8 +839,14 @@ impl<'a> PluginsApi<'a> {
     pub fn load(&self) -> RequestId {
         let request = self.handle.next_request();
         let dir = self.handle.inner.plugins.dir.clone();
+        let pk = self.handle.inner.plugins.packages();
+        let settings = self.handle.inner.plugins.settings();
         self.run(request, move |host| {
-            Ok(discover_and_load(host, dir.as_ref(), faulty_demos_wanted()))
+            let errors = discover_and_load(host, &pk, dir.as_ref(), faulty_demos_wanted());
+            if let Some(svc) = settings {
+                svc.poke();
+            }
+            Ok(errors)
         });
         request
     }
@@ -639,8 +867,9 @@ impl<'a> PluginsApi<'a> {
     pub fn reload(&self, id: String) -> RequestId {
         let request = self.handle.next_request();
         let dir = self.handle.inner.plugins.dir.clone();
+        let pk = self.handle.inner.plugins.packages();
         self.run(request, move |host| {
-            reload_one(host, dir.as_ref(), &id).map(|()| Vec::new())
+            reload_one(host, &pk, dir.as_ref(), &id).map(|()| Vec::new())
         });
         request
     }
@@ -664,8 +893,10 @@ impl<'a> PluginsApi<'a> {
     /// its `register` returns.
     pub fn unload(&self, id: String) -> RequestId {
         let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
         self.run(request, move |host| {
             lock(host).unload(&id);
+            packages::forget(&pk, &id);
             Ok(Vec::new())
         });
         request
@@ -763,6 +994,7 @@ impl Dispatcher {
 pub fn spawn_dispatch(slot: &PluginsSlot, ui: NoticeTx) -> Dispatcher {
     let registry = slot.registry();
     let host = slot.host();
+    let pk = slot.packages();
     let changed = Arc::clone(&slot.changed);
     let (tx, mut rx) = mpsc::unbounded_channel::<DispatchJob>();
     let registry_for_task = registry.clone();
@@ -818,7 +1050,7 @@ pub fn spawn_dispatch(slot: &PluginsSlot, ui: NoticeTx) -> Dispatcher {
                 h.poll_faults()
             };
             if faulted > 0 {
-                let updated = rows(&host);
+                let updated = rows(&host, &pk);
                 ui.offer(EngineNotice::PluginsChanged(updated));
                 // TV3: a faulted plugin's views show its fault.
                 notify_changed(&changed);
@@ -858,16 +1090,16 @@ mod tests {
     #[test]
     fn discover_loads_the_built_in_samples() {
         let slot = PluginsSlot::new(None);
-        let errors = discover_and_load(&slot.host(), None, false);
+        let errors = discover_and_load(&slot.host(), &slot.packages(), None, false);
         assert!(errors.is_empty(), "{errors:?}");
-        let list = rows(&slot.host());
+        let list = host_rows(&slot.host());
         let ids: Vec<&str> = list.iter().map(|r| r.id.as_str()).collect();
         assert!(ids.contains(&"hexe.demo"));
         assert!(ids.contains(&"hexe.demo.rhai"));
         assert!(ids.contains(&"hexe.demo.rhai_http"));
         // Re-running is idempotent (already-loaded skipped).
-        assert!(discover_and_load(&slot.host(), None, false).is_empty());
-        assert_eq!(rows(&slot.host()).len(), 3);
+        assert!(discover_and_load(&slot.host(), &slot.packages(), None, false).is_empty());
+        assert_eq!(host_rows(&slot.host()).len(), 3);
     }
 
     #[test]
@@ -880,18 +1112,47 @@ mod tests {
         )
         .unwrap();
         let slot = PluginsSlot::new(Some(dir.path().to_path_buf()));
-        let errors = discover_and_load(&slot.host(), slot.dir.as_ref(), false);
+        let errors = discover_and_load(&slot.host(), &slot.packages(), slot.dir.as_ref(), false);
         // The bad script is one error; the good one loaded.
         assert_eq!(errors.len(), 1, "{errors:?}");
-        let list = rows(&slot.host());
+        let list = host_rows(&slot.host());
         assert!(list.iter().any(|r| r.id == "script.ok"));
         assert!(!list.iter().any(|r| r.id == "script.bad"));
+    }
+
+    /// QA-2721: an autoload that loads nothing says nothing and wakes no
+    /// one. `Engine::start` waits for room for its own startup notices, so
+    /// news from here filled a small channel nobody read yet and the start
+    /// never returned.
+    #[tokio::test]
+    async fn an_autoload_that_loads_nothing_says_nothing() {
+        let empty = tempfile::tempdir().unwrap();
+        for dir in [None, Some(empty.path().to_path_buf())] {
+            let slot = PluginsSlot::new(dir.clone());
+            let woken = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let w = Arc::clone(&woken);
+            slot.on_change(Arc::new(move || {
+                w.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }));
+            let (ui, mut rx) = notice::channel(1);
+            spawn_autoload(&slot, ui);
+            let got = tokio::time::timeout(Duration::from_millis(500), rx.recv()).await;
+            assert!(
+                !matches!(got, Ok(Some(_))),
+                "{dir:?}: the autoload said {got:?}"
+            );
+            assert_eq!(
+                woken.load(std::sync::atomic::Ordering::SeqCst),
+                0,
+                "{dir:?}"
+            );
+        }
     }
 
     #[tokio::test]
     async fn dispatch_runs_http_handler_and_passive_check() {
         let slot = PluginsSlot::new(None);
-        discover_and_load(&slot.host(), None, false);
+        discover_and_load(&slot.host(), &slot.packages(), None, false);
         let (ui, mut rx) = notice::channel(16);
         let dispatcher = spawn_dispatch(&slot, ui);
         let req = HttpMessage::request(REQ.to_vec());
@@ -918,7 +1179,7 @@ mod tests {
     #[tokio::test]
     async fn a_row_the_passive_runner_takes_is_not_checked_twice() {
         let slot = PluginsSlot::new(None);
-        discover_and_load(&slot.host(), None, false);
+        discover_and_load(&slot.host(), &slot.packages(), None, false);
         let (ui, mut rx) = notice::channel(16);
         let dispatcher = spawn_dispatch(&slot, ui);
         let takes: PassiveTakes = Arc::new(|_, _| true);
@@ -955,7 +1216,7 @@ mod tests {
     #[tokio::test]
     async fn a_panicking_hook_disables_only_that_plugin() {
         let slot = PluginsSlot::new(None);
-        discover_and_load(&slot.host(), None, false);
+        discover_and_load(&slot.host(), &slot.packages(), None, false);
         // Add a plugin whose passive check panics.
         slot.host()
             .lock()
@@ -1183,8 +1444,8 @@ mod tests {
         assert!(ids(true).contains(&plugin::faulty::FAULTY_ID.to_owned()));
         // By default nothing of them is loaded.
         let slot = PluginsSlot::new(None);
-        discover_and_load(&slot.host(), None, false);
-        let list = rows(&slot.host());
+        discover_and_load(&slot.host(), &slot.packages(), None, false);
+        let list = host_rows(&slot.host());
         assert!(!list
             .iter()
             .any(|r| r.id == plugin::faulty::FAULTY_ID || r.id == plugin::faulty::SLOW_START_ID));
@@ -1202,7 +1463,9 @@ mod tests {
         };
         std::fs::write(&file, view("one")).unwrap();
         let slot = PluginsSlot::new(Some(dir.path().to_path_buf()));
-        assert!(discover_and_load(&slot.host(), slot.dir.as_ref(), false).is_empty());
+        assert!(
+            discover_and_load(&slot.host(), &slot.packages(), slot.dir.as_ref(), false).is_empty()
+        );
         let registry = slot.registry();
         let vid = plugin::ViewId::new("v").unwrap();
         let shown = |registry: &PluginRegistry| -> String {
@@ -1224,20 +1487,37 @@ mod tests {
         assert!(before.is_some());
         // Edited: a reload shows the new code, as a new registration.
         std::fs::write(&file, view("two")).unwrap();
-        reload_one(&slot.host(), slot.dir.as_ref(), "script.t").unwrap();
+        reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "script.t",
+        )
+        .unwrap();
         assert_eq!(shown(&registry), "two");
         assert_ne!(generation(&registry), before);
         // Broken: said, and what was loaded stays.
         std::fs::write(&file, "fn views( {").unwrap();
-        let err = reload_one(&slot.host(), slot.dir.as_ref(), "script.t")
-            .unwrap_err()
-            .to_string();
+        let err = reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "script.t",
+        )
+        .unwrap_err()
+        .to_string();
         assert!(err.contains("script.t"), "{err}");
         assert_eq!(shown(&registry), "two");
         // A native plugin registers again from the code it has.
-        discover_and_load(&slot.host(), None, false);
-        reload_one(&slot.host(), slot.dir.as_ref(), "hexe.demo").unwrap();
-        assert!(rows(&slot.host())
+        discover_and_load(&slot.host(), &slot.packages(), None, false);
+        reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "hexe.demo",
+        )
+        .unwrap();
+        assert!(host_rows(&slot.host())
             .iter()
             .any(|r| r.id == "hexe.demo" && r.state == "ENABLED"));
     }
@@ -1253,9 +1533,11 @@ mod tests {
                     fn view(id) { #{ panes: [#{ kind: \"list\", rows: [\"one\"] }] } }";
         std::fs::write(&file, good).unwrap();
         let slot = PluginsSlot::new(Some(dir.path().to_path_buf()));
-        assert!(discover_and_load(&slot.host(), slot.dir.as_ref(), false).is_empty());
+        assert!(
+            discover_and_load(&slot.host(), &slot.packages(), slot.dir.as_ref(), false).is_empty()
+        );
         let row = |slot: &PluginsSlot| -> PluginRow {
-            rows(&slot.host())
+            host_rows(&slot.host())
                 .into_iter()
                 .find(|r| r.id == "script.t")
                 .expect("listed")
@@ -1267,7 +1549,13 @@ mod tests {
             "fn views() { throw \"no views today\"; }\nfn view(id) { #{} }",
         )
         .unwrap();
-        let err = reload_one(&slot.host(), slot.dir.as_ref(), "script.t").unwrap_err();
+        let err = reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "script.t",
+        )
+        .unwrap_err();
         assert!(matches!(err, PluginsFailure::Other(_)), "{err:?}");
         let faulted = row(&slot);
         assert_eq!(faulted.state, "FAULTED");
@@ -1281,7 +1569,13 @@ mod tests {
             .all(|v| v.plugin_id != "script.t"));
 
         std::fs::write(&file, good).unwrap();
-        reload_one(&slot.host(), slot.dir.as_ref(), "script.t").unwrap();
+        reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "script.t",
+        )
+        .unwrap();
         let back = row(&slot);
         assert_eq!(back.state, "ENABLED");
         assert!(back.fault.is_none() && !back.surfaces.is_empty());
@@ -1307,7 +1601,9 @@ mod tests {
         )
         .unwrap();
         let slot = PluginsSlot::new(Some(dir.path().to_path_buf()));
-        assert!(discover_and_load(&slot.host(), slot.dir.as_ref(), false).is_empty());
+        assert!(
+            discover_and_load(&slot.host(), &slot.packages(), slot.dir.as_ref(), false).is_empty()
+        );
         let registry = slot.registry();
         let vid = plugin::ViewId::new("v").unwrap();
         let shown = |registry: &PluginRegistry| -> String {
@@ -1328,7 +1624,13 @@ mod tests {
             .unwrap();
         assert_eq!(shown(&registry), "kept");
         std::fs::remove_file(&file).unwrap();
-        reload_one(&slot.host(), slot.dir.as_ref(), "script.t").unwrap();
+        reload_one(
+            &slot.host(),
+            &slot.packages(),
+            slot.dir.as_ref(),
+            "script.t",
+        )
+        .unwrap();
         assert_eq!(shown(&registry), "empty");
     }
 

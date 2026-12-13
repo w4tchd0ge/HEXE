@@ -9,7 +9,7 @@
 id = "oob-interaction"
 name = "External service interaction (out-of-band)"
 kind = "single"
-severity = "medium"
+severity = "low"
 tags = ["out-of-band", "oast", "ssrf-candidate", "blind"]
 contexts = ["param.value", "body.form.value", "body.json.value", "header.value:custom"]
 payloads = ["http://{{oast.host}}/", "{{oast.host}}"]
@@ -25,8 +25,10 @@ mode = "any"
   channels = ["dns", "http"]
   max_confidence = 0.85      # a DNS lookup alone can be a resolver or a scanner on the path
 
-# An HTTP request to the planted host: the target itself fetched it.
+# An HTTP request to the planted host: the target itself fetched it. A DNS
+# lookup alone stays low and firm (plan §20.3); a fetch is medium, certain.
 [[check.raise]]
+severity = "medium"
 confidence = 0.95
   [check.raise.if]
   type = "callback"

@@ -1,0 +1,41 @@
+# A directory plugin (plugin API 1.6): this file says, before any code runs,
+# what the plugin is, what it asks to be allowed to do and which settings it
+# has. Copy the whole `token-echo` folder into hexe's plugins directory
+# (`<config>/plugins/token-echo/`) and enable it in the Extensions tab: hexe
+# shows what it asks (one sentence per capability) and remembers your answer
+# against the exact bytes of this folder. Change any file and it asks again.
+# `docs/EXTENSIONS.md` ("Manifest", "Capabilities", "Autoload") has the rules.
+
+[plugin]
+id          = "example.token-echo"
+name        = "Token echo"
+version     = "0.1.0"
+api         = "1.6"
+description = "Flags a response that echoes your own API token back"
+runtime     = "rhai"
+entry       = "main.rhai"
+# `secrets`: read its own secret settings from the keychain. Without it the
+# token reads as unset and the check finds nothing.
+capabilities = ["secrets"]
+
+# The settings section: shown in Settings (and editable) before the plugin
+# first runs, so the token can be set before it is enabled.
+[settings]
+title = "Token echo"
+
+[[settings.field]]
+key    = "token"
+label  = "API token"
+help   = "The token your test account sends; kept in the system keychain"
+kind   = "text"
+secret = true
+
+[[settings.field]]
+key       = "min_length"
+label     = "Shortest token"
+help      = "Tokens shorter than this are not looked for"
+kind      = "int"
+min       = 8
+max       = 256
+default   = 16
+unit      = "chars"

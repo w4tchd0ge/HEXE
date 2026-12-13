@@ -255,7 +255,15 @@ struct TaskCols {
     point: usize,
     issues: bool,
     state: bool,
+    /// Extra State cells for the ` · listening 2m` suffix (SC3 §2.1),
+    /// taken from Point; `0` when the suffix sheds.
+    suffix: usize,
+    /// The Requests column (shed only to keep `listening` on screen).
+    requests: bool,
 }
+
+/// ` · listening 10m`: the widest listening suffix.
+const LISTEN_SUFFIX_W: usize = 16;
 
 /// Top-row width from which the tasks list takes half of it (§5.1).
 pub(super) const WIDE_TASKS: u16 = 120;
@@ -270,6 +278,45 @@ const ISS_W: usize = 8;
 const STATE_W: usize = 12;
 
 impl TaskCols {
+    /// The columns for `w` cells; `listening` reserves the listening
+    /// suffix after the State word when Point can spare it.
+    fn fit_listening(w: usize, listening: bool) -> Self {
+        let mut cols = Self::fit(w);
+        if !listening {
+            return cols;
+        }
+        if cols.state && cols.point >= 12 + LISTEN_SUFFIX_W {
+            cols.point -= LISTEN_SUFFIX_W;
+            cols.suffix = LISTEN_SUFFIX_W;
+            return cols;
+        }
+        // UX review 2: Point, then Requests, give way before the State word
+        // and its `listening` suffix (Check keeps at least 12 cells).
+        let keep = LEAD + ISS_W + STATE_W + LISTEN_SUFFIX_W;
+        let with_req = keep + REQ_W;
+        if w >= with_req + 13 {
+            return Self {
+                check: w - with_req - 1,
+                point: 0,
+                issues: true,
+                state: true,
+                suffix: LISTEN_SUFFIX_W,
+                requests: true,
+            };
+        }
+        if w >= keep + 13 {
+            return Self {
+                check: w - keep - 1,
+                point: 0,
+                issues: true,
+                state: true,
+                suffix: LISTEN_SUFFIX_W,
+                requests: false,
+            };
+        }
+        cols
+    }
+
     fn fit(w: usize) -> Self {
         let mut issues = true;
         let mut state = true;
@@ -291,6 +338,8 @@ impl TaskCols {
                 point: 0,
                 issues,
                 state,
+                suffix: 0,
+                requests: true,
             };
         }
         let check = (rem * 44 / 100).max(16);
@@ -299,6 +348,8 @@ impl TaskCols {
             point: rem - check,
             issues,
             state,
+            suffix: 0,
+            requests: true,
         }
     }
 }
@@ -358,7 +409,8 @@ pub(super) fn parent_ref(number: u32, plain: bool) -> String {
     }
 }
 
-fn sev_upper(s: Severity) -> &'static str {
+/// A severity as the badge spells it (`HIGH`, `MED`, …).
+pub(crate) fn sev_upper(s: Severity) -> &'static str {
     match s {
         Severity::Critical => "CRIT",
         Severity::High => "HIGH",
@@ -397,6 +449,15 @@ fn draw_tasks(
     if marked > 0 {
         title.push_str(&format!(" · {marked} marked"));
     }
+    // SC3 §2.4: the late tasks, by the word (the row's chip may be `!`).
+    let late = tool
+        .tasks()
+        .iter()
+        .filter(|t| t.record.as_ref().is_some_and(|r| r.late > 0))
+        .count();
+    if late > 0 {
+        title.push_str(&format!(" · {late} late"));
+    }
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
@@ -404,14 +465,20 @@ fn draw_tasks(
         return;
     }
     let w = usize::from(inner.width);
-    let cols = TaskCols::fit(w);
+    let listening = tool
+        .tasks()
+        .iter()
+        .any(|t| matches!(task_oob_state(t, cx.now), Some(OobState::Listening(_))));
+    let cols = TaskCols::fit_listening(w, listening);
     let plain = theme.glyphs == crate::shell::glyphs::Glyphs::Plain;
     // Column header (muted).
     let mut head = format!("{:LEAD$}{}", "  #", col("Check", cols.check + 1));
     if cols.point > 0 {
         head.push_str(&col("Point", cols.point));
     }
-    head.push_str(&col("Requests", REQ_W));
+    if cols.requests {
+        head.push_str(&col("Requests", REQ_W));
+    }
     if cols.issues {
         head.push_str(&col("Issues", ISS_W));
     }
@@ -423,7 +490,23 @@ fn draw_tasks(
         Rect::new(inner.x, inner.y, inner.width, 1),
     );
     let body_y = inner.y + 1;
-    let body_h = inner.height - 1;
+    let mut body_h = inner.height - 1;
+    // SC3 §6: while a task listens, the last row says for how long (muted).
+    if listening && body_h > 2 {
+        body_h -= 1;
+        let hint = format!(
+            " Out-of-band checks listen for {} after a scan.",
+            super::late_words(
+                hexe_core::scanner::MAX_LISTEN
+                    .as_secs()
+                    .saturating_mul(1000)
+            )
+        );
+        frame.render_widget(
+            Paragraph::new(col(&hint, w)).style(theme.muted()),
+            Rect::new(inner.x, body_y + body_h, inner.width, 1),
+        );
+    }
     // Keep the selected row in view.
     let rows = usize::from(body_h);
     let first = tool.sel_task().saturating_sub(rows.saturating_sub(1));
@@ -449,6 +532,12 @@ fn draw_tasks(
             .map_or_else(|| "   ".to_owned(), |n| format!("{n:>3}"));
         // The state glyph, at every width (the State word sheds first).
         let (glyph, glyph_style) = state_glyph(&task.state, plain, theme);
+        // SC3 §2.4: once the State column is shed, a late task's glyph is
+        // `!` (the word `late` is in the title).
+        let (glyph, glyph_style) = match task_oob_state(task, cx.now) {
+            Some(OobState::Late) if !cols.state => ("!", Style::default().fg(theme.warn)),
+            _ => (glyph, glyph_style),
+        };
         let mut spans = vec![
             Span::styled(marker.to_owned(), base),
             Span::styled(format!("{num} "), theme.muted().patch(base)),
@@ -503,10 +592,12 @@ fn draw_tasks(
         } else {
             theme.base()
         };
-        spans.push(Span::styled(
-            col(&task.requests_text(), REQ_W),
-            req_style.patch(base),
-        ));
+        if cols.requests {
+            spans.push(Span::styled(
+                col(&task.requests_text(), REQ_W),
+                req_style.patch(base),
+            ));
+        }
         if cols.issues {
             let (n, worst) = tool.issue_summary(task);
             let (text, style) = match (n, worst) {
@@ -517,13 +608,28 @@ fn draw_tasks(
             spans.push(Span::styled(col(&text, ISS_W), style.patch(base)));
         }
         if cols.state {
-            let word = task.state.word();
-            let style = match &task.state {
-                TaskState::Running => theme.base().add_modifier(Modifier::BOLD),
-                TaskState::Rejected(_) => Style::default().fg(theme.warn),
-                _ => theme.muted(),
+            // SC3 §2.1: a late hit reopened it (`! late`, the word carries it,
+            // `warn` is second); an out-of-band task still listening keeps its
+            // verdict and adds ` · listening 2m` when the width allows.
+            let (word, style) = match task_oob_state(task, cx.now) {
+                Some(OobState::Late) => ("! late".to_owned(), Style::default().fg(theme.warn)),
+                Some(OobState::Listening(min)) if cols.suffix > 0 => (
+                    format!("{} · {}", task.state.word(), listening_word(min)),
+                    theme.muted(),
+                ),
+                Some(OobState::Listening(_)) | None => (
+                    task.state.word().to_owned(),
+                    match &task.state {
+                        TaskState::Running => theme.base().add_modifier(Modifier::BOLD),
+                        TaskState::Rejected(_) => Style::default().fg(theme.warn),
+                        _ => theme.muted(),
+                    },
+                ),
             };
-            spans.push(Span::styled(col(word, STATE_W), style.patch(base)));
+            spans.push(Span::styled(
+                col(&word, STATE_W + cols.suffix),
+                style.patch(base),
+            ));
         }
         let row = Rect::new(inner.x, y, inner.width, 1);
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), row);
@@ -596,7 +702,20 @@ fn draw_ran(
         } => Some((reason.as_str(), *requests)),
         _ => None,
     };
+    let late = matches!(task_oob_state(task, cx.now), Some(OobState::Late));
     let result = match (inconclusive, task_reason(task)) {
+        // SC8.c: the marker it planted surfaced in a later response.
+        _ if late && !rec.plants.is_empty() => format!(
+            "Matched · late · the planted marker surfaced in another response{}",
+            tool.traced_gap_of(&rec.id)
+                .map(|ms| format!(" {} after the plant", super::late_words(ms)))
+                .unwrap_or_default()
+        ),
+        // SC3 §2.3: a late hit reopened it: `Matched · late` and the gap.
+        _ if late => format!(
+            "Matched · late · the Oracle was called{}",
+            late_gap(tool, task)
+        ),
         // §7: `? inconclusive`, never drawn like done; the plain words follow.
         (Some(_), _) => format!("? inconclusive · {} requests", task.requests_text()),
         (None, Some((kind, reason))) => format!("{kind} · {reason}"),
@@ -607,18 +726,30 @@ fn draw_ran(
     } else {
         theme.base()
     };
-    let mut lines = vec![Line::from(vec![
-        label("Result"),
-        Span::styled(result, result_style),
-    ])];
+    let mut lines = if late {
+        // Long: hang its wrap under the text, not under the label.
+        hanging(
+            label("Result"),
+            &result,
+            result_style,
+            usize::from(inner.width),
+        )
+    } else {
+        vec![Line::from(vec![
+            label("Result"),
+            Span::styled(result, result_style),
+        ])]
+    };
     if let Some((reason, sent)) = inconclusive {
         let chain = tool.pane_chain(TASKS);
-        let words = inconclusive_words(reason, sent, rec.budget);
+        let listening = matches!(task_oob_state(task, cx.now), Some(OobState::Listening(_)));
+        let words = inconclusive_words(reason, sent, rec.budget, listening);
         let filled = crate::tools::fill_marked(&words, &chain, &cx.labels, &cx.values);
         let mut l = filled.line(theme.base(), theme);
         l.spans.insert(0, Span::raw(" ".repeat(15)));
         lines.push(l);
     }
+    lines.extend(oob_lines(tool, task, cx, usize::from(inner.width)));
     lines.extend([
         Line::from(vec![label("Request"), value(request)]),
         Line::from(vec![
@@ -629,6 +760,17 @@ fn draw_ran(
             label("Check"),
             value(format!("{} · {}", spec.check_name, sev_word(task.severity))),
         ]),
+    ]);
+    // SC5 §3: the parameters it ran with (a secret as `•••`), only for a
+    // check that declares any.
+    if let Some(p) = spec
+        .check
+        .as_ref()
+        .and_then(|c| crate::scan_params::params_line(c.params(), &spec.params))
+    {
+        lines.push(Line::from(vec![label("Params"), value(p)]));
+    }
+    lines.extend([
         Line::from(vec![
             label("Recipe"),
             value(super::form::recipe_label(&spec.recipe, spec.check.as_ref())),
@@ -665,6 +807,7 @@ fn draw_ran(
         ]));
     }
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+    unhang(frame, inner);
 }
 
 /// `GET /search?q=…`: the request line, escaped and cut.
@@ -1046,6 +1189,10 @@ pub(super) enum Inconclusive {
     Noisy,
     /// The request budget ran out with payloads left.
     Budget,
+    /// The Oracle saw nothing for the run's probes (SC3 §4).
+    NoReply,
+    /// No Oracle backend: nothing was sent (SC3 §3).
+    NoOracle,
 }
 
 /// The kind of an engine's inconclusive `reason`, when it is one §7 words.
@@ -1055,13 +1202,182 @@ pub(super) fn inconclusive_kind(reason: &str) -> Option<Inconclusive> {
         Some(Inconclusive::Noisy)
     } else if r.contains("budget") {
         Some(Inconclusive::Budget)
+    } else if r.contains("no out-of-band interaction") {
+        Some(Inconclusive::NoReply)
+    } else if r.contains("oracle is not running") || r.contains("oracle not ready") {
+        Some(Inconclusive::NoOracle)
     } else {
         None
     }
 }
 
-/// The Ran card's plain-words verdict line of an inconclusive run (§7).
-fn inconclusive_words(reason: &str, sent: usize, budget: usize) -> String {
+/// Where an out-of-band task stands after its run (SC3 §2.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OobState {
+    /// A late hit reopened it.
+    Late,
+    /// Still listening for late hits: whole minutes left (at least 1).
+    Listening(u64),
+}
+
+/// The out-of-band state of `task` at `now`, when it has one.
+pub(super) fn task_oob_state(task: &ScanTask, now: std::time::SystemTime) -> Option<OobState> {
+    let rec = task.record.as_ref()?;
+    if rec.late > 0 {
+        return Some(OobState::Late);
+    }
+    let until = rec.listen_until_ms?;
+    let now_ms = now
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+    let left = until.checked_sub(now_ms).filter(|l| *l > 0)?;
+    Some(OobState::Listening(left.div_ceil(60_000).max(1)))
+}
+
+/// `listening 2m`, `listening 10m` (the window is at most 10 min).
+fn listening_word(min: u64) -> String {
+    format!("listening {min}m")
+}
+
+/// The Ran card's out-of-band lines (SC3 §2.3, §4): the late verdict, the
+/// listening state or the closed window, the interactions and the caveat.
+fn oob_lines(tool: &Scanner, task: &ScanTask, cx: &RenderCx, width: usize) -> Vec<Line<'static>> {
+    let theme = cx.theme;
+    let mut out = Vec::new();
+    // The card wraps with `trim`, so every line leads with its label.
+    let label = |k: &str| Span::styled(format!("{k:<15}"), theme.muted());
+    let pad = || label("Listen");
+    let views = task_oast_views(tool, task);
+    match task_oob_state(task, cx.now) {
+        // The Result line says it (`Matched · late · …`).
+        Some(OobState::Late) => {}
+        Some(OobState::Listening(min)) => out.push(Line::from(vec![
+            pad(),
+            Span::styled(
+                format!("… listening {min}m more · a late call reopens the scan"),
+                theme.muted(),
+            ),
+        ])),
+        None => {
+            let silent = matches!(
+                &task.state,
+                TaskState::Finished {
+                    verdict: ScanVerdictView::Inconclusive(r),
+                    ..
+                } if inconclusive_kind(r) == Some(Inconclusive::NoReply)
+            );
+            if silent {
+                out.push(Line::from(vec![
+                    pad(),
+                    Span::styled("Listen window closed · nothing arrived", theme.muted()),
+                ]));
+            }
+        }
+    }
+    for v in &views {
+        for r in &v.rows {
+            let when = r.late_by_ms.map(super::late_short).unwrap_or_default();
+            let text = format!(
+                "{:<5} {} from {}  {when}",
+                r.channel,
+                crate::ui::ellipsize(&r.label, 12),
+                r.client
+            );
+            out.push(Line::from(vec![
+                label("Evidence"),
+                Span::styled(text.trim_end().to_owned(), theme.base()),
+            ]));
+        }
+    }
+    if views.iter().any(|v| v.late_by_ms.is_some()) {
+        out.extend(hanging(
+            label("Note"),
+            "Another request or a person may have fetched it. Late hits are leads.",
+            theme.muted(),
+            width,
+        ));
+    }
+    out
+}
+
+/// The Oracle evidence of task `task`'s issues.
+fn task_oast_views<'a>(tool: &'a Scanner, task: &ScanTask) -> Vec<&'a crate::engine::ScanOastView> {
+    tool.issues
+        .iter()
+        .filter(|r| r.task == task.id && task.id != 0)
+        .filter_map(|r| tool.oast_of(r.id))
+        .collect()
+}
+
+/// ` 4 min 12 s after the scan ended` (empty when the gap is unknown).
+fn late_gap(tool: &Scanner, task: &ScanTask) -> String {
+    task_oast_views(tool, task)
+        .iter()
+        .find_map(|v| v.late_by_ms)
+        .map(|ms| format!(" {} after the scan ended", super::late_words(ms)))
+        .unwrap_or_default()
+}
+
+/// A layout-only marker the card's `trim` wrap keeps (U+2800 is not
+/// whitespace), so a continuation line hangs under its text. It never
+/// reaches the screen: [`unhang`] turns it into a space once the card is
+/// drawn (QA-2629: copied card text holds plain spaces only).
+const HANG: char = '\u{2800}';
+
+/// Replaces every [`HANG`] marker drawn in `area` with a plain space.
+fn unhang(frame: &mut Frame, area: Rect) {
+    let mut marker = [0u8; 4];
+    let marker: &str = HANG.encode_utf8(&mut marker);
+    let buf = frame.buffer_mut();
+    for y in area.top()..area.bottom() {
+        for x in area.left()..area.right() {
+            if let Some(cell) = buf.cell_mut((x, y)) {
+                if cell.symbol() == marker {
+                    cell.set_symbol(" ");
+                }
+            }
+        }
+    }
+}
+
+/// `text` after `head` (a 15-cell label), wrapped to `width` by hand with
+/// its continuation lines indented under the text (UX review 6).
+fn hanging(head: Span<'static>, text: &str, style: Style, width: usize) -> Vec<Line<'static>> {
+    let room = width.saturating_sub(15).max(20);
+    let mut rows: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for word in text.split(' ') {
+        let next = if cur.is_empty() {
+            word.chars().count()
+        } else {
+            cur.chars().count() + 1 + word.chars().count()
+        };
+        if next > room && !cur.is_empty() {
+            rows.push(std::mem::take(&mut cur));
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(word);
+    }
+    rows.push(cur);
+    let mut head = Some(head);
+    rows.into_iter()
+        .map(|row| {
+            let lead = head.take().unwrap_or_else(|| {
+                let mut pad = String::from(HANG);
+                pad.push_str(&" ".repeat(14));
+                Span::raw(pad)
+            });
+            Line::from(vec![lead, Span::styled(row, style)])
+        })
+        .collect()
+}
+
+/// The Ran card's plain-words verdict line of an inconclusive run (§7);
+/// `listening`: a no-reply run is still listening for late hits (the
+/// window is named only then; a closed one says so on its own line).
+fn inconclusive_words(reason: &str, sent: usize, budget: usize, listening: bool) -> String {
     match inconclusive_kind(reason) {
         Some(Inconclusive::Noisy) => "Inconclusive · the baseline changed too much between \
              samples to compare. Nothing was ruled out. Try again, or lower Calibrate \
@@ -1071,8 +1387,59 @@ fn inconclusive_words(reason: &str, sent: usize, budget: usize) -> String {
             "Inconclusive · stopped at {sent} of {budget} requests with payloads left. \
              Nothing was ruled out. Raise Max requests… ({{scanner.rerun_edit}})"
         ),
+        Some(Inconclusive::NoReply) => {
+            let wait = reason_wait_secs(reason);
+            let within = wait.map(|w| format!(" in {w} s")).unwrap_or_default();
+            let listen = wait
+                .filter(|_| listening)
+                .map(|w| format!(" (HEXE keeps listening for {})", listen_words(w)))
+                .unwrap_or_default();
+            format!(
+                "Inconclusive · the Oracle saw nothing for {sent} probes{within}. This does \
+                 not mean the target is safe: it may fetch later{listen}, or not call out \
+                 at all."
+            )
+        }
+        Some(Inconclusive::NoOracle) => "Inconclusive · needs an Oracle backend: nothing \
+             was sent. Set [oracle] in Settings › Oracle."
+            .to_owned(),
         None => format!("Inconclusive · {reason}. Nothing was ruled out."),
     }
+}
+
+/// `dns, http`: each channel of `rows` once, in a fixed order whatever
+/// order the interactions came in.
+pub(super) fn oracle_channels(rows: &[crate::engine::notice::ScanOastRow]) -> String {
+    let mut kinds: Vec<&str> = rows.iter().map(|r| r.channel).collect();
+    kinds.sort_unstable_by_key(|c| (channel_rank(c), *c));
+    kinds.dedup();
+    kinds.join(", ")
+}
+
+/// The order evidence channels are named in (`dns, http, smtp`).
+fn channel_rank(channel: &str) -> u8 {
+    match channel {
+        "dns" => 0,
+        "http" => 1,
+        "smtp" => 2,
+        _ => 3,
+    }
+}
+
+/// The wait an engine no-reply reason names (`… within 10 s …`).
+fn reason_wait_secs(reason: &str) -> Option<u64> {
+    let rest = reason.split("within ").nth(1)?;
+    let n = rest.split(" s").next()?;
+    n.trim().parse().ok()
+}
+
+/// How long HEXE listens after a wait of `wait` s, in words (the check's
+/// wait × 60, at most 10 min; `hexe_core::scanner::late`).
+fn listen_words(wait: u64) -> String {
+    let secs = wait
+        .saturating_mul(60)
+        .min(hexe_core::scanner::MAX_LISTEN.as_secs());
+    super::late_words(secs.saturating_mul(1000))
 }
 
 /// `4,210`: a count with thousands separators (the sweep's chip).
@@ -1234,6 +1601,17 @@ fn issue_line(
     } else {
         v.name.clone()
     };
+    // SC3 §2.2: a row with a late occurrence says so by the word and `!`.
+    let check = if row
+        .members
+        .iter()
+        .filter_map(|i| tool.issues.get(*i))
+        .any(|o| tool.late_ms_of(o.id).is_some())
+    {
+        format!("! late · {check}")
+    } else {
+        check
+    };
     let mut spans = vec![
         Span::styled(format!("{glyph} "), theme.muted().patch(base)),
         Span::styled(
@@ -1356,7 +1734,26 @@ fn draw_detail(
         Side::Request => "request",
         Side::Response => "response",
     };
-    let title = format!("Issue detail · {side}");
+    // SC5: a strip names the stop shown (`b response · hexeFALSE · #44`,
+    // `step 2 of 2 · original · …`); diff mode says so.
+    let title = match tool.strip().and_then(|s| s.shown().map(|st| (s, st))) {
+        Some((s, _)) if s.diff.is_some() => "Issue detail · b against a".to_owned(),
+        Some((s, st)) => match &s.kind {
+            super::strip::StripKind::Pair { a, b } => {
+                let payload = match st.label.as_str() {
+                    "a" => format!(" · {a}"),
+                    "b" => format!(" · {b}"),
+                    _ => String::new(),
+                };
+                format!("Issue detail · {} {side}{payload} · #{}", st.label, st.txn)
+            }
+            super::strip::StripKind::Steps => match s.step_title(st) {
+                Some(t) => format!("Issue detail · {t} · {side} · #{}", st.txn),
+                None => format!("Issue detail · {side} · #{}", st.txn),
+            },
+        },
+        None => format!("Issue detail · {side}"),
+    };
     let block = pane_block(&title, focused, theme);
     let mut inner = block.inner(rect);
     frame.render_widget(block, rect);
@@ -1368,7 +1765,37 @@ fn draw_detail(
             crate::tools::evidence::EvidenceView::VIEW_CAP_KIB
         )
     });
-    let note = past.or_else(|| {
+    // SC3 §2.3: an out-of-band issue names its interactions and the way to
+    // open them in Oracle.
+    let oracle = tool
+        .issues()
+        .get(tool.sel_issue())
+        .and_then(|row| tool.oast_of(row.id))
+        .and_then(|o| {
+            let first = o.rows.first()?;
+            let late = o
+                .late_by_ms
+                .map(|ms| format!(" · late {}", super::late_short(ms)))
+                .unwrap_or_default();
+            Some(format!(
+                " oracle · {} from {}{late}",
+                oracle_channels(&o.rows),
+                first.client
+            ))
+        });
+    // SC8.c: a stored-input surfacing names both of its transactions.
+    let traced = tool.issues().get(tool.sel_issue()).and_then(|row| {
+        let t = tool.traced_of(row.id)?;
+        let (plant, seen) = match row.view.txns.as_slice() {
+            [plant, .., seen] => (*plant, *seen),
+            _ => return None,
+        };
+        Some(format!(
+            " stored input · planted in #{plant} · surfaced in #{seen} · late {}",
+            super::late_short(t.late_by_ms)
+        ))
+    });
+    let note = past.or(oracle).or(traced).or_else(|| {
         tool.issues().get(tool.sel_issue()).and_then(|row| {
             let v = &row.view;
             match (&v.verify, v.payload.is_empty()) {
@@ -1385,6 +1812,34 @@ fn draw_detail(
             row,
         );
         inner.height -= 1;
+    }
+    if let Some(s) = tool.strip() {
+        if inner.height >= 4 {
+            draw_strip(
+                s,
+                Rect::new(inner.x, inner.y, inner.width, 1),
+                frame,
+                hits,
+                theme,
+            );
+            inner.y += 1;
+            inner.height -= 1;
+            if s.kind == super::strip::StripKind::Steps && inner.height >= 4 {
+                draw_thread(
+                    s,
+                    Rect::new(inner.x, inner.y, inner.width, 1),
+                    frame,
+                    hits,
+                    theme,
+                );
+                inner.y += 1;
+                inner.height -= 1;
+            }
+        }
+        if let Some(d) = &s.diff {
+            draw_diff(d, inner, frame, theme);
+            return;
+        }
     }
     let ev = tool.evidence();
     let view = ev.render(inner, frame.buffer_mut(), theme, focused);
@@ -1443,4 +1898,211 @@ fn col(s: &str, width: usize) -> String {
         out.extend(std::iter::repeat_n(' ', pad));
         out
     }
+}
+
+/// The SC5 pair or step strip: one row of click targets over the viewer
+/// (`docs/ux/scanner-params.md` §4–§5). The shown stop is bold, the
+/// others muted; at 80 columns sizes go first, then the status words,
+/// never the payloads.
+fn draw_strip(
+    s: &super::strip::Strip,
+    r: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    use super::strip::StripKind;
+    let wide = r.width >= 100;
+    let mut parts: Vec<(String, Style, Option<Action>)> = Vec::new();
+    for (i, st) in s.stops.iter().enumerate() {
+        let shown = i == s.at;
+        let style = if shown {
+            theme.base().add_modifier(ratatui::style::Modifier::BOLD)
+        } else {
+            theme.muted()
+        };
+        let click = Some(Action::Scanner(ScannerCmd::StripStop(
+            u8::try_from(i).unwrap_or(u8::MAX),
+        )));
+        let lead = if shown { "▸ " } else { "  " };
+        let text = match &s.kind {
+            StripKind::Pair { a, b } => {
+                let payload = match st.label.as_str() {
+                    "a" => format!(" {a}"),
+                    "b" => format!(" {b}"),
+                    _ => String::new(),
+                };
+                let size = s
+                    .response_word(st.txn)
+                    .filter(|_| wide)
+                    .map(|w| format!("  {w}"))
+                    .unwrap_or_default();
+                format!("{lead}{}{payload}{size}", st.label)
+            }
+            StripKind::Steps => format!("{lead}{} · #{}", s.step_word(st), st.txn),
+        };
+        parts.push((text, style, click));
+        // The pair's verdict words after `a` and `b`.
+        if let StripKind::Pair { .. } = s.kind {
+            let word = match st.label.as_str() {
+                "a" => s.a_like_baseline().map(|same| {
+                    if same {
+                        (if wide { " · same as baseline" } else { " ≈" }, theme.ok)
+                    } else {
+                        (if wide { " · differs" } else { " ≠" }, theme.warn)
+                    }
+                }),
+                "b" => s.b_differs().map(|d| {
+                    if d {
+                        (if wide { " · differs" } else { " ≠" }, theme.warn)
+                    } else {
+                        (if wide { " · same as a" } else { " ≈" }, theme.ok)
+                    }
+                }),
+                _ => None,
+            };
+            if let Some((w, c)) = word {
+                parts.push((w.to_owned(), Style::default().fg(c), None));
+            }
+        }
+        parts.push(("   ".to_owned(), Style::default(), None));
+    }
+    if s.is_pair() {
+        let label = if s.diff.is_some() {
+            "▸ response"
+        } else {
+            "▸ diff"
+        };
+        parts.push((
+            label.to_owned(),
+            Style::default().fg(theme.accent),
+            Some(Action::Scanner(ScannerCmd::EvidenceDiff)),
+        ));
+    }
+    let mut x = r.x;
+    for (text, style, click) in parts {
+        let w = crate::ui::width(&text);
+        if x >= r.right() {
+            break;
+        }
+        let w = w.min(r.right() - x);
+        let cell = Rect::new(x, r.y, w, 1);
+        frame.render_widget(
+            Paragraph::new(crate::ui::ellipsize(&text, w)).style(style),
+            cell,
+        );
+        if let Some(a) = click {
+            hits.push(cell, HitTarget::Button(Box::new(a)));
+        }
+        x += w;
+    }
+}
+
+/// The step strip's marker thread (§5): `marker … planted by #41 (step 1,
+/// <context>) ▸ found in #42 response`; the right half goes first.
+fn draw_thread(
+    s: &super::strip::Strip,
+    r: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let Some(plant) = s.planting() else {
+        return;
+    };
+    let found = s.stops.iter().rev().find(|st| st.txn != plant.txn);
+    let left = format!(
+        " marker {}  planted by #{} ({}, {})",
+        s.marker,
+        plant.txn,
+        s.step_word(plant),
+        s.context
+    );
+    let right = found.map(|f| format!("  ▸ found in #{} response", f.txn));
+    let lw = crate::ui::width(&left).min(r.width);
+    let cell = Rect::new(r.x, r.y, lw, 1);
+    frame.render_widget(
+        Paragraph::new(crate::ui::ellipsize(&left, lw)).style(theme.muted()),
+        cell,
+    );
+    if let Some(i) = s.stops.iter().position(|st| st.txn == plant.txn) {
+        hits.push(
+            cell,
+            HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::StripStop(
+                u8::try_from(i).unwrap_or(u8::MAX),
+            )))),
+        );
+    }
+    if let (Some(right), Some(f)) = (right, found) {
+        let rw = crate::ui::width(&right);
+        if lw + rw <= r.width {
+            let cell = Rect::new(r.x + lw, r.y, rw, 1);
+            frame.render_widget(Paragraph::new(right).style(theme.muted()), cell);
+            if let Some(i) = s.stops.iter().position(|st| st.txn == f.txn) {
+                hits.push(
+                    cell,
+                    HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::StripStop(
+                        u8::try_from(i).unwrap_or(u8::MAX),
+                    )))),
+                );
+            }
+        }
+    }
+}
+
+/// The pair diff (§4): `+`/`-` lines on the Comparer's `diff.add` /
+/// `diff.remove` backgrounds, dynamic lines muted with `~`, a footer with
+/// the counts. A view: the bytes are never edited.
+fn draw_diff(d: &super::strip::PairDiff, r: Rect, frame: &mut Frame, theme: &Theme) {
+    use super::strip::PairDiff;
+    let PairDiff::Lines {
+        lines,
+        differ,
+        ignored,
+    } = d
+    else {
+        frame.render_widget(
+            Paragraph::new(" too large to diff · showing the response").style(theme.muted()),
+            Rect::new(r.x, r.y, r.width, 1.min(r.height)),
+        );
+        return;
+    };
+    if r.height == 0 {
+        return;
+    }
+    let body = r.height.saturating_sub(1);
+    let mut out: Vec<Line> = Vec::new();
+    if *differ == 0 {
+        out.push(Line::from(Span::styled(
+            " no lines differ after ignoring dynamic content",
+            theme.muted(),
+        )));
+    }
+    for l in lines
+        .iter()
+        .take(usize::from(body).saturating_sub(out.len()))
+    {
+        let text = crate::ui::escape::escaped_text(&l.text);
+        let style = match l.mark {
+            '+' => Style::default().bg(theme.diff_add).fg(theme.text),
+            '-' => Style::default().bg(theme.diff_remove).fg(theme.text),
+            '~' => theme.muted(),
+            _ => theme.base(),
+        };
+        out.push(Line::from(Span::styled(
+            format!("{} {text}", l.mark),
+            style,
+        )));
+    }
+    frame.render_widget(Paragraph::new(out), Rect::new(r.x, r.y, r.width, body));
+    let lines_word = if *differ == 1 {
+        "1 line differs".to_owned()
+    } else {
+        format!("{differ} lines differ")
+    };
+    let footer = format!(" {lines_word} · {ignored} ignored as dynamic");
+    frame.render_widget(
+        Paragraph::new(footer).style(theme.muted()),
+        Rect::new(r.x, r.y + body, r.width, 1),
+    );
 }

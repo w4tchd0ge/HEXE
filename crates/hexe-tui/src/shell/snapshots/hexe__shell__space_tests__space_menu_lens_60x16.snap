@@ -4,7 +4,7 @@ assertion_line: 110
 expression: a.screen()
 ---
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Go             Act on #2      Find           App          
+  Go             Act on #19     Find           App          
   Traffic   20 ▸ recast         / filter       modes…       
   Held       0   ritual         ; in bodies    bench      0 
   Map        0   scan points    . pivot        event log    

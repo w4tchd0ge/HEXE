@@ -153,6 +153,63 @@ impl AppState {
         }
     }
 
+    /// SC4 §5.3: an intrusive check's quick scan asks `Run <check> (changes
+    /// server state)?`, Cancel the default. Confirmed, it goes on to the
+    /// scope gate like any other scan. One question at a time: another
+    /// intrusive scan fired while it is open is refused (nothing is sent).
+    pub(crate) fn ask_intrusive_scan(&mut self, request: ScanRequest) {
+        let asked = |d: &crate::dialog::Dialog| d.purpose == crate::dialog::Purpose::IntrusiveScan;
+        let open = matches!(&self.overlay, Some(super::Overlay::Dialog(d)) if asked(d))
+            || self.deferred.iter().any(asked);
+        if self.intrusive_scan.is_some() && open {
+            self.toast(
+                "Not scanned · answer the open question first",
+                ToastLevel::Warn,
+            );
+            return;
+        }
+        let name = crate::tools::proxy::columns::clean(&request.spec.check_name);
+        let mut d = crate::dialog::Dialog::destructive(
+            crate::tools::ToolId::Scanner,
+            format!("Run {name} (changes server state)?"),
+            vec![
+                "This check is intrusive: it can change data on the server or lock an account."
+                    .to_owned(),
+                "Nothing is sent unless you choose Run.".to_owned(),
+            ],
+            ("runs it", "sends nothing"),
+            "Run",
+            crate::action::Action::Cancel,
+        )
+        .sized_to_content();
+        d.purpose = crate::dialog::Purpose::IntrusiveScan;
+        d.trigger = None;
+        d.arm(Vec::new(), None);
+        self.intrusive_scan = Some(Box::new(request));
+        // An armed recipe's scan fires when its read lands, maybe over
+        // another overlay: never replace it, wait for it.
+        if self.overlay.is_none() {
+            self.show_dialog(d);
+        } else {
+            self.deferred.push(d);
+        }
+    }
+
+    /// The intrusive scan question's answer: `Run` hands the scan to the
+    /// scope gate; Cancel or Esc sends nothing.
+    pub(crate) fn intrusive_scan_answer(&mut self, run: bool) {
+        let Some(request) = self.intrusive_scan.take() else {
+            return;
+        };
+        if !run {
+            self.toast("Not scanned · nothing was sent", ToastLevel::Info);
+            return;
+        }
+        if let Some(engine) = self.engine.clone() {
+            self.gate_scan(&engine, *request);
+        }
+    }
+
     /// The quick scan's question is shown or waiting to be shown.
     fn scope_scan_asked(&self) -> bool {
         let asks = |d: &crate::dialog::Dialog| d.purpose == crate::dialog::Purpose::ScopeScan;

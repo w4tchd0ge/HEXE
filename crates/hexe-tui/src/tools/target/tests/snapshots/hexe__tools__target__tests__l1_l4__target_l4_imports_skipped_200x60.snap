@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l1_l4.rs
-assertion_line: 174
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
  Site map   Services 3   Scope   Credentials   Graph                                                                                                                                                    
 ┏ ▸ Services · 3 hosts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Host · 192.0.2.10 ─────────────────────────────────────────────────────────────────────┐
 ┃ / filter…                                                                       scope open closed filtered ┃│ Address     192.0.2.10                                                                 │

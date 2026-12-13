@@ -278,6 +278,7 @@ impl ExampleSlot {
 pub fn force_options(o: &mut super::EngineOptions) {
     o.oracle = None;
     o.plugins_dir = None;
+    o.data_dir = None;
     o.checks_dir = None;
     o.vars_file = None;
     o.hooks_file = None;

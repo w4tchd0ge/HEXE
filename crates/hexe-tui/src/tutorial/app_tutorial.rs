@@ -154,6 +154,18 @@ pub struct TutorialState {
     /// The Map card showed an intrusive Next row in the last check (U9:
     /// the `!` tip is a rising edge).
     pub(super) intrusive: bool,
+    /// The Scanner showed a pair issue in the last check (SC5: the pair
+    /// tip is a rising edge).
+    pub(super) pair_issue: bool,
+    /// SC7: the insertion reveal showed layered points last time we
+    /// looked (the `layered-reveal` tip is a rising edge).
+    pub(super) layered_reveal: bool,
+    /// QA-2903: Traffic › `proxy` showed rows hidden by its hide list last
+    /// time we looked (the `assets-hidden` tip is a rising edge).
+    pub(super) assets_hidden: bool,
+    /// An insertion dropdown listed a check row ending in `…` (SC5: the
+    /// params tour shows once the menu is closed).
+    pub(super) params_row_seen: bool,
     /// The Map card showed a busy untagged host in the last check (EG5b:
     /// the tags tip is a rising edge).
     pub(super) untagged_host: bool,
@@ -238,6 +250,10 @@ impl Default for TutorialState {
             preview: None,
             wrapped: false,
             intrusive: false,
+            pair_issue: false,
+            layered_reveal: false,
+            assets_hidden: false,
+            params_row_seen: false,
             untagged_host: false,
             transmuter_chain: false,
             transmuter_suggest: false,
@@ -298,6 +314,10 @@ fn overlay_name(o: &Overlay) -> &'static str {
         Overlay::Tutorial(_) => "tutorial",
         Overlay::CastForm(_) => "cast form",
         Overlay::EntityEdit(_) => "tags or note",
+        Overlay::ScanParams(_) => "scan params form",
+        Overlay::PortInUse(_) => "port in use",
+        Overlay::Findings(_) => "findings menu",
+        Overlay::Consent(_) => "plugin consent",
     }
 }
 
@@ -1375,6 +1395,13 @@ impl AppState {
                 self.tutorial_chapter_restore();
             }
             CardButton::Close | CardButton::KeepExploring => close(self),
+            CardButton::OpenBrowser => {
+                close(self);
+                // Playtest B4: the same action as the palette's and the
+                // navigation menu's (its confirm dialog follows).
+                let launch = Action::Browser(crate::tools::jobs::browser::BrowserCmd::Launch);
+                self.tutorial_queue(Vec::new(), Some(launch), Then::Nothing);
+            }
             CardButton::SetUpBrowser => {
                 close(self);
                 let open = Action::Walkthrough(crate::onboarding::WalkCmd::Open);
@@ -1424,9 +1451,26 @@ impl AppState {
             Action::ScrollDown if card.kind == CardKind::Map => {
                 set_row(self, (card.row + 1).min(chapters.saturating_sub(1)));
             }
+            // Playtest B4: Tab walks the last card's buttons (the browser
+            // offers, Keep exploring, Open a project); Enter runs the
+            // selected one, Keep exploring until Tab moved.
+            Action::FocusNext | Action::FocusPrev if card.kind == CardKind::Last => {
+                let n = crate::tutorial::last_buttons(self.browser_offer.offered())
+                    .0
+                    .len()
+                    .max(1);
+                let step = if *action == Action::FocusNext {
+                    1
+                } else {
+                    n - 1
+                };
+                set_row(self, (card.row % n + step) % n);
+                self.dirty = true;
+            }
             Action::Confirm | Action::Tutorial(TutorialCmd::Next) => match card.kind {
                 CardKind::Last => {
-                    self.tutorial_command(TutorialCmd::Card(CardButton::KeepExploring))
+                    let b = crate::tutorial::last_selected(card.row, self.browser_offer.offered());
+                    self.tutorial_command(TutorialCmd::Card(b))
                 }
                 CardKind::Map => {
                     let resume = self.tutorial.runner.as_ref().map(|r| {
@@ -1681,7 +1725,10 @@ impl AppState {
         let n = self
             .active_tool()
             .and_then(|t| crate::tools::tutorial_facts_of(t).list)
-            .and_then(|l| l.total);
+            // Playtest B8: Proxy history hides page assets by default, so
+            // the list may show fewer rows than were recorded; the count is
+            // only said when the list shows them all (else `the requests`).
+            .and_then(|l| l.total.filter(|t| l.shown == Some(*t)));
         words::fill_first(
             text,
             &self.tutorial_chains(),

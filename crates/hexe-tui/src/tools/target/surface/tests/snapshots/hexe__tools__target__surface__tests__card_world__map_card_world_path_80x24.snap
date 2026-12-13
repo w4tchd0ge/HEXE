@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
 assertion_line: 452
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ /api/v1/users/42 ────────────────────── path · shop.acme.test:443 · in scope ─
 ─ Methods 3 ────────────────────────────────────────────────────────────────────
@@ -13,7 +14,6 @@ expression: app.screen()
   #14  GET  200    412 B  proxy                                                 
 ▸ #15  PUT  200    388 B  proxy                                                 
 ─ Peek ───────────────────────────────────────────────────────────  brief  raw ─
-                                                                                
                                                                                 
                                                                                 
                                                                                 

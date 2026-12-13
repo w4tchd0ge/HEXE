@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 assertion_line: 940
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  ◇ Host notes    host-notes                                               5000+ 
 ━ ▸ Hosts · 5000+ rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/5000+ 
 ▸ host-0000.shop.test                                                           
@@ -11,7 +12,6 @@ expression: app.screen()
   host-0003.shop.test                                                           
   host-0004.shop.test                                                           
   host-0005.shop.test                                                           
-  host-0006.shop.test                                                           
  ! first 5000 rows shown                                                        
 ─ Log ──────────────────────────────────────────────────────────────────────────
  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 

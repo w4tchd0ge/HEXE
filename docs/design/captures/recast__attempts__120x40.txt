@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Recast ▾ 1 POST /api/login  2 GET /other  to https://shop.test:443                               attempts 1 200  2 404
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
 ━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 45 B · 10 ms ─────────────────── raw  render ─
@@ -8,7 +9,6 @@
   5 Cookie: sid=abc123                                      │
   6                                                         │
   7 {"user":"alice","pass":"x"}                             │
-                                                            │
                                                             │
                                                             │
                                                             │

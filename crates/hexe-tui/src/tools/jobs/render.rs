@@ -20,9 +20,11 @@ use ratatui::Frame;
 
 use super::actions::JobsCmd;
 use super::form::{FormFocus, FormTool, RunForm};
-use super::{status_word, Jobs, Lower, OUTPUT, SLOT_ROWS, SLOT_TEXT, TABLE};
+use super::text::View;
+use super::{status_word, Jobs, Lower, OUTPUT, SLOT_BODY, SLOT_ROWS, SLOT_TEXT, TABLE};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::render_view::select;
 use crate::theme::Theme;
 use crate::tools::proxy::columns;
 use crate::tools::recast::input::LineInput;
@@ -518,6 +520,8 @@ fn render_browser_strip(
                 }
                 let style = if seg.warn {
                     Style::default().fg(theme.warn)
+                } else if seg.muted {
+                    theme.muted()
                 } else {
                     theme.base()
                 };
@@ -759,11 +763,27 @@ fn render_lower(
         ..body
     };
     hits.note(index, SLOT_TEXT, LayoutNote::Area(text));
-    let (lines, button) = match j.lower {
-        Lower::Output => (output_lines(j, row, text, theme), None),
+    let (lines, button, body) = match j.lower {
+        Lower::Output => (output_lines(j, row, text, theme), None, None),
         Lower::Results => result_lines(j, row, text, theme),
     };
     frame.render_widget(Paragraph::new(lines), text);
+    // A5/F1: the result rows (cursor, click targets) and the selection,
+    // over the rows just drawn. Only the rows on screen are laid out.
+    let view = match body {
+        Some(body) => {
+            hits.note(index, SLOT_BODY, LayoutNote::Area(body.rect));
+            result_rows(j, index, body, focused, frame, hits, theme);
+            Some(body)
+        }
+        None if j.lower == Lower::Output => j.output_view_in(text),
+        None => None,
+    };
+    if let (Some(sel), Some(v)) = (j.sel.range(), view) {
+        let lines = j.lower_text();
+        let refs = select::visible(&lines, v.scroll.0, v.scroll.1, v.rect.width, v.rect.height);
+        select::paint(&lines, &refs, sel, v.rect, frame.buffer_mut(), theme);
+    }
     // L1: `[ Show in Services ]` under the import's line.
     if let Some(at) = button.filter(|r| *r < text.height) {
         let w = width(SHOW_IN_SERVICES).min(text.width);
@@ -853,7 +873,12 @@ fn shown_lines(j: &Jobs, row: &JobSummary, area: Rect, theme: &Theme) -> Vec<Lin
     };
     let note = || {
         Line::styled(
-            format!("… {older} earlier lines are stored with the job"),
+            // QA-2909: `1 earlier line is`, not `1 earlier lines are`.
+            if older == 1 {
+                "… 1 earlier line is stored with the job".to_owned()
+            } else {
+                format!("… {older} earlier lines are stored with the job")
+            },
             theme.muted().add_modifier(Modifier::ITALIC),
         )
     };
@@ -908,6 +933,58 @@ fn shown_lines(j: &Jobs, row: &JobSummary, area: Rect, theme: &Theme) -> Vec<Lin
         )));
     }
     out
+}
+
+/// Most alternative names a TLS result row lists (playtest I2).
+const TLS_ALT_NAMES: usize = 6;
+
+/// `Medium Legacy protocol`: an issue's severity word and kind, as the
+/// TLS result row writes them and [`tint_severities`] finds them again.
+fn issue_words(issue: &hexe_core::assets::TlsIssue) -> String {
+    format!("{} {}", issue.severity.label(), issue.kind.label())
+}
+
+/// Playtest I2: the severity word of every issue of a TLS result row in
+/// the theme's `severity.*` colour. The row's text is unchanged (the
+/// word says the severity without colour); only spans still in the row's
+/// base style are touched, so escapes keep theirs. A word a wrap split
+/// across two rows stays plain.
+pub(super) fn tint_severities(
+    line: Line<'static>,
+    t: &hexe_core::assets::TlsResult,
+    base: Style,
+    theme: &Theme,
+) -> Line<'static> {
+    let mut spans: Vec<Span<'static>> = line.spans;
+    for issue in &t.issues {
+        let words = issue_words(issue);
+        let word = issue.severity.label();
+        let style = crate::tools::findings::severity_style(issue.severity, theme);
+        let mut next: Vec<Span<'static>> = Vec::with_capacity(spans.len() + 2);
+        let mut done = false;
+        for span in spans {
+            let at = (!done && span.style == base)
+                .then(|| span.content.find(&words))
+                .flatten();
+            let Some(at) = at else {
+                next.push(span);
+                continue;
+            };
+            done = true;
+            let text = span.content.into_owned();
+            let (before, rest) = text.split_at(at);
+            let (sev, after) = rest.split_at(word.len().min(rest.len()));
+            if !before.is_empty() {
+                next.push(Span::styled(before.to_owned(), base));
+            }
+            next.push(Span::styled(sev.to_owned(), style));
+            if !after.is_empty() {
+                next.push(Span::styled(after.to_owned(), base));
+            }
+        }
+        spans = next;
+    }
+    Line::from(spans)
 }
 
 /// One result as a line.
@@ -972,11 +1049,35 @@ pub(super) fn result_text(d: &Discovery) -> String {
                 1 => "1 issue".to_owned(),
                 n => format!("{n} issues"),
             };
-            format!(
+            let mut line = format!(
                 "tls    {}{port}  {}  {issues}",
                 t.host,
                 t.enabled_protocols().join(" ")
-            )
+            );
+            // Playtest I2: who the certificate is for, then every issue
+            // with its severity word (tinted by [`tint_severities`]).
+            if let Some(c) = &t.cert {
+                if let Some(s) = c.subject.as_deref().filter(|s| !s.trim().is_empty()) {
+                    line.push_str(&format!("  subject {s}"));
+                }
+                let alt = hexe_core::assets::hosts_line::alt_names(c);
+                if !alt.is_empty() {
+                    let shown: Vec<&str> =
+                        alt.iter().take(TLS_ALT_NAMES).map(String::as_str).collect();
+                    line.push_str(&format!("  alt names ({}) {}", alt.len(), shown.join(", ")));
+                    if alt.len() > shown.len() {
+                        line.push_str(&format!(", +{} more", alt.len() - shown.len()));
+                    }
+                }
+            }
+            for (i, issue) in t.issues.iter().enumerate() {
+                line.push_str(if i == 0 { "  · " } else { "; " });
+                line.push_str(&issue_words(issue));
+                if !issue.detail.is_empty() {
+                    line.push_str(&format!(" ({})", issue.detail));
+                }
+            }
+            line
         }
         Discovery::Smb(r) => {
             let port = r.port.map_or_else(String::new, |p| format!(":{p}"));
@@ -1086,14 +1187,60 @@ pub(super) fn cut_rows(mut lines: Vec<String>, max: usize, cols: u16) -> Vec<Str
 /// The button under a job's import line (L1).
 pub const SHOW_IN_SERVICES: &str = "[ Show in Services ]";
 
-/// The Results lines, and the row of the `[ Show in Services ]` button
-/// when there is one.
+/// Marks the results drawn in `body`: each one's rows are a click target
+/// (`HitTarget::Row` of the lower pane), and the cursor's rows take the
+/// list selection style (bold only while the pane is focused; not drawn
+/// while text is selected).
+fn result_rows(
+    j: &Jobs,
+    index: TabId,
+    body: View,
+    focused: bool,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let lines = j.lower_text();
+    let rect = body.rect;
+    let refs = select::visible(&lines, body.scroll.0, 0, rect.width, rect.height);
+    // A text selection takes the bar's place: on the cursor row the two
+    // would read as one.
+    let cursor = j
+        .cursor_result()
+        .filter(|_| j.sel.range().is_none())
+        .map(|_| j.result_cursor.min(j.results().len().saturating_sub(1)));
+    for (k, rr) in refs.iter().enumerate() {
+        let Some(y) = u16::try_from(k).ok().filter(|k| *k < rect.height) else {
+            break;
+        };
+        let line = Rect::new(rect.x, rect.y + y, rect.width, 1);
+        if cursor == Some(rr.line) {
+            let style = if focused {
+                theme.selected()
+            } else {
+                theme.selected().remove_modifier(Modifier::BOLD)
+            };
+            frame.buffer_mut().set_style(line, style);
+        }
+        hits.push(
+            line,
+            HitTarget::Row {
+                tool: index,
+                pane: OUTPUT,
+                row: u64::try_from(rr.line).unwrap_or(u64::MAX),
+            },
+        );
+    }
+}
+
+/// The Results lines, the row of the `[ Show in Services ]` button when
+/// there is one, and where the result rows are (below the head lines).
 fn result_lines(
     j: &Jobs,
     row: &JobSummary,
     area: Rect,
     theme: &Theme,
-) -> (Vec<Line<'static>>, Option<u16>) {
+) -> (Vec<Line<'static>>, Option<u16>, Option<View>) {
     let rec = j.record.as_ref().filter(|r| r.summary.id == row.id);
     let Some(rec) = rec else {
         let text = if row.state.is_finished() {
@@ -1101,7 +1248,7 @@ fn result_lines(
         } else {
             "Results arrive when the job ends"
         };
-        return (vec![Line::styled(text, theme.muted())], None);
+        return (vec![Line::styled(text, theme.muted())], None, None);
     };
     let mut out = Vec::new();
     // L1: what became of an nmap job's output in Target › Services (kept
@@ -1160,13 +1307,13 @@ fn result_lines(
             out.extend(rows_of(e, style, theme, area.width, false));
         }
     }
-    let rows = usize::from(area.height).saturating_sub(out.len());
-    let max = rec.parsed.len().saturating_sub(rows);
-    let start = if j.shown.follow {
-        0
-    } else {
-        j.shown.top.min(max)
+    let head = u16::try_from(out.len()).unwrap_or(u16::MAX);
+    let body = Rect {
+        y: area.y.saturating_add(head.min(area.height)),
+        height: area.height.saturating_sub(head),
+        ..area
     };
+    let start = j.result_start(body);
     // Results scroll by result; a wrapped one takes the rows it needs.
     let limit = usize::from(area.height);
     'fill: for d in rec.parsed.iter().skip(start) {
@@ -1174,10 +1321,17 @@ fn result_lines(
             if out.len() >= limit {
                 break 'fill;
             }
-            out.push(r);
+            out.push(match d {
+                Discovery::Tls(t) => tint_severities(r, t, theme.base(), theme),
+                _ => r,
+            });
         }
     }
-    (out, button)
+    let view = (!body.is_empty() && !rec.parsed.is_empty()).then_some(View {
+        rect: body,
+        scroll: (start, 0),
+    });
+    (out, button, view)
 }
 
 // ---- the form --------------------------------------------------------------------

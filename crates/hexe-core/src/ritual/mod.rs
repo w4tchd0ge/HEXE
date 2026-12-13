@@ -6,12 +6,12 @@
 //!   wordlist and runtime files, numbers, character blocks, case
 //!   modification, null payloads) and the [`PayloadSource`] trait for
 //!   extension-provided generators.
-//! - [`AttackPlan`]: Sniper, Battering ram, Pitchfork and Cluster bomb as an
+//! - [`AttackPlan`]: Single, Mirror, Paired and Combinations as an
 //!   indexable mapping from request number to payload assignments, so a
 //!   paused attack resumes exactly where it stopped.
 //! - [`Processor`]: ordered payload-processing rules (prefix/suffix, regex
 //!   replace, Transmuter transforms, skip-if-matches, extension hooks). The
-//!   context encoding ("URL-encode these characters") belongs to each
+//!   context encoding (the characters to percent-encode) belongs to each
 //!   insertion point.
 //! - [`metrics`]: per-row word/line counts, the baseline `Δ`, payload
 //!   reflection and the run's outliers (QC3), computed where the response

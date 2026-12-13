@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/extensions/tests.rs
 assertion_line: 425
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Extensions ▾                                               
 ━ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ● ENABLED  Demo                                           
@@ -17,5 +18,4 @@ version  1.0  api      1.0
 source   native  state    LOADING                           
 surfaces none                                               
                                                             
-Demo slow start (HEXE_DEMO_PLUGINS) sample                  
  Extensions │ Intercept off    l load · e enable · ^G go to

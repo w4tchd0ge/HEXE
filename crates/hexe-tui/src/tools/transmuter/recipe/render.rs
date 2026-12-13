@@ -1345,6 +1345,12 @@ fn arg_default(a: &ArgSpec<'_>) -> String {
                 format!("{key} {}", one_line(default))
             }
         }
+        // The PC2 kinds: named, no default shown (the form cannot edit
+        // them yet).
+        ArgKind::Float { .. }
+        | ArgKind::Path { .. }
+        | ArgKind::List { .. }
+        | ArgKind::Map { .. } => key.to_owned(),
     }
 }
 

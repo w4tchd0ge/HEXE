@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/logger/tests.rs
+assertion_line: 1145
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  ›
+‹  Scanner  Transmuter  Scry  Logger  Findings  Tools      ›
 ┏ ▸ Log · 24 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ pause  clear… ━┓
 ┃ / filter…          proxy recast ritual ffuf  2xx 3xx 4xx ┃
-┃    #▲ Tool     Method Host     URL                Status ┃
-┃     1 Recast   GET    api.sho… /login             302    ┃
-┃ ▸   2 Ritual   GET    shop.te… /api/users/42      404    ┃
-┃     3 Proxy    GET    api.sho… /search?q=x        500    ┃
-┃     4 Recast   GET    shop.te… /                  200    ┃
+┃    #▼ Tool     Method Host     URL                Status ┃
+┃    24 Proxy    GET    shop.te… /                  200    ┃
+┃ ▸  23 Ritual   GET    api.sho… /search?q=x        500    ┃
+┃    22 Recast   GET    shop.te… /api/users/42      404    ┃
+┃    21 Proxy    GET    api.sho… /login             302    ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request · Ritual · 70 B ─────────────────────────────────┐
-│ GET /api/users/42 HTTP/1.1                               │
-└─ Ln 1, Col 1 · 0/70 B ────── read-only · No body · CRLF ─┘
-┌ Response · 404 · 65 B · 32ms ────────────────────────────┐
+┌ Request · Ritual · 72 B ─────────────────────────────────┐
+│ GET /search?q=x HTTP/1.1                                 │
+└─ Ln 1, Col 1 · 0/72 B ────── read-only · No body · CRLF ─┘
+┌ Response · 500 · 65 B · 53ms ────────────────────────────┐
 │ HTTP/1.1 200 OK                                          │
 └─ Ln 1, Col 1 · 0/65 B ─ read-only · HTML · ascii · CRLF ─┘
  Logger │ Intercept off     / filter · . pivot · ^P palette

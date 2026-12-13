@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
+assertion_line: 411
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Recast ▾ 1 GET /me  to https://shop.test:443                                                                           
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 150 B · 3 + 5 + 4 points ━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 GET /me HTTP/1.1                                        │                                                           
+  2 Host: shop.test                                         │                                                           
+  3 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC│                                                           
+    J9.eyJzdWIiOiJhbGljZSIsInJvbGUiOiJ1c2VyIn0.c2lnbmF0dXJl │                                                           
+  4                                                         │                                                           
+  5                                                         │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                      No response yet                      
+                                                            │            Appears after you send the request             
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Structural  method  path  /suffix  +header  +param         │                                                           
+ Inside  sub  role  header.alg  header.typ                  │                                                           
+ jwt.claim sub › base64url › json › sub  =alice             │                                                           
+ INSERTION  jwt.claim sub › base64url › json › sub           Tab next · Enter checks · palette › structural · Esc leave

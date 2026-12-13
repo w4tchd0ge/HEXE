@@ -22,14 +22,17 @@
 //! Under [`Shell::Classic`] every helper here is the identity of what the
 //! classic shell already did, so classic renders byte for byte as before.
 
+pub mod bench;
 pub mod context_line;
 pub mod default_note;
 pub mod exchange_line;
+pub mod findings_menu;
 pub mod glyphs;
 pub mod lens;
 pub mod levels;
 pub mod quick_menu;
 pub mod rail;
+pub mod stats_bar;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
@@ -157,6 +160,10 @@ pub fn draw_separators(buf: &mut Buffer, cols: &[Rect], theme: &Theme) {
 }
 
 #[cfg(test)]
+mod bench_tests;
+#[cfg(test)]
+mod capture_tests;
+#[cfg(test)]
 mod context_ui_tests;
 #[cfg(test)]
 mod default_tests;
@@ -166,6 +173,8 @@ mod goto_tests;
 mod quick_tests;
 #[cfg(test)]
 mod space_tests;
+#[cfg(test)]
+mod stats_bar_tests;
 #[cfg(test)]
 mod ui_tests;
 
@@ -219,7 +228,8 @@ mod tests {
         let area = Rect::new(0, 0, 10, 3);
         let (l, r) = (Rect::new(0, 0, 5, 3), Rect::new(6, 0, 4, 3));
         let mut buf = Buffer::empty(area);
-        let classic = Theme::default();
+        // ST0.b: classic-only, delete with the classic shell
+        let classic = Theme::default().with_shell(Shell::Classic);
         draw_separator(&mut buf, l, r, &classic);
         assert_eq!(buf, Buffer::empty(area));
         let lens = Theme::default().with_shell(Shell::Lens);

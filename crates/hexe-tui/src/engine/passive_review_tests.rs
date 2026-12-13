@@ -282,7 +282,7 @@ fn opts(dir: &std::path::Path, checks: &std::path::Path) -> EngineOptions {
 
 async fn start(dir: tempfile::TempDir, checks: &std::path::Path) -> RealEngine {
     let (tx, rx) = notice::channel(notice::UI_CHANNEL_CAPACITY);
-    let engine = Engine::start_with(opts(dir.path(), checks), tx, PassiveConfig::default())
+    let engine = Engine::start_bounded(opts(dir.path(), checks), tx, PassiveConfig::default())
         .await
         .expect("engine start");
     engine
@@ -682,6 +682,12 @@ fn listed(notices: Vec<EngineNotice>) -> String {
     app.screen()
 }
 
+/// The part of an issue name the lens issues table shows before it cuts
+/// the check column (24 cells, then `…`).
+fn shown(name: &str) -> String {
+    name.chars().take(24).collect()
+}
+
 /// Every notice within `window`.
 async fn notices_within(rig: &mut RealEngine, window: Duration) -> Vec<EngineNotice> {
     let mut out = std::mem::take(&mut rig.seen);
@@ -739,7 +745,7 @@ async fn passive_issues_in_the_stored_book_are_listed_after_a_restart() {
     );
     let screen = listed(notes);
     assert!(
-        screen.contains(&name),
+        screen.contains(&shown(&name)),
         "kept rows: the stored passive issue {name:?} is not listed after a restart:\n{screen}"
     );
     rig.shutdown(Duration::from_secs(3)).await;
@@ -846,7 +852,7 @@ async fn a_stored_passive_issue_comes_back_with_its_count() {
     let screen = listed(notes);
     let row = screen
         .lines()
-        .find(|l| l.contains(&name))
+        .find(|l| l.contains(&shown(&name)))
         .unwrap_or_else(|| panic!("HARNESS ERROR: no row for {name}:\n{screen}"));
     assert!(
         row.contains(" 3 "),

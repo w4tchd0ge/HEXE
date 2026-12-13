@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Signals ▾ oracle  canary
 ━ ▸ Oracle ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -24,7 +25,6 @@
               Public interactsh servers (oast.fun, oast.pro) are run by a third party
               who sees every hit. Self-host interactsh-server for sensitive work.
               Details: docs/CONFIG.md, section [oracle]
-
 
 
 

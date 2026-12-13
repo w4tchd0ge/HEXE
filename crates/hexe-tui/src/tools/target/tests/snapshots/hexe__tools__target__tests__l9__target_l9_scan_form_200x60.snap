@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l9.rs
-assertion_line: 537
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
  Site map   Services   Scope   Credentials   Graph                                                                                                                                                      
 ┌ Services ──────────────────────────────────────────────────────────────────────────────────────────────────┐┌ Details ───────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                            ││                                                                                        │

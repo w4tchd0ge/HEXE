@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
-assertion_line: 225
 expression: app.styled_at(depth)
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
     · 0-3 accent@surface b | 3-55 text_muted@surface | 55-56 @surface r | 56-65 accent@surface br | 65-66 @surface | 66-80 text_muted@surface
-┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] · restart ───────────────────────────────┐
-    · 0-1 border_focus | 2-12 accent b | 13-20 border_focus | 20-21 border | 22-47 text | 48-80 border
+┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] ─────────────────────────────────────────┐
+    · 0-1 border_focus | 2-12 accent b | 13-20 border_focus | 20-21 border | 22-37 text | 38-80 border
 ┃ ▸ Proxy          ┃│ ▸ Listen address        127.0.0.1:8080           ip:port │
     · 0-1 border_focus | 1-2 r | 2-4 accent br | 4-5 text bur | 5-19 text r | 19-20 border_focus | 20-21 border | 22-23 accent b | 24-38 text | 46-78 text_muted | 79-80 border
 ┃   Scope          ┃│   Intercept on start    [ ] off                          │
     · 0-1 border_focus | 4-9 text | 19-20 border_focus | 20-21 border | 24-42 text | 46-53 text_muted | 79-80 border
-┃   Browser        ┃│   Verify upstream TLS   [x] on                      asks │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 24-43 text | 46-78 text_muted | 79-80 border
-┃   Display        ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-80 border
+┃   Browser        ┃│   Verify upstream TLS ! [ ] off                     asks │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 24-43 text | 44-45 warn | 46-78 text_muted | 79-80 border
+┃   Display        ┃│   History hides         image, media, c…                 │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 24-37 text | 46-62 text_muted | 79-80 border
 ┃   Mouse          ┃│                                                          │
     · 0-1 border_focus | 4-5 accent bu | 5-9 text | 19-20 border_focus | 20-80 border
 ┃   Clipboard      ┃│                                                          │

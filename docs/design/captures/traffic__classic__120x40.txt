@@ -1,24 +1,24 @@
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  Intercept   HTTP history   WebSockets history
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     ┃
-┃     5 127.0.0.1:9000       GET    /account           200       441 html                     13:40:35   68ms Proxy    ┃
-┃     6 127.0.0.1:9000       GET    /search?q=hexe&so… 200      2844 html                     13:40:42   81ms Proxy    ┃
-┃     7 127.0.0.1:9000       GET    /api/v1/users/42   200       266 json                     13:40:49    4ms Proxy    ┃
-┃     8 127.0.0.1:9000       GET    /api/v1/users/1    403       219 json                     13:40:56   17ms Proxy    ┃
-┃     9 127.0.0.1:9000       GET    /api/v1/users/9001 404       196 json                     13:41:03   30ms Proxy    ┃
-┃    10 127.0.0.1:9000       GET    /api/v1/orders     200      2299 json                     13:41:10   43ms Proxy    ┃
-┃ ▸●*11 127.0.0.1:9000       POST   /api/v1/cart       201       193 json                     13:41:17   56ms Proxy    ┃
-┃  ● 12 127.0.0.1:9000       GET    /api/v1/export?fm… 500       264 text                     13:41:24   69ms Proxy    ┃
-┃    13 127.0.0.1:9000       GET    /admin             401       216 html                     13:41:31   82ms Proxy    ┃
-┃    14 127.0.0.1:9000       GET    /search?q=%3Cscri… 200      2852 html                     13:41:38    5ms Proxy    ┃
-┃    15 127.0.0.1:9000       PUT    /api/v1/users/42   200       266 json                     13:41:45   18ms Proxy    ┃
-┃    16 127.0.0.1:9000       DELETE /api/v1/users/42   200       266 json                     13:41:52   31ms Proxy    ┃
-┃    17 127.0.0.1:9000       GET    /favicon.ico       404       182 html                     13:41:59   44ms Proxy    ┃
-┃    18 127.0.0.1:9000       GET    /api/v1/orders     200      2299 json                     13:42:06   57ms Proxy    ┃
-┃    19 127.0.0.1:9000       GET    /account           200       441 html                     13:42:13   70ms Proxy    ┃
+┏ ▸ HTTP history · 19 of 20 · hiding images, media, CSS, fonts, source maps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…                                             2xx 3xx 4xx 5xx  hide:assets hide:static params scope mime:all ┃
+┃    #▼ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     ┃
 ┃    20 127.0.0.1:9000       GET    /search?q=shoes&s… 200      2844 html                     13:42:20   83ms Proxy    ┃
+┃    19 127.0.0.1:9000       GET    /account           200       441 html                     13:42:13   70ms Proxy    ┃
+┃    18 127.0.0.1:9000       GET    /api/v1/orders     200      2299 json                     13:42:06   57ms Proxy    ┃
+┃    17 127.0.0.1:9000       GET    /favicon.ico       404       182 html                     13:41:59   44ms Proxy    ┃
+┃    16 127.0.0.1:9000       DELETE /api/v1/users/42   200       266 json                     13:41:52   31ms Proxy    ┃
+┃    15 127.0.0.1:9000       PUT    /api/v1/users/42   200       266 json                     13:41:45   18ms Proxy    ┃
+┃    14 127.0.0.1:9000       GET    /search?q=%3Cscri… 200      2852 html                     13:41:38    5ms Proxy    ┃
+┃    13 127.0.0.1:9000       GET    /admin             401       216 html                     13:41:31   82ms Proxy    ┃
+┃  ● 12 127.0.0.1:9000       GET    /api/v1/export?fm… 500       264 text                     13:41:24   69ms Proxy    ┃
+┃ ▸●*11 127.0.0.1:9000       POST   /api/v1/cart       201       193 json                     13:41:17   56ms Proxy    ┃
+┃    10 127.0.0.1:9000       GET    /api/v1/orders     200      2299 json                     13:41:10   43ms Proxy    ┃
+┃     9 127.0.0.1:9000       GET    /api/v1/users/9001 404       196 json                     13:41:03   30ms Proxy    ┃
+┃     8 127.0.0.1:9000       GET    /api/v1/users/1    403       219 json                     13:40:56   17ms Proxy    ┃
+┃     7 127.0.0.1:9000       GET    /api/v1/users/42   200       266 json                     13:40:49    4ms Proxy    ┃
+┃     6 127.0.0.1:9000       GET    /search?q=hexe&so… 200      2844 html                     13:40:42   81ms Proxy    ┃
+┃     5 127.0.0.1:9000       GET    /account           200       441 html                     13:40:35   68ms Proxy    ┃
 ┗━ * coupon applied twice? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ┌ Request · 245 B ─────────────────────────────────────────┐┌ Response · 201 · 156 B · 56ms ──────────── Raw ─ Render ─┐
 │ POST /api/v1/cart HTTP/1.1                               ││ HTTP/1.1 201 Created                                     │

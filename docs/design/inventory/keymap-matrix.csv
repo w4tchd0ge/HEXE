@@ -1,4 +1,4 @@
-chord,kitty_only,legacy_arrives_as,global,proxy,recast,ritual,editor,text_input,list,palette,history,menu,oracle,interactions,payloads,results,target,sitemap,scope,services,credentials,service_urls,transmuter,comparer,logger,findings,finding_list,finding_detail,websockets,websocket_message,jobs,extensions,settings,settings_sections,settings_fields,canary,canary_list,canary_forms,canary_hits,scanner,insertion,apprentice,apprentice_prompt,apprentice_inbox,apprentice_run,go_menu,mode_menu,leader,mark_rows,resize,cast_settings,recast_group,rail,tutorial,tip,map_tree,map_card,scry
+chord,kitty_only,legacy_arrives_as,global,proxy,recast,ritual,editor,text_input,list,palette,history,menu,oracle,interactions,payloads,results,target,sitemap,scope,services,credentials,service_urls,transmuter,scry,logger,findings,finding_list,finding_detail,websockets,websocket_message,jobs,extensions,settings,settings_sections,settings_fields,canary,canary_list,canary_forms,canary_hits,scanner,insertion,apprentice,apprentice_prompt,apprentice_inbox,apprentice_run,go_menu,mode_menu,leader,mark_rows,resize,cast_settings,recast_group,rail,tutorial,tip,map_tree,map_card,scry
 *,,,,,,,,,,,,,,,,,,target.expand_all,,target.services.expand_all,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ",",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.show,,,,,,,,,,
 .,,,,,,,,,graph.pivot_open,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,graph.pivot_open,mark.act,,,,,,,,,
@@ -15,12 +15,12 @@ chord,kitty_only,legacy_arrives_as,global,proxy,recast,ritual,editor,text_input,
 9,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,canary.form.toggle.9,canary.form.toggle.9,,,,,,,bench.open.9,,,,,,,,,,,,
 ;,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,find.search_bodies,,,,,,,,,,
 ?,,,app.help,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,app.help,,,,,,,,,,
-[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,scry.prev_diff
-],,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,scry.next_diff
+[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,scry_overlay.prev_diff
+],,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,scry_overlay.next_diff
 a,,,,,,,,,,,,,,,,,,target.scope.include,target.rule.add_include,target.scope.include_host,target.creds.add,,,,,,,,,,,,,settings.section.apprentice,,,,canary.form.add_chain,,,,apprentice.note_accept,,,,apprentice.show,,apprentice.show / oast.show,mark.all,,,,,,,,,
-b,,,,,,,,,,,,,,,,ritual.compare_baseline,,,,,,,,,,,,,websockets.hex,,,,,settings.section.browser,,,,,,,,,,,,tutorial.practice,,shell.bench,,,,,,,,,,scry.mode
-c,,,,,,,,,,,history.comment,,,,oast.payload_note,,,,,,,,,,,,,,,,jobs.copy_command,,,settings.section.clipboard,,,,,,,,apprentice.recipe_copy,,,,tab.select.8,,insertion.toggle,mark.clear,,,,,,,,,scry.to_comparer
-d,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,extensions.disable,,settings.section.display,,,,,,,,apprentice.note_discard,,,,tab.select.1,,comparer.send_to,,,,,,,,,,scry.decoded
+b,,,,,,,,,,,,,,,,ritual.compare_baseline,,,,,,,,,,,,,websockets.hex,,,,,settings.section.browser,,,,,,,,,,,,tutorial.practice,,shell.bench,,,,,,,,,,scry_overlay.mode
+c,,,,,,,,,,,history.comment,,,,oast.payload_note,,,,,,,,,,,,,,,,jobs.copy_command,,,settings.section.clipboard,,,,,,,,apprentice.recipe_copy,,,,tab.select.8,,insertion.toggle,mark.clear,,,,,,,,,scry_overlay.to_tab
+d,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,extensions.disable,,settings.section.display,,,,,,,,apprentice.note_discard,,,,tab.select.1,,scry.send_to,,,,,,,,,,scry_overlay.decoded
 e,,,,,,,,,,,,,,,,,,target.scope.exclude,target.rule.add_exclude,target.scope.exclude_host,,,,,,,,,websockets.edited,,,extensions.enable,,settings.section.editors,,,,,,,,,,,,settings.show,,extensions.show,,,cast_settings.edit_decoded,,,,,,,
 f,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.findings,,,,,,,,,,,,findings.show,,findings.show,,,,,,,,,,
 g,,,,,,,,,nav.top,,,,,,,,,,,,,target.urls.group,,,,,,,,,,,,,,,,,,,,,,,apprentice.tier3_inject_goal,tab.select.9,,find.go_to_id,,,,,,,,,,nav.top
@@ -30,7 +30,7 @@ j,,,,,,,,,nav.down,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.line_next,nav.down,,
 k,,,,,,,,,nav.up,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.line_prev,nav.up,,,apprentice.tier3_sel_prev,tutorial.start,,findings.create_from,,resize.up,cast_settings.row_prev,,,,,,,nav.up
 l,,,,,,,,,,,,,,,,,,target.expand,,target.services.expand,,,,,,,,,,,,extensions.load,,settings.section.oracle,settings.next_value,,,,,,insertion.next,apprentice.button_next,,,apprentice.tier3_tab_next,jobs.show,,tab.select.1,,resize.right,cast_settings.view_next,,,,,,,
 m,,,,,,,,,,,,,,,,ritual.mark,,,,,,,,,,,,findings.merge_duplicate,websockets.kind,,,,,settings.section.mouse,,,,,,scanner.mark,insertion.mark,,,,apprentice.tier3_message,lens.map,mode.mark_rows,lens.map,,,,,,,,,,
-n,,,,,,,,,,,,,,,oast.copy_payload_custom,,,,,target.services.scan,,target.urls.next_new,,,,,findings.new,,,,jobs.new,,,settings.section.logging,,,canary.new,,,,,apprentice.send_deny,,,apprentice.tier3_deny,canary.show,,target.scope.include / canary.show,,,,,,,,,,scry.next_diff
+n,,,,,,,,,,,,,,,oast.copy_payload_custom,,,,,target.services.scan,,target.urls.next_new,,,,,findings.new,,,,jobs.new,,,settings.section.logging,,,canary.new,,,,,apprentice.send_deny,,,apprentice.tier3_deny,canary.show,,target.scope.include / canary.show,,,,,,,,,,scry_overlay.next_diff
 o,,,,,,,,,,,,,,,,ritual.outlier_next,,,,,,,,,,,,,,,,,,settings.section.jobs,,,,,,,,apprentice.recipe_transmuter,,,,oast.show,,target.run_action / tab.select.2,,resize.turn,,,,,,,,
 p,,,,,,,,,,,,,,oast.filter.payload,,,,,,,,target.urls.prev_new,,,logger.pause_toggle,,,,,,,,,settings.section.proxy,,,,,,,,,,,apprentice.tier3_pause,tab.select.2,,app.palette,,,,,,,,,,
 q,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.problems,,,,,,,,,,,,,,app.quit,,,,,,,,,,
@@ -38,13 +38,13 @@ r,,,,,,,,,,,,,,,,,,,,target.run_action,target.creds.recheck,target.run_action,,,
 s,,,,,,,,,,,history.sort_next_column,,,,,ritual.sort_next_column,,,,target.services.show_in_site_map,,target.urls.sort,,,,,findings.set_status,findings.set_status,,,jobs.show_in_services,,,settings.section.scanner,,,,,,,insertion.quick_scan,,,,apprentice.tier3_start,lens.signals / scanner.show,,lens.signals / scanner.show,,,,,,,,,,
 space,,,,,,,,,,,leader.open,,,leader.open,leader.open,leader.open,,leader.open,target.rule.toggle,leader.open,leader.open,target.urls.mark,,leader.open,,,leader.open,leader.open,leader.open,,leader.open,leader.open,,,settings.toggle,,canary.toggle_active,,leader.open,leader.open,insertion.open,,,leader.open,,,,leader.open,mark.toggle,,leader.open,,leader.open,,,leader.open,leader.open,
 t,,,,,,,,,,,,,,,,,,,,,target.creds.test,,,,,,,,websockets.direction,,,,,settings.section.target,,,,,canary.hits.source,scanner.open_traffic,,,,,,lens.traffic / tab.select.5,proxy.intercept_toggle,lens.traffic / tab.select.5,,,cast_settings.transmute,,,,,map.show_in_traffic,map.show_in_traffic,
-u,,,,,,,,,,,,,,,,,,target.scope.undo,target.scope.undo,target.scope.undo,,,,,,,,,,,,,,settings.section.startup,,,,,,,,,,,,tab.select.7,,target.scope.exclude / tab.select.9,,,,,,,,,,scry.layout
+u,,,,,,,,,,,,,,,,,,target.scope.undo,target.scope.undo,target.scope.undo,,,,,,,,,,,,,,settings.section.startup,,,,,,,,,,,,tab.select.7,,target.scope.exclude / tab.select.9,,,,,,,,,,scry_overlay.layout
 v,,,,,,,,,,,traffic.peek,,,,,,,,,,,,,,,,,,traffic.peek,,,,,settings.section.tools,settings.reveal,,,,,,,,,apprentice.peek,,,,pipe.to_shell,,,,,,,,map.peek,map.peek,
 w,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.wordlists,,,,,,,,,,,,example.open,,map.show_in_traffic,,,,,,,,,,
 x,,,,,,,,,,,history.filter.clear,,,oast.filter.clear,,ritual.filter.clear,,target.filter.clear,,target.services.filter.clear,,,,,,,findings.filter.clear,,websockets.clear,,,extensions.unload,,settings.section.actions,,,,,canary.filter.clear,scanner.clear_finished,insertion.clear_marks,apprentice.note_delete,,,apprentice.tier3_cancel_item,extensions.show,,transmuter.send_to,,,,,,,,,,
 y,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.keymap,,,canary.copy,,,,,apprentice.send_approve,,,apprentice.tier3_approve,example.close,,act.copy_as,,,cast_settings.copy_decoded,,,,,,,
 z,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.project,,,,,,,,apprentice.zoom,,,apprentice.zoom,,,scan.quick_cast,,,,,,,,,,
-backtab,,,focus.prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.prev,,,,,,,,,resize.prev,,,,,,,,scry.part
+backtab,,,focus.prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.prev,,,,,,,,,resize.prev,,,,,,,,scry_overlay.part
 delete,,,,,,,,,,,history.delete,,,,,,,,target.rule.remove,,target.creds.delete,,,,,,findings.delete,findings.remove,,,jobs.cancel,,,,settings.reset,,canary.delete,,,scanner.cancel,,,,,,,,,,,,recast.group_member_remove,,,,,,
 down,,,,,,,,,nav.down,nav.down,,nav.down,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.line_next,nav.down,apprentice.history_next,,apprentice.tier3_sel_next,nav.down,nav.down,nav.down,,resize.down,cast_settings.row_next,,,nav.down,,,,nav.down
 end,,,,,,,,,nav.bottom,,,nav.bottom,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,nav.bottom,nav.bottom,nav.bottom,,,,,,,,,,nav.bottom
@@ -66,12 +66,12 @@ menu,K,none,nav.context_menu,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 pagedown,,,,,,,,,nav.page_down,nav.page_down,,nav.page_down,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,nav.page_down,,,,,,,,,,,,,,,,nav.page_down
 pageup,,,,,,,,,nav.page_up,nav.page_up,,nav.page_up,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,nav.page_up,,,,,,,,,,,,,,,,nav.page_up
 right,,,,,,,,,,,,,,,,,,target.expand,,target.services.expand,,,,,,,,findings.step_next,,,,,,,settings.next_value,,,,,,insertion.next,apprentice.button_next,,,apprentice.tier3_tab_next,quick_menu.column_next,,quick_menu.column_next,,resize.right,cast_settings.view_next,,,,,,,
-tab,,,focus.next,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.next,,,,,,,,,resize.next,,,,,,,,scry.part
+tab,,,focus.next,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.next,,,,,,,,,resize.next,,,,,,,,scry_overlay.part
 up,,,,,,,,,nav.up,nav.up,,nav.up,,,,,,,,,,,,,,,,,,,,,,,,,,,,,insertion.line_prev,nav.up,apprentice.history_prev,,apprentice.tier3_sel_prev,nav.up,nav.up,nav.up,,resize.up,cast_settings.row_prev,,,nav.up,,,,nav.up
 shift+a,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,apprentice.tier3_allow_always,,,,,,,,,,,,,
 shift+g,,,,,,,,,nav.bottom,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,apprentice.tier3_clear_goals,,,,,,,,,,,,,nav.bottom
 shift+h,,,,,,,,,,,history.highlight_prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-shift+n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,apprentice.tier3_deny_all,,,,,,,,,,,,,scry.prev_diff
+shift+n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,apprentice.tier3_deny_all,,,,,,,,,,,,,scry_overlay.prev_diff
 shift+o,,,,,,,,,,,,,,,,ritual.outlier_prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 shift+p,,,,,,,,,,,,,,oast.show_payloads,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 shift+r,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,scanner.rerun_edit,,,,,,,,,,,,,,,,,,
@@ -93,7 +93,7 @@ alt+;,,,leader.open,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+<,,,,,recast.history_prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+>,,,,,recast.history_next,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+a,,,,,,ritual.add_point,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-alt+b,,,,,,,,,,,,,,,,,,,,,,,,comparer.bytes,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+alt+b,,,,,,,,,,,,,,,,,,,,,,,,scry.bytes,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+c,,,oast.copy_payload,,,,oast.insert_payload,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+d,,,,,,,,,,,,,,,,,,,,,,,transmuter.decode_as,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+e,,,,,,,,,,,,,,,,,,,,,,,transmuter.encode_as,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -108,15 +108,15 @@ alt+n,,,render.cycle,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+p,,,,,,ritual.pause,,,,,,,,,,,,,,,,,,,logger.pause_toggle,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+r,,,render.toggle,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+s,,,,,,,,,,,,,,,,,,,,,,,transmuter.smart_decode,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-alt+t,,,,,recast.template_change,,,,,,,,,,,,,,,,,,transmuter.view_cycle,comparer.view_cycle,,,,,websockets.hex,websockets.hex,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+alt+t,,,,,recast.template_change,,,,,,,,,,,,,,,,,,transmuter.view_cycle,scry.view_cycle,,,,,websockets.hex,websockets.hex,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+u,,,,,,ritual.auto_points,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-alt+w,,,,,recast.tab_close,ritual.tab_close,,,,,,,,,,,,,,,,,,comparer.words,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+alt+w,,,,,recast.tab_close,ritual.tab_close,,,,,,,,,,,,,,,,,,scry.words,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+x,,,,,,ritual.clear_points,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+z,,,,,,,editor.toggle_wrap,,,,,,,,,,,,,,,,,,,,,,,,jobs.toggle_wrap,,,,,,,,,,,apprentice.zoom,,,apprentice.zoom,,,,,,,,,,,,,
 alt+down,,,,,,,editor.shrink_selection,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+enter,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,apprentice.newline,,,,,,,,cast_settings.apply,,,,,,,
-alt+left,,,,,recast.history_prev,ritual.view_prev,,,,,,,oast.view_prev,,,,,,,,,,,comparer.prev_diff,,findings.view_prev,,,,,,,,,,canary.view_prev,,,,scanner.view_prev,,,,apprentice.view_prev,,,,,,,,,,,,,,scry.prev_diff
-alt+right,,,,,recast.history_next,ritual.view_next,,,,,,,oast.view_next,,,,,,,,,,,comparer.next_diff,,findings.view_next,,,,,,,,,,canary.view_next,,,,scanner.view_next,,,,apprentice.view_next,,,,,,,,,,,,,,scry.next_diff
+alt+left,,,,,recast.history_prev,ritual.view_prev,,,,,,,oast.view_prev,,,,,,,,,,,scry.prev_diff,,findings.view_prev,,,,,,,,,,canary.view_prev,,,,scanner.view_prev,,,,apprentice.view_prev,,,,,,,,,,,,,,scry_overlay.prev_diff
+alt+right,,,,,recast.history_next,ritual.view_next,,,,,,,oast.view_next,,,,,,,,,,,scry.next_diff,,findings.view_next,,,,,,,,,,canary.view_next,,,,scanner.view_next,,,,apprentice.view_next,,,,,,,,,,,,,,scry_overlay.next_diff
 alt+up,,,,,,,editor.expand_selection,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+shift+a,,,apprentice.toggle,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+shift+c,,,oast.show,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -132,8 +132,8 @@ alt+shift+t,,,,,recast.tab_reopen,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 alt+shift+w,,,proxy.show_websockets,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 "ctrl+,",K,",",tab.prev,,recast.tab_prev,ritual.tab_prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+.,K,.,tab.next,,recast.tab_next,ritual.tab_next,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ctrl+<,K,<,,,recast.history_prev,ritual.view_prev,,,,,,,oast.view_prev,,,,,,,,,,,comparer.prev_diff,,findings.view_prev,,,,,,,,,,canary.view_prev,,,,scanner.view_prev,,,,apprentice.view_prev,,,,,,,,,,,,,,scry.prev_diff
-ctrl+>,K,>,,,recast.history_next,ritual.view_next,,,,,,,oast.view_next,,,,,,,,,,,comparer.next_diff,,findings.view_next,,,,,,,,,,canary.view_next,,,,scanner.view_next,,,,apprentice.view_next,,,,,,,,,,,,,,scry.next_diff
+ctrl+<,K,<,,,recast.history_prev,ritual.view_prev,,,,,,,oast.view_prev,,,,,,,,,,,scry.prev_diff,,findings.view_prev,,,,,,,,,,canary.view_prev,,,,scanner.view_prev,,,,apprentice.view_prev,,,,,,,,,,,,,,scry_overlay.prev_diff
+ctrl+>,K,>,,,recast.history_next,ritual.view_next,,,,,,,oast.view_next,,,,,,,,,,,scry.next_diff,,findings.view_next,,,,,,,,,,canary.view_next,,,,scanner.view_next,,,,apprentice.view_next,,,,,,,,,,,,,,scry_overlay.next_diff
 ctrl+a,,,,,,,editor.select_all,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+c,,,editor.copy,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+d,,,proxy.drop,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -161,7 +161,7 @@ ctrl+f5,,,,,recast.group_dialog,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+pagedown,,,tab.next,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+pageup,,,tab.prev,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+a,K,ctrl+a,apprentice.toggle,,,ritual.add_point,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ctrl+shift+b,K,ctrl+b,findings.create_from,,,,,,,,,,,,,,,,,,,,,comparer.bytes,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ctrl+shift+b,K,ctrl+b,findings.create_from,,,,,,,,,,,,,,,,,,,,,scry.bytes,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+e,K,ctrl+e,render.toggle,,,,,,,,,,,,,,,,,,,,transmuter.encode_as,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+g,K,ctrl+g,shell.go_menu,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+h,K,ctrl+h,proxy.show_history,,,,,,,,,,,,,,,,,,,,transmuter.hash,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -175,9 +175,9 @@ ctrl+shift+o,K,ctrl+o,oast.show,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+p,K,ctrl+p,app.palette,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+r,K,ctrl+r,recast.switch_to,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+s,K,ctrl+s,scanner.show,,,,,,,,,,,,,,,,,,,,transmuter.smart_decode,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ctrl+shift+t,K,ctrl+t,transmuter.send_to,,recast.tab_reopen,,,,,,,,,,,,,,,,,,transmuter.view_cycle,comparer.view_cycle,,,,,,websockets.hex,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ctrl+shift+t,K,ctrl+t,transmuter.send_to,,recast.tab_reopen,,,,,,,,,,,,,,,,,,transmuter.view_cycle,scry.view_cycle,,,,,,websockets.hex,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+u,K,ctrl+u,,,,ritual.auto_points,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ctrl+shift+w,K,ctrl+w,proxy.show_websockets,,,,,,,,,,,,,,,,,,,,,comparer.words,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ctrl+shift+w,K,ctrl+w,proxy.show_websockets,,,,,,,,,,,,,,,,,,,,,scry.words,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+x,K,ctrl+x,,,,ritual.clear_points,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+y,K,ctrl+y,oast.copy_payload,,,,oast.insert_payload,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ctrl+shift+z,K,ctrl+z,,,,,editor.redo,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

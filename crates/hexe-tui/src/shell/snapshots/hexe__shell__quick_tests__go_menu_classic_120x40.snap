@@ -1,31 +1,32 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 101
 expression: c.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
  Intercept   HTTP history   WebSockets history                                                                          
 ┌ HTTP history · 20 ───────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all │
-│    #▲ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     │
-│     1 www.example.com      POST   /login?next=/acco… 302      1037 html                     22:13:21   31ms Proxy    │
-│ ▸   2 www.example.com      GET    /api/v1/users/42   404      1074 html                 ✓   22:13:22   32ms Proxy    │
-│  ●  3 api.example.com      GET┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       22:13:23   33ms Proxy    │
-│   * 4 www.example.com      GET┃  Tabs                       Tools and pages         ┃   ✓   22:13:24   34ms Proxy    │
-│     5 www.example.com      POS┃▸ Dashboard                  Recast                  ┃       22:13:25   35ms Proxy    │
-│     6 api.example.com      GET┃  Proxy               20     Ritual                  ┃   ✓   22:13:26   36ms Proxy    │
-│     7 www.example.com      GET┃  Logger                     Transmuter              ┃       22:13:27   37ms Proxy    │
-│     8 www.example.com      GET┃  Target               0     Comparer                ┃   ✓   22:13:28   38ms Proxy    │
-│     9 api.example.com      POS┃  Scanner              0     Settings                ┃       22:13:29   39ms Proxy    │
-│    10 www.example.com      GET┃  Findings             –     Extensions              ┃   ✓   22:13:30   40ms Proxy    │
-│    11 www.example.com      GET┃  Oracle               0                             ┃       22:13:31   41ms Proxy    │
-│    12 api.example.com      GET┃  Canary               0                             ┃   ✓   22:13:32   42ms Proxy    │
-│    13 www.example.com      POS┃  Tools                0                             ┃       22:13:33   43ms Proxy    │
-│    14 www.example.com      GET┃                                                     ┃   ✓   22:13:34   44ms Proxy    │
-│    15 api.example.com      GET┃  Learn                                              ┃       22:13:35   45ms Proxy    │
-│    16 www.example.com      GET┃  k Start the tutorial                               ┃   ✓   22:13:36   46ms Proxy    │
+│    #▼ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     │
+│    20 www.example.com      GET    /                  200      1740 html   Page 20       ✓   22:13:40   50ms Proxy    │
+│ ▸  19 www.example.com      GET    /search?q=hexe     200      1703 html   Page 19           22:13:39   49ms Proxy    │
+│    18 api.example.com      GET┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   ✓   22:13:38   48ms Proxy    │
+│    17 www.example.com      POS┃  Tabs                       Tools and pages         ┃       22:13:37   47ms Proxy    │
+│    16 www.example.com      GET┃▸ Dashboard                  Recast                  ┃   ✓   22:13:36   46ms Proxy    │
+│    15 api.example.com      GET┃  Proxy               20     Ritual                  ┃       22:13:35   45ms Proxy    │
+│    14 www.example.com      GET┃  Logger                     Transmuter              ┃   ✓   22:13:34   44ms Proxy    │
+│    13 www.example.com      POS┃  Target               0     Scry                    ┃       22:13:33   43ms Proxy    │
+│    12 api.example.com      GET┃  Scanner              0     v HEXE's browser        ┃   ✓   22:13:32   42ms Proxy    │
+│    11 www.example.com      GET┃  Findings             –     Settings                ┃       22:13:31   41ms Proxy    │
+│    10 www.example.com      GET┃  Oracle               0     Extensions              ┃   ✓   22:13:30   40ms Proxy    │
+│     9 api.example.com      POS┃  Canary               0                             ┃       22:13:29   39ms Proxy    │
+│     8 www.example.com      GET┃  Tools                0                             ┃   ✓   22:13:28   38ms Proxy    │
+│     7 www.example.com      GET┃                                                     ┃       22:13:27   37ms Proxy    │
+│     6 api.example.com      GET┃  Learn                                              ┃   ✓   22:13:26   36ms Proxy    │
+│     5 www.example.com      POS┃  k Start the tutorial                               ┃       22:13:25   35ms Proxy    │
 └───────────────────────────────┃  b Practice tasks                                   ┃────────────────────────────────┘
-┌ Request · 103 B ──────────────┃  w Open example project                             ┃32ms ──────────── Raw ─ Render ─┐
-│ GET /api/v1/users/42 HTTP/1.1 ┃                                                     ┃                                │
+┌ Request · 101 B ──────────────┃  w Open example project                             ┃49ms ──────────── Raw ─ Render ─┐
+│ GET /search?q=hexe HTTP/1.1   ┃                                                     ┃                                │
 │ Host: www.example.com         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                │
 │ User-Agent: hexe-test                                    ││ Content-Length: 38                                       │
 │ Cookie: session=abc123                                   ││                                                          │
@@ -40,5 +41,5 @@ expression: c.screen()
 │                                                          ││                                                          │
 │                                                          ││                                                          │
 │                                                          ││                                                          │
-└─ Ln 1, Col 1 · 0/103 B ───── read-only · No body · CRLF ─┘└─ Ln 1, Col 1 · 0/101 B ─────── read-only · HTML · ascii ─┘
+└─ Ln 1, Col 1 · 0/101 B ───── read-only · No body · CRLF ─┘└─ Ln 1, Col 1 · 0/101 B ─────── read-only · HTML · ascii ─┘
  Go to │ 127.0.0.1:8080 · Intercept off · 20 logged                                    letter go · Enter go · Esc close

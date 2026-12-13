@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 594
 expression: wide.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Jobs ▾ tools  scans · 4 tasks                                                                                1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
   #     Check           Point             Requests  Issues  │                                                           
@@ -25,11 +27,10 @@ expression: wide.screen()
                              ┃  Target           http://127.0.0.1:9000  in scope          ┃                             
                              ┃  diff and anomaly need calibration · they will not fire    ┃                             
                              ┃  Changed fields are marked. The first run stays listed.    ┃                             
-                             ┃                                                            ┃                             
-─ Ran · #1 ──────────────────┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃─────────────────────────────
-Result         done · 14/40 r┃                                                            ┃                             
-Request        #14 GET /searc┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
-Point          param.value q = <script>                                                                                 
+─ Ran · #1 ──────────────────┃                                                            ┃─────────────────────────────
+Result         done · 14/40 r┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃                             
+Request        #14 GET /searc┃                                                            ┃                             
+Point          param.value q ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
 Check          Reflected input · info                                                                                   
 Recipe         none                                                                                                     
 Max requests   40                                                                                                       

@@ -56,7 +56,7 @@ fn wait_for_queries(run: &mut PtyRun) -> usize {
     let mut before = parser(30, 100);
     before.process(&raw[..at]);
     assert!(
-        before.screen().contents().contains("Proxy"),
+        before.screen().contents().contains("Traffic"),
         "the first frame precedes the queries\n{}",
         run.diagnose()
     );
@@ -141,7 +141,7 @@ fn a_terminal_answering_garbage_does_not_crash_or_type() {
     run.wait_for_log("terminal probe");
     let log = run.log();
     assert!(log.contains("answered=true"), "{log}");
-    // Still dark, nothing typed: the screen is the plain Proxy view with
+    // Still dark, nothing typed: the screen is the plain Traffic view with
     // no dialog or palette open, and input works.
     assert!(
         run.raw()

@@ -7,8 +7,8 @@
 //! then registers its own body ([`HitTarget::Overlay`]) and controls on top.
 
 use ratatui::buffer::Buffer;
-use ratatui::layout::{Alignment, Position, Rect};
-use ratatui::style::Style;
+use ratatui::layout::{Alignment, Rect};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use ratatui::Frame;
@@ -159,7 +159,7 @@ pub fn render(
     // "Your colours" does not dim either: the screen behind is its preview.
     if !matches!(
         overlay,
-        Overlay::Menu(_) | Overlay::Apprentice(_) | Overlay::Colours(_)
+        Overlay::Menu(_) | Overlay::Apprentice(_) | Overlay::Colours(_) | Overlay::Findings(_)
     ) && beneath.is_none()
     {
         // Audit D5: a picture's half blocks are dimmed in both halves
@@ -210,6 +210,10 @@ pub fn render(
         Overlay::Tutorial(c) => super::tutorial::render_card(state, c, area, frame, hits),
         Overlay::CastForm(form) => super::cast_form::render(state, form, area, frame, hits),
         Overlay::EntityEdit(d) => super::entity_edit::render(state, d, area, frame, hits),
+        Overlay::ScanParams(f) => super::scan_params::render(state, f, area, frame, hits),
+        Overlay::PortInUse(p) => super::port_prompt::render(state, p, area, frame, hits),
+        Overlay::Findings(m) => super::findings_menu::render(state, m, area, frame, hits),
+        Overlay::Consent(d) => super::consent::render(state, d, area, frame, hits),
     }
 }
 
@@ -263,27 +267,17 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
     }
 
     // Query line with the terminal cursor at its end.
-    let prompt = "› ";
-    let query = ellipsize(&p.query, inner.width.saturating_sub(width(prompt) + 1));
-    let shown_query = if p.query.is_empty() {
-        Span::styled("Type to filter actions", theme.muted())
-    } else {
-        Span::styled(query.clone(), Style::default().fg(theme.text))
-    };
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(prompt, theme.accented()),
-            shown_query,
-        ])),
-        Rect { height: 1, ..inner },
+    // The shared one-line input (E8): caret, selection, scrolled window.
+    crate::line_input::render_row(
+        &p.query,
+        Span::styled("› ", theme.accented()),
+        "Type to filter actions",
+        inner,
+        Style::default().fg(theme.text),
+        true,
+        theme,
+        frame,
     );
-    frame.set_cursor_position(Position::new(
-        inner
-            .x
-            .saturating_add(width(prompt))
-            .saturating_add(width(&query)),
-        inner.y,
-    ));
 
     let list = Rect {
         y: inner.y.saturating_add(1),
@@ -317,7 +311,10 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
         let is_sel = i == selected;
         // UX-03-03 #1: a disabled row is `text_disabled` and names why.
         let why = p.disabled_reason(&entry.action);
-        let base = match (is_sel, why) {
+        // PC3: a plugin command's hint, suggestion and state.
+        let cmd = p.command(&entry.action);
+        let cmd_why = cmd.and_then(|c| c.disabled);
+        let base = match (is_sel, why.or(cmd_why)) {
             (true, _) => theme.selected(),
             (false, Some(_)) => Style::default().fg(theme.text_disabled),
             (false, None) => Style::default().fg(theme.text),
@@ -342,6 +339,15 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
                 format!("· {why}"),
                 Style::default().fg(theme.text_disabled),
             ));
+        } else if let Some(c) = cmd.filter(|_| chords.is_empty()) {
+            // Never a plugin string: the chord was parsed and labelled
+            // by hexe, and is not bound (pressing it does nothing).
+            if let Some(s) = &c.suggests {
+                keys.push(Span::styled(
+                    s.clone(),
+                    Style::default().fg(theme.text_muted),
+                ));
+            }
         } else if chords.is_empty() {
             let away = state.elsewhere_shown(&entry.action, &chain, &drawn);
             let first = away.first().and_then(|(ctx, cs)| {
@@ -389,7 +395,26 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
 
         // Left: `Category: Title`, matched chars highlighted.
         let label_room = list.width.saturating_sub(keys_w).saturating_sub(fixed);
-        let label = ellipsize(&entry.label, label_room);
+        // PC3: a command's label gives way from its title, never its id
+        // first; its hint (or why it cannot run) follows while at least
+        // 12 cells are left for it.
+        let label = match cmd {
+            Some(_) if width(&entry.label) > label_room => command_label(&entry.label, label_room),
+            _ => ellipsize(&entry.label, label_room),
+        };
+        let extra = cmd.and_then(|c| match c.disabled {
+            Some(reason) => Some(reason.to_owned()),
+            None => (!c.hint.is_empty()).then(|| c.hint.clone()),
+        });
+        let extra = extra.and_then(|text| {
+            let room = label_room.saturating_sub(width(&label)).saturating_sub(3);
+            let min = if cmd_why.is_some() {
+                1
+            } else {
+                PALETTE_HINT_MIN
+            };
+            (room >= min).then(|| format!(" · {}", ellipsize(&text, room)))
+        });
         // Selection marker: the same `▸` as pane focus, so the selected
         // row survives 16-colour and no-colour terminals.
         let mut left: Vec<Span> = vec![if is_sel {
@@ -405,6 +430,14 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
             };
             left.push(Span::styled(c.to_string(), style));
         }
+        if let Some(extra) = extra {
+            let muted = if is_sel {
+                Style::default()
+            } else {
+                Style::default().fg(theme.text_muted)
+            };
+            left.push(Span::styled(extra, muted));
+        }
         frame.render_widget(Paragraph::new(Line::from(left)).style(base), row_rect);
         if keys_w < list.width {
             let kr = Rect::new(list.x + list.width - keys_w, y, keys_w, 1);
@@ -412,6 +445,40 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
         }
         hits.push(row_rect, HitTarget::PaletteRow(i));
     }
+}
+
+/// Fewest cells a plugin command's hint is drawn in (`plugin-views.md`
+/// §12.2): with less room it is left out.
+const PALETTE_HINT_MIN: u16 = 12;
+
+/// A plugin command's palette label (`Extensions: ◇ <plugin>: <title>`) in
+/// `room` cells: the title is cut first, then the id (to 8, then 4).
+fn command_label(label: &str, room: u16) -> String {
+    // The id is `[a-z0-9_.-]`, so the second `: ` ends the head; the
+    // title may hold more.
+    let Some(at) = label.match_indices(": ").nth(1).map(|(at, _)| at) else {
+        return ellipsize(label, room);
+    };
+    let (head, title) = (&label[..at], &label[at + 2..]);
+    let head_w = width(head).saturating_add(2);
+    if head_w.saturating_add(4) <= room {
+        return format!("{head}: {}", ellipsize(title, room.saturating_sub(head_w)));
+    }
+    // The id gives way: `Extensions: ◇ ` stays, the id is cut.
+    let Some((lead, id)) = head.rsplit_once(' ') else {
+        return ellipsize(label, room);
+    };
+    for id_cells in [8u16, 4] {
+        let id = ellipsize(id, id_cells);
+        let head_w = width(lead) + 1 + width(&id) + 2;
+        if head_w.saturating_add(4) <= room {
+            return format!(
+                "{lead} {id}: {}",
+                ellipsize(title, room.saturating_sub(head_w))
+            );
+        }
+    }
+    ellipsize(label, room)
 }
 
 /// What a review dialog says when it cannot be shown in full.
@@ -1242,7 +1309,7 @@ fn draw_buttons(state: &AppState, d: &Dialog, inner: Rect, frame: &mut Frame, hi
         };
         let line = match key {
             Some(k) => {
-                let mark = crate::ui::quick_menu::letter_style(style, theme, selected, true);
+                let mark = button_letter_style(theme, style, selected);
                 let label = text
                     .strip_prefix("[ ")
                     .and_then(|t| t.strip_suffix(" ]"))
@@ -1260,6 +1327,21 @@ fn draw_buttons(state: &AppState, d: &Dialog, inner: Rect, frame: &mut Frame, hi
             HitTarget::ReleaseButton(Box::new(d.button_action(*button))),
         );
         x = x.saturating_add(w).saturating_add(gap);
+    }
+}
+
+/// The style of a dialog button's shortcut letter over the button's own
+/// `style` (playtest G1): bold and underlined, so it reads in 16 colours
+/// and with `color = "none"`. A selected button keeps its fill and its
+/// text colour (the quick menus' `accent` letter was `accent` on the
+/// `accent` fill there: invisible); an unselected one draws the letter in
+/// `text`, apart from the button's `accent` label.
+fn button_letter_style(theme: &crate::theme::Theme, style: Style, selected: bool) -> Style {
+    let mark = Modifier::BOLD | Modifier::UNDERLINED;
+    if selected {
+        style.add_modifier(mark)
+    } else {
+        style.fg(theme.text).add_modifier(mark)
     }
 }
 
@@ -1440,27 +1522,17 @@ fn render_projects(
     if inner.height == 0 || inner.width == 0 {
         return;
     }
-    let prompt = "› ";
-    let query = safe(&p.query, inner.width.saturating_sub(width(prompt) + 1));
-    let shown = if p.query.is_empty() {
-        Span::styled(p.mode.placeholder(), theme.muted())
-    } else {
-        Span::styled(query.clone(), Style::default().fg(theme.text))
-    };
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(prompt, theme.accented()),
-            shown,
-        ])),
-        Rect { height: 1, ..inner },
+    // The shared one-line input (E8): caret, selection, scrolled window.
+    crate::line_input::render_row(
+        &p.query,
+        Span::styled("› ", theme.accented()),
+        p.placeholder(),
+        inner,
+        Style::default().fg(theme.text),
+        true,
+        theme,
+        frame,
     );
-    frame.set_cursor_position(Position::new(
-        inner
-            .x
-            .saturating_add(width(prompt))
-            .saturating_add(width(&query)),
-        inner.y,
-    ));
     let list = Rect {
         y: inner.y.saturating_add(1),
         height: inner.height.saturating_sub(1),

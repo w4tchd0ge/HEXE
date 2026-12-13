@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 1895
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┏ ▸ HTTP history · 0 of 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Filter: nothing-ma… 2xx 3xx 4xx 5xx  hide:static params scope mime:all clear ┃
-┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                               No matching items                              ┃
-┃                         20 items hidden by the filter                        ┃
-┃                           / edit · x clear filters                           ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-│                                      ││                                      │
-│                                      ││                                      │
-│          No request selected         ││         No response selected         │
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└──────────────────────────────────────┘└──────────────────────────────────────┘
- Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ proxy ▾   / nothing-matches     2xx 3xx 4xx 5xx scope clear  0 of 20 
+    # Method Host             Path                            Status  Size      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                No matching items                               
+                          20 items hidden by the filter                         
+                            / edit · x clear filters                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 0/0 │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

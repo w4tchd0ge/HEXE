@@ -502,10 +502,14 @@ fn right(c: Col) -> bool {
 /// Draws the header row and records a sort target per sortable column. A
 /// right-aligned label longer than its column reaches left into free cells
 /// (`Status` over a 3-cell column, as in the mocks) The sorted column's
-/// label is `text` with `▲`/`▼`, except in the default order.
+/// label is `text` with `▲`/`▼`, except in an ascending default order
+/// (`default`: `#` ascending, the mocks). A newest-first table's default,
+/// `#` descending, shows its `▼` (playtest B3 review: the order a list
+/// opens in must be visible when it is not the usual one).
 pub fn render_header(
     cols: &[(Col, u16)],
     sort: (HistoryColumn, hexe_core::history::SortDir),
+    default: (HistoryColumn, hexe_core::history::SortDir),
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -522,8 +526,9 @@ pub fn render_header(
         }
         let w = usize::from(*w);
         let is_sorted = matches!(c, Col::Hist(h) if *h == sort.0);
-        // The default order (`#` ascending, the mocks) carries no arrow.
-        let default = sort == (HistoryColumn::Id, hexe_core::history::SortDir::Asc);
+        // An ascending default order carries no arrow (the mocks); a
+        // descending one (newest first) says so.
+        let default = sort == default && sort.1 == hexe_core::history::SortDir::Asc;
         let arrow = match (is_sorted && !default, sort.1) {
             (false, _) => "",
             (true, hexe_core::history::SortDir::Asc) => "▲",
@@ -901,7 +906,15 @@ pub fn render(
         ..rect
     };
     let p = plan(set, lc, hidden, t, rect.width, body.height, theme);
-    render_header(&p.cols, t.sort(), header_rect, frame, hits, theme);
+    render_header(
+        &p.cols,
+        t.sort(),
+        t.default_sort(),
+        header_rect,
+        frame,
+        hits,
+        theme,
+    );
     // Q6: the tutorial's `region:list` anchor (an empty list too).
     hits.name(body, crate::tutorial::anchor::Region::List);
     if let Some(lines) = empty {

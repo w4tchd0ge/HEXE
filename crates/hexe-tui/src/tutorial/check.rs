@@ -96,6 +96,11 @@ pub struct ListFacts {
     /// The filter or search text (as typed so far while `editing`, else
     /// the applied one): `search is` reads it (QA-2301).
     pub query: String,
+    /// Rows are hidden only by the view's own hide list (the Proxy
+    /// history's `assets`, playtest B8), nothing the user set: `filter
+    /// shows all` holds, as it does once the user's own filters are off
+    /// by whatever route (QA-2903).
+    pub list_only: bool,
 }
 
 /// Most rows a tool lists for the checks (the Map's tree, U9).
@@ -497,7 +502,9 @@ impl NamedCheck {
                 };
                 match target {
                     FilterTarget::Rows(n) => list.shown == Some(*n),
-                    FilterTarget::All => list.shown.is_some() && list.shown == list.total,
+                    FilterTarget::All => {
+                        list.shown.is_some() && (list.shown == list.total || list.list_only)
+                    }
                     FilterTarget::OnlyStatus(class) => list.rows.as_ref().is_some_and(|rows| {
                         !rows.is_empty()
                             && rows
@@ -674,6 +681,7 @@ mod tests {
                     }]),
                     editing: false,
                     query: "export".into(),
+                    list_only: false,
                 }),
                 request: Some(b"POST /c HTTP/1.1\r\nA: \"qty\":-3\r\n\r\n{\"qty\":3}".to_vec()),
                 attempts: Some(2),
@@ -718,7 +726,7 @@ mod tests {
         assert!(holds("point is not start", &base));
         assert!(!holds("setting changed ui.theme", &base));
         assert!(!holds("task state is done", &base));
-        assert!(!holds("edit applied inspector", &base));
+        assert!(!holds("edit applied cast settings", &base));
         assert!(holds("view is help or selection is #12", &base));
         assert!(!holds("message view is raw", &base));
         assert!(!holds("response status is 3xx", &base));

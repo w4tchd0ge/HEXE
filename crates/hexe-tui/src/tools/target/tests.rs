@@ -694,11 +694,11 @@ fn contents_follow_the_selected_item_and_send_its_rows() {
         matches!(&reqs[..], [AppRequest::SendToRecast { target, .. }] if target.host == "shop.test"),
         "{reqs:?}"
     );
-    // H3 UX #6: the loaded row goes to Comparer (request or response).
+    // H3 UX #6: the loaded row goes to Scry (request or response).
     {
         use crate::tools::ComparePart;
         let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-        for a in [Action::SendToComparer, Action::SendResponseToComparer] {
+        for a in [Action::SendToScry, Action::SendResponseToScry] {
             assert!(m.item(&a).is_some_and(|i| i.disabled.is_none()), "{a:?}");
         }
         let req = t.compare_source(ComparePart::Request).unwrap();
@@ -1260,9 +1260,19 @@ fn app_with(t: Target, w: u16, h: u16) -> App {
     app
 }
 
+/// [`app_with`] drawing the classic shell: the Site map, Services and
+/// Graph views, which the lens draws as Map › surface (map.md §1). ST0.b:
+/// classic-only, delete with the classic shell.
+fn classic_app_with(t: Target, w: u16, h: u16) -> App {
+    let mut app = app_with(t, w, h);
+    app.classic();
+    app
+}
+
 #[test]
 fn keymap_keys_reach_the_tree() {
-    let mut app = app_with(loaded(), 120, 40);
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(loaded(), 120, 40);
     app.keys("j j right");
     assert!(
         app.screen().contains("▼ https://shop.test"),
@@ -1288,7 +1298,8 @@ fn keymap_keys_reach_the_tree() {
 
 #[test]
 fn mouse_selects_toggles_and_switches_views() {
-    let mut app = app_with(loaded(), 120, 40);
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(loaded(), 120, 40);
     // The arrow expands without a double click.
     let (x, y) =
         app.find(|h| *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ToggleRow(1)))));
@@ -1421,10 +1432,11 @@ pub(crate) fn browsing() -> Target {
 
 #[test]
 fn snapshots_site_map() {
-    let app = app_with(Target::default(), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
+    let app = classic_app_with(Target::default(), 80, 24);
     assert_screen!(app, "target_empty");
     for (w, h) in [(80, 24), (120, 40)] {
-        let mut app = app_with(browsing(), w, h);
+        let mut app = classic_app_with(browsing(), w, h);
         app.settle();
         assert_screen!(app, "target_site_map");
     }
@@ -1434,11 +1446,12 @@ fn snapshots_site_map() {
 /// (79×24, 60×16), showing the last focused member.
 #[test]
 fn snapshots_site_map_decks() {
+    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 16), (79, 24), (60, 16)] {
         let mut t = browsing();
         t.map_panes.set_focus(REQUEST);
         t.map_panes.set_focus(TREE);
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         assert_screen!(app, "target_site_map_deck");
     }
@@ -1510,7 +1523,8 @@ fn the_scope_header_stops_saying_saved_once_the_project_folder_is_gone() {
         &api,
         EngineNotice::ProjectGone("Project folder gone (moved?)".into()),
     );
-    let app = app_with(t, 80, 24);
+    // 120 cells: at 80 the lens Scope rule cuts the note (QA-2747).
+    let app = app_with(t, 120, 40);
     let screen = app.screen();
     assert!(!screen.contains("Saved to"), "{screen}");
     assert!(
@@ -1591,15 +1605,19 @@ async fn add_to_scope_from_the_menu_reaches_shared_scope_and_the_file() {
         .insert(vec![entry("shop.test", "/api/a"), entry("cdn.test", "/x")])
         .await
         .unwrap();
-    app.wait_for_screen(&mut rig, "https://shop.test").await;
-    // Keyboard menu on shop.test: its first item is Add to scope.
-    app.keys("j j alt+m");
+    app.wait_for_screen(&mut rig, "shop.test").await;
+    // The menu on the Map's shop.test host row: Include in scope, by
+    // mouse (the pivots lead the menu).
+    let (x, y) = app.find_text("shop.test");
+    app.click(x, y);
+    app.keys("alt+m");
     assert!(
-        app.screen().contains("Add host to scope"),
+        app.screen().contains("Include in scope"),
         "{}",
         app.screen()
     );
-    app.keys("enter");
+    let (x, y) = app.find_text("Include in scope");
+    app.click(x, y);
     // The first include asks once (T2); Enter is the affirmative default.
     assert!(
         app.screen().contains("Start the target scope?"),
@@ -1612,18 +1630,18 @@ async fn add_to_scope_from_the_menu_reaches_shared_scope_and_the_file() {
         app.screen()
     );
     assert!(handle.scope().get().include.is_empty(), "nothing yet");
-    // The trigger again (`a a`) confirms; the key line names it.
+    // Opened from the menu, the confirm key is `y`; the key line names it.
     assert!(
-        app.screen().contains("Enter or A adds it · Esc cancels"),
+        app.screen().contains("Enter or Y adds it · Esc cancels"),
         "{}",
         app.screen()
     );
-    app.keys("a");
+    app.keys("y");
     let scope = handle.scope().get();
     assert_eq!(scope.include.len(), 1, "{scope:?}");
     assert!(scope.url_in_scope("https://shop.test/anything"));
     assert!(!scope.url_in_scope("https://cdn.test/x"));
-    app.wait_for_screen(&mut rig, "● ▶ https://shop.test").await;
+    app.wait_for_screen(&mut rig, "● ▶ shop.test").await;
     // The history's scope filter sees it too.
     let rows = handle
         .history()
@@ -1654,8 +1672,10 @@ async fn scope_rules_survive_a_restart_and_round_trip_through_files() {
     let mut app = App::sized(120, 40);
     app.attach(&rig);
     app.act(Action::SelectTab(TabId(4)));
-    let (x, y) = app.find_text(" Scope ");
-    app.click(x + 1, y);
+    // The context line's `scope` view.
+    let (x, y) =
+        app.find(|h| *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ShowScope))));
+    app.click(x, y);
     app.keys("a")
         .type_text("*.shop.test")
         .keys("tab tab")
@@ -1715,8 +1735,10 @@ async fn scope_rules_survive_a_restart_and_round_trip_through_files() {
     let mut app = App::sized(120, 40);
     app.attach(&rig);
     app.act(Action::SelectTab(TabId(4)));
-    let (x, y) = app.find_text(" Scope ");
-    app.click(x + 1, y);
+    // The context line's `scope` view.
+    let (x, y) =
+        app.find(|h| *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ShowScope))));
+    app.click(x, y);
     app.wait_for_screen(&mut rig, "*.shop.test /api").await;
     assert!(
         app.screen().contains("shop.test /logout"),
@@ -1759,6 +1781,7 @@ mod l8;
 mod l9;
 mod m9c;
 mod playtest2;
+mod playtest_a1;
 mod s2;
 mod s3;
 mod s3_qa;

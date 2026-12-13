@@ -1,11 +1,11 @@
-//! Comparer jobs (H3): word and byte diffs, run off the UI thread.
+//! Scry jobs (H3): word and byte diffs, run off the UI thread.
 //!
 //! A [`CompareJob`] carries both items as [`HttpMessage`]s (handing over a
 //! large response costs a reference count, not a copy).
 //! [`EngineHandle::compare`](super::EngineHandle::compare) runs it on
 //! tokio's blocking pool under the default
 //! [`Limits`](hexe_core::compare::Limits) and answers with
-//! [`EngineNotice::Compared`](super::EngineNotice::Compared); Comparer
+//! [`EngineNotice::Compared`](super::EngineNotice::Compared); Scry
 //! drops answers to anything but its latest request. Small jobs also run on
 //! the UI thread through [`CompareJob::run_inline`], whose much smaller
 //! work budget keeps a frame short: a pair it cannot finish exactly goes to
@@ -80,9 +80,9 @@ impl CompareJob {
     }
 }
 
-/// Runs one Comparer job at a time and skips superseded ones.
+/// Runs one Scry job at a time and skips superseded ones.
 ///
-/// Comparer shows only its latest request, and a word diff of two 8 MiB
+/// Scry shows only its latest request, and a word diff of two 8 MiB
 /// items holds tens of MiB while it runs, so without this a held compare
 /// key would start dozens of large diffs on the blocking pool at once
 /// (memory and CPU for answers nobody reads). A job that is no longer the

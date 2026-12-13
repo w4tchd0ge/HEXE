@@ -15,7 +15,7 @@ The frame itself is sound (context row, status row, give-way order, live-keymap 
 
 ## 2. Themes (cross-group patterns, worst first)
 
-1. **Pivots and menu rows that do nothing, silently.** MENU-01..04, MAP-02, MAP-03, MAP-05, SCAN-01, SCAN-03, FINDINGS-02, FINDINGS-03, CANARY-03, ORACLE-01, COMPARER-02, GLOBAL-07. Likely shared roots: nav pivots to a service/host, and Send to Recast from evidence rows.
+1. **Pivots and menu rows that do nothing, silently.** MENU-01..04, MAP-02, MAP-03, MAP-05, SCAN-01, SCAN-03, FINDINGS-02, FINDINGS-03, CANARY-03, ORACLE-01, SCRY-02, GLOBAL-07. Likely shared roots: nav pivots to a service/host, and Send to Recast from evidence rows.
 2. **No way back from evidence to the request; evidence views show the wrong thing.** FINDINGS-01, FINDINGS-04, SCAN-02, SCAN-05, CANARY-02, CANARY-04, EDITOR-03.
 3. **Outcomes with no feedback.** RECAST-01, RECAST-05, GROUP-02, SCAN-04 (delete all, no confirm), SCAN-06, INSERT-01, JOBS-01, HELD-01, HELD-03, TRANSMUTER-01, RITUAL-01, RITUAL-02, TRAFFIC-02, TRAFFIC-03, TRAFFIC-04, GLOBAL-05 (toasts not retrievable).
 4. **Modes, dialogs and help disagree on which keys are live.** QUICK-01 (Resize mode edits the request underneath), QUICK-02, QUICK-03, APPRENTICE-04, GROUP-03, CAST-01, RITUAL-04, RUN-01, RUN-02, SETTINGS-03, TUTORIAL-02.
@@ -38,7 +38,7 @@ Each batch carries its majors' acceptance lines from the group report verbatim.
 
 ## 4. Owner decisions (major ones; 64 in total incl. minors)
 
-TRAFFIC-01 (show in-flight requests), TRAFFIC-05 (which columns fold), HELD-02, HELD-04, RECAST-02 (old attempts read-only?), RECAST-03 (stack threshold), RECAST-04 (wrap or stop at the end), GROUP-01 (group preview on the bar), RITUAL-03 (target next to the estimate / confirm big attacks), COMPARER-01 (filler rows in diffs), JOBS-02, APPRENTICE-03 (hide = deny), SETTINGS-01, TUTORIAL-04, TUTORIAL-05 (first-run order), START-01, EDITOR-01 (in-editor find), GLOBAL-05 (toasts into the Event log). Each report lists options with a recommendation.
+TRAFFIC-01 (show in-flight requests), TRAFFIC-05 (which columns fold), HELD-02, HELD-04, RECAST-02 (old attempts read-only?), RECAST-03 (stack threshold), RECAST-04 (wrap or stop at the end), GROUP-01 (group preview on the bar), RITUAL-03 (target next to the estimate / confirm big attacks), SCRY-01 (filler rows in diffs), JOBS-02, APPRENTICE-03 (hide = deny), SETTINGS-01, TUTORIAL-04, TUTORIAL-05 (first-run order), START-01, EDITOR-01 (in-editor find), GLOBAL-05 (toasts into the Event log). Each report lists options with a recommendation.
 Default-chord questions (EDITOR-01, TUTORIAL-01 `view.raw`/`view.brief`) go to the provisional table in `docs/ux/keybindings.md` §3.11, not here.
 
 ## 5. Full index
@@ -195,7 +195,7 @@ Default-chord questions (EDITOR-01, TUTORIAL-01 `view.raw`/`view.brief`) go to t
 | g08-ritual | RITUAL-11 | minor | fix now | Result filters have a click target and a palette row but no key or menu row |
 | g08-ritual | RITUAL-12 | minor | fix now | `Enter` on a `‹ … ›` row changes the value |
 | g08-ritual | RITUAL-13 | minor | fix now | A rejected option value is reported only by a toast |
-| g08-ritual | RITUAL-14 | minor | owner | `§` is the screen's word for a position but is never drawn in the template |
+| g08-ritual | RITUAL-14 | minor | owner | `¤` is the screen's word for a position but is never drawn in the template |
 | g08-ritual | RITUAL-15 | minor | fix now | An empty new tab does not say how to get a request into it |
 | g08-ritual | RITUAL-16 | polish | fix now | Local convention fixes on the strip, target row and table |
 | g08-ritual | RITUAL-17 | polish | fix now | At 80 columns the state word is cut before the chord labels are |
@@ -203,25 +203,25 @@ Default-chord questions (EDITOR-01, TUTORIAL-01 `view.raw`/`view.brief`) go to t
 | g08-ritual | RITUAL-19 | polish | fix now | `▶ Start` looks available when there is nothing to send |
 | g08-ritual | RITUAL-20 | polish | fix now | `Send to Ritual` inside Ritual does not say it makes another tab |
 | g08-ritual | RITUAL-21 | polish | owner | Position list labels repeat themselves |
-| g09-transmuter-comparer | TRANSMUTER-01 | major | fix now | A hand-edited output still claims to be the transform's result, and the edit is discarded without a word |
-| g09-transmuter-comparer | COMPARER-01 | major | owner | The two sides of a diff are not aligned row for row |
-| g09-transmuter-comparer | COMPARER-02 | major | fix now | No way from an item back to the request it came from |
-| g09-transmuter-comparer | COMPARER-03 | minor | fix now | The right half is one column narrower, so identical text wraps differently |
-| g09-transmuter-comparer | COMPARER-04 | minor | owner | Remove, Clear and Swap have no key; `Del` on an item is silent; Clear cannot be undone |
-| g09-transmuter-comparer | COMPARER-05 | minor | fix now | After the pick changes, the old diff stays with nothing saying it is stale |
-| g09-transmuter-comparer | COMPARER-06 | minor | fix now | `Enter` compares, but no footer, help row or empty state says so |
-| g09-transmuter-comparer | COMPARER-07 | minor | fix now | The empty state names an action but no key for it |
-| g09-transmuter-comparer | COMPARER-08 | minor | fix now | List rows of similar items cannot be told apart |
-| g09-transmuter-comparer | COMPARER-09 | minor | owner | Two copies of the same list to pick two items |
-| g09-transmuter-comparer | COMPARER-10 | minor | owner | Removed and Added differ by hue only in colour, and the legend is dropped at 80 columns |
-| g09-transmuter-comparer | COMPARER-11 | minor | fix now | Hex comparison loses the ASCII column below 200 columns |
-| g09-transmuter-comparer | TRANSMUTER-02 | minor | owner | `Clear Transmuter` wipes the typed input and the chain at once, with no undo |
-| g09-transmuter-comparer | TRANSMUTER-03 | minor | fix now | `✕` and `Remove transform` drop every panel below without saying so |
-| g09-transmuter-comparer | TRANSMUTER-04 | minor | owner | A step in the middle cannot be removed or moved |
-| g09-transmuter-comparer | TRANSMUTER-05 | minor | fix now | The panel menu does not say which panel it acts on, and the focus mark disappears while it is open |
-| g09-transmuter-comparer | TRANSMUTER-06 | polish | owner | With four or more steps at 80x24 the input is off screen and nothing sums up the chain |
-| g09-transmuter-comparer | TRANSMUTER-07 | polish | fix now | The decode error quotes a byte value, not the character |
-| g09-transmuter-comparer | COMPARER-12 | polish | fix now | A stepped-to difference lands on the last visible row |
+| g09-transmuter-scry | TRANSMUTER-01 | major | fix now | A hand-edited output still claims to be the transform's result, and the edit is discarded without a word |
+| g09-transmuter-scry | SCRY-01 | major | owner | The two sides of a diff are not aligned row for row |
+| g09-transmuter-scry | SCRY-02 | major | fix now | No way from an item back to the request it came from |
+| g09-transmuter-scry | SCRY-03 | minor | fix now | The right half is one column narrower, so identical text wraps differently |
+| g09-transmuter-scry | SCRY-04 | minor | owner | Remove, Clear and Swap have no key; `Del` on an item is silent; Clear cannot be undone |
+| g09-transmuter-scry | SCRY-05 | minor | fix now | After the pick changes, the old diff stays with nothing saying it is stale |
+| g09-transmuter-scry | SCRY-06 | minor | fix now | `Enter` compares, but no footer, help row or empty state says so |
+| g09-transmuter-scry | SCRY-07 | minor | fix now | The empty state names an action but no key for it |
+| g09-transmuter-scry | SCRY-08 | minor | fix now | List rows of similar items cannot be told apart |
+| g09-transmuter-scry | SCRY-09 | minor | owner | Two copies of the same list to pick two items |
+| g09-transmuter-scry | SCRY-10 | minor | owner | Removed and Added differ by hue only in colour, and the legend is dropped at 80 columns |
+| g09-transmuter-scry | SCRY-11 | minor | fix now | Hex comparison loses the ASCII column below 200 columns |
+| g09-transmuter-scry | TRANSMUTER-02 | minor | owner | `Clear Transmuter` wipes the typed input and the chain at once, with no undo |
+| g09-transmuter-scry | TRANSMUTER-03 | minor | fix now | `✕` and `Remove transform` drop every panel below without saying so |
+| g09-transmuter-scry | TRANSMUTER-04 | minor | owner | A step in the middle cannot be removed or moved |
+| g09-transmuter-scry | TRANSMUTER-05 | minor | fix now | The panel menu does not say which panel it acts on, and the focus mark disappears while it is open |
+| g09-transmuter-scry | TRANSMUTER-06 | polish | owner | With four or more steps at 80x24 the input is off screen and nothing sums up the chain |
+| g09-transmuter-scry | TRANSMUTER-07 | polish | fix now | The decode error quotes a byte value, not the character |
+| g09-transmuter-scry | SCRY-12 | polish | fix now | A stepped-to difference lands on the last visible row |
 | g10-map | MAP-01 | blocker | fix now | Discovered URLs: the table takes the keys but is never drawn |
 | g10-map | MAP-02 | major | fix now | Pivot rows that point at a service or host change nothing and say nothing |
 | g10-map | MAP-03 | major | fix now | `Enter open` on the `Imports` card row does nothing |

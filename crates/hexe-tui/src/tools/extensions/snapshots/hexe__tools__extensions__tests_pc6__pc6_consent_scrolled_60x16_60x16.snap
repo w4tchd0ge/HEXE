@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 407
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ E┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+─ ┃   • have HEXE send requests to h4.acme.example    ↑  ┃──
+▸ ┃   • have HEXE send requests to h5.acme.example       ┃s 
+  ┃   • have HEXE send requests to h6.acme.example       ┃  
+  ┃   • have HEXE send requests to h7.acme.example       ┃  
+  ┃  Not available in this version:                      ┃  
+  ┃   ✗ exec                                             ┃  
+─ ┃  Nothing runs until you choose.                      ┃──
+Ac┃                                                      ┃  
+id┃  [ Cancel ]                                          ┃  
+ve┃  [ Enable without these ]                            ┃  
+so┃  [ Grant and enable ]                                ┃  
+st┃  Tab move · Enter pick · Esc cancels                 ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+ Extensions › Enable b.asks? │ Intercept off

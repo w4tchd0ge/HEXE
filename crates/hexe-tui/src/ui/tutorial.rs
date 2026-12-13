@@ -167,6 +167,7 @@ fn copy(state: &AppState, inner: u16) -> Option<Copy> {
 fn scene(state: &AppState, screen: Rect) -> Scene {
     let mut s = Scene {
         screen,
+        context_row: state.context_row(),
         ..Scene::default()
     };
     if let Some(Overlay::Menu(m)) = &state.overlay {
@@ -346,6 +347,17 @@ pub(crate) fn inked(buf: &Buffer, r: Rect) -> Option<Rect> {
         }
     }
     (x1 > x0 && y1 > y0).then(|| Rect::new(x0, y0, x1 - x0, y1 - y0))
+}
+
+/// `area` below the lens shell's stats bar: [`place_clear`] keeps its top
+/// row (then the context line) clear, as it kept row 0 before the bar.
+pub(crate) fn under_bar(state: &AppState, area: Rect) -> Rect {
+    let bar = state.context_row().min(area.height);
+    Rect {
+        y: area.y + bar,
+        height: area.height - bar,
+        ..area
+    }
 }
 
 /// Where a `w`×`h` box goes so that it covers none of `keep` (QA-2300):
@@ -857,7 +869,7 @@ fn draw_callout(
             .unwrap_or(8)
             .saturating_add(4)
             .min(10);
-        if let Some((rect, tail_top)) = place_clear(area, lit, keep, w, h) {
+        if let Some((rect, tail_top)) = place_clear(under_bar(state, area), lit, keep, w, h) {
             let tail = lit.filter(|a| touches(*a, rect));
             draw_box(state, cc, rect, tail, tail_top, frame, hits);
             return;
@@ -1093,6 +1105,7 @@ fn draw_strip(state: &AppState, c: &Copy, area: Rect, frame: &mut Frame, hits: &
 fn light_help_hint(state: &AppState, buf: &mut Buffer, hits: &HitMap, area: Rect) {
     let scene = Scene {
         screen: area,
+        context_row: state.context_row(),
         ..Scene::default()
     };
     let help = Anchor::Hint(crate::tutorial::model::ActionMatcher {
@@ -1158,6 +1171,9 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
     let plain = theme.glyphs == Glyphs::Plain;
     let mut lines: Vec<Line<'static>> = Vec::new();
     let mut rows: Vec<(usize, usize)> = Vec::new(); // (line index, chapter)
+                                                    // Playtest B4: the last card's browser offers, drawn as buttons on a
+                                                    // line of the body (line index, buttons).
+    let mut offer_row: Option<(usize, Vec<CardButton>)> = None;
     let (title, corner, button_row): (&str, String, Vec<CardButton>) = match card.kind {
         CardKind::Map => {
             lines.push(Line::default());
@@ -1274,15 +1290,23 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
                 })
                 .collect();
             let half = keys.len().div_ceil(2);
+            // Each entry keeps its 35 cells: a key wider than the 6-cell
+            // column (`palette` for an unbound action, `Ctrl+Space`) takes
+            // its room from the words, which are cut with `…`.
+            const ENTRY: usize = 35;
+            let cut = |s: &str, w: usize| ellipsize(s, u16::try_from(w).unwrap_or(u16::MAX));
             for i in 0..half {
                 let mut spans = Vec::new();
                 for (k, does) in [keys.get(i), keys.get(i + half)].into_iter().flatten() {
+                    let k = cut(k, 16);
+                    let kw = usize::from(crate::ui::width(&k)).max(6);
+                    let dw = ENTRY - 3 - kw;
                     spans.push(Span::styled(
-                        format!("  {k:<6} "),
+                        format!("  {k:<kw$} "),
                         Style::default().fg(theme.key).add_modifier(Modifier::BOLD),
                     ));
                     spans.push(Span::styled(
-                        format!("{:<26}", ellipsize(does, 26)),
+                        format!("{:<dw$}", cut(does, dw)),
                         Style::default().fg(theme.text),
                     ));
                 }
@@ -1294,14 +1318,29 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
                 Style::default().fg(theme.text),
             ));
             lines.push(Line::default());
+            // Playtest B4: HEXE's own browser is offered first, setting up
+            // the user's own second; with no browser to start that is
+            // said and the setup leads.
+            let offered = state.browser_offer.offered();
+            let (buttons, offers) = crate::tutorial::last_buttons(offered);
+            // The buttons speak for themselves; a line is spent only on
+            // why the first one is missing.
+            if let crate::onboarding::BrowserOffer::Unavailable(why) = &state.browser_offer {
+                let lead = format!("HEXE's own browser cannot start here: {why}.");
+                for l in word_wrap(&lead, inner.saturating_sub(1)) {
+                    lines.push(Line::styled(
+                        format!(" {l}"),
+                        Style::default().fg(theme.text),
+                    ));
+                }
+            }
+            offer_row = Some((lines.len(), buttons.iter().take(offers).copied().collect()));
+            lines.push(Line::default());
+            lines.push(Line::default());
             (
                 "Tutorial complete",
                 format!("{} of 3 leads", r.leads.len()),
-                vec![
-                    CardButton::KeepExploring,
-                    CardButton::SetUpBrowser,
-                    CardButton::OpenProject,
-                ],
+                buttons.into_iter().skip(offers).collect(),
             )
         }
         CardKind::Question | CardKind::Practice => return,
@@ -1343,23 +1382,36 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
             );
         }
     }
-    // The buttons, the first the default.
+    // The buttons, the first the default; on the last card the selected
+    // one (`Tab` moves it, playtest B4).
+    let selected = (card.kind == CardKind::Last)
+        .then(|| crate::tutorial::last_selected(card.row, state.browser_offer.offered()));
     let by = body.bottom().saturating_sub(2);
-    let mut x = body.x.saturating_add(2);
-    for (i, b) in button_row.into_iter().enumerate() {
-        let label = format!("[ {} ]", b.label());
-        let lw = width(&label);
-        if x.saturating_add(lw) > body.right() {
-            break;
+    let mut button_rows = vec![(by, button_row)];
+    if let Some((li, buttons)) = offer_row {
+        let y = body.y.saturating_add(u16::try_from(li).unwrap_or(u16::MAX));
+        if li < shown && y < by {
+            button_rows.insert(0, (y, buttons));
         }
-        frame
-            .buffer_mut()
-            .set_stringn(x, by, &label, usize::from(lw), theme.button(false, i == 0));
-        hits.push(
-            Rect::new(x, by, lw, 1),
-            HitTarget::Button(Box::new(Action::Tutorial(TutorialCmd::Card(b)))),
-        );
-        x = x.saturating_add(lw).saturating_add(2);
+    }
+    for (y, buttons) in button_rows {
+        let mut x = body.x.saturating_add(2);
+        for (i, b) in buttons.into_iter().enumerate() {
+            let label = format!("[ {} ]", b.label());
+            let lw = width(&label);
+            if x.saturating_add(lw) > body.right() {
+                break;
+            }
+            let on = selected.map_or(i == 0 && y == by, |s| s == b);
+            frame
+                .buffer_mut()
+                .set_stringn(x, y, &label, usize::from(lw), theme.button(false, on));
+            hits.push(
+                Rect::new(x, y, lw, 1),
+                HitTarget::Button(Box::new(Action::Tutorial(TutorialCmd::Card(b)))),
+            );
+            x = x.saturating_add(lw).saturating_add(2);
+        }
     }
     // The card's status line: `Tutorial │ <label>    Enter … · Esc close`.
     let status = Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1);
@@ -1383,7 +1435,7 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
         .unwrap_or_else(|| "Esc".to_owned());
     let what = match card.kind {
         CardKind::Map => "continue",
-        CardKind::Last => "keep exploring",
+        CardKind::Last => selected.map_or("keep exploring", CardButton::verb),
         CardKind::Question | CardKind::Practice => "close",
     };
     let right = format!("{enter} {what} · {esc} close ");
@@ -1396,6 +1448,16 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
             .map_or(key.clone(), |_| "palette".to_owned());
         let text = format!("Practice tasks · {key}");
         let x = status.x.saturating_add(width(" Tutorial │ "));
+        // Playtest B4: `Tab` is named where the practice hint keeps its
+        // room beside it.
+        let tabbed = format!("{enter} {what} · Tab next · {esc} close ");
+        let fits = status
+            .right()
+            .saturating_sub(width(&tabbed))
+            .saturating_sub(x)
+            .saturating_sub(1)
+            >= width(&text);
+        let right = if fits { tabbed } else { right };
         let room = status
             .right()
             .saturating_sub(width(&right))

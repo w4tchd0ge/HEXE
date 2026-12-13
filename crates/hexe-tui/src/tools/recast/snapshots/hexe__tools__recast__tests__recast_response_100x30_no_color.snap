@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1887
 expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
-    · 3-19 default | 20-21 r | 21-28 default br | 29-92 default | 99-100 default b
- 1 POST /api/login  +
-    · 1-18 default bu | 20-21 default b
- Target https://shop.test:443                                                               ^L edit
-    · 1-7 default | 8-29 default b | 92-99 default
-┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ─── 200 · 97 B · 87 ms ┐
-    · 0-1 default | 2-17 default b | 18-62 default | 63-66 default bu | 67-79 default | 80-83 default b | 84-100 default
-┃  1 POST /api/login HTTP/1.1                    ┃│  1 HTTP/1.1 200 OK                             │
-    · 0-4 default | 5-9 default b | 10-63 default | 64-67 default b | 68-100 default
-┃  2 Host: shop.test                             ┃│  2 Content-Type: application/json              │
-    · 0-100 default
-┃  3 Content-Type: application/json              ┃│  3 Content-Length: 27                          │
-    · 0-100 default
-┃  4 Content-Length: 27                          ┃│  4                                             │
-    · 0-100 default
-┃  5 Cookie: sid=abc123                          ┃│  5 {"ok":true,"user":"alice"}                  │
-    · 0-61 default | 61-65 default b | 65-100 default
-┃  6                                             ┃│                                                │
-    · 0-100 default
-┃  7 {"user":"alice","pass":"x"}                 ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┃                                                ┃│                                                │
-    · 0-100 default
-┗━ Ln 1, Col 1 · 0/144 B ━━ JSON · ascii · CRLF ━┛└─ 1:1 · 0/97 B ────── read-only · JSON · ascii ─┘
-    · 0-100 default
- Recast │ Intercept off       ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^P palette
-    · 1-7 default b | 8-23 default | 30-36 default b | 37-43 default | 44-50 default b | 51-60 default | 61-64 default b | 65-75 default | 76-78 default b | 79-88 default | 89-91 default b | 92-99 default
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 1-68 default
+ Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200
+    · 0-1 r | 1-8 default br | 8-9 default | 10-27 default bu | 29-93 default | 94-99 default bu
+ [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 default br | 59-99 default
+━ ▸ Request · 144 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B · 87 ms ───────── raw  render ─
+    · 0-1 default | 2-11 default b | 12-38 default | 40-43 default bu | 45-86 default | 87-90 default bu | 92-100 default
+  1 POST /api/login HTTP/1.1                      │  1 HTTP/1.1 200 OK
+    · 2-3 default | 4-8 default b | 9-63 default | 64-67 default b | 68-70 default
+  2 Host: shop.test                               │  2 Content-Type: application/json
+    · 2-85 default
+  3 Content-Type: application/json                │  3 Content-Length: 27
+    · 2-73 default
+  4 Content-Length: 27                            │  4
+    · 2-54 default
+  5 Cookie: sid=abc123                            │  5 {"ok":true,"user":"alice"}
+    · 2-61 default | 61-65 default b | 65-81 default
+  6                                               │
+    · 2-51 default
+  7 {"user":"alice","pass":"x"}                   │
+    · 2-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+                                                  │
+    · 50-51 default
+ Recast › Request │ Intercept off  1:1   ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
+    · 1-7 default b | 8-38 default | 41-47 default b | 48-54 default | 55-57 default b | 58-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-92 default b | 93-97 default

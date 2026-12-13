@@ -1,69 +1,72 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 612
 expression: styled
 ---
- ◆ example :9000 │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #20 · proxy · MM-DD HH:MM UTC
-    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-31 border@surface b | 31-71 border@surface | 71-74 border@surface b | 74-80 border@surface | 80-81 border | 81-82 @surface | 82-86 border@surface b | 86-160 border@surface
-                 │    # Method Path                           Status  Size      │─ Request · 288 B ─────────────────────────────────────────── brief  raw  hex ─
-    · 17-18 border | 22-74 border b | 80-148 border | 150-153 border bu | 155-160 border
-▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
-    · 0-16 border b | 17-23 border | 24-27 border b | 31-32 border | 65-68 border b | 71-84 border | 85-88 border b | 89-130 border
-  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │  2 Host: 127.0.0.1:9000
-    · 2-23 border | 24-27 border b | 31-45 border | 65-68 border b | 70-105 border
-  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-    · 2-23 border | 24-27 border b | 31-47 border | 65-68 border b | 70-142 border
-  Findings     0 │    4 POST   /login                            302   462 ▉    │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
-    · 2-23 border | 24-28 border b | 31-37 border | 65-68 border b | 71-156 border
-  Signals      0 │    5 GET    /account                          200   815 █▋   │  5 Proxy-Connection: Keep-Alive
-    · 2-23 border | 24-27 border b | 31-39 border | 65-68 border b | 71-113 border
-  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
-    · 2-23 border | 24-27 border b | 31-62 border | 65-68 border b | 71-138 border
-                 │    7 GET    /api/v1/users/42                  200   418 ▉    │  7
-    · 17-23 border | 24-27 border b | 31-47 border | 65-68 border b | 71-84 border
-                 │    8 GET    /api/v1/users/1                   403   339 ▋    │  8
-    · 17-23 border | 24-27 border b | 31-46 border | 65-68 border b | 71-84 border
-  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │
-    · 2-23 border | 24-27 border b | 31-49 border | 65-68 border b | 71-81 border
-  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │
-    · 2-23 border | 24-27 border b | 31-45 border | 65-68 border b | 71-81 border
-                 │   11 POST   /api/v1/cart                      201   329 ▋    │
-    · 17-23 border | 24-28 border b | 31-43 border | 65-68 border b | 71-81 border
-                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │
-    · 17-23 border | 24-27 border b | 31-64 border | 65-68 border b | 71-81 border
-                 │   13 GET    /admin        ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓
-    · 17-23 border | 24-27 border b | 31-37 border | 45-47 border_focus@surface | 47-65 accent@surface b | 65-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface
-                 │   14 GET    /search?q=%3Cs┃ An error page, a cart that takes negative amounts, and a search    ┃
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4 · 4 new                                                            ◆ example :9000 │ 14:00
+    · 0-1 @surface | 1-58 border@surface | 58-136 border@surface b | 136-160 border@surface
+ ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-32 border@surface b | 32-54 border@surface | 54-62 border@surface br | 62-65 @surface | 65-74 border@surface b | 74-80 border@surface | 80-81 border | 81-82 @surface | 82-86 border@surface b | 86-160 border@surface
+                 │   #▼ Method Path                           Status  Size      │─ Request · 288 B ─────────────────────────────────────────── brief  raw  hex ─
+    · 17-18 border | 21-74 border b | 80-148 border | 150-153 border bu | 155-160 border
+▸ Traffic     20 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
+    · 0-16 border b | 17-23 border | 24-27 border b | 31-63 border | 65-68 border b | 71-84 border | 85-88 border b | 89-130 border
+  Held         0 │   19 GET    /account                          200   815 █▋   │  2 Host: 127.0.0.1:9000
+    · 2-23 border | 24-27 border b | 31-39 border | 65-68 border b | 71-105 border
+  Map          1 │   18 GET    /api/v1/orders                    200   936 █▉   │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    · 2-23 border | 24-27 border b | 31-45 border | 65-68 border b | 71-142 border
+  Findings     0 │   17 GET    /favicon.ico                      404   678 █▍   │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+    · 2-23 border | 24-27 border b | 31-43 border | 65-68 border b | 71-156 border
+  Signals      0 │   16 DELETE /api/v1/users/42                  200   363 ▊    │  5 Proxy-Connection: Keep-Alive
+    · 2-23 border | 24-30 border b | 31-47 border | 65-68 border b | 71-113 border
+  Jobs         0 │   15 PUT    /api/v1/users/42                  200   418 ▉    │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    · 2-23 border | 24-27 border b | 31-47 border | 65-68 border b | 71-138 border
+                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │  7
+    · 17-23 border | 24-27 border b | 31-64 border | 65-68 border b | 71-84 border
+                 │   13 GET    /admin                            401   743 █▌   │  8
+    · 17-23 border | 24-27 border b | 31-37 border | 65-68 border b | 71-84 border
+  Bench          │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │
+    · 2-23 border | 24-27 border b | 31-64 border | 65-68 border b | 71-81 border
+  Recast       0 │   11 POST   /api/v1/cart                      201   329 ▋    │
+    · 2-23 border | 24-28 border b | 31-43 border | 65-68 border b | 71-81 border
+  Ritual       0 │   10 GET    /api/v1/orders┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓
+    · 2-23 border | 24-27 border b | 31-45 border | 45-47 border_focus@surface | 47-65 accent@surface b | 65-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface
+  Scanner      0 │    9 GET    /api/v1/users/┃ An error page, a cart that takes negative amounts, and a search    ┃
+    · 2-23 border | 24-27 border b | 31-45 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+                 │    8 GET    /api/v1/users/┃ that echoes input. You wrote down 2 as findings.                   ┃
     · 17-23 border | 24-27 border b | 31-45 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
-                 │   15 PUT    /api/v1/users/┃ that echoes input. You wrote down 2 as findings.                   ┃
-    · 17-23 border | 24-27 border b | 31-45 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
-                 │   16 DELETE /api/v1/users/┃                                                                    ┃
-    · 17-23 border | 24-30 border b | 31-45 border | 45-115 border_focus@surface
-                 │   17 GET    /favicon.ico  ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
-    · 17-23 border | 24-27 border b | 31-43 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-90 key@surface b | 90-114 text@surface | 114-115 border_focus@surface
-                 │   18 GET    /api/v1/orders┃  Space  every verb                  Ctrl+R recast a request        ┃
+                 │    7 GET    /api/v1/users/┃                                                                    ┃
+    · 17-23 border | 24-27 border b | 31-45 border | 45-115 border_focus@surface
+                 │    6 GET    /search?q=hexe┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
     · 17-23 border | 24-27 border b | 31-45 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-90 key@surface b | 90-114 text@surface | 114-115 border_focus@surface
-                 │   19 GET    /account      ┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
+                 │    5 GET    /account      ┃  Space  every verb                  Ctrl+Space cast                ┃
     · 17-23 border | 24-27 border b | 31-39 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-94 key@surface b | 94-114 text@surface | 114-115 border_focus@surface
-                 │▸  20 GET    /search?q=shoe┃  ?      keys for this place         F9     insertion points        ┃
-    · 17-23 border | 24-27 border b | 31-45 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-90 key@surface b | 90-114 text@surface | 114-115 border_focus@surface
-                 │                           ┃  /      filter the list             palette issue source           ┃────────────────────────── raw  hex  render ─
-    · 17-18 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-91 key@surface b | 91-114 text@surface | 114-115 border_focus@surface | 115-141 border | 142-145 border bu | 147-160 border
-                 │                           ┃  v      peek a request or a card                                   ┃
-    · 17-18 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-114 text@surface | 114-115 border_focus@surface
+                 │    4 POST   /login        ┃  Ctrl+P any action by name          F9     insertion points        ┃
+    · 17-23 border | 24-28 border b | 31-37 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-90 key@surface b | 90-114 text@surface | 114-115 border_focus@surface
+                 │    2 GET    /static/app.js┃  ?      keys for this place         palette issue source           ┃
+    · 17-23 border | 24-27 border b | 31-45 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-91 key@surface b | 91-114 text@surface | 114-115 border_focus@surface
+                 │    1 GET    /             ┃  /      filter the list             palette pair: b against a      ┃
+    · 17-23 border | 24-27 border b | 31-32 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-91 key@surface b | 91-114 text@surface | 114-115 border_focus@surface
+                 │                           ┃  v      peek a request or a card    palette inside encoded values  ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-83 text@surface | 83-91 key@surface b | 91-114 text@surface | 114-115 border_focus@surface
+                 │                           ┃  Enter  open, and Esc goes back                                    ┃────────────────────────── raw  hex  render ─
+    · 17-18 border | 45-48 border_focus@surface | 48-55 key@surface b | 55-114 text@surface | 114-115 border_focus@surface | 115-141 border | 142-145 border bu | 147-160 border
                  │                           ┃                                                                    ┃
     · 17-18 border | 45-115 border_focus@surface
-                 │                           ┃ Left for you: an account you should not be able to read.           ┃0 GMT
-    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface | 115-120 border
-                 │                           ┃                                                                    ┃et=utf-8
-    · 17-18 border | 45-115 border_focus@surface | 115-123 border
-                 │                           ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
-    · 17-18 border | 45-48 border_focus@surface | 48-66 accent@surface br | 66-68 @surface | 68-114 accent@surface | 114-115 border_focus@surface
-                 │                           ┃                                                                    ┃f
-    · 17-18 border | 45-115 border_focus@surface | 115-116 border
-                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛lt-src 'none'; style-src 'self'; img-src 'sel
+                 │                           ┃ Left for you: an account you should not be able to read.           ┃
+    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃0 GMT
+    · 17-18 border | 45-115 border_focus@surface | 115-120 border
+                 │                           ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃et=utf-8
+    · 17-18 border | 45-48 border_focus@surface | 48-114 accent@surface | 114-115 border_focus@surface | 115-123 border
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┃  [ Keep exploring ]  [ Open a project ]                            ┃f
+    · 17-18 border | 45-48 border_focus@surface | 48-66 accent@surface br | 66-68 @surface | 68-114 accent@surface | 114-115 border_focus@surface | 115-116 border
+                 │                           ┃                                                                    ┃lt-src 'none'; style-src 'self'; img-src 'sel
     · 17-18 border | 45-115 border_focus@surface | 115-160 border
-                 │                                                              │    f'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
-    · 17-148 border
+                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛on 'self'; frame-ancestors 'none'
+    · 17-18 border | 45-115 border_focus@surface | 115-148 border
                  │                                                              │  8
     · 17-84 border
                  │                                                              │  9 <!doctype html>
@@ -72,23 +75,21 @@ expression: styled
     · 17-101 border
                  │                                                              │ 11 <head>
     · 17-91 border
-                 │                                                              │ 12 <meta charset="utf-8">
-    · 17-107 border
-  Apprentice   0 │                                                              │ 13 <title>Search · Acme demo shop</title>
+  Apprentice   0 │                                                              │ 12 <meta charset="utf-8">
+    · 2-107 border
+  ○ off          │                                                              │ 13 <title>Search · Acme demo shop</title>
     · 2-123 border
-  ○ off          │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">
-    · 2-132 border
+                 │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">
+    · 17-132 border
                  │                                                              │ 15 </head>
     · 17-92 border
-                 │                                                              │ 16 <body>
-    · 17-91 border
-  Proxy          │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account"
+  Proxy          │                                                              │ 16 <body>
+    · 2-91 border
+  ● 127.0.0.1    │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account"
     · 2-160 border
-  ● 127.0.0.1    │                                                              │    >Account</a></nav></header>
-    · 2-112 border
-    :NNNNN       │                                                              │ 18 <main><h2>Search</h2>
-    · 4-106 border
-  Intercept off  │                                                              │ 19 <p>Results for shoes</p><p class="muted">3 found · page 2 · sorted by name<
-    · 2-160 border
- Tutorial │ Practice tasks · palette                                                                                           Enter keep exploring · Esc close
+    :NNNNN       │                                                              │    >Account</a></nav></header>
+    · 4-112 border
+  Intercept off  │ assets hides 1: images, media, CSS, fonts, source maps       │ 18 <main><h2>Search</h2>
+    · 2-106 border
+ Tutorial │ Practice tasks · palette                                                                                Enter keep exploring · Tab next · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-160 text@surface

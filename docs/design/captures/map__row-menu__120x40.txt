@@ -1,33 +1,33 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ 22 ssh on shop.acme.test                  service · in scope
    Host, service, path                   Req Status Sev. │
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │
 ▸      22 ssh  OpenSSH 9.7p1                             │
        80 http  nginx · not browsed                      │
      ▼ 443 https  nginx 1.24.0            23 ▄▄▄▄▄▄      │
-         /  GET                            1 ▄▄▄▄▄▄      │
-         /account  GET           ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-         /admin  GET             ┃▸ Include in scope                               a ┃
-       ▼ /api/v1                 ┃  Exclude from scope                             e ┃
-           cart  POST            ┃  Remove from scope…              no item selected ┃
-           debug  unseen · ffuf 4┃  Undo scope change                nothing to undo ┃
-           export  GET  ?fmt ?fro┃───────────────────────────────────────────────────┃
-           orders  GET           ┃  Run                              engine starting ┃
-         ▼ users                 ┃  Show these requests in Traffic   no requests yet ┃
-             1  GET              ┃───────────────────────────────────────────────────┃
-           ▶ 42  GET PUT DELETE  ┃  Copy URL                              for a path ┃
-             9001  GET           ┃  Copy address                                     ┃
-         /backup  unseen · ffuf 2┃───────────────────────────────────────────────────┃
-         /favicon.ico  GET       ┃  Expand everything below            nothing below ┃oading…
-         /login  POST            ┃  Collapse the whole map                           ┃
-         /search  GET  ?page ?q ?┃  Edit                                             ┃
-       ▶ /static  2 files        ┃  Tags…                            needs a project ┃
-       8080 http  Jetty 11 · not ┃  Note…                            needs a project ┃
- ● ▼ fs01.corp.acme.test  192.0.2┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+         /  GET                  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+         /account  GET           ┃▸ Include in scope                               a ┃
+         /admin  GET             ┃  Exclude from scope                             e ┃
+       ▼ /api/v1                 ┃  Remove from scope…              no item selected ┃
+           cart  POST            ┃  Undo scope change                nothing to undo ┃
+           debug  unseen · ffuf 4┃───────────────────────────────────────────────────┃
+           export  GET  ?fmt ?fro┃  Run                              engine starting ┃
+           orders  GET           ┃  Show these requests in Traffic   no requests yet ┃
+         ▼ users                 ┃───────────────────────────────────────────────────┃
+             1  GET              ┃  Copy URL                              for a path ┃
+           ▶ 42  GET PUT DELETE  ┃  Copy address                                     ┃
+             9001  GET           ┃───────────────────────────────────────────────────┃
+         /backup  unseen · ffuf 2┃  Expand everything below            nothing below ┃
+         /favicon.ico  GET       ┃  Collapse the whole map                           ┃oading…
+         /login  POST            ┃  Edit                                             ┃
+         /search  GET  ?page ?q ?┃  Tags…                            needs a project ┃
+       ▶ /static  2 files        ┃  Note…                            needs a project ┃
+       8080 http  Jetty 11 · not ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ● ▼ fs01.corp.acme.test  192.0.2.20                     │
        445 smb  Windows Server 2016                 HIGH │
        3389 rdp                                          │
        5985 winrm                                        │
  × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │
-                                                         │
                                                          │
                                                          │
                                                          │

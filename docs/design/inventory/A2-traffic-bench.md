@@ -12,13 +12,13 @@ Old audit = `docs/ui-audit/2026-11-24/` (inventory.md §5–9, §16–17, §20�
 |---|---|---|
 | Width levels | `<100` one column; `100–149` list│exchange (list = max(56, 48 %)); `≥150` rail(17+1)│list(62)│exchange; list min 44, exchange min 36 | `shell/levels.rs:22-36,78-101` |
 | Generic stack | Any `Split::Cols` PaneSet stacks below **80** cols (`STACK_BELOW`); min pane 6 cols/3 rows | `tools/mod.rs:92,687` |
-| Tab registry (NEW since audit) | Every tab has a `DESCRIPTOR` (title, keymap ctx, layout key, lens placements, bench flag, Go rows). Bench = Recast + Ritual only (`bench: true`); Transmuter/Comparer/Dashboard are "places" (lens menu `Go to …`, Go menu right column) | `tools/descriptor.rs:1-160`; e.g. `tools/proxy/mod.rs:2049` |
-| Go menu letters (lens) | `t` Traffic, `h` Held, `r` Recast new item, `i` Ritual new item, `u` Transmuter (`tab.select.7`), `c` Comparer (`tab.select.8`), `1`–`9` bench items | `assets/keymap.default.toml:1012-1064` |
+| Tab registry (NEW since audit) | Every tab has a `DESCRIPTOR` (title, keymap ctx, layout key, lens placements, bench flag, Go rows). Bench = Recast + Ritual only (`bench: true`); Transmuter/Scry/Dashboard are "places" (lens menu `Go to …`, Go menu right column) | `tools/descriptor.rs:1-160`; e.g. `tools/proxy/mod.rs:2049` |
+| Go menu letters (lens) | `t` Traffic, `h` Held, `r` Recast new item, `i` Ritual new item, `u` Transmuter (`tab.select.7`), `c` Scry (`tab.select.8`), `1`–`9` bench items | `assets/keymap.default.toml:1012-1064` |
 | Message editor | One widget everywhere (`editor/mod.rs`), Http / Text / Hex `ViewMode` (`:115`) | §8 below |
 | Lens message views | Request switch `brief raw hex`; response switch `raw hex render` (render only when `[render]` enabled) | `tools/peek.rs:140-170`, `tools/proxy/lens_render.rs:1-3` |
 | Selection verbs (P0.1) | Editor/Render menus get `Send to Transmuter`, `Quick Cast…` (requests only) as rows + `Selection ▸ Pipe to shell… / Set variable…` from one registry | `verbs.rs:120-200`, `menu.rs:1185` |
-| Scry (shared compare overlay) | App-level overlay (not `Overlay` enum), ctx `[scry]`. Anchor `scry.anchor` `shift+f12`, compare `scry.compare` `ctrl+f12`. Sources: Proxy history detail, Recast attempt; marks: Ritual results, Scanner. Full-screen <100 cols, else 90 %×85 % centred | `scry/mod.rs:1-40,73`, `scry/render.rs:163`; keymap `:1252-1272` |
-| Hit targets used | proxy: Pane Row Button ReleaseButton Backdrop; recast: +Label PaneGutter Point Overlay; ritual: Row Label Overlay; comparer: Row; render_view: Button; context line (shell): Button Label PaneGutter Row | grep of `HitTarget::` |
+| Scry (shared compare overlay) | App-level overlay (not `Overlay` enum), ctx `[scry_overlay]`. Anchor `scry.anchor` `shift+f12`, compare `scry.compare` `ctrl+f12`. Sources: Proxy history detail, Recast attempt; marks: Ritual results, Scanner. Full-screen <100 cols, else 90 %×85 % centred | `scry/mod.rs:1-40,73`, `scry/render.rs:163`; keymap `:1252-1272` |
+| Hit targets used | proxy: Pane Row Button ReleaseButton Backdrop; recast: +Label PaneGutter Point Overlay; ritual: Row Label Overlay; scry: Row; render_view: Button; context line (shell): Button Label PaneGutter Row | grep of `HitTarget::` |
 | Editor find | **Still not built** (no action, no binding). Keymap comment says "alt+f in editors" but `alt+f` = `findings.create_from` fallback | keymap `:54`, `:181` ⚠ |
 | Cauldron | **No UI.** Only references: Cast Settings "Transmute selection" picker is "the selection transform Cauldron N4 reuses" | `tools/cast_settings/mod.rs:20`, `editor/mod.rs:656` — PLANNED (`docs/ux/cauldron.md`) |
 
@@ -28,12 +28,12 @@ Old audit = `docs/ui-audit/2026-11-24/` (inventory.md §5–9, §16–17, §20�
 |---|---|---|---|
 | `ctrl+shift+t` | `transmuter.send_to` | `[recast]`, `[transmuter]`, `[websocket_message]` | reopen tab / view cycle / hex toggle ⚠ (Send to Transmuter unreachable by key from Recast) |
 | `ctrl+shift+k` | — | `[proxy]`,`[recast]` fix CL; `[ritual]` cancel; `[transmuter]` decode as | 3 meanings |
-| `ctrl+shift+a` | `apprentice.toggle` | `[ritual]` | add § |
+| `ctrl+shift+a` | `apprentice.toggle` | `[ritual]` | add point |
 | `ctrl+shift+m` | `canary.show` | `[ritual]` | pause |
-| `ctrl+shift+b` | `findings.create_from` | `[comparer]` | compare bytes |
-| `ctrl+shift+w` | `proxy.show_websockets` | `[comparer]` | compare words |
+| `ctrl+shift+b` | `findings.create_from` | `[scry]` | compare bytes |
+| `ctrl+shift+w` | `proxy.show_websockets` | `[scry]` | compare words |
 | `ctrl+shift+h`/`e`/`s` | show history / render toggle / scanner | `[transmuter]` | hash / encode / smart decode |
-| `ctrl+shift+,` `.` | — | recast history, ritual views, comparer/scry diffs | step |
+| `ctrl+shift+,` `.` | — | recast history, ritual views, scry diffs | step |
 
 ---
 
@@ -81,10 +81,10 @@ Lens list columns (`lens_list.rs:93 PROXY_SET`): marker(2: `▸`, highlight `●
 Local keys `[history]` (`keymap:418`): `space` Space menu, `h`/`H` highlight, `c` comment, `delete` delete, `s`/`S` sort, `x` clear filter, `v` peek; `[list]` nav + `/` + `.` pivot; Enter open, Esc back.
 Mouse: Row click select, double-click/Enter open; header Button sorts (right-click → header menu `mod.rs:1803`); chips/badge Buttons; crumbs → crumb menu (`lens_list.rs:325` `Show column X` / `Copy <v>`); list│exchange `│` is PaneGutter (drag resizes, `peek.rs:547`).
 
-Menus: row menu `mod.rs:1748` = Send to Recast, Send to Ritual, Send to Transmuter, Send to Comparer (request)/(response), Copy URL / curl / HTTP, Highlight ▸, Comment…, Delete…; pivot section prepended by app (`menu.rs:1328 pivot_entries`).
+Menus: row menu `mod.rs:1748` = Send to Recast, Send to Ritual, Send to Transmuter, Send to Scry (request)/(response), Copy URL / curl / HTTP, Highlight ▸, Comment…, Delete…; pivot section prepended by app (`menu.rs:1328 pivot_entries`).
 Dialogs: `Delete history item?` (`mod.rs:904`); marked: `Delete N requests?`.
 
-Pivots out: Send to Recast `ctrl+r` (opens preloaded tab, never sends); Ritual `ctrl+i`; Transmuter (menu; `ctrl+shift+t` global); Comparer (menu / Space ▸ Act); Scry anchor `shift+f12` then compare `ctrl+f12` (source = loaded row, `mod.rs:2579`); Pivot `.` (graph: Show in Map, Related, Evidence…); Finding `ctrl+shift+b`; Quick Cast (editor menu, request only); Insertion points `F9` (request pane focused only, `mod.rs:2521`).
+Pivots out: Send to Recast `ctrl+r` (opens preloaded tab, never sends); Ritual `ctrl+i`; Transmuter (menu; `ctrl+shift+t` global); Scry (menu / Space ▸ Act); Scry anchor `shift+f12` then compare `ctrl+f12` (source = loaded row, `mod.rs:2579`); Pivot `.` (graph: Show in Map, Related, Evidence…); Finding `ctrl+shift+b`; Quick Cast (editor menu, request only); Insertion points `F9` (request pane focused only, `mod.rs:2521`).
 
 ### 1.2 Traffic exchange (opened / column) and peek
 
@@ -144,13 +144,13 @@ States: Empty `Nothing logged yet …`; Paused `Logging paused / N requests left
 Menu: Clear the log…, Show cleared and paused requests, Comment…, Delete…, sort rows (`mod.rs:1644-1719`) + send entries.
 Missing vs proxy view (confirmed): no Render (no `render_source`), no Insertion host, no Scry source, no Mark rows (`marks_supported` default false).
 ⚠ No `apprentice` source chip although `ToolSource::Apprentice` rows (agent sends, listener 8081) land here (`logger/actions.rs:14-28`); only `source:apprentice` text term.
-NEW (UA2): **Show in Traffic** from Findings/Comparer/Canary/Scanner selects the row here with evidence marked, opens exchange on the marked side; deleted row → "no longer exists" toast (`logger/mod.rs:767`).
+NEW (UA2): **Show in Traffic** from Findings/Scry/Canary/Scanner selects the row here with evidence marked, opens exchange on the marked side; deleted row → "no longer exists" toast (`logger/mod.rs:767`).
 
 ### 1.5 Pivot destinations into Traffic
 
 | From | Action | Lands |
 |---|---|---|
-| Comparer item | `comparer.show_in_traffic` (menu first row, `comparer/mod.rs:943`) | Logger row |
+| Scry item | `scry.show_in_traffic` (menu first row, `scry/mod.rs:943`) | Logger row |
 | Findings evidence | `findings` ShowInTraffic | Logger row + mark |
 | Canary hit | HitShowInTraffic | Logger row |
 | Graph pivot | `AppRequest::ShowLoggerFilter` | Logger with structured filter |
@@ -191,8 +191,8 @@ Buttons are `ReleaseButton` (drag-off cancels) (`intercept_render.rs:82-90`).
 | Turn off with edits | `Sent N edited messages · intercept is off` |
 | WS toggles | `WebSocket messages to servers: intercepted` / `… pass through` (`:578-584`) |
 
-Menu `mod.rs:1894 intercept_menu`: Forward, Drop, Forward all, Fix Content-Length, WS toggles, then editor entries (message) or send/Comparer/copy-as (Pending). Request-only rows disabled for responses/WS (`A_RESPONSE`).
-Pivots: Send to Recast/Ritual/Comparer from Pending; ⚠ Insertion points not on intercepted request (`mod.rs:2521` History only — "Intercept editing is a follow-up"). PLANNED: intercept rules UI.
+Menu `mod.rs:1894 intercept_menu`: Forward, Drop, Forward all, Fix Content-Length, WS toggles, then editor entries (message) or send/Scry/copy-as (Pending). Request-only rows disabled for responses/WS (`A_RESPONSE`).
+Pivots: Send to Recast/Ritual/Scry from Pending; ⚠ Insertion points not on intercepted request (`mod.rs:2521` History only — "Intercept editing is a follow-up"). PLANNED: intercept rules UI.
 
 ---
 
@@ -244,7 +244,7 @@ Keys `[recast]` (`keymap:275`): `ctrl+space`/`f5` cast; `ctrl+shift+,/.`·`alt+�
 Mouse: switcher items (click select, double-click rename, middle close), target slot, attempts (Button per attempt), bar buttons, chip → mode menu, bench rows (rail) with right-click bench menu, PaneGutter (req│resp, resp│settings), insertion `Point` cells.
 Menus: tab menu (Rename, Restore title, Duplicate, Close, Close other tabs, Reopen closed, New tab `recast.rs:983`); empty-area menu (New tab, Paste as tab, Reopen); request pane: Cast request, Fix Content-Length, Fix Content-Length on cast ✓, editor entries; response: Mark as A / Compare with A (Scry) (`:2087`); with selection: Edit decoded…, Transmute selection…, Copy decoded (`:2098-2106`).
 Dialogs: `Close tab?` (`recast.rs:852`), `Close N other tabs?` (`:948`), `Follow redirect?` (`recast/settings.rs:934`).
-Pivots out: Send to Ritual / Comparer / Transmuter (menu), Scry anchor, Insertion `F9` (request focused, `recast.rs:1604`), Quick Cast…, Finding, graph pivot (`recast.rs:1573 graph_node`).
+Pivots out: Send to Ritual / Scry / Transmuter (menu), Scry anchor, Insertion `F9` (request focused, `recast.rs:1604`), Quick Cast…, Finding, graph pivot (`recast.rs:1573 graph_node`).
 
 ### 3.1 Groups + group dialog (lens only)
 
@@ -260,9 +260,9 @@ Pivots out: Send to Ritual / Comparer / Transmuter (menu), Scry anchor, Insertio
 | States | empty group `no items · Done deletes the group`; caps 16 members/64 groups/8 captures (`Up to N captures per item` `:1357`); status line `Recast › <group> · k of n` (`render.rs:550`) |
 | Classic | ⚠ no group UI (bar/bench/dialog chip lens-only); keys still bound |
 
-### 3.2 Cast Settings pane (= the spec's "Inspector")
+### 3.2 Cast Settings pane
 
-✎ Name: code and UI say **Cast Settings** everywhere (`cast_settings/mod.rs:1-2` "the pane the brief calls the Inspector, named Cast Settings by the user"); CLAUDE.md still says "Inspector".
+✎ Name: code and UI say **Cast Settings** everywhere (`cast_settings/mod.rs:1-2`, named by the user); CLAUDE.md still used the brief's older name.
 
 | Field | Value |
 |---|---|
@@ -286,19 +286,19 @@ Options view: HTTP/1.1 │ HTTP/2, Follow redirects (`cast_settings.http_version
 | Struct | `tools/ritual/mod.rs`; per-view PaneSets `:692-697`: Positions `Cols 60/40`, Payloads `Rows 100`, Options `Rows 100`, Results `Rows 50/25/25` (layout overridden by `results_layout`) |
 | Render | `ritual/mod.rs:3305` (✎ `:2899`) → `ritual/render.rs:158`; areas `:62`; strip `:336`; ctx line `:471`; views strip `:527`; target `:684`; points `:784`; form `:926`; results `:1225`; progress `:1646` |
 | Handler | `ritual/mod.rs:3278 handle` (✎ `:2873`); menu `:3128` |
-| Reach | `ritual.send_to` `ctrl+i`/`alt+i` from any message (selection → §); Go `i` (new item); bench rows; lens menu `Go to Ritual`; Quick Cast runs through Ritual (`mod.rs:765-1194`) |
+| Reach | `ritual.send_to` `ctrl+i`/`alt+i` from any message (selection → ¤); Go `i` (new item); bench rows; lens menu `Go to Ritual`; Quick Cast runs through Ritual (`mod.rs:765-1194`) |
 | Ctx | `editor > ritual`, `list > ritual`, `list > results > ritual`, `list > payloads`, `text_input > ritual` |
 
 Anatomy:
 ```
 ctx line (lens): [Ritual] switcher "3 POST /login ⏸|↻|?|✗" [+] · N results
 views strip:  Positions  Payloads  Options  Results N   <state>  ▶ Start | ⏸ Pause | ▶ Resume | ■ Cancel   (buttons drop as a whole)
-Positions:  target row / template editor (§ overlays) │ positions list "Positions · <attack type>" [Add §][Clear §][Auto §]   (stacks <80)
+Positions:  target row / template editor (¤ overlays) │ positions list "Positions · <attack type>" [Add point][Clear points][Auto points]   (stacks <80)
 Payloads:   form "Payloads · <estimate>"  set ‹k of n›, Type, params, processing rules
 Options:    form (Concurrency, delay, Timeout, Retries, Redirects, Grep match/extract)
 Results:    table (top %, resizable) / request │ response (side by side ≥80 body cols else stacked; resizable)
 ```
-Attack types: Sniper, Battering ram, Pitchfork, Cluster bomb (`hexe-core/src/ritual/attack.rs:60`). Payload kinds: Simple list, Wordlist file, Numbers, Case modification, Character blocks, Null payloads, Oracle payloads, **Byte range** (NEW vs audit) (`setup.rs:66-73`). Rules: prefix/suffix/replace/skip/URL-/Base64-/HTML-encode… (`setup.rs:548`).
+Attack types: Single, Mirror, Paired, Combinations (`hexe-core/src/ritual/attack.rs:60`). Payload kinds: Simple list, Wordlist file, Numbers, Case modification, Character blocks, Null payloads, Oracle payloads, **Byte range** (NEW vs audit) (`setup.rs:66-73`). Rules: prefix/suffix/replace/skip/URL-/Base64-/HTML-encode… (`setup.rs:548`).
 Results columns (`render.rs:1141`): `#`, Status, Length, Diff(2), Signal(2), [Interactions], optional Time/Words/Lines/Grep…/Error/Extract, Payload (rest). **NEW (QC3)**: Diff/Signal/Words/Lines columns + diff legend on the rule (`:1255`, `:1511`); chips `2xx 3xx 4xx 5xx error match hits outliers clear` (`actions.rs:113-118`; ✎ audit lacked `outliers`).
 
 | State | Shows |
@@ -307,7 +307,7 @@ Results columns (`render.rs:1141`): `#`, Status, Length, Diff(2), Signal(2), [In
 | No positions | `No positions yet / Select text in the template / and press {ritual.add_point} / or {ritual.auto_points}…` (`render.rs:872`) |
 | Starting / confirming | `Starting…`, `Confirm the target` (`render.rs:573-574`) |
 | Running / paused | progress bar + `37/300 · paused`; tab marker |
-| Not started | `Not started / why` (`render.rs:1303`); toasts `Set the target first · Enter sets it`, `Add a § first · {ritual.add_point} adds one`, `Still checking the wordlist`, `Set N: …` |
+| Not started | `Not started / why` (`render.rs:1303`); toasts `Set the target first · Enter sets it`, `Add a point first · {ritual.add_point} adds one`, `Still checking the wordlist`, `Set N: …` |
 | No results | `No results yet / Each payload's status, length and time appear here` (`mod.rs:227`); `Waiting for the first response`; `Confirm the target to start` |
 | Filtered | `No matching results / N hidden · {ritual.filter.clear} clears filters` (`render.rs:1287`) |
 | Table full | toast `Ritual #N table full · later results are only in history` (`mod.rs:1222`) |
@@ -315,9 +315,9 @@ Results columns (`render.rs:1141`): `#`, Status, Length, Diff(2), Signal(2), [In
 | Viewer | `Select a result`, `Loading…`, `No response`, `This row is not in history`, `Not recorded (history is off)` (`mod.rs:1490-1557`) |
 
 Dialogs: `Attack a host out of scope?` (`mod.rs:734`), `Fire a Quick Cast out of scope?` (`:772`), `Replace N results?` with body `The requests stay in Proxy › HTTP history` ⚠ **wrong**: Ritual rows are in Logger/Traffic › all (`mod.rs:793`); `Close tab?` (attacking / has results).
-Keys `[ritual]`: `ctrl+enter`/`f4` start, `ctrl+shift+m`/`alt+p` pause, `ctrl+shift+k`/`alt+k` cancel, `ctrl+shift+a`/`alt+a` add §, `ctrl+shift+x` clear §, `ctrl+shift+u` auto §, `ctrl+n`/`ctrl+w`/`f2`/`ctrl+,/.` tabs, `ctrl+l` target, `ctrl+shift+,/.` views; show_* views unbound. `[results]`: `s`/`S` sort, `x` clear filter, `i` interactions, **`m` mark A/B for Scry, `b` compare baseline, `o`/`O` next/prev outlier** (NEW, provisional).
-Menus: template (Add §, Clear §, Auto §, Auto § incl. headers, Start, editor entries); results (Send to Recast/Ritual, Comparer, Copy payload, Show Oracle interactions (per set), Copy as, Pause/Resume, Cancel, **Compare with baseline, Mark as A/B for compare, Compare with A** `mod.rs:3500-3560`); tab menu.
-Pivots out: results → Recast/Ritual/Comparer/Scry; Oracle tab filtered by payload (`i`).
+Keys `[ritual]`: `ctrl+enter`/`f4` start, `ctrl+shift+m`/`alt+p` pause, `ctrl+shift+k`/`alt+k` cancel, `ctrl+shift+a`/`alt+a` add point, `ctrl+shift+x` clear points, `ctrl+shift+u` auto points, `ctrl+n`/`ctrl+w`/`f2`/`ctrl+,/.` tabs, `ctrl+l` target, `ctrl+shift+,/.` views; show_* views unbound. `[results]`: `s`/`S` sort, `x` clear filter, `i` interactions, **`m` mark A/B for Scry, `b` compare baseline, `o`/`O` next/prev outlier** (NEW, provisional).
+Menus: template (Add point, Clear points, Auto points, Auto points incl. headers, Start, editor entries); results (Send to Recast/Ritual, Scry, Copy payload, Show Oracle interactions (per set), Copy as, Pause/Resume, Cancel, **Compare with baseline, Mark as A/B for compare, Compare with A** `mod.rs:3500-3560`); tab menu.
+Pivots out: results → Recast/Ritual/Scry; Oracle tab filtered by payload (`i`).
 
 ---
 
@@ -336,21 +336,21 @@ Pivots out: results → Recast/Ritual/Comparer/Scry; Oracle tab filtered by payl
 States: `Nothing to decode yet / Type or paste text here`; `No output yet / Pick a transform in the panel above`; `This transform failed / reason / Pick another one in the panel above`; `Waiting for the step above / A transform further up failed`; `Working on N`; `Empty result / The transform produced no bytes` (`render.rs:166-201`). Toasts: `Looks like a JWT · showing the JWT view`, `Nothing to decode · no known encoding`, `Smart decode · N steps`, `Transmuter holds 10 panels · remove a transform`, `Loaded X into Transmuter · nothing sent`, `No JWT in this panel`, `Transmuter job failed · see the panel` (`mod.rs:644-871`). Clear has no confirm.
 Panel modes map to editor `ViewMode::Text/Hex` (+ JWT view `transmuter/jwt.rs`).
 
-## 6. Comparer (place) + Scry overlay
+## 6. Scry (place) + Scry overlay
 
 | Field | Value |
 |---|---|
-| Render | `tools/comparer/render.rs:550 render`; layout `:80 layout_in` (lists ≈35 % clamped 5–12 rows, bar 1 row, diffs rest; each pair halves side by side, stacked <80); lists `:342`; diff `:441`; **unified `:519` (NEW)**; bar `:270` |
-| Handler | `comparer/mod.rs:1336 handle` (✎ `:835`), menu `:1196` |
+| Render | `tools/scry/render.rs:550 render`; layout `:80 layout_in` (lists ≈35 % clamped 5–12 rows, bar 1 row, diffs rest; each pair halves side by side, stacked <80); lists `:342`; diff `:441`; **unified `:519` (NEW)**; bar `:270` |
+| Handler | `scry/mod.rs:1336 handle` (✎ `:835`), menu `:1196` |
 | PaneSet | 4 panes (list1, list2, diff1, diff2) `Rows 25×4` placeholder (`:259`); `lists_split` resizable |
 | Bar | ` Compare:` words │ bytes, `◂ n/N ▸`, Text │ Hex, kind chips, `coarse` warn, `Identical` |
-| Reach | `comparer.send_to`/`send_response_to` (unbound; menus, Space ▸ Act); Go `c`; Scry `c` "to Comparer" |
-| Keys `[comparer]` | `ctrl+shift+w`/`alt+w` words, `ctrl+shift+b`/`alt+b` bytes, `ctrl+shift+.`/`,` diffs, `ctrl+shift+t` view; layout/swap/remove/clear/show_in_traffic unbound; Enter in list compares words |
+| Reach | `scry.send_to`/`send_response_to` (unbound; menus, Space ▸ Act); Go `c`; Scry `c` "to Scry" |
+| Keys `[scry]` | `ctrl+shift+w`/`alt+w` words, `ctrl+shift+b`/`alt+b` bytes, `ctrl+shift+.`/`,` diffs, `ctrl+shift+t` view; layout/swap/remove/clear/show_in_traffic unbound; Enter in list compares words |
 
-States: `Nothing to compare yet / Use Send to Comparer on two messages / Or paste text here`; lists `No items yet / Both lists show every item`; `No comparison yet / Pick item 1 and item 2 above`; `Comparing…`; `Not compared / reason / Compare bytes, or smaller items` (`render.rs:485-509`); unified title `Unified diff · #a ↔ #b · - #a  + #b` (`:532`). Toasts `Needs two items · Send to Comparer adds one`, `Items are identical`, `Last/First difference`, `Removed #id · comparison cleared`, `Added #id`. Clear no confirm.
+States: `Nothing to compare yet / Use Send to Scry on two messages / Or paste text here`; lists `No items yet / Both lists show every item`; `No comparison yet / Pick item 1 and item 2 above`; `Comparing…`; `Not compared / reason / Compare bytes, or smaller items` (`render.rs:485-509`); unified title `Unified diff · #a ↔ #b · - #a  + #b` (`:532`). Toasts `Needs two items · Send to Scry adds one`, `Items are identical`, `Last/First difference`, `Removed #id · comparison cleared`, `Added #id`. Clear no confirm.
 Menus: list (**Show in Traffic** first — NEW UA2 `mod.rs:943`, Compare words/bytes, Swap, Remove item, Clear); diff (Next/Prev, Show as text/hex, **Show unified / side by side** NEW `:1007`, Copy, sends, Line wrap).
 
-Scry overlay (not in old audit at all ✎): `scry/render.rs` (controls `:305`, summary `:331`, body `:516`, unified `:35`). Controls groups drop by priority: req/resp part, words/bytes, side/unified, decoded/raw, stepper, `→ Comparer`. States `comparing…`, `loading…`/`Loading from history…`, `too large to compare (N MiB)`, `No <part> on side A/B`, `Could not load A/B`, `Identical · the same bytes on both sides`, `binary — showing byte diff`, `raw body — why`. Keys `[scry]` `n`/`N`/`]`/`[` diff, `u` layout, `b` mode, `d` decoded, `tab` part, `c` to Comparer, `esc` close (anchor kept). Hit: Overlay, Backdrop, Button.
+Scry overlay (not in old audit at all ✎): `scry/render.rs` (controls `:305`, summary `:331`, body `:516`, unified `:35`). Controls groups drop by priority: req/resp part, words/bytes, side/unified, decoded/raw, stepper, `→ Scry`. States `comparing…`, `loading…`/`Loading from history…`, `too large to compare (N MiB)`, `No <part> on side A/B`, `Could not load A/B`, `Identical · the same bytes on both sides`, `binary — showing byte diff`, `raw body — why`. Keys `[scry_overlay]` `n`/`N`/`]`/`[` diff, `u` layout, `b` mode, `d` decoded, `tab` part, `c` to Scry, `esc` close (anchor kept). Hit: Overlay, Backdrop, Button.
 
 ## 7. Quick Cast (app-level, every request surface) — `tools/quick_cast*.rs`
 
@@ -374,7 +374,7 @@ Scry overlay (not in old audit at all ✎): `scry/render.rs` (controls `:305`, s
 | Hex | `layout.rs:24-30` 16 bytes/row; read-only; for binary/encoded bodies or `ViewMode::Hex` |
 | Undo | `editor/history.rs` 1000 records / 32 MiB |
 | Keys `[editor]` | `ctrl+x/v/z/y`, `ctrl+shift+↑/↓` expand/shrink, `ctrl+a`, `ctrl+shift+n`/`alt+z` wrap, `ctrl+shift+l`/`alt+l` line numbers, `ctrl+shift+y`/`alt+c` Oracle payload; global `ctrl+c` copy, `ctrl+e` external |
-| Menu | `menu.rs:1185 editor_entries`: verbs (Send to Transmuter, Quick Cast…, Selection ▸), Send to Comparer, Cut/Copy/Paste, Select all, Expand selection, Convert selection ▸, Insert Oracle payload ▸ (Payload / as URL), Line wrap ✓, Line numbers ✓ |
+| Menu | `menu.rs:1185 editor_entries`: verbs (Send to Transmuter, Quick Cast…, Selection ▸), Send to Scry, Cut/Copy/Paste, Select all, Expand selection, Convert selection ▸, Insert Oracle payload ▸ (Payload / as URL), Line wrap ✓, Line numbers ✓ |
 
 States / caveats (`status.rs:324-331`, body view `mod.rs:1420-1466`):
 | Condition | Caveat / behaviour |
@@ -403,7 +403,7 @@ States / caveats (`status.rs:324-331`, body view `mod.rs:1420-1466`):
 | Images | `render_view/image/` builtin kitty/iterm2/sixel/halfblocks + optional `rimage`; `layer.rs` writes escapes after draw |
 | Renderers | `hexe-core/src/render/registry.rs:38-90`: image, svg, svg.source, html.chromium (feature), html.text, html.source, pdf.hayro (feature), pdf.pdfium/pdf.mupdf (stubs → "engine not built"), pdf.text, body (`Decoded body`, all categories incl. JSON/Other) |
 | Reach | lens: response switch `render`; `render.toggle` `ctrl+shift+e`/`alt+r`; `render.cycle` `alt+n`/`f6`; header renderer name Button cycles; menu |
-| Menu | `mod.rs:404-434`: Send to Transmuter, Send to Comparer, Copy, Select all, Go to link [n] target, Copy link [n] target, Show raw, Cycle, Save renderer as default for <cat>, image backend/protocol |
+| Menu | `mod.rs:404-434`: Send to Transmuter, Send to Scry, Copy, Select all, Go to link [n] target, Copy link [n] target, Show raw, Cycle, Save renderer as default for <cat>, image backend/protocol |
 
 States: Idle `Render unavailable / Waiting for the engine to start` (`draw.rs:329`); Pending `<spin> Rendering with <name>… Ns / Ms` (`:340`); Failed `✗ msg` + `{render.cycle} tries another renderer` + `{render.toggle} shows the raw response` (`:364-380`); Ready text (wrapped, selectable) or pixels (`Scaling the picture…`, `✗ This picture could not be scaled`, `Page cut at N px of M px`, `⚠ no network sandbox (bwrap/unshare not found)` `:592-728`); notes `SVG text isn't drawn (no fonts) · {render.cycle} shows the source` (`:518`), `N requests blocked` (`:505`). Toasts `Only <r> can show <cat> here`, `<r> is the only renderer in this build` (`mod.rs:722,773`). No-graphics terminal → half blocks / pdf.text auto; tmux → half blocks unless `allow_tmux_passthrough`.
 Width: reflowing renderers re-ask 300 ms after resize (old layout kept).
@@ -431,12 +431,12 @@ Still **stub** (`:7-27`): panes Tasks (`No tasks yet / Scans, attacks and tool r
 | 3 | §5 Logger columns `# UTC Tool Method Host URL Status …` | lens uses `LOGGER_SET` `# Tool Method Host Path Status Size …`, UTC is an extra (`lens_list.rs:118`) |
 | 4 | §5 Logger has no exchange | it has peek, exchange column, opened exchange (`logger/render.rs:203`) and **Show in Traffic** landing (UA2) |
 | 5 | §7 recast lines `2224/2128/2614/1924/979/846/942` | `2318/2222/2789/1991/983/852/948` |
-| 6 | §7 "Inspector" naming in CLAUDE.md | UI = **Cast Settings** (user rename) |
+| 6 | §7 pane naming in CLAUDE.md | UI = **Cast Settings** (user rename) |
 | 7 | §8 ritual `mod.rs:2899/2873`, chips list | `3305/3278`; chips add `outliers`; new Diff/Signal/Words/Lines cols; `m/b/o/O` keys; Byte range payloads |
-| 8 | §9 transmuter `:953`, comparer `:835` | `:1394`, `:1336`; Comparer gains unified layout + Show in Traffic |
+| 8 | §9 transmuter `:953`, scry `:835` | `:1394`, `:1336`; Scry gains unified layout + Show in Traffic |
 | 9 | Whole audit omits **Scry** overlay (`scry/`), anchor keys `shift+f12`/`ctrl+f12` | built since 11-21 |
 | 10 | Whole audit omits Recast **vars not filled** caveats (P0.2), Scry anchor badges | `recast/render.rs:1092-1123,1463` |
-| 11 | §0 tools reachable via `tab.select.N` | now driven by tab descriptors; Transmuter/Comparer are places (not bench) |
+| 11 | §0 tools reachable via `tab.select.N` | now driven by tab descriptors; Transmuter/Scry are places (not bench) |
 | 12 | §17 external editor `app.rs:4095/4190` | `app.rs:5500/5595/7811` |
 | 13 | §21 Q8 "Recast under 100 columns" | request│response stays side by side down to 80 area cols (stacks <80); Cast Settings under response, deck when slot <13 rows |
 | 14 | §20.9 Cauldron | confirmed still no UI |

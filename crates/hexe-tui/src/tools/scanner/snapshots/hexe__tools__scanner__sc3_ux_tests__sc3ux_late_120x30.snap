@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc3_ux_tests.rs
+assertion_line: 116
+expression: screen
+---
+━ ▸ Scan tasks · 1 late ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) ──────────────────────────────────────────────
+  #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   
+▸   1 ! External servi… param.value q     2/10      1 MED   │ ▸ med    95 A   · ! late · External service interaction (…
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Result         Matched · late · the Oracle was called 4 min 12 s after the scan ended                                   
+Evidence       dns   c0ffee00000… from 203.0.113.9  +4m12s                                                              
+Evidence       http  c0ffee00000… from 203.0.113.9  +4m12s                                                              
+Note           Another request or a person may have fetched it. Late hits are leads.                                    
+Request        #14 GET /search?q=widgets                                                                                
+Point          param.value q = widgets                                                                                  
+Check          External service interaction (out-of-band) · low                                                         
+Recipe         none                                                                                                     
+Max requests   10                                                                                                       
+Calibrate      off                                                                                                      
+Shared cookies on

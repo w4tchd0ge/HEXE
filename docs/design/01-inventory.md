@@ -14,7 +14,7 @@ reference the captures, the audit and the work packages cite by **view ID**.
 | Appendix | Content |
 |---|---|
 | `inventory/A1-shell-overlays.md` | shell chrome, every overlay, menus, dialogs (21 app-level), modes, onboarding, tutorial, Apprentice, Scry, Cast form, plugin chrome; widths; 18 corrections |
-| `inventory/A2-traffic-bench.md` | Traffic (proxy/sockets/all), Held, Recast (+groups, Cast Settings), Ritual, Transmuter, Comparer, Quick Cast, editor, render view, external editor, evidence, Dashboard |
+| `inventory/A2-traffic-bench.md` | Traffic (proxy/sockets/all), Held, Recast (+groups, Cast Settings), Ritual, Transmuter, Scry, Quick Cast, editor, render view, external editor, evidence, Dashboard |
 | `inventory/A3-map-signals-jobs.md` | `ToolView` trait, tab registry/descriptors, Map (tree, card, URLs, scope, creds, run flow), Findings, Oracle, Canary, Jobs, Scanner, insertion, Extensions, plugin tabs, Settings |
 | `inventory/A4-keymap.md` + `inventory/keymap-matrix.csv` | full keymap: 56 contexts, 97 chains, 188 chords × 56 contexts, kitty collapse column |
 | `inventory/A5-mouse.md` | hit targets, mouse pipeline, parity both ways, double/triple/right-click per tool |
@@ -84,7 +84,7 @@ layout keys are derived. Plugin tabs take slots ≥ 16 (`tools/tab.rs:25`, max 3
 | **Jobs** | `tools` · `scans` | Tools (`jobs::Jobs`), Scanner | Tools, Scanner |
 | **Apprentice** | `inbox` · `thread` · `activity` · `cage` · `memory` | Apprentice | Apprentice (16th tab) |
 | Bench (rail/Go menu) | Recast tabs, Ritual attacks, scan tasks, groups | Recast, Ritual, Scanner | Recast, Ritual |
-| Places (lens menu "Go to …") | — | Transmuter, Comparer, Dashboard, Extensions, Settings | same tabs |
+| Places (lens menu "Go to …") | — | Transmuter, Scry, Dashboard, Extensions, Settings | same tabs |
 | Plugin tab `◇` | plugin views (1–4 panes) | `tools/plugin_tab/` | `◇ Title` tab |
 
 ---
@@ -153,10 +153,10 @@ IDs are used by `captures/INDEX.md`, `02-audit.md`, `REDESIGN.md` §4 and the wo
 | V-HELD | Held (intercept) | `tools/proxy/intercept_render.rs:47` | toolbar │ message editor │ Pending list (≤⅓); **same at every width** | off, on idle, pending empty, loading, edited, framing warning, too large, proxy starting | A2 §2 |
 | V-RECAST | Recast | `tools/recast/render.rs:47` | ctx line + action bar + request │ response (stack <80); Cast Settings under response / 3rd column ≥182 / deck | no tab, target unset/editing, template tab, draft edited, in flight, cancelling, failed, settled, body not kept, h2 fallback, vars not filled, group member not sent, Scry anchor, change marks, rename/paste modals | A2 §3 |
 | V-GROUP | Recast groups: chip, bench tree, group dialog | `tools/recast/group.rs:276`, dialog `:1710` | dialog Add/Edit/capture sub-form | empty group, caps, out-of-scope confirm, not-sent members; **lens only** | A2 §3.1 |
-| V-CASTSET | Cast Settings (spec's "Inspector") | `tools/cast_settings/render.rs:41` | views selection/request/response/options | nothing selected, waiting, failed, decoding, too large, too short; Edit decoded, Transmute picker | A2 §3.2 |
+| V-CASTSET | Cast Settings | `tools/cast_settings/render.rs:41` | views selection/request/response/options | nothing selected, waiting, failed, decoding, too large, too short; Edit decoded, Transmute picker | A2 §3.2 |
 | V-RITUAL | Ritual | `tools/ritual/render.rs:158` | views Positions (60/40) / Payloads / Options / Results (table / req│resp) | no tab, no positions, starting, running/paused, not started, no results, filtered, table full, ended, viewer states | A2 §4 |
 | V-TRANSMUTER | Transmuter | `tools/transmuter/render.rs:207` | Input + up to 9 output panels (rows) + bar | nothing yet, no output, failed, waiting, working, empty result | A2 §5 |
-| V-COMPARER | Comparer | `tools/comparer/render.rs:550` | lists (≈35 %) / bar / diff halves (stack <80) or unified | nothing, no items, no comparison, comparing, not compared, identical | A2 §6 |
+| V-SCRY | Scry | `tools/scry/render.rs:550` | lists (≈35 %) / bar / diff halves (stack <80) or unified | nothing, no items, no comparison, comparing, not compared, identical | A2 §6 |
 | V-EDITOR | Message editor widget (all request/response panes) | `editor/render.rs:163` | text / hex view | binary, content-encoded, chunked, too big to highlight, UTF-16/32, CT mismatch, read-only, non-UTF-8/bidi escapes, small pane; **no find** | A2 §8 |
 | V-RENDER | Render view | `render_view/draw.rs:304` | chips + body | idle, pending, failed, ready text/pixels, scaling, page cut, no sandbox, SVG text note, blocked requests | A2 §9 |
 | V-EVIDENCE | Evidence viewer (Scanner only) | `tools/evidence.rs:53` | one side | past cap, deleted | A2 §11 |
@@ -239,7 +239,7 @@ Readable slice: the 48 keys that matter most × the 16 busiest contexts (empty =
 | `m` |  |  |  |  |  |  |  | ritual.mark |  |  | scanner.mark |  |  |  |  | lens.map | lens.map |
 | `a` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | apprentice.note_accept | apprentice.show / oast.show | apprentice.show |
 | `c` |  |  |  | history.comment |  |  |  |  |  |  |  |  |  |  | apprentice.recipe_copy | insertion.toggle | tab.select.8 |
-| `d` |  |  |  |  |  |  |  |  |  |  |  |  |  | extensions.disable | apprentice.note_discard | comparer.send_to | tab.select.1 |
+| `d` |  |  |  |  |  |  |  |  |  |  |  |  |  | extensions.disable | apprentice.note_discard | scry.send_to | tab.select.1 |
 | `e` |  |  |  |  |  |  |  |  |  |  |  |  |  | extensions.enable |  | extensions.show | settings.show |
 | `y` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | **apprentice.send_approve** | act.copy_as | example.close |
 | `v` |  |  |  | traffic.peek |  |  |  |  | map.peek | map.peek |  |  |  |  |  | pipe.to_shell |  |
@@ -285,7 +285,7 @@ meanings by shell).
 | **Legacy collapses into a consequential key** | 7 chords | `ctrl+shift+t`→`ctrl+t` **intercept toggle**; `ctrl+shift+w`→`ctrl+w` **close tab**; `ctrl+shift+m`/`shift+enter`→`enter` (**Apprentice send**, confirm); `ctrl+shift+a`→`ctrl+a`; `ctrl+shift+z`→`ctrl+z` undo; `ctrl+.`/`ctrl+,`→ **bare `.`/`,` typed into an editor**. The guard test (`keymap/mod.rs:2164`) does not catch these |
 | Same action, different keys | 10 | Go vs Space menu letters disagree on 7 of ~15 rows; `findings.new` `ctrl+n`/`n`; `map.show_in_traffic` `t`/`w`; `target.run_action` `r`/`o`; scope include `a`/`n` |
 | Same verb, different keys across tabs | 12 verbs | delete (`delete` vs `x`/`d`; `delete` = cancel in Jobs/Scanner, reset in Settings); clear (`x` = clear filter in 8 lists, clear finished scans in Scanner); copy (`ctrl+c`/`y`/`c`; `y` = approve send in Apprentice); new (`ctrl+n`/`n`/`a`); sort (`s` = set status in Findings); mark (`m`/`space`) |
-| Actions with no key | 329 | history sort/highlight/filter chips (57), target filters/sorts (46), findings status/severity/export (34), `view.brief/raw/hex`, `shell.rail_*`, `tip.ok`/`tip.dismiss_forever`, `comparer.send_to`, `scan.quick_cast`, `findings.show_in_traffic`, `canary.hit.show_in_traffic` |
+| Actions with no key | 329 | history sort/highlight/filter chips (57), target filters/sorts (46), findings status/severity/export (34), `view.brief/raw/hex`, `shell.rail_*`, `tip.ok`/`tip.dismiss_forever`, `scry.send_to`, `scan.quick_cast`, `findings.show_in_traffic`, `canary.hit.show_in_traffic` |
 | Dangerous adjacent keys | 6 groups | Extensions `d`/`x`/`e`/`r` (unload no confirm); Scanner `x` clear finished (no confirm) / `r` rerun (sends); insertion `s` scan beside `x`; Tier-3 `shift+a` allow always; Space `q` quit; global `ctrl+f`/`ctrl+d` forward/drop next to `ctrl+e`/`ctrl+s`/`ctrl+c` |
 | Bare keys live while typing | 1 context | `[apprentice_prompt]`: `enter` sends, `up`/`down` history (intended) |
 
@@ -337,7 +337,7 @@ status hint is clickable and rows run on click), so "no" below means "palette on
 | grow / shrink split | yes | gutter drag; **toggle orientation: palette only** |
 | Recast cast/cancel/tabs/target/history | yes | action bar (lens only), labels, attempts strip, target slot |
 | Recast under classic | partial | no action bar |
-| Ritual start / pause / cancel / add § | partial | start via button; pause/cancel/add § menu or palette |
+| Ritual start / pause / cancel / add point | partial | start via button; pause/cancel/add point menu or palette |
 | Intercept toggle / forward / drop | yes | Held toolbar, rail Proxy block, menu |
 | message sends / copy-as / cut-copy-paste / wrap | yes | editor menu |
 | editor undo / redo / find | **no** | not in the menu; find does not exist |
@@ -388,7 +388,7 @@ Model (`core/graph`): 12 node kinds (Request, Host, Service, Endpoint, ParamName
 Cookie, Jwt, Cred, Finding, InsertionPoint, Session), 20 edge kinds, 13 `PivotAction`s.
 Pivot popup = the context menu's first section (`.` in lists, Space ▸ Find `.`, right-click).
 `graph_node` is implemented by Proxy, Logger, Recast (selection), Map, Findings, Scanner,
-Canary, Comparer — **not** Oracle, Ritual, Jobs, Transmuter, Apprentice. **Send-to never
+Canary, Scry — **not** Oracle, Ritual, Jobs, Transmuter, Apprentice. **Send-to never
 switches the tab**: viewing the new Recast/Ritual tab costs one more chord
 (`recast.switch_to` `ctrl+shift+r`/`alt+shift+r`).
 
@@ -396,7 +396,7 @@ switches the tab**: viewing the new Recast/Ritual tab costs one more chord
 |---|---|---|---|---|
 | 1 | Traffic row → Recast | `ctrl+r` = 1 (+1 to view) | right-click, row = 2 | OK |
 | 2 | Traffic row → Ritual | `ctrl+i` = 1 (+1) | 2 | OK |
-| 3 | Traffic row → Comparer | `space d` = 2 | 2 | OK, no chord |
+| 3 | Traffic row → Scry | `space d` = 2 | 2 | OK, no chord |
 | 4 | selection → Transmuter | `ctrl+shift+t` = 1 (**collapses to intercept toggle without kitty**; `alt+shift+d`) | 2 | OK |
 | 5 | row → same-host requests | `. ↓~4 ⏎` ≈ 6 | 2 | OK |
 | 6 | resend → original | `. ↓ ⏎` ≈ 4 | 2 | OK |
@@ -430,7 +430,7 @@ switches the tab**: viewing the new Recast/Ritual tab costs one more chord
 | 34 | insertion-point node → request | `. ⏎` = 2 | 2 | OK (first row PART) |
 | 35 | cred → hosts | from Graph view only | — | PART |
 | 36 | host → credentials | — | — | **MISS** |
-| 37 | Comparer item → Traffic / Recast | 2 / 1 | 2 | OK |
+| 37 | Scry item → Traffic / Recast | 2 / 1 | 2 | OK |
 | 38 | Ritual result → Recast | 1 | 2 | OK (no pivot menu) |
 | 39 | Jobs output (ffuf URL) → Recast | — | — | **MISS** in Jobs (via Map card only) |
 | 40 | Graph node → neighbour (classic) | `⏎` = 1 | 1 | OK, classic only |
@@ -557,5 +557,5 @@ Condensed from the appendices (A1 §18, A2 §13, A3 §9, A7 §1):
 6. Apprentice is the 16th classic tab; rail hidden state is persisted; layout is a persisted tree (PL1).
 7. Dead pivots MENU-01..03, FINDINGS-01/02 are **fixed**; Map Import row works; URL table is drawn under the lens; Canary hits open and pivot.
 8. Response switch is `raw hex render`; Ritual gained Diff/Signal/Words/Lines columns, `outliers` chip, `m b o O`, Byte-range payloads.
-9. The Inspector ships as **Cast Settings**; Transmuter/Comparer are places, not bench items.
+9. The selection-decode pane ships as **Cast Settings**; Transmuter/Scry are places, not bench items.
 10. Palette and help no-match strings exist; `hexe-oracle` backend is selectable but the Oracle UI ignores it.

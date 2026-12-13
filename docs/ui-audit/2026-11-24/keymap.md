@@ -112,7 +112,7 @@ one column per context) is in `keymap-matrix.csv` beside this file.
 | Service discovered URLs | `service_urls > list > services > target` |
 | Target forms and fields | `text_input > target`, `text_input > list > services > target` |
 | Transmuter panels | `editor > transmuter` |
-| Comparer lists / compared items | `list > comparer` / `editor > comparer` |
+| Scry lists / compared items | `list > scry` / `editor > scry` |
 | Findings list / detail rows / viewer | `list > finding_list > findings` / `list > finding_detail > findings` / `editor > findings` |
 | Jobs table / output pane / form | `list > jobs` / `jobs` / `text_input > jobs` |
 | Extensions list / detail | `list > extensions` / `extensions` |
@@ -187,7 +187,7 @@ key.
 | `ctrl+shift+a` **K**, `alt+shift+a` | `apprentice.toggle` | Apprentice window | Apprentice | fallback: `alt+shift+a` |
 | `shift+f9`, `f21` | `apprentice.halt` | Halt the Apprentice server | Apprentice |  |
 
-Explicitly unbound here (`= []`): `tab.select.1`, `tab.select.2`, `tab.select.3`, `tab.select.4`, `tab.select.5`, `tab.select.6`, `tab.select.7`, `tab.select.8`, `tab.select.9`, `proxy.intercept_ws_to_server`, `proxy.intercept_ws_to_client`, `comparer.send_to`, `comparer.send_response_to`, `oast.copy_payload_url`, `oast.new_client`, `oast.status`, `findings.add_evidence`, `recast.go_new`, `ritual.go_new`, `extensions.show`, `mode.mark_rows`, `mode.resize`, `settings.show`, `settings.show_for_tool`, `render.raw`, `render.show`, `render.image_backend`, `render.image_protocol`, `render.save_image_defaults`, `apprentice.start`, `apprentice.start_tier2`, `apprentice.clear_finished`, `apprentice.show`, `apprentice.view.inbox`, `apprentice.view.thread`, `apprentice.view.activity`, `apprentice.view.cage`, `apprentice.view.memory`, `apprentice.new_task`, `apprentice.task_close`, `apprentice.thread_delete`, `apprentice.new_main_thread`, `apprentice.memory_revert`, `apprentice.memory_delete`, `apprentice.memory_wipe`, `apprentice.observe_toggle`
+Explicitly unbound here (`= []`): `tab.select.1`, `tab.select.2`, `tab.select.3`, `tab.select.4`, `tab.select.5`, `tab.select.6`, `tab.select.7`, `tab.select.8`, `tab.select.9`, `proxy.intercept_ws_to_server`, `proxy.intercept_ws_to_client`, `scry.send_to`, `scry.send_response_to`, `oast.copy_payload_url`, `oast.new_client`, `oast.status`, `findings.add_evidence`, `recast.go_new`, `ritual.go_new`, `extensions.show`, `mode.mark_rows`, `mode.resize`, `settings.show`, `settings.show_for_tool`, `render.raw`, `render.show`, `render.image_backend`, `render.image_protocol`, `render.save_image_defaults`, `apprentice.start`, `apprentice.start_tier2`, `apprentice.clear_finished`, `apprentice.show`, `apprentice.view.inbox`, `apprentice.view.thread`, `apprentice.view.activity`, `apprentice.view.cage`, `apprentice.view.memory`, `apprentice.new_task`, `apprentice.task_close`, `apprentice.thread_delete`, `apprentice.new_main_thread`, `apprentice.memory_revert`, `apprentice.memory_delete`, `apprentice.memory_wipe`, `apprentice.observe_toggle`
 
 ### `[proxy]` (keymap.default.toml:247)
 
@@ -224,9 +224,9 @@ Explicitly unbound here (`= []`): `recast.tab_duplicate`, `recast.title_restore`
 | `ctrl+enter` **K**, `f4` | `ritual.start` | Start attack | Ritual | fallback: `f4` |
 | `ctrl+shift+m` **K**, `alt+p` | `ritual.pause` | Pause or resume attack | Ritual | fallback: `alt+p` |
 | `ctrl+shift+k` **K**, `alt+k` | `ritual.cancel` | Cancel attack | Ritual | fallback: `alt+k` |
-| `ctrl+shift+a` **K**, `alt+a` | `ritual.add_point` | Add § (selection becomes a position) | Ritual | fallback: `alt+a` |
-| `ctrl+shift+x` **K**, `alt+x` | `ritual.clear_points` | Clear § (remove every position) | Ritual | fallback: `alt+x` |
-| `ctrl+shift+u` **K**, `alt+u` | `ritual.auto_points` | Auto § (mark every parameter) | Ritual | fallback: `alt+u` |
+| `ctrl+shift+a` **K**, `alt+a` | `ritual.add_point` | Add point (selection becomes a position) | Ritual | fallback: `alt+a` |
+| `ctrl+shift+x` **K**, `alt+x` | `ritual.clear_points` | Clear points (remove every position) | Ritual | fallback: `alt+x` |
+| `ctrl+shift+u` **K**, `alt+u` | `ritual.auto_points` | Auto points (mark every parameter) | Ritual | fallback: `alt+u` |
 | `ctrl+n` | `ritual.tab_new` | New Ritual tab | Ritual |  |
 | `ctrl+w`, `alt+w` | `ritual.tab_close` | Close Ritual tab | Ritual |  |
 | `f2` | `ritual.tab_rename` | Rename Ritual tab | Ritual |  |
@@ -447,18 +447,18 @@ _No default bindings (table present, empty)._
 
 Explicitly unbound here (`= []`): `transmuter.view_text`, `transmuter.view_hex`, `transmuter.view_jwt`, `transmuter.remove_step`, `transmuter.clear`
 
-### `[comparer]` (keymap.default.toml:609)
+### `[scry]` (keymap.default.toml:609)
 
 | Chord(s) | Action id | Label | Category | Notes |
 |---|---|---|---|---|
 | `space` | `leader.open` | Open Space menu | Navigation | provisional |
-| `ctrl+shift+w` **K**, `alt+w` | `comparer.words` | Compare words | Comparer | fallback: `alt+w` |
-| `ctrl+shift+b` **K**, `alt+b` | `comparer.bytes` | Compare bytes | Comparer | fallback: `alt+b` |
-| `ctrl+shift+.` **K**, `alt+right` | `comparer.next_diff` | Next difference | Comparer | fallback: `alt+right` |
-| `ctrl+shift+,` **K**, `alt+left` | `comparer.prev_diff` | Previous difference | Comparer | fallback: `alt+left` |
-| `ctrl+shift+t` **K**, `alt+t` | `comparer.view_cycle` | Switch text and hex view | Comparer | fallback: `alt+t` |
+| `ctrl+shift+w` **K**, `alt+w` | `scry.words` | Compare words | Scry | fallback: `alt+w` |
+| `ctrl+shift+b` **K**, `alt+b` | `scry.bytes` | Compare bytes | Scry | fallback: `alt+b` |
+| `ctrl+shift+.` **K**, `alt+right` | `scry.next_diff` | Next difference | Scry | fallback: `alt+right` |
+| `ctrl+shift+,` **K**, `alt+left` | `scry.prev_diff` | Previous difference | Scry | fallback: `alt+left` |
+| `ctrl+shift+t` **K**, `alt+t` | `scry.view_cycle` | Switch text and hex view | Scry | fallback: `alt+t` |
 
-Explicitly unbound here (`= []`): `comparer.swap`, `comparer.remove`, `comparer.clear`
+Explicitly unbound here (`= []`): `scry.swap`, `scry.remove`, `scry.clear`
 
 ### `[logger]` (keymap.default.toml:627)
 
@@ -716,7 +716,7 @@ Explicitly unbound here (`= []`): `settings.copy_key`
 | `r` | `recast.go_new` | Go to Recast, new item | Navigation |  |
 | `i` | `ritual.go_new` | Go to Ritual, new item | Navigation |  |
 | `u` | `tab.select.7` | Go to Transmuter (tool 7) | Navigation |  |
-| `c` | `tab.select.8` | Go to Comparer (tool 8) | Navigation |  |
+| `c` | `tab.select.8` | Go to Scry (tool 8) | Navigation |  |
 | `e` | `settings.show` | Go to Settings | Navigation |  |
 | `x` | `extensions.show` | Go to Extensions | Navigation |  |
 | `k` | `tutorial.start` | Start the tutorial | App |  |
@@ -776,7 +776,7 @@ Explicitly unbound here (`= []`): `settings.copy_key`
 | `i` | `ritual.send_to` | Send to Ritual (selection becomes a payload position) | Message |  |
 | `c` | `insertion.toggle` | Reveal insertion points | Scanner |  |
 | `z` | `scan.quick_cast` | Scan the selection with a check (Quick Cast) | Scanner | provisional |
-| `d` | `comparer.send_to` | Send to Comparer | Message |  |
+| `d` | `scry.send_to` | Send to Scry | Message |  |
 | `x` | `transmuter.send_to` | Send to Transmuter | Message |  |
 | `v` | `pipe.to_shell` | Pipe to shell command… | Message | provisional |
 | `y` | `act.copy_as` | Copy as… | Navigation |  |
@@ -920,7 +920,7 @@ The full grid is `keymap-matrix.csv`.
 | `enter` | global = `nav.confirm`; palette = `nav.confirm`; payloads = `oast.filter.payload`; settings_fields = `settings.edit`; canary_hits = `canary.hit.open`; scanner = `scanner.open`; insertion = `insertion.open`; apprentice_prompt = `apprentice.send`; apprentice_inbox = `apprentice.open`; mark_rows = `mark.act`; cast_settings = `cast_settings.activate`; tutorial = `tutorial.next` |
 | `tab` | global = `focus.next`; insertion = `insertion.next`; resize = `resize.next` |
 | `backtab` | global = `focus.prev`; insertion = `insertion.prev`; resize = `resize.prev` |
-| `space` | history = `leader.open`; websockets = `leader.open`; interactions = `leader.open`; results = `leader.open`; payloads = `leader.open`; sitemap = `leader.open`; scope = `target.rule.toggle`; services = `leader.open`; service_urls = `target.urls.mark`; credentials = `leader.open`; comparer = `leader.open`; finding_list = `leader.open`; jobs = `leader.open`; extensions = `leader.open`; finding_detail = `leader.open`; settings_fields = `settings.toggle`; canary_list = `canary.toggle_active`; canary_hits = `leader.open`; scanner = `leader.open`; insertion = `insertion.open`; apprentice_inbox = `leader.open`; leader = `leader.open`; mark_rows = `mark.toggle`; cast_settings = `leader.open`; rail = `leader.open`; map_tree = `leader.open`; map_card = `leader.open` |
+| `space` | history = `leader.open`; websockets = `leader.open`; interactions = `leader.open`; results = `leader.open`; payloads = `leader.open`; sitemap = `leader.open`; scope = `target.rule.toggle`; services = `leader.open`; service_urls = `target.urls.mark`; credentials = `leader.open`; scry = `leader.open`; finding_list = `leader.open`; jobs = `leader.open`; extensions = `leader.open`; finding_detail = `leader.open`; settings_fields = `settings.toggle`; canary_list = `canary.toggle_active`; canary_hits = `leader.open`; scanner = `leader.open`; insertion = `insertion.open`; apprentice_inbox = `leader.open`; leader = `leader.open`; mark_rows = `mark.toggle`; cast_settings = `leader.open`; rail = `leader.open`; map_tree = `leader.open`; map_card = `leader.open` |
 | `/` | list = `nav.search`; leader = `nav.search` |
 | `?` | global = `app.help`; leader = `app.help` |
 | `:` | — (unbound in every context) |
@@ -936,7 +936,7 @@ The full grid is `keymap-matrix.csv`.
 | `shift+g` | list = `nav.bottom` |
 | `n` | payloads = `oast.copy_payload_custom`; services = `target.services.scan`; service_urls = `target.urls.next_new`; finding_list = `findings.new`; jobs = `jobs.new`; settings_sections = `settings.section.logging`; canary_list = `canary.new`; apprentice = `apprentice.send_deny`; go_menu = `canary.show`; leader = `target.scope.include` / `canary.show` |
 | `shift+n` | — (unbound in every context) |
-| `d` | extensions = `extensions.disable`; settings_sections = `settings.section.display`; apprentice = `apprentice.note_discard`; go_menu = `tab.select.1`; leader = `comparer.send_to` |
+| `d` | extensions = `extensions.disable`; settings_sections = `settings.section.display`; apprentice = `apprentice.note_discard`; go_menu = `tab.select.1`; leader = `scry.send_to` |
 | `x` | history = `history.filter.clear`; websockets = `websockets.clear`; interactions = `oast.filter.clear`; results = `ritual.filter.clear`; sitemap = `target.filter.clear`; services = `target.services.filter.clear`; finding_list = `findings.filter.clear`; extensions = `extensions.unload`; settings_sections = `settings.section.actions`; canary_hits = `canary.filter.clear`; scanner = `scanner.clear_finished`; insertion = `insertion.clear_marks`; apprentice = `apprentice.note_delete`; go_menu = `extensions.show`; leader = `transmuter.send_to` |
 | `y` | settings_sections = `settings.section.keymap`; canary_list = `canary.copy`; apprentice = `apprentice.send_approve`; go_menu = `example.close`; leader = `act.copy_as`; cast_settings = `cast_settings.copy_decoded` |
 | `c` | history = `history.comment`; payloads = `oast.payload_note`; jobs = `jobs.copy_command`; settings_sections = `settings.section.clipboard`; apprentice = `apprentice.recipe_copy`; go_menu = `tab.select.8`; leader = `insertion.toggle`; mark_rows = `mark.clear` |
@@ -1032,7 +1032,7 @@ across contexts (hard-coded keys of section 7 not included):
 | `enter` | `nav.confirm` (global, palette) · `oast.filter.payload` (payloads) · `settings.edit` (settings_fields) · `canary.hit.open` (canary_hits) · `scanner.open` (scanner) · `insertion.open` (insertion) · `apprentice.send` (apprentice_prompt) · `apprentice.open` (apprentice_inbox) · `mark.act` (mark_rows) · `cast_settings.activate` (cast_settings) · `tutorial.next` (tutorial) |
 | `tab` | `focus.next` (global) · `insertion.next` (insertion) · `resize.next` (resize) |
 | `backtab` | `focus.prev` (global) · `insertion.prev` (insertion) · `resize.prev` (resize) |
-| `space` | `leader.open` (history, websockets, interactions, results, payloads, sitemap, services, credentials, comparer, finding_list, jobs, extensions, finding_detail, canary_hits, scanner, apprentice_inbox, leader, cast_settings, rail, map_tree, map_card) · `target.rule.toggle` (scope) · `target.urls.mark` (service_urls) · `settings.toggle` (settings_fields) · `canary.toggle_active` (canary_list) · `insertion.open` (insertion) · `mark.toggle` (mark_rows) |
+| `space` | `leader.open` (history, websockets, interactions, results, payloads, sitemap, services, credentials, scry, finding_list, jobs, extensions, finding_detail, canary_hits, scanner, apprentice_inbox, leader, cast_settings, rail, map_tree, map_card) · `target.rule.toggle` (scope) · `target.urls.mark` (service_urls) · `settings.toggle` (settings_fields) · `canary.toggle_active` (canary_list) · `insertion.open` (insertion) · `mark.toggle` (mark_rows) |
 | `up` | `nav.up` (list, menu, palette, apprentice, go_menu, mode_menu, leader, tutorial) · `insertion.line_prev` (insertion) · `apprentice.history_prev` (apprentice_prompt) · `resize.up` (resize) · `cast_settings.row_prev` (cast_settings) |
 | `down` | `nav.down` (list, menu, palette, apprentice, go_menu, mode_menu, leader, tutorial) · `insertion.line_next` (insertion) · `apprentice.history_next` (apprentice_prompt) · `resize.down` (resize) · `cast_settings.row_next` (cast_settings) |
 | `left` | `target.collapse` (sitemap) · `target.services.collapse` (services) · `findings.step_prev` (finding_detail) · `settings.prev_value` (settings_fields) · `insertion.prev` (insertion) · `apprentice.button_prev` (apprentice) · `quick_menu.column_prev` (go_menu, leader) · `resize.left` (resize) · `cast_settings.view_prev` (cast_settings) |
@@ -1043,7 +1043,7 @@ across contexts (hard-coded keys of section 7 not included):
 | `l` | `target.expand` (sitemap) · `target.services.expand` (services) · `extensions.load` (extensions) · `settings.section.oracle` (settings_sections) · `settings.next_value` (settings_fields) · `insertion.next` (insertion) · `apprentice.button_next` (apprentice) · `jobs.show` (go_menu) · `tab.select.1` (leader) · `resize.right` (resize) · `cast_settings.view_next` (cast_settings) |
 | `g` | `nav.top` (list) · `target.urls.group` (service_urls) · `tab.select.9` (go_menu) · `find.go_to_id` (leader) |
 | `n` | `oast.copy_payload_custom` (payloads) · `target.services.scan` (services) · `target.urls.next_new` (service_urls) · `findings.new` (finding_list) · `jobs.new` (jobs) · `settings.section.logging` (settings_sections) · `canary.new` (canary_list) · `apprentice.send_deny` (apprentice) · `canary.show` (go_menu, leader) · `target.scope.include` (leader) |
-| `d` | `extensions.disable` (extensions) · `settings.section.display` (settings_sections) · `apprentice.note_discard` (apprentice) · `tab.select.1` (go_menu) · `comparer.send_to` (leader) |
+| `d` | `extensions.disable` (extensions) · `settings.section.display` (settings_sections) · `apprentice.note_discard` (apprentice) · `tab.select.1` (go_menu) · `scry.send_to` (leader) |
 | `x` | `history.filter.clear` (history) · `websockets.clear` (websockets) · `oast.filter.clear` (interactions) · `ritual.filter.clear` (results) · `target.filter.clear` (sitemap) · `target.services.filter.clear` (services) · `findings.filter.clear` (finding_list) · `extensions.unload` (extensions) · `settings.section.actions` (settings_sections) · `canary.filter.clear` (canary_hits) · `scanner.clear_finished` (scanner) · `insertion.clear_marks` (insertion) · `apprentice.note_delete` (apprentice) · `extensions.show` (go_menu) · `transmuter.send_to` (leader) |
 | `y` | `settings.section.keymap` (settings_sections) · `canary.copy` (canary_list) · `apprentice.send_approve` (apprentice) · `example.close` (go_menu) · `act.copy_as` (leader) · `cast_settings.copy_decoded` (cast_settings) |
 | `c` | `history.comment` (history) · `oast.payload_note` (payloads) · `jobs.copy_command` (jobs) · `settings.section.clipboard` (settings_sections) · `apprentice.recipe_copy` (apprentice) · `tab.select.8` (go_menu) · `insertion.toggle` (leader) · `mark.clear` (mark_rows) |
@@ -1081,15 +1081,15 @@ Other chords with more than one meaning (modified chords, digits):
 `alt+,`/`alt+.` and `ctrl+,`/`ctrl+.` (tool switch in `[global]`, tab
 switch in `[recast]`/`[ritual]`), `alt+left`/`alt+right` and
 `ctrl+shift+,`/`ctrl+shift+.` (the per-tool "main sequence": Recast
-history, Ritual views, Oracle views, Comparer diffs, Findings views,
+history, Ritual views, Oracle views, Scry diffs, Findings views,
 Canary views, Scanner views, Apprentice lens views), `alt+c` /
 `ctrl+shift+y` (copy Oracle payload in `[global]`, insert it in
 `[editor]`), `alt+k` / `ctrl+shift+k` (fix Content-Length in
 `[proxy]`/`[recast]`, cancel attack in `[ritual]`, decode-as in
 `[transmuter]`), `alt+p` (pause attack in `[ritual]`, pause logging in
 `[logger]`), `alt+t` (`recast.template_change`, `websockets.hex`,
-`transmuter.view_cycle`, `comparer.view_cycle`), `alt+w` (close tab in
-`[recast]`/`[ritual]`, compare words in `[comparer]`), `alt+z` (line wrap
+`transmuter.view_cycle`, `scry.view_cycle`), `alt+w` (close tab in
+`[recast]`/`[ritual]`, compare words in `[scry]`), `alt+z` (line wrap
 in `[editor]`/`[jobs]`, open lens in `[apprentice]`), `alt+enter`
 (`apprentice.newline`, `cast_settings.apply`), `ctrl+enter`
 (`ritual.start`, `cast_settings.apply`), `ctrl+shift+a` (Apprentice
@@ -1118,7 +1118,7 @@ records them as accepted.
 | `findings.show` | global: `alt+shift+f` · go_menu: `f` · leader: `f` |
 | `insertion.toggle` | global: `f9`, `alt+g` · mode_menu: `i` · leader: `c` |
 | `jobs.show` | global: `ctrl+shift+j`, `alt+shift+j` · go_menu: `l` · leader: `j` |
-| `leader.open` | global: `alt+;` · history: `space` · websockets: `space` · interactions: `space` · results: `space` · payloads: `space` · sitemap: `space` · services: `space` · credentials: `space` · comparer: `space` · finding_list: `space` · jobs: `space` · extensions: `space` · finding_detail: `space` · canary_hits: `space` · scanner: `space` · apprentice_inbox: `space` · leader: `space` · cast_settings: `space` · rail: `space` · map_tree: `space` · map_card: `space` |
+| `leader.open` | global: `alt+;` · history: `space` · websockets: `space` · interactions: `space` · results: `space` · payloads: `space` · sitemap: `space` · services: `space` · credentials: `space` · scry: `space` · finding_list: `space` · jobs: `space` · extensions: `space` · finding_detail: `space` · canary_hits: `space` · scanner: `space` · apprentice_inbox: `space` · leader: `space` · cast_settings: `space` · rail: `space` · map_tree: `space` · map_card: `space` |
 | `map.show_in_traffic` | leader: `w` · map_tree: `t` · map_card: `t` |
 | `nav.bottom` | list: `end`, `shift+g` · menu: `end` · go_menu: `end` · mode_menu: `end` · leader: `end` |
 | `nav.down` | list: `down`, `j` · menu: `down` · palette: `down` · apprentice: `down`, `j` · go_menu: `down` · mode_menu: `down` · leader: `down` · tutorial: `down` |
@@ -1216,11 +1216,11 @@ audit:
 | transmuter | `transmuter.hash` | `ctrl+shift+h` | `alt+h` |
 | transmuter | `transmuter.smart_decode` | `ctrl+shift+s` | `alt+s` |
 | transmuter | `transmuter.view_cycle` | `ctrl+shift+t` | `alt+t` |
-| comparer | `comparer.words` | `ctrl+shift+w` | `alt+w` |
-| comparer | `comparer.bytes` | `ctrl+shift+b` | `alt+b` |
-| comparer | `comparer.next_diff` | `ctrl+shift+.` | `alt+right` |
-| comparer | `comparer.prev_diff` | `ctrl+shift+,` | `alt+left` |
-| comparer | `comparer.view_cycle` | `ctrl+shift+t` | `alt+t` |
+| scry | `scry.words` | `ctrl+shift+w` | `alt+w` |
+| scry | `scry.bytes` | `ctrl+shift+b` | `alt+b` |
+| scry | `scry.next_diff` | `ctrl+shift+.` | `alt+right` |
+| scry | `scry.prev_diff` | `ctrl+shift+,` | `alt+left` |
+| scry | `scry.view_cycle` | `ctrl+shift+t` | `alt+t` |
 | findings | `findings.view_next` | `ctrl+shift+.` | `alt+right` |
 | findings | `findings.view_prev` | `ctrl+shift+,` | `alt+left` |
 | jobs | `jobs.toggle_wrap` | `ctrl+shift+n` | `alt+z` |
@@ -1282,7 +1282,7 @@ purpose. `tab.select.3`, `.4`, `.6` have no chord anywhere
 - **bench** (1): `bench.open` (Go to bench item)
 - **browser** (7): `browser.close` (Close HEXE's browser), `browser.launch` (Open HEXE's browser…), `browser.refused_add_to_scope` (Add refused host to scope), `browser.refused_hosts` (Show hosts HEXE's browser refused…), `browser.refused_sort` (Sort refused hosts), `browser.reset_profile` (Reset HEXE's browser profile…), `browser.show` (Go to HEXE's browser status)
 - **cast_settings** (2): `cast_settings.follow_redirects` (Follow redirects on or off (this request)), `cast_settings.http_version` (Switch HTTP version (this request))
-- **comparer** (4): `comparer.clear` (Clear Comparer), `comparer.remove` (Remove Comparer item), `comparer.send_response_to` (Send response to Comparer), `comparer.swap` (Swap item 1 and item 2)
+- **scry** (4): `scry.clear` (Clear Scry), `scry.remove` (Remove Scry item), `scry.send_response_to` (Send response to Scry), `scry.swap` (Swap item 1 and item 2)
 - **editor** (4): `editor.base64_decode` (Base64-decode selection), `editor.base64_encode` (Base64-encode selection), `editor.url_decode` (URL-decode selection), `editor.url_encode` (URL-encode selection)
 - **findings** (33): `findings.add_evidence` (Add as evidence to finding), `findings.dismiss_hint` (Dismiss notice or duplicate hint), `findings.export` (Export findings…), `findings.filter.confirmed` (Filter findings: Confirmed), `findings.filter.critical` (Filter findings: Critical), `findings.filter.draft` (Filter findings: Draft), `findings.filter.false_positive` (Filter findings: False positive), `findings.filter.fixed` (Filter findings: Fixed), `findings.filter.high` (Filter findings: High), `findings.filter.info` (Filter findings: Info), `findings.filter.low` (Filter findings: Low), `findings.filter.medium` (Filter findings: Medium), `findings.filter.retest` (Filter findings: Retest), `findings.filter.severity_none` (Filter findings: severity None), `findings.import` (Import findings…), `findings.severity.critical` (Set severity: Critical), `findings.severity.high` (Set severity: High), `findings.severity.info` (Set severity: Info), `findings.severity.low` (Set severity: Low), `findings.severity.medium` (Set severity: Medium), `findings.severity.none` (Set severity: None), `findings.sort.cvss` (Sort findings by CVSS score), `findings.sort.host` (Sort findings by host), `findings.sort.seq` (Sort findings by number), `findings.sort.severity` (Sort findings by severity), `findings.sort.status` (Sort findings by status), `findings.sort.title` (Sort findings by title), `findings.sort.updated` (Sort findings by last change), `findings.status.confirmed` (Set status: Confirmed), `findings.status.draft` (Set status: Draft), `findings.status.false_positive` (Set status: False positive), `findings.status.fixed` (Set status: Fixed), `findings.status.retest` (Set status: Retest)
 - **graph** (1): `graph.pivot` (Pivot)
@@ -1300,7 +1300,7 @@ purpose. `tab.select.3`, `.4`, `.6` have no chord anywhere
 - **recast** (13): `recast.auto_content_length` (Fix Content-Length on cast (this tab)), `recast.cancel` (Cancel sending), `recast.follow_redirect` (Follow redirect), `recast.group_delete` (Delete group…), `recast.group_marked` (Group marked items…), `recast.group_mode_menu` (Group send mode…), `recast.group_remove_item` (Remove from group), `recast.group_rename` (Rename group…), `recast.paste_as_tab` (Paste as new Recast tab), `recast.send_url_to` (Send URL to Recast), `recast.tab_close_others` (Close other Recast tabs), `recast.tab_duplicate` (Duplicate Recast tab), `recast.title_restore` (Restore automatic title)
 - **render** (12): `render.copy_link` (Copy link target), `render.go_to_link` (Go to link target), `render.image_backend` (Next render image backend (this session)), `render.image_protocol` (Next render image protocol (this session)), `render.raw` (Show raw response), `render.save_default` (Save renderer as default), `render.save_default.html` (Save renderer as default for HTML), `render.save_default.image` (Save renderer as default for images), `render.save_default.pdf` (Save renderer as default for PDF), `render.save_default.svg` (Save renderer as default for SVG), `render.save_image_defaults` (Save render image backend and protocol as default), `render.show` (Show rendered response)
 - **resize** (1): `resize.move` (Resize: move split)
-- **ritual** (22): `ritual.attack_type` (Change attack type), `ritual.auto_points_headers` (Auto § including headers), `ritual.filter.2xx` (Toggle results filter: 2xx), `ritual.filter.3xx` (Toggle results filter: 3xx), `ritual.filter.4xx` (Toggle results filter: 4xx), `ritual.filter.5xx` (Toggle results filter: 5xx), `ritual.filter.error` (Toggle results filter: errors), `ritual.filter.hits` (Toggle results filter: hits (Oracle interactions)), `ritual.filter.match` (Toggle results filter: grep match), `ritual.show_options` (Show Ritual options), `ritual.show_payloads` (Show Ritual payloads), `ritual.show_positions` (Show Ritual positions), `ritual.show_results` (Show Ritual results), `ritual.sort.error` (Sort results by error), `ritual.sort.extract` (Sort results by extract), `ritual.sort.grep` (Sort results by grep match), `ritual.sort.index` (Sort results by request number), `ritual.sort.interactions` (Sort results by Oracle interactions), `ritual.sort.length` (Sort results by length), `ritual.sort.payload` (Sort results by payload), `ritual.sort.status` (Sort results by status), `ritual.sort.time` (Sort results by time)
+- **ritual** (22): `ritual.attack_type` (Change attack type), `ritual.auto_points_headers` (Auto points including headers), `ritual.filter.2xx` (Toggle results filter: 2xx), `ritual.filter.3xx` (Toggle results filter: 3xx), `ritual.filter.4xx` (Toggle results filter: 4xx), `ritual.filter.5xx` (Toggle results filter: 5xx), `ritual.filter.error` (Toggle results filter: errors), `ritual.filter.hits` (Toggle results filter: hits (Oracle interactions)), `ritual.filter.match` (Toggle results filter: grep match), `ritual.show_options` (Show Ritual options), `ritual.show_payloads` (Show Ritual payloads), `ritual.show_positions` (Show Ritual positions), `ritual.show_results` (Show Ritual results), `ritual.sort.error` (Sort results by error), `ritual.sort.extract` (Sort results by extract), `ritual.sort.grep` (Sort results by grep match), `ritual.sort.index` (Sort results by request number), `ritual.sort.interactions` (Sort results by Oracle interactions), `ritual.sort.length` (Sort results by length), `ritual.sort.payload` (Sort results by payload), `ritual.sort.status` (Sort results by status), `ritual.sort.time` (Sort results by time)
 - **scan** (1): `scan.quick_cast_run` (Quick Cast: run the selected check)
 - **scanner** (1): `scanner.go_parent` (Go to the scan it reran)
 - **settings** (5): `settings.copy_key` (Copy setting key), `settings.key_add` (Add key to action), `settings.key_remove` (Remove key from action), `settings.key_reset` (Reset action's keys to default), `settings.show_for_tool` (Open settings for this tool)
@@ -1355,7 +1355,7 @@ not appear in the palette. Places (non-test code):
 | `src/tools/ritual/mod.rs:1671-1684`, `:1748-1754`, `:1794-1795` | Ritual forms: Space/Enter activate, ←/→ cycle (attack type, encoding), Delete/Backspace remove a point or payload, `shift+↑/↓` reorder; results ↑/↓. |
 | `src/tools/recast/group.rs:1263-1461` | Group dialog: Space/←/→ on choices, ↑/↓ in the item list. |
 | `src/tools/recast/settings.rs:877-888` | Cast Settings dialog field: ↑/↓, Backspace. |
-| `src/tools/comparer/mod.rs:765-772` | Comparer: PgUp/PgDn scroll both sides, `ctrl+↑/↓` scroll both by a line. |
+| `src/tools/scry/mod.rs:765-772` | Scry: PgUp/PgDn scroll both sides, `ctrl+↑/↓` scroll both by a line. |
 | `src/tools/settings/mod.rs:2541-2544` | Settings: `→` from the sections list enters the fields; a digit, `-` or `.` on a number field starts typing. |
 | `src/tools/extensions/mod.rs:286-290` | Extensions detail pane: ↑/↓ scroll. |
 | `src/tools/canary/mod.rs:477-486`, `src/tools/oracle/mod.rs:1046-1051` | Canary and Oracle inline prompts (name, chain, note): Enter commits, Backspace deletes. |

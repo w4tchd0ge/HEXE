@@ -3,63 +3,63 @@ source: crates/hexe-tui/src/tools/target/tests/l11.rs
 assertion_line: 484
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
- Site map   Services 3   Scope   Credentials   Graph                                                                                                                                                    
-┌ Services · 3 hosts ────────────────────────────────────────────────────────────────────────────────────────┐┌ Service · 443/tcp ─────────────────────────────────────────────────────────────────────┐
-│ / filter…                                                            ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓cp on 192.0.2.10                                                      │
-│    ▼ 192.0.2.10  www.example · Linux 5.0 - 6.2                       ┃                                                        ┃· not in the last scan                                                │
-│      ▶ 22/tcp    open          ssh OpenSSH 9.7p1                     ┃  Active action on www.example:443/tcp.                 ┃ttp  ⚑ TLS                                                            │
-│      ▶ 80/tcp    closed        http Apache httpd\x1b[2J 2.4.58       ┃  Session: #1234 GET /account                           ┃                                                                      │
-│ ▸    ▶ 443/tcp   open          ssl/http ⚑ nginx 1.24.0               ┃  Cookie, Authorization sent to www.example with every  ┃0                                                                     │
-│    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07                                ┃  request                                               ┃://www.example/                                                       │
-│      ▶ 25/tcp    open          smtp Postfix smtpd                    ┃  This exact command runs:                              ┃w in Site map ]  not browsed yet                                      │
-│      ▶ 53/udp    open|filtered domain                                ┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃clude rule · tools ask first                                          │
-│    ▼ internal.example                                                ┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃11-01 10:00 → 2026-11-01 11:00                                        │
-│      ▶ 21/tcp    filtered      ftp                                   ┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃                                                                      │
-│                                                                      ┃    -request-proto https -replay-proxy '«live           ┃                                                                      │
-│                                                                      ┃    recorder»'                                          ┃                                                                      │
-│                                                                      ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃                                                                      │
-│                                                                      ┃  Live: hits recorded as ffuf sends them · only         ┃                                                                      │
-│                                                                      ┃  www.example:443 + in-scope kept;                      ┃                                                                      │
-│                                                                      ┃  off-origin/out-of-scope dropped, never forwarded      ┃                                                                      │
-│                                                                      ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃                                                                      │
-│                                                                      ┃  it starts                                             ┃                                                                      │
-│                                                                      ┃                                                        ┃                                                                      │
-│                                                                      ┃  [x] Send my session (Cookie/Authorization) with each  ┃                                                                      │
-│                                                                      ┃      request · S                                       ┃                                                                      │
-│                                                                      ┃                                                        ┃                                                                      │
-│                                                                      ┃  [x] Record hits live through a private recorder · L   ┃                                                                      │
-│                                                                      ┃  [ ] Don't ask again for this action in this project   ┃                                                                      │
-│                                                                      ┃      (not offered with a session)                      ┃                                                                      │
-│                                                                      ┃ Enter runs · E edits · S sends session · L records live┃                                                                      │
-│                                                                      ┃                                                        ┃                                                                      │
-│                                                                      ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃                                                                      │
-│                                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                      │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-│                                                                                                            ││                                                                                        │
-└─ ! unverified name · ⚑ TLS ────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
- Target › Run ffuf: common paths? │ 127.0.0.1:8080 · Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
+                 │   Host, service, path                        Req Status Sev. │                                                                                                                       
+  Traffic      – │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…        ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
+  Held         0 │   ▶ 192.0.2.20  25 smtp · 53/udp domain             ┃                                                        ┃                                                                       
+▸ Map          3 │   ▶ internal.example                                ┃  Active action on www.example:443/tcp.                 ┃                                                                       
+  Findings     – │                                                     ┃  Session: #1234 GET /account                           ┃                                                                       
+  Signals      0 │                                                     ┃  Cookie, Authorization sent to www.example with every  ┃                                                                       
+  Jobs         0 │                                                     ┃  request                                               ┃                                                                       
+                 │                                                     ┃  This exact command runs:                              ┃                                                                       
+                 │                                                     ┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃                                                                       
+  Bench          │                                                     ┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃                                                                       
+  Recast       0 │                                                     ┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃                                                                       
+  Ritual       0 │                                                     ┃    -request-proto https -replay-proxy '«live           ┃                                                                       
+  Scanner      0 │                                                     ┃    recorder»'                                          ┃                                                                       
+                 │                                                     ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃                                                                       
+                 │                                                     ┃  Live: hits recorded as ffuf sends them · only         ┃                                                                       
+                 │                                                     ┃  www.example:443 + in-scope kept;                      ┃                                                                       
+                 │                                                     ┃  off-origin/out-of-scope dropped, never forwarded      ┃                                                                       
+                 │                                                     ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃                                                                       
+                 │                                                     ┃  it starts                                             ┃                                                                       
+                 │                                                     ┃                                                        ┃                                                                       
+                 │                                                     ┃  [x] Send my session (Cookie/Authorization) with each  ┃                                                                       
+                 │                                                     ┃      request · S                                       ┃                                                                       
+                 │                                                     ┃                                                        ┃                                                                       
+                 │                                                     ┃  [x] Record hits live through a private recorder · L   ┃                                                                       
+                 │                                                     ┃  [ ] Don't ask again for this action in this project   ┃                                                                       
+                 │                                                     ┃      (not offered with a session)                      ┃                                                                       
+                 │                                                     ┃ Enter runs · E edits · S sends session · L records live┃                                                                       
+                 │                                                     ┃                                                        ┃                                                                       
+                 │                                                     ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃       Loading…                                                        
+                 │                                                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Map › Run ffuf: common paths? │ Intercept off

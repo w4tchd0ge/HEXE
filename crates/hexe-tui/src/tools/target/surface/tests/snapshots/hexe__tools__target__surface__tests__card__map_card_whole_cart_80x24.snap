@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1496
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ POST /api/v1/cart ───────────────── endpoint · shop.acme.test:443 · in scope ─
 ▸ #23  201    194 B  recast  qty -3                                             
@@ -25,5 +26,4 @@ expression: app.screen()
  HTTP/1.1 201 Created                                                           
  Content-Type: application/json                                                 
  +1 Content-Length                                                              
- {"ok": true, "items": -3}                                                      
  Card › cart │ Intercept off    Enter open · ^G go to · ^P palette · Space menu

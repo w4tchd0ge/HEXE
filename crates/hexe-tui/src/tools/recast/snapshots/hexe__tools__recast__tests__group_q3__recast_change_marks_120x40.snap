@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 586
+assertion_line: 594
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 POST /api/login •  to https://shop.test:443                                                                 
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 145 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -13,7 +14,6 @@ expression: app.screen()
   5 Cookie: sid=abc123                                      │                                                           
   6                                                         │                                                           
   7 {"user":"alice","pass":"x"}                             │                                                           
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

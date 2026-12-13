@@ -1793,7 +1793,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hexe-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "hexe-oracle"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.22.1",
  "hexe-core",
@@ -1900,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "hexe-tui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1928,6 +1928,7 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "thiserror 2.0.21",
+ "time",
  "tokio",
  "toml",
  "toml_edit 0.22.27",

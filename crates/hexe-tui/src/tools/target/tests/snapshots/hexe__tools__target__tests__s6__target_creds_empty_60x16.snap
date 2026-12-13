@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s6.rs
+assertion_line: 276
 expression: app.screen()
 ---
-‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter      ›
- Site map   Services   Scope   Credentials   Graph          
-┏ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Keychain: Secret Service · the project stores no secrets ┃
-┃ + Add  Edit  Test unlock  Delete                         ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                    No credentials yet                    ┃
-┃        a adds one · secrets go to the OS keychain        ┃
-┃    Service actions that log in pick one when they run    ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target › Credentials │ Intercept off    a add · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Map ▾ surface  scope  creds                  0 credentials 
+━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Keychain: Secret Service · the project stores no secrets   
+ + Add  Edit  Test unlock  Delete                           
+                                                            
+                                                            
+                                                            
+                                                            
+                     No credentials yet                     
+         a adds one · secrets go to the OS keychain         
+     Service actions that log in pick one when they run     
+                                                            
+                                                            
+                                                            
+ Credentials │ Intercept off     a add · F8 mode · ^G go to

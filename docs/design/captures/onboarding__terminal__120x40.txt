@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
@@ -6,21 +7,20 @@
                                                          │
                                                          │
                                                          │
-                                                         │
                     ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                    ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃ry
-                    ┃ it isn't listed.                                                             ┃ual
-                    ┃  kitty                                                                       ┃
+                    ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
+                    ┃ it isn't listed.                                                             ┃ry
+                    ┃  kitty                                                                       ┃ual
                     ┃  WezTerm                                                                     ┃
                     ┃  Ghostty                                                                     ┃
                     ┃  Alacritty                                                                   ┃
                     ┃  foot                                                                        ┃
                     ┃  iTerm2                                                                      ┃
-          Point your┃  Terminal.app                                                                ┃
-  Get the CA certifi┃  Windows Terminal                                                            ┃
-                Ctrl┃  GNOME Terminal / VTE                                                        ┃────────────────────
-      Select a row ·┃  Konsole                                                                     ┃
-                    ┃  xterm                                                                       ┃
+                    ┃  Terminal.app                                                                ┃
+          Point your┃  Windows Terminal                                                            ┃
+  Get the CA certifi┃  GNOME Terminal / VTE                                                        ┃────────────────────
+                Ctrl┃  Konsole                                                                     ┃
+      Select a row ·┃  xterm                                                                       ┃
                     ┃  Linux console                                                               ┃
                     ┃▸ Other            (best guess)                                               ┃
                     ┃                                                                              ┃

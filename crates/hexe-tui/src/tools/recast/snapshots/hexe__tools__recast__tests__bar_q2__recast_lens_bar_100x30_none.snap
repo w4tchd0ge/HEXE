@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/recast/bar_tests.rs
 assertion_line: 82
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-100 text@surface
  Recast ▾ 1 POST /api/login  to https://shop.test:443                  attempts 1 201  2 400  3 201
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-29 text@surface bu | 29-32 text_muted@surface | 32-71 text@surface | 71-80 text_muted@surface | 80-82 text@surface | 82-87 ok@surface b | 87-89 text@surface | 89-94 warn@surface b | 94-96 text@surface bu | 96-100 ok@surface bu
  [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ]
@@ -23,8 +25,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 2-3 text_muted | 50-51 border
   7 {"user":"alice","pass":"x"}                   │
     · 2-3 text_muted | 4-5 json.punctuation | 5-11 json.key | 11-12 json.punctuation | 12-19 json.string | 19-20 json.punctuation | 20-26 json.key | 26-27 json.punctuation | 27-30 json.string | 30-31 json.punctuation | 50-51 border
-                                                  │
-    · 50-51 border
                                                   │
     · 50-51 border
                                                   │

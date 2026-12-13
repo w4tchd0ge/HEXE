@@ -4,17 +4,16 @@ expression: screen
 ---
                                                                                 
                                                                                 
-               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
-               ┃ Image · Image ▸ · Alt+N / F6 decoded body      ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃             ⠋ Scaling the picture…             ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃ PNG · 24 × 12 px · builtin · halfblocks ▸      ┃               
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                ━ ▸ Response · 200 · 1 KiB ━━━━━ Raw ━ Render ━━                
+                 Image · Image ▸ · Alt+N / F6 decoded body                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                             ⠋ Scaling the picture…                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                 PNG · 24 × 12 px · builtin · halfblocks ▸

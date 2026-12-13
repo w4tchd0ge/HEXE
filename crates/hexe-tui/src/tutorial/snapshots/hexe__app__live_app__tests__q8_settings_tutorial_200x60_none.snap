@@ -1,7 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-200 text@surface
  ◆               │ Settings ▾ / filter…
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-28 accent@surface br | 28-30 text_muted@surface | 30-32 key@surface b | 32-200 text_disabled@surface
                  │─ Sections ───────────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -24,12 +27,12 @@ expression: app.styled_at(depth)
     · 17-18 border | 21-27 text | 44-45 border | 48-93 text | 187-199 text_muted
   Bench          │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3
     · 2-7 text_muted | 17-18 border | 21-31 text | 44-45 border | 48-75 text | 187-199 text_muted
-  nothing pinned │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
-    · 2-16 text_disabled | 17-18 border | 21-28 text | 44-45 border | 48-97 text | 187-199 text_muted
-                 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden
-    · 17-18 border | 21-25 text | 44-45 border | 48-85 text | 193-199 text_muted
-                 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
-    · 17-18 border | 21-29 text | 44-45 border | 48-75 text | 187-199 text_muted
+  Recast       0 │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-28 text | 44-45 border | 48-97 text | 187-199 text_muted
+  Ritual       0 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-25 text | 44-45 border | 48-85 text | 193-199 text_muted
+  Scanner      0 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-29 text | 44-45 border | 48-75 text | 187-199 text_muted
                  │   Target                 │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3
     · 17-18 border | 21-27 text | 44-45 border | 48-93 text | 187-199 text_muted
                  │   Wordlists              │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3
@@ -50,26 +53,24 @@ expression: app.styled_at(depth)
     · 17-18 border | 23-28 text | 44-45 border | 48-103 text | 187-199 text_muted
                  │     Actions              │   [x] Passive issue · palette › Issues: passive only                                                                                         shown 0 of 3
     · 17-18 border | 23-30 text | 44-45 border | 48-98 text | 187-199 text_muted
-                 │     Project              │
-    · 17-18 border | 23-30 text | 44-45 border
-                 │   Files                  │   [ Start the tutorial ]
-    · 17-18 border | 21-26 text | 44-45 border | 48-70 accent
+                 │     Project              │   [x] b against a: palette › Diff b against a                                                                                                shown 0 of 3
+    · 17-18 border | 23-30 text | 44-45 border | 48-91 text | 187-199 text_muted
+                 │   Files                  │   [x] Late: palette › Open the newest late out-of-band issue                                                                                 shown 0 of 3
+    · 17-18 border | 21-26 text | 44-45 border | 48-106 text | 187-199 text_muted
+                 │                          │   [x] Inside row · palette › Jump to the Inside row                                                                                          shown 0 of 3
+    · 17-45 border | 48-97 text | 187-199 text_muted
+                 │                          │   [x] assets hides page assets · click it to show them                                                                                       shown 0 of 3
+    · 17-45 border | 48-100 text | 187-199 text_muted
+                 │                          │
+    · 17-45 border
+                 │                          │   [ Start the tutorial ]
+    · 17-45 border | 48-70 accent
                  │                          │   [ Open example project ]
     · 17-45 border | 48-72 accent
                  │                          │   [ Practice tasks ]
     · 17-45 border | 48-66 accent
                  │                          │   [ Reset tutorial progress ]
     · 17-45 border | 48-75 accent
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
                  │                          │
     · 17-45 border
                  │                          │

@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 1447
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary       ›
-┏ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
-┃   Status        #   Action         Target         Exit   ┃
-┃   ✗ failed      #3  subfinder      example.com    1      ┃
-┃   ✗ timed out   #2  ffuf           https://app.t… sig 15 ┃
-┃ ▸ ✓ done        #1  nmap           10.0.0.1       0      ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Output ──────────────────────────────────────────────────┐
-│  Output   Results   #1 nmap · done · 4 lines · 10.0.0.1  │
-│ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1           │
-│ Starting Nmap 7.94                                       │
-│ banner: \x1b]52;c;ZXZpbA==\x07 copied?                   │
-│ \x1b[31mred\x1b[0m \u{202e}reversed                      │
-│ Exited with code 0                                       │
-└──────────────────────────────────────────────────────────┘
- Tools › Jobs │ Intercept off          r again · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Jobs ▾ tools  scans                                 6 jobs 
+━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+   Status        #   Action          Target           Exit  
+   ■ cancelled   #4  nmap            10.0.0.0/24      —     
+   ✗ failed      #3  subfinder       example.com      1     
+   ✗ timed out   #2  ffuf            https://app.tes… sig 15
+ ▸ ✓ done        #1  nmap            10.0.0.1         0     
+─ Output ───────────────────────────────────────────────────
+  Output   Results   #1 nmap · done · 4 lines · 10.0.0.1    
+ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1             
+ Starting Nmap 7.94                                         
+ banner: \x1b]52;c;ZXZpbA==\x07 copied?                     
+ \x1b[31mred\x1b[0m \u{202e}reversed                        
+ Exited with code 0                                         
+ 6/6 │ Intercept off     r again · Enter results · ^G go to

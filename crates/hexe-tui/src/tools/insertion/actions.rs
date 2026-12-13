@@ -27,6 +27,24 @@ pub enum InsertionCmd {
     ClearMarks,
     /// Leave reveal mode (`esc`); also `F9` via [`Self::Toggle`].
     Leave,
+    /// Jump to the Structural strip and back (SC4; no default chord, the
+    /// user's keymap pass decides, `keybindings.md` §3.11).
+    Structural,
+    /// Open the Structural families menu (the strip label's click; the
+    /// compact strip's only item).
+    Families,
+    /// Jump to the Inside strip and back (SC7; no default chord, the
+    /// user's keymap pass decides, `keybindings.md` §3.11).
+    Inside,
+    /// Open the menu of every layered point (the Inside label's click, its
+    /// `+N more` chip, the compact strip's only item).
+    InsidePoints,
+    /// Open a new Ritual tab with the hot point as its one position
+    /// (SC7 §5; a dropdown row, explicit only).
+    SendToRitual,
+    /// Add the hot point to the Ritual tab holding this request, replacing
+    /// the carrier point it overlaps (SC7 §5; a dropdown row).
+    AddToRitual,
 }
 
 impl InsertionCmd {
@@ -43,6 +61,12 @@ impl InsertionCmd {
             Self::Mark,
             Self::ClearMarks,
             Self::Leave,
+            Self::Structural,
+            Self::Families,
+            Self::Inside,
+            Self::InsidePoints,
+            Self::SendToRitual,
+            Self::AddToRitual,
         ]
     }
 
@@ -59,6 +83,12 @@ impl InsertionCmd {
             Self::Mark => ("insertion.mark", "Mark insertion point"),
             Self::ClearMarks => ("insertion.clear_marks", "Clear marked points"),
             Self::Leave => ("insertion.leave", "Leave insertion mode"),
+            Self::Structural => ("insertion.structural", "Jump to the Structural row"),
+            Self::Families => ("insertion.families", "Structural point families…"),
+            Self::Inside => ("insertion.inside", "Jump to the Inside row"),
+            Self::InsidePoints => ("insertion.inside_points", "Points inside encoded values…"),
+            Self::SendToRitual => ("insertion.send_to_ritual", "Send to Ritual with this point"),
+            Self::AddToRitual => ("insertion.add_to_ritual", "Add point to Ritual"),
         }
     }
 }

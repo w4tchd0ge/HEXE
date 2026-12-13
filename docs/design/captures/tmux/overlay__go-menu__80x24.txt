@@ -5,7 +5,7 @@
     3 GET   ┃▸ Traffic              20     Recast, new item        ┃ css   0 ms
     4 POST  ┃  Held                  0     Ritual, new item        ┃ -     0 ms
     5 GET   ┃  Map                   1     Transmuter              ┃ html  0 ms
-    6 GET   ┃  Findings              0     Comparer                ┃ html  0 ms
+    6 GET   ┃  Findings              0     Scry                    ┃ html  0 ms
     7 GET   ┃  Signals               0     Settings                ┃ json  0 ms
     8 GET   ┃  Jobs                  0     Extensions              ┃ json  0 ms
     9 GET   ┃  Apprentice            0                             ┃ json  0 ms

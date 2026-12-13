@@ -98,7 +98,15 @@ pub struct BrowserPanel {
     /// The refused-hosts list as last shown (rows name an index into it, so
     /// a status arriving while the menu is open cannot shift a row).
     pub listed: Vec<(String, Refusal, u64)>,
+    /// `[proxy] upstream_tls_verify = false` is written in the config
+    /// (playtest B1: off is also the default, and only a user's own
+    /// choice is drawn as a warning).
+    pub upstream_explicit: bool,
 }
+
+/// The strip's words for `[proxy] upstream_tls_verify = false` (short, so
+/// it fits next to the counts; the launch dialog says it in full).
+pub const UPSTREAM_NOTE: &str = "upstream certificates not verified";
 
 /// One part of the running strip, by how long it stays as the width
 /// shrinks (lower sheds first).
@@ -108,8 +116,11 @@ pub struct Segment {
     pub text: String,
     /// Higher is kept longer.
     pub keep: u8,
-    /// Drawn in the warn colour (`upstream certificates are not verified`).
+    /// Drawn in the warn colour (`upstream certificates not verified`,
+    /// when the user set it so).
     pub warn: bool,
+    /// Drawn muted: a standing note (the same line under the default).
+    pub muted: bool,
     /// A click opens the refused-hosts list.
     pub opens_list: bool,
 }
@@ -170,6 +181,7 @@ fn always_refused(why: Refusal) -> &'static str {
         Refusal::SelfTraffic => "self-traffic · always refused",
         Refusal::OwnPort => "HEXE's own port · always refused",
         Refusal::LinkLocal => "link-local · always refused",
+        Refusal::Excluded => "excluded by scope · remove the exclude rule",
         Refusal::OutOfScope => "",
     }
 }
@@ -246,6 +258,9 @@ impl BrowserPanel {
                 Reaction::Toast("HEXE's browser profile deleted".into(), L::Success)
             }
             BrowserNotice::ProfileReset(Err(e)) => Reaction::Toast(e.clone(), L::Error),
+            // The app keeps the answer for the tutorial's and the
+            // walkthrough's offer (playtest B4); the strip shows a launch's.
+            BrowserNotice::Probed(_) => Reaction::None,
         }
     }
 
@@ -258,6 +273,7 @@ impl BrowserPanel {
                 text,
                 keep,
                 warn: false,
+                muted: false,
                 opens_list: false,
             };
             let mut v = vec![
@@ -270,11 +286,23 @@ impl BrowserPanel {
                 },
             ];
             if s.upstream_unverified {
-                v.push(Segment {
-                    warn: true,
-                    // Short, so it still fits next to the count at 80
-                    // columns (the dialog said it in full).
-                    ..seg("upstream certificates not verified".to_owned(), 7)
+                // Playtest B1: off is the default, so the line is always
+                // there. The user's own `false` is a warning that outlasts
+                // the address and the request count; the default is a
+                // muted note that gives way before them (at 80 columns the
+                // numbers stay). The `!` carries it where colours do not
+                // (16 colours, `none`).
+                let text = format!("! {UPSTREAM_NOTE}");
+                v.push(if self.upstream_explicit {
+                    Segment {
+                        warn: true,
+                        ..seg(text, 7)
+                    }
+                } else {
+                    Segment {
+                        muted: true,
+                        ..seg(text, 2)
+                    }
                 });
             }
             if let Some((host, _, n)) = s.hosts.first() {
@@ -354,6 +382,10 @@ impl BrowserPanel {
             Err(match why {
                 Refusal::SelfTraffic => format!(
                     "{} is browser self-traffic · refused whatever the scope says · send it from Recast",
+                    crate::tools::proxy::columns::fit(&crate::tools::proxy::columns::clean(host), 32)
+                ),
+                Refusal::Excluded => format!(
+                    "{} is excluded by a scope rule · remove or turn off that rule in Map › Scope",
                     crate::tools::proxy::columns::fit(&crate::tools::proxy::columns::clean(host), 32)
                 ),
                 _ => format!(
@@ -555,7 +587,10 @@ mod tests {
     /// and the refused count stays.
     #[test]
     fn the_strip_sheds_whole_segments() {
-        let mut p = BrowserPanel::default();
+        let mut p = BrowserPanel {
+            upstream_explicit: true,
+            ..BrowserPanel::default()
+        };
         p.on_notice(&BrowserNotice::Status(Box::new(BrowserStatus {
             upstream_unverified: true,
             ..status()
@@ -576,7 +611,32 @@ mod tests {
             "{at_80:?}"
         );
         assert!(at_80.contains(&"12 refused".to_owned()));
-        assert!(at_80.iter().any(|t| t.starts_with("upstream certificates")));
+        assert!(at_80
+            .iter()
+            .any(|t| t == "! upstream certificates not verified"));
+        assert!(segs.iter().any(|s| s.warn && !s.muted));
+
+        // Playtest B1 review: under the default (no key in the config) the
+        // same line is a muted note, and it gives way before the address
+        // and the request count instead of pushing them out.
+        p.upstream_explicit = false;
+        let Some(Strip::Running(segs)) = p.strip() else {
+            panic!("running strip");
+        };
+        let note = segs
+            .iter()
+            .find(|s| s.text == "! upstream certificates not verified")
+            .unwrap_or_else(|| panic!("{segs:?}"));
+        assert!(note.muted && !note.warn);
+        let at_80: Vec<String> = Strip::fitting(&segs, 60)
+            .iter()
+            .map(|s| s.text.clone())
+            .collect();
+        assert_eq!(
+            at_80,
+            ["Browser", "127.0.0.1:41873", "214 requests", "12 refused"]
+        );
+        assert_eq!(Strip::fitting(&segs, 500).len(), 6);
         assert_eq!(texts(20), ["Browser", "12 refused"]);
         assert_eq!(texts(1), ["Browser"]);
     }

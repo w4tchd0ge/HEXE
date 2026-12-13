@@ -785,8 +785,15 @@ fn prompt_field(state: &AppState, win: &Window, geo: &PromptGeometry, frame: &mu
     let theme = &state.theme;
     let snap = &state.apprentice_snapshot;
     let focused = super::prompt_focused(snap, win);
-    let text_st = Style::default().fg(theme.text);
-    let caret_st = text_st.add_modifier(Modifier::REVERSED);
+    // Ctrl+A (E8): the selected text wears the selection tokens.
+    let text_st = if win.prompt.all_selected() {
+        theme.on_selection(Style::default().fg(theme.selection_fg))
+    } else {
+        Style::default().fg(theme.text)
+    };
+    let caret_st = Style::default()
+        .fg(theme.text)
+        .add_modifier(Modifier::REVERSED);
     frame.render_widget(
         Paragraph::new(Span::styled(">", Style::default().fg(theme.accent))),
         Rect::new(geo.line.x, geo.line.y, 1, 1),

@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
+assertion_line: 309
+expression: app.screen()
+---
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Go             Act · nothin…  Find           App          
+▸ Traffic        recast         / filter       modes…       
+  Held       0   ritual         ; in bodies    bench      0 
+  Map        0   scan points    . pivot        event log    
+  Findings       z cast check   go to id…      extensions   
+  Signals    0   d compare…     palette        , settings   
+  Jobs       0   x transmute…                  variables…   
+  Apprentice 0   v pipe…                       hooks…       
+  views…         copy as…                      projects…    
+                 make finding                  ? keys       
+                                               quit         
+                                                            
+                                               Traffic      
+                                               mark respon… 
+ Traffic › Space │ Intercept off     letter run · Esc close

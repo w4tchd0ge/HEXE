@@ -1,36 +1,36 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Jobs ▾ tools  scans · 0 tasks
-━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ──────────────────────────────────────────────
-                                                            │
-                                                            │ Nothing seen yet.
-                                                            │ Passive checks read in-scope traffic only, and the scope
-                                                            │ is empty.
-                                                            │ Add a target in Map › scope.
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                        No scans yet                        │
-                      Reveal points: F9                     │
-                      then pick a check                     │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
 
 
 
 
-                                                    No issue selected
-                                                 Select a row in Issues
+
+
+
+
+
+
+
+
+
+
+
+                                                    Scanner is empty
+
+               Scans you start from a request (F9, then pick a check) and the issues passive checks find.
+
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 1502
+assertion_line: 1508
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Intercept  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             
 ┌ HTTP histo┃  Tabs                       Tools and pages         ┃────────────┐
 │           ┃▸ Dashboard                  Recast                  ┃            │
 │           ┃  Proxy                –     Ritual                  ┃            │
 │           ┃  Logger                     Transmuter              ┃            │
-│           ┃  Target               0     Comparer                ┃            │
-│           ┃  Scanner              0     Settings                ┃            │
-│           ┃  Findings             –     Extensions              ┃            │
-│           ┃  Oracle               0                             ┃            │
-│           ┃  Canary               0     Plugins                 ┃            │
-│           ┃  Tools                0     ◇ Host notes  host-notes┃            │
-│           ┃                                                     ┃            │
+│           ┃  Target               0     Scry                    ┃            │
+│           ┃  Scanner              0     v HEXE's browser        ┃            │
+│           ┃  Findings             –     Settings                ┃            │
+│           ┃  Oracle               0     Extensions              ┃            │
+│           ┃  Canary               0                             ┃            │
+│           ┃  Tools                0     Plugins                 ┃            │
+│           ┃                             ◇ Host notes  host-notes┃            │
 └───────────┃  Learn                                              ┃────────────┘
 ┌ Request ──┃  k Start the tutorial                               ┃────────────┐
 │           ┃  b Practice tasks                                   ┃            │

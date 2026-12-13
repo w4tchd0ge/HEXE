@@ -3012,7 +3012,20 @@ click cycle Password, NTLM hash, Token, Key file), `User`, `Domain`,
 separated), and the secret (`Password` / `Hash` / `Token` /
 `Passphrase`). The secret is drawn as one `•` per character; an edit
 shows `••••••••` for the stored one (8 bullets whatever its length) and
-an empty field keeps it. Paste works; copy and cut in that field toast
+an empty field keeps it. **A changed Kind never keeps it** (playtest A1,
+QA-2906): the stored secret is a password, a hash, a token or a
+passphrase and is not read as another kind. While the kind differs from
+the stored one the secret field is empty and shows, in `warn`, `Kind
+changed · enter the new password` / `NTLM hash` / `token` (for a key file,
+whose passphrase is optional, `Kind changed · passphrase, may be empty`);
+the field's help reads `The old kind's secret is not kept · OS keychain
+only`. Save is refused with that line as the reason and the focus put on
+the secret field until one is typed; a key file's own required field (the
+path) is asked for as before, and saving it without a passphrase removes
+the old secret from the keychain (the entry is keyed by the credential,
+so nothing is left behind). Choosing the stored kind again before saving
+brings `••••••••` back and keeps the stored secret. Keys and mouse run
+the same code. Paste works; copy and cut in that field toast
 `Secrets are never copied`. Errors name the field (label red, message
 on the help line); `Saving to the keychain…` while the engine works; the
 form closes on success (`Added <label> · secret in the keychain`).
@@ -3682,3 +3695,7 @@ gracefully with `Terminal too small to review this command` (never a silently cu
 
 - **A greyed button is never dead** (QA-2403): QA-2362's "a greyed `+ Add` still answers a click" was not true on screen (the render pushed no hit region for a greyed toolbar button). Every Credentials toolbar button now keeps its hit region in every state; greyed ones are drawn in `text_disabled`; a click on the no-keychain `+ Add` toasts `Can't add a credential: <plain reason> · start a keychain (gnome-keyring, KeePassXC with Secret Service, KWallet), then r checks again` (whole reason, live key; no engine needed); the empty state ends `+ Add stays off until a keychain answers`. Edit/Delete/Test unlock without a selection say `Select a credential first`. Supersedes fix-now 1's "no hit region" above.
 
+
+## As built: certificate names and the hosts file (playtest I2, I3; 2026-12-13)
+
+Specified in `docs/ux/map.md` §21 (the Map card under the lens shell: name rows, their menu, the preview before an all-names copy, the name rule, tree schema, tutorial checklist); the classic Services detail gets no spec of its own (rule 11).

@@ -1,7 +1,7 @@
 //! [`DiffView`]: the shared comparison widget (Scry). Two read-only
 //! editors with the differences as theme-styled overlays (side by side),
 //! or one line-oriented pane ([`super::unified`]), a current-difference
-//! cursor and synced scrolling. The Comparer tab and the Scry overlay both
+//! cursor and synced scrolling. The Scry tab and the Scry overlay both
 //! hold one; drawing is in [`super::render`].
 
 use hexe_core::compare::{Comparison, Side};

@@ -20,7 +20,7 @@
 //! its geometry goes back to the state through a layout note
 //! ([`HELP_NOTE`]).
 
-use ratatui::layout::{Alignment, Position, Rect};
+use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph};
@@ -106,7 +106,10 @@ fn key_spans(state: &AppState, keys: &[KeyText]) -> Vec<Span<'static>> {
         if !out.is_empty() {
             out.push(Span::raw(KEY_GAP));
         }
-        if k.deliverable {
+        if k.is_word() {
+            // `no key` (PC3): a muted word, not a chord.
+            out.push(Span::styled(k.label.clone(), theme.muted()));
+        } else if k.deliverable {
             out.push(Span::styled(k.label.clone(), theme.key_label()));
         } else {
             out.push(Span::styled(
@@ -131,11 +134,22 @@ fn row_line(state: &AppState, row: &Row, w: u16) -> Line<'static> {
     let theme = &state.theme;
     let indent = " ".repeat(usize::from(ROW_INDENT));
     let room = w.saturating_sub(ROW_INDENT + 1);
+    // PC3: a muted note after the title (` · suggests F5`), given way
+    // before the title is cut.
+    let note = row.note.as_deref().map(|n| format!(" · {n}"));
+    let titled = |title_room: u16| -> Vec<Span<'static>> {
+        let title = ellipsize(&row.title, title_room);
+        let left = title_room.saturating_sub(width(&title));
+        let mut spans = vec![Span::styled(title, Style::default().fg(theme.text))];
+        if let Some(n) = note.as_deref().filter(|_| left > 4) {
+            spans.push(Span::styled(ellipsize(n, left), theme.muted()));
+        }
+        spans
+    };
     if row.keys.is_empty() {
-        return Line::from(vec![
-            Span::raw(indent),
-            Span::styled(ellipsize(&row.title, room), Style::default().fg(theme.text)),
-        ]);
+        let mut spans = vec![Span::raw(indent)];
+        spans.extend(titled(room));
+        return Line::from(spans);
     }
     // Drop keys from the right until the title keeps a useful width (or
     // only one key is left).
@@ -148,21 +162,21 @@ fn row_line(state: &AppState, row: &Row, w: u16) -> Line<'static> {
     }
     let keys_w = spans_w(&keys);
     let title_room = room.saturating_sub(keys_w).saturating_sub(2);
-    let title = ellipsize(&row.title, title_room);
+    let title = titled(title_room);
     let dots = room
-        .saturating_sub(width(&title))
+        .saturating_sub(spans_w(&title))
         .saturating_sub(keys_w)
         .saturating_sub(2);
-    let mut spans = vec![
-        Span::raw(indent),
-        Span::styled(title, Style::default().fg(theme.text)),
+    let mut spans = vec![Span::raw(indent)];
+    spans.extend(title);
+    spans.extend([
         Span::raw(" "),
         Span::styled(
             "·".repeat(usize::from(dots)),
             Style::default().fg(theme.border),
         ),
         Span::raw(" "),
-    ];
+    ]);
     if keys_w > room {
         // Even one key does not fit: cut it.
         let text: String = keys.iter().map(|s| s.content.as_ref()).collect();
@@ -214,27 +228,17 @@ pub fn render(state: &AppState, h: &Help, area: Rect, frame: &mut Frame, hits: &
     }
 
     // Filter line, cursor at its end.
-    let prompt = "› ";
-    let query = ellipsize(&h.query, inner.width.saturating_sub(width(prompt) + 1));
-    let shown_query = if h.query.is_empty() {
-        Span::styled("Type to filter keys and actions", theme.muted())
-    } else {
-        Span::styled(query.clone(), Style::default().fg(theme.text))
-    };
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(prompt, theme.accented()),
-            shown_query,
-        ])),
-        Rect { height: 1, ..inner },
+    // The shared one-line input (E8): caret, selection, scrolled window.
+    crate::line_input::render_row(
+        &h.query,
+        Span::styled("› ", theme.accented()),
+        "Type to filter keys and actions",
+        inner,
+        Style::default().fg(theme.text),
+        true,
+        theme,
+        frame,
     );
-    frame.set_cursor_position(Position::new(
-        inner
-            .x
-            .saturating_add(width(prompt))
-            .saturating_add(width(&query)),
-        inner.y,
-    ));
 
     // The open project (`projects.md` §7), then the chain it describes,
     // when there is room for them.
@@ -312,7 +316,7 @@ pub fn render(state: &AppState, h: &Help, area: Rect, frame: &mut Frame, hits: &
             );
         let text = format!(
             " No keys match \"{}\" · Backspace edits · {palette}",
-            h.query
+            h.query.text()
         );
         frame.render_widget(
             Paragraph::new(Span::styled(ellipsize(&text, body.width), theme.muted())),

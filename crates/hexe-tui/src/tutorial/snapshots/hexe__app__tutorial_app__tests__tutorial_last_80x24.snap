@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 603
+assertion_line: 605
 expression: steady(app.screen())
 ---
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
-    # Method Path                                  Status  Size      Type  Time 
-    1 GET    /                                        200   914 █▊   html  0 ms 
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms 
-    3┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓0 ms 
-    4┃ An error page, a cart that takes negative amounts, and a search    ┃0 ms 
-    5┃ that echoes input. You wrote down 2 as findings.                   ┃0 ms 
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000 
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows 
+   #▼┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓Time 
+▸  20┃ An error page, a cart that takes negative amounts, and a search    ┃0 ms 
+   19┃ that echoes input. You wrote down 2 as findings.                   ┃0 ms 
+   18┃                                                                    ┃0 ms 
+   17┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃0 ms 
+   16┃  Space  every verb                  Ctrl+Space cast                ┃0 ms 
+   15┃  Ctrl+P any action by name          F9     insertion points        ┃0 ms 
+   14┃  ?      keys for this place         palette issue source           ┃0 ms 
+   13┃  /      filter the list             palette pair: b against a      ┃0 ms 
+   12┃  v      peek a request or a card    palette inside encoded values  ┃0 ms 
+   11┃  Enter  open, and Esc goes back                                    ┃0 ms 
+   10┃                                                                    ┃0 ms 
+    9┃ Left for you: an account you should not be able to read.           ┃0 ms 
+    8┃                                                                    ┃0 ms 
+    7┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃0 ms 
     6┃                                                                    ┃0 ms 
-    7┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃0 ms 
-    8┃  Space  every verb                  Ctrl+R recast a request        ┃0 ms 
-    9┃  Ctrl+P any action by name          Ctrl+Space cast                ┃0 ms 
-   10┃  ?      keys for this place         F9     insertion points        ┃0 ms 
-   11┃  /      filter the list             palette issue source           ┃0 ms 
-   12┃  v      peek a request or a card                                   ┃0 ms 
-   13┃                                                                    ┃0 ms 
-   14┃ Left for you: an account you should not be able to read.           ┃0 ms 
-   15┃                                                                    ┃0 ms 
-   16┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃0 ms 
-   17┃                                                                    ┃0 ms 
-   18┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
-   19 GET    /account                                 200   815 █▋   html  0 ms 
-▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
+    5┃  [ Keep exploring ]  [ Open a project ]                            ┃0 ms 
+    4┃                                                                    ┃0 ms 
+    2┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
+    1 GET    /                                        200   914 █▊   html  0 ms 
                                                                                 
  Tutorial │ Practice tasks · palette           Enter keep exploring · Esc close

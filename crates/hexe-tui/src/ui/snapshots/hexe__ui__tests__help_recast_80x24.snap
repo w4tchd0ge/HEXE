@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 1641
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                             ┃
 ┃ Here: global > recast > editor                                               ┃
@@ -21,9 +20,9 @@ expression: screen
 ┃   Rename Recast tab ····················································· F2 ┃
 ┃   Edit target ······················································· Ctrl+L ┃
 ┃   Change request template ············································ Alt+T ┃
-┃   Fix Content-Length ··························· Alt+K  Ctrl+Shift+K (kitty) ┃
+┃   Fix Content-Length now ······················· Alt+K  Ctrl+Shift+K (kitty) ┃
 ┃   Cast group ················································· Shift+F5  F17 ┃
 ┃   Group… ··························································· Ctrl+F5 ┃
 ┃   Collapse or expand group ··································· Ctrl+Shift+F5 ┃
-┗ ↓ 674 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 693 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Recast › Keyboard shortcuts │ Intercept off             Esc close · ^P palette

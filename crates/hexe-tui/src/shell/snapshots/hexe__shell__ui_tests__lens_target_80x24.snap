@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/shell/ui_tests.rs
 assertion_line: 677
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 1  creds   / filter…    in scope hide:404 hide:static   2 
    Host, service, path                                          Req Status Sev. 
 ▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄      
@@ -16,7 +17,6 @@ expression: app.screen()
          /static/app.css  GET                                     1 ▄▄▄▄▄▄      
      ▼ 8080 http                                                  1 ▄▄▄▄▄▄      
          /admin  GET                                              1 ▄▄▄▄▄▄      
-                                                                                
                                                                                 
                                                                                 
                                                                                 

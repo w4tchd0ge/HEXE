@@ -254,7 +254,7 @@ fn a_shrunk_page_is_cropped_until_its_reflow_lands() {
             .unwrap();
 
         // The pane shrinks to 30 columns: a render for that width is due.
-        let small = Rect::new(15, 2, 33, 14);
+        let small = as_framed(Rect::new(15, 2, 33, 14));
         let (screen, hits) = draw_in(&p, images_for(&store, protocol), small);
         assert!(p.reflow_pending(), "{protocol:?}");
         let [now] = hits.images() else {
@@ -318,7 +318,11 @@ fn a_shrunk_page_is_cropped_until_its_reflow_lands() {
 
         // Wider than the page again: the first encoding, from the store,
         // in the first frame.
-        let (_, hits) = draw_in(&p, images_for(&store, protocol), Rect::new(15, 2, 60, 14));
+        let (_, hits) = draw_in(
+            &p,
+            images_for(&store, protocol),
+            as_framed(Rect::new(15, 2, 60, 14)),
+        );
         let wide = hits.images()[0].clone();
         assert!(wide.ready && !wide.wanted(), "{protocol:?}");
         assert_eq!(wide.key, first.key);
@@ -466,7 +470,7 @@ fn a_page_shrunk_into_the_pane_scrolls_to_its_end() {
             }
         }
         // An 80-column pane: 77 columns of picture.
-        let rect = Rect::new(0, 0, 80, 24);
+        let rect = as_framed(Rect::new(0, 0, 80, 24));
         let (_, hits) = draw_in(&p, cx(&store, mode), rect);
         let top = hits.images()[0].clone();
         assert!(!p.reflow_pending(), "{w}");
@@ -535,7 +539,7 @@ fn a_grown_pane_shows_the_page_colour_beside_the_old_picture() {
     let first = hits.images()[0].clone();
     assert!(first.ready && !p.reflow_pending());
     // The pane grows by 13 columns: a render for that width is due.
-    let wide = Rect::new(10, 2, 63, 14);
+    let wide = as_framed(Rect::new(10, 2, 63, 14));
     let (buf, hits) = draw_buf(&p, cx(&store), wide);
     assert!(p.reflow_pending());
     let [now] = hits.images() else {
@@ -543,7 +547,7 @@ fn a_grown_pane_shows_the_page_colour_beside_the_old_picture() {
     };
     assert!(now.ready && !now.wanted(), "the old picture, as it is");
     assert_eq!((now.key, now.rect.width), (first.key, 47));
-    let (right, edge) = (now.rect.right(), wide.right() - 1);
+    let (right, edge) = (now.rect.right(), wide.right());
     assert_eq!(edge - right, 13, "the strip the old picture leaves");
     for y in now.rect.top()..now.rect.bottom() {
         for x in right..edge {
@@ -551,7 +555,7 @@ fn a_grown_pane_shows_the_page_colour_beside_the_old_picture() {
             assert_eq!((cell.symbol(), cell.bg), (" ", white), "({x}, {y})");
         }
     }
-    // Only beside the picture: not the footer row, not the border.
+    // Only beside the picture: not the footer row, not past the pane.
     assert_ne!(buf[(right, now.rect.bottom())].bg, white);
     assert_ne!(buf[(edge, now.rect.top())].bg, white);
     // A fixed viewport: the page keeps its width, nothing is on its way.
@@ -602,7 +606,7 @@ fn the_strip_beside_an_old_picture_is_the_page_background_not_a_block_it_crosses
     assert!(hits.images()[0].ready);
     // The pane grows and gets short: a few rows of picture, all of them
     // beside the marker (its last column is magenta).
-    let wide = Rect::new(10, 2, 63, 7);
+    let wide = as_framed(Rect::new(10, 2, 63, 7));
     let (buf, hits) = draw_buf(&p, cx(&store), wide);
     assert!(p.reflow_pending());
     let now = hits.images()[0].clone();
@@ -653,7 +657,11 @@ fn a_scrolled_sixel_keeps_its_cells_so_no_half_block_frame_shows() {
         let screen = Rect::new(0, 0, 80, 24);
         let (_, hits) = draw_with(&p, images_for(&store, protocol));
         image::encode_all(&mut store, &hits);
-        let (before, hits) = draw_buf(&p, images_for(&store, protocol), Rect::new(15, 2, 50, 14));
+        let (before, hits) = draw_buf(
+            &p,
+            images_for(&store, protocol),
+            as_framed(Rect::new(15, 2, 50, 14)),
+        );
         let top = hits.images()[0].clone();
         assert!(top.ready && top.blank, "{protocol:?}");
         let mut layer = image::layer::ImageLayer::default();
@@ -662,7 +670,11 @@ fn a_scrolled_sixel_keeps_its_cells_so_no_half_block_frame_shows() {
         assert!(layer.may_erase());
 
         assert!(scroll_action(&mut p, &Action::PageDown));
-        let (waiting, hits) = draw_buf(&p, images_for(&store, protocol), Rect::new(15, 2, 50, 14));
+        let (waiting, hits) = draw_buf(
+            &p,
+            images_for(&store, protocol),
+            as_framed(Rect::new(15, 2, 50, 14)),
+        );
         let down = hits.images()[0].clone();
         assert!(!down.ready && down.key.crop != top.key.crop, "{protocol:?}");
         let no_half_blocks = |buf: &ratatui::buffer::Buffer| {
@@ -683,7 +695,11 @@ fn a_scrolled_sixel_keeps_its_cells_so_no_half_block_frame_shows() {
         assert!(layer.take_repaint().is_empty(), "{protocol:?}");
 
         image::encode_all(&mut store, &hits);
-        let (landed, hits) = draw_buf(&p, images_for(&store, protocol), Rect::new(15, 2, 50, 14));
+        let (landed, hits) = draw_buf(
+            &p,
+            images_for(&store, protocol),
+            as_framed(Rect::new(15, 2, 50, 14)),
+        );
         assert!(hits.images()[0].ready && no_half_blocks(&landed));
         assert_eq!(changed(&waiting, &landed), 0, "{protocol:?}: cells kept");
         out.clear();
@@ -705,7 +721,7 @@ fn a_scrolled_sixel_keeps_its_cells_so_no_half_block_frame_shows() {
             covered: true,
             ..images_for(&store, protocol)
         };
-        let (buf, hits) = draw_buf(&p, covered, Rect::new(15, 2, 50, 14));
+        let (buf, hits) = draw_buf(&p, covered, as_framed(Rect::new(15, 2, 50, 14)));
         assert!(
             !hits.images()[0].blank && !no_half_blocks(&buf),
             "{protocol:?}"

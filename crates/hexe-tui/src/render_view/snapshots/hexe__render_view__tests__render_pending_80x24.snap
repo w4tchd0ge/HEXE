@@ -4,17 +4,10 @@ expression: draw(&p).0
 ---
                                                                                 
                                                                                 
-               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃              ⠋ Rendering… 0s / 10s             ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                ━ ▸ Response · 200 · 1 KiB ━━━━━ Raw ━ Render ━━                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                              ⠋ Rendering… 0s / 10s

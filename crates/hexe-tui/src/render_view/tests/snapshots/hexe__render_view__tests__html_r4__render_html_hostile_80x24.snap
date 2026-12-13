@@ -2,27 +2,26 @@
 source: crates/hexe-tui/src/render_view/tests/html_r4.rs
 expression: screen
 ---
-┏ ▸ Response · 200 · 2 KiB ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Raw ━ Render ━┓
-┃ HTML · HTML text ▸ · Alt+N / F6 source                                       ┃
-┃ # Welcome \u{1b}[2J\u{1b}[31mred                                             ┃
-┃                                                                              ┃
-┃ OSC 52: \u{1b}]52;c;cGF3bmVk\u{7} then C1 CSI ›31m and raw ESC [1mbold[0m.   ┃
-┃                                                                              ┃
-┃ Bidi: user\u{202e}gnp.exe and isolate \u{2066}x\u{2069}, zero width          ┃
-┃ a\u{200b}b, BOM \u{feff}, NUL \u{0} DEL \u{7f}.                              ┃
-┃                                                                              ┃
-┃ A script link[1], a plain link[2] and a data link[3].                        ┃
-┃                                                                              ┃
-┃ tracking pixel picture                                                       ┃
-┃ form POST http://sink.test/form                                              ┃
-┃ [input: q=v] [button: Go] noscript                                           ┃
-┃ styled                                                                       ┃
-┃                                                                              ┃
-┃ ──────────────┬──────                                                        ┃
-┃ Head          │Second                                                        ┃
-┃ ──────────────┼──────                                                        ┃
-┃ cell \u{1b}[0m│two                                                           ┃
-┃ ──────────────┴──────                                                        ┃
-┃                                                                              ┃
-┃ pre     tab and \u{1b}[K erase                                               ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+━ ▸ Response · 200 · 2 KiB ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Raw ━ Render ━━
+ HTML · HTML text ▸ · Alt+N / F6 source                                         
+ # Welcome \u{1b}[2J\u{1b}[31mred                                               
+                                                                                
+ OSC 52: \u{1b}]52;c;cGF3bmVk\u{7} then C1 CSI ›31m and raw ESC [1mbold[0m.     
+                                                                                
+ Bidi: user\u{202e}gnp.exe and isolate \u{2066}x\u{2069}, zero width            
+ a\u{200b}b, BOM \u{feff}, NUL \u{0} DEL \u{7f}.                                
+                                                                                
+ A script link[1], a plain link[2] and a data link[3].                          
+                                                                                
+ tracking pixel picture                                                         
+ form POST http://sink.test/form                                                
+ [input: q=v] [button: Go] noscript                                             
+ styled                                                                         
+                                                                                
+ ──────────────┬──────                                                          
+ Head          │Second                                                          
+ ──────────────┼──────                                                          
+ cell \u{1b}[0m│two                                                             
+ ──────────────┴──────                                                          
+                                                                                
+ pre     tab and \u{1b}[K erase

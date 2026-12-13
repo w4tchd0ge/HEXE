@@ -255,7 +255,18 @@ impl StreamCtx {
 
     /// Sends an error page on the stream and emits the event.
     async fn fail(&self, respond: &mut SendResponse<Bytes>, error: ProxyErrorEvent) {
-        let page = super::error_page(error.kind, &error.message);
+        self.fail_with(respond, error, None).await;
+    }
+
+    /// [`Self::fail`] with the upstream error behind the event, which the
+    /// page is built from.
+    async fn fail_with(
+        &self,
+        respond: &mut SendResponse<Bytes>,
+        error: ProxyErrorEvent,
+        cause: Option<&NetError>,
+    ) {
+        let page = super::pages::error_page(&self.shared.config.pages, &error, cause);
         if send_message(respond, &page, b"GET").await.is_err() {
             respond.send_reset(Reason::INTERNAL_ERROR);
         }
@@ -370,7 +381,7 @@ impl StreamCtx {
                     kind,
                     format!("{}: {e}", self.target),
                 );
-                self.fail(&mut respond, ev).await;
+                self.fail_with(&mut respond, ev, Some(&e)).await;
                 return;
             }
         };
@@ -391,7 +402,7 @@ impl StreamCtx {
                     kind,
                     format!("{}: {e}", self.target),
                 );
-                self.fail(&mut respond, ev).await;
+                self.fail_with(&mut respond, ev, Some(&e)).await;
                 return;
             }
         };

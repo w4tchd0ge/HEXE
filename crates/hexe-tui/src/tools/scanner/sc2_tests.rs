@@ -16,7 +16,7 @@ use hexe_core::scanner::{TaskBook, TaskState as CoreState};
 
 use super::form::Field;
 use super::q5_tests::{get_request, lens_app_with, spec};
-use super::tests::{draw_tool, issue_view};
+use super::tests::{draw_tool, draw_tool_classic, issue_view};
 use super::*;
 use crate::action::{Action, ScannerCmd};
 use crate::engine::{ScanIssueView, ScanUpdate};
@@ -116,8 +116,15 @@ fn issues_pane(screen: &str) -> String {
     }) else {
         panic!("filter: no Issues pane title:\n{screen}");
     };
-    // The border corner sits two cells before the title text (`┌ Issues`).
-    let from = col.saturating_sub(2);
+    // The pane starts right of the lens separator before the title's rule
+    // (`│━ ▸ Issues`, `│─ Issues`).
+    let from = lines[row]
+        .chars()
+        .take(col)
+        .collect::<Vec<_>>()
+        .iter()
+        .rposition(|c| *c == '│')
+        .map_or(0, |at| at + 1);
     lines[row..]
         .iter()
         .map(|l| l.chars().skip(from).collect::<String>())
@@ -249,9 +256,11 @@ fn at_80_columns_the_chip_is_one_letter_never_absent() {
             .any(|l| l.split_whitespace().any(|t| t == "P")),
         "chip: no `P` on the passive row at 80×24: {passive:?}\n{screen}"
     );
+    // The lens names the legend word on the context line's chip.
+    let screen = lens_app_with(mixed(), 80, 24, true).screen();
     assert!(
         screen.contains("source: all"),
-        "chip: the pane title does not name the legend word `source: all`:\n{screen}"
+        "chip: the context line does not name the legend word `source: all`:\n{screen}"
     );
 }
 
@@ -309,13 +318,14 @@ fn opening_an_occurrence_opens_that_one() {
 
 #[test]
 fn source_next_cycles_all_active_passive() {
-    let mut tool = mixed();
+    // The lens says the filter on the context line's chip (UX should-fix 1).
+    let mut app = lens_app_with(mixed(), 140, 30, true);
     for want in ["source: active", "source: passive", "source: all"] {
-        cmd(&mut tool, ScannerCmd::SourceNext);
-        let screen = draw_tool(&tool, 140, 30);
+        app.act(Action::Scanner(ScannerCmd::SourceNext));
+        let screen = app.screen();
         assert!(
             screen.contains(want),
-            "filter: after source_next the title does not read `{want}`:\n{screen}"
+            "filter: after source_next the chip does not read `{want}`:\n{screen}"
         );
     }
 }
@@ -341,7 +351,8 @@ fn the_filter_hides_rows_and_the_title_counts_them() {
         "filter: the Scan tasks pane lost its task (a view filter, never a delete):\n{screen}"
     );
     cmd(&mut tool, ScannerCmd::SourceAll);
-    let screen = draw_tool(&tool, 140, 30);
+    // The lens says the filter on the context line's chip.
+    let screen = lens_app_with(tool, 140, 30, true).screen();
     assert!(
         screen.contains("source: all") && screen.contains("Reflected input"),
         "filter: `all` does not show every row again:\n{screen}"
@@ -721,7 +732,13 @@ fn the_wide_rail_counts_passive_and_active() {
 
 #[test]
 fn the_empty_list_says_passive_reads_in_scope_traffic() {
-    let mut app = lens_app_with(Scanner::default(), 140, 40, false);
+    // With nothing at all the shared Bench empty state stands in for the
+    // tool (`shell::bench`); the Issues list's own empty state shows while
+    // the tool has something of its own (here a passive sweep) and no issue.
+    let mut tool = Scanner::default();
+    tool.apply_sweep_progress("version-banner", 0, 10);
+    tool.scope_empty = Some(true);
+    let mut app = lens_app_with(tool, 140, 40, false);
     app.settle();
     assert!(
         app.screen()
@@ -897,8 +914,9 @@ fn under_the_lens_the_filter_is_said_once_with_any_rows() {
 /// UX should-fix 3: in classic the title keeps `source:` however narrow.
 #[test]
 fn the_classic_title_keeps_the_source_word_at_every_width() {
+    // ST0.b: classic-only, delete with the classic shell
     for w in 80..=140u16 {
-        let screen = draw_tool(&mixed(), w, 24);
+        let screen = draw_tool_classic(&mixed(), w, 24);
         let title = lines_with(&screen, "Issues (");
         assert!(
             title.iter().any(|l| l.contains("source:")),
@@ -924,8 +942,9 @@ fn the_issues_rule_never_cuts_the_check_name() {
             );
         }
     };
+    // ST0.b: classic-only, delete with the classic shell (this half).
     for w in 80..=160u16 {
-        check_rule(&draw_tool(&mixed(), w, 24), &format!("classic {w}"));
+        check_rule(&draw_tool_classic(&mixed(), w, 24), &format!("classic {w}"));
     }
     for w in [80u16, 100, 110, 120, 130, 140, 150, 160] {
         let mut app = lens_app_with(mixed(), w, 40, true);

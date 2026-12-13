@@ -151,15 +151,16 @@ fn with_no_tab_go_shows_the_empty_state_and_names_the_new_tab_key() {
         app.keys("ctrl+g r").settle();
         assert_eq!(app.active(), ToolId::Recast, "{shell:?}");
         assert_eq!(recast(&app).set().tabs().len(), 0, "{shell:?}");
+        // The shared Bench empty state, with the live create key.
         let screen = app.screen();
-        assert!(screen.contains("No request yet"), "{screen}");
-        assert!(screen.contains("Ctrl+N opens a blank request"), "{screen}");
+        assert!(screen.contains("Recast is empty"), "{screen}");
+        assert!(screen.contains("^N new request"), "{screen}");
         app.keys("ctrl+g i").settle();
         assert_eq!(app.active(), ToolId::Ritual, "{shell:?}");
         assert_eq!(ritual(&app).nav_state().0, 0, "{shell:?}");
         let screen = app.screen();
-        assert!(screen.contains("No attack yet"), "{screen}");
-        assert!(screen.contains("opens a blank tab"), "{screen}");
+        assert!(screen.contains("Ritual is empty"), "{screen}");
+        assert!(screen.contains("^N new attack"), "{screen}");
         assert_eq!(recast(&app).set().tabs().len(), 0, "{shell:?}");
     }
 }
@@ -169,15 +170,15 @@ fn an_unbound_new_tab_action_drops_its_empty_state_line() {
     let extra = "[recast]\n\"recast.tab_new\" = []\n[ritual]\n\"ritual.tab_new\" = []\n";
     let mut app = app_on(Shell::Classic, extra);
     app.act(Action::SwitchToRecast).settle();
+    // The shared Bench empty state drops the unbound action's hint.
     let screen = app.screen();
-    assert!(screen.contains("No request yet"), "{screen}");
-    assert!(screen.contains("Or paste a request"), "{screen}");
-    assert!(!screen.contains("blank request"), "{screen}");
+    assert!(screen.contains("Recast is empty"), "{screen}");
+    assert!(!screen.contains("new request"), "{screen}");
     assert!(!screen.contains("(unbound)"), "{screen}");
     app.act(Action::SelectTab(ToolId::Ritual.tab())).settle();
     let screen = app.screen();
-    assert!(screen.contains("No positions yet"), "{screen}");
-    assert!(!screen.contains("blank tab"), "{screen}");
+    assert!(screen.contains("Ritual is empty"), "{screen}");
+    assert!(!screen.contains("new attack"), "{screen}");
     assert!(!screen.contains("(unbound)"), "{screen}");
 }
 
@@ -253,12 +254,9 @@ fn no_go_menu_row_changes_recast_or_ritual_tabs() {
             let r = recast(&app);
             assert_eq!(r.set().tabs().len(), 2, "{shell:?}: {}", row.name);
             assert_eq!(ritual(&app).nav_state().0, 2, "{shell:?}: {}", row.name);
-            // A bench row opens its own item (that tab becomes active, on
-            // purpose); every other row leaves the active tabs and view.
-            if !matches!(row.action, Action::Shell(ShellCmd::Bench(_))) {
-                assert_eq!(r.set().active_id().map(|t| t.0), Some(1), "{}", row.name);
-                assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{}", row.name);
-            }
+            // Every row, the Bench rows too, leaves the active tabs and view.
+            assert_eq!(r.set().active_id().map(|t| t.0), Some(1), "{}", row.name);
+            assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{}", row.name);
         }
     }
 }

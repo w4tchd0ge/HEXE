@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
 expression: app.styled_at(depth)
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
-    · 0-3 @surface | 3-13 border@surface | 13-14 @surface r | 14-20 border@surface br | 20-21 @surface | 21-79 border@surface | 79-80 border@surface b
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
 ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 0-2 border_focus@surface | 2-16 accent@surface b | 16-80 border_focus@surface
 ┃ HEXE thinks this is kitty. Is that right? This only picks which keys and     ┃

@@ -228,17 +228,13 @@ fn the_view_switch_works_from_anywhere_and_by_the_strip() {
     app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
     assert_eq!(app.active(), ToolId::Transmuter);
     assert_eq!(tx(&app).view(), TxView::Recipe);
-    let (x, y) = app.find_text(" Panels ");
-    app.click(x + 1, y);
-    assert_eq!(tx(&app).view(), TxView::Panels);
-    let (x, y) = app.find_text(" Recipe ");
-    app.click(x + 1, y);
-    assert_eq!(tx(&app).view(), TxView::Recipe);
-    // Lens: the context line's views.
-    app.lens();
+    // The context line's views.
     let (x, y) = app.find_text("panels");
     app.click(x, y);
     assert_eq!(tx(&app).view(), TxView::Panels);
+    let (x, y) = app.find_text("recipe");
+    app.click(x, y);
+    assert_eq!(tx(&app).view(), TxView::Recipe);
 }
 
 // ---- steps ------------------------------------------------------------------
@@ -1022,10 +1018,10 @@ fn add_step_rows_show_only_for_a_query_in_the_recipe_view() {
     };
     let mut p = crate::palette::Palette::new().with_recipe_adds(true);
     assert!(!has(&p), "never with an empty query");
-    p.query = "add step base64 dec".to_owned();
+    p.query = "add step base64 dec".into();
     assert!(has(&p));
     let mut q = crate::palette::Palette::new();
-    q.query = "add step base64 dec".to_owned();
+    q.query = "add step base64 dec".into();
     assert!(!has(&q), "not outside the recipe view");
 }
 
@@ -1453,7 +1449,7 @@ fn the_open_picker_says_when_a_filter_matches_nothing() {
 #[test]
 fn the_recipe_view_ranks_its_own_rows_first() {
     let mut p = crate::palette::Palette::new().with_recipe_adds(true);
-    p.query = "import recipe".to_owned();
+    p.query = "import recipe".into();
     let first = p.entries().first().map(|e| e.action.id());
     assert_eq!(first, Some("transmuter.recipe.import"));
     let mut app = recipe_app(100, 30);
@@ -1511,7 +1507,7 @@ fn plugin_operations_come_and_go_with_their_plugin() {
     let mut p = crate::palette::Palette::new()
         .with_recipe_adds(true)
         .with_runtime(vec![(rc(add), label.clone())]);
-    p.query = "add step rot".to_owned();
+    p.query = "add step rot".into();
     assert!(row(&p), "the plugin's Add step row");
 
     // Added by the palette's action, then by double click on the row.
@@ -1799,9 +1795,11 @@ fn suggest_says_when_it_finds_nothing_or_cannot_run() {
 fn suggest_names_its_place_and_explains_its_controls() {
     let mut app = recipe_app(120, 40);
     send(&mut app, LAYERED.as_bytes());
-    // The empty recipe offers Suggest once there is input.
+    // The empty recipe offers Suggest once there is input (the lens
+    // Recipe pane wraps it after `guesses`).
     assert!(
-        app.screen().contains("guesses the Input's layers"),
+        app.screen().contains("Suggest recipe (Magic)… guesses")
+            && app.screen().contains("the Input's layers"),
         "{}",
         app.screen()
     );

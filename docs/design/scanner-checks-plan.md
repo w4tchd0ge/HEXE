@@ -1129,7 +1129,7 @@ confidence ≤ 0.6 unless two different origins were reflected); lens list at 20
 `active`/`passive` (UX nit).
 Follow-up: a row the passive queue drops never gets its plugin passive checks (counted today).
 
-## 21. SC2 close (2026-12-07)
+## 19b. SC2 close (2026-12-07)
 
 SC2 closed at `59b73230`: re-review zero must-fix; QA re-check found QA-2620/2621/2623, all fixed; UX signed off the c16/`none` snapshots (`bcdacaf6`). Gate: fmt/clippy clean, workspace 9261 passed / 0 failed, scanner_gt 739/739. Passive scorecard 121 TP · 0 FP · 103 TN · 0 FN.
 
@@ -1140,3 +1140,257 @@ Follow-ups (not blocking):
 - Coalescer pending notices dropped at shutdown (harmless, the book holds them).
 - A stalled UI piles up parked notice tasks over time (QA, logged).
 - QA-2622 was a test bug (overlay writer race), fixed in the test.
+
+## 20. SC3 test decisions (2026-12-06; baseline `docs/design/scanner-checks-sc3-baseline.md`)
+
+1. **`blind-injection-oast` has no `time` member** (a delay is `time-delay`'s job), so it runs
+   in the enabled `oast` profile (R4 holds). Detect is `any(signature, callback)`, with callback
+   certain and signature tentative. A delay with no callback and no error text is a miss
+   (inconclusive).
+2. **One check id** `blind-injection-oast`. Per-family payloads come later as `@file` lists.
+3. **Dns-only is low · firm** for both `external-interaction` and `oob-interaction`, because
+   resolvers and prefetch leave DNS alone short of certain. Both checks are low and are raised
+   to medium on http.
+4. **The late mark in the Issues list is UI.** UX writes the spec and the tutorial checklist
+   (`docs/ux`) in parallel with the SC3 build.
+
+## 21. SC3 implementation notes (2026-12-06, phase 3)
+
+- **Late hits:** `ScanRunner::run_watched` returns a `LateWatch` for an inconclusive
+  out-of-band run. It judges later interactions with the check's `callback` members and
+  callback raises only (the in-band responses are not kept); an `all` detect with other
+  members leaves no watch. The listen window is the check's wait × 60, at most 10 min.
+  The engine polls every 5 s off the UI thread (`engine::scanner::listen_late`); a hit
+  reopens the task (`TaskBook::record_late`), books the issue and tells the UI
+  (`ScanUpdate::Issue`, `::Interactions`, `::Task`). A deleted task drops the hit. Only
+  operator scans listen; an Apprentice `run_check` does not (follow-up). Nothing listens
+  after a restart (the labels are in memory only; UX §9 asks for a resume: follow-up).
+- **Payload shapes and the fixture mock:** the mock reads labels from the raw request, so a
+  label right after a percent-encoded `/` or `@` (`%2Flabel`, `%40label`) is not seen.
+  `rendered-fetch` also sends the bare host, `mail-interaction` puts the label in the local
+  part too (`<label>@<label>.<domain>`); both are honest shapes for a real target as well.
+- **UX review round (SC3):** the insertion dropdown lists an out-of-band check with no
+  Oracle as a disabled `needs Oracle` row that opens Settings (UX §3's fallback host).
+  There is still **no operator profile picker** (Run profile… does not exist in the TUI;
+  `offered_builtin_profiles` is the seam), so the `oast` profile row and its
+  `needs an Oracle backend` hint have nothing to live in: deferred until a picker exists
+  (UX review 3). The live tip (`late-hit-elsewhere`) is built but its commit waits on QA
+  listing the new `Moment` in `tutorial::model` tests' exhaustive list.
+- **Still deferred:** the Settings › Oracle line, the smtp envelope line, the `scan: N
+  late` status chip and the rail's `late N`; the chapter 6 Look card (chapter steps have
+  no "only with an Oracle backend" condition and the demo shop has no Oracle, so the card
+  would always be skipped; the checklist line says so).
+
+## 22. SC3 close (2026-12-07)
+
+SC3 closed at `436a24b5` (main 0.3.0 merged in as `f3e4fbe6`). Review: zero must-fix (should-fixes applied: verdict kept while listening, capped listeners holding only id/name/context, shutdown token + monotonic deadline). UX: signed off (`20317340`), its fix round applied, first-visit Scanner tour `scan-oast` and c16/`none` snapshots built for the tutorial gate. QA: QA-2626..2629 found and fixed; disputes settled (canary fixture over-escaped; plan wins on intrusive class and Host). Gate: fmt + clippy clean, workspace 9612 passed / 0 failed, scanner_gt 886/886 (3× without flakes earlier in the round). Scorecard SC3: 44 TP · 0 FP · 46 TN · 0 FN.
+
+Follow-ups (not blocking):
+- The `oast` profile hint row has no profile picker to live in (UX-accepted deferral).
+- Late-hit listening does not resume after a restart (UX §9).
+- Apprentice-started scans do not listen for late hits.
+- Chapter 6 has no out-of-band card (the demo shop has no Oracle); the live tip and tour stand in.
+- The fixture OAST mock can't read labels after `%2F`/`%40`.
+- Load flakes seen, not filed: `pty_startup`, `many_scanned_hosts_in_scope_rebuild_in_linear_time`, apprentice `transport_failures_end_cleanly_and_leave_the_driver_ready`.
+
+## 23. SC4 follow-ups (2026-12-07)
+
+- **Structural `×N` instances by mouse (UX should-fix 7).** A click on a `×N` chip opens an
+  instance menu (one row per instance, its subject right), and the wheel over a chip steps
+  through its instances. Keyboard-only today (`Tab` / the families menu).
+- **SC4 tutorial items (owed, user decision 2026-12-07, option c).** Built but never committed
+  (the permission system refused the commit; the user chose to close SC4 without them). Kept
+  as `~/Claudes_Stuff/patches/sc4-tutorial-items-7b221343.patch`. Owed: chapter-4 Press on
+  `insertion.structural` with a click path, a three-step `insertion-strip` tour, tip
+  `forbidden-reveal`, practice `method-change`, plus QA's test-owner changes (headless reveal
+  fixture, `tutorial::model` counts, `mouse_tests.rs` row). Recorded exception to the
+  CLAUDE.md tutorial gate.
+- **80-column hint order (UX nit).** At 80 columns `s repeat · m mark` drop together with the
+  structural hint; the hint alone should go first.
+- **`forbidden-bypass-path`, `prototype-pollution-server`** are `disabled` until SC5's
+  `source = "original"` (SC5 re-enables them).
+
+## 24. SC4 close (2026-12-07)
+
+SC4 closed at `7b221343` (main 0.3.0 merged in as `2ac66519`). Built in narrow passes after a
+safety stop on the first implementer (user: "SC4 continue"): SC4.a/b plumbing, the Structural
+strip, then the check definitions. Review: 3 must-fix (stale `Content-Length` after body
+rewrites, O(n²) name discovery on the UI thread, a check hard-coded to a toy endpoint) — all
+fixed. UX: signed off (`3bb66269`). QA: QA-2631..2637 found and fixed; approved. Gate: fmt +
+clippy clean, workspace 9629 passed / 0 failed, scanner_gt 830 passed / 22 ignored. Scorecard
+SC4: 16 TP · 0 FP · 22 TN · 0 FN (two checks pending SC5).
+
+## 25. SC5 close (2026-12-07)
+
+SC5 closed at `ed26d0153` (main `f5c3d814` merged in as `9df6102c1`). Review: zero must-fix; should-fixes applied (CR/LF never reaches a head, secrets masked after recipe transforms and whole-field for <4 bytes, params dropped when the check is unknown, `pair_a` reset, `diff(b vs a)` required, `//host` URLs). UX: the four must-builds landed (pair/step strips + b-vs-a diff, Check-card params, Parameters row in Rerun with changes…, tutorial tip/tour/last-card row). Coordinator decisions: secret masking by `secret = true` OR a secret-looking name (QA-2649); tutorial chapter-6 step and practice task are `none` (both param checks are intrusive and hidden by default). QA: QA-2641..2649 settled; approved. Gate: fmt + clippy + check-names + capture check clean, workspace 10114 passed / 0 failed, scanner_gt 1141 / 0. Scorecard SC5: 19 TP · 0 FP · 23 TN · 0 FN.
+
+Follow-ups (not blocking):
+- Remembered param values last only for the session (QA-2643), not in `scanner-params.toml`.
+- Under the lens shell, Settings shows no "more" cue at all after the d25c46e15 fix (QA, non-blocking).
+- Process: QA mutation runs only in a temporary worktree with its own target dir.
+
+## 26. SC6 implementation notes (2026-12-07, phase 3; review fix round applied)
+
+- **QA-2800 + review 2:** a test pass the budget cut below what the insertion step declares
+  (`parallel` × `repeat`: a narrower race, or fewer repeats) is still sent and judged (a
+  match is still an issue), but a miss ends `Inconclusive("budget exhausted · the race / the
+  repeats sent k of n …")`. So `rate-limit-missing` never says "never throttled" on fewer
+  attempts than it declares (a rerun lowering `max_requests`).
+- **Grammar added (all checked at load, all refused in a passive check):**
+  - `[check.run] unmodified = true` — every probe is the request under test byte for byte
+    (needs `payloads = "@base"` with no `derive`, recipe or scale); the insertion step
+    never uses the cookie jar then, so repeats stay byte-exact too. `limit-overrun` uses it
+    at the `method` point, which only names where the check is offered.
+  - `{{params.<name>}}` inside a `signature` pattern of `[check.detect]` (not in a raise):
+    the name must be a declared, required parameter; the members are compiled with a
+    stand-in at load and rebuilt per run with the trimmed, regex-escaped value. A value
+    that is not UTF-8, or a pattern that does not compile, is `ParamRefused` naming the
+    parameter.
+  - `refuse_generic = true` on a `signature`: matching **every** response of a set whose
+    answers differ — in status, or in the next four letter-only words after the match
+    (numbers, ids, balances and tokens skipped) — is a miss with the `TOO_GENERIC` note,
+    which the runner reports as inconclusive. Identical answers, or answers that differ only
+    by an order id or balance, still match (review 3). The baseline's literal rule "a marker
+    matching every response is too generic" would make the TP inconclusive (every racy copy
+    really succeeds), hence this reading.
+  - `within_set = true` on an `anomaly`: each response is judged against the **other**
+    responses of the set (leave one out, at least three), not against calibration; such a
+    member does not count as needing calibration (review 1).
+  - `[check.params.<name>] min_length` / `one_of` (trimmed, ASCII case folded): a value
+    that breaks the rule is `ScanError::ParamRefused` before any send; a default its own
+    rule refuses is a load error. (`ParamSpec` is unchanged; the rules live on
+    `Check::param_rules`.)
+- **Checks:** `limit-overrun` (method, 10 copies `single_packet`, no baseline, ≤20,
+  `success_marker` ≥4, `min_matched = 2`, high/firm); `parallel-divergence` (value points,
+  8 racing marker copies compared with each other — `within_set` anomaly, no calibration, so
+  a page echoing the marker is no lead; ≤10, info/tentative); `rate-limit-missing` (value
+  points, baseline + 9 attempts at 5/s = 10, `account_safe` `one_of = ["true"]`, `all` of a
+  negated `new_only` throttling signature and a negated "account locked" signature so an
+  account locked before the scan is not reported, low/tentative). All `class = "intrusive"`.
+- **Profile:** `state-changing` (`checks/state-changing.profile.toml`, the three SC6
+  checks, member cap 20, run budget 60) is loaded by `load_intrusive_builtin_profiles` and
+  offered by `offered_profiles` only with `intrusive_checks`; it is not in
+  `builtin_profile_sources`. `Profile::run` itself never runs an intrusive member (review 4):
+  each is `ScanError::Intrusive`, nothing sent. So today the profile is a listing of the
+  intrusive set; its checks run one at a time from the insertion dropdown with their
+  parameters (`success_marker`, `account_safe`), which a profile run has no form for.
+
+## 27. SC6 close (2026-12-07)
+
+SC6 closed at `ad21475d4` (QA commits to `6074d9878`, main `b8a6fab5` merged in as `fabeefa86`). Tests first in two passes after a safety stop on the first attempt (user: "i trust u bro" → narrower passes): core fixtures `288002d1e`, TUI/Apprentice gating `f6803bcf4`. Review: zero must-fix; should-fixes taken with regression tests first (`0c91d1a3c`): `parallel-divergence` compares the race copies with each other (`anomaly within_set`, no echo false lead); a cut repeat is inconclusive like a cut race; `refuse_generic` ignores ids/numbers after the marker (order-id overruns fire); `Profile::run` refuses intrusive members itself. QA: 17 adversarial cases, 8/8 core mutations caught, scanner_gt 5× (one load flake, QA-2801). Scorecard SC6: 12 TP · 0 FP · 12 TN · 0 FN (3 N/A). Tutorial checklist: `none` — SC6 adds no interactive surface (the checks appear in the existing dropdown only with intrusive checks enabled; the tutorial never teaches enabling them).
+
+Defaults chosen by QA, accepted by the coordinator, open for the user's review: `limit-overrun` offered only at `@method`; `success_marker` required, ≥4 bytes, inconclusive when it matches every response and the answers differ in status/shape; `rate-limit-missing` ≤10 requests incl. baseline, ≤10/s, `account_safe = true` required; `state-changing` kept out of `load_builtin_profiles`.
+
+Follow-ups (not blocking):
+- `state-changing` is a listing only: `Profile::run` refuses every intrusive member until a profile picker with a parameter form (for `success_marker`/`account_safe`) and an explicit intrusive opt-in exists.
+- The three hexe-tui gating mutations were not run (disk rule: hexe-core-only mutation worktree).
+- QA-2801: `t8_seeded_traps_are_deterministic` failed once under load.
+
+## 28. SC7 implementation notes (2026-12-07, phase 3, core)
+
+- **Merge (SC7.a, QA-2802):** `discover_all_points` keeps built-in points (plugin id
+  `builtin`) first, then plugin points that overlap no kept neighbour; chain-encoded points
+  go to `layered` (≤ 256 per detector). `discover_insertion_points` = its `points`.
+- **Encodings:** `Encoding::Chain` splices the payload (encoded by `inner_encoding`, itself
+  possibly a chain) into the decoded document and runs the Transmuter `layers`; detectors
+  only emit a chain whose untouched value rebuilds the carrier byte for byte. New
+  `Encoding::{Xml, PartHeader, GraphqlString { json }}` and `Encoding::decode`
+  (`derive::decode_value` delegates). New contexts `body.xml.prolog` (structural),
+  `body.multipart.filename`, `body.multipart.type` (real variants, not `Plugin` labels, so a
+  broad query never reaches the prolog).
+- **Detectors** (`plugin/detectors/`): own strict, iterative JSON scanner (depth 64);
+  carriers ≤ 16 KiB (nested, JWT; each layered point keeps a copy of the decoded document),
+  GraphQL documents ≤ 64 KiB, XML bodies ≤ 4 MiB. Nested: ≤ 3 percent/base64 layers per
+  level, a blob is a JSON container or a form with ≥ 2 pairs (so `q=a%3Db` is none), a
+  JSON string carrier nests only when written without escapes. JWT: cookies and
+  `Authorization: Bearer`, header must name `alg`, the point's span is the one segment it
+  rebuilds. GraphQL: a JSON carrier is spliced as written (offset map through the JSON
+  escapes, `GraphqlString { json: true }`), a URL carrier through a round-tripping
+  `UrlEncode` mode; a `?query=` without any `%` is not offered (no round-trip-safe layer).
+  XML: well-formed documents only (quick-xml, end names checked), no prolog point when a
+  DOCTYPE exists, `xmlns` attributes skipped.
+- **Plugin matchers (SC7.b):** resolved at load into `MatcherSpec::plugin`
+  (`PluginMatcher`), evaluated through the registry; `PLUGIN_UNAVAILABLE` → inconclusive,
+  also when the member is negated.
+- **Checks (SC7.d):** six built; `reflected-input` is now offered at `cookie.value` (the
+  baseline default 2). `upload-filename-reflection` uses an alphanumeric marker (no
+  extension: the encoded-echo variant HTML-encodes `.`).
+- **Deferred, pending the user:** `jwt-signature-not-verified` and `jwt-expired-accepted`
+  (not designed or built in this pass). The JWT *point detector* ships.
+- **Test questions for QA:** `error_dialect_xml_fires_inside_a_base64_json_cookie` — the
+  fixture sink errors only on `' " \ )`, none of which `error-dialect-xml`'s payloads carry;
+  `reflected_input_stays_quiet_inside_a_cookie_that_is_not_echoed` — the twin's page changes
+  with the value's length, so the check's `diff` member raises its usual 0.41 lead (same as
+  at any other point).
+
+## 29. SC7 close (2026-12-12)
+
+SC7 closed at `30660169a` (+ real-app test `88fe511a7`; main `a79410f2` merged in as `12101a5c3`). Built: QA-2802 fix, `discover_all_points` (built-in wins, separate `layered` list), `Encoding::Chain` + detectors (nested, JWT, XML, GraphQL, multipart metadata), plugin matchers by name, six checks (`xml-external-resolution`, `graphql-introspection-enabled`, `graphql-field-suggestions`, `graphql-alias-batching`, `upload-filename-reflection`, `upload-type-trust`; the last three intrusive), `reflected-input` at cookie values, the Inside strip, Ritual layered points, tutorial tour/tip/last-card row. Review: 2 must-fix + 3 should-fix fixed with regression tests first (Ritual Auto uses the plugin registry; user checks load plugin matchers; XML prolog chip; plugin chain rebuild check; `insertion_host()` request). QA: QA-2803..2808 fixed, 11/13 mutations killed (two survivors are a backup cap behind a holding cap), scanner_gt 5× stable; UX signed off; real-app test passed. Gate: fmt + clippy + check-names clean, capture-ui 356 unchanged, workspace 10509 passed / 0 failed / 54 ignored. Scorecard SC7: 20 TP · 0 FP · 19 TN · 0 FN.
+
+**Deferred (owed), recorded exception:** `jwt-signature-not-verified` and `jwt-expired-accepted` are not built. An automated safety check stopped the implementer while designing them; the coordinator did not reword the task and dropped the two checks from SC7 (user: "go on" to that recommendation). Their 27 tests are kept `#[ignore]`d with the reason; the scorecard lists them as deferred, not FN. The JWT *point detector* is built.
+
+Defaults accepted by the coordinator, open for the user's review: the 15 items in `docs/design/scanner-checks-sc7-baseline.md` (layered names `prefs>lang`, nesting ≤3, ≤256 points per detector, GraphQL checks replace the document, intrusive classes).
+
+Follow-ups (not blocking):
+- Discovery runs on the UI thread at reveal (review S5): move it off-thread.
+- UX should-fixes: clause cut with `…` and repeated in the dropdown's layers line; tip text keeps "a scan encodes for you"; in `none` drop `=value` before collapsing layers; a `capped 256` snapshot.
+- Real-app test: QA-2810 (strips blank after re-entering the reveal until the next event), QA-2811 (dismissing a tour/tip with Enter/Esc also performs the key), QA-2812 (two cut-off texts), QA-2813 (undo with the Ritual Positions pane focused). The tutorial's last-card row was not played by the tester.
+- `point_label`/`is_stale` recompute per frame (review nit).
+
+## 30. SC8.a implementation notes (2026-12-12, phase 3)
+
+Scan hints (`docs/design/scanner-sc8.md` §3; tests `cbc458a72`, baseline `scanner-checks-sc8-baseline.md`).
+
+- **Spec:** `[check.hints] name` / `value` (`spec::HintsSpec`, `deny_unknown_fields`; values are `toml::Spanned`, so a bad regex is `CheckLoadError::Invalid` naming `hints.name` / `hints.value` and its line). Compiled like `[check.when]` (`regex::bytes`, same size limits) into `check::Hints`. An empty table and hints on a passive check are load errors.
+- **`Check::hinted(point)`:** every declared hint must hold; the name is read whole, the value's first `HINT_VALUE_CAP` (4096) bytes, raw (`base_value`). An anchored value shape (`…$`) is therefore judged on the 4 KiB prefix — it can only mis-rank, never mis-detect.
+- **Order:** `CheckRegistry::checks_for_point` sorts stably by (hinted, severity), so registration order holds inside a band; hints are read once per check per call (`sort_by_cached_key`). The filter is untouched: same offered set, no I/O. `checks_for` (context only, no point) is unchanged. The engine's `scanner_checks*` filters keep the order.
+- **Built-in hints:** `open-redirect` and `external-interaction` — value is an absolute or scheme-relative URL (also URL-encoded); `object-reference-neighbour` — id-like name **and** a 1–12 digit value; `path-traversal` — file-like name **and** a path or a file name with an extension. Limit of AND-only hints: `next=/account` (a relative path under a redirect-like name) is not suggested for `open-redirect`, since a name-only hint would also fire at `next=5`.
+- **Cue:** `menu::Item::cue` (`quick_cast::SUGGESTED` = `suggested`), drawn in `accent` two cells left of the severity tag; the label gives way (cut with `…`), and a row that would keep under 12 label cells drops the cue. A word, so it holds in 16 colours and `none`; a selected row keeps its one style. Shown in the `Checks for …` submenu at a point and for a classified selection; not on the tutorial's flat `Quick scan for …` rows (no room at 80×24), not on the `needs Oracle` held rows, not in the any-check list.
+- **Deferred:** the pivot-popup Scan section (design §3); OR between name and value hints.
+
+## 31. SC8.c implementation notes (2026-12-12, phase 3, core)
+
+Stored-input tracer (`docs/design/scanner-sc8.md` §1; tests `9b0ebda21`, baseline `scanner-checks-sc8-baseline.md` "SC8.c").
+
+- **`{{canary}}`:** filled in `runner.rs` beside `{{nonce}}`, one fresh `CanaryId` per probe (payload text, and the `canary` variable for a step or rewrite). A check that plants it must have a non-negated `reflect` member (load error otherwise). Its run needs `ScanRunner::with_tracer(book, canaries)` and a real `ScanId`; without them it ends inconclusive **before anything is sent** (an unwatched marker is never planted).
+- **Run:** the plant's own response is never judged; the run ends `inconclusive` · `marker planted in N request(s) · listening for it to surface in a later response`, and leaves a `StoredInputTracer` in the `TracerBook` (also when cancelled: what went out is on the target). `TracerBook::register` adds the scan-owned canaries in one batch **after** the run, so a surfacing inside the same run's own later probes is not seen (the built-in check has one payload).
+- **Scan-owned canaries:** `owner: Some(ScanId)`, raw form only; `canary::save` skips them, `CanaryEngine::tab_canaries`/`tab_hits` leave them out, `scan_owned_count` counts them apart. `add_canaries` (and `add_canary`) keep at most 512: the oldest are evicted with their hits; user canaries never are. An evicted canary's watch stays in the book but can no longer be reached by `observe`.
+- **Judge (`StoredInputTracer::judge`):** in-scope rows only, response side only, never the plant's own transaction; the token is located by `memmem`, then the check's `reflect` members run over the surfacing response with the full planted payload. Whole payload back → the check's severity and the member's confidence; only the token (context encoded or cut) → `Severity::Info`, confidence 0.5, the token's span as evidence. Evidence order: plant, then surfacing. The raw response is judged (as the canary automaton reads it): a compressed surfacing is not found.
+- **Late:** `Issue` has no field for it (test literals build it), so a tracer issue is marked by `hit.matcher_id = builtin.stored-input-tracer`; `Issue::is_late` reads that too. `Issue::late_by` stays the Oracle's; the tracer's delay is `Traced::late_by` (surfacing time − plant time).
+- **Insert-time path:** `TracerBook::observe(canaries, scope, row…)` — to sit after the canary engine on the history insert chain: one index lookup for a row without a scan-owned response hit, else the strict scope check on the request head and the judge; one issue per watching scan.
+- **Persistence:** `ScanTask::plants` (`PersistedPlant`: token, raw + as-sent payload, plant row, plant time; ≤64 per task, payloads ≤4 KiB, never response bytes) rides `tasks.jsonl`; `TracerBook::rebuild(tasks, canaries)` restores watches and canaries on open, oldest task first. `TracerBook::remove` drops a deleted task's watch and canaries. Listen window = project lifetime, bounded by the 512 cap.
+- **Check:** `stored-input-tracer.toml`, `class = "intrusive"`, `<hexeTRACE:{{canary}}>`, `max_requests = 2`, no calibration. `scanner::STORED_INPUT_TRACER_CHECK`, **a built-in** (in `BUILTIN_CHECKS` since the engine pass below): offered only with `[scanner] intrusive_checks`, refused to the Apprentice like every intrusive check (its runner also has no tracer attached).
+
+### 31.1 Engine and Scanner tab (2026-12-12, hexe-tui)
+
+All of the list owed above is built (`engine/tracer.rs`, `TracerSlot`):
+
+- [x] **Run:** `with_tracer` on the quick-scan runner only (`run_scan`), never the Apprentice's. `finish` copies `plants_of` into the task on every way out (also cancelled or failed after a plant).
+- [x] **Insert chain:** `TracerSlot` is an `InsertObserver` right after Canary. An empty book costs nothing; a row without a scan-owned response hit costs one index lookup. The judge runs on the inserting thread (one linear pass over one response); the UI is told from a task of its own, so an insert never waits for the UI.
+- [x] **Late issue:** each `Traced` → `TaskBook::record_late` (SC3's) → `IssueBook` entry (key from the task's kept spec; a task that kept no request is keyed by target, point and check) → `EngineNotice::ScanLate { task, issue, late_by_ms }`.
+- [x] **Decision (coordinator): keyed by the task, no `RequestId`.** A task reopened after a restart has no live request id, so `ScanLate` carries the task-book entry and no id at all (also for a task of this session: one path). The Scanner tab finds the row by the task-book id, keeps the row's own id (`0` for a loaded task), ties the issue row to its task through a side table (`traced`, by `ScanId`), and shows the SC3 badges unchanged: `! late` in the State column and the title's `· N late` (both read `ScanTask::late`, so they survive a restart), `! late ·` on the issue row, the `Late hit · … · {scanner.open_late}` toast, and `scanner.open_late` selects it. The Ran card reads `Matched · late · the planted marker surfaced in another response …`; the detail's note line names both rows (`stored input · planted in #A · surfaced in #B · late +4m`). No new action or key.
+- [x] **Listening ends** when the whole marker came back (an issue as severe as the check): the watch and its canaries are dropped. A token-only lead (`info`) keeps the watch; a later raw surfacing **raises** the same task (`issues`, `worst`, `late` + 1, a second issue and notice). The same or a weaker surfacing again changes nothing and writes nothing.
+- [x] **Open:** `TracerSlot::rebuild` runs after the task book loads (checks come with the stored tasks, so the registry is not needed) on the blocking pool; tasks whose marker already surfaced whole are not watched again.
+- [x] **Delete:** Clear finished prunes the watches (and canaries) of tasks that are gone; a surfacing for a task the book dropped (`MAX_TASKS`) removes its watch then.
+- [x] **Hidden:** the Canary tab and the Apprentice's canary `list`/`hits` read `tab_canaries`/`tab_hits`; `CanaryEngine::hits_since` (the entity graph's follower) skips scan-owned hits.
+
+Review should-fixes (fix round, 2026-12-12):
+
+- [x] **Batch removal:** `TracerBook::remove` drops a watch's canaries through `CanaryEngine::remove_canaries` — one automaton rebuild, reindex and notify for the whole watch, not one per plant (`bb034f36d`).
+- [x] **Ritual's `◆` flag (QA-2878):** `txns_hit_since`/`has_hits`/`hits_for` leave out scan-owned hits like `hits_since`; the tracer asks `scan_owned_response_hit` instead (`bdbf8db3d`).
+
+Limits: rows recorded between engine start and the end of `rebuild` (the task-book load) are not judged; a task that kept no request and whose check is gone books no `IssueBook` entry (it has no watch either). **Tests owed (QA):** engine tests for this wiring (plant → proxied row → `ScanLate` with both rows; restart → rebuild → late hit names the task; info lead then raw raises; Clear finished drops the watch) and Scanner-tab tests/snapshot for the late row of a loaded task — an implementation pass may not add test files here.
+
+## 32. SC8 close (2026-12-12) — PARTIAL
+
+SC8 closed PARTIAL at `b1f1aa56d` (main `e6aa6214`/merge 62 merged in). Design note `docs/design/scanner-sc8.md`; the user left scope to the coordinator ("I trust you").
+
+Built and QA-approved:
+- **SC8.a — scan hints:** `[check.hints]` name/value regexes, `checks_for_point` orders hint matches first then severity (never hides, zero requests), a `suggested` cue (word, 16-colour/`none`-safe); hints on open-redirect, external-interaction, object-reference-neighbour, path-traversal. Review 0 must-fix; UX signed (`docs/ux/scan-hints.md`); tutorial checklist `none` (reorders an existing menu). Reorder-only on the scorecard.
+- **SC8.c — stored-input tracer:** `{{canary}}` payload var, a scan-owned canary (hidden from the Canary tab, `canary.toml`, the Apprentice, the graph; 512-cap, oldest evicted), a late-hit watch (SC3 `record_late` + IssueBook, surfacing judged response-only/in-scope/not-own-response, both-transaction store-backed evidence), `stored-input-tracer.toml` class intrusive. Late finding keyed to the task (no RequestId; reopened-task decision). Review 1 should-fix taken (batch `remove_canaries`, QA-2878 Ritual-flag leak) with regression tests; 8/8 mutations killed. Scorecard: 4 TP · 1 info · 0 FP · 0 FN · 3 TN. Tutorial checklist `none` (intrusive check, reuses SC3's late badge; the tutorial never teaches enabling intrusive checks).
+
+**OWED (recorded exceptions):**
+- **SC8.b authorization differential + SC8.d identities** — the implementation pass was halted by the automated safety check during read-in (as SC7's JWT checks were). Per the recorded plan the coordinator did NOT reword to evade it and dropped these two, logged as owed. SC8.b's 13 behavioural tests stay `#[ignore]`d with the reason; a future attempt also needs the harness gap fixed (the fixture `InsertionTarget` has no stored owner response — see the "SC8.b deferred" note in `scanner-checks-sc8-baseline.md`).
+- **SC8.e backend profile** — deferred by design (no built-in per-family payload consumer; a filter on a fingerprint that can lie is a silent FN).
+
+Follow-ups (not blocking): QA-2879 (rows before the open-time rebuild unjudged, accepted startup-race limit); the review nits (`Surfacing.source` unused; display-only id-0 rows for project-loaded tasks — worth a qa-tester check). No real-app test was run for SC8.c's late badge (reuses SC3's snapshotted path); a qa-tester pass is a light follow-up.

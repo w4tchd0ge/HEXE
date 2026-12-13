@@ -29,6 +29,14 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
+/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
+/// ST0.b: classic-only, delete with the classic shell.
+fn classic(mut s: AppState) -> AppState {
+    s.theme_inputs.shell = Shell::Classic;
+    s.theme = s.theme.with_shell(Shell::Classic);
+    s
+}
+
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -51,15 +59,26 @@ fn recast_state() -> AppState {
     s
 }
 
-/// The first and last rows (context line and status line).
+/// The context line and the status line.
 fn lines(app: &App) -> String {
     let screen = app.screen();
     let rows: Vec<&str> = screen.lines().collect();
     format!(
         "{}\n{}",
-        rows.first().copied().unwrap_or_default(),
+        rows.get(usize::from(app.state.context_row()))
+            .copied()
+            .unwrap_or_default(),
         rows.last().copied().unwrap_or_default()
     )
+}
+
+/// The context line (row 1 under the lens shell's stats bar).
+fn context_line(app: &App) -> String {
+    app.screen()
+        .lines()
+        .nth(usize::from(app.state.context_row()))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// The context line and status line at each of [`SIZES`], labelled.
@@ -94,7 +113,8 @@ fn traffic_line_in_none_and_16_colours() {
     let mut a = app(lens(history_state()), 80, 24);
     let none = a.styled_at(Depth::None);
     let c16 = a.styled_at(Depth::C16);
-    let first = |s: &str| s.lines().take(2).collect::<Vec<_>>().join("\n");
+    // The context line and its styles, under the stats bar's.
+    let first = |s: &str| s.lines().skip(2).take(2).collect::<Vec<_>>().join("\n");
     insta::assert_snapshot!("ctx_traffic_80x24_none", first(&none));
     insta::assert_snapshot!("ctx_traffic_80x24_c16", first(&c16));
 }
@@ -132,7 +152,7 @@ async fn other_tools_lines_at_every_size() {
         ToolId::Dashboard,
         ToolId::Ritual,
         ToolId::Transmuter,
-        ToolId::Comparer,
+        ToolId::Scry,
         ToolId::Tools,
         ToolId::Oast,
         ToolId::Canary,
@@ -154,7 +174,7 @@ async fn every_tool_has_a_chip_from_the_lens_table() {
     for id in ToolId::ALL {
         a.act(Action::SelectTab(id.tab()));
         a.settle();
-        let first = a.screen().lines().next().unwrap_or_default().to_owned();
+        let first = context_line(&a);
         let chip = crate::shell::lens::LENSES
             .iter()
             .map(|d| d.title)
@@ -172,21 +192,22 @@ async fn every_tool_has_a_chip_from_the_lens_table() {
 
 // ---- 80×24 numbers ------------------------------------------------------------
 
-/// Proxy history at 80×24: three chrome rows (context line, column header,
-/// status line); U4: with the peek closed the list takes the whole body, so
-/// all 20 requests show; the peek (`v`) takes 11 rows of it.
+/// Proxy history at 80×24: four chrome rows (stats bar, context line,
+/// column header, status line); U4: with the peek closed the list takes the
+/// whole body, so all 20 requests show; the peek (`v`) takes 11 rows of it.
 #[test]
 fn traffic_80x24_rows() {
     let mut a = app(lens(history_state()), 80, 24);
     let screen = a.screen();
     let rows: Vec<&str> = screen.lines().collect();
-    assert!(rows[0].starts_with(" Traffic "), "{screen}");
+    assert!(rows[0].starts_with(" intercept "), "{screen}");
+    assert!(rows[1].starts_with(" Traffic "), "{screen}");
     assert!(
-        rows[1].contains('#') && rows[1].contains("Method"),
+        rows[2].contains('#') && rows[2].contains("Method"),
         "{screen}"
     );
     assert!(!screen.contains("Request ·"), "no message panes: {screen}");
-    let listed = rows[2..23]
+    let listed = rows[3..23]
         .iter()
         .filter(|r| r.contains("example.com") || r.contains(" GET ") || r.contains(" POST "))
         .count();
@@ -196,18 +217,18 @@ fn traffic_80x24_rows() {
     let screen = a.screen();
     let rows: Vec<&str> = screen.lines().collect();
     assert!(rows[12].starts_with("─ #"), "the peek rule: {screen}");
-    let listed = rows[2..12]
+    let listed = rows[3..12]
         .iter()
         .filter(|r| r.contains("example.com") || r.contains(" GET ") || r.contains(" POST "))
         .count();
-    assert_eq!(listed, 10, "requests shown with the peek\n{screen}");
+    assert_eq!(listed, 9, "requests shown with the peek\n{screen}");
 }
 
-/// Recast at 80×24: request │ response with 36 / 35 text cells over 20
-/// content rows (24 − context line − action bar (Q2) − status line −
-/// header rule).
+/// Recast at 80×24: request │ response with 36 / 35 text cells over 19
+/// content rows (24 − stats bar − context line − action bar (Q2) − status
+/// line − header rule).
 #[tokio::test]
-async fn recast_80x24_is_36_35_over_20_rows() {
+async fn recast_80x24_is_36_35_over_19_rows() {
     let a = app(lens(recast_state()), 80, 24);
     let mut eds: Vec<(usize, u16, u16)> = a
         .hits()
@@ -220,7 +241,7 @@ async fn recast_80x24_is_36_35_over_20_rows() {
     eds.sort_unstable();
     assert_eq!(eds.len(), 2, "{}", a.screen());
     assert!(eds[0].1 >= 36 && eds[1].1 >= 35, "{eds:?}\n{}", a.screen());
-    assert_eq!((eds[0].2, eds[1].2), (20, 20), "{}", a.screen());
+    assert_eq!((eds[0].2, eds[1].2), (19, 19), "{}", a.screen());
 }
 
 // ---- mouse ----------------------------------------------------------------------
@@ -228,7 +249,7 @@ async fn recast_80x24_is_36_35_over_20_rows() {
 /// The cell of the context line's element whose hit runs `action`.
 fn on_line(app: &App, action: &Action) -> (u16, u16) {
     for (r, t) in app.hits().regions().iter().rev() {
-        if r.y != 0 {
+        if r.y != app.state.context_row() {
             continue;
         }
         let hit = match t {
@@ -265,7 +286,7 @@ fn the_chip_opens_the_lens_menu_and_a_row_goes_there() {
     let (mx, my) = a.find_text("Go to Map");
     a.click(mx, my);
     assert_eq!(a.state.active, ToolId::Target.tab(), "{}", a.screen());
-    assert!(a.screen().starts_with(" Map "), "{}", a.screen());
+    assert!(context_line(&a).starts_with(" Map "), "{}", a.screen());
 }
 
 #[test]
@@ -346,15 +367,10 @@ fn a_chip_toggles_its_filter() {
         ),
     ));
     let (x, y) = on_line(&a, &two);
-    assert!(!a
-        .screen()
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .contains("clear"));
+    assert!(!context_line(&a).contains("clear"));
     a.click(x, y);
     a.settle();
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     assert!(first.contains("clear"), "{first}");
     let (x, y) = on_line(&a, &two);
     assert!(
@@ -370,16 +386,16 @@ fn a_chip_toggles_its_filter() {
 #[test]
 fn the_count_is_not_a_hit_target_yet() {
     let mut a = app(lens(history_state()), 99, 40);
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     let (cx, cy) = a.find_text("20 flows");
-    assert_eq!(cy, 0, "{first}");
+    assert_eq!(cy, 1, "{first}");
     for x in cx..cx + 8 {
-        assert!(a.hits().hit(x, 0).is_none(), "{x}: the count is a target");
+        assert!(a.hits().hit(x, cy).is_none(), "{x}: the count is a target");
     }
-    let before = a.buffer()[(cx, 0)].style();
-    a.hover(cx, 0);
-    assert_eq!(a.buffer()[(cx, 0)].style(), before, "the count lights");
-    a.click(cx, 0);
+    let before = a.buffer()[(cx, cy)].style();
+    a.hover(cx, cy);
+    assert_eq!(a.buffer()[(cx, cy)].style(), before, "the count lights");
+    a.click(cx, cy);
     assert!(a.toast().is_empty(), "{}", a.toast());
     assert!(
         Action::all().iter().all(|x| x.id() != "shell.go_to_id"),
@@ -410,7 +426,8 @@ fn tool_hints_are_lowercase_under_lens_only() {
     // shows.
     let l = app(lens(history_state()), 120, 24);
     assert!(status(&l).contains("^R recast"), "{}", status(&l));
-    let c = app(history_state(), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell
+    let c = app(classic(history_state()), 80, 24);
     assert!(status(&c).contains("^R Recast"), "{}", status(&c));
 }
 
@@ -421,7 +438,7 @@ fn the_map_scope_chip_is_not_named_like_the_view() {
     t.install(Box::new(crate::tools::target::tests::browsing()));
     t.act(Action::SelectTab(ToolId::Target.tab()));
     t.lens();
-    let first = t.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&t);
     // The view reads `scope N`, the chip `in scope` (the card's `out of
     // scope` is the third); the views outlast the chips (U8 review).
     assert!(first.contains(" scope 1 "), "{first}");
@@ -435,10 +452,10 @@ async fn recasts_target_edits_in_the_line_and_plus_opens_a_tab() {
     let (x, y) = on_line(&a, &Action::RecastEditTarget);
     a.click(x + 4, y);
     a.settle();
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     assert!(first.contains("to https://shop.test:443"), "{first}");
     assert!(
-        a.cursor().is_some_and(|(_, cy)| cy == 0),
+        a.cursor().is_some_and(|(_, cy)| cy == 1),
         "the caret is on the line"
     );
     // M3: while editing the field is still the target's hit region, so a
@@ -450,20 +467,13 @@ async fn recasts_target_edits_in_the_line_and_plus_opens_a_tab() {
     assert!(a.screen().contains("other.test"), "{}", a.screen());
     a.keys("escape");
     a.settle();
-    let tabs = |a: &App| {
-        a.screen()
-            .lines()
-            .next()
-            .unwrap_or_default()
-            .matches(" POST")
-            .count()
-    };
+    let tabs = |a: &App| context_line(a).matches(" POST").count();
     let before = tabs(&a);
     // Q2: `+` left the line; `[ + New ]` in the action bar opens a tab.
     let (x, y) = a.find_text("[ + New ]");
     a.click(x + 2, y);
     a.settle();
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     assert!(
         first.contains(" 2 "),
         "a second tab: {first} (before {before})"
@@ -484,7 +494,7 @@ fn a_collapsed_switcher_opens_the_view_menu() {
     t.type_text("shop.test/api/users/long-filter-text");
     t.keys("enter");
     t.settle();
-    let first = t.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&t);
     assert!(!first.contains("scope"), "collapsed: {first}");
     // U8: the Map's views are `surface`, `scope`, `creds`.
     assert!(
@@ -633,12 +643,13 @@ async fn every_tool_line_holds_at_every_width() {
                 .hits()
                 .regions()
                 .iter()
-                .filter(|(r, _)| r.y == 0 && r.height == 1)
+                // The stats bar (row 0) and the context line (row 1).
+                .filter(|(r, _)| r.y <= 1 && r.height == 1)
                 .cloned()
                 .collect();
             for (i, (r, t)) in row0.iter().enumerate() {
                 assert!(r.right() <= w, "{view:?} at {w}: {t:?} past the row {r:?}");
-                let drawn = (r.x..r.right()).any(|x| buf[(x, 0)].symbol().trim() != "");
+                let drawn = (r.x..r.right()).any(|x| buf[(x, r.y)].symbol().trim() != "");
                 assert!(
                     drawn,
                     "{view:?} at {w}: {t:?} over blank cells {r:?}\n{}",
@@ -648,7 +659,7 @@ async fn every_tool_line_holds_at_every_width() {
                     assert!(
                         r.intersection(*r2).area() == 0,
                         "{view:?} at {w}: {t:?} {r:?} overlaps {t2:?} {r2:?}\n{}",
-                        a.screen().lines().next().unwrap_or_default()
+                        context_line(&a)
                     );
                 }
             }
@@ -663,14 +674,14 @@ async fn a_long_target_being_edited_keeps_its_caret_visible() {
     a.act(Action::RecastEditTarget);
     a.type_text("https://a-very-long-subdomain.of-an-even-longer-host-name.example.test:8443");
     a.settle();
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     let cur = a.cursor();
     assert!(
         first.contains("test:8443"),
         "the typed end is shown: {first}"
     );
     assert!(
-        cur.is_some_and(|(x, y)| y == 0 && x < 80),
+        cur.is_some_and(|(x, y)| y == 1 && x < 80),
         "caret {cur:?}: {first}"
     );
 }
@@ -682,11 +693,11 @@ fn a_wide_char_filter_keeps_its_caret_in_the_field() {
     a.act(Action::Search);
     a.type_text(&"界".repeat(60));
     a.settle();
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     assert!(first.contains('界'), "{first}");
     let cur = a.cursor();
     assert!(
-        cur.is_some_and(|(x, y)| y == 0 && x < 80),
+        cur.is_some_and(|(x, y)| y == 1 && x < 80),
         "caret {cur:?}: {first}"
     );
 }
@@ -742,7 +753,7 @@ fn jobs_scans_by_keyboard_and_named_jobs() {
     a.keys("ctrl+shift+s");
     a.settle();
     assert_eq!(a.active(), ToolId::Scanner, "{}", a.screen());
-    let first = a.screen().lines().next().unwrap_or_default().to_owned();
+    let first = context_line(&a);
     assert!(first.contains("Jobs") && first.contains("scans"), "{first}");
     a.act(Action::CommandPalette);
     a.settle();
@@ -869,7 +880,8 @@ fn the_palette_names_only_menu_letters_the_menu_draws() {
     assert!(!go_letter(&l, &dashboard));
     // The lens rows keep theirs.
     assert!(go_letter(&l, &Action::GoLens(super::lens::Lens::Map)));
-    let c = history_state();
+    // ST0.b: classic-only, delete with the classic shell
+    let c = classic(history_state());
     assert!(go_letter(&c, &logger));
     assert!(go_letter(&c, &dashboard));
     // On screen: the palette row for the Logger names no Go-menu letter.
@@ -884,7 +896,8 @@ fn the_palette_names_only_menu_letters_the_menu_draws() {
 /// lens name and no lens-only row (`bench`, `event log`).
 #[test]
 fn the_classic_space_menu_names_tabs() {
-    let s = history_state();
+    // ST0.b: classic-only, delete with the classic shell
+    let s = classic(history_state());
     let menu = s.quick_rows(super::quick_menu::QuickKind::Space);
     let names: Vec<&str> = menu.rows.iter().map(|r| r.name.as_str()).collect();
     for lens in super::lens::Lens::ALL {

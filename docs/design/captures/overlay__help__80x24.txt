@@ -1,4 +1,4 @@
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                             ┃
 ┃ Here: global > proxy > history > list                                        ┃
@@ -15,10 +15,10 @@
 ┃   Clear history filters ·················································· x ┃
 ┃                                                                              ┃
 ┃ Proxy                                                                        ┃
-┃   Fix Content-Length (intercept) ··············· Alt+K  Ctrl+Shift+K (kitty) ┃
+┃   Fix Content-Length now (intercept) ··········· Alt+K  Ctrl+Shift+K (kitty) ┃
 ┃                                                                              ┃
 ┃ History table (mouse)                                                        ┃
+┃   Newest first: Move to top is the newest request, Move to bottom the oldest ┃
 ┃   Sort by a column, again to reverse ·························· Click header ┃
-┃   Turn a filter chip on or off ·································· Click chip ┃
-┗ ↓ 673 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 688 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

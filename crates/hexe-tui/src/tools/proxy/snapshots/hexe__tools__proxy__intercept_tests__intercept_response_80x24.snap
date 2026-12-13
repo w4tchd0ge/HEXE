@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+assertion_line: 1446
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept 3   HTTP history   WebSockets history                                
+ intercept on │ held 3 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0             
+ Held ▾ proxy 127.0.0.1:8080                                          3 pending 
  [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
-┏ ▸ Intercept · response 2 of 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ ← 302 for GET http://example.com/login · from 127.0.0.1:50002 · 22:13:22     ┃
-┃  1 HTTP/1.1 302 Found                                                        ┃
-┃  2 Location: /home                                                           ┃
-┃  3 Content-Length: 0                                                         ┃
-┃  4                                                                           ┃
-┃  5                                                                           ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━ Ln 1, Col 1 · 0/58 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ No body · CRLF ━┛
-┌ Pending · 3 ─────────────────────────────────────────────────────────────────┐
-│    1 → GET     http://example.com/a                                 22:13:21 │
-│ ▸  2 ← 302     http://example.com/login                             22:13:22 │
-│    3 → GET     http://example.com/static/app.js                     22:13:23 │
-└──────────────────────────────────────────────────────────────────────────────┘
- Proxy │ Intercept on · 3 pending             ^F forward · ^D drop · ^P palette
+━ ▸ Intercept · response 2 of 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ← 302 for GET http://example.com/login · from 127.0.0.1:50002 · 22:13:22       
+  1 HTTP/1.1 302 Found                                                          
+  2 Location: /home                                                             
+  3 Content-Length: 0                                                           
+  4                                                                             
+  5                                                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Pending · 3 ──────────────────────────────────────────────────────────────────
+    1 → GET     http://example.com/a                                    22:13:21
+ ▸  2 ← 302     http://example.com/login                                22:13:22
+    3 → GET     http://example.com/static/app.js                        22:13:23
+                                                                                
+ Held │ Intercept on · 3 pending           · ^G go to · ^P palette · M-; menu

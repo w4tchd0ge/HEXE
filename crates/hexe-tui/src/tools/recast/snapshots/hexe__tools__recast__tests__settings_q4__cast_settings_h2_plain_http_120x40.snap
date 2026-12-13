@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 442
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                       
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -16,7 +17,6 @@ expression: screen
                                                             │                                                           
                                                             │                      No response yet                      
                                                             │            Appears after you send the request             
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

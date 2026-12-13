@@ -381,10 +381,10 @@ Extensions: `key ctrl+g x` · `key l` (3 plugins) · `key shift+f10` (row menu).
 
 **F-KB-12** `focus-unclear` (colour-only): canary rows, Hits rows and scan Issues rows show the selected row only by a grey background (`bg=#444444`), no `▸`.
 
-**F-KB-13** `inconsistent-binding`: the Scan tasks context menu is titled `request #21` and starts with `→ Send to Comparer` / `Related` pivots, though the selected thing is task #1.
+**F-KB-13** `inconsistent-binding`: the Scan tasks context menu is titled `request #21` and starts with `→ Send to Scry` / `Related` pivots, though the selected thing is task #1.
 ```
  5 | ┏ request #21 ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- 7 | ┃▸ → Send to Comparer                   ┃
+ 7 | ┃▸ → Send to Scry                   ┃
 14 | ┃  Open scan detail               Enter ┃
 ```
 
@@ -441,7 +441,7 @@ Better:
 
 ## Navigation report · keyboard-only · group C · iter-02
 
-Session `kbC2`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Comparer.
+Session `kbC2`, keyboard only (no mouse events). Sections: Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Scry.
 Start view = Traffic list right after `harness start` (120x40). New in this build: row 20 is preselected at start, so "send this row" paths are shorter.
 "Way back" = Traffic list via `ctrl+g t` (2 actions) unless noted; it worked from every surface once overlays were closed with `esc`.
 Raw log: `ux-loop/harness/run/kbC2.log`.
@@ -544,10 +544,10 @@ Action count = keys from a fresh launch (one keyspec = one action).
 | recipe-import | yes | +3 (palette) | palette | yes, `esc` | not rechecked |
 | recipe-hmac-key | partial | +3 (palette `Add step: HMAC`) | palette | yes | inline `Key hex ▾ fill in` fields on the step, no `HMAC key` modal |
 | recipe-failed | yes | 10 (palette `Add step: Base64 decode`, `tab text:%%%`) | trial-and-error | yes | not rechecked |
-| comparer | yes | 2 (`ctrl+g c`) | visible hint (Go to letter `C`) | yes (2) | yes |
-| comparer-list-menu | partial | ~17 (2× Send to Comparer, `shift+f10`) | help screen | yes, `esc` | not rechecked (title is `request #20` pivot, not `#N · label`) |
-| comparer-diff-menu | yes | +3 (`tab tab shift+f10`) | help screen | yes, `esc` | not rechecked |
-| comparer-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
+| scry | yes | 2 (`ctrl+g c`) | visible hint (Go to letter `C`) | yes (2) | yes |
+| scry-list-menu | partial | ~17 (2× Send to Scry, `shift+f10`) | help screen | yes, `esc` | not rechecked (title is `request #20` pivot, not `#N · label`) |
+| scry-diff-menu | yes | +3 (`tab tab shift+f10`) | help screen | yes, `esc` | not rechecked |
+| scry-stacked | yes | resize to 62 cols | n/a (width) | yes | yes |
 
 Counts (95 ids): yes 63, partial 10, no 10, n/a 12 (stacked/apprentice-sheet counted as yes).
 
@@ -562,9 +562,9 @@ Counts (95 ids): yes 63, partial 10, no 10, n/a 12 (stacked/apprentice-sheet cou
 - **Ritual**: `alt+i ctrl+g i alt+u alt+right down down enter text:aaa enter f4`; `shift+f10`; `m j m`; `down right×6` Oracle; `ctrl+l ctrl+a text:http://example.com enter f4 tab enter` → out-of-scope.
 - **Insertion / Quick Cast**: `ctrl+r alt+shift+r f9 enter`; `down×6 enter` New Cast; `down×5 enter` from file; Save `‹ config ›` (`down×8 right enter`), repeat (now `down×7`, list grew) → overwrite. Quick Cast menu: `ctrl+home right×14 shift+right×5 shift+f10 down×6 enter`. No-checks: `tab enter esc` ×8.
 - **Transmuter**: `ctrl+g u`, JWT text, `alt+t alt+t`; `alt+d`; `alt+d down×4 enter tab shift+f10`. Recipe: `alt+v down enter`, `enter enter`; palette Open/Save as/Edit recipe name/Export/Import/Suggest/Add step: HMAC/Base64 decode.
-- **Comparer**: `shift+f10 down×5 enter`, `k k shift+f10 down×5 enter`, `ctrl+g c`, `alt+w`, `shift+f10`, `tab tab shift+f10`.
+- **Scry**: `shift+f10 down×5 enter`, `k k shift+f10 down×5 enter`, `ctrl+g c`, `alt+w`, `shift+f10`, `tab tab shift+f10`.
 - **160x40**: `ctrl+r ctrl+r`, palette `Focus the rail`, `down`×7 → bench, `shift+f10` (editor menu); `esc f8 m a enter` → `Act on 2 marked · Group 2 items…`.
-- **80x24**: replayed the Apprentice sheet + lens, Recast + Cast Settings + Group, Ritual results, insertion dropdown + New Cast, Transmuter recipe + Add operation, Comparer; `resize 79 24` (stacked Recast), `resize 62 24` (stacked Comparer).
+- **80x24**: replayed the Apprentice sheet + lens, Recast + Cast Settings + Group, Ritual results, insertion dropdown + New Cast, Transmuter recipe + Add operation, Scry; `resize 79 24` (stacked Recast), `resize 62 24` (stacked Scry).
 
 ### 3. Friction log
 
@@ -611,7 +611,7 @@ Recast ▾ 1 t /search •  to http://127.0.0.1:9000
 
 **F-KC-15** `focus-unclear` · After `esc` on the out-of-scope dialog, the progress line says `0/0 · idle` but the old result rows still show (better than iter-01, where they were gone, but the two disagree).
 
-**F-KC-16** `focus-unclear` · Ritual template marks positions only by a dark-red background (`area bg=#5f0000`); `Template · 6 §` but no `§` in the text: colour-only.
+**F-KC-16** `focus-unclear` · Ritual template marks positions only by a dark-red background (`area bg=#5f0000`); `Template · 6 ¤` but no `¤` in the text: colour-only.
 
 **F-KC-17** `inconsistent-binding` · New Cast form: `Enter next field · Shift+Tab back`. Quick Cast from file: `Enter runs · Tab next field`. Also, while either modal is open, the status line still says `Insertion mode · Tab next · Enter for checks · Esc leaves`.
 
@@ -623,7 +623,7 @@ Recast ▾ 1 t /search •  to http://127.0.0.1:9000
 
 **F-KC-21** `layout-break` · Space menu (`alt+;`) over the Apprentice window: the window's right border shows through the band, and three unlabeled rows (`Traffic`, `mark response as A`, `compare with A`) hang under the App column with no heading.
 
-**F-KC-22** `hidden-affordance` · Comparer with two items shows `No comparison yet` until `alt+w`. The prompt sits only in the Item 2 diff pane (`Alt+W words · Alt+B bytes`), below the fold at 120x40.
+**F-KC-22** `hidden-affordance` · Scry with two items shows `No comparison yet` until `alt+w`. The prompt sits only in the Item 2 diff pane (`Alt+W words · Alt+B bytes`), below the fold at 120x40.
 
 **F-KC-23** `focus-unclear` · Transmuter panel menu (`shift+f10` on Output 1, row 20) still draws at row 4, far from its panel.
 
@@ -631,7 +631,7 @@ Recast ▾ 1 t /search •  to http://127.0.0.1:9000
 
 **F-KC-25** `layout-break` · At 79 cols, stacked Recast drops the open Cast Settings pane. At 80 cols the Request header loses `auto length`, Ritual filter chips lose `error match`, and status hints are cut to `^G go to`.
 
-**F-KC-26** `inconsistent-binding` · Classic names remain: Comparer items `Proxy #19 · request`; Ritual dialog `The requests stay in Proxy › HTTP history`.
+**F-KC-26** `inconsistent-binding` · Classic names remain: Scry items `Proxy #19 · request`; Ritual dialog `The requests stay in Proxy › HTTP history`.
 
 **F-KC-27** `hidden-affordance` · Recast `[ Cast ]` with an undefined variable sends anyway; only after the cast does the header show `! vars not defined`. Status `{{foo}} not filled · not defined`.
 
@@ -645,7 +645,7 @@ Worse:
 - Tier 3 panel now opens on `Plan` instead of `Run` (F-KC-05; not noted in iter-01).
 
 Better:
-- Go to menu: every lens/tool row now has a bold+underlined letter (`R i u C e x`, `T H M F S J A`), so `recast`/`ritual`/`transmuter`/`comparer` went from "guessed/palette" to "visible hint" (was F-KC-01).
+- Go to menu: every lens/tool row now has a bold+underlined letter (`R i u C e x`, `T H M F S J A`), so `recast`/`ritual`/`transmuter`/`scry` went from "guessed/palette" to "visible hint" (was F-KC-01).
 - View switchers (Apprentice `inbox thread…`, Tier 3 tabs, Cast Settings `sel req resp opts`) mark the active view with bold/background or bold+underline, not colour only (was F-KC-06).
 - Group dialog: Tab focus is bold+underline on buttons and `›`/`▸` on rows (was F-KC-11, invisible).
 - Recast undefined `{{foo}}` now shows `! vars not defined` and a status line (was F-KC-09, silent).
@@ -653,6 +653,6 @@ Better:
 - Target field (`ctrl+l`) no longer wipes on one backspace; `end` + edit works (was F-KC-08).
 - Ritual: `esc` on out-of-scope keeps the old result rows (was F-KC-07 data loss; see F-KC-15).
 - Transmuter recipe view reachable by a visible view switcher `panels  recipe` + `alt+v` (was palette only, F-KC-15).
-- Comparer diff spans are bold+underline, not colour only (was F-KC-16 for Comparer).
+- Scry diff spans are bold+underline, not colour only (was F-KC-16 for Scry).
 - recast-request 8 → 2 actions, ritual 9 → 3, insertion-mode 9 → 3 (row 20 preselected at start).
 - Ritual template still colour-only (no change); Transmuter panel menu position, classic names, 79-col Cast Settings drop, missing confirms (group cast, redirect, Tier 2), bench menu: unchanged.

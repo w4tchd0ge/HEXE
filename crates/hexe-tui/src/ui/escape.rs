@@ -103,6 +103,25 @@ pub fn wrap_escaped(text: &str, base: Style, theme: &Theme, cols: u16) -> Vec<Li
     lines
 }
 
+/// Where the rows [`wrap_escaped`] makes of `text` at `cols` start, as
+/// character indices into [`escaped_text`] (the first is 0): what a text
+/// selection maps screen cells through (playtest A5).
+pub fn wrap_starts(text: &str, cols: u16) -> Vec<usize> {
+    let cols = usize::from(cols.max(1));
+    let mut starts = vec![0];
+    let mut used = 0usize;
+    let mut at = 0usize;
+    for g in glyphs(text) {
+        if used + g.width > cols && used > 0 {
+            starts.push(at);
+            used = 0;
+        }
+        used += g.width;
+        at += g.text().to_string().chars().count();
+    }
+    starts
+}
+
 /// Rows [`wrap_escaped`] makes of `text` at `cols` (at least 1).
 pub fn wrapped_rows(text: &str, cols: u16) -> usize {
     let cols = usize::from(cols.max(1));
@@ -147,6 +166,28 @@ mod tests {
         // A glyph is never split across rows.
         let e = wrap_escaped("ab\u{202e}", Style::default(), &theme, 4);
         assert_eq!(text(&e), ["ab", "\\u{202e}"]);
+    }
+
+    #[test]
+    fn wrap_starts_are_the_rows_of_wrap_escaped() {
+        let theme = Theme::default();
+        for (t, cols) in [
+            ("", 5),
+            ("abcdefghij", 4),
+            ("ab\x1b[0mcd\u{202e}ef", 5),
+            ("wide 日本語 text", 3),
+            ("x", 1),
+        ] {
+            let rows = text(&wrap_escaped(t, Style::default(), &theme, cols));
+            let all: Vec<char> = escaped_text(t).chars().collect();
+            let starts = wrap_starts(t, cols);
+            assert_eq!(starts.len(), rows.len(), "{t:?}");
+            for (k, row) in rows.iter().enumerate() {
+                let end = starts.get(k + 1).copied().unwrap_or(all.len());
+                let got: String = all[starts[k]..end].iter().collect();
+                assert_eq!(&got, row, "{t:?} row {k}");
+            }
+        }
     }
 
     #[test]

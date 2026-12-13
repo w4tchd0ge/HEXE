@@ -66,7 +66,7 @@ fn columns(kind: QuickKind, menu: &Menu) -> Vec<Vec<Cell>> {
                     lines.push(Cell::Heading(title.clone()));
                 }
             }
-            if let Some((title, Some(at), _)) = inner {
+            if let Some((title, at)) = inner {
                 if at == i {
                     lines.push(Cell::Blank);
                     lines.push(Cell::Heading(title.clone()));
@@ -81,13 +81,6 @@ fn columns(kind: QuickKind, menu: &Menu) -> Vec<Vec<Cell>> {
                 lines.push(Cell::Heading(title.clone()));
             }
             lines.push(Cell::Row(*i));
-        }
-        if let Some((title, None, note)) = inner {
-            lines.push(Cell::Blank);
-            lines.push(Cell::Heading(title.clone()));
-            if let Some(n) = note {
-                lines.push(Cell::Note(n.clone()));
-            }
         }
         cols.push(lines);
     }
@@ -478,7 +471,7 @@ fn row_line(
 // ---- the Space menu (U6, shell.md L11/L24, mock 7) -------------------------
 
 /// Widest Space menu (L11: `min(W, 100)` at column 0).
-const SPACE_MAX_WIDTH: u16 = 100;
+pub(crate) const SPACE_MAX_WIDTH: u16 = 100;
 /// Cells between a Space row's last text and its column's right edge.
 const SPACE_TRAIL_GAP: u16 = 2;
 /// Below this column width a Space row ends one cell before the edge.
@@ -795,6 +788,16 @@ pub fn render_go_to_id(
     frame.render_widget(
         Paragraph::new(line).style(bg),
         Rect::new(rect.x, rect.y + 1, rect.width, 1),
+    );
+    // Ctrl+A (E8): the selected text wears the selection tokens.
+    crate::line_input::paint_selection(
+        &p.input,
+        0,
+        rect.x.saturating_add(width(p.kind.sigil())),
+        rect.y + 1,
+        rect.right(),
+        theme,
+        frame.buffer_mut(),
     );
 }
 

@@ -74,10 +74,9 @@ impl Spawn {
             config: "[proxy]\nlisten = \"127.0.0.1:0\"\n".to_owned(),
             startup: "last",
             walkthrough_seen: true,
-            // U7 made lens the default; these tests were written against
-            // the classic screen, so the harness pins it explicitly
+            // Lens, written out so an existing-user note never shows
             // (`default_shell` leaves the key out).
-            shell: Some("classic"),
+            shell: Some("lens"),
         }
     }
 
@@ -86,6 +85,14 @@ impl Spawn {
     #[allow(dead_code)] // only the default-shell tests want it
     pub fn default_shell(mut self) -> Self {
         self.shell = None;
+        self
+    }
+
+    /// Writes `[ui] shell = "classic"`. ST0.b: classic-only, delete with
+    /// the classic shell.
+    #[allow(dead_code)] // only the classic tab-bar hover test wants it
+    pub fn classic(mut self) -> Self {
+        self.shell = Some("classic");
         self
     }
 

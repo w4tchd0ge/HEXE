@@ -25,6 +25,7 @@ pub mod calibrate;
 pub mod ctx;
 pub mod expr;
 pub mod hit;
+pub mod plugin_ref;
 pub(crate) mod util;
 pub mod verdict;
 
@@ -39,6 +40,7 @@ pub use calibrate::{Calibration, LengthStats};
 pub use ctx::{MatchCtx, OastSignal, Observation, OobChannel, PayloadView};
 pub use expr::{ExprOutcome, MatcherExpr, Mode, WeightedMatcher};
 pub use hit::{EvidenceSpan, HitRecord, MatcherId, SetSummary, TransactionId};
+pub use plugin_ref::{PluginMatcher, PLUGIN_TYPE_PREFIX, PLUGIN_UNAVAILABLE};
 pub use verdict::Verdict;
 
 /// Which of the six flat matchers a [`MatcherMeta`] describes (spec §5 table).

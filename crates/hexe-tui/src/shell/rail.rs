@@ -10,7 +10,9 @@
 //!   …
 //!                    (two blank rows)
 //!   Bench            label (text_muted)
-//! ▸ /api/v1/cart 3   work in progress; empty: `nothing pinned`
+//!   Recast       0   one row per Bench tool, its item count right-aligned
+//!   Ritual       0
+//!   Scanner      0
 //!                    fill
 //! ▸ Apprentice   2   the bottom-placed lens (AP3): handoffs that need you
 //!   ● T1 · local     state dot in the tier colour, tier, `local` / `remote`
@@ -21,21 +23,23 @@
 //!   Intercept off    `Intercept on · N` in warn bold
 //! ```
 //!
-//! Exactly one row is active (the shown lens, or for a Recast / Ritual /
-//! Scanner tab its bench item): `selection` background, bold, `▸`; the
+//! Exactly one row is active (the shown lens, or the Bench tool on
+//! screen): `selection` background, bold, `▸`; the
 //! `▸` is `accent` only while the rail has focus (L6). In 16 colours and
 //! `none` the band is reverse video only while the rail has focus.
 //!
 //! The model ([`Rail`]) is built from state by the app (counts the state
 //! already keeps; nothing is queried or counted here); [`render`] is pure
 //! and records one hit target per row, each running a palette action: a
-//! lens row `Go to <lens>`, a bench item its tab, the project row Open
+//! lens row `Go to <lens>`, a Bench row its tool (navigation only: it never
+//! creates an item), the project row Open
 //! project…, the proxy block Go to Held (never the intercept toggle).
 //!
-//! **Give-way** when the terminal is short (L10): the spacer rows, bench
-//! rows down to one (then `+N more`), the Apprentice block's state row
-//! folds into its name row (`● Apprentice 2`, AP3), the `Proxy` label, then
-//! the proxy block shrinks to `● Intercept off`. The lens rows never drop.
+//! **Give-way** when the terminal is short (L10): the spacer rows, the
+//! Apprentice block's state row folds into its name row (`● Apprentice 2`,
+//! AP3), the `Proxy` label, then the proxy block shrinks to `● Intercept
+//! off`. The lens rows never drop, and the Bench rows stay whole down to
+//! the smallest terminal the shell draws.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -46,14 +50,14 @@ use super::lens::Lens;
 use crate::action::{Action, InterceptCmd};
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
-use crate::tools::BenchItem;
+use crate::tools::ToolId;
 use crate::ui::{ellipsize, width};
 
 /// Most cells the project name takes on row 0 (L10).
 pub const PROJECT_MAX: u16 = 15;
 
 /// The layout-note slot of the rail's rectangle (the app reads it for the
-/// wheel over the bench).
+/// wheel and presses over the rail).
 pub const RAIL_NOTE: usize = usize::MAX - 7;
 
 /// The rail's session state (L10: hidden per session; no `[ui]` key).
@@ -63,8 +67,6 @@ pub struct RailState {
     pub hidden: bool,
     /// It has focus (Tab order rail → list → exchange).
     pub focused: bool,
-    /// Bench rows scrolled away.
-    pub bench_scroll: usize,
     /// Where it was drawn last frame (`None`: not drawn).
     pub area: Option<Rect>,
 }
@@ -78,12 +80,11 @@ pub struct Rail {
     pub lenses: Vec<(Lens, Option<u64>)>,
     /// The shown lens, when the active tool has one.
     pub active_lens: Option<Lens>,
-    /// The bench (L10 order: Recast tabs, Ritual attacks, Scanner tasks).
-    pub bench: Vec<BenchItem>,
-    /// The bench item shown now (an index into [`Self::bench`]).
+    /// The Bench: one entry per tool of [`super::bench::BENCH`], in its
+    /// order, with the tool's item count.
+    pub bench: Vec<(ToolId, usize)>,
+    /// The Bench tool on screen (an index into [`Self::bench`]).
     pub active_bench: Option<usize>,
-    /// Bench rows scrolled away (the wheel over the bench).
-    pub bench_scroll: usize,
     /// The proxy listener (`127.0.0.1:8080`).
     pub listener: String,
     /// The listener accepts connections.
@@ -140,7 +141,7 @@ pub struct RailRun {
 pub enum Stop {
     /// A lens row.
     Lens(Lens),
-    /// A bench item.
+    /// A Bench tool's row.
     Bench(usize),
 }
 
@@ -155,7 +156,7 @@ impl Rail {
             .collect()
     }
 
-    /// The active row: the shown bench item, else the shown lens.
+    /// The active row: the shown Bench tool, else the shown lens.
     pub fn active(&self) -> Option<Stop> {
         self.active_bench
             .map(Stop::Bench)
@@ -222,13 +223,15 @@ impl Plan {
 }
 
 /// The give-way plan for `height` rows with `lenses` lens rows and
-/// `items` bench items (L10).
+/// `items` Bench rows (L10). The Bench rows are fixed (one per tool), so
+/// the spacers give way until all of them fit.
 fn plan(height: u16, lenses: u16, items: usize, apprentice: bool) -> Plan {
+    let items = u16::try_from(items).unwrap_or(u16::MAX).max(1);
     let mut p = Plan {
         top_blank: 1,
         mid_blank: 2,
         bench_label: true,
-        bench_rows: 1,
+        bench_rows: items,
         proxy_label: true,
         block: 3,
         app: if apprentice { 2 } else { 0 },
@@ -261,7 +264,6 @@ fn plan(height: u16, lenses: u16, items: usize, apprentice: bool) -> Plan {
     if p.bench_rows > 0 {
         p.bench_rows = height.saturating_sub(p.fixed(lenses)).max(1);
     }
-    let _ = items;
     p
 }
 
@@ -306,7 +308,7 @@ pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, them
         // counted yet) are both `text_disabled`.
         let count = Some(count.map_or_else(
             || (UNKNOWN_COUNT.to_owned(), true),
-            |n| (n.to_string(), n == 0),
+            |n| (crate::ui::compact_count(n), n == 0),
         ));
         draw_row(
             lens.title(),
@@ -335,96 +337,36 @@ pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, them
     let block_rows = u16::from(p.proxy_label) + p.block;
     let app_rows = p.app + p.app_gap;
     let bench_end = bottom.saturating_sub(block_rows + app_rows);
-    if p.bench_rows > 0 && y < bench_end {
-        if rail.bench.is_empty() {
-            buf.set_line(
-                area.x,
-                y,
-                &Line::from(Span::styled(
-                    "  nothing pinned",
-                    Style::default().fg(theme.text_disabled),
-                )),
-                area.width,
+    if p.bench_rows > 0 {
+        for (i, (tool, count)) in rail.bench.iter().enumerate() {
+            if y >= bench_end {
+                break;
+            }
+            let active = rail.active() == Some(Stop::Bench(i));
+            // Like a lens count: `0` in `text_disabled`, the only cue here
+            // that the tool is empty.
+            let count_cell = Some((compact(*count), *count == 0));
+            draw_row(
+                tool.title(),
+                count_cell,
+                active,
+                rail.focused,
+                row(y),
+                buf,
+                theme,
             );
-        } else {
-            let rows = usize::from(bench_end - y);
-            let n = rail.bench.len();
-            let scroll = rail.bench_scroll.min(n.saturating_sub(1));
-            // QA-1800: a group heading takes a row of its own, so count
-            // rows, not items, when deciding what fits and `+N more`.
-            let cost = |item: &BenchItem| 1 + usize::from(item.heading.is_some());
-            let rest = rail.bench.iter().skip(scroll);
-            let more = rest.clone().map(cost).sum::<usize>() > rows;
-            let budget = if more { rows.saturating_sub(1) } else { rows };
-            let mut used = 0;
-            let shown = rest
-                .take_while(|item| {
-                    used += cost(item);
-                    used <= budget
-                })
-                .count();
-            for (i, item) in rail.bench.iter().enumerate().skip(scroll).take(shown) {
-                if y >= bench_end {
-                    break;
-                }
-                // Q3 (recast.md §B.5): a group is a muted heading (`▼ name`
-                // expanded, `▶ (3) name` collapsed, the glyph in the
-                // heading) with its members indented under it, in order; a
-                // click on the heading shows its item and collapses or
-                // expands the group.
-                if let Some(head) = &item.heading {
-                    let name = ellipsize(head, area.width.saturating_sub(3));
-                    buf.set_line(
-                        area.x,
-                        y,
-                        &Line::from(Span::styled(format!("  {name}"), theme.muted())),
-                        area.width,
-                    );
-                    hits.push(
-                        row(y),
-                        HitTarget::Button(Box::new(Action::Shell(
-                            super::quick_menu::ShellCmd::BenchHeading(i),
-                        ))),
-                    );
-                    y += 1;
-                    if y >= bench_end {
-                        break;
-                    }
-                }
-                let active = rail.active() == Some(Stop::Bench(i));
-                let state = item.state.clone().map(|s| (s, false));
-                let indent = if item.member { "  " } else { "" };
-                let mark = if item.marked { "+ " } else { "" };
-                let title = format!("{indent}{mark}{}", item.title);
-                draw_row(&title, state, active, rail.focused, row(y), buf, theme);
-                // The tutorial's scan step lights a scan task here (Q7).
-                if matches!(item.open, Action::Scanner(_)) {
-                    hits.name(row(y), crate::tutorial::anchor::Region::ScanActivity);
-                }
-                hits.push(
-                    row(y),
-                    HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::Bench(
-                        i,
-                    )))),
-                );
-                y += 1;
+            // The tutorial's scan step lights the Scanner row while it
+            // holds a scan (Q7).
+            if *tool == ToolId::Scanner && *count > 0 {
+                hits.name(row(y), crate::tutorial::anchor::Region::ScanActivity);
             }
-            if more && y < bench_end {
-                let left = n - scroll - shown;
-                buf.set_line(
-                    area.x,
-                    y,
-                    &Line::from(Span::styled(format!("  +{left} more"), theme.muted())),
-                    area.width,
-                );
-                // QA-1802 (L10 as built): the Space menu's `bench` row is a
-                // jump (it focuses this rail), so `+N more` opens the menu
-                // that lists every bench item: the navigation menu (Q1).
-                hits.push(
-                    row(y),
-                    HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::GoMenu))),
-                );
-            }
+            hits.push(
+                row(y),
+                HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::Bench(
+                    i,
+                )))),
+            );
+            y += 1;
         }
     }
 
@@ -508,6 +450,11 @@ pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, them
     }
 }
 
+/// A rail count ([`crate::ui::compact_count`], playtest E4).
+fn compact(n: usize) -> String {
+    crate::ui::compact_count(u64::try_from(n).unwrap_or(u64::MAX))
+}
+
 /// A lens count not known yet (the engine has not counted it): `–`.
 pub const UNKNOWN_COUNT: &str = "–";
 /// The Apprentice block from row `y`: `rows` 2 draws the name row and the
@@ -528,7 +475,7 @@ fn draw_apprentice(
     let active = rail.active() == Some(Stop::Lens(Lens::Apprentice));
     // What needs the user: the handoffs, and what waits in the run panel.
     let needs = app.needs + app.run.map_or(0, |r| r.waiting);
-    let count = Some((needs.to_string(), needs == 0));
+    let count = Some((compact(needs), needs == 0));
     let (dot, dot_style) = match (app.run, app.tier) {
         // An active run sends: the Tier-2 colour, whatever the server does.
         (Some(_), _) => ("●", Style::default().fg(theme.warn)),
@@ -710,23 +657,18 @@ fn draw_row(
 mod tests {
     use super::*;
 
+    /// A rail whose Recast holds `items` items (Ritual and Scanner none).
     fn rail(items: usize) -> Rail {
         Rail {
             project: "temporary".into(),
             lenses: Lens::top().map(|l| (l, Some(0))).collect(),
             active_lens: Some(Lens::Traffic),
-            bench: (0..items)
-                .map(|i| BenchItem {
-                    title: format!("/item/{i}"),
-                    state: (i == 0).then(|| "↻".to_owned()),
-                    open: Action::RecastSelectTab(i),
-                    heading: None,
-                    member: false,
-                    marked: false,
-                })
-                .collect(),
+            bench: vec![
+                (ToolId::Recast, items),
+                (ToolId::Ritual, 0),
+                (ToolId::Scanner, 0),
+            ],
             active_bench: None,
-            bench_scroll: 0,
             listener: "127.0.0.1:8080".into(),
             listening: true,
             intercept: false,
@@ -847,7 +789,10 @@ mod tests {
         assert_eq!(rows[8].trim(), "");
         assert_eq!(rows[9].trim(), "");
         assert_eq!(rows[10], "  Bench          ");
-        assert_eq!(rows[11], "  nothing pinned ");
+        assert_eq!(rows[11], "  Recast       0 ");
+        assert_eq!(rows[12], "  Ritual       0 ");
+        assert_eq!(rows[13], "  Scanner      0 ");
+        assert_eq!(rows[14].trim(), "");
         assert_eq!(rows[40], "  Proxy          ");
         assert_eq!(rows[41], "  ● 127.0.0.1    ");
         assert_eq!(rows[42], "    :8080        ");
@@ -855,55 +800,67 @@ mod tests {
     }
 
     #[test]
-    fn bench_items_list_with_their_state_and_overflow() {
-        let mut r = rail(3);
+    fn the_bench_is_one_row_per_tool_with_its_count() {
+        let mut r = rail(12);
         r.active_bench = Some(1);
         r.active_lens = None;
         let (rows, hits) = draw(&r, 44);
-        assert_eq!(rows[11], "  /item/0      ↻ ");
-        assert_eq!(rows[12], "▸ /item/1        ");
-        let b = hits.hit(3, 12);
-        assert_eq!(
-            b,
-            Some(&HitTarget::Button(Box::new(Action::Shell(
-                super::super::quick_menu::ShellCmd::Bench(1)
-            ))))
-        );
+        // However many items a tool holds, it has one row.
+        assert_eq!(rows[11], "  Recast      12 ");
+        assert_eq!(rows[12], "▸ Ritual       0 ");
+        assert_eq!(rows[13], "  Scanner      0 ");
+        assert_eq!(rows[14].trim(), "");
+        for (i, y) in (11..14).enumerate() {
+            assert_eq!(
+                hits.hit(3, y),
+                Some(&HitTarget::Button(Box::new(Action::Shell(
+                    super::super::quick_menu::ShellCmd::Bench(i)
+                ))))
+            );
+        }
         // Lens row 2 is no longer active.
         assert!(rows[2].starts_with("  Traffic"));
-        // Short: the bench shows what fits and `+N more`.
-        let r = rail(40);
-        let (rows, _) = draw(&r, 30);
-        assert!(
-            rows.iter().any(|l| l.trim_start().starts_with('+')),
-            "{rows:#?}"
-        );
+        // Nothing else is listed under the label: no item, no placeholder.
+        let listed = rows[11..36].iter().filter(|l| !l.trim().is_empty()).count();
+        assert_eq!(listed, 3, "{rows:#?}");
     }
 
-    /// QA-1800: a Q3 group heading takes a bench row; the bench must still
-    /// say `+N more` when that pushes an item out, never drop it silently.
+    /// A zero count is `text_disabled`, as on a lens row; a real count is
+    /// `text`.
     #[test]
-    fn a_group_heading_never_hides_a_bench_item_without_more() {
-        for n in 1..=12usize {
-            for h in 16..=44u16 {
-                let mut r = rail(n);
-                r.bench[0].heading = Some("▼ login flow".into());
-                r.bench[0].member = true;
-                if n > 1 {
-                    r.bench[1].member = true;
-                }
+    fn an_empty_bench_tool_shows_a_disabled_zero() {
+        let mut r = rail(2);
+        r.active_lens = None;
+        let area = Rect::new(0, 0, 17, 44);
+        let mut buf = Buffer::empty(area);
+        let theme = Theme::default();
+        render(&r, area, &mut buf, &mut HitMap::new(), &theme);
+        assert_eq!(buf[(15, 11)].fg, theme.text, "Recast 2");
+        assert_eq!(buf[(15, 12)].fg, theme.text_disabled, "Ritual 0");
+    }
+
+    /// The Bench rows are fixed: the spacers give way so all three stay
+    /// whole at every height the shell draws the rail at (16 rows less the
+    /// status line and a tip strip).
+    #[test]
+    fn every_bench_row_fits_down_to_the_smallest_terminal() {
+        for apprentice in [false, true] {
+            for h in 12..=44u16 {
+                let r = if apprentice {
+                    with_apprentice(1, RailTier::T1, 0)
+                } else {
+                    rail(1)
+                };
                 let (rows, _) = draw(&r, h);
-                let drawn = (0..n)
-                    .filter(|i| {
+                for name in ["Recast", "Ritual", "Scanner"] {
+                    assert_eq!(
                         rows.iter()
-                            .any(|l| l.trim_start().starts_with(&format!("/item/{i} ")))
-                    })
-                    .count();
-                let more = rows.iter().any(|l| l.trim_start().starts_with('+'));
-                assert!(
-                    drawn == n || more,
-                    "n={n} h={h}: {drawn} drawn, no +N more\n{rows:#?}"
-                );
+                            .filter(|l| l.trim_start_matches('▸').trim_start().starts_with(name))
+                            .count(),
+                        1,
+                        "h={h} apprentice={apprentice}: {name}\n{rows:#?}"
+                    );
+                }
             }
         }
     }
@@ -945,11 +902,11 @@ mod tests {
 
     #[test]
     fn arrows_walk_lenses_then_the_bench() {
-        let r = rail(2);
+        let r = rail(0);
         assert_eq!(r.step(1), Some(Stop::Lens(Lens::Held)));
         assert_eq!(r.step(-1), Some(Stop::Lens(Lens::Traffic)));
         assert_eq!(r.step(6), Some(Stop::Bench(0)));
-        assert_eq!(r.step(100), Some(Stop::Bench(1)));
+        assert_eq!(r.step(100), Some(Stop::Bench(2)));
         assert_eq!(
             r.action(Stop::Bench(1)),
             Some(Action::Shell(super::super::quick_menu::ShellCmd::Bench(1)))

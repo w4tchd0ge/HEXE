@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H3: Send to Comparer from Intercept queue rows, Target contents, Logger, Ritual results."""
+"""H3: Send to Scry from Intercept queue rows, Target contents, Logger, Ritual results."""
 import sys, os, subprocess, time
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "h3lib.py")).read())
 
@@ -33,8 +33,8 @@ try:
     s.send("\x1b[H", .1)
     for _ in range(4): s.send("\x1b[1;2C", .1)
     sh("recast selection")
-    s.send("\x1b[112;6u", .4); s.send("Send to Comparer", .4); s.send("\r", .6); print("sel:", s.sc.lines()[-1].strip())
-    s.send(ALT("8"), .6); sh("comparer wide")
+    s.send("\x1b[112;6u", .4); s.send("Send to Scry", .4); s.send("\r", .6); print("sel:", s.sc.lines()[-1].strip())
+    s.send(ALT("8"), .6); sh("scry wide")
 finally:
     for p in procs: p.kill()
     s.kill(); org.kill()

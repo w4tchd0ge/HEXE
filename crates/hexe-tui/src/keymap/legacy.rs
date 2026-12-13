@@ -1,9 +1,10 @@
 //! Renamed keymap names, still read as aliases.
 //!
 //! Tools get renamed (the witch-theme renames: Decoder → Transmuter,
-//! Repeater → Recast, Intruder → Ritual, Collaborator → Oracle), and a
-//! user's `keymap.toml` written for an older hexe must keep working. Three
-//! tables list what was renamed:
+//! Repeater → Recast, Intruder → Ritual, Collaborator → Oracle; and the
+//! compare tool, once `[comparer]`, is Scry), and a user's `keymap.toml`
+//! written for an older hexe must keep working. Three tables list what was
+//! renamed:
 //!
 //! - [`LEGACY_CONTEXTS`]: an old `[context]` table name → the context it is
 //!   now (`[decoder]` → `[transmuter]`, `[repeater]` → `[recast]`,
@@ -28,6 +29,17 @@
 //! (they are listed one by one; its mouse ids are not bindable anyway, so
 //! the rewritten id then gets the usual warning for that).
 //!
+//! The Scry rename (2026-12-07) is read **silently** ([`SILENT_CONTEXTS`],
+//! [`SILENT_ID_PREFIXES`], [`SCRY_OVERLAY_IDS`]): no deprecation warning,
+//! only the "is ignored" one when both spellings are set. The tool took the
+//! `[scry]` table and the `scry.` prefix, which the Scry overlay's keys had
+//! before it; those are `[scry_overlay]` and `scry_overlay.*` now. The four
+//! old overlay ids no tool action shares ([`SCRY_OVERLAY_IDS`]) are still
+//! read, and moved to `[scry_overlay]` when written under `[scry]`
+//! ([`moved_context`]). `scry.next_diff`, `scry.prev_diff` and `scry.layout`
+//! name the tool's actions now: a file that bound the overlay's under those
+//! ids binds the tool's instead (the two cannot be told apart).
+//!
 //! The shipped defaults and [`super::Keymap::merge`] use current names only.
 //! To rename another tool, add a row to each table (and keep it: users'
 //! files are never rewritten for them).
@@ -43,7 +55,11 @@ pub const LEGACY_CONTEXTS: &[(&str, Context)] = &[
     ("repeater", Context::Recast),
     ("intruder", Context::Ritual),
     ("collaborator", Context::Oracle),
+    ("comparer", Context::Scry),
 ];
+
+/// Old table names read without a deprecation warning.
+pub const SILENT_CONTEXTS: &[&str] = &["comparer"];
 
 /// Old action ids renamed other than by [`LEGACY_ID_PREFIXES`] (exact
 /// match, checked first).
@@ -60,14 +76,28 @@ pub const LEGACY_IDS: &[(&str, &str)] = &[
         "menu.intruder_interactions_set",
         "menu.ritual_interactions_set",
     ),
+    ("scry.mode", "scry_overlay.mode"),
+    ("scry.decoded", "scry_overlay.decoded"),
+    ("scry.part", "scry_overlay.part"),
+    ("scry.to_comparer", "scry_overlay.to_tab"),
 ];
+
+/// The Scry overlay's old ids ([`LEGACY_IDS`] rows) that no action of the
+/// Scry tool shares: read without a warning, and as `[scry_overlay]`
+/// entries when written in the overlay's old `[scry]` table.
+pub const SCRY_OVERLAY_IDS: &[&str] =
+    &["scry.mode", "scry.decoded", "scry.part", "scry.to_comparer"];
 
 /// Old action-id prefixes and their replacements (both end in `.`).
 pub const LEGACY_ID_PREFIXES: &[(&str, &str)] = &[
     ("decoder.", "transmuter."),
     ("repeater.", "recast."),
     ("intruder.", "ritual."),
+    ("comparer.", "scry."),
 ];
+
+/// Old action-id prefixes read without a deprecation warning.
+pub const SILENT_ID_PREFIXES: &[&str] = &["comparer."];
 
 /// The context a legacy table name stands for (`None` for current names and
 /// unknown ones).
@@ -92,9 +122,23 @@ pub fn legacy_id(id: &str) -> Option<String> {
     })
 }
 
+/// The context an entry `id` written in table `table` belongs to when that
+/// is not the table's own: an old Scry overlay id ([`SCRY_OVERLAY_IDS`])
+/// under `[scry]`, the overlay's table before the Scry tool took the name.
+pub fn moved_context(table: &str, id: &str) -> Option<Context> {
+    (table == Context::Scry.name() && SCRY_OVERLAY_IDS.contains(&id))
+        .then_some(Context::ScryOverlay)
+}
+
+/// Whether the old action id `id` is read without a deprecation warning.
+fn silent_id(id: &str) -> bool {
+    SCRY_OVERLAY_IDS.contains(&id) || SILENT_ID_PREFIXES.iter().any(|p| id.starts_with(p))
+}
+
 /// `file` with legacy context names and action ids rewritten to current
-/// ones, plus one deprecation warning per legacy name read and per entry
-/// dropped because the current spelling is also set.
+/// ones, plus one deprecation warning per legacy name read (the silent rows
+/// excepted) and per entry dropped because the current spelling is also
+/// set.
 pub fn normalize(file: &KeymapFile) -> (KeymapFile, Vec<String>) {
     let mut warnings = Vec::new();
     // context → id → (legacy parts, original spelling, chords)
@@ -102,21 +146,26 @@ pub fn normalize(file: &KeymapFile) -> (KeymapFile, Vec<String>) {
     let mut staged: BTreeMap<String, BTreeMap<String, Entry>> = BTreeMap::new();
     for (ctx_name, entries) in &file.0 {
         let ctx_alias = legacy_context(ctx_name);
-        if let Some(ctx) = ctx_alias {
+        if let Some(ctx) = ctx_alias.filter(|_| !SILENT_CONTEXTS.contains(&ctx_name.as_str())) {
             warnings.push(format!(
                 "keymap context `[{ctx_name}]` was renamed `[{ctx}]`; read as `[{ctx}]` (rename the table)"
             ));
         }
-        let ctx_new = ctx_alias.map_or_else(|| ctx_name.clone(), |c| c.name().to_owned());
-        let table = staged.entry(ctx_new.clone()).or_default();
+        let ctx_table = ctx_alias.map_or_else(|| ctx_name.clone(), |c| c.name().to_owned());
+        // An empty table stays in the file.
+        staged.entry(ctx_table.clone()).or_default();
         for (id, spec) in entries {
             let id_alias = legacy_id(id);
-            if let Some(new) = &id_alias {
+            if let Some(new) = id_alias.as_ref().filter(|_| !silent_id(id)) {
                 warnings.push(format!(
                     "action `{id}` in [{ctx_name}] was renamed `{new}`; read as `{new}` (rename it)"
                 ));
             }
             let rank = u8::from(ctx_alias.is_some()) + u8::from(id_alias.is_some());
+            // An old overlay key under `[scry]` goes to `[scry_overlay]`.
+            let ctx_new = moved_context(ctx_name, id)
+                .map_or_else(|| ctx_table.clone(), |c| c.name().to_owned());
+            let table = staged.entry(ctx_new.clone()).or_default();
             let id_new = id_alias.unwrap_or_else(|| id.clone());
             let original = (ctx_name.clone(), id.clone());
             match table.get(&id_new) {
@@ -441,6 +490,104 @@ mod tests {
             2,
             "{warnings:?}"
         );
+    }
+
+    /// The compare tool's old names (`[comparer]`, `comparer.*`) read as
+    /// Scry's, without a deprecation warning.
+    #[test]
+    fn comparer_names_read_as_scry_silently() {
+        let (out, warnings) = normalize(&file(
+            "[comparer]\n\"comparer.words\" = \"f5\"\n\"comparer.next_diff\" = \"f6\"\n\
+             [global]\n\"comparer.send_to\" = \"f9\"\n\"comparer.send_response_to\" = \"f10\"\n",
+        ));
+        assert_eq!(
+            spec(&out, "scry", "scry.words"),
+            Some(ChordSpec::One("f5".into()))
+        );
+        assert_eq!(
+            spec(&out, "scry", "scry.next_diff"),
+            Some(ChordSpec::One("f6".into()))
+        );
+        assert_eq!(
+            spec(&out, "global", "scry.send_to"),
+            Some(ChordSpec::One("f9".into()))
+        );
+        assert_eq!(
+            spec(&out, "global", "scry.send_response_to"),
+            Some(ChordSpec::One("f10".into()))
+        );
+        assert!(!out.0.contains_key("comparer"));
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(legacy_context("comparer"), Some(Context::Scry));
+        for cmd in crate::action::ScryCmd::all() {
+            let new = Action::Scry(cmd).id();
+            let old = new.replacen("scry.", "comparer.", 1);
+            assert_eq!(legacy_id(&old).as_deref(), Some(new), "{old}");
+        }
+    }
+
+    /// The new spelling wins over `[comparer]`; that one conflict is said.
+    #[test]
+    fn new_scry_spelling_wins_over_comparer() {
+        let (out, warnings) = normalize(&file(
+            "[comparer]\n\"comparer.words\" = \"f5\"\n\"comparer.bytes\" = \"f7\"\n\
+             [scry]\n\"scry.words\" = \"f6\"\n",
+        ));
+        assert_eq!(
+            spec(&out, "scry", "scry.words"),
+            Some(ChordSpec::One("f6".into()))
+        );
+        assert_eq!(
+            spec(&out, "scry", "scry.bytes"),
+            Some(ChordSpec::One("f7".into()))
+        );
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("is ignored"), "{warnings:?}");
+    }
+
+    /// The Scry overlay's keys were `[scry]` / `scry.*` before the tool
+    /// took those names: the ids only the overlay had still bind it, from
+    /// its old table, silently. The three ids the tool has too are the
+    /// tool's.
+    #[test]
+    fn old_overlay_ids_under_scry_move_to_the_overlay() {
+        let (out, warnings) = normalize(&file(
+            "[scry]\n\"scry.mode\" = \"m\"\n\"scry.decoded\" = \"r\"\n\
+             \"scry.part\" = \"p\"\n\"scry.to_comparer\" = \"t\"\n\"scry.next_diff\" = \"j\"\n",
+        ));
+        for (id, chord) in [
+            ("scry_overlay.mode", "m"),
+            ("scry_overlay.decoded", "r"),
+            ("scry_overlay.part", "p"),
+            ("scry_overlay.to_tab", "t"),
+        ] {
+            assert_eq!(
+                spec(&out, "scry_overlay", id),
+                Some(ChordSpec::One(chord.into())),
+                "{id}"
+            );
+            assert_eq!(spec(&out, "scry", id), None, "{id}");
+        }
+        assert_eq!(
+            spec(&out, "scry", "scry.next_diff"),
+            Some(ChordSpec::One("j".into()))
+        );
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(
+            moved_context("scry", "scry.part"),
+            Some(Context::ScryOverlay)
+        );
+        assert_eq!(moved_context("global", "scry.part"), None);
+        assert_eq!(moved_context("scry", "scry.words"), None);
+        // The current spelling wins over the old one.
+        let (out, warnings) = normalize(&file(
+            "[scry]\n\"scry.part\" = \"p\"\n[scry_overlay]\n\"scry_overlay.part\" = \"q\"\n",
+        ));
+        assert_eq!(
+            spec(&out, "scry_overlay", "scry_overlay.part"),
+            Some(ChordSpec::One("q".into()))
+        );
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
     }
 
     #[test]

@@ -222,9 +222,20 @@ Warnings appear as their own lines: a branded build (§9), an empty scope (§8),
 
 (HEXE's own listeners and link-local / metadata addresses come before all of these: §12.)
 
-- A refusal of an HTTPS host is answered **inside TLS** with a minted leaf and a fixed 403 page (`Refused by HEXE · <host> is outside this project's scope`), so the user sees why; no upstream socket is opened. The page has fixed text and the host escaped, nothing else reflected.
+- A refusal of an HTTPS host is answered **inside TLS** with a minted leaf and a fixed 403 page (`Refused by HEXE · <host> is outside this project's scope`), so the user sees why; no upstream socket is opened. The page has fixed text and the host escaped, nothing else reflected. **Pages (playtest D1/D2, 2026-12-12):** the refusal, landing and search pages and the proxy's error pages come from one builder in core (`hexe_core::page`: `Page` = title, cause, `What you can do`, remarks, `Technical details`; `Page::html` writes one self-contained document, inline CSS only, valid under `default-src 'none'; style-src 'unsafe-inline'`; every value is escaped when drawn, so callers pass raw text). Colours are a core-side `PageStyle` of plain RGB triples behind a `SharedPageStyle` handle (`ProxyConfig::pages`, `ListenerOptions::pages`): the TUI fills it from the theme (`theme::page::page_style`; 16-colour and `none` themes take the built-in dark or light look) in `attach_engine` and `rebuild_theme`, and both listeners read it per answer. `page::wants_html` decides HTML or the short text body (fetch metadata first, else `Accept` naming `text/html`; never `CONNECT`). The out-of-scope page names both ways out: Add to scope, and `Settings › Browser › Refuse out of scope` (applies at once).
 - The **self-traffic list** is data in core (`browser/self_traffic.txt`, suffix rules): update, variations, Safe Browsing, hints, autofill, push, connectivity-check and download hosts of the browser vendors. Every host name on it is **U** until the positive-control test (§11 T5) has seen it. **The list wins over the scope** (2026-11-20, zero telemetry; before, scope won): the browser's own requests to a listed host (sign-in `ListAccounts`, the component updater) cannot be told from a user's navigation to it — no header or initiator separates them reliably — so a listed host is refused even in scope (and under an include-everything rule), with the block page saying to send it from Recast.
 - **Default (recommendation): `block_out_of_scope = true`.** With an empty scope nothing would load, so the rule only takes effect once the project has an include rule; until then the confirm dialog and the landing page say `No scope · everything this browser asks for is proxied and recorded, this machine and the local network too · add a scope rule to narrow it · browser self-traffic, HEXE's own ports and link-local or metadata addresses are refused`. The cost when on: third-party hosts a target page pulls in (CDNs, single sign-on) are refused until added; the refused-hosts list with `{scope.add_host}` is the remedy.
+  - **Note, 2026-12-12 (user decision, playtest B2): the default is `false`;
+    refusing out of scope is an opt-in** (Settings › Browser › Refuse out of
+    scope, applies to a running browser at once). The recommendation above
+    was not followed: in the playtest the cost named there (third-party
+    hosts a target page pulls in are refused until added) was what the user
+    met first. The reasoning stays for whoever turns it on. With the key
+    off, rule 4 of the table never fires (an exclude rule refuses nothing
+    either) and the launch dialog and landing page say `allowed, not held`,
+    naming the switch. Rule 2, HEXE's own listeners and link-local /
+    metadata addresses are refused whatever the key says. The `[browser]`
+    example in §14 shows the value recommended at the time.
 
 ## 9. Which binary
 
@@ -431,8 +442,9 @@ extra_disable_features = []  # merged into the single --disable-features
   only drop requests from tier 2 apprentice". This **reverses QA-1770's
   `private-address` refusal**. "No scope" = no **enabled include** rule
   (`Scope::is_empty`; a scope whose include rules are all disabled is no
-  scope too); exclude rules still bind (an excluded host is refused with
-  `block_out_of_scope` on). With no scope everything the browser asks for —
+  scope too); exclude rules still bind (an excluded host is refused,
+  `excluded`, whatever `block_out_of_scope` says: user decision 2026-12-13,
+  QA-2904; its page names the rule and says the switch does not matter). With no scope everything the browser asks for —
   public hosts, loopback, `localhost`, the LAN — is proxied and recorded as
   on the main proxy. **Always refused, scope or no scope** (safety, not
   scope): HEXE's own listeners (main proxy, MCP, this listener's own

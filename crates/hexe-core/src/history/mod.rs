@@ -11,8 +11,33 @@
 //! database for tests and throwaway sessions). Each row holds the metadata the
 //! history table shows (tool source, timings, host, method, URL, status,
 //! lengths, MIME kind, HTML title, flags, user annotations) plus the raw
-//! request and response bytes as BLOBs. The bytes are authoritative and stored
+//! request and response bytes. The bytes are authoritative and read back
 //! exactly as received; nothing is re-serialised.
+//!
+//! **Storage: pieces and recipes (schema v9, `docs/design/piece-store.md`).**
+//! A message is stored as a *recipe* (`messages.req_recipe` /
+//! `resp_recipe`): the ordered ids of immutable, content-addressed pieces
+//! (SHA-256), one per head line (`head_pieces`) and the body cut by a
+//! content-defined chunker (`pieces`). Pieces are shared between messages
+//! and reference counted; a piece nothing names any more is removed. Ids are
+//! `AUTOINCREMENT`, so an id is never handed out twice, not after a delete
+//! or a clear either. Reassembly is concatenation, checked against the
+//! row's recorded length, so every read gives the stored bytes or a
+//! [`HistoryError::Corrupt`] for a damaged file, never other bytes; a
+//! capped read loads only the pieces its cap needs.
+//!
+//! **The packer.** An insert never compresses: new body pieces are stored as
+//! they came (*pending*) and a background pass behind the inserts packs them
+//! (zstd where it pays, raw otherwise). Packing changes how a piece is
+//! stored, never its bytes; [`HistoryStore::pack_pending`] drains the to-do
+//! list at once (shutdown, benchmarks, tests).
+//!
+//! **Migration.** A file from an older build (whole-message `blobs`, v8 and
+//! earlier) is migrated on open, in one transaction, after a copy of it was
+//! put beside it (`<name>.pre-pieces`); every message is read back and
+//! compared with its old SHA-256 before the migration commits, and one
+//! mismatch rolls it all back ([`MigrationFailure`]). Progress is reported
+//! through [`HistoryStore::open_with_progress`] ([`MigrationProgress`]).
 //!
 //! [`HistoryRecorder`] consumes [`EngineEvent`](crate::EngineEvent)s and
 //! inserts proxy exchanges in batched transactions (up to 256 rows or 50 ms
@@ -23,20 +48,30 @@
 //! [`HistoryStore::get`] loads one full [`HistoryRecord`]. Pagination is
 //! keyset-based ([`HistoryCursor`]) so pages stay stable while rows arrive.
 //!
-//! **Text search.** Request/response heads (which include the URL and host)
-//! are indexed in an FTS5 table with the `trigram` tokenizer, which gives
-//! case-insensitive *substring* matching (what a pentester expects when
-//! searching for `sessionid=` or `/admin`), not word matching. Needles shorter
-//! than three characters cannot use the trigram index and fall back to a scan
-//! of the same columns. Body search ([`HistoryQuery::search_bodies`]) scans the
-//! raw BLOBs with an ASCII case-insensitive byte search, so it also finds
-//! needles in binary or non-UTF-8 bodies; bodies are not indexed because a
-//! trigram index over every body would be several times the size of the
-//! traffic itself.
+//! **Text search.** The URL and host of each row (`entries_fts`) and each
+//! distinct head line (`head_fts`, contentless: the line's text lives in its
+//! piece) are indexed in FTS5 tables with the `trigram` tokenizer, which
+//! gives case-insensitive *substring* matching (what a pentester expects when
+//! searching for `sessionid=` or `/admin`), not word matching. A text filter
+//! is answered by a *prepass* that works out the set of matching row ids
+//! before the query's SQL runs, which then only tests membership, so pages,
+//! counts, tallies and facets share one path. Needles shorter than three
+//! characters (or with NUL or a line break) cannot use the trigram index and
+//! scan the head-line pieces instead. Body search
+//! ([`HistoryQuery::search_bodies`]) scans the pieces with an ASCII
+//! case-insensitive byte search, each distinct piece once (in parallel, with
+//! a cheap filter first) and matches across piece seams included, so it finds
+//! exactly what a scan of the whole messages would, also in binary or
+//! non-UTF-8 bodies; bodies are not indexed because a trigram index over
+//! every body would be several times the size of the traffic itself. The
+//! last few hit sets are kept and extended as rows arrive.
 //!
 //! **Threading.** Every database operation runs on `spawn_blocking`; nothing
 //! here blocks the async runtime. File databases use WAL with one writer and
-//! one read connection so UI queries proceed while a batch commits.
+//! one read connection so UI queries proceed while a batch commits. The
+//! packer reads a batch of pending pieces, compresses it holding no lock,
+//! and writes the result in one short transaction on the writer; it waits
+//! while inserts keep coming. A migration runs inside the (blocking) open.
 //!
 //! **WebSockets (B5).** Messages of upgraded connections live in their own
 //! tables, linked to the upgrade row (see [`HistoryStore::ws_insert`]); the
@@ -47,10 +82,14 @@
 
 mod entry;
 pub mod facets;
+mod headmap;
+mod migrate_pieces;
+mod piecestore;
 mod query;
 mod recorder;
 mod schema;
 mod store;
+mod textsearch;
 mod websocket;
 
 use std::fmt;
@@ -60,11 +99,13 @@ use std::time::{Duration, SystemTime};
 use crate::http::{BinaryKind, BodyKind, HttpMessage};
 use crate::net::Scheme;
 
+pub(crate) use entry::find_ci;
 pub use entry::{NewEntry, TITLE_MAX_CHARS};
 pub use facets::{Facet, FacetCancel, HistoryFacets, StatusMark, FACET_SCAN_CAP};
+pub use migrate_pieces::{FailureCause, MigrationFailure, MigrationProgress};
 pub use query::{
-    CursorKey, HistoryBase, HistoryCursor, HistoryQuery, HistoryTally, SortColumn, SortDir,
-    MAX_ALSO_HOSTS,
+    CursorKey, HideClass, HideSet, HistoryBase, HistoryCursor, HistoryQuery, HistoryTally,
+    SortColumn, SortDir, MAX_ALSO_HOSTS,
 };
 pub use recorder::{EventSource, HistoryRecorder, RecorderConfig, RecorderStats, TryRecv};
 pub use store::{
@@ -545,6 +586,11 @@ pub enum HistoryError {
     /// The query is inconsistent (e.g. a cursor for a different sort column).
     #[error("invalid history query: {0}")]
     InvalidQuery(&'static str),
+    /// A file of an older build could not be brought to this build's
+    /// layout. The file is unchanged (and not damaged: it is not set
+    /// aside); [`MigrationFailure`] says what stopped it.
+    #[error("history migration stopped, the file is unchanged: {0}")]
+    Migration(#[source] MigrationFailure),
     /// Any other SQLite failure.
     #[error("history database error: {0}")]
     Sqlite(#[source] rusqlite::Error),

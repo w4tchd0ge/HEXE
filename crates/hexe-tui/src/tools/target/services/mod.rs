@@ -484,6 +484,14 @@ impl Services {
         self.replaying.iter().any(|(_, s)| *s == id)
     }
 
+    /// Asks for `id`'s results when they are neither held nor on their
+    /// way (playtest I3: the Map lens does not read them on selection).
+    pub fn want_results(&mut self, id: ServiceId, api: &dyn TargetApi) {
+        if !self.results.contains_key(&id) && !self.results_loading(id) {
+            self.results_req.insert(api.assets_results(id), id);
+        }
+    }
+
     /// Whether `id`'s results are being read.
     pub fn results_loading(&self, id: ServiceId) -> bool {
         self.results_req.values().any(|s| *s == id)

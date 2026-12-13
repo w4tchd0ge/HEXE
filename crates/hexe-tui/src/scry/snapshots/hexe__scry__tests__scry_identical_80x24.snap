@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/scry/tests.rs
 expression: app.screen()
 ---
 ┏ Scry · A: A  ↔  B: B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Request  Response    Words  Bytes    Side by side  Unified    → Comparer     ┃
+┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab     ┃
 ┃ identical  ·  A 78 B · B 78 B                                                ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

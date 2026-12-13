@@ -47,6 +47,10 @@
 //!
 //! # Live rows and follow
 //!
+//! A table opens sorted by `#` ascending (Target's contents) or,
+//! built with [`HistoryTable::newest_first`], `#` descending (the Proxy
+//! history and the Logger, playtest B3); that order is its [`HistoryTable::default_sort`].
+//!
 //! Unfiltered and sorted by `#`, a new row's position is known (the newest
 //! end), so `HistoryAdded` is applied in place. Otherwise the table schedules
 //! a debounced refresh (count + window, at most one per [`LIVE_REFRESH`]);
@@ -154,6 +158,10 @@ pub struct HistoryTable {
     pub filter: HistoryFilter,
     /// Sorted column and direction.
     sort: (HistoryColumn, SortDir),
+    /// The direction of `#` this table opens with and comes back to
+    /// ([`Self::default_sort`]): ascending, or descending for a
+    /// newest-first table ([`Self::newest_first`]).
+    home: SortDir,
     /// Bumped whenever the filter or sort changes.
     gen: u64,
     /// Rows in the whole history (engine notices and tallies).
@@ -234,8 +242,9 @@ pub struct HistoryTable {
     /// `go to id…` (U6): the row asked for, anchored while the store says
     /// where it is, with the selection to restore if the filter hides it.
     seek: Option<SeekState>,
-    /// A `go to id…` the filter hides (its id), for the tool to say so.
-    seek_missed: Option<HistoryId>,
+    /// A `go to id…` the filter hides (its id, and whether the hide list
+    /// is what hides it), for the tool to say so.
+    seek_missed: Option<(HistoryId, bool)>,
     /// Selection moves so far ([`HistoryTable::select`]): a `go to id…`
     /// still loading when the user moves is dropped (QA-1804).
     moves: u64,
@@ -251,6 +260,8 @@ struct SeekState {
     anchor: Option<HistorySummary>,
     selected: Option<u64>,
     follow: bool,
+    /// The view's hide list, being on, hides the row (QA-2900).
+    by_list: bool,
 }
 
 /// The next [`HistoryTable::facet_slot`].
@@ -297,6 +308,7 @@ impl Default for HistoryTable {
         Self {
             filter: HistoryFilter::default(),
             sort: (HistoryColumn::Id, SortDir::Asc),
+            home: SortDir::Asc,
             gen: 0,
             total: None,
             matched: None,
@@ -345,6 +357,13 @@ impl HistoryTable {
     /// Sorted column and direction.
     pub fn sort(&self) -> (HistoryColumn, SortDir) {
         self.sort
+    }
+
+    /// The order the table opens with: `#` ascending, or `#` descending for
+    /// a newest-first table. Headers draw no arrow for it, and "select
+    /// newest" comes back to it from a sort with no newest end.
+    pub fn default_sort(&self) -> (HistoryColumn, SortDir) {
+        (HistoryColumn::Id, self.home)
     }
 
     /// Rows in the table's base (the whole history without one), once
@@ -1026,7 +1045,7 @@ impl HistoryTable {
                     self.anchor = seek.anchor;
                     self.selected = seek.selected;
                     self.follow = seek.follow;
-                    self.seek_missed = Some(seek.id);
+                    self.seek_missed = Some((seek.id, seek.by_list));
                 }
             }
         }
@@ -1076,12 +1095,17 @@ impl HistoryTable {
             // Another site map node's row: nothing here changes.
             return;
         }
-        if !self.filter.is_active() {
-            // Unfiltered, the row is in the set: a second host unfolds now,
-            // not a facet pass later (QA-1662).
+        // QA-2902: the hide list alone (the Proxy history's default state)
+        // keeps the exact path. Whether it hides the row is read from the
+        // summary, by the rule the query uses (`HideSet::hides`).
+        let by_hand = self.filter.narrowed_by_hand();
+        let hidden = !by_hand && self.filter.hides_row(summary);
+        if !by_hand && !hidden {
+            // The row is in the set: a second host unfolds now, not a
+            // facet pass later (QA-1662).
             self.absorb_facets(summary);
         }
-        let exact = !self.filter.is_active()
+        let exact = !by_hand
             && self.node.is_none()
             && self.newest_at_bottom().is_some()
             && self.page.is_none()
@@ -1098,6 +1122,11 @@ impl HistoryTable {
             return;
         };
         self.watermark = Some(summary.id);
+        if hidden {
+            // Recorded with a response the list hides: counted in the
+            // total (above), not in the set. Nothing on screen moves.
+            return;
+        }
         self.matched = Some(m + 1);
         // A page read after the insert may hold the row already.
         let known = self.in_window(summary.id).is_some();
@@ -1135,8 +1164,19 @@ impl HistoryTable {
                 self.win_start += 1;
             }
             // The selected row moved down with the rest.
-            self.selected = self.selected.map(|s| s + 1);
-            if self.follow {
+            let was = self.selected;
+            self.selected = was.map(|s| s + 1);
+            // Follow rule 2, at the top: a selection on the last visible
+            // row would be pushed out of view by this row, so follow stops
+            // and the viewport moves down with it (playtest B3; newest
+            // first is the Proxy's default, so this is the common path).
+            let view = self.view();
+            let pushed_out = was.is_some_and(|s| s >= self.offset && s + 1 == self.offset + view);
+            if self.follow && pushed_out {
+                self.follow = false;
+                self.offset += 1;
+                self.unseen += 1;
+            } else if self.follow {
                 self.settle_follow(1);
             } else {
                 // Keep what the user looks at where it is.
@@ -1229,6 +1269,15 @@ impl HistoryTable {
     /// The site map node the table is narrowed to.
     pub fn node(&self) -> Option<&NodeFilter> {
         self.node.as_ref()
+    }
+
+    /// The table opening newest first: `#` descending, the newest row on
+    /// top and followed there (builder; playtest B3: the Proxy history
+    /// and the Logger — Target's contents keep `#` ascending).
+    pub fn newest_first(mut self) -> Self {
+        self.home = SortDir::Desc;
+        self.sort = (HistoryColumn::Id, SortDir::Desc);
+        self
     }
 
     /// The table over `base` instead of the whole history (builder).
@@ -1411,13 +1460,13 @@ impl HistoryTable {
     }
 
     /// Selects the newest row and follows new traffic. With a sort that
-    /// has no newest end, `#` ascending comes back first.
+    /// has no newest end, the table's own `#` order comes back first.
     pub fn select_newest(&mut self, api: Option<&dyn HistoryApi>) {
         match self.newest_at_bottom() {
             Some(false) => self.select_first(api),
             Some(true) => self.select_last(api),
             None => {
-                self.sort = (HistoryColumn::Id, SortDir::Asc);
+                self.sort = self.default_sort();
                 self.follow = true;
                 self.want_newest = true;
                 self.requery(api);
@@ -1458,7 +1507,9 @@ impl HistoryTable {
             self.select(i, api);
             return GoTo::Found;
         }
-        if self.holds_whole_set() || api.is_none() {
+        // QA-2900: under a hide list the row is read even when the whole
+        // set is held, to say whether the list is what hides it.
+        if (self.holds_whole_set() && !self.filter.hides()) || api.is_none() {
             return GoTo::NotInFilter;
         }
         GoTo::Pending
@@ -1474,14 +1525,16 @@ impl HistoryTable {
             anchor: self.anchor.take(),
             selected: self.selected.take(),
             follow: self.follow,
+            by_list: self.filter.hides_row(&s),
         });
         self.anchor = Some(s);
         self.follow = false;
         self.request_count(api);
     }
 
-    /// A `go to id…` the filter hides, once (the tool toasts it).
-    pub fn take_seek_missed(&mut self) -> Option<HistoryId> {
+    /// A `go to id…` the filter hides, once (the tool toasts it): the id,
+    /// and whether the hide list is what hides it.
+    pub fn take_seek_missed(&mut self) -> Option<(HistoryId, bool)> {
         self.seek_missed.take()
     }
 
@@ -1506,8 +1559,18 @@ impl HistoryTable {
         }
         self.update_row(summary.id, |r| *r = summary.clone());
         self.facets_changed(now);
-        if self.filter.is_active() || self.sort.0 != HistoryColumn::Id {
+        if self.filter.narrowed_by_hand() || self.sort.0 != HistoryColumn::Id {
             self.refresh(api);
+        } else if self.filter.hides_row(summary) {
+            // QA-2902: under the hide list alone, only a row whose
+            // response the list hides leaves the set. A count may have
+            // dropped it already (answers overtake notices), so it is not
+            // subtracted here: one debounced count covers every such row
+            // of a burst (a page's assets), not one count per response.
+            self.live_pending = true;
+            if self.due.is_none() {
+                self.due = Some(now + LIVE_REFRESH);
+            }
         }
     }
 
@@ -1718,8 +1781,10 @@ impl SeekLoad {
 
     /// What to toast now, once: a missing row, or one the filter hides.
     pub fn take_note(&mut self, table: &mut HistoryTable) -> Option<String> {
-        if let Some(id) = table.take_seek_missed() {
-            return Some(not_in_filter(id));
+        match table.take_seek_missed() {
+            Some((id, true)) => return Some(hidden_by_list(id)),
+            Some((id, false)) => return Some(not_in_filter(id)),
+            None => {}
         }
         self.note.take()
     }
@@ -1744,6 +1809,15 @@ pub(crate) fn summary_query(id: HistoryId) -> HistoryQuery {
 /// The `go to id…` answer for a row the current filter does not show.
 pub fn not_in_filter(id: HistoryId) -> String {
     format!("{id} is not in the current filter")
+}
+
+/// The `go to id…` answer for a row the view's hide list hides (QA-2900):
+/// which filter it is, and the command that shows the row. Short enough
+/// for the toast's room at 120 columns (QA-2909: the longer wording was
+/// cut before it named the way out); the chip it names is on screen for
+/// the mouse.
+pub fn hidden_by_list(id: HistoryId) -> String {
+    format!("{id} is hidden by assets · palette: hide page assets")
 }
 
 /// [`not_in_filter`] for the Proxy history, naming the command that widens

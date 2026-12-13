@@ -92,11 +92,11 @@ fn tab_metadata_is_pinned() {
             Some(Context::Transmuter),
         ),
         (
-            T::Comparer,
-            "Comparer",
-            "comparer",
-            Some(Category::Comparer),
-            Some(Context::Comparer),
+            T::Scry,
+            "Scry",
+            "scry",
+            Some(Category::Scry),
+            Some(Context::Scry),
         ),
         (
             T::Logger,
@@ -349,7 +349,7 @@ fn the_places_are_pinned() {
             tab(T::Transmuter),
             "Go to Transmuter".to_owned(),
         ),
-        (T::Comparer, tab(T::Comparer), "Go to Comparer".to_owned()),
+        (T::Scry, tab(T::Scry), "Go to Scry".to_owned()),
         (
             T::Dashboard,
             tab(T::Dashboard),
@@ -392,7 +392,7 @@ fn the_menu_rows_are_pinned() {
             (Action::SwitchToRecast, "Recast"),
             (tab(T::Ritual), "Ritual"),
             (tab(T::Transmuter), "Transmuter"),
-            (tab(T::Comparer), "Comparer"),
+            (tab(T::Scry), "Scry"),
             (Action::Settings(SettingsCmd::Show), "Settings"),
             (Action::Shell(ShellCmd::Extensions), "Extensions"),
         ]
@@ -422,6 +422,9 @@ fn counted(lens: bool) -> App {
     let mut app = App::sized(160, 40);
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     app.state.proxy.history = Some(71);
     app.state.proxy.pending = 3;
@@ -520,7 +523,8 @@ fn the_quick_menu_counts_are_pinned() {
         row("recast.switch_to", "Recast", PLAIN),
         row("tab.select.4", "Ritual", PLAIN),
         row("tab.select.7", "Transmuter", PLAIN),
-        row("tab.select.8", "Comparer", PLAIN),
+        row("tab.select.8", "Scry", PLAIN),
+        row("browser.launch", "HEXE's browser", PLAIN),
         row("settings.show", "Settings", PLAIN),
         row("extensions.show", "Extensions", PLAIN),
     ];
@@ -531,6 +535,12 @@ fn the_quick_menu_counts_are_pinned() {
         assert_eq!(quick(false, QuickKind::Go, active), classic, "{active:?}");
         let mut lens = lenses(&n(71), UNKNOWN);
         lens.extend(rest.clone());
+        // Under the lens: the Bench, one row per tool with its count.
+        lens.extend([
+            row("bench.open.1", "Recast", N0),
+            row("bench.open.2", "Ritual", N0),
+            row("bench.open.3", "Scanner", N0),
+        ]);
         assert_eq!(quick(true, QuickKind::Go, active), lens, "{active:?}");
         // The Space menu's Go group: a count not known yet dims the row,
         // and Traffic counts the Logger's rows while the Logger shows.
@@ -607,10 +617,10 @@ fn the_settings_section_of_each_tool_is_pinned() {
 }
 
 /// TV2 review: the `{tab.select.N}` placeholder each "Sent to …" toast
-/// names (Comparer, Ritual, Transmuter) is the old literal slot.
+/// names (Scry, Ritual, Transmuter) is the old literal slot.
 #[test]
 fn the_toast_slot_placeholders_are_pinned() {
-    assert_eq!(ToolId::Comparer.select_placeholder(), "{tab.select.8}");
+    assert_eq!(ToolId::Scry.select_placeholder(), "{tab.select.8}");
     assert_eq!(ToolId::Ritual.select_placeholder(), "{tab.select.4}");
     assert_eq!(ToolId::Transmuter.select_placeholder(), "{tab.select.7}");
 }
@@ -635,7 +645,7 @@ fn the_registered_entries_are_pinned() {
             Some(X::Transmuter),
             Some(C::Transmuter),
         ),
-        ("Comparer", "comparer", Some(X::Comparer), Some(C::Comparer)),
+        ("Scry", "scry", Some(X::Scry), Some(C::Scry)),
         ("Logger", "logger", Some(X::Logger), Some(C::Logger)),
         ("Findings", "findings", Some(X::Findings), Some(C::Findings)),
         ("Tools", "tools", Some(X::Jobs), Some(C::Tools)),
@@ -675,7 +685,7 @@ fn the_palette_home_of_each_tab_is_pinned() {
         T::Canary => Some(C::Canary),
         T::Target => Some(C::Target),
         T::Transmuter => Some(C::Transmuter),
-        T::Comparer => Some(C::Comparer),
+        T::Scry => Some(C::Scry),
         T::Logger => Some(C::Logger),
         T::Findings => Some(C::Findings),
         T::Tools => Some(C::Tools),

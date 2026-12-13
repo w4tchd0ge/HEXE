@@ -130,10 +130,14 @@ pub mod findings;
 pub mod graph;
 mod graph_plugins;
 mod graph_select;
+mod history_upgrade;
 pub mod jobs;
 pub mod notice;
 pub(crate) mod passive;
 pub mod pipe;
+pub mod plugin_commands;
+pub mod plugin_packages;
+pub mod plugin_settings;
 pub mod plugin_views;
 pub mod plugins;
 mod recast_store;
@@ -144,7 +148,9 @@ mod ritual;
 #[cfg(test)]
 pub(crate) use ritual::resolve_recipe_rules;
 mod scanner;
+mod stats;
 mod surface;
+mod tracer;
 mod world;
 use surface::read_surface_extras;
 pub mod scope_file;
@@ -172,11 +178,17 @@ mod passive_review_tests;
 #[cfg(test)]
 mod passive_tests;
 #[cfg(test)]
+mod plugin_settings_tests;
+#[cfg(test)]
 mod project_tests;
+#[cfg(test)]
+mod sc6_gating_tests;
 #[cfg(test)]
 mod scan_tasks_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tracer_tests;
 
 use std::fmt;
 use std::net::SocketAddr;
@@ -217,10 +229,12 @@ use tokio::time::Instant;
 pub use fanout::{FanoutStats, UI_RESPONSE_CAP};
 pub use notice::{
     EngineNotice, ListenerState, NoticeStats, NoticeTx, OastHealth, PassiveSweepUpdate, PathKind,
-    ProjectRefusal, RequestId, RitualUpdate, ScanFormOptions, ScanIssueView, ScanUpdate,
-    ScanVerdictView,
+    ProjectRefusal, RequestId, RitualUpdate, ScanFormOptions, ScanIssueView, ScanOastView,
+    ScanUpdate, ScanVerdictView,
 };
 pub use ritual::{oracle_warn, OracleBlock};
+#[cfg(test)]
+pub(crate) use scanner::issue_view;
 pub(crate) use scanner::same_service;
 pub use scanner::ScanRequest;
 
@@ -343,6 +357,9 @@ pub struct EngineOptions {
     /// Where Rhai plugin scripts are discovered (`<config>/plugins/`, I2);
     /// `None` runs with the built-in samples only (no config directory).
     pub plugins_dir: Option<PathBuf>,
+    /// hexe's data folder (PC2): plugins' user-scope stores live under
+    /// `<data dir>/plugins/`. `None`: those stores work in memory only.
+    pub data_dir: Option<PathBuf>,
     /// The user's scanner check files (`<config>/checks/*.toml`), loaded over
     /// the built-ins; the project's own `checks/` loads over both. `None`
     /// runs with the built-ins (and the project's) only.
@@ -450,6 +467,10 @@ struct Inner {
     /// `[scope] manual_enforcement` as the app last set it (SCOPE-MAN):
     /// read by the tools that fire operator sends; never by the Apprentice.
     manual_enforcement: AtomicBool,
+    /// The colours of the pages HEXE serves to a browser (playtest D1/D2):
+    /// one handle read by the proxy listener and the managed browser's
+    /// listener, set by the app from its theme.
+    pages: hexe_core::page::SharedPageStyle,
     history: Option<HistoryStore>,
     client: Option<Client>,
     recast: Option<RecastEngine>,
@@ -470,10 +491,10 @@ struct Inner {
     assets: Option<hexe_core::assets::AssetStore>,
     /// External tool jobs (S4), persisted in `assets`.
     jobs: hexe_core::jobs::JobManager,
-    /// Comparer jobs: one at a time, superseded ones skipped (H3).
+    /// Scry jobs: one at a time, superseded ones skipped (H3).
     compares: Arc<compare::CompareGate>,
     /// Scry's comparisons: a lane of their own, so the overlay and the
-    /// Comparer tab never supersede (cancel) each other's job.
+    /// Scry tab never supersede (cancel) each other's job.
     scry_compares: Arc<compare::CompareGate>,
     /// Service actions (S3): registry, tool presence, "don't ask again".
     actions: actions::ActionsSlot,
@@ -498,6 +519,8 @@ struct Inner {
     plugins: plugins::PluginsSlot,
     /// The plugin views' own thread and forwarder (TV3).
     plugin_views: plugin_views::ViewsSlot,
+    /// Plugin settings, secrets and stores (PC2).
+    plugin_settings: Arc<plugin_settings::SettingsSvc>,
     /// Canary matcher (M7): the shared two-tier token tracker, registered as
     /// the history store's insert observer; definitions persist to
     /// `canary.toml`.
@@ -527,6 +550,9 @@ struct Inner {
     hook_io: Arc<tokio::sync::Mutex<()>>,
     /// The project's scan tasks (Q5): what each scan ran, persisted.
     scan_tasks: scanner::TaskSlot,
+    /// The stored-input tracer (SC8.c): the watches of the scans that
+    /// planted a marker, on the history observer chain after Canary.
+    tracer: tracer::TracerSlot,
     /// The passive checks (SC2): the runner on the history observer chain,
     /// booking into `scan_tasks`' issue book, and the running sweep.
     passive: passive::PassiveSlot,
@@ -555,6 +581,8 @@ struct Inner {
     example: Option<Arc<example::ExampleSlot>>,
     /// Cancelled by shutdown: the demo shop and the example seed.
     example_stop: example::CancellationToken,
+    /// The stats bar's samples: proxy byte totals, resident memory.
+    stats: stats::StatsSlot,
 }
 
 /// The Oracle side of the engine (K4).
@@ -707,6 +735,14 @@ impl EngineHandle {
     #[allow(dead_code)] // tests; tools check targets against it (G4)
     pub fn scope(&self) -> &SharedScope {
         &self.inner.scope
+    }
+
+    /// The colours of the pages HEXE serves to a browser (proxy error
+    /// pages, the managed browser's pages). The app sets them from its
+    /// theme, at start and on every theme change; the listeners read them
+    /// per answer.
+    pub fn page_style(&self) -> &hexe_core::page::SharedPageStyle {
+        &self.inner.pages
     }
 
     /// `[scope] manual_enforcement` (SCOPE-MAN): whether a single Recast
@@ -949,7 +985,7 @@ impl EngineHandle {
         request
     }
 
-    /// Runs a Comparer job (word or byte diff of two items) on the
+    /// Runs a Scry job (word or byte diff of two items) on the
     /// blocking pool; the result arrives as [`EngineNotice::Compared`] with
     /// the returned id. One job runs at a time; a job superseded by a newer
     /// one before its turn never runs, one superseded while it runs is
@@ -959,7 +995,7 @@ impl EngineHandle {
     }
 
     /// [`EngineHandle::compare`] for the Scry overlay, in a lane of its own
-    /// (a Scry comparison never supersedes the Comparer tab's).
+    /// (a Scry comparison never supersedes the Scry tab's).
     pub fn compare_scry(&self, job: compare::CompareJob) -> RequestId {
         self.compare_in(Arc::clone(&self.inner.scry_compares), job)
     }
@@ -978,7 +1014,7 @@ impl EngineHandle {
         let cancel = gate.issue(request);
         tokio::spawn(async move {
             // One job at a time; one superseded while it waited never runs
-            // (Comparer drops its answer anyway).
+            // (Scry drops its answer anyway).
             let Some(_turn) = gate.turn().await else {
                 return;
             };
@@ -987,11 +1023,11 @@ impl EngineHandle {
             }
             let run = move || job.run_cancellable(&cancel);
             let result = match tokio::task::spawn_blocking(run).await {
-                // Superseded while it ran: Comparer wants the newer answer.
+                // Superseded while it ran: Scry wants the newer answer.
                 Ok(Err(hexe_core::compare::CompareError::Cancelled)) => return,
                 Ok(Ok(c)) => Ok(Box::new(c)),
                 Ok(Err(e)) => Err(e.to_string()),
-                Err(e) => Err(format!("comparer job failed: {e}")),
+                Err(e) => Err(format!("scry job failed: {e}")),
             };
             ui.deliver(EngineNotice::Compared { request, result }).await;
         });
@@ -1286,6 +1322,16 @@ impl EngineHandle {
     /// [`EngineNotice::PluginViews`].
     pub fn plugin_views(&self) -> plugin_views::ViewsApi<'_> {
         plugin_views::ViewsApi::new(self)
+    }
+
+    /// Plugin commands (PC3): run one on its plugin's worker.
+    pub fn plugin_commands(&self) -> plugin_commands::CommandsApi<'_> {
+        plugin_commands::CommandsApi::new(self)
+    }
+
+    /// Plugin settings, secrets and stored data (PC2).
+    pub fn plugin_settings(&self) -> plugin_settings::PluginSettingsApi<'_> {
+        plugin_settings::PluginSettingsApi::new(self)
     }
 
     /// The shared plugin registry (I2), for the UI's context-menu build to
@@ -1782,13 +1828,29 @@ impl Engine {
     /// listener, warnings) and logged, and the engine runs with what it
     /// has; the only error is intercept rules that do not compile even when
     /// empty, which would be a core bug. The app starts with
-    /// [`Engine::start_with`] (its passive config); tests use this.
+    /// [`Engine::start_with`] (its passive config); tests use this. It is
+    /// bounded ([`Engine::start_bounded`]): every test rig's start fails
+    /// loudly instead of hanging the run (QA-2721).
     #[cfg(test)]
     pub async fn start(
         options: EngineOptions,
         ui: NoticeTx,
     ) -> Result<Engine, hexe_core::intercept::RuleError> {
-        Self::start_with(options, ui, PassiveConfig::default()).await
+        Self::start_bounded(options, ui, PassiveConfig::default()).await
+    }
+
+    /// [`Engine::start_with`] for a test rig: a start that has not
+    /// returned within the shared bound panics with what stalled
+    /// (`testkit::engine::bounded_start`). A rig reads no notice until
+    /// its engine is started, so a start waiting for room on the rig's
+    /// channel would otherwise wait for good.
+    #[cfg(test)]
+    pub async fn start_bounded(
+        options: EngineOptions,
+        ui: NoticeTx,
+        passive_config: PassiveConfig,
+    ) -> Result<Engine, hexe_core::intercept::RuleError> {
+        crate::testkit::engine::bounded_start(Self::start_with(options, ui, passive_config)).await
     }
 
     /// [`start`](Self::start) with `[scanner] passive` / `trusted_origins`
@@ -1814,8 +1876,9 @@ impl Engine {
             example::seed_recipes(dir).await;
         }
 
-        // History: the project file, else memory.
-        let history = open_history(options.paths.as_ref(), &ui).await;
+        // History: the project file, else memory. Its warning goes out
+        // last (QA-PS3-2): the other start-up warnings would replace it.
+        let (history, history_warning) = open_history(options.paths.as_ref(), &ui).await;
         // From here on the project folder exists: a later write must never
         // build it again once it is renamed or removed (CQ-1).
         let project_guard = options
@@ -1884,7 +1947,11 @@ impl Engine {
         };
         // Plugins (I2): the host over a shared registry; the fan-out gets a
         // dispatcher that runs hooks off the UI thread and off the proxy path.
-        let plugins = plugins::PluginsSlot::new(options.plugins_dir.clone());
+        // PC6: the grants live in the state dir (`--data-dir`).
+        let plugins = plugins::PluginsSlot::with_state(
+            options.plugins_dir.clone(),
+            options.data_dir.as_deref(),
+        );
         // TX-T10: the consumers that are not handed a registry (scanner
         // checks, Ritual, the Apprentice) read the plugins' live one. The
         // process has one engine; the unit tests start many at once, so
@@ -1908,7 +1975,19 @@ impl Engine {
         }
         // TV3: a plugin's views are served on a thread of their own, so a
         // stuck view holds up neither the hooks nor a frame.
+        // PC2: settings, keychain secrets and stores; before the views'
+        // thread, which announces them.
+        let plugin_settings = plugin_settings::spawn(
+            &plugins,
+            options.keychain.backend(),
+            options.paths.as_ref().map(|p| p.project_dir.clone()),
+            options.data_dir.clone(),
+            &ui,
+        );
         let plugin_views = plugin_views::spawn(&plugins, ui.clone());
+        // PC6: autoload-on directory plugins whose files are unchanged
+        // load now, on a plugin thread (never a dialog).
+        plugins::spawn_autoload(&plugins, ui.clone());
 
         let (stop_tx, stop_rx) = oneshot::channel();
         let fan = fanout::Fanout {
@@ -2101,10 +2180,29 @@ impl Engine {
         let world_slot = world_slot.with_overlay(world::open_overlay(history.as_ref()).await);
         // P0.3: the post-receive hooks observe every row beside Canary (the
         // store has one observer slot: a composite holds them all).
+        // SC8.c: the stored-input tracer reads a row right after Canary
+        // (it asks Canary whether a scan-owned token surfaced in it); its
+        // watches are rebuilt from the stored tasks' plants once they load.
+        let tracer = tracer::TracerSlot::new(
+            canary.clone(),
+            scope.clone(),
+            scan_tasks.clone(),
+            ui.clone(),
+        );
+        {
+            let tracer = tracer.clone();
+            tokio::spawn(async move {
+                let n = tracer.rebuild().await;
+                if n > 0 {
+                    tracing::debug!(watches = n, "stored-input watches rebuilt");
+                }
+            });
+        }
         if let Some(store) = &history {
             store.set_insert_observer(Arc::new(
                 hexe_core::history::InsertObservers::new()
                     .with(canary.clone())
+                    .with(Arc::new(tracer.clone()))
                     .with(graph_observer)
                     .with(Arc::new(passive.clone()))
                     // P0.5: script hooks see in-scope traffic (or the host
@@ -2134,6 +2232,7 @@ impl Engine {
             options.checks_dir.clone(),
             options.paths.as_ref().map(|p| p.project_dir.join("checks")),
             options.recipes_dir.clone(),
+            Some(plugins.registry()),
             ui.clone(),
         );
 
@@ -2152,6 +2251,7 @@ impl Engine {
             intercept,
             scope,
             manual_enforcement: AtomicBool::new(true),
+            pages: hexe_core::page::SharedPageStyle::default(),
             history,
             client,
             recast,
@@ -2181,6 +2281,7 @@ impl Engine {
             replay_by_service: StdMutex::default(),
             plugins,
             plugin_views,
+            plugin_settings,
             canary,
             checks,
             scans: scanner::Scans::default(),
@@ -2194,6 +2295,7 @@ impl Engine {
             hook_paths,
             hook_io,
             scan_tasks,
+            tracer,
             passive,
             apprentice: apprentice_slot,
             facet_passes: facets::FacetPasses::default(),
@@ -2205,7 +2307,9 @@ impl Engine {
             browser: browser::BrowserSlot::default(),
             example,
             example_stop,
+            stats: stats::StatsSlot::default(),
         });
+        stats::spawn_resident_sampler(&inner.stats);
         {
             let inner = inner.clone();
             tokio::spawn(async move {
@@ -2256,6 +2360,11 @@ impl Engine {
         }
         // No network I/O here: a new client registers on the poller's task.
         start_oast(&inner).await;
+        // After every other start-up warning, so it is the one on screen
+        // (the status bar shows only the newest toast).
+        if let Some(warning) = history_warning {
+            inner.ui.deliver(EngineNotice::Warning(warning)).await;
+        }
         // QA-1375: warm the tool-availability cache off the UI thread so the
         // first entity-graph focus/pivot (which builds the Orchestration
         // catalogue) pays no version-probe round on a cold engine.
@@ -2311,6 +2420,8 @@ impl Engine {
         // beside the other flushes, so its wait for the database lock
         // takes nothing from the history flush's share of `deadline`.
         inner.world.stop().await;
+        // PC2: what plugins stored since the last flush is written.
+        let _ = tokio::time::timeout(bound, inner.plugin_settings.flush_now()).await;
         // Stop the Apprentice MCP server (no agent outlives the engine).
         inner.apprentice.shutdown();
         // Their last states (`denied · app closed`) reach handoffs.jsonl.
@@ -2822,8 +2933,12 @@ fn client_config_for(
     example: Option<&example::ExampleSlot>,
 ) -> ClientConfig {
     let mut c = ClientConfig {
+        // Named, not `UpstreamTls::default()`: the setting's default (off,
+        // playtest B1) lives in the config; core's default stays verifying.
         tls: if options.upstream_tls_verify {
-            UpstreamTls::default()
+            UpstreamTls::Verify {
+                extra_roots: Vec::new(),
+            }
         } else {
             UpstreamTls::InsecureNoVerify
         },
@@ -2836,11 +2951,18 @@ fn client_config_for(
     c
 }
 
-/// Opens the project history, falling back to memory (with a warning) when
-/// the file is unusable, and to nothing when even that fails.
-async fn open_history(paths: Option<&DataPaths>, ui: &NoticeTx) -> Option<HistoryStore> {
+/// Opens the project history, falling back to memory when the file is
+/// unusable, and to nothing when even that fails. The second value is the
+/// warning for the fallback, which the caller sends once its other
+/// start-up notices are out (QA-PS3-2).
+async fn open_history(
+    paths: Option<&DataPaths>,
+    ui: &NoticeTx,
+) -> (Option<HistoryStore>, Option<String>) {
     let mut why = "no data directory".to_owned();
     let mut locked = false;
+    // The warning when the upgrade to the piece store failed.
+    let mut warning: Option<String> = None;
     if let Some(p) = paths {
         let dir_ok = match p.history_db.parent().map(Path::to_path_buf) {
             Some(dir) => {
@@ -2864,15 +2986,28 @@ async fn open_history(paths: Option<&DataPaths>, ui: &NoticeTx) -> Option<Histor
             None => true,
         };
         if dir_ok {
-            match HistoryStore::open(&p.history_db, StoreOptions::default()).await {
-                Ok(s) => return Some(s),
+            // PS3: a file of an older build is upgraded on the way, with
+            // toasts; the open runs on a blocking thread.
+            let (opened, upgrade) = history_upgrade::open(&p.history_db, ui).await;
+            let failed_upgrade = opened.as_ref().err().and_then(|e| upgrade.failure(e));
+            match opened {
+                Ok(s) => return (Some(s), None),
+                // The upgrade runs in one transaction: a failed one leaves
+                // the file as it was, so it is never set aside as damaged
+                // (the core reports every error of it as an upgrade
+                // failure, QA-PS3-1).
+                Err(e) if failed_upgrade.is_some() => {
+                    why = e.to_string();
+                    tracing::warn!(reason = %why, "history upgrade failed; the file is unchanged");
+                    warning = failed_upgrade;
+                }
                 // Playtest B7 (QA-2327): a damaged file is kept (renamed
                 // aside, never deleted), the user is told where, and a
                 // fresh database takes its place.
                 Err(e) if e.is_corrupt() => {
                     why = e.to_string();
                     if let Some(s) = set_aside_and_reopen(&p.history_db, &why, ui).await {
-                        return Some(s);
+                        return (Some(s), None);
                     }
                 }
                 Err(e) => {
@@ -2883,22 +3018,21 @@ async fn open_history(paths: Option<&DataPaths>, ui: &NoticeTx) -> Option<Histor
         }
     }
     tracing::warn!(reason = %why, "history database unavailable; keeping history in memory");
-    let short = if locked {
-        "database locked"
-    } else if paths.is_none() {
-        "no data directory"
-    } else {
-        "database unavailable"
-    };
-    ui.deliver(EngineNotice::Warning(format!(
-        "History in memory only ({short}) · see log"
-    )))
-    .await;
+    let warning = warning.unwrap_or_else(|| {
+        let short = if locked {
+            "database locked"
+        } else if paths.is_none() {
+            "no data directory"
+        } else {
+            "database unavailable"
+        };
+        format!("History in memory only ({short}) · see log")
+    });
     match HistoryStore::open_in_memory(StoreOptions::default()).await {
-        Ok(s) => Some(s),
+        Ok(s) => (Some(s), Some(warning)),
         Err(e) => {
             tracing::error!(error = %e, "in-memory history failed; history is off");
-            None
+            (None, Some(warning))
         }
     }
 }
@@ -3068,6 +3202,23 @@ fn bind_reason(e: &ProxyStartError) -> String {
     }
 }
 
+/// How many ports after a taken one are tried for a free one.
+const FREE_PORT_TRIES: u16 = 50;
+
+/// The first port after `taken`'s that can be bound on its address right
+/// now (bound and released at once; another process may still take it,
+/// in which case the start on it fails and this is asked again).
+async fn next_free_port(taken: SocketAddr) -> Option<u16> {
+    for step in 1..=FREE_PORT_TRIES {
+        let port = taken.port().checked_add(step)?;
+        let candidate = SocketAddr::new(taken.ip(), port);
+        if tokio::net::TcpListener::bind(candidate).await.is_ok() {
+            return Some(port);
+        }
+    }
+    None
+}
+
 /// Starts the proxy into `slot` (loading the CA if needed) and tells the UI
 /// how it went.
 async fn start_proxy(inner: &Inner, slot: &mut ProxySlot) {
@@ -3119,13 +3270,15 @@ async fn start_proxy(inner: &Inner, slot: &mut ProxySlot) {
         // CQ-5: a forwarded held request, or a slow exchange, has its row
         // while it waits for the server.
         pending_after: Some(hexe_core::proxy::PENDING_AFTER),
+        pages: inner.pages.clone(),
         ..ProxyConfig::default()
     };
-    let mut started = ProxyServer::start(
+    let mut started = ProxyServer::start_counted(
         config.clone(),
         ca.clone(),
         inner.hooks.clone(),
         inner.events.clone(),
+        inner.stats.traffic.clone(),
     )
     .await;
     if started.is_err() && fallback {
@@ -3135,7 +3288,14 @@ async fn start_proxy(inner: &Inner, slot: &mut ProxySlot) {
             listen: SocketAddr::new(addr.ip(), 0),
             ..config
         };
-        started = ProxyServer::start(config, ca, inner.hooks.clone(), inner.events.clone()).await;
+        started = ProxyServer::start_counted(
+            config,
+            ca,
+            inner.hooks.clone(),
+            inner.events.clone(),
+            inner.stats.traffic.clone(),
+        )
+        .await;
     }
     match started {
         Ok(handle) => {
@@ -3156,6 +3316,18 @@ async fn start_proxy(inner: &Inner, slot: &mut ProxySlot) {
                 .ui
                 .deliver(EngineNotice::Error(format!("Proxy not started: {reason}")))
                 .await;
+            // Playtest C1: a taken port comes with the next free one, so
+            // the UI can offer it at once (the example project has its own
+            // fallback above).
+            let in_use = matches!(&e, ProxyStartError::Bind { source, .. }
+                if source.kind() == std::io::ErrorKind::AddrInUse);
+            if in_use && inner.example.is_none() {
+                let free = next_free_port(addr).await;
+                inner
+                    .ui
+                    .deliver(EngineNotice::ProxyPortInUse { addr, free })
+                    .await;
+            }
             inner
                 .ui
                 .deliver(EngineNotice::Listener(ListenerState::Stopped {

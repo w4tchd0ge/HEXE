@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │   Proxy                  │ ▸ Help         • full  [tips]  off                          2 of 3   How much help appears by itself                                                      
@@ -13,9 +15,9 @@ expression: app.screen()
                  │   Render                 │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3 
                  │   Oracle                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3 
   Bench          │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3 
-  nothing pinned │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3 
-                 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden 
-                 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3 
+  Recast       0 │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3 
+  Ritual       0 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden 
+  Scanner      0 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3 
                  │   Target                 │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3 
                  │   Wordlists              │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3 
                  │   Startup                │   [x] Flags are leads · Extensions: palette › Go to Extensions                                                                               shown 0 of 3 
@@ -26,16 +28,15 @@ expression: app.screen()
                  │   Editors                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3 
                  │     Tools                │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3 
                  │     Actions              │   [x] Passive issue · palette › Issues: passive only                                                                                         shown 0 of 3 
-                 │     Project              │                                                                                                                                                           
-                 │   Files                  │   [ Start the tutorial ]                                                                                                                                  
+                 │     Project              │   [x] b against a: palette › Diff b against a                                                                                                shown 0 of 3 
+                 │   Files                  │   [x] Late: palette › Open the newest late out-of-band issue                                                                                 shown 0 of 3 
+                 │                          │   [x] Inside row · palette › Jump to the Inside row                                                                                          shown 0 of 3 
+                 │                          │   [x] assets hides page assets · click it to show them                                                                                       shown 0 of 3 
+                 │                          │                                                                                                                                                           
+                 │                          │   [ Start the tutorial ]                                                                                                                                  
                  │                          │   [ Open example project ]                                                                                                                                
                  │                          │   [ Practice tasks ]                                                                                                                                      
                  │                          │   [ Reset tutorial progress ]                                                                                                                             
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           

@@ -1116,8 +1116,8 @@ impl Graph<'_> {
             ),
             Pivot::new(
                 PivotGroup::Send,
-                "→ Send to Comparer",
-                PivotAction::SendToComparer(id),
+                "→ Send to Scry",
+                PivotAction::SendToScry(id),
             ),
             // QA-1242: this currently opens the request in Recast (insertion
             // mode on an arbitrary row is a follow-up), so it is labelled for

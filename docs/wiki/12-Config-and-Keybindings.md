@@ -184,7 +184,7 @@ The quick-menu chords are provisional defaults (the default layout is still bein
 settled). *Go to tool 1–9* has **no default chord** — bind `tab.select.1`…`9`
 yourself, use the navigation menu, the rail (lens shell) or click the tab bar
 (classic shell, `[ui] shell = "classic"`). Tool-local chords (in Recast, Ritual, Scanner, Canary, Target,
-Transmuter, Comparer, Oracle, Findings, Settings) live in their own contexts; see
+Transmuter, Scry, Oracle, Findings, Settings) live in their own contexts; see
 [`docs/KEYBINDINGS.md`](../KEYBINDINGS.md#defaults-by-context).
 
 ### Contexts

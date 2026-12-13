@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::error::ToolError;
 use super::generic::{GenericTool, GenericToolConfig};
-use super::{Ffuf, Nmap, Subfinder, Tool};
+use super::{Ffuf, Nmap, Sslscan, Subfinder, Tool};
 
 /// Tools by id, in registration order.
 #[derive(Debug, Clone, Default)]
@@ -19,10 +19,15 @@ impl ToolRegistry {
         Self::default()
     }
 
-    /// The built-in adapters: nmap, ffuf, subfinder.
+    /// The built-in adapters: nmap, ffuf, subfinder, sslscan (playtest I1).
     pub fn builtin() -> Self {
         Self {
-            tools: vec![Arc::new(Nmap), Arc::new(Ffuf), Arc::new(Subfinder)],
+            tools: vec![
+                Arc::new(Nmap),
+                Arc::new(Ffuf),
+                Arc::new(Subfinder),
+                Arc::new(Sslscan),
+            ],
         }
     }
 
@@ -94,13 +99,13 @@ mod tests {
     fn builtins_are_present_and_cannot_be_shadowed() {
         let mut reg = ToolRegistry::builtin();
         let ids: Vec<&str> = reg.iter().map(|t| t.id()).collect();
-        assert_eq!(ids, ["nmap", "ffuf", "subfinder"]);
+        assert_eq!(ids, ["nmap", "ffuf", "subfinder", "sslscan"]);
         let mut entries = BTreeMap::new();
         entries.insert("nmap".to_owned(), entry("nmap", &["{target}"]));
         entries.insert("httpx".to_owned(), entry("httpx", &["-u", "{target}"]));
         let errors = reg.extend_from_config(&entries);
         assert!(matches!(&errors[..], [ToolError::DuplicateTool(id)] if id == "nmap"));
-        assert_eq!(reg.len(), 4);
+        assert_eq!(reg.len(), 5);
     }
 
     #[test]

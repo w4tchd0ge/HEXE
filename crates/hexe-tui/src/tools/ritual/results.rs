@@ -5,7 +5,7 @@
 //! inserted at its sorted place with a binary search; the selection
 //! follows its row. Changing the sort or a filter rebuilds the view once.
 //! Rendering only reads the rows on screen. The table keeps at most
-//! [`MAX_ROWS`] rows (a cluster bomb can plan billions of requests); later
+//! [`MAX_ROWS`] rows (a Combinations attack can plan billions of requests); later
 //! results are only counted ([`Results::unkept`]) and stay in history.
 //!
 //! **Baseline and run shape (QC3).** The baseline row (the unmodified

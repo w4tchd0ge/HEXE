@@ -23,7 +23,6 @@ pub mod border;
 pub mod brief;
 pub mod canary;
 pub mod cast_settings;
-pub mod comparer;
 mod dashboard;
 pub mod deck;
 pub mod descriptor;
@@ -56,6 +55,7 @@ pub(crate) mod recast;
 mod resize_pins;
 pub mod ritual;
 pub mod scanner;
+pub mod scry;
 pub mod settings;
 #[cfg(test)]
 mod sources_pins;
@@ -170,7 +170,7 @@ builtin_tabs! {
     /// Encoding transforms.
     Transmuter => transmuter::Transmuter,
     /// Diffs.
-    Comparer => comparer::Comparer,
+    Scry => scry::Scry,
     /// Every request from every tool.
     Logger => logger::Logger,
     /// Recorded vulnerabilities with pinned evidence (V2).
@@ -270,6 +270,28 @@ pub enum AppRequest {
         /// The plugin's id.
         plugin: String,
     },
+    /// PC3: run a plugin's command (an Extensions row's click or Enter):
+    /// the app applies [`Action::PluginCommand`](crate::action::Action),
+    /// the one route every command takes.
+    RunPluginCommand {
+        /// The plugin's id.
+        plugin: String,
+        /// The command's id.
+        command: String,
+    },
+    /// PC6: open the consent dialog for a user's enable or review of a
+    /// directory plugin that asks (`plugin-views.md` §13.4). Sent only by
+    /// the Extensions tab's handler of the user's enable, reload or
+    /// review action; the app refuses it while the tutorial runs.
+    PluginConsent(Box<crate::engine::plugin_packages::ConsentInfo>),
+    /// PC3: put the two `keymap.toml` lines that bind a plugin command on
+    /// the clipboard and say so (`◇ <plugin>: keymap line copied`).
+    CopyCommandKey {
+        /// The plugin's id.
+        plugin: String,
+        /// The command's id.
+        command: String,
+    },
     /// Open the tag or note dialog on this entity (EG5b: a click on a
     /// card's `Tags` / `Note` row).
     EditEntity {
@@ -308,6 +330,21 @@ pub enum AppRequest {
         target: Target,
         /// Payload positions.
         positions: Vec<Range<usize>>,
+    },
+    /// SC7 §5: a point from the insertion reveal to Ritual (explicit, never
+    /// Auto): `new_tab` opens a tab with it as the one position; otherwise
+    /// it is added to the Ritual tab holding `request`, replacing the
+    /// carrier point it overlaps (one undo step), or a new tab when none
+    /// does. Never sends (rule 9).
+    AddPointToRitual {
+        /// The request bytes the point belongs to.
+        request: HttpMessage,
+        /// Where it goes.
+        target: Target,
+        /// The point (a layered one keeps its chain encoding).
+        point: Box<hexe_core::insertion::InsertionPoint>,
+        /// Always a new tab.
+        new_tab: bool,
     },
     /// Quick Cast (QC1): open a new Ritual tab named `title` preloaded from
     /// `config` and **start it at once** through Ritual's ordinary Start
@@ -374,8 +411,8 @@ pub enum AppRequest {
         /// The Input bytes.
         input: Vec<u8>,
     },
-    /// Add these bytes to Comparer's items (H3; never compares by itself).
-    SendToComparer(CompareSource),
+    /// Add these bytes to Scry's items (H3; never compares by itself).
+    SendToScry(CompareSource),
     /// Open the Scry overlay comparing `a` (left) with `b` (right), over
     /// whatever tool is shown (ignored while another overlay is open).
     #[allow(dead_code)] // the entry point for Scanner / Ritual results (next step) and tests
@@ -516,12 +553,12 @@ pub enum AppRequest {
     },
 }
 
-/// Which message of a list row Send to Comparer takes (H3).
+/// Which message of a list row Send to Scry takes (H3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComparePart {
-    /// The request (`Send to Comparer`).
+    /// The request (`Send to Scry`).
     Request,
-    /// The response (`Send response to Comparer`).
+    /// The response (`Send response to Scry`).
     Response,
 }
 
@@ -559,14 +596,14 @@ impl GraphSelection {
     }
 }
 
-/// Bytes on their way to Comparer, with where they came from.
+/// Bytes on their way to Scry, with where they came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompareSource {
     /// The bytes (a whole message or a selection).
     pub bytes: HttpMessage,
     /// Where they came from, for the item lists (`Proxy #12 · response`).
     pub label: String,
-    /// The stored exchange they were taken from, if any (UA2: a Comparer
+    /// The stored exchange they were taken from, if any (UA2: a Scry
     /// item leads back to its Traffic row and sends on from it).
     pub origin: Option<CompareOrigin>,
     /// The bytes are pasted text (or a copy of a pasted item), so they
@@ -574,7 +611,7 @@ pub struct CompareSource {
     pub pasted: bool,
 }
 
-/// The stored exchange a Comparer item came from (UA2, COMPARER-02).
+/// The stored exchange a Scry item came from (UA2, SCRY-02).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompareOrigin {
     /// Its history row (Traffic › all lists every tool's).
@@ -595,6 +632,9 @@ pub struct ToolCx {
     /// rule 4): a mouse button held down, a menu or a dialog of the app's
     /// open. A tool cannot see these; its live lists fold them in.
     held: live::Gesture,
+    /// The plugin registry, for discovery that runs plugin detectors
+    /// (Ritual's Auto points, SC7 review M1); `None` without plugins.
+    plugins: Option<hexe_core::plugin::PluginRegistry>,
 }
 
 impl Default for ToolCx {
@@ -617,7 +657,19 @@ impl ToolCx {
             requests: Vec::new(),
             now,
             held: live::Gesture::IDLE,
+            plugins: None,
         }
+    }
+
+    /// This context with the plugin registry (`None`: hexe's detectors only).
+    pub fn with_plugins(mut self, plugins: Option<hexe_core::plugin::PluginRegistry>) -> Self {
+        self.plugins = plugins;
+        self
+    }
+
+    /// The plugin registry, when the app has one.
+    pub fn plugins(&self) -> Option<&hexe_core::plugin::PluginRegistry> {
+        self.plugins.as_ref()
     }
 
     /// The context with what the app knows the user is in the middle of
@@ -1399,24 +1451,12 @@ pub enum MarkCmd {
 /// Most rows Mark rows marks at once (`a`, shell.md L22).
 pub const MARK_CAP: usize = 500;
 
-/// One bench item (Q1 navigation menu; the rail's bench from U5): its title,
-/// its state (an attempt count, `↻`, `✗`, `•`) and what opens it in its tool.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BenchItem {
-    /// The title (`/api/v1/cart`).
-    pub title: String,
-    /// The count or state glyph, if any.
-    pub state: Option<String>,
-    /// Run in the item's tool to show it (`RecastSelectTab(2)`).
-    pub open: Action,
-    /// Q3: a group heading drawn before this item (`▼ login flow`): the
-    /// item is its group's first member.
-    pub heading: Option<String>,
-    /// Q3: a group member, drawn indented under its heading.
-    pub member: bool,
-    /// Q3: marked in Mark rows (the `+` cue).
-    pub marked: bool,
-}
+/// A tool's palette rows for now ([`ToolView::palette_rows`]): titles by
+/// action id, and disabled rows by action id with their reason.
+pub type PaletteRows = (
+    Vec<(&'static str, String)>,
+    Vec<(&'static str, &'static str)>,
+);
 
 /// A top-level tool. Implementors supply identity and panes; focus
 /// traversal, scrolling and empty-state rendering have defaults.
@@ -1568,7 +1608,7 @@ pub trait ToolView: fmt::Debug {
     }
 
     /// What the tab offers as a source (TV6c): the request editor that
-    /// hosts insertion mode and its target, what Send to Comparer, Render,
+    /// hosts insertion mode and its target, what Send to Scry, Render,
     /// Create finding, Quick Cast and Scry take from the focused pane, the
     /// graph node its selection stands on, and an Oracle payload's note.
     /// `None` (the default) is a tab that offers none: every `Option` is
@@ -1658,7 +1698,7 @@ pub trait ToolView: fmt::Debug {
     }
 
     /// The row a keyboard-opened context menu starts on when it is
-    /// enabled (UA2: the Comparer's Show in Traffic), instead of the first
+    /// enabled (UA2: the Scry's Show in Traffic), instead of the first
     /// row. The default starts on the first row.
     fn menu_default(&self) -> Option<Action> {
         None
@@ -1692,6 +1732,14 @@ pub trait ToolView: fmt::Debug {
     /// Moves focus to the previous pane (Shift+Tab).
     fn focus_prev(&mut self) {
         self.panes_mut().focus_prev();
+    }
+
+    /// What the palette shows for this tool's actions now (PC6 §13.13):
+    /// titles that name what an action would act on, and the actions
+    /// that cannot run with the reason their row is disabled with, each
+    /// by action id. The default changes no row.
+    fn palette_rows(&self) -> PaletteRows {
+        PaletteRows::default()
     }
 
     /// The tool itself, for tests that inspect a concrete tool's state
@@ -1746,7 +1794,7 @@ pub trait ToolView: fmt::Debug {
     }
 
     /// The number the item taken last by [`ToolView::receive`] got
-    /// (Comparer's `#N`), so a caller can name it. Default: none.
+    /// (Scry's `#N`), so a caller can name it. Default: none.
     fn received_id(&self) -> Option<u32> {
         None
     }
@@ -1815,7 +1863,7 @@ pub trait Resizable {
     //
     // The default implementations drive the flat `PaneSet` (Recast, Extensions,
     // Target › Services, Oracle). Tools with a hand-rolled, multi-level layout
-    // (Proxy, Logger, Scanner, Findings, Canary, Comparer) override them to
+    // (Proxy, Logger, Scanner, Findings, Canary, Scry) override them to
     // resize their own `SplitPct` boundaries; `boundary` indices match the
     // `HitTarget::PaneGutter` they record while rendering.
 
@@ -1968,7 +2016,7 @@ macro_rules! resizable_self {
 pub(crate) use resizable_self;
 
 /// Mark rows (shell.md L22) and the bench of a tab (TV6b): the marked set
-/// of its focused list and its work in progress for the rail. Reached
+/// of its focused list and how many items it holds for its Bench row. Reached
 /// through [`ToolView::marks`], never by type; every method keeps the old
 /// default, so a tab implements only what it answers.
 pub trait Marks {
@@ -2007,16 +2055,21 @@ pub trait Marks {
         None
     }
 
-    /// This tool's work in progress for the bench (Recast tabs, Ritual
-    /// attacks), in order.
-    fn bench_items(&self) -> Vec<BenchItem> {
-        Vec::new()
+    /// How many items a Bench tool holds (Recast requests, Ritual attacks,
+    /// scan tasks): the count on its rail row. At zero the shell draws the
+    /// shared empty state instead of the tool
+    /// ([`crate::shell::bench::render_empty`]).
+    fn bench_count(&self) -> usize {
+        0
     }
 
-    /// Which of [`Marks::bench_items`] the tool shows now (its active
-    /// tab), so the rail marks that item as the active row (U5, L10).
-    fn bench_active(&self) -> Option<usize> {
-        None
+    /// True while the tab has something of its own to show, so the shared
+    /// empty state must not stand in for it. The items by default; a tab
+    /// that lists more than its items (Scanner: issues of the passive
+    /// checks, with no scan task) says so here. The Bench row's number
+    /// stays [`Marks::bench_count`].
+    fn bench_has_content(&self) -> bool {
+        self.bench_count() > 0
     }
 }
 
@@ -2057,11 +2110,11 @@ pub(crate) use marks_self;
 /// A) a tool showing responses offers in the Space menu.
 pub const SCRY_SPACE_ROWS: [(Action, &str); 2] = [
     (
-        Action::Scry(crate::scry::ScryCmd::Anchor),
+        Action::ScryOverlay(crate::scry::ScryOverlayCmd::Anchor),
         "mark response as A",
     ),
     (
-        Action::Scry(crate::scry::ScryCmd::Compare),
+        Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare),
         "compare with A",
     ),
 ];
@@ -2400,6 +2453,13 @@ pub trait TutorialFacts {
     /// boxes. Only Settings acts on it.
     fn tutorial_rows(&mut self, _rows: crate::tutorial::SettingsRows) {}
 
+    /// True while the tool lists an out-of-band scan task that is listening
+    /// for late hits or was reopened by one (SC3, the Scanner's first-visit
+    /// card). Read after a state change, never in render.
+    fn oob_task_on_screen(&self) -> bool {
+        false
+    }
+
     /// True while the tool shows an intrusive action row (U9: the Map
     /// card's Next row marked `!`), for the live tip. Read after a state
     /// change, never in render.
@@ -2418,6 +2478,20 @@ pub trait TutorialFacts {
     /// some input (TX-T17, the Suggest live tip). Read after a state
     /// change, never in render.
     fn empty_recipe_over_input(&self) -> bool {
+        false
+    }
+
+    /// True while the Scanner's Issue detail shows a pair issue's strip
+    /// (SC5, the pair live tip). Read after a state change, never in
+    /// render.
+    fn pair_issue_on_screen(&self) -> bool {
+        false
+    }
+
+    /// True while the Proxy history list is shown and its hide list alone
+    /// hides rows (playtest B8, the `assets` live tip). Read after a state
+    /// change, never in render.
+    fn assets_hidden_on_screen(&self) -> bool {
         false
     }
 }
@@ -2450,7 +2524,7 @@ pub(crate) use tutorial_self;
 
 /// What a tab offers as a source (TV6c): the request editor that hosts
 /// insertion mode (M6) with its target and history row, what Send to
-/// Comparer (H3), the Render view's sends (E6), Create finding (V3), Quick
+/// Scry (H3), the Render view's sends (E6), Create finding (V3), Quick
 /// Cast (QC1) and Scry take from the focused pane, the entity its
 /// selection stands on in the graph (M9b, EG5) and an Oracle payload's
 /// note (K6). Reached through [`ToolView::sources`] /
@@ -2492,7 +2566,7 @@ pub trait Sources {
         None
     }
 
-    /// What Send to Comparer (`part`) takes from the focused pane when it
+    /// What Send to Scry (`part`) takes from the focused pane when it
     /// is a message list (H3): the selected row's request or response.
     /// `None` (the default) lets the app take the focused editor's
     /// selection or message instead, so editors need no override.
@@ -2520,7 +2594,7 @@ pub trait Sources {
         None
     }
 
-    /// What Send to Transmuter and Send to Comparer take from the focused
+    /// What Send to Transmuter and Send to Scry take from the focused
     /// pane when it shows a Render view (E6): its selected text as shown,
     /// else the response. `None` (the default): no Render view is focused,
     /// so the app takes the focused editor's selection or message.
@@ -2538,7 +2612,7 @@ pub trait Sources {
         Err(findings::source::NO_SOURCE)
     }
 
-    /// The toast when Send response to Comparer finds no response here
+    /// The toast when Send response to Scry finds no response here
     /// (H3; Recast has no rows, so it says to send first).
     fn no_response_toast(&self) -> &'static str {
         "No response here · select a row with one"
@@ -3099,8 +3173,8 @@ pub fn fill_placeholders(
 }
 
 /// [`fill_placeholders`] for a toast: a ` · ` part naming an action with
-/// no key under `chain` is dropped (`Sent to Comparer #4 · {tab.select.8}
-/// goes there` reads `Sent to Comparer #4 · goes to Comparer` while Go to Comparer is
+/// no key under `chain` is dropped (`Sent to Scry #4 · {tab.select.8}
+/// goes there` reads `Sent to Scry #4 · goes to Scry` while Go to Scry is
 /// unbound) instead of reading `(unbound)`. The first part always stays.
 ///
 /// UX-03-01 #3: a part that names a place (`{recast.switch_to} shows
@@ -3272,7 +3346,7 @@ mod tests {
                 "Target",
                 "Scanner",
                 "Transmuter",
-                "Comparer",
+                "Scry",
                 "Logger",
                 "Findings",
                 "Tools",
@@ -3550,8 +3624,8 @@ mod tests {
         // Toasts drop a part whose key is unbound, never the first.
         let toast = |t: &str| fill_toast(t, &chain, &labels, &VALUES);
         assert_eq!(
-            toast("Sent to Comparer #4 · {tab.select.8} goes there"),
-            "Sent to Comparer #4 · goes to Comparer"
+            toast("Sent to Scry #4 · {tab.select.8} goes there"),
+            "Sent to Scry #4 · goes to Scry"
         );
         assert_eq!(
             toast("Held · {proxy.intercept_toggle} toggles · {recast.cast} casts · at {proxy.listener}"),

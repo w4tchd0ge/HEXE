@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
+expression: app.screen()
+---
+‹  Oracle  Canary  Extensions  Settings  Apprentice         
+┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸ ● ENABLED  acme.oast                                    ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Details ─────────────────────────────────────────────────┐
+│acme.oast                                                 │
+│id       acme.oast                                        │
+│version  1.0  api      1.5                                │
+│source   native  state    ENABLED                         │
+│surfaces command                                          │
+│commands ◇ scan    Scan hosts      suggests F5 · unbound  │
+└──────────────────────────────────────────────────────────┘
+ Extensions │ Intercept off ! ◇ acme.oast: 1 command refus…

@@ -332,6 +332,66 @@ mod end_to_end {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Playtest I1: sslscan from the Run a tool registry, end to end
+    /// against a stand-in that prints a banner and a report.
+    #[tokio::test]
+    async fn sslscan_stdout_pipeline() {
+        let dir = scratch("sslscan");
+        let report = dir.join("report.xml");
+        std::fs::write(
+            &report,
+            r#"Version: 2.1.5
+<?xml version="1.0" encoding="UTF-8"?>
+<document title="SSLScan Results" version="2.1.5" web="http://github.com/rbsec/sslscan">
+ <ssltest host="shop.example" sniname="shop.example" port="8443">
+  <protocol type="tls" version="1.0" enabled="1" />
+  <protocol type="tls" version="1.2" enabled="1" />
+  <certificates>
+   <certificate type="short">
+    <subject><![CDATA[shop.example]]></subject>
+    <altnames><![CDATA[DNS:shop.example, DNS:www.shop.example]]></altnames>
+    <issuer><![CDATA[Example CA]]></issuer>
+   </certificate>
+  </certificates>
+ </ssltest>
+</document>
+"#,
+        )
+        .unwrap();
+        let fake = fake_tool(&dir, "sslscan", &format!("cat '{}'", report.display()));
+        let registry = ToolRegistry::builtin();
+        let tool = registry.get("sslscan").expect("a built-in").clone();
+        let runner = ToolRunner::default();
+        let opts = ToolOptions {
+            binary_path: Some(fake),
+            ..ToolOptions::default()
+        };
+        let target = ToolTarget::parse("shop.example:8443").unwrap();
+        assert_eq!(target.hosts(), ["shop.example"]);
+        let p = runner
+            .prepare(tool.as_ref(), &target, &opts, &AlwaysAllow)
+            .unwrap();
+        let argv = p.spec().to_string();
+        assert!(
+            argv.ends_with("--no-colour --xml=- shop.example:8443"),
+            "{argv}"
+        );
+        let out = retry_busy(|| runner.launch(&p, Confirmation::NotConfirmed))
+            .unwrap()
+            .wait()
+            .await
+            .unwrap();
+        let bytes = runner.results(p.spec(), out).await.unwrap();
+        let found = tool.into_discoveries(&tool.parse(&bytes.bytes).unwrap());
+        let [Discovery::Tls(tls)] = &found[..] else {
+            panic!("one TLS result: {found:?}");
+        };
+        assert_eq!(tls.host, "shop.example");
+        assert_eq!(tls.port, Some(8443));
+        assert!(!tls.issues.is_empty(), "TLS 1.0 is an issue");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[tokio::test]
     async fn ffuf_file_pipeline() {
         let dir = scratch("ffuf");

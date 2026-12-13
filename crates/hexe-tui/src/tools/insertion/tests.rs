@@ -212,13 +212,15 @@ fn dropdown_joins_checks_against_the_point_context() {
         "{labels:?}"
     );
 
-    // The Host header offers only the host-injection check.
+    // The Host header offers host-injection and, since SC3 (plan §6),
+    // external-interaction, severity first.
     let host = point_with(Context::HeaderHost, "Host");
     let host_checks: Vec<_> = reg.checks_for(&host.context).into_iter().cloned().collect();
     let host_menu = dropdown(&host, &host_checks);
     let host_labels = row_labels(&host_menu);
-    assert_eq!(host_labels.len(), 1, "{host_labels:?}");
+    assert_eq!(host_labels.len(), 2, "{host_labels:?}");
     assert!(host_labels[0].contains("Host header injection"));
+    assert!(host_labels[1].contains("Server fetches a URL from input"));
 
     // A context with no matching check still shows a header, never an empty
     // popup.
@@ -294,5 +296,5 @@ fn reveal_offers_the_host_header_point_and_its_check() {
         .iter()
         .map(|c| c.id())
         .collect();
-    assert_eq!(ids, ["host-injection"]);
+    assert_eq!(ids, ["host-injection", "external-interaction"]);
 }

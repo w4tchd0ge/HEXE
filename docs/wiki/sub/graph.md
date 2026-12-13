@@ -91,12 +91,12 @@ modules, and a loaded plugin's rows come through the plugins' adapter on the sam
 `PivotAction::Plugin`), grouped into
 Send/Scan/Related/Evidence/Enrich/Orchestrate (menu-layout §7.2), "every sensible next action":
 `FilterHistory` (a serialisable `HistoryFilter` subset), `FocusNode`, `OpenRequest`/`OpenFinding`,
-`SendToRecast`/`SendToRitual`/`SendToComparer` (never auto-sends — rule 9), `RevealInsertion`,
+`SendToRecast`/`SendToRitual`/`SendToScry` (never auto-sends — rule 9), `RevealInsertion`,
 `OpenInTransmuter` (e.g. a JWT to decode), `FocusService`, and `Orchestrate`. This *generalises* the
 pre-existing service-only `ActionRegistry::actions_for` to every node kind.
 
 **In the UI**, `ToolView::graph_node() -> Option<EntityRef>` names the most specific ref the
-tool's selection stands on: Proxy/Logger/Scanner/Canary/Comparer rows (a request), Findings rows,
+tool's selection stands on: Proxy/Logger/Scanner/Canary/Scry rows (a request), Findings rows,
 Target services, a Map row (a method row is its method endpoint), a Graph view row (its own
 entity), and request-editor selections (`graph::node_for_selection`; a param or cookie name is
 resolved against the world off the UI thread to that request's endpoint param). `.` opens the

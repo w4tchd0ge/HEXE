@@ -569,7 +569,8 @@ async fn a_variable_set_from_a_selection_resolves_on_cast() {
     let screen = app.screen();
     assert!(screen.contains("/?say={{greeting}}-{{7*7}}"), "{screen}");
     assert!(!screen.contains("/?say=hello-"), "{screen}");
-    assert!(screen.contains("applied on cast"), "{screen}");
+    // The lens says so on the Request rule.
+    assert!(screen.contains("vars applied"), "{screen}");
     // An edit there forks a draft that keeps the placeholder.
     let (x, y) = app.find_text_in("HTTP/1.1", REQUEST);
     app.click(x, y);
@@ -599,6 +600,7 @@ fn in_scope(rig: &crate::testkit::engine::RealEngine, port: u16) {
 /// origin, out of scope as well.
 #[tokio::test]
 async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so() {
+    // ST0.a: lens differs — the Request rule says `! vars not filled · scope` and never names the variables (QA-2492 wants `{{token}} and 1 more`)
     use std::time::Duration;
     let (port, seen) = recording_origin().await;
     let mut rig = crate::testkit::engine::RealEngine::start().await;
@@ -614,6 +616,7 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
         .var_set(home, Some(&other), "theirs", "NOT-HERE")
         .expect("set");
     let mut app = App::sized(120, 40);
+    app.classic();
     app.attach(&rig);
     let raw = format!(
         "GET /?t={{{{token}}}}&o={{{{own}}}}&x={{{{theirs}}}} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"

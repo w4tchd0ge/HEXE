@@ -21,7 +21,7 @@ payloads, `F4`, the out-of-scope dialog, `F4` twice, `Esc` in Results,
 ## 1. What it is
 
 The Ritual. Each tab holds one attack configuration: a request
-template with insertion points (§), a target, payload sets with processing
+template with insertion points (¤), a target, payload sets with processing
 rules, engine options and grep rules, and the results of its latest
 attack. Nothing is sent until the user starts the attack (rule 9); Send
 to Ritual only opens a preloaded tab.
@@ -32,9 +32,10 @@ to Ritual only opens a preloaded tab.
  1 POST /login?q=abc ↻  +                                  ← tab strip (§3)
  Positions  Payloads  Options  Results 3   3/6  ⏸ Pause M-P  ■ Cancel M-K  ← view strip (§4)
  Target https://a.test:443                               ^L edit   ← Positions only
-┏ ▸ Template · 2 § ━━━━━━━━━━━━━━━┓┌ Positions · Cluster bomb ─┐
-┃  7 user=al&pass=pw              ┃│  Attack ‹ Cluster bomb ›  │
-┗━ Ln 7, Col 8 · 133/141 B ━ Form ┛│  [Add §] [Clear §] [Auto §]│
+┏ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━┓┌ Positions · Combinations ─┐
+┃  7 user=al&pass=pw              ┃│  Attack ‹ Combinations ›  │
+┃                                 ┃│  [Add point] [Clear points]│
+┗━ Ln 7, Col 8 · 133/141 B ━ Form ┛│  [Auto points]            │
                                    │  1 user body param · URL … │
 ```
 
@@ -85,35 +86,100 @@ bar does not repeat them (§9.1, request 5).
 ## 5. Positions
 
 - Template: the C3 editor, editable, wrapped, status in the border, points
-  drawn as `insertion` overlays. Title `Template · n §`.
+  drawn as `insertion` overlays. Title `Template · n ¤`.
 - Points follow edits: an edit before a point shifts it, typing inside
   grows it, deleting all its bytes removes it (toast `Edit removed 1
   position`, in `warn`; the pane footer keeps the message).
-- Positions list: row 0 `Attack ‹ Sniper ›` (Enter / ← → / double click
-  cycle Sniper, Battering ram, Pitchfork, Cluster bomb), then the buttons
-  `[Add §] [Clear §] [Auto §]`, then one row per point: `n name kind ·
-  encoding`. Enter (or double click) selects the point's bytes in the
-  template; ← → cycle its encoding (the kind's default first, then none,
-  URL form, URL path, JSON string, cookie, the standard URL-encode set); Del
-  removes it. Footer: the last positions error in `danger`, else `←/→
-  encoding · Del removes` while a point row is selected.
-- Add § uses the selection (an empty selection adds a zero-width point at
-  the caret, like a bare `§§`) and classifies it with
+- Positions list: row 0 `Attack ‹ Single ›` (Enter / ← → / double click
+  cycle Single, Mirror, Paired, Combinations: **Single** tries every
+  payload in one position at a time while the others keep their value;
+  **Mirror** puts the same payload in every position; **Paired** takes one
+  list per position and walks them in step, stopping at the shortest;
+  **Combinations** takes one list per position and tries every
+  combination), row 1 `Encode payloads ‹ default ›` (playtest K2, below),
+  then the buttons
+  `[Add point] [Clear points] [Auto points]` (a button that does not fit
+  the row starts the next one: two rows at 80 columns), then one row per
+  point: `n name kind · encode ‹ encoding ›` (a row too narrow for it drops
+  the kind first, `n name encode ‹ … ›`, as at 80×24; then shortens the
+  label, `n name enc ‹ … ›`; the bare marks only when `enc` does not fit
+  either). Enter (or double click) selects
+  the point's bytes in the template; ← → cycle its encoding (the kind's
+  default first, then none, URL form, URL path, JSON string, cookie, the
+  standard URL-encode set); Del removes it. Footer: the last positions error
+  in `danger`, else the selected row's keys (`←/→ or a click on ‹ › sets the
+  encoding · Del removes` on a point, `←/→ or Enter: every point default /
+  none` on the Encode payloads row).
+- **Payload encoding is a visible control (playtest K2).** Where a payload
+  is encoded, and by what, was only in a footer hint. Now:
+  - **Each point row** ends in `encode ‹ URL (form) ›`: the label, then the
+    encoding between the two marks. A click on `‹` or `›` steps it (and
+    selects the row); ← → do the same by key. The point list's context menu
+    (right click, or the menu key on the list) lists the choices under the
+    heading `Encode payloads at <name>`, the current one ticked, the kind's
+    own one marked `(default)`, **`none`** always among them. A layered
+    point (SC7) has fixed layers: no marks, and the menu says `Encoding: the
+    point's layers (fixed)`.
+  - **Row 1, `Encode payloads ‹ default ›`**, is the switch for the whole
+    attack: `default` (every point has its kind's own encoding, what a new
+    point gets), `none` (every point inserts the payload raw), or `mixed`
+    (shown only; some points were set by hand). ← →, Enter, Space, a click
+    on the row or on its marks switch between `default` and `none` (from
+    `mixed`: → is `none`, ← is `default`) and say so in a toast (`Payloads
+    go in raw at every point` / `Payloads are encoded for each point's
+    place`). It sets the points that exist; a point added later starts
+    with its default and the row then reads `mixed`. The same two are
+    palette and menu actions, `ritual.encode_default` and
+    `ritual.encode_none`, with no default key.
+  - **The row always says what is in effect, and a step always changes
+    something (QA-2915).** Where a step could change nothing the row is a
+    muted word without marks, and Enter, ← →, a click and the two actions
+    say why instead of claiming a change:
+
+    | Points | Row 1 | A step says |
+    |---|---|---|
+    | none yet | `Encode payloads default` | `No positions yet · nothing to set` |
+    | raw is every point's own default and each has it (header value, JWT claim, GraphQL field, multipart name, raw JSON) | `Encode payloads raw (the default here)` | `Payloads go in raw at every point · it is each point's default here · a point's own row sets another encoding` |
+    | only layered points | `Encode payloads fixed layers` | `Every point has fixed layers · nothing to switch` |
+
+    The hint under the list names the same reason (`raw is every point's
+    default here`); the menu's two rows are greyed with it (`raw by
+    default`), both ticked in the raw case. Once one such point is set by
+    hand the row reads `mixed` and steps again. The toasts say only what
+    is true: with layered points beside plain ones `Payloads go in raw at
+    2 points · 1 layered point keeps its layers`; an action that finds
+    everything already so says `Payloads already go in raw at every point`
+    / `Every point already has its default encoding`.
+  - **The Payloads processing rule is worded apart from it.** The rule that
+    was `URL-encode all` is `URL-encode payload (rule)`: a rule rewrites the
+    payload itself, before it reaches a point; the point's encoding is
+    applied after it, at the point. With both on, a payload is encoded
+    twice, which is sometimes wanted and now readable.
+  - Tree schema (rule 10; the Positions list is not on the tree yet): the
+    list is a `list` node; `attack-type` and `encode-all` are `switch`
+    children (actions `ritual.attack_type`; `ritual.encode_default`,
+    `ritual.encode_none`), each point a `row` child keyed by its index with
+    the name (target-controlled text, marked untrusted), the place, and an
+    `encoding` child of role `choice` whose options are the menu's rows
+    (action `menu.ritual_point_encoding`, steps `mouse.ritual_encoding_step`).
+    None of these sends traffic.
+- Add point uses the selection (an empty selection adds a zero-width point at
+  the caret, like a bare `¤¤`) and classifies it with
   `InsertionPoint::from_selection`. An overlapping or invalid range is
-  refused: toast `Not added · overlaps another §` (Error), full reason in
+  refused: toast `Not added · overlaps another point` (Error), full reason in
   the footer.
-- **Clear § and Auto § say what they did** (request 3): `Cleared 6
+- **Clear points and Auto points say what they did** (request 3): `Cleared 6
   positions`, `Marked 7 positions` (`Marked 7 positions · replaced 2`
-  when points existed); `No positions to clear` with none. An Auto §
+  when points existed); `No positions to clear` with none. An Auto points
   that finds nothing keeps the hand-placed points. Built at `8462d04`;
   undo is request 9.
-- **Auto § marks parameters, not every header** (request 10): URL, body,
+- **Auto points marks parameters, not every header** (request 10): URL, body,
   JSON, XML and multipart parameters, cookies, and path segments. Headers
-  only through the palette action *Auto § including headers*, and never
-  hop-by-hop headers, `Host` or `Content-Length`. As built, Auto § on a
+  only through the palette action *Auto points including headers*, and never
+  hop-by-hop headers, `Host` or `Content-Length`. As built, Auto points on a
   plain curl GET marked `User-Agent`, `Accept` and `Proxy-Connection`
-  (6 §, so 3 payloads became 18 Sniper requests). Built at `668c58c`
-  (core `discover` / `discover_with`); *Auto § including headers* is in
+  (6 ¤, so 3 payloads became 18 Single requests). Built at `668c58c`
+  (core `discover` / `discover_with`); *Auto points including headers* is in
   the palette and the template menu, and also skips `Content-Type` and
   `Cookie` (cookies are marked per value already).
 
@@ -121,8 +187,8 @@ bar does not repeat them (§9.1, request 5).
 
 One form, rows `label  value`:
 
-- `Set ‹ 1 of 2 › · § user`: Pitchfork and Cluster bomb have one set per
-  point (named after it); Sniper and Battering ram one for all
+- `Set ‹ 1 of 2 › · ¤ user`: Paired and Combinations have one set per
+  point (named after it); Single and Mirror one for all
   (`‹ 1 of 1 › · every position`).
 - `Type ‹ Simple list ›`: simple list, wordlist file, numbers, case
   modification, character blocks, null payloads, Oracle payloads
@@ -137,7 +203,7 @@ One form, rows `label  value`:
   case modes as checkboxes; block base string and lengths; null count.
 - `Processing, in order`: one row per rule (Del removes, Shift+↑/↓ moves),
   then `+ ‹ Add prefix ›`: ← → choose the kind (prefix, suffix,
-  match/replace `regex => replacement`, skip if matches, URL-encode all,
+  match/replace `regex => replacement`, skip if matches, URL-encode payload (rule),
   URL-decode, Base64 encode/decode, HTML-encode, hex, MD5, SHA-1,
   SHA-256, saved recipe); Enter adds it (asking for a value when the kind
   takes one). `Saved recipe` opens the list of saved recipes
@@ -155,10 +221,10 @@ One form, rows `label  value`:
 ‹ off | request number ›`; then the muted note `A fresh payload for every
 request`.
 
-- **One fresh payload per request.** The set plans like any other (Sniper
-  multiplies by positions, Cluster bomb multiplies by the other sets), and
+- **One fresh payload per request.** The set plans like any other (Single
+  multiplies by positions, Combinations multiplies by the other sets), and
   the engine mints a new payload for each request before processing rules
-  run (a `http://` prefix still applies). Battering ram puts the same
+  run (a `http://` prefix still applies). Mirror puts the same
   payload in every position of one request; two Oracle sets mint one
   each. With custom data on, a payload carries its 1-based request number
   (`…37.oast.example`), visible in every interaction.
@@ -203,8 +269,9 @@ DELETE… are resent after a send`; when ticked the note becomes `⚠ The
 server may act on a request twice` in `danger`. `Redirects ‹ never | same
 origin | always (allowed hosts) ›`; `always` adds `⚠ Follows other ports
 and schemes on allowed hosts` in `warn` (F+ follow-up), and any policy but
-never shows `at most n`. `[ ] Fix Content-Length per payload`, `[x] Keep connections
-alive`. `Grep · match`: rules `Welcome · text, any case` (← → cycle text /
+never shows `at most n`. `[x] Fix Content-Length per payload` (ticked by
+default since the 2026-12 playtest, B7; untick it to send a length as
+written), `[x] Keep connections alive`. `Grep · match`: rules `Welcome · text, any case` (← → cycle text /
 regex × any / exact case, Del removes), `+ Add match · /regex/ or text`,
 `[ ] Body only`. `Grep · extract`: `between "a" and "b"` or `/re/ group
 1`; `+ Add extract · start|end or /regex/`. Bad input keeps the field open
@@ -299,7 +366,7 @@ like `match`). Neither shows for other attacks.
   Oracle tab); the jump lands on a filtered view that already has
   the detail pane, copy and Recast. A second interaction list inside
   Ritual would duplicate it at a fraction of the width.
-- **Two Oracle sets** (Pitchfork / Cluster bomb with two such
+- **Two Oracle sets** (Paired / Combinations with two such
   sets): the jump prefers the first payload that has hits (else the
   first), and the results menu shows one row per set (`Show
   Oracle interactions · set 2`); fold 5, built in the K6 fix round.
@@ -400,7 +467,7 @@ keys below are action ids, the live binding is what the UI shows.
 ## 9. Starting, scope and quitting
 
 Start (`Ctrl+Enter` kitty, `F4`, `▶ Start`, palette) checks the target
-(opens the target bar if unset), points (`Add a § first · Alt+A adds one`)
+(opens the target bar if unset), points (`Add a point first · Alt+A adds one`)
 and the sets, then asks the engine. The engine checks scope before
 anything is sent:
 
@@ -459,7 +526,7 @@ for the session only (§11 Q5); the quit dialog says so (request 17).
 
 | Pane / state | Hints, highest priority first |
 |---|---|
-| Template, Positions list | `M-A add §` · `F4 start` · `M-Right view` · `^N new tab` (`Alt+A` works from the list too) |
+| Template, Positions list | `M-A add point` · `F4 start` · `M-Right view` · `^N new tab` (`Alt+A` works from the list too) |
 | Payloads, Options | `F4 start` · `M-Right view` · `^N new tab` |
 | Results table and viewers | `o outlier` (with outliers) · `b vs baseline` (with a baseline) · `s sort` · `^R Recast` · `M-Right view` (QC3 review U1, provisional `b` / `o`: they lead, and at 80 columns the pinned `^P palette` gives way before they do) |
 | Results table, rows marked for Scry (QC3) | `{scry.compare} compare` · `m mark/unmark` · `s sort` · `^R Recast` |
@@ -471,7 +538,7 @@ for the session only (§11 Q5); the quit dialog says so (request 17).
 Then `M-M menu` where the pane has a menu, and the pinned `^P palette`.
 `F4 start` shows `^Enter start` with kitty. `shell.md` §4 carries these
 rows (request 7, done at the sign-off). At 80×24 the bar keeps the first
-three or four (`theme.md` §10 give-way order), e.g. Template `M-A add §
+three or four (`theme.md` §10 give-way order), e.g. Template `M-A add point
 · F4 start · M-Right view`.
 
 ## 10. Toasts and empty states
@@ -479,11 +546,11 @@ three or four (`theme.md` §10 give-way order), e.g. Template `M-A add §
 | When | Copy | Cells |
 |---|---|---|
 | Send to Ritual | `Sent to Ritual #3 · Alt+4 shows it` (the live `tab.select.4` key; without one, the default since 2026-11-08, just `Sent to Ritual #3`) | 36 |
-| … with a selection | `Ritual #3 · 1 § · Alt+4 shows it` (likewise `Ritual #3 · 1 §`) | 34 (37 at `#999 · 99 §`) |
-| Selection refused | `Ritual #3 · selection is not a §` (Warn) | 34 |
-| Ctrl+I inside Ritual | `Sent to Ritual #4 · 2 §` | 25 |
+| … with a selection | `Ritual #3 · 1 ¤ · Alt+4 shows it` (likewise `Ritual #3 · 1 ¤`) | 34 (37 at `#999 · 99 ¤`) |
+| Selection refused | `Ritual #3 · selection is not a point` (Warn) | 36 |
+| Ctrl+I inside Ritual | `Sent to Ritual #4 · 2 ¤` | 25 |
 | Finished / cancelled / failed | `Attack #3 finished · 2 errors` (Success) / `Attack #3 cancelled` / `Attack #3 failed · …` (Error) | |
-| Auto § / Clear § | `Marked 7 positions` / `Nothing to mark · select text, add §` / `Cleared 6 positions` (request 3) | |
+| Auto points / Clear points | `Marked 7 positions` / `Nothing to mark · select text, add point` / `Cleared 6 positions` (request 3) | |
 | Esc while running | `Attack running · Alt+K cancels` | 30 |
 | Start, then Cancel on a question | `Attack not started · nothing sent` / `Attack not started · results kept` | 33 |
 | Row cap hit (Warn) | `Ritual #3 table full · rest in history` (request 20; as built `… · later results are only in history`, 58 cells) | 40 (42 at `#999`) |
@@ -510,9 +577,9 @@ dropped unless the user binds `tab.select.4`.
 | Results, filtered to nothing | `No matching results` | `{n} hidden · {ritual.filter.clear} clears filters` |
 | Viewers | `Select a result` / `Loading…` / `Not recorded (history is off)` | |
 
-A send from a message with no selection lands with zero §, so the
+A send from a message with no selection lands with zero ¤, so the
 Positions empty state is the first thing a user sees; it must name
-Auto §.
+Auto points.
 
 ## 11. Answers to the implementer's questions
 
@@ -566,8 +633,8 @@ Fix now:
 2. **Start on a tab with results asks first** (§9): `Replace N
    results?`, Cancel default, no trigger, no grace needed (synchronous).
    When the target is also out of scope, this question comes first.
-3. **Clear § and Auto § toast their counts** (§5, §10): `Cleared 6
-   positions`, `Marked 7 positions · replaced 2`. Clear § with no points:
+3. **Clear points and Auto points toast their counts** (§5, §10): `Cleared 6
+   positions`, `Marked 7 positions · replaced 2`. Clear points with no points:
    `No positions to clear`.
 4. **`#` is 1-based** in the Results table and everywhere the index is
    shown (menu, copy, toasts). Snapshots update.
@@ -575,7 +642,7 @@ Fix now:
    drop the `RUNNING_HINTS` override. Snapshot Results at 80×24 while
    running shows `s sort · ^R Recast`.
 6. **Empty states** (§10.1): Payloads/Options teaching lines; Positions
-   names Auto §. Copy only.
+   names Auto points. Copy only.
 7. **Docs**: `shell.md` §4 Ritual rows → §9.1 here; `interaction.md`
    §3 policy table gains *Start attack* `Ctrl+Enter` (kitty) / `F4` and
    the `Alt+←/→` rule (§11 Q1); keymap comment says why not F5;
@@ -586,10 +653,10 @@ Fold into later items:
 8. **F+**: optional new tab per attack (`[ritual] new_tab_per_attack`,
    convention parity): Start on a tab with results clones the configuration
    into `<title> (2)` and runs there; no question then.
-9. **F+**: Clear § / Auto § / Del on a point are one undo step in the
+9. **F+**: Clear points / Auto points / Del on a point are one undo step in the
    template editor (`Ctrl+Z` restores the points).
-10. **F+** (core `discover`): Auto § per §5 — parameters, cookies, path
-    segments; headers only via *Auto § including headers*; never
+10. **F+** (core `discover`): Auto points per §5 — parameters, cookies, path
+    segments; headers only via *Auto points including headers*; never
     hop-by-hop, `Host`, `Content-Length`.
 11. **F+**: auto-select the top row of the current sort (§8), not the
     first arrival.
@@ -610,7 +677,7 @@ Fold into later items:
 
 ## 13. Fix-round re-check (at `bd98f8d`)
 
-Commits `668c58c` (core Auto §), `8462d04` (requests 1–7, folds 10–12),
+Commits `668c58c` (core Auto points), `8462d04` (requests 1–7, folds 10–12),
 `77b0ed1` (bounded notices, shutdown cancel, row cap). Checked: the
 diffs, the 11 `ritual_*` snapshots (80×24, 120×40, positions empty,
 hostile results), the real-engine tests in `tools/ritual/tests.rs`,
@@ -620,12 +687,12 @@ hostile results), the real-engine tests in `tools/ritual/tests.rs`,
 |---|---|---|
 | 1 | Scope dialog: no trigger, no letters, 1 s grace, `Tab, Enter starts it · Esc sends nothing`, Cancel selected | done, tests as asked |
 | 2 | `Replace N results?` first, Cancel default | done, before the scope question |
-| 3 | Clear § / Auto § counts | done (`Cleared 6 positions`, `Marked 7 positions · replaced 2`, `No positions to clear`) |
+| 3 | Clear points / Auto points counts | done (`Cleared 6 positions`, `Marked 7 positions · replaced 2`, `No positions to clear`) |
 | 4 | 1-based `#` | done (`▸ 1 admin! · 1`) |
 | 5 | `RUNNING_HINTS` removed | done: Results 80×24 running shows `s sort · ^R Recast · M-Right view` |
 | 6 | Empty states | done; wording polish request 21 |
 | 7 | Docs | keymap comment (why not F5) and KEYBINDINGS.md done; `shell.md` §4 rows and `interaction.md` §3 Start row and `Alt+←/→` rule done with this sign-off |
-| 10–12 | Auto § without headers (+ "including headers"), top-of-sort auto-select, Enter → Response | done |
+| 10–12 | Auto points without headers (+ "including headers"), top-of-sort auto-select, Enter → Response | done |
 | — | 200k row cap, `· N not kept` | accepted (§8); toast wording request 20 |
 
 Still folded: 8, 9, 13–18 as in §12 (14: the `Esc` toast still fires in
@@ -780,3 +847,7 @@ As built for CQ-11, CQ-7 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed
+
+Playtest K2 (encoding controls): no tutorial step, tour, tip or practice
+task; the tutorial has no Ritual chapter, and the control is now on screen in
+the row it changes. Nothing to build.

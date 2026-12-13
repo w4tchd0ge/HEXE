@@ -1,38 +1,38 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
 ─ Request · 245 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
   1 POST /api/v1/cart HTTP/1.1                              │
-  2 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             │
-  3 ┃▸   Cast request              Ctrl+Space ┃ Firefox/131.│
-    ┃    Fix Content-Length    length matches ┃             │
-  4 ┃    Fix Content-Length on cast           ┃             │
-  5 ┃─────────────────────────────────────────┃             │
-  6 ┃    Send to Recast                Ctrl+R ┃             │
-  7 ┃    Send to Ritual                 Alt+I ┃             │
-  8 ┃    Send to Transmuter       Alt+Shift+D ┃             │
-  9 ┃    Quick Cast…                          ┃"}           │
-    ┃    Selection                          ▸ ┃             │
-    ┃    Send to Comparer                     ┃             │
-    ┃    Create finding from this       Alt+F ┃             │
-    ┃    Add as evidence to…                  ┃             │
-    ┃─────────────────────────────────────────┃             │
-    ┃    Cut                 nothing selected ┃             │
-    ┃    Copy                nothing selected ┃             │
-    ┃    Paste                         Ctrl+V ┃             │                      No response yet
-    ┃    Select all                    Ctrl+A ┃             │            Appears after you send the request
-    ┃    Expand selection        Ctrl+Shift+↑ ┃             │
-    ┃    Convert selection   nothing selected ┃             │
-    ┃    Insert Oracle payload              ▸ ┃             │
-    ┃─────────────────────────────────────────┃             │
-    ┃    Copy URL                             ┃             │
-    ┃    Copy as curl command                 ┃             │
-    ┃    Copy as HTTP request                 ┃             │
-    ┃─────────────────────────────────────────┃             │
-    ┃  ✓ Line wrap                      Alt+Z ┃             │
-    ┃  ✓ Line numbers                   Alt+L ┃             │
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             │
-                                                            │
-                                                            │
+  2 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
+  3 ┃▸   Cast request                 Ctrl+Space ┃refox/131.│
+    ┃    Fix Content-Length now   length matches ┃          │
+  4 ┃  ✓ Auto length                          on ┃          │
+  5 ┃────────────────────────────────────────────┃          │
+  6 ┃    Send to Recast                   Ctrl+R ┃          │
+  7 ┃    Send to Ritual                    Alt+I ┃          │
+  8 ┃    Send to Transmuter          Alt+Shift+D ┃          │
+  9 ┃    Quick Cast…                             ┃          │
+    ┃    Selection                             ▸ ┃          │
+    ┃    Send to Scry                            ┃          │
+    ┃    Create finding from this          Alt+F ┃          │
+    ┃    Add as evidence to…                     ┃          │
+    ┃────────────────────────────────────────────┃          │
+    ┃    Cut                    nothing selected ┃          │
+    ┃    Copy                   nothing selected ┃          │                      No response yet
+    ┃    Paste                            Ctrl+V ┃          │            Appears after you send the request
+    ┃    Select all                       Ctrl+A ┃          │
+    ┃    Expand selection           Ctrl+Shift+↑ ┃          │
+    ┃    Delete line                             ┃          │
+    ┃    Convert selection      nothing selected ┃          │
+    ┃    Insert Oracle payload                 ▸ ┃          │
+    ┃────────────────────────────────────────────┃          │
+    ┃    Copy URL                                ┃          │
+    ┃    Copy as curl command                    ┃          │
+    ┃    Copy as HTTP request                    ┃          │
+    ┃────────────────────────────────────────────┃          │
+    ┃  ✓ Line wrap                         Alt+Z ┃          │
+    ┃  ✓ Line numbers                      Alt+L ┃          │
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
                                                             │
                                                             │
                                                             │

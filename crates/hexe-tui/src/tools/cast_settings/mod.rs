@@ -1,7 +1,6 @@
-//! **Cast Settings** (Q4, `docs/ux/recast.md` §C; the pane the brief calls
-//! the Inspector, named Cast Settings by the user): a pane of the Recast
-//! view, under the response (a third column from 182 cells of Recast
-//! area), with four views on its rule:
+//! **Cast Settings** (Q4, `docs/ux/recast.md` §C; named by the user): a
+//! pane of the Recast view, under the response (a third column from 182
+//! cells of Recast area), with four views on its rule:
 //!
 //! - `selection`: what the selected bytes are (length, `line, col`, the
 //!   insertion taxonomy), the bytes as sent, one line per layer Transmuter's
@@ -1265,6 +1264,7 @@ fn request_what(msg: &HttpMessage, span: Span) -> String {
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: false,
         },
     );
     let label = |p: &hexe_core::insertion::InsertionPoint| {
@@ -1383,6 +1383,7 @@ pub fn request_overview(req: &HttpMessage) -> RequestOverview {
         DiscoverOptions {
             headers: true,
             host: true,
+            structural: false,
         },
     )
     .points

@@ -1,4 +1,4 @@
-//! Comparer (H3): word and byte diffs of two raw buffers.
+//! Scry (H3): word and byte diffs of two raw buffers.
 //!
 //! Raw bytes are authoritative: [`compare`] reads two byte slices (item 1,
 //! the *left* side, and item 2, the *right* side) and returns

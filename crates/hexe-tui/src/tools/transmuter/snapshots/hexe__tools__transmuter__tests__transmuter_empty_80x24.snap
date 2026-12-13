@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/tests.rs
+assertion_line: 767
 expression: app.screen()
 ---
-‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
- Panels  Recipe                                                                 
-┏ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                             Nothing to decode yet                            ┃
-┃                            Type or paste text here                           ┃
-┃                Alt+Shift+D sends a selection from any message                ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Transmuter › Input │ Intercept off             M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Transmuter ▾ │ panels  recipe                                                  
+━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                              Nothing to decode yet                             
+                             Type or paste text here                            
+                 Alt+Shift+D sends a selection from any message                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Transmuter │ Intercept off  1:1   F8 mode · ^G go to · ^P palette · M-; menu

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
-assertion_line: 322
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
     · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-79 text_muted@surface | 79-80 accent@surface b
  Intercept   HTTP history   WebSockets history
     · 1-25 text_muted | 28-46 text bu

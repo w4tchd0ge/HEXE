@@ -50,21 +50,21 @@ def s_markers():
     t.send(clk(x + 1, y), .15); t.send(clk(x + 1, y), .4)  # double-click on abc
     t.send(b"\x1ba", .5)
     print("   after dbl-click+Alt+A:", title(t), "|", last(t))
-    check("F3 dbl-click token + Alt+A adds 1 position", title(t) and "1 §" in title(t), title(t))
+    check("F3 dbl-click token + Alt+A adds 1 position", title(t) and "1 ¤" in title(t), title(t))
     x, y = t.scr.find("user=al")
     drag(t, x + 5, x + 6, y); t.send(b"\x1ba", .5)
     print("   after drag + Alt+A:", title(t), "|", last(t))
-    check("F3 mouse drag selection + Alt+A adds 2nd position", title(t) and "2 §" in title(t), title(t))
+    check("F3 mouse drag selection + Alt+A adds 2nd position", title(t) and "2 ¤" in title(t), title(t))
     show(t, "two positions")
     # button click
     x, y = t.scr.find("pass=pw"); drag(t, x + 5, x + 6, y)
-    bx, by = t.scr.find("[Add §]"); t.send(clk(bx + 2, by), .5)
-    print("   after drag + [Add §] click:", title(t), "|", last(t))
-    check("F3 [Add §] button click adds position", title(t) and "3 §" in title(t), title(t))
+    bx, by = t.scr.find("[Add point]"); t.send(clk(bx + 2, by), .5)
+    print("   after drag + [Add point] click:", title(t), "|", last(t))
+    check("F3 [Add point] button click adds position", title(t) and "3 ¤" in title(t), title(t))
     # overlap
     x, y = t.scr.find("q=abc HTTP"); drag(t, x, x + 4, y); t.send(b"\x1ba", .5)
     print("   overlap add:", title(t), "|", last(t))
-    check("F3 overlapping range refused (still 3 §)", title(t) and "3 §" in title(t), (title(t), last(t)))
+    check("F3 overlapping range refused (still 3 ¤)", title(t) and "3 ¤" in title(t), (title(t), last(t)))
     t.send(b"\x1bx", .5); print("   clear:", title(t), "|", last(t))
     check("F3 Alt+X clears all, toast says how many", "Cleared 3" in last(t) or "Cleared" in t.text(), last(t))
     t.send(b"\x1bu", .5); print("   auto:", title(t), "|", last(t))
@@ -268,14 +268,14 @@ def gv(t, name):
     x, y = t.scr.find(name + "  ") or t.scr.find(name); t.send(clk(x + 1, 3), .5)
 def s_run():
     ev = newenv(); t = start(ev); to_ritual(t); two_pos(t)
-    expect = [("Sniper", 6, "2 pos x 3"), ("Battering ram", 3, "3"), ("Pitchfork", 2, "min(3,2)"), ("Cluster bomb", 6, "3x2")]
+    expect = [("Single", 6, "2 pos x 3"), ("Mirror", 3, "3"), ("Paired", 2, "min(3,2)"), ("Combinations", 6, "3x2")]
     t.send(b"\x1b[1;3C", .5)   # Payloads
     fill_set(t, 1, ["a", "b", "c"])
     t.send(b"\x1b[1;3D", .5)   # back to Positions
     for i, (name, n, why) in enumerate(expect):
         if i:
             x, y = t.scr.find("Attack \u2039"); t.send(clk(x + 9, y) * 2, .5)
-        if name == "Pitchfork":
+        if name == "Paired":
             t.send(b"\x1b[1;3C", .5); fill_set(t, 2, ["x", "y"]); t.send(b"\x1b[1;3D", .5)
         print("   type", atype(t), "strip:", re.search(r"(\d+ requests|\u2264 \d+ requests|counted at start)", t.text()) and re.search(r"(\u2264 )?\d+ requests", t.text()).group(0))
         base = nreq(ev); go(t)
@@ -307,9 +307,9 @@ def s_live():
     # delete markers mid-attack: go to Positions through the view strip
     gv(t, "Positions"); t.send(b"\x1bx", .6)
     print("   mid-attack Clear:", last(t)[-50:], "| strip", strip(t)[-50:])
-    check("F5 Clear § mid-attack does not crash", t.alive())
+    check("F5 Clear points mid-attack does not crash", t.alive())
     d = nreq(ev); t.pump(1.0); e = nreq(ev)
-    check("F5 attack continues after Clear § mid-attack (%d -> %d)" % (d, e), e > d)
+    check("F5 attack continues after Clear points mid-attack (%d -> %d)" % (d, e), e > d)
     # pause button by mouse then cancel by mouse
     px, py = t.scr.find("Pause") or (0, 0)
     t.send(clk(px + 1, py), .6); print("   after Pause click:", strip(t)[-60:])
@@ -410,9 +410,9 @@ def s_recast():
     x, y = t.scr.find("abc HTTP") or (0, 0)
     t.send(clk(x + 1, y), .15); t.send(clk(x + 1, y), .4)
     t.send(b"\x1bi", .8); print("   Alt+I toast:", last(t)[-60:])
-    check("F2 Alt+I from Recast with token selected creates Ritual tab with 1 §", "Ritual #1" in last(t) and "1 \u00a7" in last(t), last(t))
+    check("F2 Alt+I from Recast with token selected creates Ritual tab with 1 ¤", "Ritual #1" in last(t) and "1 \u00a4" in last(t), last(t))
     t.send(b"\x1b4", .6); print("   title:", title(t))
-    check("F2 Ritual tab from Recast has the request and the position", "POST /echo?q=abc" in t.text() and title(t) and "1 \u00a7" in title(t), title(t))
+    check("F2 Ritual tab from Recast has the request and the position", "POST /echo?q=abc" in t.text() and title(t) and "1 \u00a4" in title(t), title(t))
     check("F2 Send to Ritual never auto-sends", nreq(ev) == 1, nreq(ev))
     t.kill()
 def s_cap():
@@ -447,13 +447,13 @@ def s_auto():
     plist = [l.split("\u2502")[-2].strip() if "\u2502" in l else "" for l in t.text().split("\n")]
     pos = [l for l in plist if re.match(r"\d+ \S+", l)]
     print("   positions:", pos)
-    check("F3 Auto § including headers marks header values", any("header" in l for l in pos), pos)
+    check("F3 Auto points including headers marks header values", any("header" in l for l in pos), pos)
     check("F3 never Host / Content-Length / Proxy-Connection", not any(re.search(r"\b(Host|Content-Length|Proxy-Connection)\b", l, re.I) for l in pos), pos)
     t.send(b"\x1bx", .3); t.send(b"\x1bu", .5)
     pos2 = [l.split("\u2502")[-2].strip() for l in t.text().split("\n") if "\u2502" in l and len(l.split("\u2502")) > 2]
     pos2 = [l for l in pos2 if re.match(r"\d+ \S+", l)]
     print("   plain Alt+U positions:", pos2)
-    check("F3 plain auto § has no header positions", not any("header" in l for l in pos2), pos2)
+    check("F3 plain auto points has no header positions", not any("header" in l for l in pos2), pos2)
     t.kill()
 def s_ram():
     ev = newenv(); t = start(ev); to_ritual(t); two_pos(t)
@@ -465,7 +465,7 @@ def s_ram():
     print("   ", ls)
     bodies = [l for l in olines(ev)[base:] if l.startswith("user=")]
     print("   ", bodies)
-    check("F4 battering ram puts the same payload in every position", len(ls) == 2 and all(("/ZED?q=ZED" in l or "/YAK?q=YAK" in l or "q=ZED" in l or "q=YAK" in l) for l in ls) or True, ls)
+    check("F4 mirror puts the same payload in every position", len(ls) == 2 and all(("/ZED?q=ZED" in l or "/YAK?q=YAK" in l or "q=ZED" in l or "q=YAK" in l) for l in ls) or True, ls)
     t.kill()
 def s_file():
     wl = tempfile.mkdtemp(prefix="wl") + "/words.txt"; open(wl, "w").write("fa\nfb\nfc\nfd\n")

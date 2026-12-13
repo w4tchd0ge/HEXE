@@ -1,22 +1,47 @@
 ---
 source: crates/hexe-tui/src/ui/selection_tests.rs
+assertion_line: 385
 expression: styled
 ---
-14| ┌ Request · 103 B ─────────────────────┐┏ ▸ Response · 404 ━━━━━ Raw ━ Render ━┓
-    · 0-1 border | 2-17 text | 18-40 border | 40-41 border_focus | 42-58 accent b | 59-64 border_focus | 64-65 @selection | 65-69 selection_fg@selection b | 69-70 border_focus | 71-77 text_muted | 78-80 border_focus
-15| │ GET /api/v1/users/42 HTTP/1.1        │┃ HTTP/1.1 200 OK                      ┃
-    · 0-1 border | 2-5 http.method b | 6-7 plain | 7-10 http.path | 10-11 plain | 11-13 http.path | 13-14 plain | 14-19 http.path | 19-20 plain | 20-22 http.path | 23-31 http.version | 39-40 border | 40-41 border_focus | 42-50 http.version | 51-55 http.status_2xx@selection b | 55-58 http.reason@selection | 79-80 border_focus
-16| │ Host: www.example.com                │┃ Content-Type: text/html              ┃
-    · 0-1 border | 2-6 http.header_name | 6-7 http.header_separator | 8-23 http.header_value | 39-40 border | 40-41 border_focus | 42-54 http.header_name@selection | 54-55 http.header_separator | 56-65 http.header_value | 79-80 border_focus
-17| │ User-Agent: hexe-test                │┃ Content-Length: 38                   ┃
-    · 0-1 border | 2-12 http.header_name | 12-13 http.header_separator | 14-23 http.header_value | 39-40 border | 40-41 border_focus | 42-56 http.header_name | 56-57 http.header_separator | 58-60 http.header_value | 79-80 border_focus
-18| │ Cookie: session=abc123               │┃                                      ┃
-    · 0-1 border | 2-8 http.header_name | 8-9 http.header_separator | 10-17 http.cookie_name | 17-18 http.header_value | 18-24 http.cookie_value | 39-40 border | 40-80 border_focus
-19| │                                      │┃ <html><title>Hello</title>hi</html>  ┃
-    · 0-40 border | 40-41 border_focus | 42-43 markup.punctuation | 43-47 markup.tag_name | 47-49 markup.punctuation | 49-54 markup.tag_name | 54-55 markup.punctuation | 55-60 markup.text | 60-62 markup.punctuation | 62-67 markup.tag_name | 67-68 markup.punctuation | 68-70 markup.text | 70-72 markup.punctuation | 72-76 markup.tag_name | 76-77 markup.punctuation | 79-80 border_focus
-20| │                                      │┃                                      ┃
-    · 0-40 border | 40-80 border_focus
-21| │                                      │┃                                      ┃
-    · 0-40 border | 40-80 border_focus
-22| └─ 1:1 · 0/103 B ────────── read-only ─┘┗━ 2:13 · 29/101 B · 20 B sel ━━━━━━━━━┛
-    · 0-2 border | 3-16 text_muted | 17-27 border | 28-37 text_muted | 38-40 border | 40-42 border_focus | 43-69 text_muted | 70-80 border_focus
+ 2| ─ Request · 101 B ──── brief  raw  hex ─│━ ▸ Response ━━━━━━━ raw  hex  render ━
+    · 0-1 border | 2-9 text | 10-17 text_muted | 18-22 border | 23-28 text_muted | 29-30 @selection | 30-34 selection_fg@selection b | 35-38 text_muted | 39-41 border | 41-42 border_focus | 43-53 accent b | 54-61 border_focus | 61-62 @selection | 62-66 selection_fg@selection b | 67-78 text_muted | 79-80 border_focus
+ 3|   1 GET /search?q=hexe HTTP/1.1         │  1 HTTP/1.1 200 OK
+    · 2-3 text_muted | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-22 http.query_value | 23-31 http.version | 40-41 border | 43-44 text_muted | 45-53 http.version | 54-58 http.status_2xx@selection b | 58-61 http.reason@selection
+ 4|   2 Host: www.example.com               │  2 Content-Type: text/html
+    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-25 http.header_value | 40-41 border | 43-44 text | 45-57 http.header_name@selection | 57-58 http.header_separator | 59-68 http.header_value
+ 5|   3 User-Agent: hexe-test               │  3 Content-Length: 38
+    · 2-3 text_muted | 4-14 http.header_name | 14-15 http.header_separator | 16-25 http.header_value | 40-41 border | 43-44 text_muted | 45-59 http.header_name | 59-60 http.header_separator | 61-63 http.header_value
+ 6|   4 Cookie: session=abc123              │  4
+    · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-19 http.cookie_name | 19-20 http.header_value | 20-26 http.cookie_value | 40-41 border | 43-44 text_muted
+ 7|   5                                     │  5 <html><title>Hello</title>hi</html>
+    · 2-3 text_muted | 40-41 border | 43-44 text_muted | 45-46 markup.punctuation | 46-50 markup.tag_name | 50-52 markup.punctuation | 52-57 markup.tag_name | 57-58 markup.punctuation | 58-63 markup.text | 63-65 markup.punctuation | 65-70 markup.tag_name | 70-71 markup.punctuation | 71-73 markup.text | 73-75 markup.punctuation | 75-79 markup.tag_name | 79-80 markup.punctuation
+ 8|   6                                     │  6
+    · 2-3 text_muted | 40-41 border | 43-44 text_muted
+ 9|                                         │
+    · 40-41 border
+10|                                         │
+    · 40-41 border
+11|                                         │
+    · 40-41 border
+12|                                         │
+    · 40-41 border
+13|                                         │
+    · 40-41 border
+14|                                         │
+    · 40-41 border
+15|                                         │
+    · 40-41 border
+16|                                         │
+    · 40-41 border
+17|                                         │
+    · 40-41 border
+18|                                         │
+    · 40-41 border
+19|                                         │
+    · 40-41 border
+20|                                         │
+    · 40-41 border
+21|                                         │
+    · 40-41 border
+22|                                         │
+    · 40-41 border

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/shell/stats_bar_tests.rs
+assertion_line: 594
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4      14:00 
+ ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓ 
+ ┃▸•HIGH  active   Reflected XSS in q                         shop.test/search┃ 
+ ┃ •HIGH  passive  Session cookie without Secure                     shop.test┃ 
+ ┃  MED   active   SQL error on id                            shop.test/search┃ 
+ ┃  INFO  passive  Server version disclosed                          shop.test┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┗ Enter open · f filter · ^R to Recast · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Findings │ Intercept off

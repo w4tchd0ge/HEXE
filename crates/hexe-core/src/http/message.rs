@@ -498,8 +498,8 @@ impl HttpMessage {
     }
 
     /// Applies several non-overlapping edits in one pass. Every span is
-    /// interpreted against the *current* buffer, so callers (Ritual
-    /// pitchfork / cluster bomb, Scanner) need not shift later offsets by
+    /// interpreted against the *current* buffer, so callers (Ritual's
+    /// Paired and Combinations attacks, Scanner) need not shift later offsets by
     /// earlier length changes. Order of `edits` does not matter; adjacent
     /// spans are allowed, overlapping ones are rejected and leave the
     /// message untouched.
@@ -603,10 +603,14 @@ impl HttpMessage {
 
     /// Returns a copy whose `Content-Length` matches the body length.
     ///
-    /// Never applied automatically (checklist C5: opt-in and visible). The
-    /// copy is unchanged if a `Transfer-Encoding` header is present, or if the
-    /// body is empty and there is no `Content-Length` to correct. Duplicate
-    /// `Content-Length` headers beyond the first are removed.
+    /// The message itself is never changed. Recast and Ritual apply this
+    /// per cast by default (playtest B7; a per-tab / per-attack switch
+    /// turns it off, and the request pane says what the cast will write).
+    /// The copy is unchanged if the head names `Transfer-Encoding` in any
+    /// spelling ([`names_transfer_encoding`](Self::names_transfer_encoding):
+    /// a request that tests framing keeps every length as written), or if
+    /// the body is empty and there is no `Content-Length` to correct.
+    /// Duplicate `Content-Length` headers beyond the first are removed.
     ///
     /// The copy is also unchanged whenever
     /// [`content_length_mismatch`](Self::content_length_mismatch) finds
@@ -632,13 +636,46 @@ impl HttpMessage {
 }
 
 impl HttpMessage {
+    /// True if a head line names `Transfer-Encoding` in any spelling: the
+    /// parsed header, and the spellings servers disagree about, which a
+    /// tester writes on purpose (a leading space or tab, a control byte or
+    /// space before the colon, `_` for `-`, a line with no colon, a folded
+    /// line). The rule: on any line after the start-line, the ASCII letters
+    /// before the first `:` (the whole line when it has none), lowercased,
+    /// contain `transferencoding`. Lengths of such a message are left
+    /// alone by [`with_updated_content_length`](Self::with_updated_content_length).
+    pub fn names_transfer_encoding(&self) -> bool {
+        if self.header("transfer-encoding").is_some() {
+            return true;
+        }
+        const NAME: &[u8] = b"transferencoding";
+        let raw = self.as_bytes();
+        let head = raw.get(..raw.len().saturating_sub(self.body().len()));
+        head.unwrap_or(raw)
+            .split(|b| *b == b'\n')
+            .skip(1)
+            .any(|line| {
+                let name = line.split(|b| *b == b':').next().unwrap_or(line);
+                // Cheap reject: a name this short cannot hold it.
+                if name.len() < NAME.len() {
+                    return false;
+                }
+                let letters: Vec<u8> = name
+                    .iter()
+                    .filter(|b| b.is_ascii_alphabetic())
+                    .map(u8::to_ascii_lowercase)
+                    .collect();
+                letters.windows(NAME.len()).any(|w| w == NAME)
+            })
+    }
+
     /// How `Content-Length` disagrees with the body, or `None` when
     /// [`with_updated_content_length`](Self::with_updated_content_length)
     /// would change nothing: a `Transfer-Encoding` frames the body, a single
     /// `Content-Length` equals the body length, or there is neither a
     /// `Content-Length` nor a body. Reads the head only (cheap per edit).
     pub fn content_length_mismatch(&self) -> Option<LengthMismatch> {
-        if self.header("transfer-encoding").is_some() {
+        if self.names_transfer_encoding() {
             return None;
         }
         let body = self.body().len();

@@ -5,7 +5,7 @@
 use std::time::SystemTime;
 
 use hexe_core::oast::{InteractionKind, InteractionSummary};
-use ratatui::layout::{Alignment, Position, Rect};
+use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
@@ -1244,17 +1244,16 @@ fn render_payloads(
             FieldKind::Custom => "Custom data: ",
             FieldKind::Note(_) => "Note: ",
         };
-        let room = usize::from(inner.width).saturating_sub(cells(label) + 2);
-        let shown = text::fit_left(&clean(&field.text), room);
-        let line = Line::from(vec![
+        crate::line_input::render_row(
+            &field.text,
             Span::styled(format!(" {label}"), bold(Style::default().fg(theme.accent))),
-            Span::styled(shown.clone(), Style::default().fg(theme.text)),
-        ]);
-        frame.render_widget(Paragraph::new(line), Rect::new(inner.x, y, inner.width, 1));
-        if focused {
-            let cx_ = inner.x + u16::try_from(1 + cells(label) + cells(&shown)).unwrap_or(0);
-            frame.set_cursor_position(Position::new(cx_.min(inner.x + inner.width - 1), y));
-        }
+            "",
+            Rect::new(inner.x, y, inner.width.saturating_sub(1), 1),
+            Style::default().fg(theme.text),
+            focused,
+            theme,
+            frame,
+        );
         y += 1;
         if !field.valid() && y < inner.y + inner.height {
             frame.render_widget(

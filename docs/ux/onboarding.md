@@ -13,7 +13,8 @@ Code: `crates/hexe-tui/src/onboarding.rs` (state, content, input) and
 > another), (3) **Your colours** (§7: palette and accent, previewed live), (4)
 > the tutorial question (`tour.md` §3), (5) the certificate and proxy steps
 > (steps 2 to 4 below) for *Live tips only* and *No tutorial*; for *Full tutorial* the
-> tutorial's last card offers them (`[ Set up my browser ]`). Everything else in
+> tutorial's last card offers them (`[ Set up my own browser ]`, after
+> `[ Open HEXE's browser ]`: playtest B4). Everything else in
 > this file is as built; the walkthrough overlay is suspended after step 1 and
 > resumed at step 2 where §6 and the question allow.
 
@@ -114,6 +115,17 @@ Every step and platform fits 80×24 without scrolling (tested).
    `$HOME/.cache/hexe-chromium`, never a shared `/tmp` path), and
    `http://hexe/cert` to download the CA through the proxy, or the file
    from step 2. `[ Copy proxy address ]`.
+   **HEXE's own browser first (playtest B4, user decision 2026-12-13).**
+   Steps 2 and 3 open with one line, `HEXE's own browser needs no setup:
+   b opens it. Or set up your own:`, and carry a button
+   `[ Open HEXE's browser ]` (left of the step's Copy button). `b` or the
+   button closes the walkthrough and runs `browser.launch` (its confirm
+   dialog follows, `browser.md`); the walkthrough is reopened from help or
+   the palette. When HEXE found no browser it can start, the line is a
+   note instead, `HEXE's own browser is not available here (<why>). Set up
+   your own browser:`, the button is not drawn and `b` does nothing: the
+   manual setup leads. Step 1 never offers it (nothing is offered before
+   the statement is acknowledged) and step 4 only checks.
 4. **Check.** Passive: three status rows from what the proxy reported
    this session. hexe makes no connection of its own.
    - `Proxy`: `✓ listening on …` / `… starting on …` / `✗ stopped (why) ·
@@ -141,6 +153,7 @@ keys, like a dialog.
 | `1`–`4` | go to a step (after the acknowledgement) |
 | `Tab` / `Shift+Tab` | next / previous platform (step 2) |
 | `c`, `Ctrl+C` | Copy |
+| `b` | open HEXE's own browser instead (steps 2 and 3, when one can be started; playtest B4) |
 | `↑` `↓` `PgUp` `PgDn` `Home` `End`, wheel | scroll the body |
 | `Esc` | close |
 | `Ctrl+P`, `Ctrl+Q` | palette, quit (close it first) |

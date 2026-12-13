@@ -132,6 +132,11 @@ impl std::fmt::Debug for FileView {
     }
 }
 
+/// `plugins.<key>.<field>`: the dotted key of a plugin field.
+pub fn plugin_dotted(key: &str, field: &str) -> String {
+    format!("{}.{key}.{field}", crate::config::registry::PLUGINS_TABLE)
+}
+
 /// Keys the loader reads that have no row of their own (aliases).
 const HIDDEN: [&str; 1] = ["render.graphics"];
 
@@ -153,14 +158,16 @@ impl FileView {
             }
         };
         view.user = toml::from_str(text).unwrap_or_default();
-        for s in schema::SETTINGS.iter().chain(std::iter::once(&GRAPHICS)) {
+        let registry = crate::config::registry::SettingsRegistry::builtin();
+        for s in registry.all_rows().chain(std::iter::once(&GRAPHICS)) {
             if let Ok(Some(span)) = edit::locate(text, s.path, s.key) {
                 if let Some(raw) = text.get(span.value.clone()) {
                     view.raws.insert(s.dotted(), (raw.to_owned(), span.line));
                 }
             }
         }
-        for section in SectionId::ALL {
+        view.collect_plugins(text);
+        for section in registry.builtin_sections() {
             if !section.editable() {
                 continue;
             }
@@ -177,6 +184,47 @@ impl FileView {
             collect_unknown(section, table, &mut path, text, &mut view.unknown);
         }
         view
+    }
+
+    /// PC2: the raw value and line of every key in a `[plugins.<key>]`
+    /// table, under the dotted key `plugins.<key>.<field>`. Only names a
+    /// plugin key or a field key may be (`a-z 0-9 _ -`) are kept, so a
+    /// dotted name in the file can never pass for another table's key.
+    fn collect_plugins(&mut self, text: &str) {
+        use crate::config::registry::{valid_config_key, PLUGINS_TABLE};
+        let Some(tables) = self.user.get(PLUGINS_TABLE).and_then(toml::Value::as_table) else {
+            return;
+        };
+        let mut found = Vec::new();
+        for (key, table) in tables.iter().take(256) {
+            let Some(table) = table.as_table().filter(|_| valid_config_key(key)) else {
+                continue;
+            };
+            for field in table.keys().take(64) {
+                if !hexe_core::field::valid_field_key(field) {
+                    continue;
+                }
+                if let Ok(Some(span)) = edit::locate(text, &[PLUGINS_TABLE, key], field) {
+                    if let Some(raw) = text.get(span.value.clone()) {
+                        found.push((plugin_dotted(key, field), (raw.to_owned(), span.line)));
+                    }
+                }
+            }
+        }
+        self.raws.extend(found);
+    }
+
+    /// The raw value and line of `field` in `[plugins.<key>]`.
+    pub fn plugin_raw(&self, key: &str, field: &str) -> Option<(&str, usize)> {
+        self.raws
+            .get(&plugin_dotted(key, field))
+            .map(|(r, l)| (r.as_str(), *l))
+    }
+
+    /// Keys set in `[plugins.<key>]`.
+    pub fn plugin_count(&self, key: &str) -> usize {
+        let lead = format!("{}.{key}.", crate::config::registry::PLUGINS_TABLE);
+        self.raws.keys().filter(|k| k.starts_with(&lead)).count()
     }
 
     /// The raw value of `setting` in the file.
@@ -216,8 +264,9 @@ fn collect_unknown(
         let mut dotted = path.join(".");
         dotted.push('.');
         dotted.push_str(key);
-        let known_leaf = schema::find(&refs, key).is_some() || HIDDEN.contains(&dotted.as_str());
-        let known_table = schema::SETTINGS.iter().any(|s| {
+        let registry = crate::config::registry::SettingsRegistry::builtin();
+        let known_leaf = registry.find(&refs, key).is_some() || HIDDEN.contains(&dotted.as_str());
+        let known_table = registry.all_rows().any(|s| {
             s.path.len() > path.len()
                 && s.path.get(path.len()) == Some(&key)
                 && s.path.starts_with(&refs)
@@ -296,6 +345,8 @@ pub enum Row {
     /// Keymap editor: an action's keys in a context (index into the
     /// editor's rows, [`super::keys::Keys::rows`]).
     Binding(usize),
+    /// A field of the shown plugin section (PC2; index into its fields).
+    Plugin(usize),
     /// Tutorial › a live tip and its box (Q8; index into
     /// [`crate::tutorial::model::tips`]): not a `config.toml` key, its
     /// state is the tutorial's progress file.
@@ -318,6 +369,7 @@ impl Row {
                 | Row::KeySearch
                 | Row::Binding(_)
                 | Row::Tip(_)
+                | Row::Plugin(_)
         )
     }
 }
@@ -333,6 +385,8 @@ pub struct Problem {
     pub message: String,
     /// The section and row key it maps to, if any.
     pub jump: Option<(SectionId, String)>,
+    /// PC2: the plugin section (config key) and field it maps to.
+    pub plugin: Option<(String, String)>,
 }
 
 /// The op that writes `val` for `setting`: removes the key when it is the

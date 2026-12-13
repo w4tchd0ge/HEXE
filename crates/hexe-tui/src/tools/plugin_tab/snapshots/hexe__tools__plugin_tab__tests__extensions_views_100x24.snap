@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 1218
+assertion_line: 1245
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes          
-┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ────────────────────────────────────────────┐
-┃▸ ● ENABLED  Host notes                    ┃│Host notes                                           │
-┃                                           ┃│id       host-notes                                  │
-┃                                           ┃│version  1.0  api      1.0                           │
-┃                                           ┃│source   native  state    ENABLED                    │
-┃                                           ┃│surfaces view                                        │
-┃                                           ┃│views    ◇ hosts      Host notes     2 panes · place │
-┃                                           ┃│         ✗ five       refused · more than 4 panes    │
-┃                                           ┃│         ✗ none       refused · no panes             │
-┃                                           ┃│                                                     │
-┃                                           ┃│Notes per host                                       │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└─────────────────────────────────────────────────────┘
- Extensions │ 127.0.0.1:8080 · Intercept off                        ! ◇ host-notes: 2 views refused
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Extensions ▾                                                                                       
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
+▸ ● ENABLED  Host notes                      │Host notes                                            
+                                             │id       host-notes                                   
+                                             │version  1.0  api      1.0                            
+                                             │source   native  state    ENABLED                     
+                                             │surfaces view                                         
+                                             │views    ◇ hosts      Host notes     2 panes · place  
+                                             │         ✗ five       refused · more than 4 panes     
+                                             │         ✗ none       refused · no panes              
+                                             │                                                      
+                                             │Notes per host                                        
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+ Extensions │ Intercept off    ! ◇ host-notes: 2 views refused · ^G go to · ^P palette · Space menu

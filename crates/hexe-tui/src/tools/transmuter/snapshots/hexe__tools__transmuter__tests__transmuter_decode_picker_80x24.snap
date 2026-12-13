@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/tests.rs
+assertion_line: 780
 expression: app.screen()
 ---
-‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
- Panels  Recipe                                                                 
-┌ Input · 8 B ─────────────────────────────────────────────────────────────────┐
-│ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode              │
-│ aGVsbG8=                                                                     │
-│            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                │
-│            ┃▸ URL decode                    ┃                                │
-│            ┃  URL decode (form, + as space) ┃                                │
-│            ┃  URL decode (strict)           ┃                                │
-│            ┃  URL decode (form, strict)     ┃                                │
-│            ┃────────────────────────────────┃                                │
-│            ┃  Base64 decode                 ┃                                │
-│            ┃  Base32 decode                 ┃                                │
-│            ┃  Hex decode                    ┃                                │
-│            ┃  HTML decode                   ┃                                │
-│            ┃  Unicode unescape              ┃                                │
-│            ┃  Gzip decompress               ┃                                │
-│            ┃  Deflate decompress            ┃                                │
-│            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Transmuter ▾ │ panels  recipe                                                  
+─ Input · 8 B ──────────────────────────────────────────────────────────────────
+ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                
+ aGVsbG8=                                                                       
+            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                  
+            ┃▸ URL decode                    ┃                                  
+            ┃  URL decode (form, + as space) ┃                                  
+            ┃  URL decode (strict)           ┃                                  
+            ┃  URL decode (form, strict)     ┃                                  
+            ┃────────────────────────────────┃                                  
+            ┃  Base64 decode                 ┃                                  
+            ┃  Base32 decode                 ┃                                  
+            ┃  Hex decode                    ┃                                  
+            ┃  HTML decode                   ┃                                  
+            ┃  Unicode unescape              ┃                                  
+            ┃  Gzip decompress               ┃                                  
+            ┃  Deflate decompress            ┃                                  
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
  Transmuter › Menu │ Intercept off           Enter run · Esc close · ^P palette

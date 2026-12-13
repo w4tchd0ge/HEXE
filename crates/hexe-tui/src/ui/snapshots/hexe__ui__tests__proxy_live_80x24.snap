@@ -1,12 +1,13 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 46
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Intercept   HTTP history   WebSockets history                                  
 ┏ ▸ HTTP history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
+┃    #▼ Host           Method URL                Status Length MIME   UTC      ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

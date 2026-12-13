@@ -246,6 +246,12 @@ pub enum TargetCmd {
     /// Create a finding from the selected service's risky SMB results
     /// (V3's create path, no confirm; S7).
     ServicesSmbFinding,
+    /// Copy `<address> <name> [<name>…]` for the hosts file, from the
+    /// selected service's TLS certificate names (playtest I3; copies only).
+    ServicesCopyHostsLine,
+    /// Copy the shell command that appends that line to `/etc/hosts`
+    /// (playtest I3; HEXE never runs it).
+    ServicesCopyHostsCommand,
     /// Run row `n` of the `Run ▸` submenu with credential `k` of its
     /// credential list (S6; menu only, not bindable).
     RunEntryWith(u16, u16),
@@ -338,6 +344,9 @@ pub enum TargetCmd {
     /// Reveal the masked values of the card row a click's note names (its
     /// [`super::card::row_hit`] id; not bindable).
     MapRevealAt(u64),
+    /// Map lens (playtest I3): copy the selected certificate name of the
+    /// card (copies only).
+    MapCopyCertName,
     /// Read the standing node's card again after it failed (the error
     /// state's click; not bindable, `nav.confirm` does it by key).
     MapCardRetry,
@@ -395,6 +404,8 @@ impl TargetCmd {
             Self::ServicesStopReplay,
             Self::ServicesTlsFinding,
             Self::ServicesSmbFinding,
+            Self::ServicesCopyHostsLine,
+            Self::ServicesCopyHostsCommand,
             Self::ServicesBatch,
             Self::ServicesBatchStop,
             Self::UrlsOpen,
@@ -431,6 +442,7 @@ impl TargetCmd {
             Self::MapBack,
             Self::MapForward,
             Self::MapRevealValue,
+            Self::MapCopyCertName,
         ]
     }
 
@@ -473,6 +485,8 @@ impl TargetCmd {
                 | Self::ServicesStopReplay
                 | Self::ServicesTlsFinding
                 | Self::ServicesSmbFinding
+                | Self::ServicesCopyHostsLine
+                | Self::ServicesCopyHostsCommand
                 | Self::ServicesBatch
                 | Self::BatchPick(_)
                 | Self::BatchHost(_)
@@ -600,6 +614,13 @@ impl TargetCmd {
                 "target.services.tls_finding",
                 "Create finding from TLS result",
             ),
+            Self::ServicesCopyHostsLine => {
+                ("target.services.copy_hosts_line", "Copy hosts-file line")
+            }
+            Self::ServicesCopyHostsCommand => (
+                "target.services.copy_hosts_command",
+                "Copy command to add the hosts-file line",
+            ),
             Self::ServicesSmbFinding => (
                 "target.services.smb_finding",
                 "Create finding from SMB result",
@@ -687,6 +708,7 @@ impl TargetCmd {
             Self::MapForward => ("map.forward", "Forward one node in the Map card"),
             Self::MapCrumb(_) => return ("mouse.map_crumb", "Go to a Map card crumb", C::Mouse),
             Self::MapRevealValue => ("map.reveal_value", "Reveal a masked value on the Map card"),
+            Self::MapCopyCertName => ("map.copy_cert_name", "Copy the selected certificate name"),
             Self::MapRevealAt(_) => {
                 return (
                     "mouse.map_reveal",

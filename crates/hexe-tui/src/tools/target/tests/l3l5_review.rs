@@ -79,6 +79,7 @@ fn a_on_a_ptr_named_host_asks_and_add_both_takes_the_name_in() {
 
 #[test]
 fn a_on_a_certificate_named_host_can_add_the_address_only() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let api = Fake::default();
     let mut t = named_host(&api, "cert.example", HostnameSource::Cert);
     let d = asked(&cmd(&mut t, &api, TargetCmd::IncludeHost));
@@ -108,7 +109,7 @@ fn a_on_a_certificate_named_host_can_add_the_address_only() {
     let mut cx = cx_at(Instant::now());
     t.on_dialog_with(d.id, false, Some(&api), &mut cx);
     assert_eq!(includes(&api), before);
-    let app = super::app_with(t, 120, 30);
+    let app = super::classic_app_with(t, 120, 30);
     assert!(
         app.screen().contains("so runs ask · a adds it"),
         "{}",
@@ -128,7 +129,7 @@ fn a_on_a_certificate_named_host_can_add_the_address_only() {
     // The gap line tells the user to clear the scope filter to reach them
     // (L12: `turn off scope to pick them`), since they are hidden. Rendered
     // wide so the one-line note is not cut to the tree pane.
-    let app = super::app_with(t, 200, 40);
+    let app = super::classic_app_with(t, 200, 40);
     assert!(
         app.screen().contains("turn off scope to pick them"),
         "{}",
@@ -140,7 +141,7 @@ fn a_on_a_certificate_named_host_can_add_the_address_only() {
     *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("192.0.2.50").unwrap());
     notice(&mut t, &api, EngineNotice::ScopeChanged);
     t.services.filter.in_scope = true;
-    let app = super::app_with(t, 80, 24);
+    let app = super::classic_app_with(t, 80, 24);
     let screen = app.screen();
     assert!(
         screen.contains("address in scope, not the name"),

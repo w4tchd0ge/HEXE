@@ -189,7 +189,11 @@ impl PendingRegister {
             // again). Contained: a panic here must not stop the reload.
             let _ = contained(|| self.plugin.forget_state());
         }
-        let registrar = Registrar::new(&self.registry, self.meta.id.clone());
+        let registrar = Registrar::new(
+            &self.registry,
+            self.meta.id.clone(),
+            Some(Arc::clone(&self.plugin)),
+        );
         let outcome = match contained(|| self.plugin.register(&registrar)) {
             Ok(Ok(())) => Ok(registrar.into_parts()),
             // The registrar's partial handles drop here: nothing is left.
@@ -484,6 +488,11 @@ impl PluginHost {
         self.faults.remove(id);
         self.registry.clear_disabled(id);
         self.registry.clear_op_refusals(id);
+        self.registry.clear_settings_refusals(id);
+        self.registry.clear_command_refusals(id);
+        self.registry.stores.clear_refusals(id);
+        self.registry.stores.forget_handed(id);
+        self.registry.forget_access(id);
         self.loaded.len() + self.registering.len() != before
     }
 

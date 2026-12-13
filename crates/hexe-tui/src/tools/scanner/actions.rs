@@ -43,9 +43,6 @@ pub enum ScannerCmd {
     /// Press button `n` of the rerun form (`0` Run, `1` Run as it was, `2`
     /// Cancel; click).
     FormButton(u8),
-    /// Show task `n` (a bench item on the rail or in the navigation menu,
-    /// U5; not bindable: `bench.open.N` is).
-    SelectTask(u16),
     /// Show the task numbered `n` (`#n` in the list): an Apprentice Check
     /// card's `[ Open task ]` (QA-2402; not bindable).
     SelectTaskNumber(u32),
@@ -67,6 +64,19 @@ pub enum ScannerCmd {
     ClearPassive,
     /// Stop the retroactive passive sweep (SC2).
     PassiveSweepCancel,
+    // SC5 (`docs/ux/scanner-params.md`; no default chords, §3.11).
+    /// Diff a pair issue's `b` response against `a`'s (SC5 §4).
+    EvidenceDiff,
+    /// Forget the remembered scan parameters (SC5 §2.5).
+    ParamsForget,
+    /// Show stop `n` of the pair or step strip (click; not bindable).
+    StripStop(u8),
+    // SC3: late out-of-band hits (`docs/ux/scanner-oast.md` §8; no default
+    // chords, `keybindings.md` §3.11).
+    /// Open the newest late issue not opened yet (SC3).
+    OpenLate,
+    /// Open the selected issue's interaction in Oracle (SC3).
+    OpenOracle,
 }
 
 impl ScannerCmd {
@@ -92,13 +102,17 @@ impl ScannerCmd {
             Self::SourcePassive,
             Self::ClearPassive,
             Self::PassiveSweepCancel,
+            Self::EvidenceDiff,
+            Self::ParamsForget,
+            Self::OpenLate,
+            Self::OpenOracle,
         ]
     }
 
     /// True for the commands that act in the Scanner tool itself (the app
     /// switches there first). Only [`Self::Show`] is bare navigation.
     pub fn shows_tool(self) -> bool {
-        !matches!(self, Self::Show)
+        !matches!(self, Self::Show | Self::ParamsForget)
     }
 
     /// True for the pointer-only rows of the rerun form.
@@ -109,8 +123,8 @@ impl ScannerCmd {
                 | Self::FormOpen(_)
                 | Self::FormPick(_)
                 | Self::FormButton(_)
-                | Self::SelectTask(_)
                 | Self::SelectTaskNumber(_)
+                | Self::StripStop(_)
         )
     }
 
@@ -132,7 +146,6 @@ impl ScannerCmd {
             Self::FormOpen(_) => ("mouse.scanner_form_open", "Open rerun choices"),
             Self::FormPick(_) => ("mouse.scanner_form_pick", "Pick rerun choice"),
             Self::FormButton(_) => ("mouse.scanner_form_button", "Press rerun button"),
-            Self::SelectTask(_) => ("mouse.scanner_select_task", "Show scan task"),
             Self::SelectTaskNumber(_) => ("mouse.scanner_select_task_number", "Show scan task"),
             // SC2: ids and titles from `docs/ux/scanner-issues.md` §8.
             Self::IssueExpand => ("scanner.issue_expand", "Show the issue's occurrences"),
@@ -146,6 +159,20 @@ impl ScannerCmd {
             Self::SourcePassive => ("scanner.source_passive", "Issues: passive only"),
             Self::ClearPassive => ("scanner.clear_passive", "Clear passive issues"),
             Self::PassiveSweepCancel => ("scanner.passive_sweep_cancel", "Stop the passive sweep"),
+            Self::EvidenceDiff => ("scanner.evidence_diff", "Diff b against a"),
+            Self::StripStop(_) => ("mouse.scanner_strip_stop", "Show strip stop"),
+            Self::ParamsForget => (
+                "scanner.params_forget",
+                "Forget remembered scan parameters (this session)",
+            ),
+            Self::OpenLate => (
+                "scanner.open_late",
+                "Open the newest late out-of-band issue",
+            ),
+            Self::OpenOracle => (
+                "scanner.open_oracle",
+                "Open the issue's interaction in Oracle",
+            ),
         }
     }
 }

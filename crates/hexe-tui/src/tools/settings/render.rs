@@ -18,6 +18,7 @@ use crate::engine::PathKind;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::theme::Theme;
 use crate::tools::tab::TabId;
+use crate::tools::target::scope::CompletionNote;
 use crate::tools::{deck, pane_block, RenderCx, STACK_BELOW};
 use crate::ui::{ellipsize, width, word_wrap};
 
@@ -44,6 +45,9 @@ pub struct LineSpec {
 pub enum LineKind {
     /// The row itself.
     Row,
+    /// The names the last Tab found for the wordlist path typed in this
+    /// row (K4): each a click target, or the "nothing matches" line.
+    Names(CompletionNote),
     /// A message under its row (`danger` when `error`, else `warn`).
     Sub {
         /// The text.
@@ -61,7 +65,7 @@ pub fn rows(t: &Settings, section: SectionId) -> Vec<Row> {
             out.extend((0..t.problems().len()).map(Row::Problem));
         }
         s if s.editable() => {
-            for setting in schema::settings_in(s) {
+            for setting in t.plugins.registry.rows(s) {
                 if let Some(h) = setting.heading {
                     out.push(Row::Blank);
                     out.push(Row::Heading(h));
@@ -322,6 +326,10 @@ fn value_warning(t: &Settings, setting: &Setting) -> Option<String> {
 
 /// The lines of `section`: each row, then the messages under it.
 pub fn lines(t: &Settings, section: SectionId) -> Vec<LineSpec> {
+    // PC2: a plugin section's lines are its fields'.
+    if let Some(sec) = t.plugin_section() {
+        return super::plugin_render::lines(t, sec);
+    }
     let mut out = Vec::new();
     let broken = t.broken_key();
     for (i, row) in rows(t, section).into_iter().enumerate() {
@@ -343,14 +351,30 @@ pub fn lines(t: &Settings, section: SectionId) -> Vec<LineSpec> {
                 continue;
             }
             Row::Wordlist(name) => {
-                if let Some((_, Some(e))) = t.input_line(&format!("wordlists.{name}")) {
-                    out.push(sub(format!("  {e}"), true));
+                if let Some((_, error)) = t.input_line(&format!("wordlists.{name}")) {
+                    if let Some(note) = t.path_candidates() {
+                        out.push(LineSpec {
+                            row: Some(i),
+                            kind: LineKind::Names(note.clone()),
+                        });
+                    }
+                    if let Some(e) = error {
+                        out.push(sub(format!("  {e}"), true));
+                    }
                 }
                 continue;
             }
             Row::Button(ButtonId::AddWordlist, _) => {
-                if let Some((_, _, Some(e))) = t.adding_wordlist() {
-                    out.push(sub(format!("  {e}"), true));
+                if let Some((_, _, error)) = t.adding_wordlist() {
+                    if let Some(note) = t.path_candidates() {
+                        out.push(LineSpec {
+                            row: Some(i),
+                            kind: LineKind::Names(note.clone()),
+                        });
+                    }
+                    if let Some(e) = error {
+                        out.push(sub(format!("  {e}"), true));
+                    }
                 }
                 continue;
             }
@@ -463,7 +487,14 @@ pub fn render(
                 },
                 deck::Title {
                     pane: FIELDS,
-                    full: format!("Settings · {}", t.section.title()),
+                    full: match t.plugin_section() {
+                        Some(sec) => format!(
+                            "Settings · {} {}",
+                            crate::ui::kit::form::PLUGIN_MARK,
+                            super::plugin_render::name(sec, 24)
+                        ),
+                        None => format!("Settings · {}", t.section.title()),
+                    },
                     short: "Settings".to_owned(),
                 },
             ];
@@ -478,15 +509,34 @@ pub fn render(
         let inner = block.inner(rect);
         frame.render_widget(block, rect);
         if pane == SECTIONS {
-            render_sections(t, index, inner, focused, frame, hits, cx);
+            render_sections(t, index, inner, rect.bottom(), focused, frame, hits, cx);
         } else {
-            render_fields(t, index, inner, focused, deck, frame, hits, cx);
+            render_fields(
+                t,
+                index,
+                inner,
+                rect.bottom(),
+                focused,
+                deck,
+                frame,
+                hits,
+                cx,
+            );
+        }
+    }
+    // PC2 §18.4: the list and map editor, over the Settings pane.
+    if t.plugins.editor.is_some() {
+        if let Some(pane) = rects.get(FIELDS) {
+            super::plugin_render::draw_editor(t, *pane, frame, hits, cx.theme);
         }
     }
 }
 
 /// `Mouse · [mouse]` plus `· restart` / `· read-only`.
 fn fields_title(t: &Settings) -> String {
+    if let Some(sec) = t.plugin_section() {
+        return super::plugin_render::title(t, sec);
+    }
     if t.section == SectionId::Keymap {
         let mut s = format!("Keymap · {}", crate::config::KEYMAP_FILE);
         if let Some(why) = t.read_only_reason_for(crate::config::edit::ConfigFile::Keymap) {
@@ -542,7 +592,10 @@ fn section_count(t: &Settings, s: SectionId) -> String {
                 .filter(|a| a.origin == hexe_core::actions::ActionOrigin::User)
                 .count()
         }),
-        s if s.editable() => schema::settings_in(s)
+        s if s.editable() => t
+            .plugins
+            .registry
+            .rows(s)
             .filter(|x| t.current_raw(x).is_some())
             .count(),
         _ => 0,
@@ -559,6 +612,7 @@ fn render_sections(
     t: &Settings,
     index: TabId,
     inner: Rect,
+    bottom: u16,
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -567,7 +621,8 @@ fn render_sections(
     use crate::ui::quick_menu::{lead_label, letter_style, lettered};
     let theme = cx.theme;
     hits.note(index, SECTIONS, LayoutNote::Area(inner));
-    let list = t.sections();
+    use super::plugin::SectionRow;
+    let list = t.section_list();
     // Second-level letters (shell.md L19): each row's key, highlighted
     // only while the list has focus (the keys are live only then).
     let keys = t.section_keys(cx.labels.keymap);
@@ -578,29 +633,56 @@ fn render_sections(
     for (n, entry) in list.iter().enumerate().skip(t.sec_scroll).take(h) {
         let y = inner.y + u16::try_from(n - t.sec_scroll).unwrap_or(0);
         let row = Rect::new(inner.x, y, inner.width, 1);
-        let Some(s) = entry else {
-            let w = usize::from(inner.width.saturating_sub(2));
-            let label = " read-only ";
-            let side = w.saturating_sub(label.chars().count()) / 2;
-            let text = format!(
-                " {}{label}{}",
-                "─".repeat(side.min(2)),
-                "─".repeat(side.min(2))
-            );
-            frame.render_widget(
-                Paragraph::new(Line::styled(text, Style::default().fg(theme.border))),
-                row,
-            );
-            continue;
+        let s = match entry {
+            SectionRow::Builtin(s) => s,
+            // PC2 §18.1: the heading (not a target), then plugin rows.
+            SectionRow::PluginsRule => {
+                super::plugin_render::heading(row, frame, theme);
+                continue;
+            }
+            SectionRow::Plugin(key) => {
+                if let Some(sec) = t.plugins.registry.plugin(key) {
+                    let selected = t.plugins.selected.as_deref() == Some(key.as_str());
+                    super::plugin_render::section_row(t, sec, selected, focused, row, frame, theme);
+                    hits.push(
+                        row,
+                        HitTarget::Row {
+                            tool: index,
+                            pane: SECTIONS,
+                            row: u64::try_from(n).unwrap_or(u64::MAX),
+                        },
+                    );
+                }
+                continue;
+            }
+            SectionRow::ReadOnlyRule => {
+                let w = usize::from(inner.width.saturating_sub(2));
+                let label = " read-only ";
+                let side = w.saturating_sub(label.chars().count()) / 2;
+                let text = format!(
+                    " {}{label}{}",
+                    "─".repeat(side.min(2)),
+                    "─".repeat(side.min(2))
+                );
+                frame.render_widget(
+                    Paragraph::new(Line::styled(text, Style::default().fg(theme.border))),
+                    row,
+                );
+                continue;
+            }
         };
-        let selected = *s == t.section;
+        let selected = *s == t.section && t.plugins.selected.is_none();
         let count = section_count(t, *s);
         let count_style = match s {
             SectionId::Problems if worst_error => Style::default().fg(theme.danger),
             SectionId::Problems => Style::default().fg(theme.warn),
             _ => theme.muted(),
         };
-        let restart = schema::settings_in(*s).any(|x| t.restart_pending(&x.dotted()));
+        let restart = t
+            .plugins
+            .registry
+            .rows(*s)
+            .any(|x| t.restart_pending(&x.dotted()));
         let mut name = s.title().to_owned();
         if restart {
             name.push_str(" ↻");
@@ -681,12 +763,33 @@ fn render_sections(
             _ => {}
         }
     }
-    if more > 0 && inner.height > 0 {
+    // The cue sits on the pane's bottom border; a pane without one (the
+    // lens shell) has no row for it: never draw over the status line.
+    if more > 0 && inner.height > 0 && inner.bottom() < bottom {
         let y = inner.y + inner.height;
-        let text = format!(" ↓ {more} more ");
-        frame.render_widget(
-            Paragraph::new(Line::styled(text, theme.muted())),
-            Rect::new(inner.x, y, inner.width.min(14), 1),
+        // PC2 §18.1: plugin sections among the hidden rows are named.
+        let hidden_plugins = list
+            .iter()
+            .skip(t.sec_scroll + h)
+            .filter(|r| matches!(r, SectionRow::Plugin(_)))
+            .count();
+        let text = if hidden_plugins > 0 {
+            format!(
+                " ↓ {more} more · {} {hidden_plugins} ",
+                crate::ui::kit::form::PLUGIN_MARK
+            )
+        } else {
+            format!(" ↓ {more} more ")
+        };
+        let w = if hidden_plugins > 0 { width(&text) } else { 14 };
+        let cue = Rect::new(inner.x, y, inner.width.min(w), 1);
+        frame.render_widget(Paragraph::new(Line::styled(text, theme.muted())), cue);
+        // A click on the cue shows the end of the list (§18.13, QA-2702).
+        hits.push(
+            cue,
+            HitTarget::Button(Box::new(crate::action::Action::Settings(
+                crate::tools::settings::actions::SettingsCmd::SectionsEnd,
+            ))),
         );
     }
 }
@@ -764,6 +867,7 @@ fn render_fields(
     t: &Settings,
     index: TabId,
     inner: Rect,
+    bottom: u16,
     focused: bool,
     deck: bool,
     frame: &mut Frame,
@@ -789,6 +893,40 @@ fn render_fields(
         }
         y += 1;
     }
+    // PC2 §18.2: the pinned line of a plugin section (never scrolled
+    // away), then a blank row.
+    if let Some(sec) = t.plugin_section() {
+        if y < inner.y + inner.height {
+            let w = inner.width.saturating_sub(2);
+            let text = super::plugin_render::pinned(sec, w);
+            frame.render_widget(
+                Paragraph::new(Line::styled(format!(" {text}"), theme.muted())),
+                Rect::new(inner.x, y, inner.width, 1),
+            );
+            // PC6 §13.8 (U3): the closing `Extensions` is a link (drawn
+            // as one, and a hit target), never a word that only looks
+            // clickable.
+            if let Some((col, lw)) = super::plugin_render::pinned_link(sec, w) {
+                let r = Rect::new(inner.x + 1 + col, y, lw, 1).intersection(inner);
+                frame.render_widget(
+                    Paragraph::new(Line::styled(
+                        "Extensions",
+                        Style::default()
+                            .fg(theme.accent)
+                            .add_modifier(Modifier::UNDERLINED),
+                    )),
+                    r,
+                );
+                hits.push(
+                    r,
+                    HitTarget::Button(Box::new(Action::Shell(
+                        crate::shell::quick_menu::ShellCmd::Extensions,
+                    ))),
+                );
+            }
+        }
+        y = (y + 2).min(inner.y + inner.height);
+    }
     let body_h = (inner.y + inner.height).saturating_sub(y);
     // The footer: 3 rows (1 below 80 columns), hidden in short panes; the
     // keymap editor's capture panel takes its place, taller (J2).
@@ -803,7 +941,7 @@ fn render_fields(
     };
     let rows_area = Rect::new(inner.x, y, inner.width, body_h.saturating_sub(footer_h));
     hits.note(index, FIELDS, LayoutNote::Area(rows_area));
-    let section_rows = rows(t, t.section);
+    let section_rows = t.rows(t.section);
     let lines = lines(t, t.section);
     if lines.is_empty() {
         frame.render_widget(
@@ -814,7 +952,10 @@ fn render_fields(
             },
         );
     }
-    let label_w = schema::settings_in(t.section)
+    let label_w = t
+        .plugins
+        .registry
+        .rows(t.section)
         .map(|s| width(s.label))
         .max()
         .unwrap_or(12)
@@ -822,6 +963,9 @@ fn render_fields(
         // every other label fits 24, so only Scope's column is wider.
         .clamp(12, 32);
     let label_w = match t.section {
+        _ if t.plugin_section().is_some() => t
+            .plugin_section()
+            .map_or(12, super::plugin_render::label_width),
         s if s.editable() => label_w,
         // Action titles are long: at most a third of the pane, so the keys
         // fit.
@@ -856,6 +1000,16 @@ fn render_fields(
         };
         let selected = i == t.row && row.selectable();
         match &line.kind {
+            LineKind::Names(note) => {
+                let x = r.x.saturating_add(label_w + 3).min(r.right());
+                draw_candidates(
+                    note,
+                    Rect::new(x, r.y, r.right() - x, 1),
+                    frame,
+                    hits,
+                    theme,
+                );
+            }
             LineKind::Sub { text, error } => {
                 let fg = if *error { theme.danger } else { theme.warn };
                 let indent = " ".repeat(usize::from(label_w) + 3);
@@ -890,7 +1044,7 @@ fn render_fields(
     let below = lines
         .len()
         .saturating_sub(top + usize::from(rows_area.height));
-    if below > 0 && rows_area.height > 0 {
+    if below > 0 && rows_area.height > 0 && inner.bottom() < bottom {
         let text = format!(" ↓ {below} more ");
         frame.render_widget(
             Paragraph::new(Line::styled(text, theme.muted())),
@@ -900,7 +1054,9 @@ fn render_fields(
     if footer_h > 0 {
         let fy = rows_area.y + rows_area.height;
         let f = Rect::new(inner.x, fy, inner.width, footer_h);
-        if t.section == SectionId::Keymap && t.keys.capture.is_some() {
+        if t.plugin_section().is_some() {
+            super::plugin_render::draw_footer(t, f, deck, frame, hits, theme);
+        } else if t.section == SectionId::Keymap && t.keys.capture.is_some() {
             super::keys_render::draw_capture(t, f, frame, hits, theme, &cx.labels);
         } else if t.section == SectionId::Keymap {
             super::keys_render::draw_footer(t, f, deck, frame, hits, theme, &cx.labels);
@@ -951,6 +1107,9 @@ fn draw_row(
     let label = |s: &str| format!("{:<w$}", ellipsize(s, label_w), w = usize::from(label_w));
     match row {
         Row::Blank => return,
+        Row::Plugin(n) => {
+            super::plugin_render::row_spans(t, *n, base, label_w, r, hits, theme, &mut spans);
+        }
         Row::KeyContext | Row::KeySearch | Row::Binding(_) => {
             super::keys_render::row_spans(
                 t, i, row, selected, base, label_w, wide, r, hits, theme, labels, &mut spans,
@@ -1118,13 +1277,24 @@ fn draw_row(
                     let n = v.shown.chars().count();
                     let caret = usize::from(v.caret).min(n);
                     let fill = usize::from(cells).saturating_sub(n + 1);
+                    // Dots `a..b`, the selected ones (Ctrl+A, E8) in the
+                    // selection tokens: the mask shows what a key will
+                    // replace, never what was typed.
+                    let (sel_s, sel_e) = v.selected.unwrap_or((0, 0));
+                    let marked = theme.on_selection(base.fg(theme.selection_fg));
+                    let dots = |a: usize, b: usize| -> [Span<'static>; 3] {
+                        let (s, e) = (sel_s.clamp(a, b), sel_e.clamp(a, b));
+                        [
+                            Span::styled("•".repeat(s - a), base.fg(theme.text)),
+                            Span::styled("•".repeat(e - s), marked),
+                            Span::styled("•".repeat(b - e), base.fg(theme.text)),
+                        ]
+                    };
                     spans.push(Span::styled("[", base.fg(theme.accent)));
-                    spans.push(Span::styled("•".repeat(caret), base.fg(theme.text)));
+                    spans.extend(dots(0, caret));
                     spans.push(Span::styled("▏", base.fg(theme.accent)));
-                    spans.push(Span::styled(
-                        format!("{}{}", "•".repeat(n - caret), " ".repeat(fill)),
-                        base.fg(theme.text),
-                    ));
+                    spans.extend(dots(caret, n));
+                    spans.push(Span::styled(" ".repeat(fill), base.fg(theme.text)));
                     spans.push(Span::styled("]", base.fg(theme.accent)));
                 }
                 None => {
@@ -1586,6 +1756,11 @@ fn draw_footer(
             } else {
                 format!("used by {}", users.join(", "))
             });
+            // K4: while the path is typed the footer names the field's
+            // keys (Tab completes, so the way out is named beside it).
+            if t.input_line(&format!("wordlists.{name}")).is_some() {
+                info = path_keys();
+            }
             (
                 format!("[wordlists] {name}"),
                 "A text file, one word per line · Enter edits the path, Del removes it".to_owned(),
@@ -1609,7 +1784,7 @@ fn draw_footer(
                 Some(name) => (
                     format!("[wordlists] {name}"),
                     "A text file, one word per line · ~ is your home".to_owned(),
-                    vec!["Enter saves".to_owned(), "Esc drops it".to_owned()],
+                    path_keys(),
                 ),
             }
         }
@@ -1783,6 +1958,72 @@ fn default_text(s: &Setting) -> String {
         Some(Val::Str(v)) => v,
         Some(Val::Other(r)) => r,
         None => "unset".to_owned(),
+    }
+}
+
+/// What Tab does in a wordlist's path field (K4), for the footer. Tab
+/// completes, and with nothing to complete (an empty field, or the last
+/// Tab found no match) it moves to the next row as everywhere else; the
+/// hint says both. The long form, `Tab completes (or moves on if nothing
+/// matches)`, does not fit the footer at 80 columns beside `Shift+Tab
+/// out`, so the short true form is used at every width (at 80 columns
+/// the line ends after `Shift+Tab out`; the status line names Enter).
+pub(super) const PATH_TAB_HINT: &str = "Tab completes, else moves on";
+
+/// The keys of a wordlist's path field (K4), for the footer: Tab
+/// completes, so the way out of the field is named beside it.
+fn path_keys() -> Vec<String> {
+    vec![
+        PATH_TAB_HINT.to_owned(),
+        "Shift+Tab out".to_owned(),
+        "Enter saves".to_owned(),
+        "Esc drops".to_owned(),
+    ]
+}
+
+/// The names the last Tab found (K4), as the Target import prompt lists
+/// them (`a.txt  b.txt  lists/  +3 more · type to narrow`), each name a
+/// click target that completes the path with it.
+fn draw_candidates(
+    note: &CompletionNote,
+    r: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    if r.width == 0 {
+        return;
+    }
+    let line = note.line(r.width);
+    frame.render_widget(
+        Paragraph::new(Line::styled(ellipsize(&line, r.width), theme.muted())),
+        r,
+    );
+    let CompletionNote::Names(names, _) = note else {
+        return;
+    };
+    // The line lists the names in order, two spaces apart, as many as fit.
+    let mut x = r.x;
+    let mut rest = line.as_str();
+    for (n, name) in names.iter().enumerate() {
+        let shown = crate::tools::proxy::columns::clean(name);
+        let Some(after) = rest.strip_prefix(shown.as_str()) else {
+            break;
+        };
+        let w = width(&shown);
+        if x.saturating_add(w) > r.right() {
+            break;
+        }
+        let cell = Rect::new(x, r.y, w, 1);
+        frame
+            .buffer_mut()
+            .set_style(cell, Style::default().fg(theme.accent));
+        hits.push(
+            cell,
+            HitTarget::Button(Box::new(Action::Settings(SettingsCmd::PathPick(n)))),
+        );
+        x = x.saturating_add(w).saturating_add(2);
+        rest = after.strip_prefix("  ").unwrap_or("");
     }
 }
 

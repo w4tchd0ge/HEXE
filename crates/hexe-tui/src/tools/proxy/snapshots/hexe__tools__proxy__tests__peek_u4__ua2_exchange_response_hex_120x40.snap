@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 626
+assertion_line: 632
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                          
 ─ Request · 275 B ──────────────────────── brief  raw  hex ─│━ ▸ Response · 193 B · 0 ms ━━━━━━━━━━━━ raw  hex  render ━
   1 POST /api/v1/cart HTTP/1.1                              │  1 00000000  48 54 54 50 2f 31 2e 31  20 32 30 31 20 43 7›
@@ -18,7 +19,6 @@ expression: screen
  10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}           │ 11 000000a0  64 2f 32 2e 34 0d 0a 0d  0a 7b 22 6f 6b 22 3›
                                                             │ 12 000000b0  74 72 75 65 2c 20 22 69  74 65 6d 73 22 3a 2›
                                                             │ 13 000000c0  7d                                          ›
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

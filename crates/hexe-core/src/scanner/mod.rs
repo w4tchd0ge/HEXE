@@ -41,10 +41,14 @@
 
 mod check;
 mod dedup;
+pub mod derive;
 mod error;
+mod issue_query;
+pub mod late;
 pub mod loader;
 pub mod oast;
 mod outcome;
+mod params;
 pub mod passive;
 pub mod profile;
 mod registry;
@@ -52,6 +56,7 @@ mod runner;
 pub mod share;
 mod spec;
 pub mod task;
+pub mod tracer;
 mod view;
 
 #[cfg(test)]
@@ -60,32 +65,48 @@ mod runner_tests;
 mod task_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tracer_tests;
 
 pub use check::{
     builtin_check_files, builtin_check_sources, load_builtin_checks, payload_lines, Check,
     CheckInfo, CheckKind, CheckStep, ControlKind, DirRecipeResolver, NoFileResolver,
-    NoRecipeResolver, OverrideError, PayloadResolver, Raise, RecipeResolver, RunConfig,
-    RunOverrides, CORROBORATED_CONFIDENCE, DEFAULT_MAX_REQUESTS, DEFAULT_OAST_WAIT_SECS,
-    MAX_CONTROL_SAMPLES, MAX_OAST_WAIT_SECS, MAX_OVERRIDE_REQUESTS,
+    NoRecipeResolver, OverrideError, PayloadKind, PayloadResolver, Raise, RecipeResolver,
+    RunConfig, RunOverrides, CORROBORATED_CONFIDENCE, DEFAULT_MAX_REQUESTS, DEFAULT_OAST_WAIT_SECS,
+    HINT_VALUE_CAP, MAX_CONTROL_SAMPLES, MAX_OAST_WAIT_SECS, MAX_OVERRIDE_REQUESTS,
+    STORED_INPUT_TRACER_CHECK,
 };
 pub use dedup::{
-    path_template, BookEntry, IssueBook, IssueKey, Recorded, MAX_BOOK_ENTRIES, MAX_BOOK_FILE,
-    PASSIVE_POINT,
+    path_template, BookEntry, IssueBook, IssueCounts, IssueKey, IssueKeyBase, Recorded,
+    MAX_BOOK_ENTRIES, MAX_BOOK_FILE, PASSIVE_POINT,
 };
 pub use error::{CheckLoadError, ScanError};
-pub use loader::{load_check_dir, CheckFileError, DirLoadReport, DirPayloadResolver};
+pub use issue_query::{EvidenceMark, IssueQuery, IssueSource, IssueSummary};
+pub use late::{LateWatch, MAX_LISTEN};
+pub use loader::{
+    load_check_dir, load_check_dir_with_plugins, CheckFileError, DirLoadReport, DirPayloadResolver,
+};
 pub use oast::{ClientProbe, OastEvidence, OastProbe};
 pub use outcome::{Issue, RunReport, Verdict};
+pub use params::{
+    absolute_url, looks_like_url, secret_name, value_problem, CheckParams, ParamProblem, ParamSpec,
+    MAX_PARAMS, MAX_PARAM_BYTES,
+};
 pub use passive::{
     BookListener, PassiveExchange, PassiveRunner, PluginHitListener, SweepReport, MAX_PASSIVE_BODY,
 };
 pub use profile::{
-    load_builtin_profiles, CheckSource, MemberError, NoCheckSource, Profile, ProfileLoadError,
-    ProfileOptions, ProfileRunOutcome, SliceCheckSource,
+    load_builtin_profiles, load_intrusive_builtin_profiles, offered_builtin_profiles,
+    offered_profiles, CheckSource, MemberError, NoCheckSource, Profile, ProfileLoadError,
+    ProfileOffer, ProfileOptions, ProfileRunOutcome, SliceCheckSource,
 };
 pub use registry::CheckRegistry;
 pub use task::{
-    RecipeChoice, ScanId, ScanSpec, ScanTask, TaskBook, TaskBy, TaskChanges, TaskState,
+    Identity, RecipeChoice, ScanId, ScanSpec, ScanTask, TaskBook, TaskBy, TaskChanges, TaskState,
+};
+pub use tracer::{
+    PersistedPlant, StoredInputTracer, Surfacing, Traced, TracerBook, TracerPlant,
+    TRACER_MATCHER_ID,
 };
 
 pub use crate::plugin::scanner::ScanClass;

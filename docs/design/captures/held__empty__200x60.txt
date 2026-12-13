@@ -1,3 +1,4 @@
+ intercept on │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       0 pending
                  │ [ Forward ] [ Drop ] [ Forward all ]                                                                                                           [ Intercept is on ] [ Responses off ]
   Traffic      – │━ ▸ Intercept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,10 +10,9 @@
                  │
                  │
   Bench          │
-  nothing pinned │
-                 │
-                 │
-                 │
+  Recast       0 │
+  Ritual       0 │
+  Scanner      0 │
                  │
                  │
                  │

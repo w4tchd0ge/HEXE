@@ -26,6 +26,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::policy::{BrowserStats, LandingInfo, ManagedHooks, OwnListeners};
 use crate::cert::CertAuthority;
 use crate::net::{ClientConfig, ConnectPolicy};
+use crate::page::SharedPageStyle;
 use crate::proxy::{ProxyConfig, ProxyHandle, ProxyHooks, ProxyServer, ProxyStartError};
 use crate::scope::{ScopeHooks, SharedScope};
 use crate::EngineEvent;
@@ -60,6 +61,9 @@ pub struct ListenerOptions {
     /// HEXE's own listeners (main proxy, MCP); the listener adds its own
     /// address once bound. Refused whatever the scope says (QA-1770).
     pub own_listeners: OwnListeners,
+    /// The colours of this listener's pages (refusals, landing, errors):
+    /// the handle the main proxy reads too.
+    pub pages: SharedPageStyle,
 }
 
 /// A running managed listener; dropping it stops listening.
@@ -87,13 +91,16 @@ impl ManagedListener {
         }
         let passthrough = Arc::new(ScopeHooks::managed_browser(operator, scope.clone()));
         let own = options.own_listeners.clone();
-        let hooks = Arc::new(ManagedHooks::new(
-            passthrough.clone(),
-            scope,
-            options.block_out_of_scope,
-            options.landing,
-            own.clone(),
-        ));
+        let hooks = Arc::new(
+            ManagedHooks::new(
+                passthrough.clone(),
+                scope,
+                options.block_out_of_scope,
+                options.landing,
+                own.clone(),
+            )
+            .with_pages(options.pages.clone()),
+        );
         // Every resolved upstream address is judged again at connect time
         // (DNS rebinding; the demo project's loopback-only cage is kept).
         // A guard already on the client (the example project's: only the
@@ -113,6 +120,7 @@ impl ManagedListener {
             no_tunnel: true,
             tag_listener_port: true,
             first_exchange_id: options.first_exchange_id,
+            pages: options.pages,
             ..ProxyConfig::default()
         };
         let handle = ProxyServer::start(config, ca, hooks.clone(), events).await?;
@@ -129,6 +137,11 @@ impl ManagedListener {
     /// The bound address.
     pub fn local_addr(&self) -> Option<SocketAddr> {
         self.handle.as_ref().map(ProxyHandle::local_addr)
+    }
+
+    /// The listener's client byte counters (`None` once shut down).
+    pub fn counters(&self) -> Option<Arc<crate::proxy::ProxyCounters>> {
+        self.handle.as_ref().map(|h| h.counters().clone())
     }
 
     /// The bound port (0 once shut down).

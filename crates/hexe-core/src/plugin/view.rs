@@ -197,7 +197,14 @@ pub fn config_key(plugin: &str, view: &str) -> Option<String> {
     if !valid_plugin_id(plugin) || !valid_view_id(view) {
         return None;
     }
-    Some(format!("plugin-{}-{view}", plugin.replace('.', "-")))
+    Some(format!("plugin-{}-{view}", fold_plugin_id(plugin)))
+}
+
+/// A plugin id as it is written in a config key: every `.` as `-`. The one
+/// rule for view tables (`[plugin-…]`) and settings tables
+/// (`[plugins.…]`, [`plugin_key`](super::settings::plugin_key)).
+pub(super) fn fold_plugin_id(plugin: &str) -> String {
+    plugin.replace('.', "-")
 }
 
 /// The lens a view asks to be listed under (`Traffic`, `Findings`, …): 1

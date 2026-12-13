@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice              
+‹  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice      
 ┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ────────────────────────────────────────────┐
 ┃▸ ● ENABLED  Demo                          ┃│Demo                                                 │
 ┃                                           ┃│id       hexe.demo                                   │

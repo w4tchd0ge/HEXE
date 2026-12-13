@@ -360,9 +360,9 @@ pub(crate) fn mode_menu(set: &RecastSet, g: &RecastGroup) -> Vec<Entry> {
     out
 }
 
-/// The bench's right-click menu on a group (heading or member; the item is
-/// already shown): the group's verbs, then the item's.
-pub(crate) fn bench_menu(set: &RecastSet, g: &RecastGroup, collapsed: bool) -> Vec<Entry> {
+/// The group section of an item's right-click menu (the item is already
+/// shown): the group's verbs, then the item's.
+pub(crate) fn group_menu(set: &RecastSet, g: &RecastGroup, collapsed: bool) -> Vec<Entry> {
     let group = |c: GroupCmd, label: &str| -> Entry {
         Item::new(Action::RecastGroup(c)).label(label).into()
     };
@@ -390,55 +390,37 @@ pub(crate) fn bench_menu(set: &RecastSet, g: &RecastGroup, collapsed: bool) -> V
     out
 }
 
-/// The bench as drawn (`recast.md` §B.5): [`bench_order`] with each
-/// collapsed group reduced to its heading (`▶ (3) name`) over one row — the
-/// shown member when it is one of them, else the first. Headings carry
-/// their glyph: `▼ name` expanded.
-pub(crate) fn bench_shown(
+/// The items the lens switcher lists (`recast.md` §B.5), in tab order: a
+/// collapsed group is one item, the shown member when it is one of them,
+/// else the first. Each entry is the tab's display index and, for the item
+/// standing for a collapsed group, that group's member count.
+pub(crate) fn folded_tabs(
     set: &RecastSet,
     collapsed: &BTreeSet<GroupId>,
-) -> Vec<(usize, Option<String>, bool)> {
+) -> Vec<(usize, Option<usize>)> {
     let active = set.active_id();
-    let mut out = Vec::with_capacity(set.len());
-    let mut done: BTreeSet<GroupId> = BTreeSet::new();
-    for tab in set.tabs() {
-        match set.group_of(tab.id()) {
-            None => {
-                if let Some(i) = set.position(tab.id()) {
-                    out.push((i, None, false));
-                }
-            }
-            Some(g) if done.insert(g.id()) => {
-                let members: Vec<usize> = g
-                    .members()
-                    .iter()
-                    .filter_map(|m| set.position(m.tab))
-                    .collect();
-                if collapsed.contains(&g.id()) {
-                    let host = g
-                        .members()
-                        .iter()
-                        .find(|m| Some(m.tab) == active)
-                        .and_then(|m| set.position(m.tab))
-                        .or(members.first().copied());
-                    if let Some(i) = host {
-                        let head = format!("▶ ({}) {}", members.len(), g.name());
-                        out.push((i, Some(head), true));
-                    }
-                } else {
-                    for (k, i) in members.into_iter().enumerate() {
-                        let head = (k == 0).then(|| format!("▼ {}", g.name()));
-                        out.push((i, head, true));
-                    }
-                }
-            }
-            Some(_) => {}
-        }
-    }
-    out
+    set.tabs()
+        .iter()
+        .enumerate()
+        .filter_map(|(i, tab)| {
+            let Some(g) = set
+                .group_of(tab.id())
+                .filter(|g| collapsed.contains(&g.id()))
+            else {
+                return Some((i, None));
+            };
+            let members = g.members();
+            let host = members
+                .iter()
+                .find(|m| Some(m.tab) == active)
+                .or(members.first())
+                .map(|m| m.tab);
+            (host == Some(tab.id())).then_some((i, Some(members.len())))
+        })
+        .collect()
 }
 
-/// The bench order (`recast.md` §B.5): ungrouped tabs in tab order; a
+/// The marking order (`recast.md` §B.5): ungrouped tabs in tab order; a
 /// group at the place of its first member's tab, its members in order.
 /// Each entry: the tab's display index and the heading before it (the
 /// group's name, on the first member), and whether it is a member.
@@ -632,9 +614,9 @@ impl Recast {
         Some(Handled::Yes)
     }
 
-    /// Collapses or expands group `g` on the bench (`▼`/`▶`, this
-    /// session): a collapsed group shows its heading with the count and one
-    /// row, the shown member when it is one of them.
+    /// Collapses or expands group `g` in the switcher (`▶ (3)`, this
+    /// session): a collapsed group is one item with its member count, the
+    /// shown member when it is one of them.
     fn toggle_collapse(&mut self, g: GroupId, cx: &mut ToolCx) {
         let name = self
             .set
@@ -656,7 +638,7 @@ impl Recast {
         );
     }
 
-    /// `Remove from group` (the bench menu, the palette): the shown item
+    /// `Remove from group` (the item's menu, the palette): the shown item
     /// leaves its group and stays open; nothing is lost.
     fn remove_active_from_group(&mut self, cx: &mut ToolCx) {
         let Some(id) = self.set.active_id() else {
@@ -675,31 +657,12 @@ impl Recast {
         );
     }
 
-    /// The Recast tab under a right press on the rail's bench (a row or a
-    /// group heading), if it is one of Recast's: the bench lists Recast's
-    /// items first (`BENCH_TOOLS`), so the bench index is the index into
-    /// [`bench_shown`].
-    pub(super) fn bench_tab_at(&self, at: &crate::action::MouseAt) -> Option<usize> {
-        use crate::shell::quick_menu::ShellCmd;
-        let Some(HitTarget::Button(a)) = &at.target else {
-            return None;
-        };
-        let (Action::Shell(ShellCmd::Bench(n)) | Action::Shell(ShellCmd::BenchHeading(n))) = **a
-        else {
-            return None;
-        };
-        bench_shown(&self.set, &self.group_ui.collapsed)
-            .get(n)
-            .map(|(i, _, _)| *i)
-    }
-
-    /// The bench's right-click menu (mouse parity, `recast.md` §B.5) on the
-    /// shown item's row or its group's heading: every row is the same
-    /// [`Action`] as its key or dialog button. An item in no group offers
-    /// `Add to group…`.
-    pub(super) fn bench_menu_entries(&self) -> Vec<Entry> {
+    /// The group rows of the shown item's right-click menu (mouse parity,
+    /// `recast.md` §B.5): every row is the same [`Action`] as its key or
+    /// dialog button. An item in no group offers `Add to group…`.
+    pub(super) fn group_menu_entries(&self) -> Vec<Entry> {
         match self.active_group() {
-            Some(g) => bench_menu(&self.set, &g, self.group_ui.collapsed.contains(&g.id())),
+            Some(g) => group_menu(&self.set, &g, self.group_ui.collapsed.contains(&g.id())),
             None => vec![Item::new(Action::RecastGroup(GroupCmd::Dialog))
                 .label("Add to group…")
                 .into()],
@@ -801,7 +764,7 @@ impl Recast {
             cx.request(AppRequest::Confirm(Box::new(dialog)));
             return;
         }
-        // The opt-in length fix, visibly, in each member's editor first.
+        // The tab's length fix (on by default), visibly, in each member's editor first.
         for t in &cast {
             self.fix_length_before_send(*t);
         }
@@ -831,9 +794,9 @@ impl Recast {
         }
     }
 
-    // ---- Mark rows over the bench ------------------------------------------
+    // ---- Mark rows over the items -------------------------------------------
 
-    /// Marks or unmarks the shown item, then shows the next bench item (a
+    /// Marks or unmarks the shown item, then shows the next item (a
     /// run is `space space space`).
     pub(super) fn mark_toggle(&mut self) {
         let Some(id) = self.set.active_id() else {
@@ -1094,11 +1057,11 @@ pub(crate) struct MarksDone {
     marks: Option<Vec<usize>>,
 }
 
-/// Per-session group UI state: collapsed bench groups and the change-mark
+/// Per-session group UI state: collapsed groups and the change-mark
 /// workers' channel.
 #[derive(Debug)]
 pub(crate) struct GroupUi {
-    /// Bench groups drawn collapsed (`▶`), this session only.
+    /// Groups drawn collapsed (`▶`), this session only.
     pub(crate) collapsed: BTreeSet<GroupId>,
     tx: std::sync::mpsc::Sender<MarksDone>,
     rx: std::sync::mpsc::Receiver<MarksDone>,

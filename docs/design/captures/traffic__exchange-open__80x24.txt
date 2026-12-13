@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ ‹ back │ #11 · proxy · 13:41:17 UTC            coupon applied twice?
 ━ ▸ Request · 245 B ━━ brief  raw  hex ━│─ Response · 156 B ─ raw  hex  render ─
   1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created
@@ -20,5 +21,4 @@
                                         │
                                         │
                                         │
-                                        │
- 11/20 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu
+ 10/19 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu

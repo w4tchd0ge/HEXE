@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
+ 1 GET /account  +                                                                                                      
+ Target https://shop.test:443                                                                                   ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────────────────────────┐
+┃  1 GET /account?q=1 HTTP/1.1                             ┃│                                                          │
+┃  2 Host: shop.test                                       ┃│                                                          │
+┃  3 Cookie: prefs=eyJsYW5nIjoiZW4iLCJ0aGVtZSI6ImRhcmsifQ==┃│                                                          │
+┃  4                                                       ┃│                                                          │
+┃  5                                                       ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                      No response yet                     │
+┃                                                          ┃│            Appears after you send the request            │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃ Structural  method  path  /suffix  +header  +param  names┃│                                                          │
+┃ Inside  prefs>lang  prefs>theme                          ┃│                                                          │
+┃ path.segment  path[0]=account   1/4                      ┃│                                                          │
+┗━ Ln 1, Col 1 · 0/102 B ━━━━━━━━━━━━━━━━━ No body · CRLF ━┛└──────────────────────────────────────────────────────────┘
+ INSERTION  1/12 path.segment            Tab next · Enter checks · palette › structural · s repeat · m mark · Esc leave

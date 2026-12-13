@@ -25,7 +25,7 @@ A domain reference may exist locally in `docs/reference/` (gitignored, never com
 - Config: `serde` + `toml`; paths via `directories`.
 - External tools: `tokio::process::Command`; nmap XML (`quick-xml`/`serde`), ffuf JSON, subfinder JSONL.
 - Errors/logging: `thiserror` + `anyhow`; `tracing` + `tracing-subscriber` to a log file (never stdout).
-- Persistence: project file (history, repeater tabs, sitemap, scope); `rusqlite` acceptable.
+- Persistence: project file (history, Recast tabs, sitemap, scope); `rusqlite` acceptable.
 - Testing: `cargo test`, `insta` snapshots of `TestBackend` frames, `proptest`, proxy integration tests against a local echo server.
 
 ## 3. Architecture
@@ -42,8 +42,8 @@ Hard separation of engine/core and TUI, connected only by typed messages.
                 ▼                                 │
 ┌───────────────────────── Engine core (async) ─────────────────────────┐
 │  Proxy (MITM, CA, intercept queue)  │  HTTP request engine (send)      │
-│  Repeater  │  Intruder  │  Scanner  │  Sitemap  │  Scope  │  Comparer  │
-│  Decoder   │  OAST/Collaborator-like client  │  Project persistence    │
+│  Recast  │  Ritual  │  Scanner  │  Sitemap  │  Scope  │  Scry          │
+│  Transmuter  │  Oracle (OAST client)  │  Project persistence           │
 │  Tool runner (nmap/ffuf/subfinder/…) with a common adapter trait       │
 │  Extension host (plugin API + lifecycle)                               │
 └────────────────────────────────────────────────────────────────────────┘
@@ -58,13 +58,13 @@ Hard separation of engine/core and TUI, connected only by typed messages.
 | Tab | Purpose | v1 priority |
 |---|---|---|
 | Proxy | Intercept, view/edit, forward/drop live HTTP/S + WebSocket traffic; history | P0 |
-| Repeater | Edit and re-send single requests, multi-tab, history per tab | P0 |
-| Intruder | Injection points, payload sets, result table | P1 |
+| Recast | Edit and re-send single requests, multi-tab, history per tab | P0 |
+| Ritual | Injection points, payload sets, result table | P1 |
 | Target / Sitemap | Tree of hosts/paths; scope management | P1 |
 | Scanner | Passive + active checks producing issues | P2 |
-| Decoder / Encoder | URL/base64/hex/HTML/JWT transforms | P1 |
-| Comparer | Diff two requests/responses | P2 |
-| OAST | Collaborator-like out-of-band client (may start as stub) | P2 |
+| Transmuter (encode / decode) | URL/base64/hex/HTML/JWT transforms | P1 |
+| Scry | Diff two requests/responses | P2 |
+| Oracle (OAST) | Out-of-band interaction client (may start as stub) | P2 |
 | Tools | Run & parse nmap / ffuf / subfinder / etc. | P1 |
 | Extensions | Load, list, enable/disable, unload plugins | P2 |
 | Logger / Event log | All traffic + app events, searchable | P1 |
@@ -90,8 +90,8 @@ For every interactive element: reachable/operable by keyboard (focus traversal, 
 ```toml
 [editors]
 default = "builtin"            # builtin | $EDITOR | explicit command
-repeater = "nvim"
-intruder = "hx"
+recast   = "nvim"
+ritual   = "hx"
 body     = "nano"
 nvim = "nvim {file}"           # command templates may reference {file}
 ```
@@ -102,12 +102,12 @@ Non-builtin: write buffer to temp file, suspend TUI cleanly, spawn editor, wait,
 
 | Action | Default | Context |
 |---|---|---|
-| Send request | `ctrl+space` | Repeater |
-| Repeater history next / prev | `ctrl+shift+.` / `ctrl+shift+,` | Repeater |
-| Repeater tab next / prev | `ctrl+.` / `ctrl+,` | Global/Repeater |
-| Send selection/request to Repeater | `ctrl+r` | Any message view |
-| Switch to Repeater tab | `ctrl+shift+r` | Global |
-| Send to Intruder (+ selection → injection point) | `ctrl+i` | Message view w/ selection |
+| Send request | `ctrl+space` | Recast |
+| Recast history next / prev | `ctrl+shift+.` / `ctrl+shift+,` | Recast |
+| Recast tab next / prev | `ctrl+.` / `ctrl+,` | Global/Recast |
+| Send selection/request to Recast | `ctrl+r` | Any message view |
+| Switch to Recast tab | `ctrl+shift+r` | Global |
+| Send to Ritual (+ selection → injection point) | `ctrl+i` | Message view w/ selection |
 | Toggle intercept | `ctrl+t` | Proxy |
 | Forward / Drop | `ctrl+f` / `ctrl+d` | Proxy intercept |
 | Command palette | `ctrl+shift+p` | Global |
@@ -123,14 +123,14 @@ Where a terminal can't distinguish a chord, provide a documented alternate shown
 - Token-aware double-click and keyboard "expand selection to token": cookie value → whole value; param name → whole name; param value → whole value; header value → whole value; URL path segment → segment. Triple-click / expand-again → line; again → region.
 - Selection reveals quick actions in the status bar.
 - Copy as curl / Copy URL / Copy as HTTP request.
-- Smart paste: raw HTTP request or curl command into Repeater parses into a request.
+- Smart paste: raw HTTP request or curl command into Recast parses into a request.
 - Selection state shared with Actions so `ctrl+i`/`ctrl+r` act on exactly what's highlighted.
 
 ## 11. External FOSS tool integration
 
 - `Tool` trait: `command(target, opts) -> Command`, `parse(output) -> ToolResult`, `into_findings(result) -> Vec<Finding>`.
 - Adapters: nmap (`-oX -`), ffuf (`-of json`), subfinder (`-oJ`). Extensible via config without code.
-- Presence detection + install hints; live stdout streaming; results flow into Sitemap/Scope/Target and can seed Intruder/Scanner.
+- Presence detection + install hints; live stdout streaming; results flow into Sitemap/Scope/Target and can seed Ritual/Scanner.
 - Never run against a host unless in scope or confirmed; show the exact command before running.
 
 ## 12. Extensibility
@@ -144,7 +144,7 @@ Plugins can add a tab, HTTP handler, scan check, context-menu items, message-edi
 ## 14. Using the domain reference
 
 - Raw bytes are the message; text and fields are views.
-- Insertion points = byte-range + encoding rules; shared by Intruder & Scanner; validated non-overlapping.
+- Insertion points = byte-range + encoding rules; shared by Ritual & Scanner; validated non-overlapping.
 - OAST: payloads are tokens tied to a client secret; interactions (DNS/HTTP/SMTP) polled and attached to issues.
 - Issues: name, detail, remediation, severity (HIGH/MEDIUM/LOW/INFO), confidence (CERTAIN/FIRM/TENTATIVE), evidence pairs, optional interactions.
 - Scan checks: passive vs active; per-host / per-request / per-insertion-point; consolidation/dedup.

@@ -86,7 +86,7 @@ a single keypress.
    `Alt+M` for the context menu. The **pivot popup** leads the menu's first
    section (`menu::pivot_entries`), computed off-thread from the entity graph
    (`EngineHandle::graph().pivots`). Rows group into **Send** (Recast, Ritual,
-   Comparer, Transmuter), **Related** (same host / param / session, with `Count`
+   Scry, Transmuter), **Related** (same host / param / session, with `Count`
    chips), **Evidence** (findings/canary/Oracle that cite this row), and
    **Orchestrate** for hosts/services.
 3. **Send to Recast.** Press **`Ctrl+R`** (`recast.send_to`), or pick *Open in
@@ -165,8 +165,11 @@ single-packet race.
 1. **Open the requests.** `Ctrl+R` from history to open each in a Recast tab;
    `Ctrl+N` for a blank tab; `F2` renames; `Ctrl+W` closes.
 2. **Edit freely.** Each tab is a byte-exact editor. If `Content-Length` drifts
-   from the body, the bottom border warns `! Content-Length … ≠ body … · Alt+K
-   fixes`; **`Alt+K`** fixes it as one undo step (never behind your back).
+   from the body, the bottom border says `Content-Length … → … on cast`: the
+   tab fixes it in the editor, as one undo step, just before each cast. Switch
+   that off per tab (request menu, *Auto length*) to cast a
+   wrong length on purpose; the border then warns `! Content-Length … ≠ body …
+   · Alt+K fixes`, and **`Alt+K`** fixes it once.
 3. **Bind the tabs** into an ordered group from the tab menu / bind icon; bound
    tabs show an order number and a shared group underline. Order them from the
    tab menu (*Move earlier/later*) — note `Alt+←`/`Alt+→` are Recast **history**,

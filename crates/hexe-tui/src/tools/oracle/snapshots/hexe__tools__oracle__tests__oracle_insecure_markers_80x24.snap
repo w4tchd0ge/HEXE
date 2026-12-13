@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1665
 expression: app.screen()
 ---
-‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings         ›
  Interactions 0    Payloads 0          ! http ! no cert ✗ unreachable [ Retry ] 
  Payload  none yet · Alt+C copies a new one                        [ Copy new ] 
 ┏ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

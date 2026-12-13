@@ -1,0 +1,28 @@
+# GraphQL field suggestions (SC7). A document check: the document at its
+# carrier is replaced with one asking for a field that does not exist (a
+# `hexe…` name); a server with suggestions on answers "Did you mean …" with
+# a real field name. The baseline counts: a "Did you mean" help text the
+# original page already shows is not news. Safe (a read).
+[check]
+id = "graphql-field-suggestions"
+name = "GraphQL suggests field names"
+kind = "single"
+severity = "info"
+tags = ["graphql", "information-disclosure"]
+contexts = ["body.json.query", "param.query", "body.form.query"]
+payloads = ["query{hexeUnkn0wnField}"]
+description = "An unknown field was answered with a \"Did you mean\" suggestion naming a real field, which leaks the schema even when introspection is off."
+verify = "Read the suggestion in the response: it names a real field. Field suggestions let anyone rebuild the schema one guess at a time."
+remediation = "Turn off field suggestions in production error messages (most GraphQL servers have a switch for it)."
+references = ["CWE-209"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # a help text on every page is not a suggestion
+  patterns = ['Did you mean \\?["\x27][_A-Za-z]']
+
+[check.run]
+calibrate = false
+max_requests = 2

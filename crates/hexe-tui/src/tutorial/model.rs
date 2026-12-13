@@ -347,6 +347,16 @@ pub enum TourWhen {
     /// A plugin's tab is shown with its view in it (`plugin-views.md`
     /// tutorial checklist): the first time any plugin tab is.
     PluginTab,
+    /// An insertion dropdown listed a check row ending in `…` (its params
+    /// form follows; SC5, `scanner-params.md` tutorial checklist). Shown
+    /// once the menu is closed (a tour never covers an overlay).
+    ParamsCheckRow,
+    /// The Scanner is shown with an out-of-band task listening or reopened
+    /// late (SC3, `scanner-oast.md` tutorial checklist).
+    ScanOast,
+    /// The insertion reveal drew an Inside strip (SC7,
+    /// `insertion-layered.md` tutorial checklist).
+    InsertionInside,
 }
 
 /// One step of a first-visit tour: a Look line at an anchor.
@@ -425,6 +435,18 @@ pub enum Moment {
     /// A passive issue appeared while the Scanner was not on screen (SC2,
     /// `scanner-issues.md` tutorial checklist).
     PassiveIssueElsewhere,
+    /// A pair issue's strip was opened for the first time (SC5,
+    /// `scanner-params.md` tutorial checklist).
+    PairIssueOpened,
+    /// A finished out-of-band scan got a late Oracle reply while the
+    /// Scanner was not on screen (SC3, `scanner-oast.md` tutorial checklist).
+    LateHitElsewhere,
+    /// The insertion reveal showed points inside an encoded value for the
+    /// first time (SC7, `insertion-layered.md` tutorial checklist).
+    LayeredReveal,
+    /// Traffic › `proxy` showed its hide list hiding rows for the first
+    /// time (playtest B8, QA-2903; `proxy-history.md` tutorial checklist).
+    AssetsHidden,
 }
 
 /// A live tip (`tour.md` §12).
@@ -995,10 +1017,11 @@ mod tests {
         let tours = parse_tours(TOURS_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
             tours.len(),
-            14,
+            17,
             "one tour per lens or tool of the brief, the withheld variable's, the \
-             plugin tab's (TV4), the Map card's Facts (EG5) and the Transmuter \
-             recipe view's (TX-T8)"
+             plugin tab's (TV4), the Map card's Facts (EG5), the Transmuter \
+             recipe view's (TX-T8), the params check row's (SC5), the out-of-band scan's (SC3 `scan-oast`) \
+             and the Inside strip's (SC7 `insertion-inside`)"
         );
         let tips = parse_tips(TIPS_TOML).unwrap_or_else(|e| panic!("{e}"));
         // QA-2609.3: no count trivia. Every moment of the closed set has
@@ -1025,7 +1048,11 @@ mod tests {
                 | UntaggedHost
                 | TransmuterChain
                 | TransmuterSuggest
-                | PassiveIssueElsewhere => true,
+                | PassiveIssueElsewhere
+                | PairIssueOpened
+                | LateHitElsewhere
+                | LayeredReveal
+                | AssetsHidden => true,
             }
         }
         let every_moment = {
@@ -1049,6 +1076,10 @@ mod tests {
                 TransmuterChain,
                 TransmuterSuggest,
                 PassiveIssueElsewhere,
+                PairIssueOpened,
+                LateHitElsewhere,
+                LayeredReveal,
+                AssetsHidden,
             ]
         };
         assert!(every_moment.iter().all(|m| listed(*m)));

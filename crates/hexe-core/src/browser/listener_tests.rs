@@ -42,6 +42,8 @@ pub(super) struct Harness {
     pub(super) scope: SharedScope,
     pub(super) listener: ManagedListener,
     pub(super) events: mpsc::UnboundedReceiver<EngineEvent>,
+    /// The colours this listener's pages are drawn in.
+    pub(super) pages: crate::page::SharedPageStyle,
 }
 
 impl Harness {
@@ -65,8 +67,8 @@ pub(super) async fn harness(scope: Scope, block: bool) -> Harness {
     harness_with(scope, block, UpstreamTls::InsecureNoVerify).await
 }
 
-/// [`harness`] with the upstream TLS policy `tls` (the product default
-/// verifies; most tests talk to self-signed local origins).
+/// [`harness`] with the upstream TLS policy `tls` (most tests talk to
+/// self-signed local origins, as the product does by default).
 pub(super) async fn harness_with(scope: Scope, block: bool, tls: UpstreamTls) -> Harness {
     harness_client(
         scope,
@@ -88,6 +90,7 @@ pub(super) async fn harness_client(scope: Scope, block: bool, client: ClientConf
     let ca = trust::load_or_create(&project).unwrap();
     let scope = SharedScope::new(scope);
     let (tx, events) = mpsc::unbounded_channel();
+    let pages = crate::page::SharedPageStyle::default();
     let listener = ManagedListener::start(
         ca.clone(),
         scope.clone(),
@@ -104,6 +107,7 @@ pub(super) async fn harness_client(scope: Scope, block: bool, client: ClientConf
             client,
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: OwnListeners::default(),
+            pages: pages.clone(),
         },
     )
     .await
@@ -115,6 +119,7 @@ pub(super) async fn harness_client(scope: Scope, block: bool, client: ClientConf
         scope,
         listener,
         events,
+        pages,
     }
 }
 
@@ -464,7 +469,16 @@ async fn refused_hosts_are_never_dialled() {
     assert!(head.contains("text/html"));
     let body = String::from_utf8_lossy(&body).into_owned();
     assert!(body.contains("Refused by HEXE"), "{body}");
-    assert!(body.contains("is outside this project's scope"), "{body}");
+    assert!(
+        body.contains("is outside this project&#39;s scope"),
+        "{body}"
+    );
+    // D2: both ways out are on the page.
+    assert!(body.contains("Add it to the scope"), "{body}");
+    assert!(
+        body.contains("Settings › Browser › Refuse out of scope"),
+        "{body}"
+    );
     // … a sub-resource a plain refusal.
     let (status, head, body) =
         proxy_get(h.addr(), &url, "127.0.0.1", "Sec-Fetch-Mode: no-cors\r\n").await;
@@ -669,6 +683,7 @@ async fn the_listener_is_loopback_only_and_closes_on_shutdown() {
         client: ClientConfig::default(),
         first_exchange_id: FIRST_EXCHANGE_ID,
         own_listeners: OwnListeners::default(),
+        pages: crate::page::SharedPageStyle::default(),
     };
     let err = ManagedListener::start(
         ca.clone(),
@@ -731,7 +746,7 @@ pub(super) async fn is_hexe_listener(addr: SocketAddr) -> bool {
         }
     };
     let _ = tokio::time::timeout(Duration::from_secs(2), read).await;
-    String::from_utf8_lossy(&buf).contains("HEXE's browser")
+    String::from_utf8_lossy(&buf).contains("HEXE&#39;s browser")
 }
 
 /// No scope (user decision 2026-11-20, supersedes QA-1770's refusal): this
@@ -806,7 +821,7 @@ async fn no_scope_proxies_loopback_but_refuses_own_ports_and_link_local() {
         let body = String::from_utf8_lossy(&body).into_owned();
         assert!(body.contains("Refused by HEXE"), "{body}");
         assert!(
-            !body.contains("<h1>HEXE's browser</h1>"),
+            !body.contains("HEXE&#39;s browser</h1>"),
             "never the landing page"
         );
     }
@@ -851,13 +866,28 @@ async fn an_excludes_only_scope_refuses_only_the_excluded_origin() {
             .with_ports(&excluded.port().to_string())
             .unwrap(),
     );
-    let h = harness(scope, true).await;
+    // QA-2904: with the out-of-scope switch off (the default), too.
+    let h = harness(scope, false).await;
     let url = format!("http://127.0.0.1:{}/", excluded.port());
-    let (status, head, _) = proxy_get(h.addr(), &url, "127.0.0.1", "").await;
+    // A sub-resource (or a tool): the plain refusal.
+    let (status, head, body) = proxy_get(h.addr(), &url, "127.0.0.1", "").await;
     assert_eq!(status, 403);
     assert!(head
         .to_ascii_lowercase()
-        .contains("x-hexe-refused: out-of-scope"));
+        .contains("x-hexe-refused: excluded"));
+    assert!(head.contains("text/plain"), "{head}");
+    assert_eq!(body, b"Refused by HEXE: excluded by this project's scope\n");
+    // A navigation: the page.
+    let (status, head, body) =
+        proxy_get(h.addr(), &url, "127.0.0.1", "Sec-Fetch-Mode: navigate\r\n").await;
+    assert_eq!(status, 403);
+    assert!(head.contains("text/html"), "{head}");
+    let body = String::from_utf8_lossy(&body).into_owned();
+    assert!(
+        body.contains("is excluded by this project&#39;s scope"),
+        "{body}"
+    );
+    assert!(body.contains("does not depend on"), "{body}");
     let url = format!("http://127.0.0.1:{}/", other.port());
     let (status, _, _) = proxy_get(h.addr(), &url, "127.0.0.1", "").await;
     assert_eq!(status, 200);
@@ -974,8 +1004,8 @@ async fn a_name_resolving_to_an_own_listener_is_refused_at_connect_time() {
 }
 
 /// QA-1765: the pin never hides a real upstream certificate error. HEXE
-/// verifies the upstream itself (`[proxy] upstream_tls_verify`, on by
-/// default); a self-signed origin is answered with HEXE's own `502` naming
+/// verifies the upstream itself when `[proxy] upstream_tls_verify` is on
+/// (off by default); a self-signed origin is answered with HEXE's own `502` naming
 /// the TLS failure — inside the pinned TLS session, so the browser shows
 /// that page instead of its interstitial — and the origin gets no request.
 #[tokio::test]
@@ -998,6 +1028,23 @@ async fn an_invalid_upstream_certificate_is_surfaced_not_hidden() {
         "{head}{body}"
     );
     assert!(!body.contains(MARKER));
+    // D1: the navigation gets the page, in parts: what failed, the
+    // instruction block, the raw error apart.
+    assert!(head.contains("text/html"), "{head}");
+    assert!(
+        body.contains("<h1>Secure connection to 127.0.0.1 failed</h1>"),
+        "{body}"
+    );
+    assert!(body.contains("<h2>What you can do</h2>"), "{body}");
+    assert!(
+        body.contains(
+            "Verify upstream TLS is on in this project. To test this host anyway, turn it \
+             off in <code>Settings › Proxy</code> (HEXE ships with it off)."
+        ),
+        "{body}"
+    );
+    assert!(body.contains("<h2>Technical details</h2>"), "{body}");
+    assert!(body.contains("<pre>invalid peer certificate"), "{body}");
     assert_eq!(
         hits.load(Ordering::SeqCst),
         0,
@@ -1012,4 +1059,58 @@ async fn an_invalid_upstream_certificate_is_surfaced_not_hidden() {
         }
     }
     assert!(saw, "an upstream-tls error event");
+}
+
+/// Playtest D1/D2: one shared style colours every page the listener serves
+/// — its own (landing, refusal) and the proxy's error page — and a theme
+/// change (the handle set again) re-colours the next answer.
+#[tokio::test]
+async fn every_page_follows_the_shared_style() {
+    use crate::page::{PageStyle, Rgb};
+    let h = harness(scope_of(&["127.0.0.1"]), true).await;
+    // An in-scope port nobody listens on: the proxy's own error page.
+    let closed = {
+        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let nav = "Sec-Fetch-Mode: navigate\r\n";
+    let dead = format!("http://127.0.0.1:{closed}/");
+    let pages = |h: &Harness| {
+        let addr = h.addr();
+        let dead = dead.clone();
+        async move {
+            let mut out = Vec::new();
+            for (url, host, status) in [
+                ("http://hexe/", "hexe", 200),
+                ("http://out.test/", "out.test", 403),
+                (dead.as_str(), "127.0.0.1", 502),
+            ] {
+                let (got, head, body) = proxy_get(addr, url, host, nav).await;
+                assert_eq!(got, status, "{url}: {head}");
+                assert!(head.contains("text/html"), "{url}: {head}");
+                out.push(String::from_utf8_lossy(&body).into_owned());
+            }
+            out
+        }
+    };
+    let dark = PageStyle::DARK.background.to_string();
+    for body in pages(&h).await {
+        assert!(body.contains(&format!("background:{dark}")), "{body}");
+    }
+    h.pages.set(PageStyle {
+        background: Rgb(0x12, 0x34, 0x56),
+        ..PageStyle::LIGHT
+    });
+    for body in pages(&h).await {
+        assert!(body.contains("background:#123456"), "{body}");
+        assert!(!body.contains(&dark), "{body}");
+    }
+    // The text bodies carry no colour at all.
+    let (_, head, body) = proxy_get(h.addr(), &dead, "127.0.0.1", "Accept: */*\r\n").await;
+    assert!(head.contains("text/plain"), "{head}");
+    assert!(
+        body.starts_with(b"hexe: "),
+        "{}",
+        String::from_utf8_lossy(&body)
+    );
 }

@@ -3,14 +3,14 @@ source: crates/hexe-tui/src/shell/space_tests.rs
 assertion_line: 100
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
-    # Method Host             Path                            Status  Size      
-    1 POST   www.example.com  /login?next=/account               302  1037      
-▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      
- ●  3 GET    api.example.com  /static/app.js                     500  1111      
- *  4 GET    www.example.com  /search?q=hexe                     200  1148      
+   #▼ Method Host             Path                            Status  Size      
+   20 GET    www.example.com  /                                  200  1740      
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703      
+   18 GET    api.example.com  /static/app.js                     500  1666      
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Go                  Act on #2           Find                App               
+  Go                  Act on #19          Find                App               
   Traffic       20  ▸ recast              / filter            modes…            
   Held           0    ritual              ; search bodies     bench          0  
   Map            0    scan points         . pivot             event log         

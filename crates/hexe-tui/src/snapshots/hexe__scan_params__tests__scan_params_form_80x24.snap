@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/scan_params_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+         ┏ stored-probe · parameters ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         
+         ┃ Reads the marker back from a second page.                  ┃         
+         ┃                                                            ┃         
+         ┃ ▸ Read URL *     http://shop.test/profile                  ┃         
+         ┃                  in scope                                  ┃         
+         ┃   Label          (none)   default: x1                      ┃         
+         ┃   Token          (none)                                    ┃         
+         ┃                                                            ┃         
+         ┃ Target http://shop.test:80 · in scope                      ┃         
+         ┃ [ Scan ]   [ Defaults ]   [ Cancel ]                       ┃         
+         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic │ Intercept off                Tab next field · Enter run · Esc cancel

@@ -100,7 +100,7 @@ fn unicode_cells(s: &str) -> usize {
 /// Overlays touching `span`, in drawing order (custom, insertion, match).
 /// `overlays` is sorted by start and none is longer than `reach` bytes, so
 /// only those starting at most `reach` before `span` are looked at (H3
-/// QA: with 20k Comparer differences every row scanned all earlier ones).
+/// QA: with 20k Scry differences every row scanned all earlier ones).
 fn overlays_in(overlays: &[Overlay], span: Span, reach: usize) -> Vec<Overlay> {
     let end = overlays.partition_point(|o| o.span.start <= span.end);
     let from = span.start.saturating_sub(reach);
@@ -244,6 +244,7 @@ impl Editor {
             gutter: g.gutter,
             text: g.text,
             status: g.status,
+            footer: g.footer,
             cursor,
         }
     }

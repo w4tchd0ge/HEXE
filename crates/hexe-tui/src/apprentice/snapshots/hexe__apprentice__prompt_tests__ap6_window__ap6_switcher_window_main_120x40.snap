@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
-assertion_line: 58
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- Intercept   HTTP history   WebSockets history                                                                          
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                    No traffic yet                                                    │
-│                                         Point your browser at 127.0.0.1:8080                                         │
-│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
-│                                               Ctrl+T toggles intercept                                               │
-│                                     Select a row · . pivots to every next action                                     │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                  ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓│
-│                                                  ┃ about  no selection attached                                     ┃│
-└──────────────────────────────────────────────────┃ main   #1 cart API ↻   #2 jwt audit •   #3 upload fuzz ✗   +2    ┃┘
-┌ Request ─────────────────────────────────────────┃                                                                  ┃┐
-│                                                  ┃ Ready · qwen on 127.0.0.1:11434                                  ┃│
-│                                                  ┃ Ask about what is on screen. It reads this project through       ┃│
-│                                                  ┃ read-only tools.                                                 ┃│
-│                                                  ┃ Anything it hands over shows up here. Nothing is sent to a       ┃│
-│                                                  ┃ target.                                                          ┃│
-│                                                  ┃                                                                  ┃│
-│                    No request selected           ┃                                                                  ┃│
-│                Select one in HTTP history        ┃                                                                  ┃│
-│               Ctrl+R Recast · Alt+I Ritual       ┃                                                                  ┃│
-│                                                  ┃                                                                  ┃│
-│                                                  ┃                                                                  ┃│
-│                                                  ┃                                                                  ┃│
-│                                                  ┃                                                                  ┃│
-│                                                  ┃ > ask the Apprentice · main…                                     ┃│
-│                                                  ┃                                                                  ┃│
-└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
- Apprentice │ 127.0.0.1:8080 · Intercept off                              M-Z open · Enter send · Sh-F9 halt · Esc hide
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                     No traffic yet                      │                                                              
+          Point your browser at 127.0.0.1:8080     ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+  Get the CA certificate at http://127.0.0.1:8080/c┃ about  no selection attached                                     ┃─
+                Ctrl+T toggles intercept           ┃ main   #1 cart API ↻   #2 jwt audit •   #3 upload fuzz ✗   +2    ┃ 
+      Select a row · . pivots to every next action ┃                                                                  ┃ 
+                                                   ┃ Ready · qwen on 127.0.0.1:11434                                  ┃ 
+                                                   ┃ Ask about what is on screen. It reads this project through       ┃ 
+                                                   ┃ read-only tools.                                                 ┃ 
+                                                   ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
+                                                   ┃ target.                                                          ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┃ > ask the Apprentice · main…                                     ┃ 
+                                                   ┃                                                                  ┃ 
+                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Apprentice │ Intercept off          Enter send · M-Z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

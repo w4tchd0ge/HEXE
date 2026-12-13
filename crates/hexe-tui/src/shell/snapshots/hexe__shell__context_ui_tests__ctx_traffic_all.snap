@@ -1,16 +1,16 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
-assertion_line: 89
+assertion_line: 100
 expression: at_every_size(&mut l)
 ---
 80x24:
  Traffic ▾ all ▾       from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause  24 
  2/24 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
- Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #2 · ritual · 11-14 22:13 UTC                                
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #23 · ritual · 11-14 22:13 UTC                               
  2/24 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu 
 200x60:
- ◆               │ all ▾     from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 │ #2 · ritual · 11-14 22:13 UTC                                                                                         
+ ◆               │ all ▾     from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 │ #23 · ritual · 11-14 22:13 UTC                                                                                        
  Traffic › 2/24 │ Intercept off                               Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ all ▾     from proxy recast ritual ffuf  2xx  24 

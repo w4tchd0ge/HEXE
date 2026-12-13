@@ -25,5 +25,5 @@ expression: app.screen()
 │ ▸ Keymap      •1 │┃ [recast] "recast.history_prev" ──────────────────────────┃
 │ ── read-only ──  │┃ Previous request in history · Enter changes Ctrl+Shift+,…┃
 │   Editors        │┃ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                 ┃
-└ ↓ 4 more ────────┘┗ ↓ 67 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+└ ↓ 4 more ────────┘┗ ↓ 68 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off     Enter change · Del remove · / search · ^P palette

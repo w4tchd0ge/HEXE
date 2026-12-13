@@ -1,65 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 3377
+assertion_line: 3879
 expression: "draw(&s, w, h)"
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
- 1 GET /account  +                                                                                                                                                                                      
- Target https://192.0.2.10:443                                                                                                                                                                  ^L edit 
- Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                                                                  M-T change 
-┌ Request ─────────────────────────────────────────────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────────────────────────────────────────────┐
-│  1 GET /account?tab=1 HTTP/1.1                                                                   ││                                                                                                  │
-│  2 Host: app.example                                                                             ││                                                                                                  │
-│  3 User-Agent: Mozilla/5.0                                                                       ││                                                                                                  │
-│  4 Cookie: sid=abc123                                                                            ││                                                                                                  │
-│  5 Authorization: Bearer t0k                                                                     ││                                                                                                  │
-│  6                                                                                               ││                                                                                                  │
-│  7                                                                                               ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                       ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       │
-│                                                                       ┃▸ ✓ #1234 GET /account · Cookie, Auth · 200 · proxy … ┃                                                                       │
-│                                                                       ┃    #1201 GET /static/app.js · 200 · proxy 12:03      ┃                                                                       │
-│                                                                       ┃──────────────────────────────────────────────────────┃                                                                       │
-│                                                                       ┃    Plain GET (no session)                            ┃                                                                       │
-│                                                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                          No response yet                                         │
-│                                                                                                  ││                                Appears after you send the request                                │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-└─ Ln 1, Col 1 · 0/122 B ───────────────────────────────────────────────────────── No body · CRLF ─┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Recast › Menu │ 127.0.0.1:8080 · Intercept off                                                                                                                      Enter run · Esc close · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ Recast ▾ 1 GET /account  to https://192.0.2.10:443                                                                                                                                   
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │ Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                                                M-T change 
+  Held         0 │─ Request · 122 B ─────────────────────────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────────────────────────
+  Map          0 │  1 GET /account?tab=1 HTTP/1.1                                                            │                                                                                          
+  Findings     – │  2 Host: app.example                                                                      │                                                                                          
+  Signals      0 │  3 User-Agent: Mozilla/5.0                                                                │                                                                                          
+  Jobs         0 │  4 Cookie: sid=abc123                                                                     │                                                                                          
+                 │  5 Authorization: Bearer t0k                                                              │                                                                                          
+                 │  6                                                                                        │                                                                                          
+  Bench          │  7                                                                                        │                                                                                          
+▸ Recast       1 │                                                                                           │                                                                                          
+  Ritual       0 │                                                                                           │                                                                                          
+  Scanner      0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                      ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                        
+                 │                                                      ┃▸ ✓ #1234 GET /account · Cookie, Auth · 200 · proxy … ┃                                                                        
+                 │                                                      ┃    #1201 GET /static/app.js · 200 · proxy 12:03      ┃                                                                        
+                 │                                                      ┃──────────────────────────────────────────────────────┃                                                                        
+                 │                                                      ┃    Plain GET (no session)                            ┃                                                                        
+                 │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                        
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                      No response yet                                     
+                 │                                                                                           │                            Appears after you send the request                            
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │                                                                                          
+ Recast › Menu │ Intercept off                                                                                                                                       Enter run · Esc close · ^P palette

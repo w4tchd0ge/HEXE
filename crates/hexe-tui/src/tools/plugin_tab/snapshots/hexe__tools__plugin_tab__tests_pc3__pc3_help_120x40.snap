@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
+assertion_line: 219
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+          ┃› plugin commands                                                                                 ┃──────────
+          ┃ Here: global > proxy > history > list                                                            ┃          
+          ┃                                                                                                  ┃          
+          ┃ Plugin commands                                                                                  ┃          
+          ┃   ◇ acme.oast: Scan hosts · suggests F5 ················································· no key ┃          
+          ┃   ◇ acme.oast: Clear callbacks ·························································· no key ┃          
+          ┃   ◇ zeta.tools: Export notes ······························································· F11 ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+  Get the ┃                                                                                                  ┃──────────
+          ┃                                                                                                  ┃          
+      Sele┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
+ Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

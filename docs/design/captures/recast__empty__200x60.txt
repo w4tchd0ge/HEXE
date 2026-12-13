@@ -1,60 +1,60 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ Recast ▾
-                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ]
-  Traffic      – │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ───────────────────────────────────────────────────────────────────────────────
-  Held         0 │                                                                                           │
-  Map          0 │                                                                                           │
-  Findings     – │                                                                                           │
-  Signals      0 │                                                                                           │
-  Jobs         0 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Bench          │                                                                                           │
-  nothing pinned │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                      No request yet                                       │
-                 │                            Ctrl+R on any message sends it here                            │                                      No response yet
-                 │                            Or paste a request or curl command                             │                            Appears after you send the request
-                 │                               Ctrl+N opens a blank request                                │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Apprentice   0 │                                                                                           │
-  ○ off          │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Proxy          │                                                                                           │
-  ○ 127.0.0.1    │                                                                                           │
-    :8080        │                                                                                           │
-  Intercept off  │                                                                                           │
+                 │
+  Traffic      – │
+  Held         0 │
+  Map          0 │
+  Findings     – │
+  Signals      0 │
+  Jobs         0 │
+                 │
+                 │
+  Bench          │
+▸ Recast       0 │
+  Ritual       0 │
+  Scanner      0 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    Recast is empty
+                 │
+                 │                                                              Requests you send here with Ctrl+R, or start from scratch.
+                 │
+                 │                                                                                    ^N new request
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
  Recast › Request │ Intercept off                                                                                                   ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

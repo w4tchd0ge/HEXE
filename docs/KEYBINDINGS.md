@@ -15,11 +15,13 @@ HEXE opens in the **lens shell** (`[ui] shell = "lens"`, the default; see
 
 - the **navigation menu** (`shell.go_menu`, `Ctrl+G`): one letter per lens
   (Traffic, Held, Map, Findings, Signals, Jobs, Apprentice), Recast, Ritual,
-  the other tools and bench items 1–9 (going there only navigates: a new
-  item is `recast.tab_new` / `ritual.tab_new`);
+  the other tools and the Bench tools (`1`–`3`: Recast, Ritual, Scanner).
+  Going there only navigates: a new item is `recast.tab_new` /
+  `ritual.tab_new`;
 - the **Space menu** (`leader.open`, `Space` in a list, `Alt+;` anywhere):
   go to a lens, act on the selection, find, app actions;
-- the **rail** (150 columns and wider): click a lens or a bench item;
+- the **rail** (150 columns and wider): click a lens or a Bench tool (one
+  row per tool with its item count; opening one never creates an item);
 - the **context line**: click a view (`all  proxy  sockets`) or a chip;
 - the command palette (`Ctrl+Shift+P`): every action, including every *Go to
   <Tool>* and *Go to <Lens>* row, with its live key;
@@ -195,8 +197,8 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Transmuter › recipe view, Operations (pane or picker) | `global > transmuter_recipe > transmuter_catalog` |
 | Transmuter › recipe view, Input / Output | `global > transmuter_recipe > editor` |
 | Transmuter › recipe view, a dialog open | `global > transmuter_recipe > text_input` |
-| Comparer › Item 1 / Item 2 lists | `global > comparer > list` |
-| Comparer › Item 1 diff / Item 2 diff | `global > comparer > editor` |
+| Scry › Item 1 / Item 2 lists | `global > scry > list` |
+| Scry › Item 1 diff / Item 2 diff | `global > scry > editor` |
 | Findings › Findings list | `global > findings > finding_list > list` |
 | Findings › Findings, filter field open | `global > findings > finding_list > list > text_input` |
 | Findings › Detail | `global > findings > finding_detail > list` |
@@ -222,6 +224,7 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Mark rows mode (Proxy HTTP history) | `global > proxy > history > list > mark_rows` |
 | Resize panes mode | `global > resize` |
 | Scry comparison overlay (open) | `global > scry` |
+| Findings menu (open, lens shell) | `global > findings_menu` |
 
 ## Defaults by context
 
@@ -234,6 +237,8 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Help | `?`, `F1` |
 | Redraw the screen (clears the terminal and repaints everything) | `Ctrl+Shift+L` (kitty). Without the kitty keyboard protocol: the palette, `Redraw the screen` (the chord then arrives as `Ctrl+L`, which is Edit target in Recast and Ritual and nothing elsewhere) |
 | First-run walkthrough (`app.walkthrough`: authorized use, trust the CA, proxy settings, check; `docs/ux/onboarding.md`) | no default key (palette, or the help's *Getting started* row) |
+| Choose another proxy port… (`proxy.choose_port`, playtest C1: the "port in use" dialog again, while the proxy's port is held by other software; `docs/ux/proxy-port.md`) | no default key (palette; the dialog opens by itself when the proxy cannot bind) |
+| HEXE's browser (`browser.launch`, playtest B4) | no chord of its own; the navigation menu's row, letter `v` (provisional, `docs/ux/keybindings.md` §3.11), the tutorial's last card, the walkthrough's certificate and proxy steps (`b`), the palette |
 | Practice tasks (`tutorial.practice`, Q8: the example project's unguided tasks) | no default key (palette, the navigation menu's Learn block, the last card's status line, Settings › Tutorial) |
 | Live tip: OK / Don't show again (`tip.ok`, `tip.dismiss_forever`, Q8) | **no default key** (the brief's `f3` is editor find, `docs/ux/keybindings.md` C49/§3.11): bind one in the `[tip]` table, which is active only while a tip or a first-visit tour is on screen; until then the strip's buttons and the palette (the strip's key line names the palette route); any key carries on past a tip and counts as OK; it acts on the tip or tour on screen only |
 | Tutorial and first-visit tours: next (`tutorial.next`) | `Enter`, provisional, only while a Look step, a card or a tour is on screen; `Up`/`Down` move the first-start question and the practice list (`[tutorial]`, provisional); `Esc` skips a tour |
@@ -246,11 +251,12 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Confirm / cancel | `Enter` / `Esc` |
 | Context menu | `Shift+F10`, `Menu`, `Alt+M` |
 | Send to Recast | `Ctrl+R` |
+| Open the findings menu (`shell.findings_menu`: the scanner's active and passive issues under the lens shell's stats bar; its `findings N` opens it too) | `Alt+O` (**provisional**). Inside (`[findings_menu]`): `f` next filter (all, active, passive), `Up`/`Down`, `j`/`k`, page keys, `Home`/`End` move, `Enter` opens the detail, `Esc` back then close, `Ctrl+R` sends the evidence request to a new Recast item (not sent) |
 | Go to Recast | `Ctrl+Shift+R` (kitty), `Alt+Shift+R` |
 | Go to Proxy intercept / HTTP history / WebSockets history | `Alt+Shift+I` / `Alt+Shift+H` / `Alt+Shift+W` |
 | Send to Ritual | `Ctrl+I` (kitty), `Alt+I` |
 | Send to Transmuter (the editor selection, else the whole message; never switches tools) | `Alt+Shift+D` |
-| Send to Comparer / Send response to Comparer (the focused list's selected row (its request or response; in Recast the tab's response from any pane), else the editor selection, else the whole message; never switches tools) | (palette and menus) |
+| Send to Scry / Send response to Scry (the focused list's selected row (its request or response; in Recast the tab's response from any pane), else the editor selection, else the whole message; never switches tools) | (palette and menus) |
 | Open in external editor (focused editable message; see [CONFIG.md `[editors]`](CONFIG.md#editors)) | `Ctrl+E` |
 | Copy selection (the focused editor's; see [CONFIG.md `[clipboard]`](CONFIG.md#clipboard)) | `Ctrl+C` |
 | Copy new Oracle payload | `Alt+C` (in an editor it inserts instead, see `[editor]`) |
@@ -291,10 +297,10 @@ response title, `· A` in the request title, `A` on its tab when another tab
 is shown), and the response pane's menu has *Mark response as A* / *Compare
 with A*. `Esc` in Recast does not clear A (it already cancels a send and
 clears an editor selection); use the same `Shift+F12` on A, or *Clear Scry
-anchor A* in the palette. Inside the overlay (`[scry]`): `n` / `]` next
+anchor A* in the palette. Inside the overlay (`[scry_overlay]`): `n` / `]` next
 difference, `Shift+N` / `[` previous (also `Ctrl+Shift+.` / `Ctrl+Shift+,`,
-`Alt+→` / `Alt+←` as in Comparer), `u` side by side ⇄ unified, `b` words ⇄
-bytes, `Tab` / `Shift+Tab` request ⇄ response, `c` adds both to the Comparer
+`Alt+→` / `Alt+←` as in Scry), `u` side by side ⇄ unified, `b` words ⇄
+bytes, `Tab` / `Shift+Tab` request ⇄ response, `c` adds both to the Scry
 tab, arrows / `j` `k` / PgUp PgDn / Home End (`g` `G`) scroll, `Ctrl+C`
 copies a side's selection, `Esc` (or a click outside the box) closes and
 keeps A. All of these are provisional defaults; the user decides the final
@@ -342,10 +348,10 @@ keymap layout decision ([`docs/ux/keybindings.md`](ux/keybindings.md) §3.11).
 | Traffic (`lens.traffic`) | `T` | Recast (`recast.switch_to`, keeps its tabs) | `R` |
 | Held (`lens.held`) | `H` | Ritual (`tab.select.4`, keeps its tabs and view) | `I` |
 | Map (`lens.map`) | `M` | Transmuter (`tab.select.7`) | `U` |
-| Findings (`findings.show`) | `F` | Comparer (`tab.select.8`) | `C` |
+| Findings (`findings.show`) | `F` | Scry (`tab.select.8`) | `C` |
 | Signals (`lens.signals`) | `S` | Settings (`settings.show`) | `E` |
 | Jobs (`lens.jobs`) | `J` | Extensions (`extensions.show`) | `X` |
-| Apprentice (the window, `apprentice.toggle`) | `A` | Bench items 1–9 (`bench.open.N`; Recast tabs, then Ritual attacks) | `1`–`9` |
+| Apprentice (the window, `apprentice.toggle`) | `A` | Bench rows (`bench.open.N`: `1` Recast, `2` Ritual, `3` Scanner; `4`–`9` answer `No bench item N`) | `1`–`9` |
 
 Under the classic shell the left column lists the tools: Dashboard `D`, Proxy
 `P`, Logger `G`, Target `T`, Scanner `S`, Findings `F`, Oracle `O`, Canary `N`,
@@ -412,7 +418,7 @@ are also clickable, and the row and header menus offer the rest.
 | Edit the text filter | `/` (from `[list]`) |
 
 The viewer is a read-only editor, so it binds no bare letters; `Alt+T` is
-the text / hex switch of Transmuter and Comparer too. The filter chips do the
+the text / hex switch of Transmuter and Scry too. The filter chips do the
 same by mouse. Intercept WebSocket messages to the server / to the client
 have no default key (palette and the table's menu); while either is on the
 status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
@@ -440,15 +446,17 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 | Edit target | `Ctrl+L` |
 | Cancel sending | `Esc` |
 | Duplicate tab, close other tabs, paste as new tab | palette and the tab menu |
-| Fix Content-Length of the request now (from either pane; one undo step) | `Alt+K` |
+| Fix Content-Length now: of the request (from either pane; one undo step; the menu and palette row is `Fix Content-Length now`) | `Alt+K` |
 | Change request template (L7: a tab opened from a discovered URL; a picker of same-origin history requests plus `Plain GET (no session)`; also a click on the `Template:` row; rebuilds the request as one undo step, never sends) | `Alt+T` |
-| Fix Content-Length on cast, per tab (off by default; the fix is applied in the editor, visibly, just before each cast; the title reads `Request · auto length`; typing "send" in the palette finds it too) | palette and the request menu |
+| Auto length: fix Content-Length on cast, per tab (on by default, switch it off here to keep a hand-set or repeated `Content-Length` as written; the request pane names this switch whenever the cast would change the length; the fix is applied in the editor, visibly, just before each cast; with it off the title reads `Request · length as written`; a request that names `Transfer-Encoding` in any spelling is never changed; typing "send" in the palette finds it too) | palette and the request menu (its row is `Auto length`, with `on` or `off` beside it; the length cue names it: `menu: Auto length`) |
 
-Content-Length is never changed behind your back (checklist C5). A request
-whose `Content-Length` does not match its body says so in the request
-pane's bottom border (`! Content-Length 3 ≠ body 17 · Alt+K fixes`, or with
-the switch on `Content-Length 3 → 17 on cast`) and the status bar leads
-with `fix length`. `Alt+K` is not in `[editor]`: there it would shadow
+Content-Length is never changed out of sight (checklist C5): a new tab
+fixes it on cast, in the editor, as one undo step you see, and the per-tab
+switch turns that off. A request whose `Content-Length` does not match its
+body says so in the request pane's bottom border (`Content-Length 3 → 17 on
+cast`, or with the switch off `! Content-Length 3 ≠ body 17 · Alt+K fixes`,
+and the status bar then leads with `fix length`). A request with no body and
+no `Content-Length`, or with a `Transfer-Encoding`, is never changed. `Alt+K` is not in `[editor]`: there it would shadow
 Ritual's Cancel attack in the template editor.
 
 Copy URL, Copy as curl command and Copy as HTTP request (`Message`
@@ -482,10 +490,38 @@ an attempt on click. Provisional keys:
 | Apply the Edit decoded / Transmute… dialog | `Enter` in its field, `Ctrl+Enter`, `Alt+Enter` |
 | HTTP version, follow redirects (this request) | palette, the options view |
 
-In the rename dialog and the target bar (`[text_input]`): `Ctrl+A` selects
-all (typing then replaces it), `Ctrl+U` clears, `Ctrl+K` deletes to the
-end, `Ctrl+W` / `Alt+Backspace` delete the previous word, `Ctrl+←` / `Ctrl+→`
-move by word, `Shift+←/→/Home/End` extend the selection.
+In the rename dialog and the target bar (`[text_input]`), and in **every
+other one-line text field** (the filter fields of Traffic, the Logger, Map,
+service URLs and Findings; comments; the command palette, this help and the
+project picker; Canary's and Oracle's small prompts; the dialogs' fields;
+the API key and other secret fields; the Apprentice prompt): `Ctrl+A`
+selects all (typing or a paste then replaces it, `Backspace` or `Delete`
+deletes it), `Ctrl+E` moves to the end, `Ctrl+U` clears, `Ctrl+K` deletes to
+the end, `Ctrl+Backspace` / `Alt+Backspace` / `Ctrl+W` delete the word
+before the caret, `Ctrl+Delete` / `Alt+Delete` / `Alt+D` the word after it,
+`Ctrl+←` / `Ctrl+→` move by word, `Shift+←/→/Home/End` extend the selection.
+These are editing keys inside a field, like the arrows; they are not keymap
+actions and cannot be rebound. In the palette, the help and the project
+picker `Home` / `End` move in the list, as before.
+
+A word is a run of letters, digits, `_` and `-`; everything else (space, `:`,
+`,`, `.`, `/`) separates words. A word delete takes the separators next to
+the caret and then one word, so `status:404,500 host:a.b` loses `b`, then
+`a.`, then `host:`, then `500 `, then `404,`, then `status:`.
+
+Without the kitty keyboard protocol a terminal sends `Ctrl+Backspace` either
+as `Ctrl+H` (handled: it deletes the word) or as the same byte as plain
+`Backspace` (it then deletes one character; use `Alt+Backspace` or `Ctrl+W`).
+Where `Ctrl+W` is bound (it closes the tab in Recast and Ritual) it deletes
+the word while a field of that tool has focus.
+
+The other way round: a terminal whose **`Backspace` key sends `Ctrl+H`**
+(`stty erase ^H`; some serial consoles, older xterm and PuTTY setups, a
+"Backspace sends ^H" option) cannot be told apart from `Ctrl+Backspace`
+without the kitty keyboard protocol, so there `Backspace` deletes a whole
+word in every field. `stty -a` shows `erase = ^H` when that is the case.
+Set the terminal to send `^?` (DEL) for Backspace, which is the default
+nearly everywhere, or use a terminal with the kitty keyboard protocol.
 
 ### `[ritual]` and `[results]`
 
@@ -495,10 +531,10 @@ move by word, `Shift+←/→/Home/End` extend the selection.
 | Start attack (not `F5`: that is Recast's Cast request) | `Ctrl+Enter` (kitty), `F4` |
 | Pause / resume attack | `Alt+P` |
 | Cancel attack | `Alt+K` (`Esc` never cancels an attack; it says which key does) |
-| Add § (selection, or an empty position at the caret) | `Alt+A` |
-| Clear § | `Alt+X` |
-| Auto § (every parameter, cookie and path segment; no headers) | `Alt+U` |
-| Auto § including headers (never hop-by-hop, `Host` or `Content-Length`) | palette, template menu |
+| Add point (selection, or an empty position at the caret) | `Alt+A` |
+| Clear points | `Alt+X` |
+| Auto points (every parameter, cookie and path segment; no headers) | `Alt+U` |
+| Auto points including headers (never hop-by-hop, `Host` or `Content-Length`) | palette, template menu |
 | Next / previous view (Positions, Payloads, Options, Results) | `Alt+→` / `Alt+←` |
 | Next / previous Ritual tab | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,` |
 | New / close / rename tab, edit target | `Ctrl+N` / `Ctrl+W`, `Alt+W` / `F2` / `Ctrl+L` |
@@ -510,6 +546,8 @@ move by word, `Shift+←/→/Home/End` extend the selection.
 | Next / previous outlier result (`ritual.outlier_next` / `ritual.outlier_prev`) | `o` / `Shift+O` (`[results]`, **provisional**, QC3) |
 | Sort by words, lines, difference from the baseline, reflection / Canary (`ritual.sort.words` / `.lines` / `.diff` / `.signal`); filters `differs` / `refl` / `outliers` (`ritual.filter.differs` / `.reflected` / `.outliers`) | palette, header clicks, chips, results menu `Filter ▸` |
 | Change attack type, show a view, sort by a column, toggle a filter chip | palette, and clicks |
+| Payload encoding of one point (Positions list) | `←` / `→` on the point's row, a click on its `‹` `›`, the list's menu (`none` included) |
+| Payload encoding of every point: each point's default, or none (`ritual.encode_default` / `ritual.encode_none`) | `←` / `→`, `Enter` or a click on the `Encode payloads` row; palette, the list's menu; no default key |
 
 In the Positions list, Payloads and Options: `↑` `↓` select a row; `Enter`,
 `Space` or a double click toggles a checkbox, cycles a choice (`‹ … ›`) or
@@ -526,14 +564,14 @@ in its first second is ignored, and neither a Start key nor a letter
 answers it (`Tab`, `Enter` starts it). In the results table `Enter` or a
 double click on a row focuses the Response viewer.
 
-Mouse: the tab strip as in Recast; the view names, `[Add §]`
-`[Clear §]` `[Auto §]`, `▶ Start`, `⏸ Pause` / `▶ Resume`, `■ Cancel`,
+Mouse: the tab strip as in Recast; the view names, `[Add point]`
+`[Clear points]` `[Auto points]`, `▶ Start`, `⏸ Pause` / `▶ Resume`, `■ Cancel`,
 the results header (sort) and the filter chips are buttons. A right click
 on a result opens its menu.
 
 | Where | Menu |
 |---|---|
-| Ritual template | Add §, Clear §, Auto §, Auto § including headers, Start attack, then the editor menu |
+| Ritual template | Add point, Clear points, Auto points, Auto points including headers, Start attack, then the editor menu |
 | Ritual result row | Send to Recast (loads the row first if needed) / Ritual · Copy payload · Copy URL / as curl / as HTTP request · Compare with baseline, Mark as A / B for compare, Compare marked rows · Filter ▸ · Pause / Resume, Cancel attack |
 | Ritual tab label | Rename, Close · New tab |
 
@@ -546,6 +584,7 @@ on a result opens its menu.
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` (kitty) |
 | Expand / shrink selection | `Alt+↑` / `Alt+↓` |
 | Select all | `Ctrl+A` |
+| Delete line (the caret's whole line with its line end; with a selection every line it touches; one undo step; refused in a read-only message) | no default key: the editor menu and the palette (`editor.delete_line`; bind it in `[editor]`) |
 | Toggle wrap / line numbers | `Alt+Z` / `Alt+L` |
 | Insert Oracle payload (at the caret or over the selection, one undo step; a read-only editor copies one instead) | `Alt+C` |
 | URL-decode / URL-encode / Base64-decode / Base64-encode selection | palette and the editor menu's Convert selection (in place, one undo step, result stays selected; editable editors only) |
@@ -578,11 +617,11 @@ can be bound in `keymap.toml`.
 
 | Where | Menu |
 |---|---|
-| Any message editor (except Proxy › Intercept, whose menu must fit 24 rows: Send to Comparer is in its queue-row menu and the palette) | Send to Recast / Ritual / Transmuter / Comparer · Cut, Copy, Paste, Select all, Expand selection, Convert selection ▸ · Copy URL / as curl / as HTTP request · Line wrap, Line numbers |
+| Any message editor (except Proxy › Intercept, whose menu must fit 24 rows: Send to Scry is in its queue-row menu and the palette) | Send to Recast / Ritual / Transmuter / Scry · Cut, Copy, Paste, Select all, Expand selection, Delete line, Convert selection ▸ · Copy URL / as curl / as HTTP request · Line wrap, Line numbers |
 | Recast request | Cast request, then the editor menu |
 | Recast tab label | Rename, Duplicate, Close, Close other tabs, Reopen closed tab · New tab |
-| Proxy › Intercept | Forward, Drop, Forward all, then the editor menu without Send to Comparer (queue row: send, Send to Comparer of the message as edited, copy-as). An intercepted response cannot be sent or copied as a request. |
-| Proxy › HTTP history row | Send to Recast / Ritual, Send to Comparer (request) / (response) · Copy URL / as curl / as HTTP request · Highlight ▸ (nine colours, None) · Comment…, Delete… |
+| Proxy › Intercept | Forward, Drop, Forward all, then the editor menu without Send to Scry (queue row: send, Send to Scry of the message as edited, copy-as). An intercepted response cannot be sent or copied as a request. |
+| Proxy › HTTP history row | Send to Recast / Ritual, Send to Scry (request) / (response) · Copy URL / as curl / as HTTP request · Highlight ▸ (nine colours, None) · Comment…, Delete… |
 | Proxy › HTTP history header | Sort by this column, Reverse sort order, Sort by next column · show or hide each optional column |
 | Proxy › WebSockets history | Cycle direction, Cycle message type, Only edited or dropped, Show as hex, Clear filters · Intercept messages to the server, Intercept messages to the client (checked) |
 
@@ -620,10 +659,18 @@ Recast also offers Create finding from this and Add as evidence to….
 | Show job's hosts in Services (an nmap job's import, L1) | `s`, `Enter` on its Results |
 | Show job results | `Enter` (jobs table), palette |
 | Show job output | palette |
+| Select text in Output / Results | drag, double / triple click; `Shift`+arrows, `Home`, `End`; `Ctrl+A` all; `Esc` drops it |
+| Copy the selection as shown (none: the Results cursor's row) | `Ctrl+C` |
+| Move the Results cursor | `↑`/`↓`, `j`/`k`, PgUp/PgDn, Home/End, click a row |
+| Open a result row's URL in Recast (a preloaded tab, never sent) | `Enter`, `Ctrl+R`, double click |
+| Open it in Ritual | `Ctrl+I`, `Alt+I` |
+| Copy URL (of the result row) | palette, row menu |
 
 The table's rows, the pane's Output / Results tabs, `+ Run a tool` and
 the form's tool chips, fields and buttons are clickable; right click (or
-`Alt+M`) on a row opens its menu.
+`Alt+M`) on a row opens its menu. In the lower pane the menu leads with the
+result row and the text: Send to Recast / Ritual, Copy row or selection,
+Copy URL, Select all.
 
 ### `[extensions]` (the Extensions tab)
 
@@ -673,6 +720,50 @@ The tab's split resizes with the layout keys and by dragging the gutter, in
 both shells (also in the stacked form the lens shell shows below 100
 columns), and is saved under `[layout.plugin-<plugin>-<view>]`
 ([CONFIG.md](CONFIG.md#layout)).
+
+### `[plugincmd-<plugin>]` (plugin commands, PC3)
+
+A plugin's global commands have **no key** unless you give one. Each is in
+the palette (`Extensions: ◇ <plugin>: <title>`), the Space menu's `◇ Plugins`
+group and the Extensions tab. To bind one, add a table named after the plugin
+id with every `.` written `-`:
+
+```toml
+[plugincmd-script-tagger]
+clear_tags = "F7"
+```
+
+The key works everywhere (it sits with `[global]`). A chord a built-in
+`[global]` action already has stays the built-in's: the keymap warns at load,
+help and Extensions show `F1 taken by Help`. A plugin may *suggest* a key; hexe
+shows it (`suggests F7`) and never binds it. The table of a plugin that is not
+loaded is kept and does nothing (help lists it as `plugin not loaded`).
+
+| Action | Default |
+|---|---|
+| Run a plugin command (`plugin.command`) | none (yours from `[plugincmd-<plugin>]`) |
+| Copy keymap line (`extensions.copy_command_key`, Extensions: the selected command's two lines) | none |
+
+In the Extensions detail pane, `Up`/`Down` move over the selected plugin's
+commands and `Enter` runs the one under the cursor; a click on a command row
+runs it, a click on the `bind in keymap.toml` line copies it.
+
+**Plugin access and autoload (PC6).** Unbound by default (`[extensions]`);
+each is a palette row, a row-menu entry and a button in the detail pane
+(`docs/ux/plugin-views.md` §13.13):
+
+| Action | Default |
+|---|---|
+| Review access… (`extensions.review_access`: the consent dialog for what the selected plugin does not hold; `[ Grant… ]`) | none |
+| Revoke access (`extensions.revoke`: the granted capability under the detail cursor; `[ Revoke ]`) | none |
+| Autoload on/off (`extensions.autoload`: pinned to the plugin's files; `[ Turn on ]` / `[ Turn off ]`) | none |
+| Rescan plugin folder (`extensions.rescan`: read manifests and hash files, run no plugin code) | none |
+
+In the detail pane `Up`/`Down` move over the `access` rows first, then the
+commands; `Enter` presses the row's button. The consent dialog's keys are
+its own and fixed: `Tab`/`Shift+Tab` and the arrows move between buttons,
+`Enter` presses the focused one (`[ Cancel ]` when it opens), `Esc` cancels,
+`PgUp`/`PgDn` scroll a tall body.
 
 ### `[apprentice]` (the Apprentice window)
 
@@ -942,7 +1033,12 @@ Services), Replay ffuf hits through hexe… (asks, with a `Replay with
 session` checkbox, `Space` toggles it; also the URLs row's button), Stop
 replaying ffuf hits (L7; the menu row and the URLs row's `[ Stop ]` while
 a replay runs), Create finding from TLS result (`Alt+F` in Services, no confirm;
-also the TLS scan's button), Create finding from SMB result (S7; `Alt+F`
+also the TLS scan's button), Copy hosts-file line and Copy command to add the
+hosts-file line (playtest I3: from the TLS certificate's names and the host's
+scanned address; copy only, nothing is run; the service row's `Hosts file ▸`
+menu and the buttons under the names; under the lens shell each certificate
+name is a row of the Map card whose menu also has Copy name, `map.copy_cert_name`;
+no default key), Create finding from SMB result (S7; `Alt+F`
 on a service with nxc results, no confirm; also the SMB block's button),
 the URL chips (`2xx`, `3xx`, `401/403`, `5xx`, `new`, also clickable),
 Replay selected URLs… (asks), Sort URLs by path / newest / status /
@@ -955,7 +1051,7 @@ strip labels and the scope toolbar are buttons.
 | Where | Menu |
 |---|---|
 | Target › Site map item | Add to scope, Add host to scope, Exclude from scope, Exclude host from scope, Remove from scope… · Copy URL · Expand everything below, Collapse the whole site map |
-| Target › Contents row | Send to Recast / Ritual, Send to Comparer (request) / (response) · Copy URL / as curl / as HTTP request |
+| Target › Contents row | Send to Recast / Ritual, Send to Scry (request) / (response) · Copy URL / as curl / as HTTP request |
 | Target › Scope rule | Edit…, Enable / Disable, Remove… · Add include rule…, Add exclude rule… · Import…, Export… |
 | Target › Services, service row | Run ▸ (the actions matching the service; `r` runs the first) · Show in Site map, Only `<name>` services · Copy address, Copy address:port, Copy name · `<name>` (a named host), Copy URL · Import scan… |
 | Target › Services › URLs row | Send to Recast, Send to Ritual · Copy URL, Show in Site map, Create finding from this · Mark / Unmark, Replay selected… (`Replay N marked…`, `Replay these N…` on a group) · Group by status and size / Ungroup, Sort by ▸ (all seven, active ticked) · Back to Services |
@@ -1016,11 +1112,11 @@ drop line; one undo step); double click or drag an operation to add it.
 | Recipe step | Edit arguments, Turn off / on, Preview output after this step, Move up, Move down, Duplicate, Delete · Add step after… · Undo, Redo · Describe operation |
 | Recipe, empty area | Add step… · New, Open…, Save, Save as…, Details…, Share…, Import…, Export… |
 | Operations row | Add after step N, Add at the end · Describe operation · Clear search |
-| Output | Copy, Select all · Copy output, Use output as input, Send to Comparer · Show final output (previewing) · View ▸ Text, Hex |
+| Output | Copy, Select all · Copy output, Use output as input, Send to Scry · Show final output (previewing) · View ▸ Text, Hex |
 
-### Comparer (`[comparer]`)
+### Scry (`[scry]`)
 
-See [`docs/ux/comparer.md`](ux/comparer.md). The compared items are
+See [`docs/ux/scry.md`](ux/scry.md). The compared items are
 read-only editors (`editor` innermost), so every key is an `Alt` chord.
 
 | Action | Keys |
@@ -1033,14 +1129,14 @@ read-only editors (`editor` innermost), so every key is an `Alt` chord.
 | Scroll both compared items | wheel over either, `Ctrl+↑/↓`, `PgUp/PgDn` in a diff |
 
 Palette and menu only (no default key): Swap item 1 and item 2, Remove
-Comparer item, Clear Comparer. A paste into an item list adds the pasted
+Scry item, Clear Scry. A paste into an item list adds the pasted
 text as an item.
 
 | Where | Menu |
 |---|---|
-| Comparer item list | Compare words, Compare bytes, Swap item 1 and item 2 · Remove item, Clear Comparer |
-| Comparer diff | Next difference, Previous difference, Show as hex / text · Copy, Select all, Send to Transmuter, Send to Comparer · Line wrap, Line numbers |
-| Ritual results row | Send to Recast / Ritual, Send to Comparer (request) / (response) · Copy payload, Copy URL / as curl / as HTTP request · Compare with baseline, Mark as A / B for compare, Compare marked rows · Filter ▸ · Pause / Resume attack, Cancel attack |
+| Scry item list | Compare words, Compare bytes, Swap item 1 and item 2 · Remove item, Clear Scry |
+| Scry diff | Next difference, Previous difference, Show as hex / text · Copy, Select all, Send to Transmuter, Send to Scry · Line wrap, Line numbers |
+| Ritual results row | Send to Recast / Ritual, Send to Scry (request) / (response) · Copy payload, Copy URL / as curl / as HTTP request · Compare with baseline, Mark as A / B for compare, Compare marked rows · Filter ▸ · Pause / Resume attack, Cancel attack |
 
 ### Logger (`[logger]`, plus `[history]`)
 
@@ -1063,4 +1159,4 @@ chips, headers and the `N new` badge are clickable.
 
 | Where | Menu |
 |---|---|
-| Logger row | Send to Recast / Ritual / Transmuter, Send to Comparer (request) / (response) · Copy URL / as curl / as HTTP request · Highlight ▸, Comment…, Delete… · Pause / Resume logging, Clear the log…, Show cleared and paused requests |
+| Logger row | Send to Recast / Ritual / Transmuter, Send to Scry (request) / (response) · Copy URL / as curl / as HTTP request · Highlight ▸, Comment…, Delete… · Pause / Resume logging, Clear the log…, Show cleared and paused requests |

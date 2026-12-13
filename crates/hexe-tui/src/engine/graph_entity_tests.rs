@@ -314,6 +314,7 @@ async fn a_hostile_server_header_reaches_card_and_digest_as_visible_escapes() {
             .map(|l| match l {
                 Line::Row { segs, .. } => segs.iter().map(|s| s.text.as_str()).collect(),
                 Line::Fact { value, .. } => value.clone(),
+                Line::Issue { text, .. } => text.clone(),
                 Line::Rule { title, crumb, .. } => {
                     format!("{title} {}", crumb.as_deref().unwrap_or_default())
                 }

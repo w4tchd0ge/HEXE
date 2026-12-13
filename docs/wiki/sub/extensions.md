@@ -196,7 +196,7 @@ fixture the tab never loads.
   this boundary; the detection primitive a plugin `Matcher` implements.
 - [TUI shell](tui-shell.md) — the Action choke point, the menu and engine bridge the
   Extensions tab plugs into.
-- [Comparer, Logger & Findings](comparer-logger-findings.md) — the findings flow a plugin's
+- [Scry, Logger & Findings](scry-logger-findings.md) — the findings flow a plugin's
   draft is promoted through.
 - Reference: `docs/EXTENSIONS.md` · `docs/design/scanner.md` · CLAUDE.md "Plugins (I1)".
 

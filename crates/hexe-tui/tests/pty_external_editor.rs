@@ -186,7 +186,7 @@ fn ctrl_e_hands_the_terminal_to_editor_and_applies_its_edit() {
     fs::create_dir_all(&cfg).unwrap();
     fs::write(
         cfg.join("config.toml"),
-        "[proxy]\nlisten = \"127.0.0.1:0\"\n\n[ui]\nshell = \"classic\"\n\n[startup]\nmode = \"last\"\nwalkthrough_seen = true\n\n[editors]\nrecast = \"$EDITOR\"\n",
+        "[proxy]\nlisten = \"127.0.0.1:0\"\n\n[ui]\nshell = \"lens\"\n\n[startup]\nmode = \"last\"\nwalkthrough_seen = true\n\n[editors]\nrecast = \"$EDITOR\"\n",
     )
     .unwrap();
     // The fake editor reports the terminal mode it was given, then inserts
@@ -228,7 +228,7 @@ printf 'C4-EDITOR-RAN mode=%s echo=%s args=%s key=%s\n' "$mode" "$echo" "$#" "${
         ],
     );
 
-    s.wait_for("the first frame", 0, |o| plain(o).contains("Proxy"));
+    s.wait_for("the first frame", 0, |o| plain(o).contains("Traffic"));
     // Alt+Shift+R: Recast; then paste a request into the blank tab.
     s.send(b"\x1bR");
     std::thread::sleep(Duration::from_millis(300));

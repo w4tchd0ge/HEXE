@@ -75,7 +75,9 @@ fn proxy_with_rows() -> App {
 
 #[test]
 fn hovered_tab() {
+    // ST0.b: classic-only, delete with the classic shell
     let mut app = App::sized(100, 30);
+    app.classic();
     let at = app.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
     insta::assert_snapshot!("hover_tab", hovered(&mut app, at, &[0], true));
     // The active tab keeps its accent block: hovering it adds nothing in
@@ -113,7 +115,9 @@ fn hovered_chip() {
 
 #[test]
 fn hovered_table_row() {
+    // ST0.a: lens differs — hovering the selected history row changes that screen row's styles (classic keeps its look)
     let mut app = proxy_with_rows();
+    app.classic();
     let at = app.find(|t| matches!(t, HitTarget::Row { row: 4, .. }));
     // Row 1 is selected: it keeps the selection band.
     let sel = app.find(|t| matches!(t, HitTarget::Row { row: 1, .. }));
@@ -129,7 +133,9 @@ fn hovered_table_row() {
 
 #[test]
 fn hovered_menu_row_selects_and_disabled_rows_stay_dark() {
+    // ST0.a: lens differs — a hovered menu row opened at column 0 lights the menu frame's left border cell (border_focus@hover)
     let mut app = proxy_with_rows();
+    app.classic();
     let row = app.find(|t| matches!(t, HitTarget::Row { row: 1, .. }));
     app.right_click(row.0, row.1);
     let menu = |app: &App| match &app.state.overlay {

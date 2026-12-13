@@ -162,9 +162,23 @@ default = "builtin"
 listen = "127.0.0.1:8080"
 # Start with interception turned on.
 intercept_on_start = false
-# Verify upstream TLS certificates. Turning this off lets you test hosts with
-# self-signed certificates but hides man-in-the-middle attacks on you.
-upstream_tls_verify = true
+# Verify upstream TLS certificates. Off by default, so hosts with self-signed
+# or private-CA certificates work out of the box; while it is off, HEXE accepts
+# any certificate from the servers you test, which hides man-in-the-middle
+# attacks on you. Set it to true to verify against the public roots.
+upstream_tls_verify = false
+# What Proxy history (Traffic › proxy) hides when it opens: responses that
+# are rarely worth reading. The `assets` chip in the filter line turns the
+# list off and on for the session, and the count reads "N of M" while rows
+# are hidden. Rows are only hidden from the view, never dropped; the Logger
+# shows them all. An empty list hides nothing. Classes:
+#   "image"      images, SVG included (any image/* type)
+#   "media"      audio and video
+#   "css"        stylesheets
+#   "font"       fonts
+#   "sourcemap"  a path ending in .map (app.js.map), query string ignored
+#   "script"     JavaScript (not in the default list: scripts stay visible)
+history_hide = ["image", "media", "css", "font", "sourcemap"]
 
 [startup]
 # What hexe opens when started without --project or --temp:
@@ -309,10 +323,12 @@ name_recast_tabs = false
 #                cookies and saved logins are engagement data)
 #   "throwaway"  a fresh profile per launch, removed when the browser closes
 profile = "project"
-# Refuse sites outside the project scope (they get HEXE's block page). Takes
-# effect once the scope has an include rule; until then every site loads.
-# The browser's own background traffic is refused either way.
-block_out_of_scope = true
+# Refuse sites outside the project scope (they get HEXE's block page). Off
+# by default: sites the scope does not mention load and are recorded. Set
+# true to refuse them; it takes effect once the scope has an include rule.
+# Refused either way: hosts a scope exclude rule names, the browser's own
+# background traffic, HEXE's own ports and link-local or metadata addresses.
+block_out_of_scope = false
 # Extra command-line flags (--flag or --flag=value). Flags that weaken the
 # sandbox, route around HEXE or override what HEXE sets (profile, proxy,
 # certificate pin, feature lists) are refused and block the launch.

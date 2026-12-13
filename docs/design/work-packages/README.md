@@ -46,7 +46,7 @@ methods. WP-04 (keymap rules) and the colour work in WP-01 do not overlap TV6 an
 | WP-10 | [Editor find, adaptive hex, render view](WP-10-editor-render.md) | M | TV6, WP-02, WP-04 | 4 | todo |
 | WP-11 | [Held](WP-11-held.md) | M | TV6, WP-09 | 6 | todo |
 | WP-12 | [Recast, groups, Cast Settings, Quick Cast, insertion mode](WP-12-recast-bench.md) | L | TV6, WP-03, WP-06, WP-08 | 5 | todo |
-| WP-13 | [Ritual, Transmuter, Comparer, Scry](WP-13-ritual-compare.md) | L | TV6, WP-03, WP-06, WP-08 | 5 | todo |
+| WP-13 | [Ritual, Transmuter, Scry](WP-13-ritual-compare.md) | L | TV6, WP-03, WP-06, WP-08 | 5 | todo |
 | WP-14 | [Map, Run flow, Findings](WP-14-map-findings.md) | L | TV6, WP-03, WP-06, WP-08 | 5 | todo |
 | WP-15 | [Signals, Jobs, Scans, evidence](WP-15-signals-jobs.md) | L | TV6, WP-03, WP-06, WP-08 | 5 | todo |
 | WP-16 | [Apprentice window, lens, Tier-3 safety](WP-16-apprentice.md) | M | TV6, WP-03, WP-06 | 5 | todo |

@@ -1,3 +1,4 @@
+ [0m[90mintercept off │ held [0m0[0m[90m │ [0m0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings [0m0                                                    [0m
 [1;7;96m Map [0m[90m▾[0m[1;4m surface [0m[90m scope 3  creds [0m     [0m[90min scope[0m [0m[90mhide:404[0m  [0m[1m3[0m [0m[90m│[0m [0m[1mshop.acme.test[0m                              [0m[90m host · in scope [0m
 [90m   Host, service, path                   Req Status Sev. │[0m                                                              [0m
 [1;7m▸[0m[7m● ▼ [0m[1;7mshop.acme.test[0m[7m  192.0.2.10           23 ▄▄▄▄▄▄      [0m[90m│[0m                                                              [0m
@@ -27,7 +28,6 @@
 [1;96m [0m[90m [0m   [0m[90m [0m 3389 rdp                                          [0m[90m│[0m                                                              [0m
 [1;96m [0m[90m [0m   [0m[90m [0m 5985 winrm                                        [0m[90m│[0m                                                              [0m
 [1;96m [0m[90m×[0m [0m[90m▶[0m [0m[90mcdn.acme.test[0m  [0m[90m443 https[0m             12 [0m[90m▄▄▄▄▄▄[0m      [0m[90m│[0m                                                              [0m
-                                                         [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m

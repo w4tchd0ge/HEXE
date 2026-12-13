@@ -39,7 +39,7 @@ Rules:
 - Top-level tool switches use the tool name once A4 has it:
   `Go to Proxy (tool 3)`, not `Select tab 3`.
 - Categories are the tool that *owns the behavior*. Cross-tool sends
-  (`Send to Recast`, `Send to Ritual`, `Send to Comparer`, …) go into
+  (`Send to Recast`, `Send to Ritual`, `Send to Scry`, …) go into
   one **Message** category, because they are invoked from any message view.
 - The `Input`, `Mouse` and `Terminal` categories never appear in the palette
   or help. Pure navigation primitives (`Move up/down`, `Page up/down`,
@@ -258,7 +258,7 @@ Every pane that shows a message selects text by mouse the same way, read-
 only or not: Proxy › HTTP history Request and Response, Intercept
 (requests and held responses), Recast, Logger, Ritual › Results
 Request and Response, Oracle's HTTP detail, the WebSockets message
-viewer, the Findings evidence viewer and both Comparer diffs.
+viewer, the Findings evidence viewer and both Scry diffs.
 - Press places the caret, drag extends from the press cell, release ends
   it; the selection is drawn in `selection` and the border status shows
   `N B sel`. A drag only selects when it **starts** on the text: one that
@@ -632,7 +632,7 @@ was built or run.
      only version that is predictable. Not now.
 2. **The Render menu is not complete.** Copy, Select all, Show raw
    response and Next renderer are right for the view. But the same pane
-   in Raw offers Send to Recast/Ritual/Comparer/Transmuter, and those
+   in Raw offers Send to Recast/Ritual/Scry/Transmuter, and those
    act on the *message*, which has not changed. Switching to Render
    should not take them off the right-click (request 2). The picture
    items (Next image protocol, Save image defaults) stay R3 fold 14.
@@ -679,11 +679,11 @@ was built or run.
    only; a picture with a notice → `Ctrl+A` → `Nothing selected`.
 2. **Render menu keeps the message items.** Put the editor's message
    group first, in the editor's order: `send_entries` (Send to
-   Recast, Ritual, …), Send to Transmuter, Send to Comparer, then a
+   Recast, Ritual, …), Send to Transmuter, Send to Scry, then a
    separator, then Copy, Select all, separator, Show raw response, Next
    renderer.
    - Send to Recast/Ritual act on the message, as in Raw.
-   - Send to Transmuter and Send to Comparer take the **rendered
+   - Send to Transmuter and Send to Scry take the **rendered
      selection** when there is one (that is the point of selecting a
      decoded gzip body), else the whole response bytes, as in Raw.
    - Extend the Proxy, Recast and Oracle menu tests.
@@ -720,11 +720,11 @@ Requests 1–4 and folds 5–6, with tests in `ui/selection_tests.rs`,
 1. `Ctrl+A` / menu Select all anchor at the first body line; a picture
    or a notices-only output selects nothing (and clears a stale range).
 2. Render menu: host send items (Proxy and Recast: Recast, Ritual;
-   Oracle: Recast), Send to Transmuter, Send to Comparer (the app's
+   Oracle: Recast), Send to Transmuter, Send to Scry (the app's
    Findings pair follows, as in Raw), then Copy,
    Select all, then Show raw response, Next renderer. Transmuter and
-   Comparer take the rendered selection as shown, else the response
-   (`ToolView::render_source`); Comparer labels it `… · selection`.
+   Scry take the rendered selection as shown, else the response
+   (`ToolView::render_source`); Scry labels it `… · selection`.
 3. `EditorStatus::fit` drops `read-only` after the kind (before the
    caveat), and last, with a selection, the offset: `2:13 · 29/101 B ·
    20 B sel` at the Proxy 80×24 border, `2:13 · 20 B sel` narrower.
@@ -746,11 +746,11 @@ tests in `ui/selection_tests.rs`, `render_view/{select,tests}.rs` and
    before a render, and the menu row uses `has_body_text`. The tests
    cover Copy == body with a `⚠` notice, and a picture → `Ctrl+A` →
    nothing.
-2. **Render menu: done.** Send items, Transmuter, Comparer, then Copy and
+2. **Render menu: done.** Send items, Transmuter, Scry, then Copy and
    Select all, then the view items. Oracle offers Recast only,
    which matches its Raw menu. Order is pinned in all three hosts.
    `render_source` takes precedence over the hidden editor, so Render
-   never says "Nothing to send". Comparer's `… · selection` label
+   never says "Nothing to send". Scry's `… · selection` label
    matches Raw's wording.
 3. **Whole parts: done.** The Proxy border now reads
    `┗━ 2:13 · 29/101 B · 20 B sel ━━━━━━━━━┛`, with no `read-`. Putting
@@ -775,7 +775,7 @@ Polish (fold, no re-review):
 7. The Select all disabled reason `no text shown` is slightly wrong
    for a notices-only output, because text *is* shown. Use `no body
    text` there.
-8. The Transmuter/Comparer disabled reason `empty` should read `empty
+8. The Transmuter/Scry disabled reason `empty` should read `empty
    response`, to match the Raw menu's wording if that differs. A
    one-word check.
 

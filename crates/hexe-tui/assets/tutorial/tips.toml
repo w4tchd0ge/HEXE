@@ -120,3 +120,35 @@ id = "passive-issue"
 moment = "passive-issue-elsewhere"
 text = "Passive issue found, nothing sent · {scanner.source_passive}"
 short = "Passive issue · {scanner.source_passive}"
+
+# SC5 (`scanner-params.md` tutorial checklist): the first pair issue opened.
+# The key only switches the viewer.
+[[tip]]
+id = "pair-issue"
+moment = "pair-issue-opened"
+text = "a and b are judged together: {scanner.evidence_diff} shows how b differs."
+short = "b against a: {scanner.evidence_diff}"
+# SC3 (`scanner-oast.md` tutorial checklist): a late Oracle reply reopened a
+# finished scan while the Scanner is not on screen. Navigation only.
+[[tip]]
+id = "late-hit"
+moment = "late-hit-elsewhere"
+text = "Late Oracle reply · {scanner.open_late}"
+short = "Late: {scanner.open_late}"
+
+# SC7 (`insertion-layered.md` tutorial checklist): the first reveal showing
+# points inside an encoded value. The key only moves the cursor.
+[[tip]]
+id = "inside-strip"
+moment = "layered-reveal"
+text = "Inside row: fields of an encoded value · {insertion.inside}"
+short = "Inside row · {insertion.inside}"
+
+# Playtest B8 / QA-2903 (`proxy-history.md` tutorial checklist): Traffic ›
+# proxy shows its list with rows hidden by the hide list alone. Look only:
+# the tip names the chip and asks for nothing.
+[[tip]]
+id = "assets-hidden"
+moment = "assets-hidden"
+text = "assets hides images, CSS, fonts and media here · click the chip to show them"
+short = "assets hides page assets · click it to show them"

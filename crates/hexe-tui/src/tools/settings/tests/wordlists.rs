@@ -189,3 +189,328 @@ fn snapshots_wordlists() {
         assert_screen!(app, "settings_wordlists_adding");
     }
 }
+/// K4: in a wordlist's path Tab completes (the Target import prompt's
+/// completion, asked through the engine): the longest common prefix, the
+/// candidates listed under the row when there are several, `~` kept.
+#[test]
+fn k4_tab_completes_the_wordlist_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["common.txt", "common-big.txt", "other.txt"] {
+        std::fs::write(tmp.path().join(name), "admin\n").unwrap();
+    }
+    std::fs::create_dir(tmp.path().join("lists")).unwrap();
+    let base = tmp.path().display().to_string();
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 120, 30);
+    app.lens();
+    open(&mut app, SectionId::Wordlists);
+    select(&mut app, "+ add wordlist");
+    app.keys("enter");
+    app.type_text("big");
+    app.keys("enter");
+    // The footer names the keys: Tab completes (and moves on when there
+    // is nothing to complete), Shift+Tab leaves the field.
+    let screen = app.screen();
+    assert!(
+        screen.contains("Tab completes, else moves on · Shift+Tab out"),
+        "{screen}"
+    );
+    // Several names: the common prefix is typed, the names are listed.
+    app.type_text(&format!("{base}/co"));
+    app.keys("tab");
+    fake.run(&mut app);
+    let holds = |app: &App, text: &str| {
+        let s = app.screen();
+        s.contains(&format!("[{text}"))
+            && ![".", "-", "/", "t"]
+                .iter()
+                .any(|more| s.contains(&format!("[{text}{more}")))
+    };
+    assert!(holds(&app, &format!("{base}/common")), "{}", app.screen());
+    let screen = app.screen();
+    assert!(screen.contains("common-big.txt  common.txt"), "{screen}");
+    // Typing narrows it: one name is completed whole, the list goes.
+    app.type_text(".");
+    assert!(!app.screen().contains("common-big.txt"), "typing hides it");
+    app.keys("tab");
+    fake.run(&mut app);
+    assert!(
+        holds(&app, &format!("{base}/common.txt")),
+        "{}",
+        app.screen()
+    );
+    assert!(!app.screen().contains("common-big.txt"), "{}", app.screen());
+    // A folder gets its slash, so the next Tab looks inside it.
+    app.keys("ctrl+u");
+    app.type_text(&format!("{base}/li"));
+    app.keys("tab");
+    fake.run(&mut app);
+    assert!(holds(&app, &format!("{base}/lists/")), "{}", app.screen());
+    // Nothing matches: said so, and the text is kept.
+    app.keys("ctrl+u");
+    app.type_text(&format!("{base}/zz"));
+    app.keys("tab");
+    fake.run(&mut app);
+    assert!(holds(&app, &format!("{base}/zz")), "{}", app.screen());
+    assert!(
+        app.screen().contains("No file or folder starts with that"),
+        "{}",
+        app.screen()
+    );
+    // `~` alone completes to the home folder's slash without a listing.
+    app.keys("ctrl+u");
+    app.type_text("~");
+    app.keys("tab");
+    fake.run(&mut app);
+    assert!(app.screen().contains("[~/"), "{}", app.screen());
+    // Enter saves what was completed.
+    app.keys("ctrl+u");
+    app.type_text(&format!("{base}/oth"));
+    app.keys("tab");
+    fake.run(&mut app);
+    app.keys("enter");
+    fake.run(&mut app);
+    let text = file(dir.path());
+    assert!(
+        text.contains(&format!("big = \"{base}/other.txt\"")),
+        "{text}"
+    );
+}
+
+/// K4 UX review: the footer says what Tab does when nothing matches too
+/// (it moves on), and that hint and the way out fit at 80x24 (Enter is
+/// on the status line there); a second Tab after "nothing matches" does
+/// move on.
+#[test]
+fn k4_the_tab_hint_is_true_and_fits_at_80x24() {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path().display().to_string();
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    app.lens();
+    open(&mut app, SectionId::Wordlists);
+    select(&mut app, "+ add wordlist");
+    app.keys("enter");
+    app.type_text("big");
+    app.keys("enter");
+    let screen = app.screen();
+    assert!(
+        screen.contains("Tab completes, else moves on · Shift+Tab out"),
+        "{screen}"
+    );
+    let status = screen.lines().last().unwrap_or_default();
+    assert!(status.contains("Enter save"), "{status}");
+    assert!(screen.contains("▸ Wordlists · [wordlists]"), "{screen}");
+    // Nothing matches: the first Tab says so, the second moves the focus
+    // on (to the next pane), as the hint says.
+    app.type_text(&format!("{base}/zz"));
+    app.keys("tab");
+    fake.run(&mut app);
+    assert!(
+        app.screen().contains("No file or folder starts with that"),
+        "{}",
+        app.screen()
+    );
+    app.keys("tab");
+    fake.run(&mut app);
+    let screen = app.screen();
+    assert!(
+        screen.contains("▸ Sections") && !screen.contains("▸ Wordlists · [wordlists]"),
+        "the focus moved on:\n{screen}"
+    );
+    // QA-2916: and the field went with it (its hint line too).
+    assert!(
+        !screen.contains(super::super::render::PATH_TAB_HINT),
+        "{screen}"
+    );
+}
+
+/// QA-2916: Tab (with nothing to complete) and Shift+Tab leave the path
+/// field for good: the field closes as on a click elsewhere (an edited
+/// path is saved if valid, a new wordlist is dropped and said so), the
+/// focus moves once, and typing no longer lands in it. The pane focus
+/// moved while the field stayed open and live.
+#[test]
+fn qa2916_tab_and_shift_tab_out_of_the_path_field_close_it() {
+    for key in ["tab", "shift+tab"] {
+        // A new wordlist: after "nothing matches", Tab leaves.
+        let dir = dir_with(Some("[wordlists]\ncommon = \"/lists/common.txt\"\n"));
+        let (mut app, fake) = app_on(dir.path(), 160, 45);
+        app.lens();
+        open(&mut app, SectionId::Wordlists);
+        select(&mut app, "+ add wordlist");
+        app.keys("enter");
+        app.type_text("x");
+        app.keys("enter");
+        app.type_text("/nonexistent-hexe-dir/zzz");
+        if key == "tab" {
+            app.keys("tab");
+            fake.run(&mut app);
+            assert!(
+                app.screen().contains("No file or folder starts with that"),
+                "{}",
+                app.screen()
+            );
+        }
+        app.keys(key);
+        fake.run(&mut app);
+        let screen = app.screen();
+        assert!(
+            !screen.contains("x = ["),
+            "{key}: the field closed\n{screen}"
+        );
+        assert!(
+            !screen.contains(super::super::render::PATH_TAB_HINT),
+            "{key}: its hint went\n{screen}"
+        );
+        assert!(
+            !screen.contains("No file or folder starts with that"),
+            "{key}\n{screen}"
+        );
+        assert!(
+            screen.contains("New wordlist dropped · not saved"),
+            "{key}\n{screen}"
+        );
+        assert!(
+            screen.contains("▸ Sections") && !screen.contains("▸ Wordlists · [wordlists]"),
+            "{key}: one pane has the focus\n{screen}"
+        );
+        // No input is left to take the typing, and nothing was written.
+        assert!(
+            !app.screen().contains("Enter save"),
+            "{key}: no input\n{}",
+            app.screen()
+        );
+        let text = file(dir.path());
+        assert!(!text.contains("x ="), "{key}: {text}");
+        // Going on does not bring the field back.
+        app.keys(key);
+        let screen = app.screen();
+        assert!(!screen.contains("x = ["), "{screen}");
+        assert!(!screen.contains("Enter save"), "{screen}");
+
+        // An entry being edited: leaving saves the valid path, once.
+        let dir = dir_with(Some("[wordlists]\ncommon = \"/lists/common.txt\"\n"));
+        let (mut app, fake) = app_on(dir.path(), 160, 45);
+        app.lens();
+        open(&mut app, SectionId::Wordlists);
+        select(&mut app, "common");
+        app.keys("enter");
+        app.keys("ctrl+u");
+        app.type_text("/nonexistent-hexe-dir/other.txt");
+        if key == "tab" {
+            app.keys("tab");
+            fake.run(&mut app);
+        }
+        app.keys(key);
+        let saves = fake.saves();
+        assert_eq!(saves.len(), 1, "{key}: one write: {saves:?}");
+        fake.run(&mut app);
+        let text = file(dir.path());
+        assert!(
+            text.contains("common = \"/nonexistent-hexe-dir/other.txt\""),
+            "{key}: {text}"
+        );
+        let screen = app.screen();
+        assert!(
+            !screen.contains(super::super::render::PATH_TAB_HINT),
+            "{key}\n{screen}"
+        );
+        assert!(screen.contains("▸ Sections"), "{key}\n{screen}");
+        assert!(
+            !app.screen().contains("Enter save"),
+            "{key}: no input\n{}",
+            app.screen()
+        );
+    }
+}
+
+/// K4: a listed name is a click target; the press does not leave the field
+/// and the release completes the path with that name.
+#[test]
+fn k4_a_click_on_a_listed_name_completes_with_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["common.txt", "common-big.txt"] {
+        std::fs::write(tmp.path().join(name), "admin\n").unwrap();
+    }
+    let base = tmp.path().display().to_string();
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 120, 30);
+    app.lens();
+    open(&mut app, SectionId::Wordlists);
+    select(&mut app, "+ add wordlist");
+    app.keys("enter");
+    app.type_text("big");
+    app.keys("enter");
+    app.type_text(&format!("{base}/c"));
+    app.keys("tab");
+    fake.run(&mut app);
+    let (x, y) = app.find_text("common-big.txt");
+    app.click(x + 2, y);
+    fake.run(&mut app);
+    assert!(
+        app.screen().contains(&format!("[{base}/common-big.txt")),
+        "{}",
+        app.screen()
+    );
+    assert!(fake.saves().is_empty(), "the click wrote nothing");
+    app.keys("enter");
+    fake.run(&mut app);
+    let text = file(dir.path());
+    assert!(
+        text.contains(&format!("big = \"{base}/common-big.txt\"")),
+        "{text}"
+    );
+}
+
+/// K4: Tab with nothing to complete (an empty field, or after "nothing
+/// matches") and Shift+Tab are not taken by the field, so focus can leave
+/// it as before; Tab never blocks: the completion is an engine request.
+#[test]
+fn k4_tab_leaves_when_there_is_nothing_to_complete() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 120, 30);
+    app.lens();
+    open(&mut app, SectionId::Wordlists);
+    select(&mut app, "+ add wordlist");
+    app.keys("enter");
+    app.type_text("big");
+    app.keys("enter");
+    let completions = |fake: &Fake| {
+        fake.calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|c| matches!(c, Call::Complete(..)))
+            .count()
+    };
+    // With text: exactly one request, answered later (nothing is read
+    // on the UI thread).
+    app.type_text("/nonexistent-hexe-dir/x");
+    app.keys("tab");
+    assert_eq!(completions(&fake), 1);
+    fake.run(&mut app);
+    assert!(
+        app.screen().contains("No file or folder starts with that"),
+        "{}",
+        app.screen()
+    );
+    // The same text again: Tab is the field's no longer.
+    app.keys("tab");
+    assert_eq!(completions(&fake), 0, "no second request for the same text");
+    // Shift+Tab never asks; neither does Tab in an empty field.
+    for key in ["shift+tab", "tab"] {
+        let (mut app, fake) = app_on(dir.path(), 120, 30);
+        app.lens();
+        open(&mut app, SectionId::Wordlists);
+        select(&mut app, "+ add wordlist");
+        app.keys("enter");
+        app.type_text("big");
+        app.keys("enter");
+        if key == "shift+tab" {
+            app.type_text("/tmp/x");
+        }
+        app.keys(key);
+        assert_eq!(completions(&fake), 0, "{key}");
+    }
+}

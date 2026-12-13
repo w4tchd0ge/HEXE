@@ -505,15 +505,6 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
     // The whole dialog swallows a click (only outside cancels).
     hits.push(rect, HitTarget::Overlay);
     // The field: the text with a caret, the tail kept when it is long.
-    let room = usize::from(inner.width.saturating_sub(2));
-    let text: String = {
-        let n = field.text.chars().count();
-        field
-            .text
-            .chars()
-            .skip((n + 1).saturating_sub(room))
-            .collect()
-    };
     let line = Line::from(vec![Span::styled(
         format!(" {}: ", field.prompt()),
         theme.muted().bg(theme.surface),
@@ -522,13 +513,15 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
         Paragraph::new(line),
         Rect::new(inner.x, inner.y, inner.width, 1),
     );
-    let input = Line::from(Span::styled(
-        format!(" {text}_"),
+    crate::line_input::render_row(
+        &field.text,
+        Span::styled(" ", base),
+        "",
+        Rect::new(inner.x, inner.y + 1, inner.width.saturating_sub(1), 1),
         base.add_modifier(Modifier::UNDERLINED),
-    ));
-    frame.render_widget(
-        Paragraph::new(input),
-        Rect::new(inner.x, inner.y + 1, inner.width, 1),
+        true,
+        theme,
+        frame,
     );
     // Buttons and keys on the last inner row.
     let by = inner.y + inner.height.saturating_sub(1);

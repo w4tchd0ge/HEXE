@@ -360,10 +360,14 @@ here are its typed seam).
 
 ---
 
-### SC — Scanner checks (Phase SC; plan `docs/design/scanner-checks-plan.md`)  🔶 IN PROGRESS (SC0 + SC1 ✅ DONE 2026-12-02, SC2 ✅ DONE 2026-12-07)
+### SC — Scanner checks (Phase SC; plan `docs/design/scanner-checks-plan.md`)  🔶 IN PROGRESS (SC0 + SC1 ✅ DONE 2026-12-02, SC2 ✅ DONE 2026-12-07, SC3 ✅ DONE 2026-12-07)
 - **Goal:** every idea in `docs/design/scanner-check-ideas.md` as a check held to a ground-truth bar (TP, safe twin, FP traps, FN variants, dedup, scope, budget), tests first.
-- **Built (SC0, SC1):** the `scanner_gt` harness + scorecard (125 TP · 0 FP · 117 TN · 0 FN over 258 fixtures); `IssueBook` dedup (H2 active half, persisted); the 20 shipped checks hardened; `time-delay`. **SC2:** passive engine on the history observer (zero egress, in-scope proxy rows), passive TOML + native built-ins, retroactive sweep, `passive-baseline` profile, Issues list per key (121 TP · 0 FP · 103 TN · 0 FN).
-- **Next:** SC3 OAST checks → SC4 structural points → SC5 variables/steps/pairs → SC6 race/rate → SC7 detectors → SC8 architecture ideas.
+- **Built (SC0, SC1):** the `scanner_gt` harness + scorecard (125 TP · 0 FP · 117 TN · 0 FN over 258 fixtures); `IssueBook` dedup (H2 active half, persisted); the 20 shipped checks hardened; `time-delay`. **SC2:** passive engine on the history observer (zero egress, in-scope proxy rows), passive TOML + native built-ins, retroactive sweep, `passive-baseline` profile, Issues list per key (121 TP · 0 FP · 103 TN · 0 FN). **SC3:** five out-of-band checks over the Oracle (smtp channel, late hits reopen a task as `late`, a miss is never clean), `oast` profile offered only with a backend (44 TP · 0 FP · 46 TN · 0 FN).
+- **SC4 (✅ 2026-12-07):** structural points (method, path, suffix, appended header/param/member/field, raw JSON, names/keys) behind one flag, `rewrite.point` addresses every label, the Structural strip in the reveal, 7 active checks (16 TP · 0 FP · 22 TN · 0 FN); tutorial items owed.
+- **SC5 (✅ 2026-12-07):** `@base`, per-probe `{{nonce}}`, scan-time `[check.params]` (secrets masked by flag or name), `source = "original"` steps, `{{payload.*}}`, `[[check.pair]]` with a b-vs-a diff view; six new checks + two SC4 checks re-enabled (19 TP · 0 FP · 23 TN · 0 FN).
+- **SC6 (✅ 2026-12-07):** intrusive race/rate checks `limit-overrun`, `parallel-divergence`, `rate-limit-missing` (off unless `[scanner] intrusive_checks`; never for the Apprentice) + the `state-changing` profile listing; budget-cut races/repeats end inconclusive (12 TP · 0 FP · 12 TN · 0 FN).
+- **SC7 (✅ 2026-12-12):** insertion detectors (nested encodings via `Encoding::Chain`, JWT, XML, GraphQL, multipart metadata) merged with plugin detectors; `type = "plugin:<id>"` matchers; the Inside strip in the reveal and layered points in Ritual; six checks (20 TP · 0 FP · 19 TN · 0 FN). Owed: the two JWT checks.
+- **SC8 (◑ 2026-12-12, partial):** scan hints (dropdown ordering) and the stored-input tracer built (tracer: 4 TP · 1 info · 0 FP · 0 FN · 3 TN). OWED: the authorization differential (SC8.b) and its identities (SC8.d) — the build was halted by the automated safety check and not reworded; SC8.e (backend profile) deferred. Phase SC complete except these.
 - **Closes:** ideas §3, §4.2 (so far). **Touches:** scanner.md, checks.md, matchers.md. **Prereqs:** M5, M6, M8.
 
 ---

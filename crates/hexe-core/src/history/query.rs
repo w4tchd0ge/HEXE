@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 use rusqlite::types::Value;
 
 use super::schema::{ICONTAINS, IN_SCOPE};
+use super::textsearch::{self, TEXT_HIT};
 use super::{
     Highlight, HistoryError, HistoryId, HistoryResult, HistorySummary, MimeKind, ToolSource,
 };
@@ -213,6 +214,197 @@ impl HistoryBase {
     }
 }
 
+/// A class of responses a history view can hide ([`HistoryQuery::hide`];
+/// playtest B8). Wider than one [`MimeKind`]: it reads the stored media
+/// type and request path too, so SVG counts as an image and a source map
+/// is a class of its own. Never read from a body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HideClass {
+    /// [`MimeKind::Image`], or any `image/*` media type (`image/svg+xml`,
+    /// which is otherwise XML).
+    Image,
+    /// [`MimeKind::Media`], or any `audio/*` / `video/*` media type.
+    Media,
+    /// [`MimeKind::Css`].
+    Css,
+    /// [`MimeKind::Font`], or any `font/*` media type.
+    Font,
+    /// [`MimeKind::Script`].
+    Script,
+    /// A request path ending in `.map` (`app.js.map`, `site.css.map`; the
+    /// query string is not part of the path), whatever the body is.
+    SourceMap,
+}
+
+impl HideClass {
+    /// Every class, in display order.
+    pub const ALL: [Self; 6] = [
+        Self::Image,
+        Self::Media,
+        Self::Css,
+        Self::Font,
+        Self::Script,
+        Self::SourceMap,
+    ];
+
+    /// The name in config and on screen.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Image => "image",
+            Self::Media => "media",
+            Self::Css => "css",
+            Self::Font => "font",
+            Self::Script => "script",
+            Self::SourceMap => "sourcemap",
+        }
+    }
+
+    /// Parses a config name (exact, lowercase).
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.as_str() == s)
+    }
+
+    const fn bit(self) -> u8 {
+        match self {
+            Self::Image => 1,
+            Self::Media => 1 << 1,
+            Self::Css => 1 << 2,
+            Self::Font => 1 << 3,
+            Self::Script => 1 << 4,
+            Self::SourceMap => 1 << 5,
+        }
+    }
+
+    /// The MIME kind stored for the class, if it has one.
+    const fn kind(self) -> Option<MimeKind> {
+        match self {
+            Self::Image => Some(MimeKind::Image),
+            Self::Media => Some(MimeKind::Media),
+            Self::Css => Some(MimeKind::Css),
+            Self::Font => Some(MimeKind::Font),
+            Self::Script => Some(MimeKind::Script),
+            Self::SourceMap => None,
+        }
+    }
+
+    /// Media-type prefixes that also put a response in the class.
+    const fn media_prefixes(self) -> &'static [&'static str] {
+        match self {
+            Self::Image => &["image/"],
+            Self::Media => &["audio/", "video/"],
+            Self::Font => &["font/"],
+            Self::Css | Self::Script | Self::SourceMap => &[],
+        }
+    }
+}
+
+/// A set of [`HideClass`]es. Empty hides nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct HideSet(u8);
+
+impl HideSet {
+    /// Nothing hidden.
+    pub const NONE: Self = Self(0);
+
+    /// The set a fresh Proxy history view hides (playtest B8): images
+    /// (SVG included), audio and video, CSS, fonts and source maps.
+    /// Scripts stay visible.
+    pub const DEFAULT: Self = Self(
+        HideClass::Image.bit()
+            | HideClass::Media.bit()
+            | HideClass::Css.bit()
+            | HideClass::Font.bit()
+            | HideClass::SourceMap.bit(),
+    );
+
+    /// The set holding `classes`.
+    pub fn of(classes: impl IntoIterator<Item = HideClass>) -> Self {
+        Self(classes.into_iter().fold(0, |acc, c| acc | c.bit()))
+    }
+
+    /// True if `class` is in the set.
+    pub const fn contains(self, class: HideClass) -> bool {
+        self.0 & class.bit() != 0
+    }
+
+    /// True if nothing is hidden.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Its classes, in display order.
+    pub fn classes(self) -> impl Iterator<Item = HideClass> {
+        HideClass::ALL
+            .into_iter()
+            .filter(move |c| self.contains(*c))
+    }
+
+    /// True if a query hiding this set drops `row`: the rule of
+    /// [`Self::push_cond`] over a summary (tests and callers that hold
+    /// rows; the store filters in SQL).
+    pub fn hides(self, row: &HistorySummary) -> bool {
+        let Some(kind) = row.mime else {
+            return false;
+        };
+        let media = row.media_type.as_deref().unwrap_or_default();
+        let path = row.url.split(['?', '#']).next().unwrap_or_default();
+        self.classes().any(|c| {
+            c.kind() == Some(kind)
+                || c.media_prefixes().iter().any(|p| media.starts_with(p))
+                || (c == HideClass::SourceMap
+                    && path
+                        .len()
+                        .checked_sub(4)
+                        .and_then(|at| path.get(at..))
+                        .is_some_and(|end| end.eq_ignore_ascii_case(".map")))
+        })
+    }
+
+    /// The SQL condition that drops the set's rows, with its parameters.
+    /// Rows without a response (no kind) are kept, as with
+    /// [`HistoryQuery::exclude_mime`]. Reads `mime`, `media_type` and `url`
+    /// of the entry row only.
+    fn push_cond(self, conds: &mut Vec<String>, params: &mut Vec<Value>) {
+        if self.is_empty() {
+            return;
+        }
+        let mut alts: Vec<String> = Vec::new();
+        let kinds: Vec<MimeKind> = self.classes().filter_map(HideClass::kind).collect();
+        if !kinds.is_empty() {
+            alts.push(format!("e.mime IN ({})", placeholders(kinds.len())));
+            params.extend(kinds.iter().map(|m| Value::Text(m.as_str().into())));
+        }
+        for prefix in self.classes().flat_map(HideClass::media_prefixes) {
+            // Media types are stored lowercased; `substr` counts chars and
+            // the prefixes are ASCII. NULL (no Content-Type) is no match.
+            alts.push("substr(e.media_type, 1, ?) = ?".into());
+            params.push(Value::Integer(
+                i64::try_from(prefix.len()).unwrap_or(i64::MAX),
+            ));
+            params.push(Value::Text((*prefix).to_owned()));
+        }
+        if self.contains(HideClass::SourceMap) {
+            // The path is the stored URL up to its `?` (or `#`).
+            alts.push(format!("lower(substr({URL_PATH}, -4)) = '.map'"));
+        }
+        // `IS NOT 1`: a NULL alternative (no media type) never hides a row.
+        conds.push(format!(
+            "(e.mime IS NULL OR ({}) IS NOT 1)",
+            alts.join(" OR ")
+        ));
+    }
+}
+
+/// The path of an entry's stored URL: the text before its first `?` or `#`.
+/// Whichever comes first ends the path, as in [`HideSet::hides`]
+/// (`a.map#x?y` is a map: its `?` belongs to the fragment).
+const URL_PATH: &str = "substr(e.url, 1, CASE \
+     WHEN instr(e.url, '?') > 0 AND instr(e.url, '#') > 0 \
+       THEN min(instr(e.url, '?'), instr(e.url, '#')) - 1 \
+     WHEN instr(e.url, '?') > 0 THEN instr(e.url, '?') - 1 \
+     WHEN instr(e.url, '#') > 0 THEN instr(e.url, '#') - 1 \
+     ELSE length(e.url) END)";
+
 /// Most [`HistoryQuery::also_hosts`] read.
 pub const MAX_ALSO_HOSTS: usize = 32;
 
@@ -253,6 +445,10 @@ pub struct HistoryQuery {
     /// response (no kind) are kept: "hide static" must not hide failed or
     /// dropped requests.
     pub exclude_mime: Vec<MimeKind>,
+    /// Drop rows of these classes (a view's hide list, playtest B8). Like
+    /// [`Self::exclude_mime`] it keeps rows without a response, and it
+    /// composes with every other filter.
+    pub hide: HideSet,
     /// Keep rows from these tools (empty: any).
     pub sources: Vec<ToolSource>,
     /// Only rows in the target scope the store was given
@@ -300,6 +496,7 @@ impl Default for HistoryQuery {
             status: Vec::new(),
             mime: Vec::new(),
             exclude_mime: Vec::new(),
+            hide: HideSet::NONE,
             sources: Vec::new(),
             in_scope_only: false,
             has_params: false,
@@ -354,10 +551,11 @@ impl HistoryQuery {
 
         if let Some(text) = self.text.as_deref().filter(|t| !t.is_empty()) {
             let mut alts = Vec::new();
-            // FTS5 parses its query as a NUL-terminated string, so a needle
-            // with NUL would be cut short ("unterminated string"); those,
-            // like needles shorter than a trigram, take the scan path.
-            if text.chars().count() >= 3 && !text.contains('\0') {
+            // `url` and `host` are indexed per row. FTS5 parses its query
+            // as a NUL-terminated string, so a needle with NUL would be cut
+            // short ("unterminated string"); those, like needles shorter
+            // than a trigram, take the scan path.
+            if textsearch::trigram_ok(text) {
                 let w = within("rowid", &mut params);
                 alts.push(format!(
                     "e.id IN (SELECT rowid FROM entries_fts WHERE {w}entries_fts MATCH ?)"
@@ -366,24 +564,15 @@ impl HistoryQuery {
             } else {
                 let w = within("rowid", &mut params);
                 alts.push(format!(
-                    "e.id IN (SELECT rowid FROM entries_fts WHERE {w}({ICONTAINS}(heads, ?) OR {ICONTAINS}(host, ?)))"
+                    "e.id IN (SELECT rowid FROM entries_fts WHERE {w}{ICONTAINS}(host, ?))"
                 ));
                 params.push(Value::Text(text.to_owned()));
-                params.push(Value::Text(text.to_owned()));
             }
-            if self.search_bodies {
-                // Bodies are content-addressed (F1): join `messages` to the
-                // deduped `blobs` to scan the raw request/response bytes.
-                let w = within("m.id", &mut params);
-                alts.push(format!(
-                    "e.id IN (SELECT m.id FROM messages m \
-                     JOIN blobs rb ON rb.hash = m.req_hash \
-                     LEFT JOIN blobs sb ON sb.hash = m.resp_hash \
-                     WHERE {w}({ICONTAINS}(rb.bytes, ?) OR {ICONTAINS}(sb.bytes, ?)))"
-                ));
-                params.push(Value::Blob(text.as_bytes().to_vec()));
-                params.push(Value::Blob(text.as_bytes().to_vec()));
-            }
+            // The heads (and with `search_bodies` the whole messages) are
+            // pieces: the store works out the matching rows before the
+            // statement (`textsearch`), and the statement tests membership.
+            alts.push(format!("{TEXT_HIT}(?, e.id)"));
+            params.push(Value::Text(textsearch::token(text, self.search_bodies)));
             conds.push(format!("({})", alts.join(" OR ")));
         }
         if let Some(host) = &self.host {
@@ -457,6 +646,7 @@ impl HistoryQuery {
                     .map(|m| Value::Text(m.as_str().into())),
             );
         }
+        self.hide.push_cond(&mut conds, &mut params);
         if !self.sources.is_empty() {
             conds.push(format!(
                 "e.source IN ({})",
@@ -661,7 +851,7 @@ fn placeholders(n: usize) -> String {
 
 /// An FTS5 phrase literal: `"…"` with inner quotes doubled, so the needle is
 /// matched as a literal substring (trigram tokenizer), never as FTS syntax.
-fn fts_phrase(text: &str) -> String {
+pub(super) fn fts_phrase(text: &str) -> String {
     format!("\"{}\"", text.replace('"', "\"\""))
 }
 

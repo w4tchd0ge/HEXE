@@ -66,9 +66,9 @@ pub enum GroupCmd {
     Rename,
     /// Delete the shown item's group (asks; its items stay open).
     Delete,
-    /// Group the marked bench items (Mark rows' `Act on N marked`).
+    /// Group the marked items (Mark rows' `Act on N marked`).
     GroupMarked,
-    /// Collapse or expand the shown item's group on the bench (`▼`/`▶`;
+    /// Collapse or expand the shown item's group in the switcher (`▶`;
     /// this session only).
     Collapse,
     /// Take the shown item out of its group (it stays open).

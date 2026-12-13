@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Transmuter ▾ │ panels  recipe
 ━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
@@ -17,7 +18,6 @@
 
  Signature · 18 bytes · not verified
  7369676e61747572652d6e6f742d7265616c
-
 
 
 

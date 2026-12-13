@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 813
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ #23 · recast · 11:07:03 UTC                                                                                                                  
                  │━ ▸ Request · 174 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response · 101 B · 4 ms ────────────────────────────────────────────
   Traffic      – │ POST /api/v1/cart HTTP/1.1                                            │ HTTP/1.1 201 Created                                                 
@@ -14,10 +15,9 @@ expression: app.screen()
                  │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                        │                                                                      
                  │                                                                       │                                                                      
   Bench          │                                                                       │                                                                      
-  nothing pinned │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
+  Recast       0 │                                                                       │                                                                      
+  Ritual       0 │                                                                       │                                                                      
+  Scanner      0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

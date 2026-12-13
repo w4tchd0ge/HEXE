@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 103
 expression: c.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
@@ -8,10 +9,10 @@ expression: c.screen()
 │ ┃▸ Dashboard                  Recast                  ┃s │
 │ ┃  Proxy               20     Ritual                  ┃s │
 │ ┃  Logger                     Transmuter              ┃  │
-│ ┃  Target               0     Comparer                ┃  │
-│ ┃  Scanner              0     Settings                ┃  │
-└─┃  Findings             –     Extensions              ┃──┘
-┌ ┃  Oracle               0                             ┃──┐
+│ ┃  Target               0     Scry                    ┃  │
+│ ┃  Scanner              0     v HEXE's browser        ┃  │
+└─┃  Findings             –     Settings                ┃──┘
+┌ ┃  Oracle               0     Extensions              ┃──┐
 │ ┃  Canary               0                             ┃  │
 └─┃  Tools                0                             ┃ ─┘
 ┌ ┃                                                     ┃ ─┐

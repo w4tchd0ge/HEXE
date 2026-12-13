@@ -142,7 +142,7 @@ async fn turn_enforcement_off_by_mouse_casts_and_shows_the_marker() {
     assert!(!app.state.manual_enforcement, "turned off");
     assert!(sending(&app), "sent with the target accepted");
     let screen = app.screen();
-    let bar = screen.lines().nth(1).unwrap_or_default();
+    let bar = screen.lines().nth(2).unwrap_or_default();
     assert!(bar.contains(crate::scope_gate::NOT_ENFORCED), "{screen}");
     // The status line says so once the toast has gone.
     app.tick(15_000);

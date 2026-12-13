@@ -1,25 +1,25 @@
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-    # Meth┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓raw  hex ─
-    1 GET ┃› filter                                                                                          ┃
-    2 GET ┃ Here: global > proxy > history > list                                                            ┃
-    3 GET ┃                                                                                                  ┃fox/131.0
-    4 POST┃ History table                                                                                    ┃
-    5 GET ┃   Clear history filters ······································································ x ┃
-    6 GET ┃                                                                                                  ┃
-    7 GET ┃ History table (mouse)                                                                            ┃
-    8 GET ┃   Turn a filter chip on or off ······················································ Click chip ┃
-    9 GET ┃                                                                                                  ┃
-   10 GET ┃ List                                                                                             ┃
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ed twice?
+   #▼ Meth┃› filter                                                                                          ┃raw  hex ─
+   20 GET ┃ Here: global > proxy > history > list                                                            ┃
+   19 GET ┃                                                                                                  ┃
+   18 GET ┃ History table                                                                                    ┃fox/131.0
+   17 GET ┃   Clear history filters ······································································ x ┃
+   16 DELE┃                                                                                                  ┃
+   15 PUT ┃ History table (mouse)                                                                            ┃
+   14 GET ┃   Turn a filter chip on or off ······················································ Click chip ┃
+   13 GET ┃                                                                                                  ┃
+ ● 12 GET ┃ List                                                                                             ┃
 ▸● 11 POST┃   Search or filter ··········································································· / ┃
- ● 12 GET ┃                                                                                                  ┃
-   13 GET ┃ ── Elsewhere · not active in this pane ──                                                        ┃
-   14 GET ┃                                                                                                  ┃
-   15 PUT ┃ Interactions                                                                                     ┃
-   16 DELE┃   Clear Oracle filters ······································································· x ┃
-   17 GET ┃                                                                                                  ┃
-   18 GET ┃ Ritual results                                                                                   ┃
-   19 GET ┃   Clear results filters ······································································ x ┃  render ─
-   20 GET ┃                                                                                                  ┃
+   10 GET ┃                                                                                                  ┃
+    9 GET ┃ ── Elsewhere · not active in this pane ──                                                        ┃
+    8 GET ┃                                                                                                  ┃
+    7 GET ┃ Interactions                                                                                     ┃
+    6 GET ┃   Clear Oracle filters ······································································· x ┃
+    5 GET ┃                                                                                                  ┃
+    4 POST┃ Ritual results                                                                                   ┃
+    2 GET ┃   Clear results filters ······································································ x ┃  render ─
+    1 GET ┃                                                                                                  ┃
           ┃ Site map                                                                                         ┃
           ┃   Clear site map filters ····································································· x ┃
           ┃                                                                                                  ┃
@@ -36,5 +36,5 @@
           ┃                                                                                                  ┃
           ┃ Canary hits                                                                                      ┃
           ┃   Cycle hit source filter ···································································· t ┃
-          ┗ ↓ 4 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ assets hi┗ ↓ 7 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

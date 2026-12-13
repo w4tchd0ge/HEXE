@@ -79,6 +79,15 @@ pub(crate) fn assert_in_palette(menu: &Menu) {
         if matches!(a, Action::QuickCastRun { .. }) {
             continue;
         }
+        // A point's encoding choices (playtest K2): one row per choice of
+        // the selected point, carrying its index; the palette reaches the
+        // whole-attack pair (`ritual.encode_default` / `ritual.encode_none`).
+        if matches!(
+            a,
+            Action::Ritual(crate::tools::ritual::actions::RitualCmd::SetEncoding(..))
+        ) {
+            continue;
+        }
         assert!(all.contains(&a), "{a:?} is not a palette action");
         assert!(a.is_bindable(), "{a:?}");
     }
@@ -202,8 +211,8 @@ fn pivots_never_repeat_a_row_the_menu_already_has() {
         ),
         Pivot::new(
             PivotGroup::Send,
-            "→ Send to Comparer",
-            PivotAction::SendToComparer(id),
+            "→ Send to Scry",
+            PivotAction::SendToScry(id),
         ),
         Pivot::new(
             PivotGroup::Scan,
@@ -219,7 +228,7 @@ fn pivots_never_repeat_a_row_the_menu_already_has() {
     let offered = [
         Action::SendToRecast,
         Action::SendToRitual,
-        Action::SendToComparer,
+        Action::SendToScry,
     ];
     let rows = pivot_entries_for(Some(&pivots), &offered);
     let labels: Vec<&str> = rows
@@ -231,7 +240,7 @@ fn pivots_never_repeat_a_row_the_menu_already_has() {
     for gone in [
         "Send to Recast",
         "Send to Ritual",
-        "Send to Comparer",
+        "Send to Scry",
         "insertion",
     ] {
         assert!(
@@ -240,7 +249,7 @@ fn pivots_never_repeat_a_row_the_menu_already_has() {
         );
     }
     // Whole Traffic-like menu: each command once.
-    let mut menu = Menu::new([send_entries(None), comparer_row_entries(None, None)].concat());
+    let mut menu = Menu::new([send_entries(None), scry_row_entries(None, None)].concat());
     menu.prepend(rows);
     assert_each_action_once(&menu);
     // Pivot-only (Graph view): one Recast row, not two.
@@ -884,7 +893,9 @@ fn convert_from_the_menu_is_one_undo_step_in_the_app() {
 
 #[test]
 fn recast_tab_strip_menu_acts_on_the_tab_under_the_pointer() {
+    // ST0.b: classic-only, delete with the classic shell
     let mut app = recast(120, 40);
+    app.classic();
     app.act(Action::RecastNewTab);
     app.settle();
     // Right-click the first tab's label.
@@ -1206,17 +1217,25 @@ fn the_more_cue_scrolls_onto_trailing_disabled_rows() {
     app.request(AppRequest::OpenOverlay(Box::new(Overlay::Menu(m))));
     app.state.dirty = true;
     app.settle();
-    assert!(app.screen().contains("▾ "), "{}", app.screen());
+    // The menu's cue, below the lens context line (whose lens chip has a
+    // `▾` of its own).
+    let cue = |app: &App| -> Option<(u16, u16)> {
+        app.screen().lines().enumerate().skip(2).find_map(|(y, l)| {
+            let b = l.find("▾ ")?;
+            let x = unicode_width::UnicodeWidthStr::width(l.get(..b).unwrap_or(""));
+            Some((u16::try_from(x).ok()?, u16::try_from(y).ok()?))
+        })
+    };
+    assert!(cue(&app).is_some(), "{}", app.screen());
     assert!(!app.screen().contains("Tail 29"));
     // The keyboard alone stops at the last enabled row.
     app.keys("end");
     assert_eq!(selected(menu(&app)).as_deref(), Some("Row 3"));
     assert!(!app.screen().contains("Tail 29"));
     let mut clicks = 0;
-    while app.screen().contains("▾ ") {
+    while let Some((x, y)) = cue(&app) {
         clicks += 1;
         assert!(clicks < 10, "the cue never ends:\n{}", app.screen());
-        let (x, y) = app.find_text("▾");
         app.click(x, y);
     }
     let screen = app.screen();

@@ -1,3 +1,4 @@
+ [0m[90mintercept off │ held [0m0[0m[90m │ [0m0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings [0m0                                                    [0m
 [1;7;35m Findings [0m[90m▾[0m                                                                                                  [0m[1m5[0m[90m findings[0m [0m
 [35m━[0m[1;35m ▸ Findings[0m[90m · 5[0m[1;35m [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90m│─[0m Detail[0m[90m · F-5 · v1[0m [0m[90m───────────────────────────────────────[0m
  [0m[90m/ filter[0m                                                   [0m[90m│[0m [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                           [0m
@@ -11,7 +12,6 @@
    F-1    [0m[90mInfo    [0m Draft          Verbose error page …      [0m[90m│[0m [0m[90mDescription empty · Enter writes it[0m                       [0m
                                                             [0m[90m│[0m [0m[90mRisk        empty · Enter writes it[0m                       [0m
                                                             [0m[90m│[0m [0m[90mRemediation empty · Enter writes it[0m                       [0m
-                                                            [0m[90m│[0m                                                           [0m
                                                             [0m[90m│[0m                                                           [0m
                                                             [0m[90m│[0m                                                           [0m
                                                             [0m[90m│[0m                                                           [0m

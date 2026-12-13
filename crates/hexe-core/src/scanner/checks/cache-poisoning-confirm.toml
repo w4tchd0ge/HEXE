@@ -1,0 +1,62 @@
+# Cache poisoning, confirmed (SC5). Step 1 appends a marker header (unkeyed
+# input) and a fresh cache-buster query pair (`{{nonce}}`), so only the
+# throwaway cache entry of that buster can ever be poisoned; step 2 re-sends
+# the original request with the same buster and no marker header. When the
+# marker comes back on step 2, the cache served the poisoned entry. A
+# per-user cache (`Vary: Cookie`) is not shared poisoning. Refuses to load
+# without its buster. Writes a cache entry -> intrusive.
+[check]
+id = "cache-poisoning-confirm"
+name = "Cache serves a response poisoned by an unkeyed header"
+kind = "sequence"
+severity = "high"
+tags = ["cache-poisoning", "cache"]
+class = "intrusive"
+contexts = ["header.append"]
+payloads = ["X-Forwarded-Host: hexeCach3{{nonce}}", "X-Hexe-Cache: hexeCach3{{nonce}}"]
+description = "A marker sent in a request header was served from the cache to a later request without that header: the header is unkeyed input and the cache stores responses built from it."
+verify = "Confirm the poisoned entry reaches other users on the real key (only the scan's own cache-buster entry was poisoned) and what the header can change (links, scripts, redirects)."
+remediation = "Key the cache on every input the response depends on, or stop the application from reading unkeyed headers; do not cache responses that reflect request headers."
+references = ["CWE-349", "CWE-444"]
+
+[check.detect]
+on = "confirm"
+mode = "all"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+  part = "value"
+  [[check.detect.of]]
+  # A per-user cache: the entry only ever reaches the same cookie.
+  type = "signature"
+  body_only = false
+  negate = true
+  case_insensitive = true
+  weight = 0.1
+  patterns = ['(?m)^vary:[^\r\n]*cookie']
+
+[[check.raise]]
+confidence = 0.95            # certain: the cache served the marker
+  [check.raise.if]
+  type = "reflect"
+  where = "body"
+  part = "value"
+
+[check.run]
+calibrate = false
+require_nonce = true
+max_requests = 4
+
+[[check.step]]
+id = "poison"
+source = "insertion"
+  [[check.step.rewrite]]
+  point = "param.append"
+  value = "hexecb={{nonce}}"
+
+[[check.step]]
+id = "confirm"
+source = "original"
+  [[check.step.rewrite]]
+  point = "param.append"
+  value = "hexecb={{nonce}}"

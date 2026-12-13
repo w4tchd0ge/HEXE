@@ -512,20 +512,22 @@ fn the_apprentice_run_check_has_no_override_fields() {
         let text = format!("{args:?}");
         assert!(!text.contains("900"), "{text}");
     }
-    // The advertised schema has exactly the three properties and refuses
-    // any other.
+    // The advertised schema has exactly these properties and refuses any
+    // other. QA-2641: SC5 adds `params` (scan-time check parameters, not a
+    // run override; the plan asks the Apprentice to pass them).
     let def = hexe_core::apprentice::tools::tool_in_tier(
         "run_check",
         hexe_core::apprentice::tier::Tier::Send,
     )
     .expect("tier 2 tool");
     let schema = (def.schema)();
-    let props: Vec<&String> = schema["properties"]
+    let mut props: Vec<&String> = schema["properties"]
         .as_object()
         .expect("properties")
         .keys()
         .collect();
-    assert_eq!(props, ["request_id", "check_id", "point"]);
+    props.sort_unstable();
+    assert_eq!(props, ["check_id", "params", "point", "request_id"]);
     assert_eq!(schema["additionalProperties"], serde_json::json!(false));
     let _ = ScanId::generate();
 }

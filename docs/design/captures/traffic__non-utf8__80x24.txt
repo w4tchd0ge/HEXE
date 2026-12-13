@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ ‹ back │ #7 · proxy · 13:40:49 UTC
 ━ ▸ Request · 109 B ━━ brief  raw  hex ━│─ Response ! · 95 B  raw  hex  render ─
   1 POST /upload?name=\xff\xfe\x00 HTTP/│  1 HTTP/1.1 200 OK
@@ -20,5 +21,4 @@
                                         │
                                         │
                                         │
-                                        │
- 7/20 │ Intercept off            ^R recast · ^G go to · ^P palette · M-; menu
+ 14/19 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu

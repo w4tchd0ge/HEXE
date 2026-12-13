@@ -27,7 +27,7 @@
       "title": "Two parallel panel-layout systems coexist (tree vs SplitPct)",
       "severity": "medium",
       "kind": "debt",
-      "detail": "The shared layout tree (resize half, PL1) is built and Scanner/Canary are migrated, but Proxy/Logger/Findings/Comparer/Recast and most views still run hand-rolled SplitPct hooks, and ~15 #[allow(dead_code)] fields are reserved for the unbuilt move half (PL3). A decision intends one tree for every view (PL4); until the ~30-view migration lands, layout logic is duplicated and the dead_code fields are an unverified contract.",
+      "detail": "The shared layout tree (resize half, PL1) is built and Scanner/Canary are migrated, but Proxy/Logger/Findings/Scry/Recast and most views still run hand-rolled SplitPct hooks, and ~15 #[allow(dead_code)] fields are reserved for the unbuilt move half (PL3). A decision intends one tree for every view (PL4); until the ~30-view migration lands, layout logic is duplicated and the dead_code fields are an unverified contract.",
       "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/mod.rs:237", "PROJECT_CHECKLIST.md:384"]
     },
     {
@@ -99,7 +99,7 @@
     {
       "needs": "Resizable split panes PL4 (migrate remaining views onto the layout tree) + PL3 move half",
       "before": "PL5 shell-chrome / standing-window adoption and PL6 docs+tutorial+QA",
-      "why": "Proxy/Logger/Findings/Comparer/Recast and ~30 views still on SplitPct cannot move/re-dock until they are on the tree; the shell and tutorial can only adopt a layout system that is uniform.",
+      "why": "Proxy/Logger/Findings/Scry/Recast and ~30 views still on SplitPct cannot move/re-dock until they are on the tree; the shell and tutorial can only adopt a layout system that is uniform.",
       "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "PROJECT_CHECKLIST.md:384"]
     }
   ]

@@ -44,23 +44,23 @@ fn three_attempts() -> Recast {
 async fn the_bar_holds_the_verbs_under_the_context_line() {
     let app = lens_at(tab_with_response(), 80, 24);
     let screen = app.screen();
-    let bar = screen.lines().nth(1).unwrap_or_default();
+    let bar = screen.lines().nth(2).unwrap_or_default();
     assert!(bar.starts_with(" [ Cast ]"), "{screen}");
     assert!(
         bar.trim_end().ends_with("[ Cast Settings ]  [ + New ]"),
         "{bar}"
     );
     // The `+` left the tab switcher: New is in the bar only.
-    let line = screen.lines().next().unwrap_or_default();
+    let line = screen.lines().nth(1).unwrap_or_default();
     assert!(!line.contains(" + "), "{line}");
-    // Content rows at 80×24: 24 − context line − bar − rule − status = 20.
+    // Content rows at 80×24: 24 − stats bar − context line − bar − rule − status = 19.
     let rule = screen
         .lines()
         .position(|l| l.contains("Request ·"))
         .unwrap_or_default();
-    assert_eq!(rule, 2, "{screen}");
+    assert_eq!(rule, 3, "{screen}");
     let status = screen.lines().count().saturating_sub(1);
-    assert_eq!(status - rule - 1, 20, "{screen}");
+    assert_eq!(status - rule - 1, 19, "{screen}");
     insta::assert_snapshot!("recast_lens_bar_80x24", screen);
 }
 
@@ -85,20 +85,19 @@ async fn bar_low_colour() {
     );
 }
 
+/// With no item there is no bar: the shared empty state takes the body,
+/// and its hint is the create action the bar's `[ + New ]` runs.
 #[test]
-fn the_bar_with_no_tab_is_disabled_and_explains() {
+fn with_no_tab_the_empty_state_stands_in_for_the_bar() {
     let mut app = lens_at(Recast::default(), 80, 24);
     let screen = app.screen();
-    assert!(screen
-        .lines()
-        .nth(1)
-        .is_some_and(|l| l.contains("[ Cast ]")));
-    let (x, y) = app.find_text("[ Cast ]");
-    app.click(x + 2, y);
-    assert!(app.toast().contains("No request yet"), "{}", app.toast());
-    let (x, y) = app.find_text("[ + New ]");
-    app.click(x + 2, y);
+    assert!(!screen.contains("[ Cast ]"), "{screen}");
+    assert!(screen.contains("Recast is empty"), "{screen}");
+    let (x, y) =
+        app.find(|t| matches!(t, crate::hit::HitTarget::Button(a) if **a == Action::RecastNewTab));
+    app.click(x, y);
     assert_eq!(recast(&app).set.len(), 1, "New opened a tab");
+    assert!(app.screen().contains("[ Cast ]"), "{}", app.screen());
 }
 
 #[test]
@@ -209,7 +208,7 @@ async fn the_attempts_strip_names_every_cast_with_its_status() {
         ]
     );
     let app = lens_at(r, 120, 40);
-    let line = app.screen().lines().next().unwrap_or_default().to_owned();
+    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(
         line.trim_end().ends_with("attempts 1 201  2 400  3 201"),
         "{line}"
@@ -219,12 +218,12 @@ async fn the_attempts_strip_names_every_cast_with_its_status() {
 #[tokio::test]
 async fn clicking_an_attempt_steps_back_to_it_and_keys_step_too() {
     let mut app = lens_at(three_attempts(), 120, 40);
-    let line = app.screen().lines().next().unwrap_or_default().to_owned();
+    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     let Some(at) = line.find("1 201") else {
         panic!("{line}");
     };
     let x = u16::try_from(line[..at].chars().count()).unwrap_or(0);
-    app.click(x, 0);
+    app.click(x, 1);
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(0));
     // The shown attempt is underlined in the strip.
     let strip = render::attempts(active(recast(&app))).map(|a| a.items);
@@ -240,7 +239,7 @@ async fn an_edit_adds_a_draft_attempt_last() {
     let mut app = lens_at(three_attempts(), 120, 40);
     app.click(10, 5);
     app.type_text("x");
-    let line = app.screen().lines().next().unwrap_or_default().to_owned();
+    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(line.trim_end().ends_with("3 201  draft"), "{line}");
 }
 
@@ -265,7 +264,7 @@ async fn the_strip_gives_way_older_first_and_the_target_stays() {
             24,
         );
         let screen = app.screen();
-        let line = screen.lines().next().unwrap_or_default();
+        let line = screen.lines().nth(1).unwrap_or_default();
         assert!(
             line.contains("shop.test:443"),
             "target dropped at {w}: {line}"
@@ -274,7 +273,7 @@ async fn the_strip_gives_way_older_first_and_the_target_stays() {
             line.contains("9 200") || line.contains("9/9"),
             "the shown attempt dropped at {w}: {line}"
         );
-        let bar = screen.lines().nth(1).unwrap_or_default();
+        let bar = screen.lines().nth(2).unwrap_or_default();
         assert!(bar.contains("[ Cast ]"), "[ Cast ] dropped at {w}: {bar}");
         // No half buttons.
         assert_eq!(bar.matches('[').count(), bar.matches(']').count(), "{bar}");

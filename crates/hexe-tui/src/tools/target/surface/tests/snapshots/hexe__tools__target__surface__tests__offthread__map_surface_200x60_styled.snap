@@ -3,6 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 assertion_line: 576
 expression: a.styled()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-200 text@surface
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 159-199 text_muted
                  │   Host, service, path                        Req Status Sev. │
@@ -25,12 +27,12 @@ expression: a.styled()
     · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-81 border
   Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │
     · 2-7 text_muted | 17-18 border | 18-29 accent@selection b | 29-68 selection_fg@selection | 68-72 border@selection | 72-75 warn@selection | 75-80 severity.high@selection b | 80-81 border
-  nothing pinned │           debug  unseen · ffuf 403                           │
-    · 2-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │
-    · 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │
-    · 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border
+  Recast       0 │           debug  unseen · ffuf 403                           │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border
                  │         ▼ users                                5 ▄▄▄▄▄▄      │
     · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-81 border
                  │             1  GET                             1 ▄▄▄▄▄▄      │
@@ -63,8 +65,6 @@ expression: a.styled()
     · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border
                  │                                                              │                                                       Loading…
     · 17-81 border | 136-144 text b
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

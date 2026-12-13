@@ -242,6 +242,12 @@ pub struct RunCheckArgs {
     /// discovered point on the request).
     #[serde(default)]
     pub point: Option<String>,
+    /// Scan-time parameter values the check declares (`[check.params]`,
+    /// SC5.a), by name. A required one left out refuses the run before any
+    /// probe; a name the check does not declare, a line break or an
+    /// out-of-scope URL is refused too.
+    #[serde(default)]
+    pub params: std::collections::BTreeMap<String, String>,
 }
 
 /// Arguments to `oast` (Tier 2): mint an out-of-band callback payload or poll
@@ -710,6 +716,11 @@ pub struct PointView {
     pub context: String,
     /// Default payload encoding.
     pub encoding: String,
+    /// A structural point (SC4: method, whole path, an appended header or
+    /// parameter, a raw JSON value, a name or key), listed so the agent can
+    /// name it; omitted (false) for a value point.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub structural: bool,
 }
 
 /// The bounded `list_insertion_points` reply.
@@ -1560,6 +1571,21 @@ fn describe_args(args: &[crate::ops::ArgSpec<'_>]) -> String {
                     .map(|c| format!("{:?}", c.value))
                     .collect::<Vec<_>>()
                     .join(" | ")
+            ),
+            ArgKind::Float { min, max, default } => {
+                format!("{}: number {min} to {max} (default {default})", a.key)
+            }
+            ArgKind::Path { dir, default } => format!(
+                "{}: {} path as text (default {default:?})",
+                a.key,
+                if dir { "folder" } else { "file" }
+            ),
+            ArgKind::List { max_items, .. } => {
+                format!("{}: array of up to {max_items} plain values", a.key)
+            }
+            ArgKind::Map { max_entries, .. } => format!(
+                "{}: table of up to {max_entries} entries with plain values",
+                a.key
             ),
         })
         .collect::<Vec<_>>()
@@ -2860,6 +2886,11 @@ fn schema_run_check() -> Value {
             "request_id": { "type": "integer", "description": "history row id of the request under test" },
             "check_id": { "type": "string", "description": "the scanner check to run" },
             "point": { "type": "string", "description": "insertion point name (default: first)" },
+            "params": {
+                "type": "object",
+                "description": "scan-time parameter values the check declares ([check.params]), by name; a required one left out refuses the run before any probe",
+                "additionalProperties": { "type": "string" },
+            },
         },
         "required": ["request_id", "check_id"],
         "additionalProperties": false,

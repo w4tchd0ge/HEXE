@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
 assertion_line: 1343
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                      
  ◆               │ inbox  thread  activity  cage  memory                                                                                                                  
                  │ your pentest data never leaves this box                                                                                                                
   Traffic      – │ Run      Tier 3 autonomous run · running · 2 waiting for you                                                                                           
@@ -14,13 +15,12 @@ expression: screen
                  │ Tools    none for an MCP client or the prompt · the server is off                                                                                      
                  │          when started: query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast                                           
   Bench          │ The MCP server is off: no client reads this project. The autonomous run above does, and sends.                                                         
-  nothing pinned │                                                                                                                                                        
-                 │ Scope                                                                                                                                                  
-                 │ no include rules · the Apprentice can reach nothing                                                                                                    
+  Recast       0 │                                                                                                                                                        
+  Ritual       0 │ Scope                                                                                                                                                  
+  Scanner      0 │ no include rules · the Apprentice can reach nothing                                                                                                    
                  │                                                                                                                                                        
                  │ Dropped 0                                                                                                                                              
                  │ Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is ever sent.                          
-                 │                                                                                                                                                        
                  │                                                                                                                                                        
                  │                                                                                                                                                        
                  │                                                                                                                                                        

@@ -1,11 +1,13 @@
 ---
 source: crates/hexe-tui/src/shell/default_tests.rs
+assertion_line: 86
 expression: app.screen()
 ---
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
 ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check         ┃
 ┃                                                                              ┃
+┃ HEXE's own browser needs no setup: b opens it. Or set up your own:           ┃
 ┃ CA file     not created yet (hexe creates it at start)                       ┃
 ┃ Trust it only in a Firefox profile kept for testing, and remove it after     ┃
 ┃ testing: whoever holds hexe's CA key can read its HTTPS.                     ┃
@@ -22,7 +24,6 @@ expression: app.screen()
 ┃ hexe-ca.pem is the file http://hexe/cert downloads on that machine.          ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
-┃                                                                              ┃
-┃ [ ◂ Back ]                                     [ Copy commands ]  [ Next ▸ ] ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tab platform · c copy · Enter next · Esc close ┛
+┃ [ ◂ Back ]            [ Open HEXE's browser ]  [ Copy commands ]  [ Next ▸ ] ┃
+┗━━━━━━━━━━━ b HEXE's browser · Tab platform · c copy · Enter next · Esc close ┛
  Traffic › First-run walkthrough │ Intercept off

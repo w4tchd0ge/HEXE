@@ -57,7 +57,9 @@ fn find_button(app: &App, cmd: TutorialCmd) -> (u16, u16) {
 
 #[test]
 fn start_runs_chapter_one_and_the_classic_shell_says_why_not() {
+    // ST0.b: classic-only, delete with the classic shell (this half).
     let mut classic = App::sized(80, 24);
+    classic.classic();
     classic.act(Action::Tutorial(TutorialCmd::Start));
     assert!(!classic.state.tutorial.running());
     assert!(
@@ -1219,4 +1221,105 @@ fn a_skipped_chapter_leaves_no_mode_on() {
     app.state.mode = Some(ShellMode::MarkRows);
     app.state.tutorial_leave();
     assert_eq!(app.state.mode, None);
+}
+
+/// Playtest B4: the last card offers HEXE's own browser first, the user's
+/// own second; Tab walks the buttons and Enter runs the selected one.
+#[test]
+fn the_last_card_offers_hexes_browser_before_the_manual_setup() {
+    use crate::onboarding::BrowserOffer;
+    use crate::tutorial::{last_buttons, last_selected};
+    let last = |app: &mut App| {
+        app.state.overlay = Some(Overlay::Tutorial(Card {
+            kind: CardKind::Last,
+            row: 0,
+        }));
+        app.state.dirty = true;
+        app.settle();
+    };
+    let mut app = at(80, 24, 0, 0);
+    last(&mut app);
+    let screen = app.screen();
+    let own = screen.find("[ Open HEXE's browser ]");
+    let manual = screen.find("[ Set up my own browser ]");
+    let keep = screen.find("[ Keep exploring ]");
+    assert!(
+        matches!((own, manual, keep), (Some(a), Some(b), Some(c)) if a < b && b < c),
+        "{screen}"
+    );
+    assert!(screen.contains("[ Open a project ]"), "{screen}");
+    assert!(screen.contains("Enter keep exploring"), "{screen}");
+    // Both offers are click targets.
+    let _ = find_button(&app, TutorialCmd::Card(CardButton::OpenBrowser));
+    let _ = find_button(&app, TutorialCmd::Card(CardButton::SetUpBrowser));
+    // Tab: Open a project, then the offers, then back.
+    let mut walked = Vec::new();
+    for _ in 0..4 {
+        app.keys("tab");
+        let Some(Overlay::Tutorial(card)) = app.state.overlay else {
+            panic!("the card closed");
+        };
+        walked.push(last_selected(card.row, true));
+    }
+    assert_eq!(
+        walked,
+        [
+            CardButton::OpenProject,
+            CardButton::OpenBrowser,
+            CardButton::SetUpBrowser,
+            CardButton::KeepExploring
+        ]
+    );
+    app.keys("tab tab");
+    assert!(
+        app.screen().contains("Enter open HEXE's browser"),
+        "{}",
+        app.screen()
+    );
+    // Shift+Tab goes back.
+    app.keys("shift+tab");
+    assert!(
+        app.screen().contains("Enter open a project"),
+        "{}",
+        app.screen()
+    );
+    // No browser to start: said plainly, the setup leads, no dead button.
+    let mut app = at(80, 24, 0, 0);
+    app.state.browser_offer =
+        BrowserOffer::Unavailable("no Chromium found on this machine".to_owned());
+    last(&mut app);
+    let screen = app.screen();
+    assert!(
+        screen.contains("HEXE's own browser cannot start here: no Chromium found"),
+        "{screen}"
+    );
+    assert!(!screen.contains("[ Open HEXE's browser ]"), "{screen}");
+    assert!(screen.contains("[ Set up my own browser ]"), "{screen}");
+    assert_eq!(
+        last_buttons(false),
+        (
+            vec![
+                CardButton::SetUpBrowser,
+                CardButton::KeepExploring,
+                CardButton::OpenProject
+            ],
+            1
+        )
+    );
+    assert_eq!(last_selected(0, false), CardButton::KeepExploring);
+    // The engine's answer is what sets the offer.
+    let mut app = at(80, 24, 0, 0);
+    app.state
+        .handle_notice(crate::engine::EngineNotice::Browser(
+            crate::engine::browser::BrowserNotice::Probed(Err("no graphical display".to_owned())),
+        ));
+    assert_eq!(
+        app.state.browser_offer,
+        BrowserOffer::Unavailable("no graphical display".to_owned())
+    );
+    app.state
+        .handle_notice(crate::engine::EngineNotice::Browser(
+            crate::engine::browser::BrowserNotice::Probed(Ok(())),
+        ));
+    assert_eq!(app.state.browser_offer, BrowserOffer::Available);
 }

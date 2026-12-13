@@ -5,6 +5,9 @@ traffic	empty	200x60	traffic-proxy	ok
 traffic	populated	80x24	traffic-proxy, shell-rail, shell-status-bar	ok	
 traffic	populated	120x40	traffic-proxy, shell-rail, shell-status-bar	ok	
 traffic	populated	200x60	traffic-proxy, shell-rail, shell-status-bar	ok	
+traffic	assets-off	80x24	traffic-proxy	ok	
+traffic	assets-off	120x40	traffic-proxy	ok	
+traffic	assets-off	200x60	traffic-proxy	ok	
 traffic	peek-open	80x24	traffic-peek	ok	
 traffic	peek-open	120x40	traffic-peek	ok	
 traffic	peek-open	200x60	traffic-peek	ok	
@@ -142,12 +145,12 @@ recast	attempts	200x60	recast-attempts, recast-tabs	ok
 recast	group-dialog	80x24	dlg-recast-group	ok	
 recast	group-dialog	120x40	dlg-recast-group	ok	
 recast	group-dialog	200x60	dlg-recast-group	ok	
-recast	inspector	80x24	cast-settings	ok	
-recast	inspector	120x40	cast-settings	ok	
-recast	inspector	200x60	cast-settings	ok	
-recast	inspector-options	80x24	cast-settings	ok	
-recast	inspector-options	120x40	cast-settings	ok	
-recast	inspector-options	200x60	cast-settings	ok	
+recast	cast-settings	80x24	cast-settings	ok	
+recast	cast-settings	120x40	cast-settings	ok	
+recast	cast-settings	200x60	cast-settings	ok	
+recast	cast-settings-options	80x24	cast-settings	ok	
+recast	cast-settings-options	120x40	cast-settings	ok	
+recast	cast-settings-options	200x60	cast-settings	ok	
 recast	menu	80x24	recast-menu	ok	
 recast	menu	120x40	recast-menu	ok	
 recast	menu	200x60	recast-menu	ok	
@@ -184,12 +187,12 @@ transmuter	input	200x60	transmuter	ok
 transmuter	smart-decode	80x24	transmuter	ok	
 transmuter	smart-decode	120x40	transmuter	ok	
 transmuter	smart-decode	200x60	transmuter	ok	
-comparer	empty	80x24	comparer	ok	
-comparer	empty	120x40	comparer	ok	
-comparer	empty	200x60	comparer	ok	
-comparer	two-items	80x24	comparer	ok	
-comparer	two-items	120x40	comparer	ok	
-comparer	two-items	200x60	comparer	ok	
+scry	empty	80x24	scry	ok	
+scry	empty	120x40	scry	ok	
+scry	empty	200x60	scry	ok	
+scry	two-items	80x24	scry	ok	
+scry	two-items	120x40	scry	ok	
+scry	two-items	200x60	scry	ok	
 map	empty	80x24	map-surface	ok	
 map	empty	120x40	map-surface	ok	
 map	empty	200x60	map-surface	ok	

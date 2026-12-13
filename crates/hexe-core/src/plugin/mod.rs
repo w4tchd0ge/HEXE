@@ -41,19 +41,30 @@
 
 use std::fmt;
 
+mod access;
+pub mod capability;
+pub mod command;
+mod detectors;
+pub mod grants;
 pub mod graph;
 pub mod graph_driver;
 mod host;
 mod intern;
+pub mod manifest;
+pub mod package;
 mod registry;
 pub mod rhai_bridge;
 mod rhai_graph;
 pub mod scanner;
+pub mod settings;
+pub mod store;
 mod surface;
 pub mod view;
 
 pub mod demo;
 pub mod faulty;
+mod rhai_commands;
+mod rhai_fields;
 mod rhai_ops;
 mod rhai_views;
 
@@ -62,8 +73,18 @@ mod tests;
 #[cfg(test)]
 mod tests_ops;
 #[cfg(test)]
+mod tests_pc2;
+#[cfg(test)]
+mod tests_pc3;
+#[cfg(test)]
 mod tests_tv5;
 
+pub use access::{AccessKind, AccessRefusal, DeclaredField, PluginAccess};
+pub use capability::Capability;
+pub use command::{
+    clean_text, is_budget_fault, valid_command_id, CommandDecl, CommandError, CommandProvider,
+    RefusedCommand, RegisteredCommand, MAX_COMMANDS_PER_PLUGIN, MAX_PLUGIN_COMMANDS,
+};
 pub use graph::{
     ChangeKind, GraphComponent, GraphCx, GraphInterest, GraphOps, GraphPivotProvider,
     GraphRelation, GraphSystem, PivotItem, PluginChange,
@@ -72,13 +93,22 @@ pub use graph_driver::{GraphDriver, GraphOrigin, Submission};
 pub use host::{LoadedPlugin, PendingRegister, PluginHost, PluginState, PluginView, Registered};
 pub use registry::op_namespace;
 pub use registry::{
-    GraphStats, GraphSystemEntry, GraphWake, PluginFault, PluginPivots, PluginRegistry,
-    RefusedOperation, RefusedView, RegisteredOperation, RegisteredView, Registrar, Registration,
-    Surface, ViewCallError, ViewNotifier, MAX_OP_NAME, MAX_PLUGIN_OPERATIONS, PLUGIN_UNLOADED,
+    discover_all_points_with_builtins, DetectedPoints, GraphStats, GraphSystemEntry, GraphWake,
+    PluginFault, PluginPivots, PluginRegistry, PointSource, RefusedOperation, RefusedView,
+    RegisteredOperation, RegisteredView, Registrar, Registration, Surface, ViewCallError,
+    ViewNotifier, MAX_OP_NAME, MAX_PLUGIN_OPERATIONS, PLUGIN_UNLOADED,
 };
 pub use scanner::{
-    BuiltinInsertionDetector, DetectedPoint, InsertionDetector, InsertionDetectorMeta,
+    register_builtin_detectors, BuiltinInsertionDetector, DetectedPoint, GraphqlDetector,
+    InsertionDetector, InsertionDetectorMeta, JwtDetector, MultipartMetaDetector,
+    NestedEncodingDetector, XmlDetector, BUILTIN_DETECTOR_PLUGIN, MAX_DETECTED_POINTS,
+    MAX_NESTED_DEPTH,
 };
+pub use settings::{
+    plugin_key, RefusedSettings, RegisteredSettings, SettingsHandle, SettingsProblem,
+    SettingsSection,
+};
+pub use store::{PluginStore, StoreError, StoreInfo, StoreProblem, StoreScope};
 pub use view::{
     ViewEffect, ViewEvent, ViewId, ViewModel, ViewProvider, ViewResponse, ViewSpec,
     VIEW_API_VERSION,
@@ -100,10 +130,27 @@ pub use surface::{
 /// so a 1.0 or 1.1 plugin still loads. 1.3 (SC2) added the passive check's
 /// graded [`PassiveCheck::observe`] hook (a defaulted method over `inspect`)
 /// with [`PassiveInput`] and [`PassiveHit`]: additive, so an older plugin's
-/// `inspect` is filed as firm hits and it still loads. Bump the major on a breaking change (a
-/// trait method added/removed, a boundary type reshaped); bump the minor on a
-/// purely additive change.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 3 };
+/// `inspect` is filed as firm hits and it still loads. 1.4 (PC2) added
+/// settings ([`Registrar::settings`], [`Plugin::on_settings_changed`],
+/// [`Surface::Settings`]) and storage ([`Registrar::store`]), with the Rhai
+/// functions `settings()`, `setting(key)`, `store_get` / `store_set` and
+/// `on_settings_changed(keys)`: additive again (a defaulted trait method, new
+/// registrar calls), so a 1.0 to 1.3 plugin loads and behaves as before.
+/// 1.5 (PC3) added global commands ([`Registrar::command`],
+/// [`CommandProvider`], [`CommandDecl`], [`Surface::Command`]) with the
+/// Rhai functions `commands()` and `run_command(id, cx)`: additive (a new
+/// registrar call and a new surface), so a 1.0 to 1.4 plugin loads and
+/// behaves as before. 1.6 (PC6) added directory plugins with a
+/// `plugin.toml` ([`manifest`], [`package`]), [`Capability`] with the
+/// defaulted [`Plugin::capabilities`], the user's grants pinned to a hash
+/// of the plugin's files ([`grants`]) and the gate a gated use passes
+/// ([`PluginRegistry::gate`]): additive (a defaulted trait method, new
+/// types), so a 1.0 to 1.5 plugin loads and behaves as before. A bare
+/// `.rhai` script is API 1.2 forever (design D9) and holds no capability.
+/// Bump the major on a breaking change (a trait method removed or made
+/// required, a boundary type reshaped); bump the minor on a purely additive
+/// change.
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 6 };
 
 /// A plugin-boundary version: `major.minor`, independent of the crate semver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -238,6 +285,23 @@ pub trait Plugin: Send + Sync {
     /// starts from scratch. The default keeps everything; the Rhai bridge
     /// empties the script's store. Runs contained, with no lock held.
     fn forget_state(&self) {}
+
+    /// Called after the user changed some of the plugin's settings
+    /// ([`Registrar::settings`]): `keys` are the fields whose value is
+    /// another now. The values are read through the
+    /// [`SettingsHandle`]. Runs contained on the plugin's worker thread,
+    /// never on the UI thread; the default does nothing (API 1.4).
+    fn on_settings_changed(&self, _keys: &[String]) {}
+
+    /// The capabilities the plugin asks for (PC6, API 1.6). A native
+    /// plugin declares them here and goes through the same grant as a
+    /// manifest; a directory plugin's code may declare only what its
+    /// `plugin.toml` requests (more is refused, `not declared in
+    /// plugin.toml`). The default asks for nothing: everything a plugin
+    /// could do before 1.6 needs no grant.
+    fn capabilities(&self) -> Vec<Capability> {
+        Vec::new()
+    }
 }
 
 /// Why a plugin could not be loaded or a surface could not be registered.

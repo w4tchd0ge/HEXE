@@ -2,7 +2,7 @@
 
 **HEXE** ("HTTP EXploitation Engine"; binary and crates `hexe`) is a clean-room, FOSS (Apache-2.0) terminal workbench for
 web application security testing: intercepting MITM proxy, Recast, Ritual,
-Target/Sitemap, Scanner, Transmuter (encode/decode), Comparer, OAST, Logger,
+Target/Sitemap, Scanner, Transmuter (encode/decode), Scry, Oracle (OAST), Logger,
 and a launcher for external FOSS tools (nmap, ffuf, subfinder, …). It is a feature-oriented
 terminal web-security workbench built in Rust with `ratatui`.
 
@@ -61,6 +61,25 @@ docs/           ARCHITECTURE/CONFIG/KEYBINDINGS/…, reference/, ux/ (UX specs)
    `Registration` handle that deregisters; unload drops them all.
 9. **Send-to-tool never auto-sends.** Send to Recast/Ritual opens a preloaded
    tab. Exception: `Ctrl+I` also adds the current selection as an injection point.
+10. **The semantic tree is the UI's one source of truth** *(user decision D13,
+    2026-12-12; spec `docs/arch/semantic-tree.md`)*. Each frame a tree of nodes
+    (stable id from domain ids, role, label, state, actions, children) is built
+    from `AppState`; the renderer draws from the tree and a layout, the export
+    adapter publishes it, and one dispatcher resolves keys, mouse, palette,
+    agents and plugins to an `Action` on a node (rule 3 stays). **Every new
+    feature follows it**: its UX spec carries a **tree schema** (nodes, roles,
+    keys, which actions on which node, what is target-controlled text) next to
+    its layout, and once the tree code for its surface exists (Phase ST) it is
+    built as a tree builder plus role renderers — no new `HitTarget` kinds, no
+    render path that reads `AppState` directly, no private focus enum, no
+    action an agent or the help overlay cannot see on a node. Text a target or
+    a plugin wrote is marked untrusted; nothing that sends traffic or changes
+    scope is reachable through the tree's agent surface.
+11. **One shell today: the lens shell.** The classic shell is being removed (Phase
+    ST, `ST0`): new work gets no classic layout, snapshot, capture or spec section.
+    A shell is only a navigation subtree plus a layout over the same tree (a
+    minimal "hacker's" shell is planned), so no feature may depend on a piece of
+    chrome existing: whatever a bar or button offers is also a node action.
 
 ## Tech stack
 
@@ -101,7 +120,7 @@ commit gate with `/gate` (`.claude/skills/gate/gate.sh`). A hook blocks
 
 ## Keybinding philosophy
 
-- Defaults follow common web-proxy conventions where sensible (`ctrl+space` cast, `ctrl+r` → Recast,
+- Defaults are short mnemonic chords for the most frequent actions (`ctrl+space` cast, `ctrl+r` → Recast,
   `ctrl+i` → Ritual, `ctrl+t` intercept toggle, `ctrl+f`/`ctrl+d` forward/drop).
 - Every binding lives in `keymap.toml`, per context (`global`, `proxy`,
   `recast`, `ritual`, `editor`, `list`, …); contexts inherit from `global`.
@@ -128,6 +147,12 @@ Lean process (user decision 2026-11-09, to cut token use; ~4 agents per item):
    fixes. No separate UX re-check unless UX explicitly asks for one.
 5. fmt/clippy/test green, tests exist, no open blocker → tick the box in
    `PROJECT_CHECKLIST.md` with the commit hash → commit.
+
+**Tree gate (user decision 2026-12-12, rule 10).** An interactive item is not
+done until its `docs/ux/<feature>.md` has a **tree schema** section (format in
+`docs/arch/semantic-tree.md` §17 and §18) and, once the tree exists for its
+surface, a tree snapshot test beside its cell snapshots. Items already in build
+on 2026-12-12 finish as specified and get their schema when they are ported.
 
 **Tutorial gate (user decision 2026-11-18).** An interactive item is not done
 until its **tutorial checklist** (the last section of its `docs/ux/<feature>.md`,

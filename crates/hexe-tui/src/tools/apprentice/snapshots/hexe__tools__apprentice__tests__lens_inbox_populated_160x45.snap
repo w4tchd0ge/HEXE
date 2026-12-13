@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 437
+assertion_line: 442
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                  2 new │ Recipe "url2-base32"                                            new · 1 m ago 
                  │ tool results went to your MCP client                         │─ Asked ───────────────────────────────────────────────────────────────────────
   Traffic      – │ temporary project · handoffs are not kept                    │  > cook a recipe for url encoding the payload twice and then base32 encoding  
@@ -14,16 +15,15 @@ expression: app.screen()
                  │                                                              │  Recipe  "url2-base32"                                               3 steps  
                  │                                                              │    1  url-encode                                                              
   Bench          │                                                              │    2  url-encode                                                              
-  nothing pinned │                                                              │    3  base32-encode                                                           
-                 │                                                              │    sample   <script>                                                          
-                 │                                                              │    becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                                  
+  Recast       0 │                                                              │    3  base32-encode                                                           
+  Ritual       0 │                                                              │    sample   <script>                                                          
+  Scanner      0 │                                                              │    becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                                  
                  │                                                              │    hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAwA0L2n…             126 chars  
                  │                                                              │                                                                               
                  │                                                              │    [ Import ]   [ Copy ]   [ Open in Transmuter ]                             
                  │                                                              │                                                                               
                  │                                                              │  The Apprentice cannot import or apply a recipe. Import writes                
                  │                                                              │  recipes/url2-base32.toml into your recipe library.                           
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

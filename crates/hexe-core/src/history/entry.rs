@@ -14,7 +14,7 @@ pub const TITLE_MAX_CHARS: usize = 200;
 /// How far into an HTML body the title is searched for.
 const TITLE_SCAN_BYTES: usize = 64 * 1024;
 /// Bound on the head text indexed for search, per message.
-const HEAD_INDEX_BYTES: usize = 64 * 1024;
+pub(crate) const HEAD_INDEX_BYTES: usize = 64 * 1024;
 
 /// One exchange to record. Proxy rows come from [`NewEntry::from_exchange`];
 /// other tools build one with [`NewEntry::new`] and set the fields they know.

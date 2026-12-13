@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
+assertion_line: 109
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
+                                                         │─ Request ────────────────────────────────────────────────────
+                ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+                ┃› Extensions: ◇                                                                       ┃                
+                ┃▸ Extensions: ◇ acme.oast: Scan hosts · Probe every in-scope host for OA… suggests F5 ┃                
+                ┃  Extensions: ◇ acme.oast: Clear callbacks                                            ┃                
+                ┃  Extensions: ◇ zeta.tools: Export notes · Write notes as JSON                        ┃                
+                ┃  Extensions: ◇ zz.faulted: Go · faulted, reload it                                   ┃                
+                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
+                                                         │                      No request selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                     No traffic yet                      │                                                              
+          Point your browser at 127.0.0.1:8080           │                                                              
+  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
+                Ctrl+T toggles intercept                 │                                                              
+      Select a row · . pivots to every next action       │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                     No response selected                     
+                                                         │                  Select one in HTTP history                  
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

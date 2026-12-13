@@ -45,11 +45,11 @@ and the [roadmap](../roadmap.md). The complete spec lives at [hexe-spec.md](../h
 - **[Canary](sub/canary.md)** — cross-surface, transmutation-aware token tracking (two-tier Aho-Corasick).
 - **[Extensions & plugins](sub/extensions.md)** — the native-trait + Rhai plugin boundary, the Registration registry, the Extensions tab, and the registration surfaces (HTTP handlers, context-menu, passive checks, insertion detectors, matchers).
 - **[Apprentice](sub/apprentice.md)** — the MCP server, the read-only + scope-caged tool tiers, the cage, the drawer.
-- **[Recast & send plans](sub/recast.md)** — the Repeater equivalent and the shared send-plan primitive.
-- **[Ritual](sub/ritual.md)** — the Intruder-style attack tool (payloads, positions, processing).
+- **[Recast & send plans](sub/recast.md)** — re-sending requests and the shared send-plan primitive.
+- **[Ritual](sub/ritual.md)** — the attack tool (payloads, positions, processing).
 - **[Transmutations & Cauldron](sub/transmuter.md)** — the transform engine, recipes, the CyberChef-in-the-terminal workbench.
 - **[Tools, Target & Services](sub/tools-target.md)** — the external-tool launcher (nmap/ffuf/nxc), Target/Services, jobs, actions, credentials.
-- **[Comparer, Logger & Findings](sub/comparer-logger-findings.md)** — diffing, the unified traffic log, the findings stash.
+- **[Scry, Logger & Findings](sub/scry-logger-findings.md)** — diffing, the unified traffic log, the findings stash.
 - **[Render](sub/render.md)** — HTML/image/PDF rendering (sandboxed Chromium, hayro PDF, builtin image backends).
 - **[TUI shell](sub/tui-shell.md)** — the event loop, Action dispatch, keymap, editor, terminal guard, theming, engine bridge.
 

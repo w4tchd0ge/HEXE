@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+expression: armed
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
+ Extensions ▾
+    · 0-1 @accent | 1-12 border@accent b | 12-80 border@surface
+─ Extensions (1) ───────────────────│─ Details ─────────────────────────────────
+    · 0-80 border
+▸ ○ UNLOADED Acme OAST         asks │Acme OAST
+    · 0-2 border@selection | 2-13 border@selection b | 13-31 border@selection | 31-36 border@selection b | 36-37 border | 37-46 border b
+                                    │id       b.asks
+    · 36-52 border
+    ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 4-6 border_focus@surface | 6-21 accent@surface b | 21-76 border_focus@surface
+    ┃  Acme OAST 0.3.0 · api 1.6                                           ┃oast
+    · 4-7 border_focus@surface | 7-32 text b | 32-75 @surface | 75-76 border_focus@surface | 76-80 border
+    ┃  Oracle provider for Acme's interaction server                       ┃s ·
+    · 4-7 border_focus@surface | 7-52 text | 52-75 @surface | 75-76 border_focus@surface | 76-79 border
+    ┃  It asks to:                                                         ┃
+    · 4-7 border_focus@surface | 7-18 text | 18-75 @surface | 75-76 border_focus@surface
+    ┃   • read past exchanges from your history, beyond what its           ┃
+    · 4-7 border_focus@surface | 8-64 text | 64-75 @surface | 75-76 border_focus@surface
+    ┃     hooks saw                                                        ┃
+    · 4-7 border_focus@surface | 10-19 text | 19-75 @surface | 75-76 border_focus@surface
+    ┃   • be your Oracle backend: it sees every payload and every          ┃ted
+    · 4-7 border_focus@surface | 8-65 text | 65-75 @surface | 75-76 border_focus@surface | 76-79 border
+    ┃     interaction                                                      ┃ted
+    · 4-7 border_focus@surface | 10-21 text | 21-75 @surface | 75-76 border_focus@surface | 76-79 border
+    ┃   • have HEXE send requests to oast.acme.example                     ┃ted
+    · 4-7 border_focus@surface | 8-54 text | 54-75 @surface | 75-76 border_focus@surface | 76-79 border
+    ┃  Nothing runs until you choose.                                      ┃
+    · 4-7 border_focus@surface | 7-75 text_muted@surface | 75-76 border_focus@surface
+    ┃                                                                      ┃
+    · 4-76 border_focus@surface
+    ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃
+    · 4-7 border_focus@surface | 7-17 accent_fg@accent b | 17-20 @surface | 20-75 accent@surface | 75-76 border_focus@surface
+    ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃
+    · 4-11 border_focus@surface | 11-75 text_muted@surface | 75-76 border_focus@surface
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 4-76 border_focus@surface
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+ Extensions › Enable b.asks? │ Intercept off
+    · 0-1 @surface | 1-12 border@surface b | 12-80 border@surface

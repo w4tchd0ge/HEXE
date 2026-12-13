@@ -171,7 +171,10 @@ impl CredStore {
     }
 
     /// Edits credential `id`; `secret` replaces the stored one (`None`
-    /// keeps it).
+    /// keeps it). A changed kind never keeps it (QA-2906): the stored
+    /// secret is a password, a hash, a token or a passphrase, and is not
+    /// read as another kind, so `None` is refused then; an empty secret
+    /// (a key file without a passphrase) removes the keychain entry.
     pub fn update(
         &mut self,
         id: CredentialId,
@@ -181,6 +184,12 @@ impl CredStore {
         let kind = draft.validate(secret)?;
         let old = self.get(id).cloned().ok_or(CredError::NotFound)?;
         self.unique_label(draft.label.trim(), Some(id))?;
+        if secret.is_none() && kind != old.kind {
+            return Err(CredError::Invalid(format!(
+                "kind changed · enter the new {}",
+                kind.secret_title().to_ascii_lowercase()
+            )));
+        }
         if secret.is_none() && kind.secret_required() && !old.has_secret {
             return Err(CredError::Invalid(format!(
                 "{} is empty",
@@ -373,6 +382,48 @@ mod tests {
         // Another project never sees it.
         let other = CredStore::open(dir.path().join(CREDS_FILE), "other", mem.clone()).unwrap();
         assert_eq!(other.secret(r.id).unwrap_err(), CredError::Missing);
+    }
+
+    /// QA-2906: a secret is never read as another kind. A kind change
+    /// without a secret is refused and changes nothing; with one, the
+    /// keychain holds the new secret only; a key file without a passphrase
+    /// leaves no entry behind.
+    #[test]
+    fn a_kind_change_never_keeps_the_stored_secret() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut s, mem) = store(dir.path());
+        let r = s.add(&draft("lab"), &Secret::new(CANARY)).unwrap();
+        let account = format!("proj/{}", r.id);
+        for kind in [CredKind::NtlmHash, CredKind::Token, CredKind::KeyFile] {
+            let mut d = draft("lab");
+            d.kind = Some(kind);
+            d.key_file = "/home/u/.ssh/id".into();
+            let e = s.update(r.id, &d, None).unwrap_err();
+            assert!(
+                matches!(&e, CredError::Invalid(m) if m.starts_with("kind changed · enter the new ")),
+                "{kind:?}: {e}"
+            );
+            assert_eq!(s.get(r.id).unwrap().kind, CredKind::Password);
+            assert_eq!(s.secret(r.id).unwrap().expose(), CANARY);
+        }
+        // The same kind keeps it, as before.
+        s.update(r.id, &draft("lab"), None).unwrap();
+        assert_eq!(s.secret(r.id).unwrap().expose(), CANARY);
+
+        let mut d = draft("lab");
+        d.kind = Some(CredKind::Token);
+        let e = s.update(r.id, &d, Some(&Secret::new("tok"))).unwrap();
+        assert_eq!(e.kind, CredKind::Token);
+        assert_eq!(s.secret(r.id).unwrap().expose(), "tok");
+        assert_eq!(mem.accounts(), [account], "one entry, overwritten");
+
+        // To a key file with no passphrase: the token is removed.
+        d.kind = Some(CredKind::KeyFile);
+        d.key_file = "/home/u/.ssh/id".into();
+        let e = s.update(r.id, &d, Some(&Secret::new(""))).unwrap();
+        assert_eq!(e.kind, CredKind::KeyFile);
+        assert!(!e.has_secret);
+        assert!(mem.accounts().is_empty(), "{:?}", mem.accounts());
     }
 
     #[test]

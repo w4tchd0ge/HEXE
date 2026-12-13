@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 636
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                                                                                     
                  │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────│─ Cast Settings ──── selection  request  response  options ─
@@ -14,14 +15,13 @@ expression: screen
                  │  6                                                          │                                                           │               [ Copy decoded ]                             
                  │  7                                                          │                                                           │                                                            
   Bench          │                                                             │                                                           │   Query 2     q = <script>                                 
-▸ GET /search    │                                                             │                                                           │               sort = price                                 
-                 │                                                             │                                                           │   Cookies 1   sid = c0ffee1234                             
-                 │                                                             │                                                           │   Headers 4   Host · User-Agent · Accept · Cookie          
+▸ Recast       1 │                                                             │                                                           │               sort = price                                 
+  Ritual       0 │                                                             │                                                           │   Cookies 1   sid = c0ffee1234                             
+  Scanner      0 │                                                             │                                                           │   Headers 4   Host · User-Agent · Accept · Cookie          
                  │                                                             │                                                           │   Points 7    F9 reveals them                              
                  │                                                             │                                                           │                                                            
                  │                                                             │                                                           │               Edit decoded changes the request: HEXE       
                  │                                                             │                                                           │               encodes it back the same way.                
-                 │                                                             │                                                           │                                                            
                  │                                                             │                                                           │                                                            
                  │                                                             │                                                           │                                                            
                  │                                                             │                                                           │                                                            

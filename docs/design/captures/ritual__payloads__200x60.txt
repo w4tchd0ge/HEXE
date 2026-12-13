@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
                  │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
   Traffic      – │━ ▸ Payloads · 0 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,10 +10,9 @@
                  │                + ‹ Add prefix ›
                  │ Requests
   Bench          │                0 requests
-▸ 1 POST /api/v… │                Set 1: The list is empty
-                 │
-                 │
-                 │
+  Recast       0 │                Set 1: The list is empty
+▸ Ritual       1 │
+  Scanner      0 │
                  │
                  │
                  │

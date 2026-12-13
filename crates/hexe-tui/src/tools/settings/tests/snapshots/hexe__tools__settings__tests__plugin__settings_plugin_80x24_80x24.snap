@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━┓
+│   Render         │┃ ◇ acme.oast · a plugin's settings, checked by HEXE       ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃   Server URL    • https://oast.acme.test          max 64 ┃
+│   Scanner        │┃   Token           unset                                  ┃
+│   Jobs           │┃ ▸ Timeout       • 30 s                             1–120 ┃
+│   Findings       │┃   Mode            [fast]  slow  careful           1 of 3 ┃
+│   Target         │┃   Allowed hosts • 3 items · a.example.test, b.ex…  edit… ┃
+│   Wordlists      │┃   Labels        • 2 entries · env, team            edit… ┃
+│   Startup        │┃   Verbose log     [ ] off                                ┃
+│     Tutorial     │┃   Ratio           0.35                         0.00–1.00 ┃
+│   Logging        │┃                                                          ┃
+│   Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃                                                          ┃
+│   Editors        │┃                                                          ┃
+│     Tools        │┃                                                          ┃
+│     Actions      │┃                                                          ┃
+│     Project      │┃                                                          ┃
+│   Files          │┃ [plugins.acme-oast] timeout ──────────────── ◇ acme.oast ┃
+│ ── Plugins ──    │┃ ◇ Seconds to wait for one poll                           ┃
+│ ▸ ◇ Acme OAST •4 │┃ Default 10 s · set in config.toml:11 · [ Reset to 10 s ] ┃
+└ ↓ 1 more · ◇ 1 ──┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off      Right more · Left less · Enter edit · ^P palette

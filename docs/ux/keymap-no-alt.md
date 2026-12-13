@@ -88,7 +88,7 @@ otherwise, so no conflict.
 | Ritual previous / next view (`ritual.view_prev` / `_next`) | `ctrl+shift+,` / `ctrl+shift+.` | `alt+left` / `alt+right` |
 | Oracle previous / next view (`oast.view_prev` / `_next`) | `ctrl+shift+,` / `ctrl+shift+.` | `alt+left` / `alt+right` |
 | Findings previous / next view (`findings.view_prev` / `_next`) | `ctrl+shift+,` / `ctrl+shift+.` | `alt+left` / `alt+right` |
-| Comparer previous / next difference (`comparer.prev_diff` / `next_diff`) | `ctrl+shift+,` / `ctrl+shift+.` | `alt+left` / `alt+right` |
+| Scry previous / next difference (`scry.prev_diff` / `next_diff`) | `ctrl+shift+,` / `ctrl+shift+.` | `alt+left` / `alt+right` |
 
 ## The remaining `Alt+` defaults — decided (applied 2026-11-10)
 
@@ -119,7 +119,7 @@ deliverable `Alt+` fallback.
 | Go to Proxy intercept (`proxy.show_intercept`) | `ctrl+shift+i` | `alt+shift+i` | legacy: `Tab` |
 | Go to Proxy HTTP history (`proxy.show_history`) | `ctrl+shift+h` | `alt+shift+h` | |
 | Go to Proxy WebSockets history (`proxy.show_websockets`) | `ctrl+shift+w` | `alt+shift+w` | |
-| Send to Transmuter (`transmuter.send_to`) | `ctrl+shift+t` | `alt+shift+d` | `d` is Drop-unsafe; `t` = Transmuter (shadowed in Recast/Comparer/Transmuter/WS-message panes, reached by menu/palette there) |
+| Send to Transmuter (`transmuter.send_to`) | `ctrl+shift+t` | `alt+shift+d` | `d` is Drop-unsafe; `t` = Transmuter (shadowed in Recast/Scry/Transmuter/WS-message panes, reached by menu/palette there) |
 | Copy new Oracle payload (`oast.copy_payload`) | `ctrl+shift+y` | `alt+c` | `ctrl+shift+c` is the terminal's copy; `y` = yank |
 | Go to Oracle (`oast.show`) | `ctrl+shift+o` | `alt+shift+c` | |
 | Create finding from this (`findings.create_from`) | `ctrl+shift+b` | `alt+f` | `ctrl+shift+f` is Forward-unsafe; `b` is free, collapses to an unbound `Ctrl+B` |
@@ -154,11 +154,11 @@ template editor; the stepping views are in the table above.)
 | Action (id) | Primary (kitty) | Fallback | Note |
 |---|---|---|---|
 | Expand / shrink selection (`editor.expand_selection` / `shrink_selection`) | `ctrl+shift+up` / `ctrl+shift+down` | `alt+up` / `alt+down` | arrow chords: legacy terminals do send these |
-| Line wrap (`editor.toggle_wrap`) | `ctrl+shift+n` | `alt+z` | `w` = Comparer compare-words in the shared editor panes, `z` = redo, `q` = Quit-unsafe; `n` is free |
+| Line wrap (`editor.toggle_wrap`) | `ctrl+shift+n` | `alt+z` | `w` = Scry compare-words in the shared editor panes, `z` = redo, `q` = Quit-unsafe; `n` is free |
 | Line numbers (`editor.toggle_line_numbers`) | — | `alt+l` | *(2026-11-30: `ctrl+shift+l` went to Redraw the screen, `app.redraw`, which has no fallback by user decision; line numbers keep `alt+l` only)* |
 | Insert Oracle payload (`oast.insert_payload`) | `ctrl+shift+y` | `alt+c` | matches the global Copy chord (shadows it in editors, as `alt+c` did) |
 
-### `[websocket_message]`, `[transmuter]`, `[comparer]`, `[jobs]`
+### `[websocket_message]`, `[transmuter]`, `[scry]`, `[jobs]`
 
 | Action (id) | Primary (kitty) | Fallback | Note |
 |---|---|---|---|
@@ -168,9 +168,9 @@ template editor; the stepping views are in the table above.)
 | Hash… (`transmuter.hash`) | `ctrl+shift+h` | `alt+h` | |
 | Smart decode (`transmuter.smart_decode`) | `ctrl+shift+s` | `alt+s` | |
 | Transmuter view (`transmuter.view_cycle`) | `ctrl+shift+t` | `alt+t` | |
-| Compare words (`comparer.words`) | `ctrl+shift+w` | `alt+w` | |
-| Compare bytes (`comparer.bytes`) | `ctrl+shift+b` | `alt+b` | |
-| Comparer view (`comparer.view_cycle`) | `ctrl+shift+t` | `alt+t` | |
+| Compare words (`scry.words`) | `ctrl+shift+w` | `alt+w` | |
+| Compare bytes (`scry.bytes`) | `ctrl+shift+b` | `alt+b` | |
+| Scry view (`scry.view_cycle`) | `ctrl+shift+t` | `alt+t` | |
 | Tools output wrap (`jobs.toggle_wrap`) | `ctrl+shift+n` | `alt+z` | same chord as the editor's line wrap |
 
 Rows that already had a non-Alt default and so were **out of scope** keep
@@ -243,13 +243,13 @@ is left as the one remaining Alt-only default (follow-up).
 | Smart decode (`transmuter.smart_decode`) | `alt+s` | operations list / menu | `ctrl+shift+s` | open |
 | Text / hex view (`transmuter.view_cycle`) | `alt+t` | menu, palette | `ctrl+shift+t` | open |
 
-### `[comparer]`
+### `[scry]`
 
 | Action (id) | Current default | (a) | (b) | Status |
 |---|---|---|---|---|
-| Compare words (`comparer.words`) | `alt+w` | plain `w` (read-only panes) | `ctrl+shift+w` | open |
-| Compare bytes (`comparer.bytes`) | `alt+b` | plain `b` | `ctrl+shift+b` | open |
-| Text / hex view (`comparer.view_cycle`) | `alt+t` | plain `t` | `ctrl+shift+t` | open |
+| Compare words (`scry.words`) | `alt+w` | plain `w` (read-only panes) | `ctrl+shift+w` | open |
+| Compare bytes (`scry.bytes`) | `alt+b` | plain `b` | `ctrl+shift+b` | open |
+| Text / hex view (`scry.view_cycle`) | `alt+t` | plain `t` | `ctrl+shift+t` | open |
 
 ### `[logger]`, `[jobs]`
 

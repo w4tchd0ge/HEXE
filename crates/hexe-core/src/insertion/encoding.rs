@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Default "URL-encode these characters" set for Ritual payloads.
+/// Default set of characters Ritual percent-encodes in payloads.
 pub const DEFAULT_URL_ENCODE_CHARS: &str = "./\\=<>?+&*;:\"{}|^`#";
 
 /// How a payload is encoded for the context it lands in.
@@ -37,6 +37,120 @@ pub enum Encoding {
     /// in a request line: space, control and non-ASCII bytes (QA-1532, a
     /// Quick Cast at a request-line spot the classifier could not name).
     UrlCharsLine(String),
+    /// SC4 `header.append`: the payload is one whole `Name: value` header
+    /// line. CR, LF and NUL are percent-encoded (the payload can never become
+    /// two lines), a leading space or tab too (it would fold into the header
+    /// above), then the line's CRLF is added. An empty payload adds nothing.
+    HeaderLine,
+    /// SC4 `param.append` / `body.form.append`: `lead` (`&`, `?` or nothing)
+    /// and then either a new pair (a payload with `=`, split at the first
+    /// `=`, each side form-encoded) or a second copy of the parameter `name`
+    /// with the payload as its form-encoded value. With an empty `name` a
+    /// payload without `=` is a bare (valueless) name. An empty payload adds
+    /// nothing.
+    AppendPair {
+        /// The existing parameter name a payload without `=` repeats, byte
+        /// for byte as on the wire (never a lossy text copy, so a non-UTF-8
+        /// name repeats exactly; only line-unsafe bytes are encoded).
+        name: Vec<u8>,
+        /// What goes before the pair: `&` after existing pairs, `?` to start
+        /// a query, empty when the query or body is empty.
+        lead: String,
+    },
+    /// SC4 `body.json.append`: the payload is one raw member text
+    /// (`"key":value`), spliced in verbatim, after a comma when the object
+    /// already has members. An empty payload adds nothing.
+    JsonMember {
+        /// The object has members, so the new one needs a leading comma.
+        comma: bool,
+    },
+    /// SC7.c `body.xml.text` / `body.xml.attr`: `&`, `<`, `>`, `"` and `'`
+    /// as their predefined entities, so the parsed text or attribute value
+    /// equals the payload. Other bytes pass through.
+    Xml,
+    /// SC7.c `body.multipart.filename` / `body.multipart.type`: a value
+    /// inside a part header line. `"`, CR, LF and NUL are percent-encoded
+    /// (as browsers write a filename), so the payload can never close the
+    /// quoted parameter or add a part header line.
+    PartHeader,
+    /// SC7.c a GraphQL string literal's inside: `"` and `\` escaped,
+    /// control bytes as `\n`, `\t`, … or `\u00XX`; then, with `json`, the
+    /// result JSON-escaped for a document carried in a JSON string.
+    GraphqlString {
+        /// The document sits inside a JSON string (`{"query": "…"}`).
+        json: bool,
+    },
+    /// SC7.c nested encodings (plan §8 `nested-encoding`, JWT, GraphQL): the
+    /// point's span covers a whole *carrier* value (a cookie holding
+    /// `base64(json)`, a JWT's claims segment, a GraphQL document inside a
+    /// JSON string). The payload is encoded for where it lands inside the
+    /// decoded document, spliced in, and the document is re-encoded through
+    /// every layer back to the carrier's bytes.
+    Chain(Box<ChainEncoding>),
+}
+
+/// The chain-valued [`Encoding::Chain`] (SC7.c): a value inside a decoded
+/// document and the Transmuter chain that rebuilds the carrier.
+///
+/// Placing a payload: encode it with `inner_encoding` (which may itself be
+/// a chain, one nesting level down), splice it over `inner[start..end]`,
+/// then run `layers` over the spliced document. Encoders never fail, so the
+/// layers always produce the carrier's bytes; detectors only emit a chain
+/// whose untouched value re-encodes byte for byte (the round trip).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ChainEncoding {
+    /// The decoded document the value sits in (every layer undone).
+    pub inner: Vec<u8>,
+    /// Start of the value's bytes in `inner` (as written there, still
+    /// encoded for its own context).
+    pub start: usize,
+    /// End (exclusive) of the value's bytes in `inner`.
+    pub end: usize,
+    /// How a payload is encoded where it lands in `inner` (may itself be a
+    /// [`Encoding::Chain`] for a further nesting level).
+    pub inner_encoding: Encoding,
+    /// The Transmuter chain that turns the spliced `inner` back into the
+    /// carrier's bytes (applied first to last).
+    pub layers: crate::transmuter::Chain,
+}
+
+impl ChainEncoding {
+    /// The value at the innermost level, decoded for its own context (what
+    /// a payload replaces; placing it again rebuilds the carrier byte for
+    /// byte).
+    pub fn inner_value(&self) -> Vec<u8> {
+        match &self.inner_encoding {
+            Encoding::Chain(c) => c.inner_value(),
+            other => other.decode(self.written()),
+        }
+    }
+
+    /// The value's bytes as written in `inner` (empty when the range is
+    /// out of bounds, which a detector never emits).
+    pub fn written(&self) -> &[u8] {
+        self.inner.get(self.start..self.end).unwrap_or_default()
+    }
+
+    /// The carrier's bytes with `payload` placed (see the type docs). An
+    /// out-of-bounds range places nothing and re-encodes `inner` as is.
+    fn place(&self, payload: &[u8]) -> Vec<u8> {
+        let encoded = self.inner_encoding.apply(payload);
+        let (head, tail) = match (self.inner.get(..self.start), self.inner.get(self.end..)) {
+            (Some(h), Some(t)) if self.start <= self.end => (h, t),
+            _ => (self.inner.as_slice(), &[][..]),
+        };
+        let mut doc = Vec::with_capacity(head.len() + encoded.len() + tail.len());
+        doc.extend_from_slice(head);
+        doc.extend_from_slice(&encoded);
+        doc.extend_from_slice(tail);
+        let out = self.layers.apply(&doc);
+        match (out.error, out.outputs.into_iter().last()) {
+            // Encoders never fail; a decoding step in `layers` that does
+            // leaves the document unencoded rather than half-encoded.
+            (None, Some(last)) => last,
+            _ => doc,
+        }
+    }
 }
 
 impl Encoding {
@@ -55,6 +169,41 @@ impl Encoding {
             Self::Cookie => "cookie",
             Self::UrlChars(_) => "URL-encode chars",
             Self::UrlCharsLine(_) => "URL-encode chars + line-unsafe",
+            Self::HeaderLine => "header line",
+            Self::AppendPair { .. } => "name=value pair",
+            Self::JsonMember { .. } => "JSON member",
+            Self::Xml => "XML",
+            Self::PartHeader => "part header",
+            Self::GraphqlString { .. } => "GraphQL string",
+            Self::Chain(_) => "nested",
+        }
+    }
+
+    /// True if `payload` has the shape this encoding's point carries, so a
+    /// check whose payloads serve several contexts sends each one only where
+    /// it means what it says (SC4 review items 5 and 6). Only the shaped
+    /// append points are choosy:
+    /// - [`HeaderLine`](Self::HeaderLine): a `Name: value` line (a token
+    ///   name before the first `:`); `_method=HEAD` is no header.
+    /// - [`JsonMember`](Self::JsonMember): a `"key":value` member.
+    /// - [`AppendPair`](Self::AppendPair): a `name=value` pair, or a plain
+    ///   value to repeat the existing name with; a header line or a JSON
+    ///   member is neither.
+    ///
+    /// Every other encoding takes any payload. An empty payload adds nothing
+    /// anywhere, so it fits.
+    pub fn fits(&self, payload: &[u8]) -> bool {
+        if payload.is_empty() {
+            return true;
+        }
+        match self {
+            Self::HeaderLine => header_named(payload, false) && !names_framing_header(payload),
+            Self::JsonMember { .. } => json_member_shaped(payload),
+            Self::AppendPair { .. } => {
+                payload.contains(&b'=')
+                    || !(header_named(payload, true) || json_member_shaped(payload))
+            }
+            _ => true,
         }
     }
 
@@ -80,8 +229,305 @@ impl Encoding {
                 })
             }
             Self::JsonString => json_escape(payload),
+            Self::HeaderLine => header_line(payload),
+            Self::AppendPair { name, lead } => append_pair(name, lead, payload),
+            Self::JsonMember { comma } => {
+                if payload.is_empty() {
+                    return Vec::new();
+                }
+                let mut out = Vec::with_capacity(payload.len() + 1);
+                if *comma {
+                    out.push(b',');
+                }
+                out.extend_from_slice(payload);
+                out
+            }
+            Self::Xml => xml_escape(payload),
+            Self::PartHeader => percent(payload, |b| matches!(b, b'"' | b'\r' | b'\n' | 0)),
+            Self::GraphqlString { json } => {
+                let g = graphql_escape(payload);
+                if *json {
+                    json_escape(&g)
+                } else {
+                    g
+                }
+            }
+            Self::Chain(chain) => chain.place(payload),
         }
     }
+
+    /// The inverse of [`apply`](Self::apply) for a value point's raw bytes:
+    /// the value decoded for its context. Percent escapes and JSON /
+    /// GraphQL / XML escapes are undone (a malformed escape stays as
+    /// written); a chain gives its innermost value. Structural encodings
+    /// (an append point has no value of its own) return `raw` as is.
+    pub fn decode(&self, raw: &[u8]) -> Vec<u8> {
+        match self {
+            Self::UrlForm => percent_decode(raw, true),
+            Self::UrlPath
+            | Self::Cookie
+            | Self::UrlChars(_)
+            | Self::UrlCharsLine(_)
+            | Self::PartHeader => percent_decode(raw, false),
+            Self::JsonString => json_unescape(raw),
+            Self::Xml => xml_unescape(raw),
+            Self::GraphqlString { json } => {
+                if *json {
+                    json_unescape(&json_unescape(raw))
+                } else {
+                    json_unescape(raw)
+                }
+            }
+            Self::Chain(chain) => chain.inner_value(),
+            Self::None | Self::HeaderLine | Self::AppendPair { .. } | Self::JsonMember { .. } => {
+                raw.to_vec()
+            }
+        }
+    }
+}
+
+/// [`Encoding::Xml`]: the five predefined entities.
+fn xml_escape(input: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(input.len() + 8);
+    for &b in input {
+        match b {
+            b'&' => out.extend_from_slice(b"&amp;"),
+            b'<' => out.extend_from_slice(b"&lt;"),
+            b'>' => out.extend_from_slice(b"&gt;"),
+            b'"' => out.extend_from_slice(b"&quot;"),
+            b'\'' => out.extend_from_slice(b"&apos;"),
+            _ => out.push(b),
+        }
+    }
+    out
+}
+
+/// Undoes [`xml_escape`] plus decimal / hex character references; any
+/// other `&…;` (a DTD entity) stays as written, never expanded.
+fn xml_unescape(raw: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while let Some(&b) = raw.get(i) {
+        if b == b'&' {
+            let end = raw
+                .get(i + 1..)
+                .and_then(|r| r.iter().take(12).position(|&c| c == b';'))
+                .map(|p| i + 1 + p);
+            if let Some(end) = end {
+                let name = raw.get(i + 1..end).unwrap_or_default();
+                let simple = match name {
+                    b"amp" => Some(b'&'),
+                    b"lt" => Some(b'<'),
+                    b"gt" => Some(b'>'),
+                    b"quot" => Some(b'"'),
+                    b"apos" => Some(b'\''),
+                    _ => None,
+                };
+                if let Some(v) = simple {
+                    out.push(v);
+                    i = end + 1;
+                    continue;
+                }
+                let code = match name {
+                    [b'#', b'x' | b'X', hex @ ..] => std::str::from_utf8(hex)
+                        .ok()
+                        .and_then(|h| u32::from_str_radix(h, 16).ok()),
+                    [b'#', dec @ ..] => std::str::from_utf8(dec).ok().and_then(|d| d.parse().ok()),
+                    _ => None,
+                };
+                if let Some(c) = code.and_then(char::from_u32) {
+                    let mut buf = [0u8; 4];
+                    out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+                    i = end + 1;
+                    continue;
+                }
+            }
+        }
+        out.push(b);
+        i += 1;
+    }
+    out
+}
+
+/// [`Encoding::GraphqlString`]'s first step: a GraphQL string literal's
+/// inside (the same escapes as JSON).
+fn graphql_escape(input: &[u8]) -> Vec<u8> {
+    json_escape(input)
+}
+
+/// `%XX` → byte (a malformed escape stays as written); `+` → space when
+/// `plus`.
+fn percent_decode(raw: &[u8], plus: bool) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while let Some(&b) = raw.get(i) {
+        if b == b'%' {
+            let hex = raw
+                .get(i + 1..i + 3)
+                .and_then(|h| std::str::from_utf8(h).ok())
+                .and_then(|h| u8::from_str_radix(h, 16).ok());
+            if let Some(v) = hex {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if plus && b == b'+' { b' ' } else { b });
+        i += 1;
+    }
+    out
+}
+
+/// The inside of a JSON string, unescaped (`\"`, `\\`, `\n`, `\uXXXX`, …);
+/// a malformed escape stays as written.
+pub(crate) fn json_unescape(raw: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while let Some(&b) = raw.get(i) {
+        if b != b'\\' {
+            out.push(b);
+            i += 1;
+            continue;
+        }
+        let Some(&e) = raw.get(i + 1) else {
+            out.push(b);
+            break;
+        };
+        let simple = match e {
+            b'"' => Some(b'"'),
+            b'\\' => Some(b'\\'),
+            b'/' => Some(b'/'),
+            b'n' => Some(b'\n'),
+            b't' => Some(b'\t'),
+            b'r' => Some(b'\r'),
+            b'b' => Some(0x08),
+            b'f' => Some(0x0c),
+            _ => None,
+        };
+        if let Some(v) = simple {
+            out.push(v);
+            i += 2;
+            continue;
+        }
+        if e == b'u' {
+            let code = raw
+                .get(i + 2..i + 6)
+                .and_then(|h| std::str::from_utf8(h).ok())
+                .and_then(|h| u32::from_str_radix(h, 16).ok())
+                .and_then(char::from_u32);
+            if let Some(c) = code {
+                let mut buf = [0u8; 4];
+                out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+                i += 6;
+                continue;
+            }
+        }
+        out.push(b);
+        i += 1;
+    }
+    out
+}
+
+/// True if `payload` starts with an RFC 9110 token and a `:` (a header
+/// line's `Name:`). With `spaced`, the `:` must also end the payload or be
+/// followed by a space or tab (`Name: value`), so a URL value such as
+/// `http://x` is not read as a header line.
+fn header_named(payload: &[u8], spaced: bool) -> bool {
+    let Some(colon) = payload.iter().position(|&b| b == b':') else {
+        return false;
+    };
+    let Some(name) = payload.get(..colon) else {
+        return false;
+    };
+    let token = !name.is_empty() && name.iter().all(|&b| is_tchar(b));
+    let after = payload.get(colon + 1).copied();
+    token && (!spaced || matches!(after, None | Some(b' ' | b'\t')))
+}
+
+/// True if a [`Encoding::HeaderLine`] payload names a framing header
+/// (`Content-Length`, `Transfer-Encoding`, any case, the name trimmed): an
+/// appended one would make the request's body length ambiguous (a second
+/// length or a chunked body under a length), so it is refused, never sent
+/// (SC4 review item 7). Smuggling tests are written as whole requests.
+pub(crate) fn names_framing_header(payload: &[u8]) -> bool {
+    let Some(colon) = payload.iter().position(|&b| b == b':') else {
+        return false;
+    };
+    let name = payload.get(..colon).unwrap_or_default().trim_ascii();
+    name.eq_ignore_ascii_case(b"content-length") || name.eq_ignore_ascii_case(b"transfer-encoding")
+}
+
+/// True if `payload` reads as a JSON object member: a quoted key, then `:`.
+fn json_member_shaped(payload: &[u8]) -> bool {
+    payload.first() == Some(&b'"') && payload.windows(2).skip(1).any(|w| w == b"\":")
+}
+
+/// RFC 9110 `tchar`.
+const fn is_tchar(b: u8) -> bool {
+    b.is_ascii_alphanumeric()
+        || matches!(
+            b,
+            b'!' | b'#'
+                | b'$'
+                | b'%'
+                | b'&'
+                | b'\''
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'.'
+                | b'^'
+                | b'_'
+                | b'`'
+                | b'|'
+                | b'~'
+        )
+}
+
+/// [`Encoding::HeaderLine`]: one line, never folded, CRLF-terminated.
+fn header_line(payload: &[u8]) -> Vec<u8> {
+    if payload.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(payload.len() + 2);
+    for (i, &b) in payload.iter().enumerate() {
+        let unsafe_byte = matches!(b, b'\r' | b'\n' | 0) || (i == 0 && matches!(b, b' ' | b'\t'));
+        if unsafe_byte {
+            out.extend_from_slice(&percent(&[b], |_| true));
+        } else {
+            out.push(b);
+        }
+    }
+    out.extend_from_slice(b"\r\n");
+    out
+}
+
+/// [`Encoding::AppendPair`]: `lead` plus a new pair or a repeated name.
+fn append_pair(name: &[u8], lead: &str, payload: &[u8]) -> Vec<u8> {
+    if payload.is_empty() {
+        return Vec::new();
+    }
+    let form = |b: &[u8]| percent(b, |c| !is_unreserved(c));
+    let mut out = lead.as_bytes().to_vec();
+    match payload.iter().position(|&b| b == b'=') {
+        Some(eq) => {
+            let (key, value) = payload.split_at(eq);
+            out.extend_from_slice(&form(key));
+            out.push(b'=');
+            out.extend_from_slice(&form(value.get(1..).unwrap_or_default()));
+        }
+        None if name.is_empty() => out.extend_from_slice(&form(payload)),
+        None => {
+            // The name as on the wire (it is already encoded there); only
+            // bytes that cannot stand in a request line are escaped.
+            out.extend_from_slice(&percent(name, |b| {
+                b == b' ' || b.is_ascii_control() || !b.is_ascii()
+            }));
+            out.push(b'=');
+            out.extend_from_slice(&form(payload));
+        }
+    }
+    out
 }
 
 const fn is_unreserved(b: u8) -> bool {
@@ -173,8 +619,45 @@ mod tests {
     }
 
     #[test]
+    fn structural_encodings() {
+        assert_eq!(
+            Encoding::HeaderLine.apply(b"X-A: 1\r\nX-B: 2"),
+            b"X-A: 1%0D%0AX-B: 2\r\n"
+        );
+        assert_eq!(Encoding::HeaderLine.apply(b" X: 1"), b"%20X: 1\r\n");
+        assert_eq!(Encoding::HeaderLine.apply(b""), b"");
+        let pair = |name: &str, lead: &str| Encoding::AppendPair {
+            name: name.into(),
+            lead: lead.into(),
+        };
+        assert_eq!(pair("a", "&").apply(b"x y"), b"&a=x%20y");
+        assert_eq!(pair("a", "?").apply(b"k=v=w"), b"?k=v%3Dw");
+        assert_eq!(pair("", "").apply(b"flag"), b"flag");
+        assert_eq!(pair("a", "&").apply(b""), b"");
+        assert_eq!(
+            Encoding::JsonMember { comma: true }.apply(b"\"k\":1"),
+            b",\"k\":1"
+        );
+        assert_eq!(
+            Encoding::JsonMember { comma: false }.apply(b"\"k\":1"),
+            b"\"k\":1"
+        );
+        assert_eq!(Encoding::JsonMember { comma: true }.apply(b""), b"");
+    }
+
+    #[test]
     fn serde_round_trip() {
-        for e in [Encoding::None, Encoding::UrlForm, Encoding::url_chars("&=")] {
+        for e in [
+            Encoding::None,
+            Encoding::UrlForm,
+            Encoding::url_chars("&="),
+            Encoding::HeaderLine,
+            Encoding::AppendPair {
+                name: "a".into(),
+                lead: "&".into(),
+            },
+            Encoding::JsonMember { comma: true },
+        ] {
             let s = serde_json::to_string(&e).unwrap_or_default();
             assert_eq!(serde_json::from_str::<Encoding>(&s).ok(), Some(e));
         }

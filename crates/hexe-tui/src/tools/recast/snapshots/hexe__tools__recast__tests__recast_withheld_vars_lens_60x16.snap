@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1379
+assertion_line: 1436
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Recast ▾ 1 POST … ▾  to https://shop.test:443        1 200 
  [ Cast ]          [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request ━━━━━ ! {{token}} not filled ━ brief  raw  hex ━
@@ -11,7 +12,6 @@ expression: screen
   3 Content-Type: application/json                          
   4 Content-Length: 27                                      
   5 Cookie: sid=abc123                                      
-  6                                                         
 ─ Response · 97 B · 0 ms ───────────────────── raw  render ─
   1 HTTP/1.1 200 OK                                         
   2 Content-Type: application/json                          

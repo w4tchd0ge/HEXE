@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Signals ▾ oracle ▾  │ Interactions 4  Payloads 2
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ]
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -7,7 +8,6 @@ dns http smtp  payload:all
     11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query
 ▸   12 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7     GET /x HTTP/1.1
     13 22:23:40 SMTP …a5g00002 —      2001:db…70:7334 220 oast.fun ESMTP
-
 
 
 

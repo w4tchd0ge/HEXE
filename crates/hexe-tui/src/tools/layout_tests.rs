@@ -202,6 +202,7 @@ async fn a_gated_toggle_never_writes_the_config() {
     assert_eq!(sum(&file), before, "config.toml changed");
     // Control: a split that is drawn is written.
     app.act(Action::SelectTab(ToolId::Recast.tab())).settle();
+    app.act(Action::RecastNewTab).settle();
     app.act(Action::SplitToggle).settle();
     let mut written = false;
     for _ in 0..30 {
@@ -282,11 +283,13 @@ fn oracle_layout_is_kept_while_it_starts_off() {
 fn ritual_layout_reaches_every_tab() {
     let mut app = started("[layout.ritual]\nratio = [30, 70]\n", 120, 40);
     app = on(app, ToolId::Ritual);
-    // No tab: the placeholder draws the same split.
-    let Some((x0, _)) = gutter(&app, ToolId::Ritual, 0) else {
-        panic!("{}", app.screen());
-    };
-    assert!(x0 < 45, "{x0}");
+    // No tab: the shared empty state, which has no split.
+    assert!(
+        gutter(&app, ToolId::Ritual, 0).is_none(),
+        "{}",
+        app.screen()
+    );
+    assert!(app.screen().contains("Ritual is empty"), "{}", app.screen());
     // Tabs opened after the restore draw it too (the first and a second).
     for _ in 0..2 {
         app.request(crate::tools::AppRequest::SendToRitual {
@@ -301,7 +304,7 @@ fn ritual_layout_reaches_every_tab() {
     let Some((x1, _)) = gutter(&app, ToolId::Ritual, 0) else {
         panic!("{}", app.screen());
     };
-    assert_eq!(x1, x0, "{}", app.screen());
+    assert!(x1 < 45, "{x1}\n{}", app.screen());
     // The new four-number form restores Results too; a stale arity is
     // ignored.
     let mut r = crate::tools::ritual::tests::results_with_response();

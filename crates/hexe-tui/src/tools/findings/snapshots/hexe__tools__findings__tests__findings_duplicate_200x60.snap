@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
-assertion_line: 3424
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
 ┌ Findings · 5 ────────────────────────────────────────────────────────────────────────────────────┐┏ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │ / filter  crit high med low info none │ draft conf fp fixed retest                               │┃ Notice      Possible duplicate of F-2 (same host, CWE-79)                         merge  dismiss ┃
 │   #▼     Sev      Status         Title                         Host             CVSS Updated     │┃ Title       SQL injection in login                                                               ┃

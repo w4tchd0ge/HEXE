@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1239
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope 
    Host, service, path                   Req Status Sev. │                                                              
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │                                                              
@@ -33,7 +34,6 @@ expression: app.screen()
        5985 winrm                                        │ Content-Type: application/json                               
  × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │ +1 Content-Length                                            
                                                          │ {"ok": true, "items": -3}                                    
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

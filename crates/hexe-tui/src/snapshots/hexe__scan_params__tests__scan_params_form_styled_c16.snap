@@ -1,0 +1,42 @@
+---
+source: crates/hexe-tui/src/scan_params_tests.rs
+expression: a.styled_at(depth)
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
+
+
+
+
+         ┏ stored-probe · parameters ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 9-11 border_focus@surface | 11-37 accent@surface b | 37-71 border_focus@surface
+         ┃ Reads the marker back from a second page.                  ┃
+    · 9-11 border_focus@surface | 11-70 text_muted@surface | 70-71 border_focus@surface
+         ┃                                                            ┃
+    · 9-71 border_focus@surface
+         ┃ ▸ Read URL *     http://shop.test/profile                  ┃
+    · 9-11 border_focus@surface | 11-28 text_muted@surface r | 28-69 text@surface r | 69-70 @surface | 70-71 border_focus@surface
+         ┃                  in scope                                  ┃
+    · 9-28 border_focus@surface | 28-70 ok@surface | 70-71 border_focus@surface
+         ┃   Label          (none)   default: x1                      ┃
+    · 9-13 border_focus@surface | 13-70 text_muted@surface | 70-71 border_focus@surface
+         ┃   Token          (none)                                    ┃
+    · 9-13 border_focus@surface | 13-70 text_muted@surface | 70-71 border_focus@surface
+         ┃                                                            ┃
+    · 9-71 border_focus@surface
+         ┃ Target http://shop.test:80 · in scope                      ┃
+    · 9-11 border_focus@surface | 11-40 text_muted@surface | 40-70 ok@surface | 70-71 border_focus@surface
+         ┃ [ Scan ]   [ Defaults ]   [ Cancel ]                       ┃
+    · 9-11 border_focus@surface | 11-19 accent@surface br | 19-22 @surface | 22-70 accent@surface | 70-71 border_focus@surface
+         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 9-71 border_focus@surface
+
+
+
+
+
+
+ Traffic │ Intercept off                Tab next field · Enter run · Esc cancel
+    · 0-1 @surface | 1-9 border@surface b | 9-80 border@surface

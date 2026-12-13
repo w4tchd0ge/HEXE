@@ -10,6 +10,7 @@ use hexe_core::graph::HistoryFilter;
 use hexe_core::sitemap::Origin;
 
 use super::actions::{TargetCmd, TreeToggle};
+use super::card::{Act, Line};
 use super::services::Key as SvcKey;
 use super::surface::{Landed, Row, RowKind, SKey, Snapshot, SurfaceJob};
 use super::{
@@ -393,6 +394,7 @@ impl Target {
                 self.card_nav(cmd, api, cx);
             }
             TargetCmd::MapRevealValue | TargetCmd::MapRevealAt(_) => self.card_reveal(cmd, cx),
+            TargetCmd::MapCopyCertName => self.copy_cert_name(cx),
             TargetCmd::MapCardRetry => self.card_retry(api),
             TargetCmd::Expand | TargetCmd::ServicesExpand => {
                 if self.surface.expand() {
@@ -1012,6 +1014,32 @@ impl Target {
                 self.surface.select(i);
             }
             self.sync_pins();
+        }
+        // Playtest I3: a right click on a certificate name of the card
+        // selects it (its menu is that row's); any other card row keeps
+        // the tree's menu.
+        if let Some(HitTarget::Row {
+            pane: SURF_CARD,
+            row,
+            ..
+        }) = &at.target
+        {
+            let (gen, i) = super::card::row_of_hit(*row);
+            let Some(i) = self.card.remap(gen, i) else {
+                return;
+            };
+            let is_name = matches!(
+                self.card
+                    .shown
+                    .as_ref()
+                    .and_then(|s| s.lines.get(i))
+                    .and_then(Line::act),
+                Some(Act::CertName { .. })
+            );
+            if is_name && self.card.select(i) {
+                self.close_filter(true);
+                self.surface_panes.set_focus(SURF_CARD);
+            }
         }
     }
 

@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/default_note.rs
-assertion_line: 329
 expression: screen
 ---
- Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
-                                                            
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ proxy ▾   /       2xx 3xx 4xx 5xx scope ● assets 
                                                             
  ┏ The lens shell is now the default ━━━━━━━━━━━━━━━━━━━━━┓ 
  ┃                                                        ┃ 

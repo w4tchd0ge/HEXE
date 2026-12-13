@@ -1,7 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 584
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Jobs ▾ tools  scans · 4 tasks                                        1 running
     · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
@@ -46,7 +49,5 @@ Max requests   40
     · 0-17 border
 Calibrate      on  2 control samples
     · 0-36 border
-Shared cookies on
-    · 0-17 border
  Rerun scan │ Intercept off             Tab next field · Enter run · Esc cancel
     · 0-1 @surface | 1-12 accent@surface b | 12-40 text_muted@surface | 40-44 key@surface b | 44-55 text@surface | 55-57 border@surface | 57-63 key@surface b | 63-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

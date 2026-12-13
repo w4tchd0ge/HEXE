@@ -35,7 +35,7 @@ structural change. Everything not listed as redesign is **polish within the curr
 | Context line, status line, toasts | **redesign** | wrong info, inverted give-way, no record (T7: A-001, A-003, A-007, A-015) |
 | Help | **redesign** | wrong "Here", 670-row dump (T12: A-046, A-045) |
 | Colour (16-colour, high contrast, colour-alone) | **redesign of 16-colour mapping + new palettes** | T9: A-531, A-532, A-530, A-536 |
-| Held, sockets, Ritual header, Comparer layout, Cast Settings, Map card order, Findings list header, Oracle context line, Scans task table, Run dialogs, Apprentice window, insertion mode, tutorial step at 80×24, evidence viewer, Dashboard | **redesign (view)** | T14 + per-view verdicts in 02-audit §4 |
+| Held, sockets, Ritual header, Scry layout, Cast Settings, Map card order, Findings list header, Oracle context line, Scans task table, Run dialogs, Apprentice window, insertion mode, tutorial step at 80×24, evidence viewer, Dashboard | **redesign (view)** | T14 + per-view verdicts in 02-audit §4 |
 | Plugin tabs | **redesign: contract** | T13: A-640–A-645, A-393–A-398 |
 | Traffic list, exchange, Logger, editor, render view, Recast, groups, Transmuter, Map tree/URLs/scope/creds, Canary, Jobs, Extensions, Settings, Apprentice lens, every other overlay | **polish** | structure sound; findings are local |
 | Classic shell | **freeze** | kept working and tested, receives tokens and safety fixes only, no new features (A-408, A-025) |
@@ -141,7 +141,7 @@ exist today under the same name (`theme.md` §3).
 | `severity.critical` **new** · `.high` · `.medium` · `.low` · `.info` | the 4–8-cell severity badge only (§2.6 Severity badge) | row backgrounds, menus' generic tags |
 | `confidence.certain/firm/tentative` | confidence words | — |
 | `scope.in` / `scope.out` / `scope.excluded` **new roles** (map to `ok` / `warn` / `text_disabled`) | the scope chip and tree scope marks, always with `●`/`○`/`×` and a word | — |
-| `diff.add` / `diff.remove` / `diff.change` **new** (backgrounds) | Comparer, Scry, Recast change marks | status |
+| `diff.add` / `diff.remove` / `diff.change` **new** (backgrounds) | Scry, Recast change marks | status |
 | `match` / `match_fg` | search hits | — |
 | `insertion` / `insertion_fg` | insertion-point **background** only (hot point, marked points). Never as a foreground (A-534) | text colour |
 | `control`, `escape`, `role.*`, `syntax.*`, `highlight.*` | as today (theme.md §3.2–3.4) | — |
@@ -391,11 +391,11 @@ copy of a cut body names the cut (A-204); **find** (`editor.find`, `editor.find_
 the keymap comment's `alt+f` is not used, it is Create finding) with `k of n` in the status line
 and `match` overlays (A-169); horizontal wheel/Shift+wheel scrolls no-wrap text (A-582).
 
-#### Diff view (Comparer, Scry)
+#### Diff view (Scry)
 
 Side-by-side with **filler rows** so both sides stay aligned; a `+ − ~` gutter carries the kind
 without colour; one legend line `− 3 removed · + 5 added · ~ 2 changed`; `◂ 1/4 ▸` stepper
-(`comparer.diff_next/prev`). Unified form `− A  + B` at `narrow`. (A-300, A-296, A-537.)
+(`scry.diff_next/prev`). Unified form `− A  + B` at `narrow`. (A-300, A-296, A-537.)
 
 #### Status line (S-STATUS) — the last row
 
@@ -575,7 +575,7 @@ Lookup stays innermost-first (`keymap/mod.rs`); the layers below name what each 
 | **L1 global** | `[global]` (all non-modal chains) | navigation and the cross-tool verbs | palette, Go, Mode, Space, context menu, send to Recast/Ritual, intercept, insertion points, Scry, Apprentice toggle/halt |
 | **L2 tool** | `[recast]`, `[ritual]`, `[target]`, … | the tool's own commands, as chords | cast, start, tabs, target edit |
 | **L3 pane** | `[list]`, `[history]`, `[editor]`, `[finding_list]`, … | bare keys from the **verb table** only (lists), editing keys (editors) | `/ . t s x v Delete` |
-| **L4 mode / overlay** | `[insertion]`, `[mark_rows]`, `[resize]`, `[menu]`, `[go_menu]`, `[leader]`, `[scry]`, `[tutorial]`, dialogs | owns its keys while active and shows them in the status line | `Space` mark, arrows resize, letters run rows |
+| **L4 mode / overlay** | `[insertion]`, `[mark_rows]`, `[resize]`, `[menu]`, `[go_menu]`, `[leader]`, `[scry_overlay]`, `[tutorial]`, dialogs | owns its keys while active and shows them in the status line | `Space` mark, arrows resize, letters run rows |
 
 #### Rules (binding; tested in WP-04)
 
@@ -597,7 +597,7 @@ Lookup stays innermost-first (`keymap/mod.rs`); the layers below name what each 
 | open / activate | `Enter` (double-click) | every row | Canary double-click (A-585) |
 | back | `Esc` | everywhere | — |
 | pivot menu | `.` | every row with a graph node | Mark rows `.` act → `Enter` in the mode |
-| **show in Traffic** | `t` | every row that resolves to a request (Findings evidence, Canary hits, Scans, Comparer items, Oracle, Ritual results, Jobs output, Map) | `t` test credential → ⓟ, websockets direction filter → ⓟ, Cast Settings transmute → `u` ⓟ |
+| **show in Traffic** | `t` | every row that resolves to a request (Findings evidence, Canary hits, Scans, Scry items, Oracle, Ritual results, Jobs output, Map) | `t` test credential → ⓟ, websockets direction filter → ⓟ, Cast Settings transmute → `u` ⓟ |
 | filter | `/` | lists | Oracle `p` filter by payload → `/` with `payload:` ⓟ |
 | clear filter | `x` | lists | Scanner `x` clear finished → `Shift+X` ⓟ + undo; Extensions `x` unload → menu + undo; insertion `x` clear marks → `Shift+M` ⓟ |
 | sort column / direction | `s` / `S` | tables | Findings `s` set status → menu / `Enter` on Status ⓟ; services `Shift+S` stop batch → ⓟ |
@@ -625,7 +625,7 @@ Lookup stays innermost-first (`keymap/mod.rs`); the layers below name what each 
 | `r` | Recast | Recast (keeps its tabs; navigation only, user decision 2026-11-27) | send to Recast |
 | `i` | Ritual | Ritual (keeps its tabs) | send to Ritual |
 | `u` | Transmuter | Transmuter | transmute selection… |
-| `c` | Comparer | Comparer | compare with… |
+| `c` | Scry | Scry | compare with… |
 | `x` | Extensions | Extensions | — |
 | `e` | Settings | Settings (in-word: S**e**ttings) | — |
 | `l` | Event log | Event log (new) | — |
@@ -664,7 +664,7 @@ Everything else stays as bound today. All entries go to `keybindings.md` §3.11 
 | `apprentice.allow_always` (Tier 3) | apprentice_run | `shift+a` | opens the outbound confirm naming the rule; no direct key | K4, A-086 |
 | `target.credentials.test` | credentials | `t` | ⓟ | K2 |
 | `websockets.filter.direction` / `.kind` | websockets | `t` / `m` | ⓟ | K2 |
-| `findings.show_in_traffic`, `canary.hit.show_in_traffic`, `comparer.show_in_traffic`, `oast.show_in_traffic` (new), `ritual.show_in_traffic` (new), `jobs.show_in_traffic` (new) | their lists | none | `t` | K2, P1 |
+| `findings.show_in_traffic`, `canary.hit.show_in_traffic`, `scry.show_in_traffic`, `oast.show_in_traffic` (new), `ritual.show_in_traffic` (new), `jobs.show_in_traffic` (new) | their lists | none | `t` | K2, P1 |
 | `recast.send_and_open`, `ritual.send_and_open` (new) | global | — | ⓟ (suggest `ctrl+shift+r`-family is taken; user's pass) | P1 |
 | `recast.cancel` | recast | none | `Esc` while in flight (already shown) + ⓟ | A-568 |
 | `editor.find`, `find_next`, `find_prev` (new) | editor | none | ⓟ (suggest `ctrl+f` is forward-in-Held; see next row) | A-169 |
@@ -752,7 +752,7 @@ New counts (from a selected row; k = keys, c = clicks; old from inventory §5):
 |---|---|---|---|---|
 | 1 | Traffic row → Recast (and view it) | 2 / 3 | **1 / 2** | P-b |
 | 2 | Traffic row → Ritual (and view it) | 2 / 3 | **1 / 2** | P-b |
-| 3 | Traffic row → Comparer | 2 / 2 | 2 / 2 | Space `c` (letter aligned) |
+| 3 | Traffic row → Scry | 2 / 2 | 2 / 2 | Space `c` (letter aligned) |
 | 4 | selection → Transmuter | 1 / 2 (unsafe chord) | 1 / 2 (safe chord) | K3 |
 | 5 | row → same-host requests | ≈ 6 / 2 | **2 / 2** | P-a |
 | 6 | resend → original | ≈ 4 / 2 | **2 / 2** | P-a |
@@ -786,7 +786,7 @@ New counts (from a selected row; k = keys, c = clicks; old from inventory §5):
 | 34 | insertion-point node → request | 2 / 2 | 2 / 2 | — |
 | 35 | cred → hosts | Graph view only | **2 / 2** | P-d |
 | 36 | host → credentials | miss | **2 / 2** | P-e |
-| 37 | Comparer item → Traffic / Recast | 2 / 1 | **1 / 1** | P-c |
+| 37 | Scry item → Traffic / Recast | 2 / 1 | **1 / 1** | P-c |
 | 38 | Ritual result → Recast | 1 / 2 | 1 / 2 (+ pivot menu exists) | P-d |
 | 39 | Jobs output URL → Recast | miss | **2 / 2** | P-d |
 | 40 | Graph node → neighbour (classic) | 1 / 1 | 1 / 1 | frozen |
@@ -875,7 +875,7 @@ captured layout), and its verdict.
 | S-SMALL | 4.13 | prose | polish | | V-CASTSET | 4.17 | 120 (two views); 80 = deck | redesign |
 | S-HOVER | 3.3 M7, 2.2 | prose | polish | | V-RITUAL | 4.18 | 120, 80 | redesign |
 | O-GO | 4.5 | 120; 80 = same box | polish (look kept) | | V-TRANSMUTER | 4.19 | 120; 80 prose | polish |
-| O-MODE | 4.6 | prose | polish | | V-COMPARER | 4.20 | 120; 80 prose | redesign |
+| O-MODE | 4.6 | prose | polish | | V-SCRY | 4.20 | 120; 80 prose | redesign |
 | O-SPACE | 4.6 | 120; 80 prose | redesign | | V-EDITOR | 2.6, 4.29 | comp | polish |
 | O-PROMPT | 4.7 | prose | polish | | V-RENDER | 4.29 | prose | polish |
 | O-PALETTE | 2.6, 4.7 | 120 (80 = same box 76 wide) | polish | | V-EVIDENCE | 4.29 | = V-EXCH | redesign (retire) |
@@ -1161,7 +1161,7 @@ with one pane is drawn disabled `one pane here · open the exchange` (A-037).
                          ┃ ▸ Traffic: Send to Recast                                     Ctrl+R     ┃
                          ┃   Traffic: Send to Recast and open                            ⓟ          ┃
                          ┃ Here                                                                      ┃
-                         ┃   Traffic: Send response to Comparer                                      ┃
+                         ┃   Traffic: Send response to Scry                                      ┃
                          ┃ 3 of 324 actions                                                          ┃
                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Command palette                                                              Enter run · ↑↓ move · Esc close
@@ -1276,7 +1276,7 @@ active (A-086, A-610).
 ### 4.13 Scry (O-SCRY), Cast form (O-CASTFORM), external editor, too small — polish
 
 - **Scry:** title `Scry · quick compare · A: #11 ↔ B: #14`; filler-aligned diff with `+ − ~`
-  gutter (same diff component as Comparer); `c` opens the pair in Comparer (A-087).
+  gutter (same diff component as Scry); `c` opens the pair in Scry (A-087).
 - **Cast form:** whole-field `‹ value ›` targets, wheel cycles (A-057); the title keeps
   `→ host` and gains the scope verdict; Run with > threshold requests opens the outbound confirm.
 - **Too small:** unchanged layout; copy `HEXE needs at least 60×16 · this window is 50×14`
@@ -1418,7 +1418,7 @@ and response as a deck (A-277).
 **After, 120×40** (Results view):
 ```
  Ritual ▾  1 POST /login ↻  2 GET /search                                                          37 / 300 · 1 error
- [ ■ Cancel ] [ ⏸ Pause ] → shop.acme.test:443 ● in scope · 300 requests · sniper   Positions  Payloads  Options  [Results]
+ [ ■ Cancel ] [ ⏸ Pause ] → shop.acme.test:443 ● in scope · 300 requests · single   Positions  Payloads  Options  [Results]
 ━ ▸ Results · 37 of 300 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Filter: 2xx 3xx [4xx] 5xx error match outliers                                                       ✕ clear filters
  ▸ #   §1 username   Status   Size    Time   Diff  Signal
@@ -1446,7 +1446,7 @@ once (A-280); `§1 username` headers name the set and position; empty metric col
 for headers from `two` (A-281); `Filter:` label, active chips bracketed, rows in the results menu
 (A-282); Start disabled at 0 requests or no target (A-283); row cursor on focus (A-284); positions
 underlined + numbered `¹ ²` in the gutter (A-285); start above `confirm_over` or out of scope →
-outbound confirm (A-251); `Replace N results?` copy fixed (A-287); zero-width § visible as `│§`
+outbound confirm (A-251); `Replace N results?` copy fixed (A-287); zero-width ¤ visible as `│¤`
 caret marker (A-288); empty tab names `{ritual.send_to}` and paste (A-289); "Sent to Ritual #N"
 toast names `Go to i` (A-290); result rows have a graph node and `t` (P-c, P-d).
 **States:** no tab; no positions `No positions yet · select text in the template and press
@@ -1472,11 +1472,11 @@ edited output is marked `edited · not the transform's output` (A-292); removing
 toasts `Removed 2 steps · u undo` (A-293); the source is named and `t` jumps back (A-294).
 80×24: same, bar shortened to `Text Hex JWT · Decode ▾ Encode ▾ Hash ▾ Smart`.
 
-### 4.20 Comparer (V-COMPARER) — redesign (one list, aligned diff)
+### 4.20 Scry (V-SCRY) — redesign (one list, aligned diff)
 
 **After, 120×40:**
 ```
- Comparer ▾  2 items                                                       words │ bytes   text │ hex   side by side │ unified
+ Scry ▾  2 items                                                       words │ bytes   text │ hex   side by side │ unified
  ▸ A  B  #   Item                                    Size
    ●     1   Traffic #7 · response · GET /api/v1/users/42    266 B
       ●  2   Traffic #8 · response · GET /api/v1/users/1     219 B

@@ -128,6 +128,9 @@ fn shown_view(
     let mut app = App::sized(w, h);
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     app.notice(EngineNotice::PluginViews(Box::new(ViewsUpdate {
         views: views

@@ -1,85 +1,84 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
-assertion_line: 333
 expression: app.styled_at(depth)
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
-    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-119 text_muted@surface | 119-120 accent@surface b
- Intercept   HTTP history   WebSockets history
-    · 1-10 text_muted | 13-25 text bu | 28-46 text_muted
-┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-    · 0-1 border | 2-14 text | 15-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                    No traffic yet                                                    │
-    · 0-1 border | 53-67 text b | 119-120 border
-│                                         Point your browser at 127.0.0.1:8080                                         │
-    · 0-1 border | 42-78 text_muted | 119-120 border
-│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
-    · 0-1 border | 34-86 text_muted | 119-120 border
-│                                               Ctrl+T toggles intercept                                               │
-    · 0-1 border | 48-54 key b | 55-72 text_muted | 119-120 border
-│                                     Select a row · . pivots to every next action                                     │
-    · 0-1 border | 38-52 text_muted | 53-54 key b | 55-82 text_muted | 119-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                                                                                      │
-    · 0-120 border
-│                                                  ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓│
-    · 0-1 border | 51-53 border_focus@surface | 53-71 accent@surface b | 71-72 border_focus@surface | 72-80 danger@surface b | 80-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface | 119-120 border
-│                                                  ┃ about  #23                                                       ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-60 text_disabled@surface | 60-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
-└──────────────────────────────────────────────────┃                                                                  ┃┘
-    · 0-51 border | 51-119 border_focus@surface | 119-120 border
-┌ Request ─────────────────────────────────────────┃ > cook a recipe for url encoding the payload twice and then      ┃┐
-    · 0-1 border | 2-9 text | 10-51 border | 51-53 border_focus@surface | 53-55 accent@surface | 55-118 text@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃   base32 encoding it                                             ┃│
-    · 0-1 border | 51-55 border_focus@surface | 55-118 text@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃                                                                  ┃│
-    · 0-1 border | 51-119 border_focus@surface | 119-120 border
-│                                                  ┃ query_history · ok                                               ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-69 text_muted@surface | 69-118 ok@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃ cook_recipe · running                                            ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃ model says · qwen                                                ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃   Looking at #23 first.                                          ┃│
-    · 0-1 border | 51-55 border_focus@surface | 55-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
-│                    No request selected           ┃                                                                  ┃│
-    · 0-1 border | 21-40 text b | 51-119 border_focus@surface | 119-120 border
-│                Select one in HTTP history        ┃                                                                  ┃│
-    · 0-1 border | 17-43 text_muted | 51-119 border_focus@surface | 119-120 border
-│               Ctrl+R Recast · Alt+I Ritual       ┃                                                                  ┃│
-    · 0-1 border | 16-22 key b | 23-31 text_muted | 32-37 key b | 38-44 text_muted | 51-119 border_focus@surface | 119-120 border
-│                                                  ┃                                                                  ┃│
-    · 0-1 border | 51-119 border_focus@surface | 119-120 border
-│                                                  ┃                                                                  ┃│
-    · 0-1 border | 51-119 border_focus@surface | 119-120 border
-│                                                  ┃                                                                  ┃│
-    · 0-1 border | 51-119 border_focus@surface | 119-120 border
-│                                                  ┃ ⠋ thinking…   [ Stop ]                                           ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-55 accent@surface | 55-67 text_muted@surface | 67-118 accent@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃ > answering… · Esc stops                                         ┃│
-    · 0-1 border | 51-53 border_focus@surface | 53-55 accent@surface | 55-56 text_disabled@surface r | 56-118 text_disabled@surface | 118-119 border_focus@surface | 119-120 border
-│                                                  ┃                                                                  ┃│
-    · 0-1 border | 51-119 border_focus@surface | 119-120 border
-└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
-    · 0-51 border | 51-119 border_focus@surface | 119-120 border
- Apprentice │ 127.0.0.1:8080 · Intercept off                                           M-Z open · Esc stop · Sh-F9 halt
-    · 0-1 @surface | 1-12 accent@surface b | 12-87 text_muted@surface | 87-91 key@surface b | 91-96 text@surface | 96-98 border@surface | 98-102 key@surface b | 102-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
+                                                         │─ Request ────────────────────────────────────────────────────
+    · 57-59 border | 60-67 text | 68-120 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │                      No request selected
+    · 57-58 border | 80-99 text b
+                                                         │                  Select one in HTTP history
+    · 57-58 border | 76-102 text_muted
+                                                         │                 Ctrl+R Recast · Alt+I Ritual
+    · 57-58 border | 75-81 key b | 82-90 text_muted | 91-96 key b | 97-103 text_muted
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                     No traffic yet                      │
+    · 21-35 text b | 57-58 border
+          Point your browser at 127.0.0.1:8080     ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓
+    · 10-46 text_muted | 51-53 border_focus@surface | 53-71 accent@surface b | 71-72 border_focus@surface | 72-80 danger@surface b | 80-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface
+  Get the CA certificate at http://127.0.0.1:8080/c┃ about  #23                                                       ┃─
+    · 2-51 text_muted | 51-53 border_focus@surface | 53-60 text_disabled@surface | 60-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
+                Ctrl+T toggles intercept           ┃                                                                  ┃
+    · 16-22 key b | 23-40 text_muted | 51-119 border_focus@surface
+      Select a row · . pivots to every next action ┃ > cook a recipe for url encoding the payload twice and then      ┃
+    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 51-53 border_focus@surface | 53-55 accent@surface | 55-118 text@surface | 118-119 border_focus@surface
+                                                   ┃   base32 encoding it                                             ┃
+    · 51-55 border_focus@surface | 55-118 text@surface | 118-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃ query_history · ok                                               ┃
+    · 51-53 border_focus@surface | 53-69 text_muted@surface | 69-118 ok@surface | 118-119 border_focus@surface
+                                                   ┃ cook_recipe · running                                            ┃
+    · 51-53 border_focus@surface | 53-118 text_muted@surface | 118-119 border_focus@surface
+                                                   ┃ model says · qwen                                                ┃
+    · 51-53 border_focus@surface | 53-118 text_muted@surface | 118-119 border_focus@surface
+                                                   ┃   Looking at #23 first.                                          ┃
+    · 51-55 border_focus@surface | 55-118 text_muted@surface | 118-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┃ ⠋ thinking…   [ Stop ]                                           ┃
+    · 51-53 border_focus@surface | 53-55 accent@surface | 55-67 text_muted@surface | 67-118 accent@surface | 118-119 border_focus@surface
+                                                   ┃ > answering… · Esc stops                                         ┃
+    · 51-53 border_focus@surface | 53-55 accent@surface | 55-56 text_disabled@surface r | 56-118 text_disabled@surface | 118-119 border_focus@surface
+                                                   ┃                                                                  ┃
+    · 51-119 border_focus@surface
+                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 51-119 border_focus@surface
+ Apprentice │ Intercept off                       Esc stop · M-Z open · Sh-F9 halt · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-50 text_muted@surface | 50-54 key@surface b | 54-59 text@surface | 59-61 border@surface | 61-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/run.rs
+assertion_line: 2371
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┌ HTTP history ────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                                No traffic yet                                │
-│          ┏ Out of scope · run nxc: host info? ━━━━━━━━━━━━━━━━━━━━┓          │
-│          ┃                                                        ┃          │
-│          ┃  Active action on 192.0.2.10:445/tcp.                  ┃          │
-│          ┃  192.0.2.10 is not in scope. Running anyway is logged  ┃          │
-│          ┃  as a scope override, with your user name and the      ┃          │
-│          ┃  time.                                                 ┃          │
-│          ┃  This exact command runs:                              ┃          │
-└──────────┃  $ /usr/bin/nxc smb 192.0.2.10 --port 445              ┃──────────┘
-┌ Request ─┃  Tab to Run anyway, then Enter · E edits · Esc cancels ┃──────────┐
-│          ┃                                                        ┃          │
-│          ┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃          │
-│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛d         │
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└──────────────────────────────────────┘└──────────────────────────────────────┘
- Proxy › Out of scope · run nxc: host info? │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+           ┏ Out of scope · run nxc: host info? ━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  Active action on 192.0.2.10:445/tcp.                  ┃           
+           ┃  192.0.2.10 is not in scope. Running anyway is logged  ┃           
+           ┃  as a scope override, with your user name and the      ┃           
+           ┃  time.                                                 ┃           
+           ┃  This exact command runs:                              ┃           
+           ┃  $ /usr/bin/nxc smb 192.0.2.10 --port 445              ┃           
+           ┃  Tab to Run anyway, then Enter · E edits · Esc cancels ┃           
+           ┃                                                        ┃           
+           ┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Out of scope · run nxc: host info? │ Intercept off

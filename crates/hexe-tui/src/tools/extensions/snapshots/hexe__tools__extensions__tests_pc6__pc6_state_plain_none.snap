@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 304
+expression: "app.styled_at(Depth::None)"
+---
+ intercept off | held 0 | 0.0 Mb/s | findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-35 text_muted@surface | 35-37 border@surface | 37-46 text_muted@surface | 46-120 text@surface
+ Extensions ▾
+    · 0-1 @surface r | 1-12 accent@surface br | 12-120 text_muted@surface
+━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+    · 0-1 border_focus | 2-19 accent b | 20-54 border_focus | 54-56 border | 57-64 text | 65-120 border
+  ○ UNLOADED Acme OAST                                │Acme OAST
+    · 2-12 text_muted | 13-22 text | 54-55 border | 55-64 accent b
+  ○ UNLOADED Acme OAST                           asks │id       g.refused
+    · 2-12 text_muted | 13-22 text | 49-53 warn | 54-55 border | 55-57 text_muted | 64-73 text
+  ○ UNLOADED Acme OAST                                │version  0.3.0  api 1.6
+    · 2-12 text_muted | 13-22 text | 54-55 border | 55-62 text_muted | 64-69 text | 71-74 text_muted | 75-78 text
+  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast
+    · 2-12 text_muted | 13-22 text | 54-55 border | 55-61 text_muted | 64-98 text
+  ○ UNLOADED Acme OAST                        changed │state    ENABLED · 2 of 3 allowed · 1 refused
+    · 2-12 text_muted | 13-22 text | 46-53 warn | 54-55 border | 55-60 text_muted | 64-71 ok b | 72-73 text_muted | 74-100 warn
+  ● ENABLED  Acme OAST                                │surfaces oracle, settings
+    · 2-11 ok b | 13-22 text | 54-55 border | 55-63 text_muted | 64-80 text
+▸ ● ENABLED  Acme OAST                        partial │access   + history.read          granted  [ Revoke ]
+    · 0-2 text r | 2-13 text br | 13-46 text r | 46-54 text br | 54-55 border | 55-61 text_muted | 64-65 ok | 66-78 text | 88-95 ok | 97-107 accent b
+  ● ENABLED  Acme OAST                        changed │         x oracle.provider       refused  [ Grant… ]
+    · 2-11 ok b | 13-22 text | 46-53 warn | 54-55 border | 64-65 warn | 66-81 text | 88-95 warn | 97-107 accent b
+  x INVALID  bad-one                                  │           1 registration refused · needs oracle.provider
+    · 2-11 danger | 13-20 text | 54-55 border | 66-112 warn
+  ● ENABLED  Acme OAST                                │         + net:oast.acme.example granted  [ Revoke ]
+    · 2-11 ok b | 13-22 text | 54-55 border | 64-65 ok | 66-87 text | 88-95 ok | 97-107 accent b
+  ● ENABLED  mine                                     │autoload off · [ Turn on ]
+    · 2-11 ok b | 13-17 text | 54-55 border | 55-63 text_muted | 64-67 text | 68-69 text_muted | 70-81 accent b
+  ○ UNLOADED later                                    │
+    · 2-12 text_muted | 13-18 text | 54-55 border
+                                                      │Oracle provider for Acme's interaction server
+    · 54-55 border | 55-100 text_muted
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+                                                      │
+    · 54-55 border
+ Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-34 text_muted@surface | 34-36 key@surface b | 36-41 text@surface | 41-43 border@surface | 43-46 key@surface b | 46-51 text@surface | 51-53 border@surface | 53-55 key@surface b | 55-62 text@surface | 62-64 border@surface | 64-66 key@surface b | 66-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

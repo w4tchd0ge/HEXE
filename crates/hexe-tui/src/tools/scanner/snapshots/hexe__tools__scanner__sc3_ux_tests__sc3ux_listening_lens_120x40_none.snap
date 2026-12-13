@@ -1,0 +1,82 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc3_ux_tests.rs
+expression: "app.styled_at(crate::theme::Depth::None)"
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Jobs ▾ tools  scans · 1 task
+    · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-120 text@surface
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ──────────────────────────────────────────────
+    · 0-1 border_focus | 2-14 accent b | 15-60 border_focus | 60-62 border | 63-73 text | 74-120 border
+  #     Check           Issues  State                       │
+    · 2-37 text_muted | 60-61 border
+▸   1 ? External servi… 0       inconclusive · listening 2m │ No issues yet.
+    · 0-4 text r | 4-8 text_muted r | 8-24 text r | 24-32 text_disabled r | 32-60 text_muted r | 60-61 border | 62-76 text b
+                                                            │ Passive checks run on in-scope traffic as you browse
+    · 60-61 border | 62-114 text_muted
+                                                            │ (127.0.0.1:8080).
+    · 60-61 border | 62-79 text_muted
+                                                            │ Active checks: F9 on a request, then pick a check.
+    · 60-61 border | 62-76 text_muted | 77-79 key b | 80-112 text_muted
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+ Out-of-band checks listen for 10 min after a scan.         │
+    · 1-51 text_muted | 60-61 border
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-1 border | 2-5 text | 6-10 text_muted | 11-120 border
+Result         ? inconclusive · 2/10 requests
+    · 0-6 text_muted | 15-45 warn
+Inconclusive · the Oracle saw nothing for 2 probes in 10 s. This does not mean the target is safe: it may fetch later
+    · 0-117 text
+(HEXE keeps listening for 10 min), or not call out at all.
+    · 0-58 text
+Listen         … listening 2m more · a late call reopens the scan
+    · 0-65 text_muted
+Request        #14 GET /search?q=widgets
+    · 0-7 text_muted | 15-40 text
+Point          param.value q = widgets
+    · 0-5 text_muted | 15-38 text
+Check          External service interaction (out-of-band) · low
+    · 0-5 text_muted | 15-63 text
+Recipe         none
+    · 0-6 text_muted | 15-19 text
+Max requests   10
+    · 0-12 text_muted | 15-17 text
+Calibrate      off
+    · 0-9 text_muted | 15-18 text
+Shared cookies on
+    · 0-14 text_muted | 15-17 text
+Target         http://127.0.0.1:9000
+    · 0-6 text_muted | 15-36 text
+
+
+ 1/1 │ Intercept off                       x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-43 text_muted@surface | 43-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-56 key@surface b | 56-61 text@surface | 61-63 border@surface | 63-67 key@surface b | 67-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

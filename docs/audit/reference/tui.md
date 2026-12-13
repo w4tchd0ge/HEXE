@@ -22,9 +22,9 @@ spine of everything below.
 | `AppState::tick` | Advances time-based state (spinners, toast expiry, OAST status) off any input. | `app.rs:1220` | EXISTING |
 | `input::translate` / `key_action` | Keyboard → `KeyChord` → (per-context keymap) → `Action`. Feature code never sees `KeyEvent` (rule 3). | `input.rs:26,45` | EXISTING |
 | `MouseTracker::translate` | Mouse event + last frame's `HitMap` → `Action` (click/release/drag/wheel, multi-click). The only path from mouse to `Action`. | `hit.rs:465` | EXISTING |
-| `Action` enum | The single input vocabulary; carries `id`/`title`/`category` metadata that generates palette + help. Ids are the `keymap.toml` names. Per-tool payloads ride as `*Cmd` variants (`InterceptCmd`, `RitualCmd`, `OastCmd`, `TransmuterCmd`, `TargetCmd`, `LoggerCmd`, `FindingsCmd`, `JobsCmd`, `ExtensionsCmd`, `SettingsCmd`, `ComparerCmd`, `CastRequest`, `RenderCmd`, `WalkCmd`). | `action.rs:1-8`, re-exports `action.rs:18-29` | EXISTING |
+| `Action` enum | The single input vocabulary; carries `id`/`title`/`category` metadata that generates palette + help. Ids are the `keymap.toml` names. Per-tool payloads ride as `*Cmd` variants (`InterceptCmd`, `RitualCmd`, `OastCmd`, `TransmuterCmd`, `TargetCmd`, `LoggerCmd`, `FindingsCmd`, `JobsCmd`, `ExtensionsCmd`, `SettingsCmd`, `ScryCmd`, `CastRequest`, `RenderCmd`, `WalkCmd`). | `action.rs:1-8`, re-exports `action.rs:18-29` | EXISTING |
 | `Keymap` | Per-`Context` chord→Action with chain inheritance from `Global`; `lookup(chain, chord)`, `bindings_for`, legacy context/id aliases, kitty-only detection. | `keymap/mod.rs:616,690`; `legacy.rs` | EXISTING |
-| `Context` enum | 33 contexts (`Global`, `Proxy`, `Recast`, `Ritual`, `Editor`, `TextInput`, `List`, `History`, `Oracle`, `Target`, `Services`, `Transmuter`, `Comparer`, `Logger`, `Findings`, `Jobs`, `Extensions`, `Settings`, …). **No `Scanner`, `Insertion`, `Canary`, or `Apprentice` context.** | `keymap/mod.rs:43-140` | EXISTING |
+| `Context` enum | 33 contexts (`Global`, `Proxy`, `Recast`, `Ritual`, `Editor`, `TextInput`, `List`, `History`, `Oracle`, `Target`, `Services`, `Transmuter`, `Scry`, `Logger`, `Findings`, `Jobs`, `Extensions`, `Settings`, …). **No `Scanner`, `Insertion`, `Canary`, or `Apprentice` context.** | `keymap/mod.rs:43-140` | EXISTING |
 
 Input is read on a dedicated thread into a bounded channel the UI only polls
 (`terminal/reader.rs`, per CLAUDE.md QA-251); the UI never blocks on input.
@@ -53,7 +53,7 @@ exist.** The actual bridge (flag for `dependencies.md`):
 | Transmuter | `transmute` | `transmuter` |
 | Oracle (OAST) | `oast_generate_payload_noted`, `query_oast`, `count_oast`, `load_oast`, `oast_payloads`, `oast_payload_records`, `oast_set_note`, `oast_poll_now`, `oast_reset_client`, `oast_status`, `oast_consent`, `render` | `oast` |
 | Target/Services | `.assets()` (import/hosts/services/observations/results/replay), `.actions()` (actions_for/prepare/batch/submit/trust), `.creds()`, `.jobs()`, `scope`/`set_scope`/`import_scope`/`export_scope`, `rebuild_sitemap`/`rescope_sitemap` | `assets`, `actions`, `tools`, `jobs`, `creds`, `scope`, `sitemap` |
-| Comparer | `compare` | `compare` |
+| Scry | `compare` | `compare` |
 | Logger | `query_history`/`load_history` (shared store, all `ToolSource` rows) | `history` |
 | Findings | `.findings()` (list/get/create/update/delete/evidence/export/import/duplicates/tags/hosts) | `findings` |
 | Jobs/Tools | `.jobs()` (submit/cancel/list/output/record/rerun_request), `.actions()` | `jobs`, `tools`, `actions` |
@@ -78,14 +78,14 @@ exist.** The actual bridge (flag for `dependencies.md`):
 | Piece | Contract | Cite | Status |
 |-------|----------|------|--------|
 | `ToolView` trait | What every tab implements: `panes()/panes_mut()` (a `PaneSet`: focus chain + scroll), `on_action` routing (returns `Handled::{Yes,No,Instead}`), `on_engine(&EngineNotice)`, `on_dialog*`, `render_source` (what Create-finding/Add-evidence take), `render`. Talks out via `ToolCx` (`engine()`, `request(AppRequest)`, `toast`). | `tools/mod.rs:717`; `ToolCx` `tools/mod.rs:359,395` | EXISTING |
-| `ToolId` (14, fixed in source) | Tab order: Dashboard, Proxy, Recast, Ritual, Target, **Scanner**, Transmuter, Comparer, Logger, Findings, Tools, Oracle(=`Oast`), Extensions, Settings. | `tools/mod.rs` `ToolId::ALL` | EXISTING |
-| `AppRequest` | How a tool asks the app to act without reaching into peers: `SendToRecast(As)`, `SendToRitual{positions}`, `SendToTransmuter`, `SendToComparer`, `CreateFinding`, `AddEvidence`, `Copy`/`CopyShown`, `Confirm`, `OpenOverlay`. Enforces rule 9 (never auto-sends). | `tools/mod.rs:185+` | EXISTING |
+| `ToolId` (14, fixed in source) | Tab order: Dashboard, Proxy, Recast, Ritual, Target, **Scanner**, Transmuter, Scry, Logger, Findings, Tools, Oracle(=`Oast`), Extensions, Settings. | `tools/mod.rs` `ToolId::ALL` | EXISTING |
+| `AppRequest` | How a tool asks the app to act without reaching into peers: `SendToRecast(As)`, `SendToRitual{positions}`, `SendToTransmuter`, `SendToScry`, `CreateFinding`, `AddEvidence`, `Copy`/`CopyShown`, `Confirm`, `OpenOverlay`. Enforces rule 9 (never auto-sends). | `tools/mod.rs:185+` | EXISTING |
 
 Existing tabs (each a `tools/<id>/` dir implementing `ToolView`): **Proxy**
 (history + intercept + WebSockets), **Recast**, **Ritual** (setup/form/results,
 uses the shared insertion-point model via `SendToRitual{positions}`),
 **Transmuter**, **Oracle** (OAST), **Target/Services** (+ scope, sitemap,
-actions, creds), **Comparer**, **Logger**, **Findings**, **Jobs** (`Tools`
+actions, creds), **Scry**, **Logger**, **Findings**, **Jobs** (`Tools`
 tab), **Extensions**, **Settings**. `tools/scanner.rs:1` is **placeholder panes
 only** ("until H1"); `ToolId::Scanner` has a tab slot but no engine, no
 `Context`, no category.

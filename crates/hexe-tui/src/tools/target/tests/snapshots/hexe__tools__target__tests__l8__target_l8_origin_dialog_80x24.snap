@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
+assertion_line: 515
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Site map   Services 3   Scope   Credentials   Graph                            
-┌ Services · 3 hosts ──────────────────────┐┌ Details ─────────────────────────┐
-│ / filter…              scope open closed ││ Hosts       3                    │
-│    ▼ 192.0.2.10  www.example · Linux … 3 ││ Services    6 · 4 open           │
-│      ▶ 22/tcp    open     ssh OpenSSH 9… ││                                  │
-│      ▶ 80/tcp    closed   http Apache h… ││ Select a host or service         │
-│      ▶ 443/tcp   open     ssl/ht… unseen ││                                  │
-│    ▼ 19┏ 12 URLs on https://app.test:443 match no service ━━━━━━━━━━┓        │
-│      ▶ ┃                                                            ┃        │
-│      ▶ ┃  Add:  host app.test, service 443/tcp https (ffuf import)  ┃        │
-│    ▼ in┃  Skip: leave its URLs out (counted on the import)          ┃rvice   │
-│      ▶ ┃                  Enter adds it · Esc skips                 ┃        │
-│        ┃                                                            ┃b[31m.… │
-│        ┃               [ Add as service ]   [ Skip ]                ┃10:00   │
-│        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ervices │
-│                                          ││     nmap -sV -oX scan1.xml 192.… │
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-│                                          ││                                  │
-└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
- Target › ⏎ add · Esc skip
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+                                                                                
+                                                                                
+         ┏ 12 URLs on https://app.test:443 match no service ━━━━━━━━━━┓         
+         ┃                                                            ┃         
+         ┃  Add:  host app.test, service 443/tcp https (ffuf import)  ┃         
+         ┃  Skip: leave its URLs out (counted on the import)          ┃         
+         ┃                  Enter adds it · Esc skips                 ┃         
+         ┃                                                            ┃         
+         ┃               [ Add as service ]   [ Skip ]                ┃         
+         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map › ⏎ add · Esc skip

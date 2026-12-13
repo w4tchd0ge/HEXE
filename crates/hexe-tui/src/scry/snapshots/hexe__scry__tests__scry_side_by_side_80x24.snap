@@ -5,24 +5,24 @@ expression: app.screen()
 ┏ Scry · A: Recast GET /a · #1 · 200  ↔  B: Recast GET /a · #2 · 403 ━━━━━━━━━━┓
 ┃ Request  Response    Words  Bytes    Side by side  Unified    ◂ 1/3 ▸        ┃
 ┃ 3 differences · 3 modified  ·  A 78 B · B 83 B                               ┃
-┃┌ A · Recast GET /a · #1 · … · 78 B ──┐┌ B · Recast GET /a · #2 · … · 83 B ──┐┃
-┃│HTTP/1.1 200 OK                      ││HTTP/1.1 403 Forbidden               │┃
-┃│Content-Type: text/plain             ││Content-Type: text/plain             │┃
-┃│X-Id: 1                              ││X-Id: 2                              │┃
-┃│                                     ││                                     │┃
-┃│hello alice                          ││hello bob                            │┃
-┃│second line                          ││second line                          │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃│                                     ││                                     │┃
-┃└─────────────────────────────────────┘└─────────────────────────────────────┘┃
+┃─ A · Recast GET /a · #1 · … · 78 B ──── B · Recast GET /a · #2 · … · 83 B ───┃
+┃HTTP/1.1 200 OK                        HTTP/1.1 403 Forbidden                 ┃
+┃Content-Type: text/plain               Content-Type: text/plain               ┃
+┃X-Id: 1                                X-Id: 2                                ┃
+┃                                                                              ┃
+┃hello alice                            hello bob                              ┃
+┃second line                            second line                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

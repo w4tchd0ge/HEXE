@@ -4,17 +4,10 @@ expression: screen
 ---
                                                                                 
                                                                                 
-               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
-               ┃ HTML · HTML text ▸ · Alt+N / F6 text           ┃               
-               ┃ ⚠ Chromium unavailable (chromium not found) ·  ┃               
-               ┃ showing HTML text                              ┃               
-               ┃ <!doctype html>                                ┃               
-               ┃ <title>Login</title>                           ┃               
-               ┃ <form action=/login method=post>               ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┃                                                ┃               
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                ━ ▸ Response · 200 · 1 KiB ━━━━━ Raw ━ Render ━━                
+                 HTML · HTML text ▸ · Alt+N / F6 text                           
+                 ⚠ Chromium unavailable (chromium not found) ·                  
+                 showing HTML text                                              
+                 <!doctype html>                                                
+                 <title>Login</title>                                           
+                 <form action=/login method=post>

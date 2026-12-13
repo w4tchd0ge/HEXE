@@ -27,6 +27,7 @@ pub mod chord;
 pub mod label;
 pub mod legacy;
 pub mod plugin;
+pub mod plugin_cmd;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -114,9 +115,9 @@ pub enum Context {
     /// The operation picker, pane or overlay (text entry: its search):
     /// `global > transmuter_recipe > transmuter_catalog`.
     TransmuterCatalog,
-    /// The Comparer tool (H3): `global > comparer > list` (the item lists)
-    /// or `global > comparer > editor` (the compared items).
-    Comparer,
+    /// The Scry tool (H3): `global > scry > list` (the item lists)
+    /// or `global > scry > editor` (the compared items).
+    Scry,
     /// The Logger tool (G3): `global > logger > history > list` (the log
     /// table) or `global > logger > editor` (the message panes).
     Logger,
@@ -231,8 +232,12 @@ pub enum Context {
     MapCard,
     /// The Scry comparison overlay: step differences, switch layout, words
     /// or bytes and request or response. Not text entry, so bare keys drive
-    /// it. Chain: `scry > global`.
-    Scry,
+    /// it. Chain: `scry_overlay > global`.
+    ScryOverlay,
+    /// The findings menu under the stats bar (lens shell): a modal list
+    /// of the scanner's issues with a detail view. Not text entry, so bare
+    /// keys drive it. Chain: `findings_menu > global`.
+    FindingsMenu,
     /// A plugin view's own table (TV4): `[plugin-<plugin>-<view>]`, behind
     /// the pane's context in the chain of a focused plugin pane. The slot
     /// is an interned id; [`plugin`] owns the table from slot to name.
@@ -246,7 +251,7 @@ impl Context {
     /// ([`Context::PluginView`]) exists only while its tab does, so it is
     /// not here: code that means "every context there is now" iterates
     /// [`Keymap::contexts`].
-    pub const ALL: [Context; 60] = [
+    pub const ALL: [Context; 61] = [
         Context::Global,
         Context::Proxy,
         Context::Recast,
@@ -272,7 +277,7 @@ impl Context {
         Context::TransmuterSteps,
         Context::TransmuterArgs,
         Context::TransmuterCatalog,
-        Context::Comparer,
+        Context::Scry,
         Context::Logger,
         Context::Findings,
         Context::FindingList,
@@ -306,7 +311,8 @@ impl Context {
         Context::Tip,
         Context::MapTree,
         Context::MapCard,
-        Context::Scry,
+        Context::ScryOverlay,
+        Context::FindingsMenu,
     ];
 
     /// Table name in `keymap.toml`.
@@ -337,7 +343,7 @@ impl Context {
             Context::TransmuterSteps => "transmuter_steps",
             Context::TransmuterArgs => "transmuter_args",
             Context::TransmuterCatalog => "transmuter_catalog",
-            Context::Comparer => "comparer",
+            Context::Scry => "scry",
             Context::Logger => "logger",
             Context::Findings => "findings",
             Context::FindingList => "finding_list",
@@ -371,7 +377,8 @@ impl Context {
             Context::Tip => "tip",
             Context::MapTree => "map_tree",
             Context::MapCard => "map_card",
-            Context::Scry => "scry",
+            Context::ScryOverlay => "scry_overlay",
+            Context::FindingsMenu => "findings_menu",
             Context::PluginView(slot) => plugin::name(slot),
         }
     }
@@ -404,7 +411,7 @@ impl Context {
             Context::TransmuterSteps => "Recipe steps",
             Context::TransmuterArgs => "Step arguments",
             Context::TransmuterCatalog => "Operations",
-            Context::Comparer => "Comparer",
+            Context::Scry => "Scry",
             Context::Logger => "Logger",
             Context::Findings => "Findings",
             Context::FindingList => "Findings list",
@@ -438,7 +445,8 @@ impl Context {
             Context::Tip => "Live tip",
             Context::MapTree => "Map tree",
             Context::MapCard => "Map card",
-            Context::Scry => "Scry",
+            Context::ScryOverlay => "Scry overlay",
+            Context::FindingsMenu => "Findings menu",
             // The table's name: hexe's own word for a plugin's place, never
             // a title the plugin chose.
             Context::PluginView(slot) => plugin::name(slot),
@@ -578,9 +586,9 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::TransmuterCatalog, Context::TransmuterRecipe],
     &[Context::Editor, Context::TransmuterRecipe],
     &[Context::TextInput, Context::TransmuterRecipe],
-    &[Context::Comparer],
-    &[Context::List, Context::Comparer],
-    &[Context::Editor, Context::Comparer],
+    &[Context::Scry],
+    &[Context::List, Context::Scry],
+    &[Context::Editor, Context::Scry],
     &[Context::List, Context::History, Context::Logger],
     &[
         Context::TextInput,
@@ -638,7 +646,8 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     // editor is swapped out; see `AppState::chain`).
     &[Context::Insertion],
     // The Scry comparison overlay (app-level, like insertion mode).
-    &[Context::Scry],
+    &[Context::ScryOverlay],
+    &[Context::FindingsMenu],
     // The Apprentice window (AP2): its cards, and the prompt line (a text
     // field, enabled in AP6). Never a tool's context (C11).
     &[Context::Apprentice],
@@ -966,6 +975,13 @@ pub struct Keymap {
     /// The live plugin views; their bindings are in `index` under their
     /// [`Context::PluginView`].
     plugin_views: BTreeMap<plugin::CtxSlot, plugin::PluginKeys>,
+    /// The `[plugincmd-…]` tables of the layered files, as written (PC3):
+    /// kept whether or not the plugin is loaded.
+    plugin_user_cmds: plugin_cmd::CmdTables,
+    /// The command tables decided on their chords, and the commands
+    /// registered now; the live ones' chords are in `index` under
+    /// `[global]`.
+    plugin_cmds: plugin_cmd::CmdKeys,
 }
 
 impl Keymap {
@@ -994,7 +1010,26 @@ impl Keymap {
     pub fn merge(&mut self, overrides: &KeymapFile) -> Result<(), KeymapError> {
         let mut staged = Vec::new();
         let mut staged_plugin = Vec::new();
+        let mut staged_cmds = Vec::new();
         for (ctx_name, entries) in &overrides.0 {
+            if plugin_cmd::is_table_name(ctx_name) {
+                for (id, spec) in entries {
+                    let mut chords: Vec<KeyChord> = Vec::new();
+                    for s in spec.strings() {
+                        let chord = s.parse().map_err(|source| KeymapError::BadPluginChord {
+                            table: ctx_name.clone(),
+                            id: id.clone(),
+                            chord: s.clone(),
+                            source,
+                        })?;
+                        if !chords.contains(&chord) {
+                            chords.push(chord);
+                        }
+                    }
+                    staged_cmds.push((ctx_name.clone(), id.clone(), chords));
+                }
+                continue;
+            }
             if plugin::is_table_name(ctx_name) {
                 for (id, spec) in entries {
                     let mut chords: Vec<KeyChord> = Vec::new();
@@ -1047,6 +1082,12 @@ impl Keymap {
                 .or_default()
                 .insert(id, chords);
         }
+        for (table, id, chords) in staged_cmds {
+            self.plugin_user_cmds
+                .entry(table)
+                .or_default()
+                .insert(id, chords);
+        }
         self.reindex();
         Ok(())
     }
@@ -1054,6 +1095,9 @@ impl Keymap {
     fn reindex(&mut self) {
         self.index.clear();
         self.reindex_tables();
+        // PC3: the plugin commands' chords are `[global]` ones, decided
+        // against the tables just indexed.
+        self.rebuild_plugin_commands();
         // The plugin views' tables depend on `[global]` and the pane
         // contexts just indexed.
         self.rebuild_plugin_views();
@@ -1152,6 +1196,15 @@ impl Keymap {
     /// In a plugin view's context: the live chords of the plugin action
     /// (for that view's tab) or of hexe's own action in its table.
     pub fn declared(&self, context: Context, action: &Action) -> &[KeyChord] {
+        // PC3: a plugin command's keys are the user's `[plugincmd-…]`
+        // entry, live in `[global]` while the command is registered.
+        if let Action::PluginCommand { plugin, command } = action {
+            return if context == Context::Global {
+                self.plugin_command_chords(plugin, command)
+            } else {
+                &[]
+            };
+        }
         if let Some(keys) = self.plugin_keys(context) {
             return match action {
                 Action::PluginView { tab, action } if *tab == keys.tab => keys.chords(action),
@@ -1326,10 +1379,10 @@ mod tests {
         // Enter edits the selected setting (settings.md §10.1). The No-ALT
         // remap (2026-11-10) reuses a few Ctrl+Shift letters a global also
         // took: Ctrl+Shift+T is the global send-to-Transmuter, but inside
-        // Recast it reopens a tab, inside Transmuter / Comparer it cycles the
+        // Recast it reopens a tab, inside Transmuter / Scry it cycles the
         // view and in the WebSocket message viewer it toggles hex; inside
         // Transmuter Ctrl+Shift+E/H encode/hash and hide the global render
-        // toggle / go-to-history; inside Comparer Ctrl+Shift+W compares words
+        // toggle / go-to-history; inside Scry Ctrl+Shift+W compares words
         // (hides go-to-WebSockets) and Ctrl+Shift+B compares bytes (hides the
         // global create-finding). All are harmless: the shadowed global is a
         // go-to / send-to / toggle that makes no sense in that tool, and the
@@ -1384,9 +1437,9 @@ mod tests {
                 // inside Transmuter; alt+shift+s / tab bar / chip reach Scanner.
                 "[transmuter] `ctrl+shift+s` → `transmuter.smart_decode` shadows [global] `scanner.show`",
                 "[transmuter] `ctrl+shift+t` → `transmuter.view_cycle` shadows [global] `transmuter.send_to`",
-                "[comparer] `ctrl+shift+b` → `comparer.bytes` shadows [global] `findings.create_from`",
-                "[comparer] `ctrl+shift+t` → `comparer.view_cycle` shadows [global] `transmuter.send_to`",
-                "[comparer] `ctrl+shift+w` → `comparer.words` shadows [global] `proxy.show_websockets`",
+                "[scry] `ctrl+shift+b` → `scry.bytes` shadows [global] `findings.create_from`",
+                "[scry] `ctrl+shift+t` → `scry.view_cycle` shadows [global] `transmuter.send_to`",
+                "[scry] `ctrl+shift+w` → `scry.words` shadows [global] `proxy.show_websockets`",
                 "[websocket_message] `ctrl+shift+t` → `websockets.hex` shadows [global] `transmuter.send_to`",
                 "[settings] `ctrl+e` → `settings.open_file` shadows [global] `editor.external`",
                 "[settings_fields] `enter` → `settings.edit` shadows [global] `nav.confirm`",
@@ -1416,8 +1469,8 @@ mod tests {
                 "[tutorial] `enter` → `tutorial.next` shadows [global] `nav.confirm`",
                 // Scry: the overlay has one pane, so Tab / Shift+Tab switch
                 // request ⇄ response instead of focus.
-                "[scry] `tab` → `scry.part` shadows [global] `focus.next`",
-                "[scry] `backtab` → `scry.part` shadows [global] `focus.prev`",
+                "[scry_overlay] `tab` → `scry_overlay.part` shadows [global] `focus.next`",
+                "[scry_overlay] `backtab` → `scry_overlay.part` shadows [global] `focus.prev`",
             ]
         );
     }
@@ -1607,7 +1660,7 @@ mod tests {
             // Not line numbers: `ctrl+shift+l` went to Redraw the screen
             // (2026-11-30); `alt+l` is its only key, tested below.
             ("editor", "oast.insert_payload", "ctrl+shift+y", "alt+c"),
-            // [websocket_message], [transmuter], [comparer], [oracle], [findings], [jobs].
+            // [websocket_message], [transmuter], [scry], [oracle], [findings], [jobs].
             (
                 "websocket_message",
                 "websockets.hex",
@@ -1639,16 +1692,11 @@ mod tests {
                 "ctrl+shift+t",
                 "alt+t",
             ),
-            ("comparer", "comparer.words", "ctrl+shift+w", "alt+w"),
-            ("comparer", "comparer.bytes", "ctrl+shift+b", "alt+b"),
-            ("comparer", "comparer.view_cycle", "ctrl+shift+t", "alt+t"),
-            (
-                "comparer",
-                "comparer.next_diff",
-                "ctrl+shift+.",
-                "alt+right",
-            ),
-            ("comparer", "comparer.prev_diff", "ctrl+shift+,", "alt+left"),
+            ("scry", "scry.words", "ctrl+shift+w", "alt+w"),
+            ("scry", "scry.bytes", "ctrl+shift+b", "alt+b"),
+            ("scry", "scry.view_cycle", "ctrl+shift+t", "alt+t"),
+            ("scry", "scry.next_diff", "ctrl+shift+.", "alt+right"),
+            ("scry", "scry.prev_diff", "ctrl+shift+,", "alt+left"),
             ("oracle", "oast.view_next", "ctrl+shift+.", "alt+right"),
             ("oracle", "oast.view_prev", "ctrl+shift+,", "alt+left"),
             (

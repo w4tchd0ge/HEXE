@@ -1,52 +1,52 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 610
+assertion_line: 612
 expression: styled
 ---
- Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
-    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-74 border@surface b | 74-80 border@surface
-    # Method Path                                  Status  Size      Type  Time
-    · 4-79 border b
-    1 GET    /                                        200   914 █▊   html  0 ms
-    · 4-5 border | 6-9 border b | 13-14 border | 54-57 border b | 60-79 border
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms
-    · 4-5 border | 6-9 border b | 13-27 border | 54-57 border b | 59-79 border
-    3┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms
-    · 4-5 border | 5-7 border_focus@surface | 7-16 accent@surface b | 16-54 border_focus@surface | 54-73 text_muted@surface | 73-75 border_focus@surface | 75-79 border
-    4┃                                                                    ┃0 ms
-    · 4-5 border | 5-75 border_focus@surface | 75-79 border
-    5┃✓ 1 Look around        1 min   top line, bottom line, help          ┃0 ms
-    · 4-5 border | 5-6 border_focus@surface | 6-8 ok@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-    6┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃0 ms
-    · 4-5 border | 5-6 border_focus@surface | 6-61 selection_fg@selection | 61-74 @surface | 74-75 border_focus@surface | 75-79 border
-    7┃  3 Getting around     1 min   navigation menu, Space, palette      ┃0 ms
-    · 4-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-    8┃  4 Map                1 min   the tree and the card                ┃0 ms
-    · 4-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-    9┃  5 Recast             3 min   change a request and send it         ┃0 ms
-    · 4-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   10┃  6 Insertion points   1 min   where a test value can go            ┃0 ms
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
+    · 0-1 @surface | 1-37 border@surface | 37-64 border@surface b | 64-80 border@surface
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
+    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-24 border@surface b | 24-54 border@surface | 54-62 border@surface br | 62-65 @surface | 65-74 border@surface b | 74-80 border@surface
+   #▼ Method Path                                  Status  Size      Type  Time
+    · 3-79 border b
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-6 border@selection | 6-13 border@selection b | 13-54 border@selection | 54-60 border@selection b | 60-79 border@selection
+   19┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms
+    · 3-5 border | 5-7 border_focus@surface | 7-16 accent@surface b | 16-54 border_focus@surface | 54-73 text_muted@surface | 73-75 border_focus@surface | 75-79 border
+   18┃                                                                    ┃0 ms
+    · 3-5 border | 5-75 border_focus@surface | 75-79 border
+   17┃✓ 1 Look around        1 min   top line, bottom line, help          ┃0 ms
+    · 3-5 border | 5-6 border_focus@surface | 6-8 ok@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   16┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃0 ms
+    · 3-5 border | 5-6 border_focus@surface | 6-61 selection_fg@selection | 61-74 @surface | 74-75 border_focus@surface | 75-79 border
+   15┃  3 Getting around     1 min   navigation menu, Space, palette      ┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   14┃  4 Map                1 min   the tree and the card                ┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   13┃  5 Recast             3 min   change a request and send it         ┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   12┃  6 Insertion points   1 min   where a test value can go            ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
    11┃  7 Scan               2 min   run a check, read the evidence       ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   12┃  8 Settings           1 min   make it yours                        ┃0 ms
+   10┃  8 Settings           1 min   make it yours                        ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   13┃                                                                    ┃0 ms
-    · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   14┃                                                                    ┃0 ms
-    · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   15┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃0 ms
-    · 3-5 border | 5-8 border_focus@surface | 8-20 accent_fg@accent b | 20-22 @surface | 22-74 accent@surface | 74-75 border_focus@surface | 75-79 border
-   16┃                                                                    ┃0 ms
-    · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
-    · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-5 border | 6-9 border b | 13-27 border | 54-57 border b | 60-79 border
-   19 GET    /account                                 200   815 █▋   html  0 ms
-    · 3-5 border | 6-9 border b | 13-21 border | 54-57 border b | 60-79 border
-▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 0-6 border@selection | 6-13 border@selection b | 13-54 border@selection | 54-60 border@selection b | 60-79 border@selection
+    9┃                                                                    ┃0 ms
+    · 4-5 border | 5-75 border_focus@surface | 75-79 border
+    8┃                                                                    ┃0 ms
+    · 4-5 border | 5-75 border_focus@surface | 75-79 border
+    7┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃0 ms
+    · 4-5 border | 5-8 border_focus@surface | 8-20 accent_fg@accent b | 20-22 @surface | 22-74 accent@surface | 74-75 border_focus@surface | 75-79 border
+    6┃                                                                    ┃0 ms
+    · 4-5 border | 5-75 border_focus@surface | 75-79 border
+    5┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
+    · 4-5 border | 5-75 border_focus@surface | 75-79 border
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    · 4-5 border | 6-10 border b | 13-19 border | 54-57 border b | 60-79 border
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    · 4-5 border | 6-9 border b | 13-27 border | 54-57 border b | 59-79 border
+    1 GET    /                                        200   914 █▊   html  0 ms
+    · 4-5 border | 6-9 border b | 13-14 border | 54-57 border b | 60-79 border
 
  Tutorial │ example project · nothing leaves this m… Enter continue · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-80 text@surface

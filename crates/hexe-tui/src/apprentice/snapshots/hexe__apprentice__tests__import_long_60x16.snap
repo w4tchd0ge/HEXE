@@ -2,13 +2,13 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept   HTTP history   WebSockets history              
-┌ HTTP history ────────────────────────────────────────────┐
-│┏ Import recipe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
-│┃                                                        ┃│
-│┃  Write                                                 ┃│
-│┃  recipes/abcdefghijabcdefghijabcdefghijabcdefghijabcd  ┃│
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
+                                                            
+ ┏ Import recipe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                        ┃ 
+ ┃  Write                                                 ┃ 
+ ┃  recipes/abcdefghijabcdefghijabcdefghijabcdefghijabcd  ┃ 
 ━┃  efghijabcdefghijabcd.toml to your recipe library?     ┃━
  ┃  the config directory/recipes                          ┃ 
  ┃               Enter imports · Esc cancels              ┃ 
@@ -17,4 +17,4 @@ expression: app.screen()
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
    [ Import ]   [ Copy ]   [ Open in Transmuter ]           
  > prompts come from your MCP client · 1 connected          
- Proxy › Import recipe │ Intercept off
+ Traffic › Import recipe │ Intercept off

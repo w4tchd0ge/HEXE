@@ -78,8 +78,9 @@ fn history_response_drag_copies_the_dragged_text() {
 #[test]
 fn history_request_drag_copies_the_dragged_text() {
     let mut app = history();
-    let got = drag_in(&mut app, H_REQUEST, "GET /api/v1/users/42", 4, 7, 0);
-    assert_eq!(got.as_deref(), Some("/api/v1"), "{}", app.screen());
+    // The selected row is #19 (newest first, playtest B3).
+    let got = drag_in(&mut app, H_REQUEST, "GET /search?q=hexe", 4, 7, 0);
+    assert_eq!(got.as_deref(), Some("/search"), "{}", app.screen());
 }
 
 #[test]
@@ -93,11 +94,14 @@ fn history_response_double_and_triple_click_keep_e1_semantics() {
 #[test]
 fn history_response_drag_starting_on_a_border_chip_selects_nothing() {
     let mut app = history();
-    let chip = app.find(|t| {
-        *t == HitTarget::Button(Box::new(Action::Render(
-            crate::render_view::RenderCmd::ShowRaw,
-        )))
-    });
+    // The `render` view chip on the Response rule.
+    let (x, y) = app.find_text("hex  render");
+    let chip = (x + 5, y);
+    assert!(
+        matches!(app.hits().hit(chip.0, chip.1), Some(HitTarget::Button(_))),
+        "{}",
+        app.screen()
+    );
     let got = app.drag_copy(chip, (chip.0, chip.1 + 3));
     assert_eq!(got, None);
 }
@@ -272,6 +276,8 @@ fn websockets_message_drag_copies_the_dragged_text() {
     let s = crate::tools::proxy::websockets_tests::shown_state();
     let mut app = App::with_state(s, 120, 40);
     app.settle();
+    // The message pane shows under the table on `v` (shell.md L8 Sockets).
+    app.keys("v");
     // WebSockets panes: 0 table, 1 message.
     let got = drag_in(&mut app, 1, "\"text\":\"hi there\"", 8, 8, 0);
     assert_eq!(got.as_deref(), Some("hi there"), "{}", app.screen());
@@ -306,11 +312,11 @@ fn findings_evidence_double_and_triple_click_keep_e1_semantics() {
     assert_eq!(line, "Host: api.shop.test");
 }
 
-// ---- Comparer › diffs ------------------------------------------------------
+// ---- Scry › diffs ------------------------------------------------------
 
 #[test]
-fn comparer_diff_panes_drag_copies_the_dragged_text() {
-    use crate::tools::comparer::{DIFF1, DIFF2};
+fn scry_diff_panes_drag_copies_the_dragged_text() {
+    use crate::tools::scry::{DIFF1, DIFF2};
     use crate::tools::{AppRequest, CompareSource};
     use hexe_core::http::HttpMessage;
     let mut app = App::sized(120, 40);
@@ -319,7 +325,7 @@ fn comparer_diff_panes_drag_copies_the_dragged_text() {
         ("GET /left HTTP/1.1\r\nHost: one.test\r\n\r\n", "a"),
         ("GET /right HTTP/1.1\r\nHost: two.test\r\n\r\n", "b"),
     ] {
-        app.request(AppRequest::SendToComparer(CompareSource {
+        app.request(AppRequest::SendToScry(CompareSource {
             bytes: HttpMessage::request(text.as_bytes().to_vec()),
             label: label.into(),
             origin: None,
@@ -369,6 +375,8 @@ fn snapshot_raw_response_selection_80x24() {
         Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
     let mut app = App::with_state(s, 80, 24);
     app.settle();
+    // One column at 80 cells: open the exchange for its response pane.
+    app.keys("enter");
     let (x, y) = app.find_text_in("HTTP/1.1 200 OK", H_RESPONSE);
     app.drag((x + 9, y), (x + 12, y + 1));
     let (_, top, _, bottom) = pane_rect(&app, H_RESPONSE);
@@ -434,6 +442,10 @@ fn history_rendering(r: Arc<Rendered>, w: u16, h: u16) -> App {
     let s = crate::tools::proxy::tests::rendering_state(r);
     let mut app = App::with_state(s, w, h);
     app.settle();
+    if w < 100 {
+        // One column: the exchange opens to show request │ response.
+        app.keys("enter");
+    }
     app
 }
 
@@ -448,10 +460,20 @@ fn render_text_and_notices_drag_copies_the_displayed_text() {
     let got = drag_in(&mut app, H_RESPONSE, "<title>Login</title>", 7, 4, 1);
     assert_eq!(got.as_deref(), Some("Login</title>\n<h1>Welcome"));
     // Across a wrapped notice: the copy is the line, without the wrap.
-    let mut narrow = history_rendering(Arc::new(crate::render_view::two_notices()), 80, 24);
+    // A notice long enough to wrap in the 80-cell exchange's Response pane.
+    let mut long = crate::render_view::two_notices();
+    long.notes[1] = "Decoding stopped: corrupt gzip stream at byte 4096 of 9000 bytes".into();
+    let mut narrow = history_rendering(Arc::new(long), 80, 24);
     let (x, y) = narrow.find_text_in("Decoding stopped", H_RESPONSE);
+    let screen = narrow.screen();
+    // The notice wraps after `stream`; the drag ends two cells into the
+    // next row (`at`), joined by the space the wrap took, never a break.
     let got = narrow.drag_copy((x, y), (x, y + 1));
-    assert_eq!(got.as_deref(), Some("Decoding stopped: corrupt gzip st"));
+    assert_eq!(
+        got.as_deref(),
+        Some("Decoding stopped: corrupt gzip stream at"),
+        "{screen}"
+    );
     let got = drag_in(&mut app, H_RESPONSE, "Decoding stopped", 0, 8, 0);
     assert_eq!(got.as_deref(), Some("Decoding"));
     // A press alone selects nothing: Copy says so and copies nothing (not
@@ -576,16 +598,17 @@ fn render_drag_held_past_the_edge_keeps_scrolling() {
     let below = (from.0, bottom + 1);
     app.event(mouse(MouseEventKind::Down(MouseButton::Left), from));
     app.event(mouse(MouseEventKind::Drag(MouseButton::Left), below));
-    // Six rows show; the drag event itself scrolled one.
-    assert!(app.screen().contains("row 06"), "{}", app.screen());
-    assert!(!app.screen().contains("row 07"), "{}", app.screen());
+    // Nineteen rows show (the opened exchange at 80×24); the drag event
+    // itself scrolled one.
+    assert!(app.screen().contains("row 19"), "{}", app.screen());
+    assert!(!app.screen().contains("row 20"), "{}", app.screen());
     // One more row per 50 ms held there.
     for _ in 0..20 {
         app.tick(50);
     }
     let screen = app.screen();
     assert!(
-        screen.contains("row 26") && !screen.contains("row 27"),
+        screen.contains("row 39") && !screen.contains("row 40"),
         "{screen}"
     );
     app.event(mouse(MouseEventKind::Up(MouseButton::Left), below));
@@ -600,7 +623,7 @@ fn render_drag_held_past_the_edge_keeps_scrolling() {
         .unwrap_or_default()
         .to_owned();
     assert!(copied.starts_with("row 00\n"), "{copied:?}");
-    assert!(copied.ends_with("row 25\n"), "{copied:?}");
+    assert!(copied.ends_with("row 38\n"), "{copied:?}");
 }
 
 #[tokio::test]
@@ -733,7 +756,7 @@ fn render_menu_order_is_send_group_copy_select_all_then_view() {
             Some(Action::SendToRecast),
             Some(Action::SendToRitual),
             Some(Action::SendToTransmuter),
-            Some(Action::SendToComparer),
+            Some(Action::SendToScry),
             // The app adds the Findings pair after the send group, as in Raw.
             Some(Action::Findings(FindingsCmd::CreateFrom)),
             Some(Action::Findings(FindingsCmd::AddEvidence)),
@@ -745,7 +768,7 @@ fn render_menu_order_is_send_group_copy_select_all_then_view() {
             Some(Action::Render(RenderCmd::Cycle)),
         ]
     );
-    for a in [Action::SendToTransmuter, Action::SendToComparer] {
+    for a in [Action::SendToTransmuter, Action::SendToScry] {
         assert!(m.item(&a).is_some_and(|i| i.disabled.is_none()), "{a:?}");
     }
 }
@@ -776,16 +799,16 @@ fn render_send_to_transmuter_takes_the_selection_else_the_response() {
     );
 }
 
-/// UX E6 request 2: Send to Comparer from the Render view takes the
+/// UX E6 request 2: Send to Scry from the Render view takes the
 /// rendered selection.
 #[test]
-fn render_send_to_comparer_takes_the_selection() {
+fn render_send_to_scry_takes_the_selection() {
     let r = Arc::new(crate::render_view::two_notices());
     let mut app = history_rendering(r, 120, 40);
     let (x, y) = app.find_text_in("<h1>Welcome</h1>", H_RESPONSE);
     app.drag((x + 4, y), (x + 11, y));
-    app.act(Action::SendToComparer);
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+    app.act(Action::SendToScry);
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
     let screen = app.screen();
     assert!(screen.contains("Response · selection"), "{screen}");
     assert!(screen.contains("Welcome"), "{screen}");
@@ -795,8 +818,10 @@ fn render_send_to_comparer_takes_the_selection() {
 /// and the copy toast counts what is shown.
 #[test]
 fn render_border_shows_ch_sel_and_copy_says_as_shown() {
+    // ST0.a: lens differs — a Render-view selection shows no `N ch sel` count anywhere (classic draws it on the bottom border)
     let r = Arc::new(crate::render_view::two_notices());
     let mut app = history_rendering(r, 120, 40);
+    app.classic();
     assert!(
         !bottom_border(&app, H_RESPONSE).contains("ch sel"),
         "{}",
@@ -902,8 +927,9 @@ fn render_row_copies_equal_the_screen_rows() {
     let mut app = history_rendering(text_render(Category::Other, TEXT_ID, &rows), 80, 24);
     let (left, top, right, bottom) = pane_rect(&app, H_RESPONSE);
     let screen = app.screen();
-    // Text starts two cells in (border and padding), below the header.
-    let x0 = left + 2;
+    // Text starts at the pane's left edge (no border or padding under the
+    // lens), below the rule and the header.
+    let x0 = left;
     let mut checked = 0;
     for y in top + 2..bottom - 1 {
         let line = screen.lines().nth(usize::from(y)).unwrap_or_default();
@@ -962,7 +988,7 @@ fn render_menu_tail() -> Vec<Option<Action>> {
     use crate::render_view::RenderCmd;
     vec![
         Some(Action::SendToTransmuter),
-        Some(Action::SendToComparer),
+        Some(Action::SendToScry),
         // The app adds the Findings pair after the send group, as in Raw.
         Some(Action::Findings(FindingsCmd::CreateFrom)),
         Some(Action::Findings(FindingsCmd::AddEvidence)),

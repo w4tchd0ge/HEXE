@@ -32,6 +32,7 @@ fn row(
         fault: fault.map(ToString::to_string),
         operations: Vec::new(),
         refused_operations: Vec::new(),
+        pkg: None,
     }
 }
 
@@ -403,6 +404,9 @@ fn listed(w: u16, h: u16, lens: bool, rows: Vec<PluginRow>, selected: usize) -> 
     let mut app = App::sized(w, h);
     if lens {
         app.lens();
+    } else {
+        // ST0.b: classic-only, delete with the classic shell (the classic half).
+        app.classic();
     }
     app.install(Box::new(ext));
     app.act(Action::SelectTab(ToolId::Extensions.tab()));
@@ -603,4 +607,498 @@ async fn the_demo_operation_follows_the_extensions_lifecycle() {
     .await;
     engine.plugins().reload(FAULTY_ID.to_owned());
     assert!(listed(true).await, "reloaded: back");
+}
+
+/// PC2 (`docs/ux/settings.md` section 18.11): the `settings` and `stored`
+/// lines, the route to the plugin's section, and the delete confirm
+/// (Cancel the default; a disabled button says why).
+#[test]
+fn the_detail_shows_settings_and_stored_data_and_asks_before_deleting() {
+    use crate::engine::plugin_settings::{SettingsRow, SettingsUpdate, StoreRow};
+    use hexe_core::plugin::StoreScope;
+    let demo = row(
+        "hexe.demo",
+        "Demo",
+        "native",
+        "ENABLED",
+        vec!["settings"],
+        None,
+    );
+    let mut app = listed(100, 24, false, vec![demo], 0);
+    let before = app.screen();
+    assert!(!before.contains("stored"), "{before}");
+    let field: hexe_core::field::FieldSpec = serde_json::from_value(serde_json::json!({
+        "key": "verbose", "label": "Verbose", "kind": {"kind": "bool", "default": false}
+    }))
+    .unwrap();
+    let update = SettingsUpdate {
+        sections: vec![SettingsRow {
+            plugin: "hexe.demo".to_owned(),
+            name: "Demo".to_owned(),
+            key: "hexe-demo".to_owned(),
+            title: "Demo".to_owned(),
+            fields: vec![field],
+            project: Vec::new(),
+            generation: 1,
+            pending: None,
+        }],
+        stores: vec![StoreRow {
+            plugin: "hexe.demo".to_owned(),
+            key: "hexe-demo".to_owned(),
+            scope: StoreScope::Project,
+            keys: 12,
+            bytes: 3482,
+        }],
+        project_open: true,
+        ..SettingsUpdate::default()
+    };
+    app.notice(EngineNotice::PluginSettings(Box::new(update)));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("settings 1 field · open"), "{screen}");
+    assert!(
+        screen.contains("stored   project 12 keys · 3.4 KiB · user 0 keys"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("[ Delete project… ]  [ Delete user… ]"),
+        "{screen}"
+    );
+    assert_screen!(app, "extensions_plugin_stored");
+    // Nothing stored for the user: the button says so, no dialog.
+    let (x, y) = app.find_text("[ Delete user… ]");
+    app.click(x + 2, y);
+    assert_eq!(app.toast(), "◇ hexe.demo: nothing stored");
+    // The project's: one confirm, Cancel the default.
+    let (x, y) = app.find_text("[ Delete project… ]");
+    app.click(x + 2, y);
+    let screen = app.screen();
+    assert!(
+        screen.contains("Delete project data of hexe.demo?"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("Removes the 12 keys (3.4 KiB) hexe.demo stored for"),
+        "{screen}"
+    );
+    app.keys("enter");
+    assert!(
+        !app.screen().contains("Delete project data"),
+        "{}",
+        app.screen()
+    );
+    // By its action too.
+    app.act(Action::Extensions(ExtensionsCmd::DeleteProjectStore));
+    assert!(app.screen().contains("Delete project data of hexe.demo?"));
+    app.keys("esc");
+    // The settings line goes to the plugin's section in Settings.
+    let (x, y) = app.find_text("open");
+    app.click(x + 1, y);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("◇ Demo · [plugins.hexe-demo]"), "{screen}");
+    assert!(screen.contains("▸ Verbose"), "{screen}");
+}
+
+/// PC2 review (U3, U4, U5, Q8): an empty registered store still has its
+/// line (`0 keys`, buttons disabled) and says `no project open`; the
+/// stores are matched by plugin id, so `a.b` never offers `a-b`'s data; a
+/// plugin that is not running gets `It starts with an empty store.`; the
+/// confirm is pinned.
+#[test]
+fn stored_data_is_matched_by_id_and_the_confirm_is_pinned() {
+    use crate::engine::plugin_settings::{SettingsUpdate, StoreRow};
+    use hexe_core::plugin::StoreScope;
+    let store = |plugin: &str, keys: usize| StoreRow {
+        plugin: plugin.to_owned(),
+        key: "a-b".to_owned(),
+        scope: StoreScope::User,
+        keys,
+        bytes: keys * 10,
+    };
+    let rows = vec![
+        row("a.b", "Dotted", "native", "ENABLED", vec![], None),
+        row("a-b", "Dashed", "native", "DISABLED", vec![], None),
+    ];
+    let mut app = listed(100, 24, false, rows, 0);
+    let update = SettingsUpdate {
+        stores: vec![store("a.b", 0), store("a-b", 3)],
+        project_open: false,
+        ..SettingsUpdate::default()
+    };
+    app.notice(EngineNotice::PluginSettings(Box::new(update)));
+    app.settle();
+    // a.b: its own empty store, not a-b's three keys.
+    let screen = app.screen();
+    assert!(
+        screen.contains("stored   project · no project open · user 0 keys"),
+        "{screen}"
+    );
+    assert!(!screen.contains("3 keys"), "{screen}");
+    assert_screen!(app, "extensions_stored_empty_no_project");
+    app.act(Action::Extensions(ExtensionsCmd::DeleteUserStore));
+    assert_eq!(app.toast(), "◇ a.b: nothing stored");
+    // a-b, not running: its own data, and the wording for a stopped plugin.
+    app.keys("j");
+    app.settle();
+    app.act(Action::Extensions(ExtensionsCmd::DeleteUserStore));
+    let screen = app.screen();
+    assert!(screen.contains("Delete user data of a-b?"), "{screen}");
+    assert!(
+        screen.contains("It starts with an empty store."),
+        "{screen}"
+    );
+    assert_screen!(app, "extensions_delete_confirm_stopped");
+    app.keys("esc");
+}
+
+/// PC2 review (G1): the delete actions with no plugin to act on say so in
+/// one short toast.
+#[test]
+fn a_delete_with_no_plugin_selected_says_pick_one() {
+    let mut app = listed(100, 24, false, Vec::new(), 0);
+    app.act(Action::Extensions(ExtensionsCmd::DeleteProjectStore));
+    assert_eq!(app.toast(), "Delete project data · pick a plugin first");
+    app.act(Action::Extensions(ExtensionsCmd::DeleteUserStore));
+    assert_eq!(app.toast(), "Delete user data · pick a plugin first");
+}
+
+/// The plugin of QA-2700: a long id, a settings section, data in the
+/// project scope and, per `unreadable`, an unreadable user store (else
+/// data there too), on the Extensions tab at `w`×`h`.
+fn long_plugin(w: u16, h: u16, unreadable: Option<&str>) -> App {
+    use crate::engine::plugin_settings::{SettingsRow, SettingsUpdate, StoreProblemRow, StoreRow};
+    use hexe_core::plugin::StoreScope;
+    const ID: &str = "script.pstorelongnamethatgoesonandonandonforever";
+    let key = ID.replace('.', "-");
+    let mut app = listed(
+        w,
+        h,
+        false,
+        vec![row(ID, "Long", "Rhai", "ENABLED", vec!["settings"], None)],
+        0,
+    );
+    let field: hexe_core::field::FieldSpec = serde_json::from_value(serde_json::json!({
+        "key": "verbose", "label": "Verbose", "kind": {"kind": "bool", "default": false}
+    }))
+    .unwrap();
+    let store = |scope| StoreRow {
+        plugin: ID.to_owned(),
+        key: key.clone(),
+        scope,
+        keys: 12,
+        bytes: 3482,
+    };
+    let mut stores = vec![store(StoreScope::Project)];
+    let mut store_problems = Vec::new();
+    match unreadable {
+        Some(reason) => store_problems.push(StoreProblemRow {
+            plugin: ID.to_owned(),
+            key: key.clone(),
+            scope: StoreScope::User,
+            reason: reason.to_owned(),
+        }),
+        None => stores.push(store(StoreScope::User)),
+    }
+    let update = SettingsUpdate {
+        sections: vec![SettingsRow {
+            plugin: ID.to_owned(),
+            name: "Long".to_owned(),
+            key: key.clone(),
+            title: "Long".to_owned(),
+            fields: vec![field],
+            project: Vec::new(),
+            generation: 1,
+            pending: None,
+        }],
+        stores,
+        store_problems,
+        project_open: true,
+        ..SettingsUpdate::default()
+    };
+    app.notice(EngineNotice::PluginSettings(Box::new(update)));
+    app.settle();
+    app
+}
+
+/// Clicks every PC2 target of the detail pane: both delete buttons open
+/// their confirm (no letter accelerator, the body wrapped, nothing cut),
+/// then `open` shows the section in Settings.
+fn click_every_stored_target(app: &mut App) {
+    for (button, title) in [
+        ("[ Delete project… ]", "Delete project data of"),
+        ("[ Delete user… ]", "data of"),
+    ] {
+        let (x, y) = app.find_text(button);
+        app.click(x + 3, y);
+        let screen = app.screen();
+        assert!(screen.contains(title), "{button}\n{screen}");
+        // QA-2703: the spec's key line, and `y` is no accelerator.
+        assert!(
+            screen.contains("Tab, Enter delete · Esc cancels"),
+            "{screen}"
+        );
+        app.keys("y");
+        assert!(
+            app.screen().contains(title),
+            "y confirmed\n{}",
+            app.screen()
+        );
+        // QA-2704: the body is wrapped to its end, not cut.
+        assert!(
+            screen.contains("undone.") || screen.contains("empty store."),
+            "{screen}"
+        );
+        app.keys("esc");
+        assert!(!app.screen().contains(title), "{}", app.screen());
+    }
+    let (x, y) = app.find_text("open");
+    app.click(x + 1, y);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("[plugins.script-pstore"), "{screen}");
+}
+
+/// QA-2700, QA-2710: at 80×24 the long id wraps above the targets and
+/// every target still answers its click; the stored line and the
+/// buttons are laid out with the 9-cell hanging indent, buttons whole.
+#[test]
+fn stored_targets_answer_clicks_under_a_wrapped_id_at_80x24() {
+    let mut app = long_plugin(80, 24, None);
+    let screen = app.screen();
+    assert!(screen.contains("[ Delete project… ]"), "{screen}");
+    assert!(screen.contains("[ Delete user… ]"), "{screen}");
+    assert_screen!(app, "extensions_stored_wrapped_80x24");
+    click_every_stored_target(&mut app);
+}
+
+/// QA-2700, QA-2704: at 120×40 an unreadable user store makes the stored
+/// line long; it wraps at ` · ` and the targets under it still answer.
+#[test]
+fn stored_targets_answer_clicks_under_an_unreadable_store_at_120x40() {
+    let reason = "unknown format \"zzz-format-v9\" in the file";
+    let mut app = long_plugin(120, 40, Some(reason));
+    assert_screen!(app, "extensions_stored_unreadable_120x40");
+    click_every_stored_target(&mut app);
+}
+
+/// QA-2709: another plugin's store file is never offered for deletion.
+#[test]
+fn another_plugins_store_file_is_not_offered_for_deletion() {
+    let mut app = long_plugin(120, 40, Some("the file belongs to plugin \"script.kinds\""));
+    app.act(Action::Extensions(ExtensionsCmd::DeleteUserStore));
+    let screen = app.screen();
+    assert!(!screen.contains("Delete unreadable"), "{screen}");
+    assert!(
+        app.toast().ends_with("another plugin's file · kept"),
+        "{}",
+        app.toast()
+    );
+}
+
+/// PC3 review: the detail pane's command cursor gives the arrows and the
+/// wheel back to the pane's scroll when it cannot move (up with no cursor,
+/// or at either end), so the blocks under `commands` stay reachable.
+#[test]
+fn the_command_cursor_lets_the_detail_scroll_at_its_ends() {
+    use crate::engine::plugin_commands::{CommandRow, CommandsUpdate};
+    let mut ext = Extensions {
+        plugins: vec![row(
+            "acme",
+            "Acme",
+            "native",
+            "ENABLED",
+            vec!["command"],
+            None,
+        )],
+        ..Extensions::default()
+    };
+    let cmd = |id: &str| CommandRow {
+        plugin: "acme".to_owned(),
+        id: id.to_owned(),
+        title: id.to_owned(),
+        hint: String::new(),
+        key: None,
+        generation: 1,
+        fault: None,
+        loading: false,
+    };
+    ext.commands = CommandsUpdate {
+        commands: vec![cmd("a"), cmd("b")],
+        refused: Vec::new(),
+    };
+    assert!(!ext.move_cmd_cursor(-1), "up with no cursor scrolls");
+    assert_eq!(ext.cmd_cursor, None);
+    assert!(ext.move_cmd_cursor(1));
+    assert_eq!(ext.cmd_cursor, Some(0));
+    assert!(!ext.move_cmd_cursor(-1), "up at the first command scrolls");
+    assert!(ext.move_cmd_cursor(1));
+    assert_eq!(ext.cmd_cursor, Some(1));
+    assert!(!ext.move_cmd_cursor(1), "down at the last command scrolls");
+    assert_eq!(ext.cmd_cursor, Some(1));
+}
+
+/// A plugin with 16 commands, four refused (three rows and `+1 more
+/// refused`) and a refused view, so the `views` block sits far below the
+/// command rows: the PC3 review U1 case.
+fn crowded(w: u16, h: u16) -> App {
+    use crate::engine::plugin_commands::{CommandRow, CommandsUpdate, RefusedCommandRow};
+    let mut ext = Extensions {
+        plugins: vec![row(
+            "acme",
+            "Acme",
+            "native",
+            "ENABLED",
+            vec!["command", "view"],
+            None,
+        )],
+        ..Extensions::default()
+    };
+    ext.commands = CommandsUpdate {
+        commands: (0..16)
+            .map(|n| CommandRow {
+                plugin: "acme".to_owned(),
+                id: format!("c{n}"),
+                title: format!("Command {n}"),
+                hint: String::new(),
+                key: None,
+                generation: 1,
+                fault: None,
+                loading: false,
+            })
+            .collect(),
+        refused: (16..20)
+            .map(|n| RefusedCommandRow {
+                plugin: "acme".to_owned(),
+                id: format!("c{n}"),
+                reason: "too many commands (16 per plugin)".to_owned(),
+            })
+            .collect(),
+    };
+    ext.refused = vec![crate::engine::plugin_views::RefusedRow {
+        plugin: "acme".to_owned(),
+        view: "notes".to_owned(),
+        reason: "no panes".to_owned(),
+    }];
+    let mut app = App::sized(w, h);
+    app.install(Box::new(ext));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
+    app.settle();
+    app
+}
+
+/// The detail pane's text, line by line (right of the separator).
+fn detail_lines(app: &App) -> Vec<String> {
+    app.screen()
+        .lines()
+        // The lens draws one separator between the list and the detail;
+        // its one-column form (below 80 cells) draws the detail alone.
+        .map(|l| l.split_once('│').map_or(l, |(_, detail)| detail).to_owned())
+        .collect()
+}
+
+/// True when the screen shows command row `id` (`◇ c3 `).
+fn shows_row(app: &App, id: &str) -> bool {
+    let row = format!("◇ {id} ");
+    detail_lines(app).iter().any(|l| l.contains(&row))
+}
+
+/// PC3 review U1: with 16 commands and refused rows the blocks under
+/// `commands` are reachable by keyboard (the arrows walk the rows, then
+/// scroll) and the pane scrolls to keep the cursor row on screen.
+#[test]
+fn views_stay_reachable_by_keyboard_past_sixteen_commands() {
+    for (w, h) in [(80, 24), (120, 40), (60, 16)] {
+        let mut app = crowded(w, h);
+        if h < 40 {
+            assert!(!app.screen().contains("views"), "{}", app.screen());
+        }
+        app.act(Action::FocusNext);
+        for n in 0..16 {
+            app.keys("down");
+            assert!(
+                shows_row(&app, &format!("c{n}")),
+                "cursor row c{n} on screen at {w}x{h}:\n{}",
+                app.screen()
+            );
+        }
+        // Past the last command the arrows scroll the pane.
+        for _ in 0..60 {
+            if app.screen().contains("views") {
+                break;
+            }
+            app.keys("down");
+        }
+        let screen = app.screen();
+        assert!(screen.contains("views"), "{w}x{h}:\n{screen}");
+        // Up walks back over the rows; the pane follows the cursor.
+        for n in (0..15).rev() {
+            app.keys("up");
+            assert!(
+                shows_row(&app, &format!("c{n}")),
+                "cursor row c{n} after up at {w}x{h}:\n{}",
+                app.screen()
+            );
+        }
+    }
+}
+
+/// PC3 review U1: the wheel always scrolls the detail pane, never the
+/// command cursor, and stops with the last line at the bottom.
+#[test]
+fn the_wheel_scrolls_the_detail_past_the_commands_and_never_moves_the_cursor() {
+    let mut app = crowded(80, 24);
+    app.act(Action::FocusNext);
+    app.keys("down down");
+    let (x, y) = app.pane(DETAIL);
+    app.wheel(x, y, 30);
+    let screen = app.screen();
+    assert!(screen.contains("views"), "{screen}");
+    assert!(screen.contains("+1 more refused"), "{screen}");
+    // The scroll stops at the end.
+    let bottom = detail_lines(&app);
+    app.wheel(x, y, 30);
+    assert_eq!(detail_lines(&app), bottom, "no scrolling into the void");
+    // The cursor stayed on `c1`: a key moves it to `c0` and brings its
+    // row back on screen.
+    assert!(!shows_row(&app, "c0"), "{}", app.screen());
+    app.keys("up");
+    assert!(shows_row(&app, "c0"), "{}", app.screen());
+    // The wheel back up reaches the top.
+    app.wheel(x, y, 30);
+    app.wheel(x, y, -60);
+    assert!(app.screen().contains("id       acme"), "{}", app.screen());
+}
+
+/// PC3 review U2: the cursor row is drawn in the `selection` style, one
+/// row only, across the pane.
+#[test]
+fn the_cursor_row_is_drawn_selected() {
+    use ratatui::style::Modifier;
+    let mut app = crowded(120, 40);
+    app.act(Action::FocusNext);
+    app.keys("down down");
+    let sel = app.state.theme.selected();
+    let buf = app.buffer().clone();
+    let is_sel = |c: &ratatui::buffer::Cell| match sel.bg {
+        Some(bg) => c.bg == bg,
+        None => c.modifier.contains(Modifier::REVERSED),
+    };
+    let text = |y: u16| -> String {
+        (0..buf.area.width)
+            .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_owned()))
+            .collect()
+    };
+    let rows: Vec<u16> = (0..buf.area.height)
+        .filter(|y| {
+            text(*y).contains("◇ c")
+                && (0..buf.area.width).any(|x| {
+                    buf.cell((x, *y))
+                        .is_some_and(|c| c.symbol() == "◇" && is_sel(c))
+                })
+        })
+        .collect();
+    assert_eq!(rows.len(), 1, "{}", app.screen());
+    assert!(text(rows[0]).contains("◇ c1 "), "{}", text(rows[0]));
+    insta::assert_snapshot!("pc3_extensions_cursor_styled", app.styled());
 }

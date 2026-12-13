@@ -93,7 +93,7 @@ pub enum Delay {
     },
 }
 
-/// Engine settings of an attack (the "resource pool" and request options).
+/// Engine settings of an attack (concurrency, pacing and request options).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttackOptions {
     /// Requests in flight at once (1..=[`MAX_CONCURRENCY`]).
@@ -123,7 +123,8 @@ pub struct AttackOptions {
     pub redirects: RedirectPolicy,
     /// Most redirects followed per request.
     pub max_redirects: u32,
-    /// Rewrite `Content-Length` after inserting payloads (C5: opt-in).
+    /// Rewrite `Content-Length` after inserting payloads (C5; on by default
+    /// since the 2026-12 playtest, B7, and switched off per attack).
     pub update_content_length: bool,
     /// Keep connections alive between requests where the server allows.
     pub reuse_connections: bool,
@@ -151,7 +152,7 @@ impl Default for AttackOptions {
             retry_delay: Duration::from_secs(1),
             redirects: RedirectPolicy::Never,
             max_redirects: 10,
-            update_content_length: false,
+            update_content_length: true,
             reuse_connections: true,
             event_capacity: DEFAULT_EVENT_CAPACITY,
             max_response_body: None,
@@ -189,7 +190,7 @@ pub struct AttackConfig {
     pub points: InsertionPoints,
     /// How payloads are distributed.
     pub attack_type: AttackType,
-    /// One set for Sniper / Battering ram, one per point otherwise.
+    /// One set for Single / Mirror, one per point otherwise.
     pub payload_sets: Vec<PayloadSetConfig>,
     /// Grep-match rules (one flag per rule in each result).
     pub grep_match: Vec<GrepMatch>,
@@ -287,7 +288,7 @@ pub enum AttackError {
 pub struct AttackResult {
     /// Request number.
     pub index: u64,
-    /// The point that got the payload (Sniper only).
+    /// The point that got the payload (Single only).
     pub position: Option<usize>,
     /// Processed payloads, one per payload set used (before point
     /// encoding), each capped at [`MAX_RESULT_PAYLOAD`] bytes.
@@ -1085,8 +1086,8 @@ impl Producer {
 
     fn job(&self, req: PlannedRequest) -> Job {
         let index = req.index;
-        let sniper = self.plan.kind() == AttackType::Sniper;
-        let position = sniper
+        let single = self.plan.kind() == AttackType::Single;
+        let position = single
             .then(|| req.assignments.first().map(|a| a.point))
             .flatten();
         let mut processed: Vec<(usize, Vec<u8>)> = Vec::with_capacity(req.assignments.len());
@@ -1095,7 +1096,7 @@ impl Producer {
         let mut shown: Vec<Vec<u8>> = Vec::new();
         let mut seen_sets: Vec<usize> = Vec::new();
         // Oracle sets: one fresh payload per set and request, minted
-        // before processing (Battering ram reuses it in every position).
+        // before processing (Mirror reuses it in every position).
         let mut minted: Vec<(usize, Vec<u8>)> = Vec::new();
         let mut oracle: Vec<PayloadId> = Vec::new();
         for a in &req.assignments {

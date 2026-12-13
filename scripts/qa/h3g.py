@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H3 abuse: big/adversarial/binary items fed via Proxy history response -> Send to Comparer."""
+"""H3 abuse: big/adversarial/binary items fed via Proxy history response -> Send to Scry."""
 import sys, os, subprocess, time, shutil
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "h3lib.py")).read())
 shutil.rmtree(QA + "/data", ignore_errors=True)
@@ -23,7 +23,7 @@ def curl(path):
 def send_resp(row):
     y = 5 + row
     s.click(30, y, t=1.5); s.click(30, y, b=2, t=.8)
-    mys = [yy for (x, yy) in s.find(r"Send to Comparer \(response")]
+    mys = [yy for (x, yy) in s.find(r"Send to Scry \(response")]
     if not mys: sh("no menu"); return False
     s.click(40, mys[0], t=1.0); return True
 
@@ -32,7 +32,7 @@ try:
     for p in PATHS: curl(p)
     s.send(ALT("2"), 1.0)
     for i in range(len(PATHS)): print(PATHS[i], send_resp(i + 1), s.sc.lines()[-1].strip()[-60:], "rss", s.rss())
-    s.send(ALT("8"), .8); sh("comparer")
+    s.send(ALT("8"), .8); sh("scry")
     t0 = time.time(); s.send(ALT("w"), .5)
     sh("after alt+w +0.5s")
     for _ in range(20):

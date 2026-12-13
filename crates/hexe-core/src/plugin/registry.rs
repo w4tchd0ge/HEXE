@@ -12,7 +12,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use crate::contain::contained;
-use crate::http::{HttpMessage, Span};
+use crate::http::HttpMessage;
 use crate::insertion::{validate, DiscoverOptions, InsertionPoint};
 use crate::matcher::{MatchCtx, Matcher, Verdict};
 use crate::ops::OpRegistry;
@@ -74,6 +74,10 @@ pub enum Surface {
     /// The plugin's own `register` (a reload or an enable that failed);
     /// no handler is ever registered under it.
     Register,
+    /// A settings section (PC2): the `on_settings_changed` hook.
+    Settings,
+    /// A global command (PC3): [`CommandProvider::run`](super::CommandProvider::run).
+    Command,
 }
 
 impl Surface {
@@ -92,6 +96,8 @@ impl Surface {
             Surface::GraphPivot => "graph pivot",
             Surface::Operation => "operation",
             Surface::Register => "register",
+            Surface::Settings => "settings",
+            Surface::Command => "command",
         }
     }
 }
@@ -166,7 +172,7 @@ pub enum ViewCallError {
 type ViewWaker = Arc<dyn Fn() + Send + Sync>;
 
 #[derive(Default)]
-struct Inner {
+pub(super) struct Inner {
     next_id: u64,
     http: Vec<Slot<Arc<dyn HttpHandler>>>,
     passive: Vec<Slot<Arc<dyn PassiveCheck>>>,
@@ -190,6 +196,245 @@ struct Inner {
     faults: Vec<PluginFault>,
     /// Called when a plugin operation's panic disabled its plugin.
     fault_waker: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// Settings sections and their values (PC2).
+    pub(super) settings: super::settings::SettingsState,
+    /// Global commands (PC3).
+    pub(super) commands: super::command::CommandState,
+    /// What each plugin may do (PC6).
+    pub(super) access: super::access::AccessState,
+}
+
+impl Inner {
+    /// True if `plugin_id` was disabled by a contained panic.
+    pub(super) fn is_disabled(&self, plugin_id: &str) -> bool {
+        self.disabled.contains(plugin_id)
+    }
+}
+
+/// What [`PluginRegistry::discover_all_points`] found (SC7.a).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DetectedPoints {
+    /// Sorted, pairwise non-overlapping points (rule 7).
+    pub points: Vec<InsertionPoint>,
+    /// Layered points ([`Encoding::Chain`](crate::insertion::Encoding::Chain)),
+    /// each valid on its own; they may overlap `points` and each other.
+    pub layered: Vec<InsertionPoint>,
+    /// Which plugin found each kept point that is not a built-in one
+    /// (`points` and `layered`), for the reveal's `plugin <id>` (SC7 §3).
+    pub sources: Vec<PointSource>,
+    /// A detector stopped at
+    /// [`MAX_DETECTED_POINTS`](super::scanner::MAX_DETECTED_POINTS)
+    /// layered points (the reveal says `capped 256`).
+    pub capped: bool,
+}
+
+/// The plugin a discovered point came from (SC7 §3 attribution).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PointSource {
+    /// The point's span.
+    pub span: crate::http::Span,
+    /// The point's name.
+    pub name: String,
+    /// The plugin id that registered the detector.
+    pub plugin: String,
+}
+
+impl DetectedPoints {
+    /// The plugin that found `point`, `None` for a built-in point.
+    pub fn plugin_of(&self, point: &InsertionPoint) -> Option<&str> {
+        self.sources
+            .iter()
+            .find(|s| s.span == point.span && s.name == point.name)
+            .map(|s| s.plugin.as_str())
+    }
+}
+
+/// The built-in detectors as a detector list (SC7.a), for a discovery over
+/// a registry that has none of its own.
+fn builtin_detectors() -> Vec<(String, Arc<dyn InsertionDetector>)> {
+    use super::scanner::{
+        BuiltinInsertionDetector, GraphqlDetector, JwtDetector, MultipartMetaDetector,
+        NestedEncodingDetector, XmlDetector, BUILTIN_DETECTOR_PLUGIN,
+    };
+    let detectors: Vec<Arc<dyn InsertionDetector>> = vec![
+        Arc::new(BuiltinInsertionDetector::new()),
+        Arc::new(NestedEncodingDetector::new()),
+        Arc::new(JwtDetector::new()),
+        Arc::new(XmlDetector::new()),
+        Arc::new(GraphqlDetector::new()),
+        Arc::new(MultipartMetaDetector::new()),
+    ];
+    detectors
+        .into_iter()
+        .map(|d| (BUILTIN_DETECTOR_PLUGIN.to_owned(), d))
+        .collect()
+}
+
+/// SC7 reveal: [`PluginRegistry::discover_all_points`] with hexe's own
+/// detectors always present: `registry`'s detectors plus the built-ins
+/// when it registered none (the engine's registry holds plugins only), or
+/// the built-ins alone without a registry.
+pub fn discover_all_points_with_builtins(
+    registry: Option<&PluginRegistry>,
+    request: &HttpMessage,
+    options: DiscoverOptions,
+) -> DetectedPoints {
+    use super::scanner::BUILTIN_DETECTOR_PLUGIN;
+    let Some(registry) = registry else {
+        return merge_detected(builtin_detectors(), request, options, |_, _| {});
+    };
+    // One lock for both reads, so they see the same registry.
+    let (mut detectors, has_builtin) = {
+        let inner = registry.lock();
+        (
+            enabled(&inner.insertion, &inner.disabled),
+            inner
+                .insertion
+                .iter()
+                .any(|s| s.plugin_id == BUILTIN_DETECTOR_PLUGIN),
+        )
+    };
+    if !has_builtin {
+        let mut all = builtin_detectors();
+        all.append(&mut detectors);
+        detectors = all;
+    }
+    merge_detected(detectors, request, options, |id, msg| {
+        registry.record_fault(id, Surface::InsertionDetector, msg);
+    })
+}
+
+/// Runs `detectors` (contained) and merges their points (SC7.a): built-in
+/// value points win an overlap, layered points are kept apart.
+/// A plugin's layered point is kept only within hexe's own bounds (the
+/// carrier ≤ 16 KiB, each decoded level ≤ 4× that, at most
+/// [`MAX_NESTED_DEPTH`](super::scanner::MAX_NESTED_DEPTH) levels) and when
+/// its chain rebuilds the carrier byte for byte.
+fn plugin_chain_ok(p: &InsertionPoint, c: &crate::insertion::ChainEncoding) -> bool {
+    use super::detectors::MAX_CARRIER;
+    use super::scanner::MAX_NESTED_DEPTH;
+    use crate::insertion::Encoding;
+    if p.base_value.len() > MAX_CARRIER {
+        return false;
+    }
+    let mut level = Some(c);
+    let mut depth = 0usize;
+    while let Some(l) = level {
+        depth += 1;
+        // A reversed or out-of-bounds value range is refused (QA-2807):
+        // `written()` would read it as empty and the splice would drop
+        // bytes.
+        let range_ok = l.start <= l.end && l.end <= l.inner.len();
+        if !range_ok || depth > MAX_NESTED_DEPTH || l.inner.len() > MAX_CARRIER.saturating_mul(4) {
+            return false;
+        }
+        level = match &l.inner_encoding {
+            Encoding::Chain(next) => Some(next),
+            _ => None,
+        };
+    }
+    p.encoding.apply(&c.inner_value()) == p.base_value
+}
+
+fn merge_detected(
+    detectors: Vec<(String, Arc<dyn InsertionDetector>)>,
+    request: &HttpMessage,
+    options: DiscoverOptions,
+    fault: impl Fn(&str, String),
+) -> DetectedPoints {
+    use super::scanner::{BUILTIN_DETECTOR_PLUGIN, MAX_DETECTED_POINTS};
+    use crate::insertion::Encoding;
+
+    // (built-in first, span) → candidates; layered apart.
+    let mut builtin: Vec<InsertionPoint> = Vec::new();
+    let mut plugin: Vec<(InsertionPoint, String)> = Vec::new();
+    let mut layered: Vec<InsertionPoint> = Vec::new();
+    let mut sources: Vec<PointSource> = Vec::new();
+    let mut capped = false;
+    for (plugin_id, detector) in detectors {
+        let found = match contained(|| detector.detect(request, options)) {
+            Ok(found) => found,
+            Err(msg) => {
+                fault(&plugin_id, msg);
+                continue;
+            }
+        };
+        let mut layered_here = 0usize;
+        // Plain plugin points are held to the same per-detector cap
+        // (QA-2808): a flooding detector cannot fill the reveal.
+        let mut plain_here = 0usize;
+        for dp in found {
+            let Ok(p) = dp.resolve(request) else {
+                continue;
+            };
+            if let Encoding::Chain(c) = &p.encoding {
+                // hexe's detectors only emit round-tripping chains; a
+                // plugin's is checked (SC7 review S4): bounded, and its
+                // untouched value must rebuild the carrier byte for byte,
+                // or a send would carry bytes the request never held.
+                if plugin_id != BUILTIN_DETECTOR_PLUGIN && !plugin_chain_ok(&p, c) {
+                    continue;
+                }
+                if layered_here < MAX_DETECTED_POINTS {
+                    layered_here += 1;
+                    if plugin_id != BUILTIN_DETECTOR_PLUGIN {
+                        sources.push(PointSource {
+                            span: p.span,
+                            name: p.name.clone(),
+                            plugin: plugin_id.clone(),
+                        });
+                    }
+                    layered.push(p);
+                }
+            } else if plugin_id == BUILTIN_DETECTOR_PLUGIN {
+                builtin.push(p);
+            } else if plain_here < MAX_DETECTED_POINTS {
+                plain_here += 1;
+                plugin.push((p, plugin_id.clone()));
+            }
+        }
+        // A detector caps itself at the same number, so reaching it is
+        // the only sign that more existed.
+        capped |= layered_here >= MAX_DETECTED_POINTS;
+    }
+    builtin.sort_by_key(|p| (p.span.start, p.span.end));
+    plugin.sort_by_key(|(p, _)| (p.span.start, p.span.end));
+    // Greedy, built-in points first: each candidate is kept only when it
+    // overlaps neither kept neighbour (the kept set stays valid, so its
+    // neighbours are the only spans it can overlap).
+    let buf = request.as_bytes();
+    let mut kept: std::collections::BTreeMap<(usize, usize), InsertionPoint> =
+        std::collections::BTreeMap::new();
+    let candidates = builtin
+        .into_iter()
+        .map(|p| (p, None))
+        .chain(plugin.into_iter().map(|(p, id)| (p, Some(id))));
+    for (p, id) in candidates {
+        let key = (p.span.start, p.span.end);
+        if kept.contains_key(&key) {
+            continue;
+        }
+        let before = kept.range(..key).next_back().map(|(_, k)| k.span);
+        let after = kept.range(key..).next().map(|(_, k)| k.span);
+        let fits = before.is_none_or(|b| validate(buf, &[b, p.span]).is_ok())
+            && after.is_none_or(|a| validate(buf, &[p.span, a]).is_ok());
+        if fits {
+            if let Some(plugin) = id {
+                sources.push(PointSource {
+                    span: p.span,
+                    name: p.name.clone(),
+                    plugin,
+                });
+            }
+            kept.insert(key, p);
+        }
+    }
+    DetectedPoints {
+        points: kept.into_values().collect(),
+        layered,
+        sources,
+        capped,
+    }
 }
 
 /// The shared registry of plugin handlers (rule 8). Cheap to clone (shares one
@@ -203,14 +448,22 @@ pub struct PluginRegistry {
     /// The live operation registry plugin operations are filed in
     /// (TX-T10): the built-ins plus every enabled plugin's operations.
     ops: OpRegistry,
+    /// Every plugin's stores (PC2): they outlive the registrations.
+    pub(super) stores: super::store::StoreBackend,
+    /// The access store's refusal counter, readable without the lock.
+    pub(super) refusal_epoch: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Default for PluginRegistry {
     fn default() -> Self {
+        let inner = Inner::default();
+        let refusal_epoch = Arc::clone(&inner.access.epoch);
         Self {
-            inner: Arc::default(),
+            inner: Arc::new(Mutex::new(inner)),
             graph_live: Arc::default(),
             ops: OpRegistry::live(),
+            stores: super::store::StoreBackend::default(),
+            refusal_epoch,
         }
     }
 }
@@ -239,15 +492,20 @@ impl PluginRegistry {
         Self::default()
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
+    pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         // No hook is ever called while the lock is held (handlers are cloned
         // out first), so a contained panic cannot poison it; recover anyway.
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn next_id(inner: &mut Inner) -> u64 {
+    pub(super) fn next_id(inner: &mut Inner) -> u64 {
         inner.next_id = inner.next_id.wrapping_add(1);
         inner.next_id
+    }
+
+    /// A weak reference to the shared store, for a handle a plugin keeps.
+    pub(super) fn downgrade_inner(&self) -> Weak<Mutex<Inner>> {
+        Arc::downgrade(&self.inner)
     }
 
     /// Registers an [`HttpHandler`]; the handle deregisters on drop.
@@ -545,7 +803,7 @@ impl PluginRegistry {
         self.lock().view_waker = waker;
     }
 
-    fn handle(&self, surface: Surface, slot_id: u64) -> Registration {
+    pub(super) fn handle(&self, surface: Surface, slot_id: u64) -> Registration {
         let inner = Arc::clone(&self.inner);
         Registration::new(move || {
             let mut guard = inner.lock().unwrap_or_else(PoisonError::into_inner);
@@ -563,13 +821,15 @@ impl PluginRegistry {
                 | Surface::GraphPivot => {
                     guard.graph.remove(surface, slot_id);
                 }
+                Surface::Settings => guard.settings.remove(slot_id),
+                Surface::Command => guard.commands.remove(slot_id),
                 // Names a fault only: nothing is registered under it.
                 Surface::Register => {}
             }
         })
     }
 
-    fn record_fault(&self, plugin_id: &str, surface: Surface, message: String) {
+    pub(super) fn record_fault(&self, plugin_id: &str, surface: Surface, message: String) {
         let why = ops::fault_text(surface, &message);
         ops::fault_in(&mut self.lock(), plugin_id, surface, message);
         // Its operations are not listed any more, and a step of theirs says
@@ -798,46 +1058,48 @@ impl PluginRegistry {
 
     /// Runs every enabled [`InsertionDetector`], contained, and returns one
     /// validated, sorted, non-overlapping set of points (rule 7). A point a
-    /// detector emits out of bounds or overlapping an earlier one is dropped,
-    /// not fatal; a detector that panics is disabled.
+    /// detector emits out of bounds or overlapping a kept one is dropped,
+    /// not fatal; a detector that panics is disabled. On an overlap the
+    /// built-in detectors' points (plugin id
+    /// [`BUILTIN_DETECTOR_PLUGIN`](super::scanner::BUILTIN_DETECTOR_PLUGIN))
+    /// win whatever the span order (QA-2802): a plugin cannot hide them by
+    /// emitting a wider span that starts earlier.
     ///
     /// This is the pluggable path the scanner's insertion-mode reveal and the
     /// `rewrite.point` addressing build on (spec §5); the built-in detector
     /// ([`BuiltinInsertionDetector`](super::scanner::BuiltinInsertionDetector))
-    /// registers through it like any plugin.
+    /// registers through it like any plugin. Equal to
+    /// [`discover_all_points`](Self::discover_all_points)`.points`.
     pub fn discover_insertion_points(
         &self,
         request: &HttpMessage,
         options: DiscoverOptions,
     ) -> Vec<InsertionPoint> {
+        self.discover_all_points(request, options).points
+    }
+
+    /// SC7.a: every enabled detector's points, split in two. `points` is
+    /// exactly [`discover_insertion_points`](Self::discover_insertion_points)
+    /// (sorted, pairwise non-overlapping, rule 7; built-in points win an
+    /// overlap). `layered` holds the points whose encoding is an
+    /// [`Encoding::Chain`](crate::insertion::Encoding::Chain) (nested
+    /// encodings, JWT claims, GraphQL arguments): each is valid on its own
+    /// and covers the carrier value it rebuilds, so it may overlap `points`
+    /// and other layered points (a scan uses one point at a time). At most
+    /// [`MAX_DETECTED_POINTS`](super::scanner::MAX_DETECTED_POINTS) layered
+    /// points are kept per detector.
+    pub fn discover_all_points(
+        &self,
+        request: &HttpMessage,
+        options: DiscoverOptions,
+    ) -> DetectedPoints {
         let detectors = {
             let inner = self.lock();
             enabled(&inner.insertion, &inner.disabled)
         };
-        let mut points = Vec::new();
-        for (plugin_id, detector) in detectors {
-            match contained(|| detector.detect(request, options)) {
-                Ok(found) => {
-                    for dp in found {
-                        if let Ok(p) = dp.resolve(request) {
-                            points.push(p);
-                        }
-                    }
-                }
-                Err(msg) => self.record_fault(&plugin_id, Surface::InsertionDetector, msg),
-            }
-        }
-        points.sort_by_key(|p| (p.span.start, p.span.end));
-        // Keep the set valid even when two detectors overlap (rule 7).
-        let mut kept: Vec<InsertionPoint> = Vec::with_capacity(points.len());
-        for p in points {
-            let mut spans: Vec<Span> = kept.last().map(|k| k.span).into_iter().collect();
-            spans.push(p.span);
-            if validate(request.as_bytes(), &spans).is_ok() {
-                kept.push(p);
-            }
-        }
-        kept
+        merge_detected(detectors, request, options, |id, msg| {
+            self.record_fault(id, Surface::InsertionDetector, msg);
+        })
     }
 
     /// The ids of every enabled registered matcher, for discovery / the check
@@ -1034,6 +1296,8 @@ impl fmt::Debug for Registration {
 pub struct Registrar<'a> {
     registry: &'a PluginRegistry,
     plugin_id: String,
+    /// The plugin that is registering: who a settings change is told to.
+    plugin: Option<Arc<dyn super::Plugin>>,
     handles: std::cell::RefCell<Vec<Registration>>,
     /// Which surfaces the plugin registered, in order (for the Extensions
     /// tab, I2).
@@ -1041,12 +1305,30 @@ pub struct Registrar<'a> {
 }
 
 impl<'a> Registrar<'a> {
-    pub(super) fn new(registry: &'a PluginRegistry, plugin_id: String) -> Self {
-        // A plugin that registers again starts with no refused operations.
+    pub(super) fn new(
+        registry: &'a PluginRegistry,
+        plugin_id: String,
+        plugin: Option<Arc<dyn super::Plugin>>,
+    ) -> Self {
+        // A plugin that registers again starts with no refused operations,
+        // settings or stores.
         registry.clear_op_refusals(&plugin_id);
+        registry.clear_settings_refusals(&plugin_id);
+        registry.clear_command_refusals(&plugin_id);
+        registry.stores.clear_refusals(&plugin_id);
+        // PC6: this load's access refusals start from none, and what the
+        // code declares is checked against the manifest.
+        if let Some(p) = &plugin {
+            let script =
+                p.source() == super::PluginSource::Rhai && plugin_id.starts_with("script.");
+            // Contained: a native `capabilities` that panics asks for nothing.
+            let code = crate::contain::contained(|| p.capabilities()).unwrap_or_default();
+            registry.begin_access(&plugin_id, script, code);
+        }
         Self {
             registry,
             plugin_id,
+            plugin,
             handles: std::cell::RefCell::new(Vec::new()),
             surfaces: std::cell::RefCell::new(Vec::new()),
         }
@@ -1116,6 +1398,25 @@ impl<'a> Registrar<'a> {
         Ok(notifier)
     }
 
+    /// The registry the plugin registers in.
+    pub(super) fn registry(&self) -> &'a PluginRegistry {
+        self.registry
+    }
+
+    /// The plugin that is registering.
+    pub(super) fn plugin(&self) -> Option<Arc<dyn super::Plugin>> {
+        self.plugin.clone()
+    }
+
+    /// Keeps `reg` until the plugin is unloaded and lists `surface` once.
+    pub(super) fn keep(&self, reg: Registration, surface: Surface) {
+        self.handles.borrow_mut().push(reg);
+        let mut surfaces = self.surfaces.borrow_mut();
+        if !surfaces.contains(&surface) {
+            surfaces.push(surface);
+        }
+    }
+
     /// Consumes the registrar, returning the handles and the surfaces the
     /// plugin registered (the Extensions tab lists the surfaces, I2).
     pub(super) fn into_parts(self) -> (Vec<Registration>, Vec<Surface>) {
@@ -1176,5 +1477,66 @@ impl fmt::Debug for ViewNotifier {
         f.debug_struct("ViewNotifier")
             .field("plugin_id", &self.plugin_id)
             .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod sc7_discovery {
+    use super::*;
+    use crate::insertion::Context;
+    use crate::plugin::{DetectedPoint, InsertionDetectorMeta, API_VERSION};
+
+    struct Fixed(InsertionDetectorMeta, Vec<DetectedPoint>);
+
+    impl InsertionDetector for Fixed {
+        fn meta(&self) -> &InsertionDetectorMeta {
+            &self.0
+        }
+        fn detect(&self, _r: &HttpMessage, _o: DiscoverOptions) -> Vec<DetectedPoint> {
+            self.1.clone()
+        }
+    }
+
+    fn msg() -> HttpMessage {
+        HttpMessage::request(b"GET /a?q=1 HTTP/1.1\r\nHost: x\r\n\r\n".to_vec())
+    }
+
+    #[test]
+    fn the_builtins_run_without_a_registry_and_beside_a_plugin_only_one() {
+        let alone = discover_all_points_with_builtins(None, &msg(), DiscoverOptions::default());
+        assert!(alone.points.iter().any(|p| p.name == "q"));
+        assert!(alone.sources.is_empty());
+        let reg = PluginRegistry::new();
+        let at = msg()
+            .as_bytes()
+            .windows(3)
+            .position(|w| w == b"1.1")
+            .unwrap_or(0);
+        let point = DetectedPoint::new(
+            crate::http::Span::new(at, at + 3),
+            Context::Plugin("v.ver".into()),
+            "ver",
+        );
+        let meta = InsertionDetectorMeta {
+            id: "v".into(),
+            name: "v".into(),
+            api_version: API_VERSION,
+        };
+        let _h = reg
+            .register_insertion_detector("vendor", Arc::new(Fixed(meta, vec![point])))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let found =
+            discover_all_points_with_builtins(Some(&reg), &msg(), DiscoverOptions::default());
+        assert!(
+            found.points.iter().any(|p| p.name == "q"),
+            "built-ins added"
+        );
+        let ver = found
+            .points
+            .iter()
+            .find(|p| p.name == "ver")
+            .unwrap_or_else(|| panic!("no plugin point"));
+        assert_eq!(found.plugin_of(ver), Some("vendor"));
+        assert!(!found.capped);
     }
 }

@@ -3,14 +3,14 @@
 //! An [`AttackPlan`] maps request numbers `0..total` to payload assignments
 //! for the four attack types:
 //!
-//! - [`AttackType::Sniper`]: one payload set; each point in turn gets every
+//! - [`AttackType::Single`]: one payload set; each point in turn gets every
 //!   payload while the others keep their base value. `total = points × n`.
 //!   Request `i` uses point `i / n`, payload `i % n`.
-//! - [`AttackType::BatteringRam`]: one set; the same payload in every point.
+//! - [`AttackType::Mirror`]: one set; the same payload in every point.
 //!   `total = n`.
-//! - [`AttackType::Pitchfork`]: one set per point, advanced in lock-step;
+//! - [`AttackType::Paired`]: one set per point, advanced in lock-step;
 //!   stops at the shortest. `total = min(nⱼ)`.
-//! - [`AttackType::ClusterBomb`]: one set per point, every combination. The
+//! - [`AttackType::Combinations`]: one set per point, every combination. The
 //!   *first* point varies fastest (`A1 B1 A2 B2 …` for sets
 //!   `AB` × `12`). `total = ∏ nⱼ`.
 //!
@@ -57,31 +57,31 @@ fn grouped(n: u64) -> String {
 pub enum AttackType {
     /// One set, one point at a time.
     #[default]
-    Sniper,
+    Single,
     /// One set, same payload in every point.
-    BatteringRam,
+    Mirror,
     /// One set per point, in lock-step.
-    Pitchfork,
+    Paired,
     /// One set per point, every combination.
-    ClusterBomb,
+    Combinations,
 }
 
 impl AttackType {
     /// How many payload sets the type needs for `points` insertion points.
     pub const fn sets_needed(self, points: usize) -> usize {
         match self {
-            Self::Sniper | Self::BatteringRam => 1,
-            Self::Pitchfork | Self::ClusterBomb => points,
+            Self::Single | Self::Mirror => 1,
+            Self::Paired | Self::Combinations => points,
         }
     }
 
     /// Display name.
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Sniper => "Sniper",
-            Self::BatteringRam => "Battering ram",
-            Self::Pitchfork => "Pitchfork",
-            Self::ClusterBomb => "Cluster bomb",
+            Self::Single => "Single",
+            Self::Mirror => "Mirror",
+            Self::Paired => "Paired",
+            Self::Combinations => "Combinations",
         }
     }
 }
@@ -123,7 +123,7 @@ pub struct PlannedRequest {
     /// Request number, `0..total`.
     pub index: u64,
     /// `(point, set, raw payload)` for every point that gets a payload, in
-    /// point order. Points not listed keep their base value (Sniper).
+    /// point order. Points not listed keep their base value (Single).
     pub assignments: Vec<Assignment>,
 }
 
@@ -183,15 +183,15 @@ impl AttackPlan {
             .collect::<Result<Vec<u64>, PlanError>>()?;
         let wide: Vec<u128> = counts.iter().map(|&c| u128::from(c)).collect();
         let total: u128 = match kind {
-            AttackType::Sniper => wide
+            AttackType::Single => wide
                 .first()
                 .copied()
                 .unwrap_or(0)
                 .checked_mul(u128::try_from(points).map_err(|_| PlanError::TooLarge)?)
                 .ok_or(PlanError::TooLarge)?,
-            AttackType::BatteringRam => wide.first().copied().unwrap_or(0),
-            AttackType::Pitchfork => wide.iter().copied().min().unwrap_or(0),
-            AttackType::ClusterBomb => wide
+            AttackType::Mirror => wide.first().copied().unwrap_or(0),
+            AttackType::Paired => wide.iter().copied().min().unwrap_or(0),
+            AttackType::Combinations => wide
                 .iter()
                 .try_fold(1u128, |acc, &c| acc.checked_mul(c))
                 .ok_or(PlanError::TooLarge)?,
@@ -251,23 +251,23 @@ impl AttackPlan {
             State::Done
         } else {
             match self.kind {
-                AttackType::Sniper => {
+                AttackType::Single => {
                     let n = self.counts.first().copied().unwrap_or(0);
                     // `total > start >= 0` implies `n > 0`.
                     let point = usize::try_from(start / n).unwrap_or(usize::MAX);
                     let at = start % n;
-                    State::Sniper {
+                    State::Single {
                         point,
                         pos: at,
                         iter: self.open(0, at)?,
                     }
                 }
-                AttackType::BatteringRam | AttackType::Pitchfork => State::Parallel {
+                AttackType::Mirror | AttackType::Paired => State::Parallel {
                     iters: (0..self.sets.len())
                         .map(|j| self.open(j, start))
                         .collect::<Result<_, _>>()?,
                 },
-                AttackType::ClusterBomb => {
+                AttackType::Combinations => {
                     let mut rest = start;
                     let mut pos = Vec::with_capacity(self.counts.len());
                     for &n in &self.counts {
@@ -331,7 +331,7 @@ fn resolve_count(i: usize, s: &dyn PayloadSource) -> Result<u64, PlanError> {
 }
 
 enum State {
-    Sniper {
+    Single {
         point: usize,
         pos: u64,
         iter: PayloadIter,
@@ -377,7 +377,7 @@ impl RequestIter {
         let plan = &self.plan;
         match &mut self.state {
             State::Done => Ok(None),
-            State::Sniper { point, pos, iter } => {
+            State::Single { point, pos, iter } => {
                 let n = plan.counts.first().copied().unwrap_or(0);
                 if *pos >= n {
                     *point += 1;
@@ -397,7 +397,7 @@ impl RequestIter {
                 for (j, it) in iters.iter_mut().enumerate() {
                     payloads.push(plan.pull(j, it)?);
                 }
-                Ok(Some(if plan.kind == AttackType::BatteringRam {
+                Ok(Some(if plan.kind == AttackType::Mirror {
                     let p = payloads.pop().unwrap_or_default();
                     (0..plan.points)
                         .map(|point| Assignment {

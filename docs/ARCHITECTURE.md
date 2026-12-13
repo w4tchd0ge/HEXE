@@ -100,9 +100,18 @@ draw loop.
 
 State lives under the platform state directory (`~/.local/state/hexe/` on
 Linux), inside a **project** directory with a `project.toml` manifest and a
-lock file. History is a `rusqlite` (bundled SQLite) database with an FTS5
-trigram index for substring search; findings, assets (nmap/service data) and
-jobs each have their own SQLite file in the project. The CA root key never
+lock file. History is a `rusqlite` (bundled SQLite) database. Since schema v9
+it is a *piece store*: each message is a recipe, a list of shared,
+content-addressed pieces (one per header line, the body cut into chunks of a
+few KiB), so repeated headers and bodies are stored once; body pieces are
+compressed with zstd by a background packer after the insert. FTS5 trigram
+indexes over URL/host and over the distinct header lines give substring
+search; body search scans each distinct piece once. Raw bytes stay
+authoritative: a read reassembles exactly the bytes that were recorded. A
+file from an older build is upgraded once on open, after a copy is kept
+beside it (`history.sqlite.pre-pieces`); see
+[`design/piece-store.md`](design/piece-store.md). Findings, assets
+(nmap/service data) and jobs live in the same project database. The CA root key never
 leaves the config/state tree and is never committed.
 
 ## Decisions of record

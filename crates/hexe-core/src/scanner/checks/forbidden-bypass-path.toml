@@ -1,0 +1,47 @@
+# Access-control bypass via an equivalent path spelling. A 401/403 path is
+# re-requested with a spelling that normalises to the same route (a trailing
+# slash, a `/./` segment or a case change); a firm issue is raised only when the
+# status turns 2xx and the body is not a soft denial. Firm, not certain
+# (routing variance). Safe.
+#
+# SC5: `path.full` replaces the whole path, so each spelling is derived from
+# the request's own path (`payloads = "@base"`): a trailing slash, a `./`
+# segment, the path in upper case.
+[check]
+id = "forbidden-bypass-path"
+name = "Forbidden page reachable with an equivalent path"
+kind = "single"
+severity = "medium"
+tags = ["access-control", "authorization", "path-normalisation"]
+class = "active"
+contexts = ["path.full"]
+payloads = "@base"
+derive = ["trailing-slash", "dot-segment", "upper-case"]
+description = "Re-requesting a 401/403 route with an equivalent spelling (trailing slash, dot segment or case change) returned a 2xx: authorization is bound to one spelling of the path."
+verify = "Confirm the 2xx is the protected content, and that the server and its proxy normalise the path differently."
+remediation = "Normalise the path once, before authorization, and enforce the rule on the canonical form."
+references = ["CWE-290"]
+
+[check.when]
+status = [401, 403]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "body_similarity"]
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ["access denied|do not have access|forbidden|not authori[sz]ed|unauthori[sz]ed|please (log|sign) ?in|login required"]
+
+[check.run]
+calibrate = true
+control = "repeat"
+control_samples = 2
+max_requests = 12

@@ -678,6 +678,7 @@ fn ffuf_toasts_fit() {
 /// Snapshots: an ffuf import in the Imports list names what it skipped.
 #[test]
 fn snapshots_ffuf_import_row() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let mut t = services();
         let mut imports = fixture::imports();
@@ -707,7 +708,7 @@ fn snapshots_ffuf_import_row() {
         if h < 30 {
             t.services.detail_offset = 1000;
         }
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         let screen = app.screen();
         assert!(screen.contains("ffuf.json"), "{screen}");
@@ -764,7 +765,8 @@ fn foreign_hits_name_their_hosts() {
         .position(|r| r.key == Key::Group(svc, Group::Urls))
         .unwrap();
     target.services.select(i);
-    let mut app = app_with(target, 200, 60);
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(target, 200, 60);
     app.settle();
     assert!(app.screen().contains("(cdn.test:443"), "{}", app.screen());
 }

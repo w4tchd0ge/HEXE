@@ -18,5 +18,5 @@ s.send("\x1b[5~", .3); print("pgup:", s.sc.lines()[2])
 s.send("g", .3); print("g:", s.sc.lines()[2])
 # keyboard: Enter compares words; remove via palette
 s.send("\r", .6); print("enter:", [l for l in s.sc.lines() if "Compare:" in l])
-s.send("\x1b[112;6u", .4); s.send("Remove Comparer", .4); s.send("\r", .6); print("remove:", s.sc.lines()[-1].strip()[-40:], s.sc.lines()[2])
+s.send("\x1b[112;6u", .4); s.send("Remove Scry", .4); s.send("\r", .6); print("remove:", s.sc.lines()[-1].strip()[-40:], s.sc.lines()[2])
 s.kill()

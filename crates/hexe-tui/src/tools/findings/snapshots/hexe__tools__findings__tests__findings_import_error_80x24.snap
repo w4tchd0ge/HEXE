@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
+assertion_line: 3324
 expression: screen
 ---
-‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
-┏ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━┓┌ Detail · F-5 · v1 ───────────────────┐
-┃ / filter                             ┃│ Title       Missing HSTS header      │
-┃ crit high med low info none          ┃│ Status       Draft  Confirmed        │
-┃ draft conf fp fixed retest           ┃│ Severity     None  Info [Low]        │
-┃   #▼     Sev      Title              ┃│ CVSS 4.0    not set · Enter sets one │
-┃ ▸ F-5    Low      Missing HSTS hea…  ┃│ Asset       shop.test                │
-┃   F-4    Critical Default credenti…  ┃│             + add asset              │
-┃   ┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   │
-┃   ┃                                                                      ┃   │
-┃   ┃  Path       ~/hexe-findings.json                                     ┃t  │
-┃   ┃                                                                      ┃t  │
-┃   ┃  Not imported · F-1 is already in this project · nothing changed     ┃re ┘
-┃   ┃  Enter imports · Esc cancels                                         ┃───┐
-┃   ┃                       [ Import ]   [ Cancel ]                        ┃   │
-┃   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
- Findings › Import findings │ Intercept off
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Findings ▾                                                          5 findings 
+━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────
+ / filter                               │ Title       Missing HSTS header       
+ crit high med low info none            │ Status       Draft  Confirmed         
+ draft conf fp fixed retest             │ Severity     None  Info [Low] Medium  
+   #▼     Sev      Title                │ CVSS 4.0    not set · Enter sets one  
+ ▸ F-5    Low      Missing HSTS header  │ Asset       shop.test                 
+   F┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+   F┃                                                                      ┃    
+   F┃  Path       ~/hexe-findings.json                                     ┃    
+   F┃                                                                      ┃t   
+    ┃  Not imported · F-1 is already in this project · nothing changed     ┃t   
+    ┃  Enter imports · Esc cancels                                         ┃t   
+    ┃                       [ Import ]   [ Cancel ]                        ┃────
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 1/5 │ Intercept off

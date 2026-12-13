@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 645
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Extensions ▾                                                                                                           
+─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
+  ○ UNLOADED Acme OAST                                │Acme OAST                                                        
+▸ ○ UNLOADED Acme OAST                           asks │id       b.asks                                                  
+  ○ UNLOADED Acme OAST                                │version  0.3.0  api 1.6                                          
+  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
+  ○ UNLOADED Acme OAST                        changed │state    UNLOADED · asks before it loads · 3 access requests     
+  ● ENABLED  Acme OAST                                │         [ Enable… ]                                             
+  ● ENABLED  Acme OAST                        partial │surfaces oracle, settings declared                               
+  ● ENABLED  Acme OAST  ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓d                       
+  ✗ INVALID  bad-one    ┃                                                                      ┃d                       
+  ● ENABLED  Acme OAST  ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃d                       
+  ● ENABLED  mine       ┃  Oracle provider for Acme's interaction server                       ┃                        
+  ○ UNLOADED later      ┃                                                                      ┃                        
+                        ┃  Its files changed since you last allowed it.                        ┃rver                    
+                        ┃  Read what it asks again.                                            ┃                        
+                        ┃  It asks to:                                                         ┃                        
+                        ┃   • read past exchanges from your history, beyond what its           ┃                        
+                        ┃     hooks saw                                                        ┃                        
+                        ┃   • be your Oracle backend: it sees every payload and every          ┃                        
+                        ┃     interaction                                                      ┃                        
+                        ┃   • have HEXE send requests to oast.acme.example                     ┃                        
+                        ┃                                                                      ┃                        
+                        ┃  Nothing runs until you choose. Cancel changes nothing.              ┃                        
+                        ┃                                                                      ┃                        
+                        ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃                        
+                        ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃                        
+                        ┃                                                                      ┃                        
+                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions │ Intercept off                                                    ! ◇ b.asks: files changed · review again

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 assertion_line: 1328
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ findings  ◇ Host notes                                                                                                                       
                  │━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ─────────────────────────────────────────────────────────────
   Traffic      – │ / filter                                                              │                                                                      
@@ -13,10 +14,10 @@ expression: app.screen()
   Jobs         0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
-  Bench          │                                                                       │                                                                      
-  nothing pinned │                                                                       │                          No finding selected                         
-                 │                                                                       │                        Select one in Findings                        
-                 │                                                                       │                                                                      
+  Bench          │                                                                       │                          No finding selected                         
+  Recast       0 │                                                                       │                        Select one in Findings                        
+  Ritual       0 │                                                                       │                                                                      
+  Scanner      0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -24,9 +25,8 @@ expression: app.screen()
                  │                             No findings yet                           │                                                                      
                  │                    Right-click a request in any tool                  │                                                                      
                  │                        › Create finding (Alt+F)                       │                                                                      
-                 │                          n starts a blank one                         │                                                                      
-                 │                          Select one · . pivots                        │─ Viewer ─────────────────────────────────────────────────────────────
-                 │                                                                       │                                                                      
+                 │                          n starts a blank one                         │─ Viewer ─────────────────────────────────────────────────────────────
+                 │                          Select one · . pivots                        │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

@@ -1,0 +1,48 @@
+# Limit overrun (SC6, intrusive: it spends a one-time action). N copies of the
+# request under test, unmodified, released together (last-byte sync over one
+# connection each). A one-time action (redeem a coupon, use a gift card, vote
+# once) that answers with its success text to two or more copies was carried
+# out more than once. The success text is a scan-time parameter: the run is
+# refused before any send without it or when it is shorter than 4 characters,
+# and a marker that matches every copy while the copies answer differently
+# (success and refusal share it) ends inconclusive. Offered at the request's
+# method point only: nothing is placed, the point only says where it runs.
+[check]
+id = "limit-overrun"
+name = "One-time action carried out twice under a race"
+kind = "sequence"
+severity = "high"
+tags = ["race-condition", "business-logic", "limit-overrun"]
+class = "intrusive"
+contexts = ["method"]
+payloads = "@base"
+description = "Several identical copies of a one-time request, sent at the same instant, were each answered with the success text: the server checks the limit and records its use in two steps, so concurrent requests all pass the check."
+verify = "Look at the account or object the action changed (balance, coupon uses, votes): the effect should have happened more than once. Every copy succeeding can also mean the action was never one-time; compare with two requests sent one after the other."
+remediation = "Make the check and the update one atomic step: a conditional update or unique constraint in the database, a row lock, or an idempotency key per action, so a second concurrent request sees the first one's use."
+references = ["CWE-362", "CWE-367"]
+
+[check.params.success_marker]
+label = "Success text (only on a successful answer, at least 4 characters)"
+required = true
+min_length = 4
+
+[check.detect]
+on = "race"
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ["{{params.success_marker}}"]
+  min_matched = 2              # two successes for one one-time action
+  refuse_generic = true        # matching success and refusal alike: inconclusive
+  max_confidence = 0.8         # firm: the success text says it happened twice
+
+[check.run]
+calibrate = false              # a baseline or control would spend the action first
+unmodified = true
+max_requests = 20
+
+[[check.step]]
+id = "race"
+source = "insertion"
+parallel = 10
+sync = "single_packet"

@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 450
+assertion_line: 455
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                        ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-108 text@surface | 108-110 text_muted@surface | 110-120 text@surface
  Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new
     · 0-1 @surface r | 1-12 accent@surface br | 12-45 text_muted@surface | 45-114 text@surface bu | 114-120 warn@surface b
  tool results went to your MCP client
@@ -20,7 +22,6 @@ expression: app.styled_at(depth)
     · 1-19 text b
  Memory lives in the project folder (apprentice/memory/); open or create a project to keep it.
     · 1-94 text_muted
-
 
 
 

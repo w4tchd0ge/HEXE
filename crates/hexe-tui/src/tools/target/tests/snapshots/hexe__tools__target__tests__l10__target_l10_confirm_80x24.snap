@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/l10.rs
 expression: app.screen()
 ---
-   Dashboar┏ Run ffuf: common paths on 5 services? ━━━━━━━━━━━━━━━━━┓parer     ›
+   Dashboar┏ Run ffuf: common paths on 5 services? ━━━━━━━━━━━━━━━━━┓y         ›
  Site map  ┃                                                        ┃           
 ┌ Services ┃  Active action · each service runs as its own job,     ┃──────────┐
 │ / filter…┃  paced by the per-host limits                          ┃          │

@@ -8,7 +8,7 @@ Screens: `traffic-proxy`, `traffic-filter`, `traffic-row-menu`, `dlg-history-del
 
 1. The list + exchange layout fits the work (browse rows, keep the selected exchange in view), keeps selection by identity through sort, peek, open and `Esc`, and
    handles every hostile row and body without breaking the frame. The pivot path is short: row → Recast is one key (`Ctrl+R`), cast is the third key; Ritual
-   `Alt+I`, finding `Alt+F` are one key; only Comparer needs the menu (about ten arrow presses, twice).
+   `Alt+I`, finding `Alt+F` are one key; only Scry needs the menu (about ten arrow presses, twice).
 2. What a user cannot see is the main problem: a request in flight has no row; an active status filter has no chip (and at 120 columns the filter slot and
    `clear` vanish too); a failed row says only `ERR`; a `status:404` term gives a silent empty list in `proxy` while it works in `all`.
 3. The constant-column fold moves Status, Size, Type, Method and Host out of the table and into the context line whenever the visible rows agree, so the table
@@ -261,11 +261,11 @@ Screens: `traffic-proxy`, `traffic-filter`, `traffic-row-menu`, `dlg-history-del
 - Severity: minor
 - Screen: traffic-row-menu   Sizes: all
 - Evidence: `traffic-row-menu/120x40__marked-menu.txt`: `Act on 3 marked` / `Highlight ▸` / `Copy 3 URLs` / `Delete 3 requests… Del`. Comparing two requests, the
-  one task that needs exactly two rows, takes `Alt+M`, about ten `Down`, `Enter`, twice, for each row (`Send to Comparer (request)` has no chord,
+  one task that needs exactly two rows, takes `Alt+M`, about ten `Down`, `Enter`, twice, for each row (`Send to Scry (request)` has no chord,
   `traffic-row-menu/80x24__menu-open.txt`).
 - Skill: app-patterns › Compose Only What the Task Needs ("Batch operations with a reviewed target set"); owner's pivot rule.
 - Change: with two rows marked the menu offers `Compare the 2 requests` / `Compare the 2 responses`; with any number, `Send N to Recast`.
-- Acceptance: mark rows 7 and 15, `Enter`: the menu has `Compare the 2 responses`; choosing it shows Comparer with both loaded.
+- Acceptance: mark rows 7 and 15, `Enter`: the menu has `Compare the 2 responses`; choosing it shows Scry with both loaded.
 - Bucket: fix now (menu rows over existing send actions)
 - Files: `tools/proxy/mod.rs:936` area (marked menu), `tools/proxy/actions.rs`.
 - Verified by: capture

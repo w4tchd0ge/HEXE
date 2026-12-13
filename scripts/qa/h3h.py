@@ -29,10 +29,10 @@ def send_resp(row):
     s.click(30, y, t=1.5)
     for attempt in range(6):
         s.click(30, y, b=2, t=.8)
-        mys = [yy for (x, yy) in s.find(r"Send to Comparer \(response")]
+        mys = [yy for (x, yy) in s.find(r"Send to Scry \(response")]
         if not mys: continue
         s.click(40, mys[0], t=.8)
-        if "Sent to Comparer" in s.sc.lines()[-1]: return attempt
+        if "Sent to Scry" in s.sc.lines()[-1]: return attempt
         s.send("\x1b", .3); s.pump(1.0)
     return False
 

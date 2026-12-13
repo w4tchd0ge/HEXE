@@ -27,7 +27,7 @@ live in `interaction.md`. Colours live in `theme.md`. Keys for the Space
 menu and the peek: `keybindings.md` §3.9.
 
 **Stale-fact fix [U0].** There are **15** tools (`ToolId::ALL`: Dashboard,
-Proxy, Recast, Ritual, Target, Scanner, Transmuter, Comparer, Logger,
+Proxy, Recast, Ritual, Target, Scanner, Transmuter, Scry, Logger,
 Findings, Tools, Oracle, Canary, Extensions, Settings). Where Part 2 says
 13 or 14 tools or quotes the widths at which they fit (117, 125, 138
 columns), that is history: the classic bar computes its own fit, and 15
@@ -233,7 +233,10 @@ unfocused (§3 R3, unchanged); a context menu does not dim (theme §5).
   the send keys have a row from the first frame with traffic; a row that
   arrives while nobody has moved keeps it on the newest (the first pages
   land one by one), and the first move by the user ends that. The preview / peek therefore
-  shows the newest exchange at start. Reason: with no row selected there
+  shows the newest exchange at start. **[Playtest B3, 2026-12]** Traffic ›
+  `proxy` lists newest first, so that row is the **top** row there (and in Traffic › `all`, which
+  lists newest first too since 2026-12-13); the rule is
+  otherwise unchanged, and follow pins the viewport to the top. Reason: with no row selected there
   was no focus cue at all and the send key said `Nothing to send`
   (`ux-loop/iter-01/roadmap.md` UX-01-07, F-KA-01, F-KB-28).
 - A list with no rows has no row to carry the cue; the empty-state headline
@@ -265,7 +268,7 @@ One row on `surface` at row 0 **per column**. Left to right:
    re-selecting the lens shown (rail, Go menu, lens menu, palette) returns
    it to its top instead of doing nothing (UX-01-03,
    `ux-loop/iter-01/roadmap.md`). For a tool with no lens
-   (Dashboard, Transmuter, Comparer, Extensions, Settings) the chip carries
+   (Dashboard, Transmuter, Scry, Extensions, Settings) the chip carries
    the tool's name and is shown even with a rail.
 2. **View switcher.** Today's sub-tabs become the lens's views, listed
    inline when they fit (active item `active_subtab()`, others `text_muted`,
@@ -283,6 +286,17 @@ One row on `surface` at row 0 **per column**. Left to right:
 5. **Right-aligned**: quick-filter chips (`text_muted`: `2xx 3xx 4xx 5xx`,
    `static`, `scope`), then the count: `text` bold, `20`, with ` flows` when
    there is room. When a filter hides rows the count reads `12 of 20`.
+   **Compact counts (playtest E4, 2026-12-13).** Below 10,000 a count is
+   written exactly, as before. From 10,000 it is short: `10.0k`–`99.9k`,
+   `100k`–`999k`, `1.0M`–`99.9M`, `100M`–`999M`, then `B` and `T` the same
+   way; the decimal mark is a dot. The number is **cut off, never
+   rounded** (99,999 is `99.9k`, 999,999 is `999k`), so a count never
+   reads higher than it is and there is no `100.0k` or `1000k`. One helper
+   (`ui::compact_count`) serves the context line's count (both numbers of
+   `12.3k of 48.0k`), the rail's lens, bench and Apprentice counts and the
+   `N new` badges. A list **position** keeps the row's own number exact
+   and compacts only the total (`12345/23.4k`): that, and the `#` column,
+   are where the exact numbers stay readable.
    State badges (`N new ↓`, `paused · N left out`) and command chips
    (Logger's `pause` / `clear…`) also sit on this side of the line.
 
@@ -413,6 +427,11 @@ Choices where the spec is silent:
   line reads ` Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx
   5xx  static scope  20`: mock 3's line with `proxy` for `all`, whose two
   extra cells narrow the gaps to two (`all` gives mock 3 cell for cell).
+  **Playtest B8 (2026-12-12):** while `[proxy] history_hide` has a class
+  (the default) an `assets` chip stands after `scope`
+  (`2xx 3xx 4xx 5xx  static scope ● assets`) and is on when the view opens,
+  so the count reads `N of M` from the start (no `clear` for the list
+  alone); being on, it outlasts the idle chips (`proxy-history.md` §13).
 - **Traffic › all** (Logger): the source, status and toggle chips as in
   its filter bar; chips that are on and `clear` give way last. The source
   chips follow a muted `from` (`text_disabled`, not a target, QA-1624),
@@ -434,7 +453,7 @@ Choices where the spec is silent:
   is `recast.history_prev`. Editing the target puts the field (and caret)
   in the line; the field stays the target's hit region (M3).
 - **Findings, Jobs, Scanner**: chip and count only (Scanner, a bench tool,
-  shows its name). Dashboard, Transmuter, Comparer, Extensions, Settings:
+  shows its name). Dashboard, Transmuter, Scry, Extensions, Settings:
   the chip only.
 - **Count**: plain text, not a hit target and not hoverable. `Go to id…`
   (its click, a palette row) arrives with the Space menu's Find `g` (U6);
@@ -447,7 +466,7 @@ Choices where the spec is silent:
   `tab.select.9` for `all`, `target.show_*`, `oast.show`, `canary.show`);
   chips their filter toggles; the prompt `nav.search`.
 - **Lens menu**: the lenses (the shown one checked), a separator, then the
-  tools with no lens (Recast, Ritual, Scanner, Transmuter, Comparer,
+  tools with no lens (Recast, Ritual, Scanner, Transmuter, Scry,
   Dashboard, Extensions, Settings). Every tool stays reachable by mouse.
 - **Status line**: a tool with a lens shows its position (`11/20`) or,
   without one, its pane's name, unless that name is a word of the
@@ -519,9 +538,13 @@ is silent:
   highlight `●`, else the comment `*`. `#` is at least 3 cells, sized from
   the highest counted id (stable while scrolling). Headers right-align over
   number columns and may reach left over free cells (`Status` over 3 cells).
-  **Sort arrow:** the header of any non-default sort carries `▲`
-  (ascending) or `▼` (descending), bold `text`, `#▼` included; the default
-  order (`#` ascending, the mocks) draws none.
+  **Sort arrow:** the sorted header carries `▲` (ascending) or `▼`
+  (descending), bold `text`; only an **ascending default order** draws
+  none (the mocks). Traffic › `proxy` opens `#` descending (newest first,
+  playtest B3) and shows it: `#▼` from the start, `#▲` when reversed
+  (playtest review, 2026-12-12: an order that is not the usual one must be
+  visible). Traffic › `all` (the Logger) opens the same way since
+  2026-12-13: `#▼`, and `#▲` when reversed.
 - **Host** (and the Logger's **Tool**) is a core column that is drawn only
   while it is not constant, so multi-host traffic keeps its hosts. Foldable:
   Host, Method, Status, Size (the bar folds with it), Type, TLS, Tool.
@@ -695,7 +718,9 @@ border**; frameless panes have none. Decision:
   Jobs         0
                        blank
   Bench                section label (text_muted)
-▸ /api/v1/cart 3       work in progress; empty: `nothing pinned` (text_disabled)
+  Recast       0       one row per Bench tool, its item count right-aligned
+  Ritual       0       (0 in text_disabled)
+  Scanner      0
                        fill
   Proxy                label (text_muted)
   ● 127.0.0.1          `●` in `ok`
@@ -704,22 +729,29 @@ border**; frameless panes have none. Decision:
 ```
 
 - **Active row** = `selection` background, bold, `▸` (focus rules in L6);
-  exactly one row is active: the lens, or, for a Recast/Ritual/Scanner tab,
-  the bench item (mock 6). **Arrow keys move the active row and open it at
+  exactly one row is active: the lens, or, with Recast, Ritual or Scanner
+  on screen, that tool's Bench row. **Arrow keys move the active row and open it at
   once [U0]** (a lens switch is cheap and cannot be destructive), so the rail
   never shows a cursor distinct from the active row; `Enter` or `Tab` moves
   focus to the list.
-- **Bench** lists work in progress, in this order, stable (no re-sorting):
-  Recast tabs, Ritual attacks, Scanner tasks. Row: title, then an attempt or
-  progress count or a state glyph (`↻ ✗ •`). An item opens that tool on that
-  tab. When the rail is too short the Bench shows what fits and a last row
-  `+N more` (click: the Space menu's Bench group). Wheel scrolls it.
-- **Give-way** (height): bench rows (not below 1), the `Proxy` label, then
+- **Bench** (as built, `docs/design/lens-shell-bench-statsbar.md` Part 1;
+  replaces the per-item list): exactly one row per Bench tool, in this
+  order: Recast, Ritual, Scanner. Row: the tool's name, then its item count
+  (`0` in `text_disabled`). A row opens its tool and does nothing else: it
+  never creates an item. The items stay in the tool (its switcher on the
+  context line, the Scanner's task list). A tool with no item shows the
+  shared empty state in the body: `<Tool> is empty`, one line saying what
+  goes there, and up to three clickable key hints for the actions that
+  create the first item (Recast and Ritual: the new-item key; Scanner has
+  none, its line names the way in). Typing, a plain paste and Edit target
+  in an empty tool create nothing and say the create key; a pasted request
+  or curl command still opens in Recast.
+- **Give-way** (height): the spacer rows, the `Proxy` label, then
   the address wraps as in the mock (`● 127.0.0.1` / `:8080`), then the
   proxy block shrinks to `● Intercept off` (one row). The lens rows never
   drop.
 - **Mouse and palette:** every row is a hit target. Lens row → `Go to
-  <lens>`; bench item → open that tab; project → Open project…; the proxy
+  <lens>`; Bench row → open that tool; project → Open project…; the proxy
   block → Go to Held (**not** the intercept toggle: a stray click must not
   start holding requests). Tab order: rail, list, exchange. A palette
   action `shell.rail_toggle` (`Show / hide rail`, no default chord, also in
@@ -778,15 +810,15 @@ border**; frameless panes have none. Decision:
   60×16; none at 80×24, where they fit), rows scrolled away in `border`,
   rows in view `text_muted`, 4xx `warn`, 5xx `danger`.
 - **Rail.** Rows are `Button`s (palette actions: `Go to <lens>`,
-  `bench.open.N`, `Open project…`, `Go to Held`); `+N more` opens the
-  navigation menu, which lists every bench item (QA-1802: the Space menu's
+  `bench.open.N`, `Open project…`, `Go to Held`); the Space menu's
   `b bench` row is a jump, not a list: with the rail it focuses the rail,
-  without it opens the same navigation menu). Give-way when
+  without it opens the navigation menu. Give-way when
   short: the two spacer rows (to one), the top spacer, the `Proxy` label,
   the last spacer, the proxy block to `● Intercept off`, the `Bench`
-  label, the bench rows; lens rows never drop. `Intercept on · N` drops
-  its indent before it would be cut. The wheel over the rail scrolls the
-  bench (focus unchanged); a press outside it takes focus away. While the
+  label; lens rows never drop and the three Bench rows stay whole.
+  `Intercept on · N` drops its indent before it would be cut. The wheel
+  over the rail does nothing (every row is on screen; focus unchanged); a
+  press outside it takes focus away. While the
   rail has focus the key chain is `[list]` (arrows, Home/End open at once,
   Enter / Esc hand focus to the list); any other key hands focus back and
   goes on. Actions: `shell.rail_toggle` (`Show / hide rail`, session only,
@@ -1050,7 +1082,7 @@ existing go-to chords, which now resolve through this table).
 | Jobs | Tools | its own |
 | Apprentice **[AP3]** | Apprentice (`ToolId::Apprentice`, appended last; placement `Bottom`: the rail's block above Proxy, not the Space menu's Go group) | `inbox`, `thread`, `activity`, `cage` (`apprentice.md` §7, §7.1) |
 | Bench | Recast tabs, Ritual attacks, Scanner tasks | an item opens that tool on that tab |
-| Space ▸ Act | Transmuter (`x`), Comparer (`d`) | Phase U opens the tool; later they become sheets on a selection |
+| Space ▸ Act | Transmuter (`x`), Scry (`d`) | Phase U opens the tool; later they become sheets on a selection |
 | Space ▸ App | Dashboard (event log), Extensions, Settings | |
 
 `proxy.show_intercept` = Go to Held; `proxy.show_history` = Traffic ›
@@ -1058,7 +1090,7 @@ existing go-to chords, which now resolve through this table).
 `oast.show`, `canary.show`, `jobs.show`, `scanner.show`, `recast.switch_to`,
 `settings.show` keep their chords. The Traffic rail count is the count of the
 view in use (`proxy` 20, `all` 23 once casts are rows). A tool with no lens
-(Dashboard, Transmuter, Comparer, Extensions, Settings) has no active rail
+(Dashboard, Transmuter, Scry, Extensions, Settings) has no active rail
 row; its chip is shown (L7). **Reachability gaps** (Scanner issues with no
 task on the bench; Recast/Ritual with an empty bench; the Dashboard task
 pane) are listed under L17 item 3 (decided).
@@ -1325,7 +1357,7 @@ its own spec line.
 | Traffic `23` | `t` | Recast | `r` |
 | Held `0` | `h` | Ritual **[Q0 addition]** | `i` |
 | Map `1` | `m` | Transmuter | `u` |
-| Findings `0` | `f` | Comparer | `c` |
+| Findings `0` | `f` | Scry | `c` |
 | Signals `0` | `s` | Settings | `e` |
 | Jobs `0` | `j` | Extensions | `x` |
 | Apprentice `2` | `a` | **Bench** (heading), items `1`–`9` | `1`–`9` |
@@ -1339,11 +1371,19 @@ its own spec line.
   `{recast.tab_new}` / `{ritual.tab_new}`; a blank item is only ever made by
   those or the palette's `recast.go_new` / `ritual.go_new`, user decision
   2026-11-27; **nothing is
-  sent**), the existing `Go to <tool>` actions for Transmuter, Comparer,
+  sent**), the existing `Go to <tool>` actions for Transmuter, Scry,
   Extensions, `settings.show`, and `bench.open.1`…`bench.open.9` (rebindable
   like `tab.select.N`, palette `Go to bench item 1`). Every letter is inside
   its name (first occurrence: `Transmuter` → `u`, `Settings` → `e`,
   `Extensions` → `x`).
+- **`v HEXE's browser` (playtest B4).** One more row in the right column,
+  before Settings: `browser.launch` (its confirm dialog follows;
+  `browser.md`). It is **the one lettered row of the Tools column whose
+  letter is not inside its name**: the action has no chord of its own
+  (`keybindings.md` §3.11 leaves it to the user's keymap pass), so the menu
+  is its visible way in, and `v` is provisional and draws as a leading key
+  cell (L19) like the `Learn` rows below. Every other row of that column
+  keeps the "letter inside the name" rule above.
 - **Counts** are live from state and read in `render` from values the rail
   already keeps (no query): Traffic = the count of the Traffic view in use,
   Held = pending, Map = hosts, Findings = findings, Signals = unseen hits,
@@ -1351,13 +1391,12 @@ its own spec line.
   user. `N+` when capped. A zero is `text_disabled`; names `text`. A count
   not known yet (no project, the first count in flight) reads `–` in
   `text_disabled`, never blank [Q1 review].
-- **Bench items** (L10 order: Recast tabs, Ritual attacks, Scanner tasks)
-  list under the `Bench` heading: a digit first (the digit is the
-  highlighted key, same style), the title, the rail's count or state glyph
-  (`↻ ✗ •`). When they do not all fit (or more than 9): the first that fit,
-  then a last row `+N more` that opens the Space menu's Bench group. An
-  empty bench reads `nothing pinned` in `text_disabled`, no digits. A scan
-  task item opens **Jobs › `scans`** on that task (L25 item 3).
+- **Bench rows** (L10 order: Recast, Ritual, Scanner) list under the
+  `Bench` heading: a digit first (the digit is the highlighted key, same
+  style), the tool's name, its item count as on the rail. `1`–`3` open the
+  three tools and create nothing; `4`–`9` keep their ids and keys and
+  answer `No bench item N`. The Scanner row opens **Jobs › `scans`**
+  (L25 item 3).
 - **The `Learn` block [Q6-spec, 2026-11-18].** Below the lens rows (left column,
   after a blank row and a muted `Learn` heading), three rows, each an `Action`
   that is also in the palette: `Start the tutorial` (`tutorial.start`; opens the
@@ -1449,7 +1488,7 @@ A list mode: `space` marks rows; an action then applies to all of them.
   not the cursor row, and say so in their labels and confirms (`Delete 12
   requests?`, `Send 3 to Recast`). First set: Traffic: Send to Recast
   (opens N tabs, **sends nothing**; over 9 it asks first), Send to
-  Comparer (exactly 2), Delete (confirm, Cancel default), Highlight, Copy
+  Scry (exactly 2), Delete (confirm, Cancel default), Highlight, Copy
   as URLs. Bench: `Group…` (new group or add to one, in bench order), Close
   (the unsent-edits confirm lists them). Scan tasks: Rerun (one scope check
   per task, a confirm `Rerun 3 scans?`), Cancel running, Clear finished. An
@@ -1524,7 +1563,7 @@ two menus differ on purpose in these places:
 | Settings | `e` | `,` | `,` is the settings convention; `e` is a letter of the name |
 | Recast | `r` Recast (Go) | `r` Send to Recast (Act) | different actions on purpose |
 | Transmuter | `u` (Go) | `x` transmute… (Act) | Act `x` acts on the selection |
-| Comparer | `c` (Go) | `d` compare with… (Act) | same |
+| Scry | `c` (Go) | `d` compare with… (Act) | same |
 
 A user who wants one vocabulary rebinds either context; the defaults stay as
 the two briefs gave them (L25 item 2).
@@ -1657,7 +1696,7 @@ bare `space` is bound in the list-like contexts **that lack a local space**
 `[interactions]`, `[payloads]`, `[results]`, `[finding_list]`,
 `[finding_detail]`, `[jobs]` (its tools, `scans` and refused-hosts lists
 too), `[extensions]`,
-`[canary_hits]`, `[scanner]` (scan tasks and issues), `[comparer]`,
+`[canary_hits]`, `[scanner]` (scan tasks and issues), `[scry]`,
 `[cast_settings]`, and since the U6 merge `[rail]`, a new context behind
 `[list]` while the rail has focus (`list > rail`; its lenses and bench
 rows); not `[settings_sections]`, beside the fields whose `space` toggles;
@@ -1824,7 +1863,7 @@ row h-1      status bar (1 row, `surface`)
   backdrop takes the wheel). Below the bar the wheel scrolls panes as
   before. Dragging tabs to reorder them is not planned.
 - Tool order is `ToolId::ALL` (Dashboard, Proxy, Recast, Ritual, Target,
-  Scanner, Transmuter, Comparer, Logger, Findings, Tools, Oracle, Canary,
+  Scanner, Transmuter, Scry, Logger, Findings, Tools, Oracle, Canary,
   Extensions, Settings: 15 tools **[U0 stale-fact fix]**). `tab.select.N` (`Go to <Tool> (tool N)`) numbers follow this
   order, so it is frozen. Changing it breaks users' own `tab.select.N`
   bindings.
@@ -1995,7 +2034,7 @@ body row. Every strip uses the same style:
 | Recast, sending | `Esc cancel` · `M-. next tab` |
 | Recast, target bar editing | `Esc cancel` (the bar prints `Enter sets · Esc cancels` itself) |
 | any editor with a selection (C3 #8) | `M-Up expand` first |
-| Ritual › Template, Positions | `M-A add §` · `F4 start` · `M-Right view` · `^N new tab` (`ritual.md` §9.1; `F4` reads `^Enter` with kitty) |
+| Ritual › Template, Positions | `M-A add point` · `F4 start` · `M-Right view` · `^N new tab` (`ritual.md` §9.1; `F4` reads `^Enter` with kitty) |
 | Ritual › Payloads, Options | `F4 start` · `M-Right view` · `^N new tab` |
 | Ritual › Results, Request, Response | `s sort` · `^R Recast` · `M-Right view` |
 | Ritual, attack running | the pane's own hints without `F4 start` (Pause and Cancel live in the view strip) |
@@ -2007,8 +2046,8 @@ body row. Every strip uses the same style:
 | Target › Scope | `a include` · `e exclude` · `Space toggle` · `Del remove` (both only with a selected rule) · `u undo` |
 | Scanner › Scan tasks / Issues | `/ filter` |
 | Transmuter › Input / Output | `M-S smart` · `M-D decode` · `M-E encode` · `M-H hash`; with a selection `M-Up expand` first; on a JWT `M-T view` first; empty panel: none (`transmuter.md` §5) |
-| Comparer › Item 1 / Item 2 | `M-W words` · `M-B bytes` (two items or more; `comparer.md` §6) |
-| Comparer › Item 1 diff / Item 2 diff | `M-Right next` · `M-Left prev` · `M-T view` (`comparer.md` §6) |
+| Scry › Item 1 / Item 2 | `M-W words` · `M-B bytes` (two items or more; `scry.md` §6) |
+| Scry › Item 1 diff / Item 2 diff | `M-Right next` · `M-Left prev` · `M-T view` (`scry.md` §6) |
 | Logger › Log | `/ filter` · `^R Recast` · `p pause` (`p resume` while paused, `logger.md` §10 #4) · `h highlight` |
 | Oracle › Interactions | `M-C copy payload` · `F5 poll` · `p by payload` · `x clear` (`oracle.md` §10, which has every state) |
 | Oracle › Interaction | `M-Right response` (HTTP) · `M-C copy payload` · `^R Recast` |
@@ -2128,8 +2167,8 @@ Copy table **[change R7]** (as-built text is replaced):
 | Scanner › Issues | No issues yet | Issues appear with severity, confidence and evidence |
 | Transmuter › Input | Nothing to decode yet | Type or paste text here / {transmuter.send_to} sends a selection from any message (G2) |
 | Transmuter › Output | per state: failed, waiting, working, empty result | `transmuter.md` §4 |
-| Comparer › Item 1 | Nothing to compare yet | Use Send to Comparer on two messages / Or paste text here (H3) |
-| Comparer › Item 2, diffs | per state | `comparer.md` §4 |
+| Scry › Item 1 | Nothing to compare yet | Use Send to Scry on two messages / Or paste text here (H3) |
+| Scry › Item 2, diffs | per state | `scry.md` §4 |
 | Logger › Log | Nothing logged yet | Requests from Proxy, Recast and Ritual appear here / Browse through {proxy.listener} or send one from Recast / {logger.pause_toggle} pauses logging · {nav.search} filters (cleared, paused and no-match states: `logger.md` §6) |
 | Logger › Request | No request selected | Select one in Logger / {recast.send_to} Recast · {ritual.send_to} Ritual |
 | Tools › Tools | No tool runs yet | nmap, ffuf and subfinder, in scope only / You confirm each command before it runs |
@@ -2329,7 +2368,7 @@ Hands-on issues from 25c85e2:
 - **QA-80 (fold).** The border rule only checks the rows it was tested
   against. It misses the viewer bottom border when a history row is
   selected (Proxy, 120×40+), and it misses the top border in
-  Comparer/Logger. Generalise it: avoid every horizontal pane-border row
+  Scry/Logger. Generalise it: avoid every horizontal pane-border row
   recorded during render, for the top and the bottom edge, for help,
   palette and picker alike. Fold this into the next shell or overlay
   item.

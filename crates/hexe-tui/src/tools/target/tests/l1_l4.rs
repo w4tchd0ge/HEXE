@@ -142,6 +142,7 @@ fn a_refusal_is_shown_in_full_and_wraps() {
 /// QA-190: the Imports list says what each import skipped.
 #[test]
 fn imports_list_what_was_skipped() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     for (w, h) in [(80, 24), (200, 60)] {
         let mut t = services();
         let mut imports = fixture::imports();
@@ -167,7 +168,7 @@ fn imports_list_what_was_skipped() {
         if h < 30 {
             t.services.detail_offset = 1000;
         }
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         let screen = app.screen();
         assert!(screen.contains("job #4 nmap"), "{screen}");
@@ -180,6 +181,7 @@ fn imports_list_what_was_skipped() {
 /// kept nothing.
 #[test]
 fn urls_say_what_the_last_run_dropped() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     let tally = UrlTally {
         foreign_hosts: Vec::new(),
         job_id: Some(JobId(6)),
@@ -196,7 +198,7 @@ fn urls_say_what_the_last_run_dropped() {
         r.tally = Some(tally.clone());
         t.services.set_results(TLS_SVC, r);
         select_key(&mut t, Key::Group(TLS_SVC, Group::Urls));
-        let mut app = app_with(t, w, h);
+        let mut app = classic_app_with(t, w, h);
         app.settle();
         let screen = app.screen();
         assert!(screen.contains("Last run kept 2 of 16 hits"), "{screen}");
@@ -214,7 +216,7 @@ fn urls_say_what_the_last_run_dropped() {
     });
     t.services.set_results(TLS_SVC, r);
     select_key(&mut t, Key::Group(TLS_SVC, Group::Urls));
-    let mut app = app_with(t, 80, 24);
+    let mut app = classic_app_with(t, 80, 24);
     app.settle();
     assert!(
         app.screen().contains("Last run kept 0 of 14 hits"),
@@ -228,11 +230,13 @@ fn urls_say_what_the_last_run_dropped() {
 /// whatever tab is shown; no real nmap runs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_real_nmap_job_fills_services_and_toasts() {
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
     use hexe_core::jobs::{JobMeta, JobRequest, JobScope};
     use hexe_core::tools::{CommandSpec, Nmap};
     let step = std::time::Duration::from_secs(30);
     let mut rig = RealEngine::start().await;
     let mut app = App::sized(120, 40);
+    app.classic();
     app.attach(&rig);
     app.act(Action::SelectTab(TabId(4)));
     let (x, y) = app.find_text(" Services ");
@@ -316,7 +320,8 @@ fn a_refusal_stays_while_the_path_is_edited() {
 /// running nmap (Scan with nmap…; the interim Tools line is gone).
 #[test]
 fn the_empty_state_points_to_running_nmap() {
-    let mut app = app_with(
+    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+    let mut app = classic_app_with(
         Target {
             view: View::Services,
             ..Target::default()

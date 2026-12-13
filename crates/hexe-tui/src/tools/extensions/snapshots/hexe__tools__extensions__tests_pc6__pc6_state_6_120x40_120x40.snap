@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 248
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Extensions ▾                                                                                                           
+━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+  ○ UNLOADED Acme OAST                                │Acme OAST                                                        
+  ○ UNLOADED Acme OAST                           asks │id       g.refused                                               
+  ○ UNLOADED Acme OAST                                │version  0.3.0  api 1.6                                          
+  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
+  ○ UNLOADED Acme OAST                        changed │state    ENABLED · 2 of 3 allowed · 1 refused                    
+  ● ENABLED  Acme OAST                                │surfaces oracle, settings                                        
+▸ ● ENABLED  Acme OAST                        partial │access   ✓ history.read          granted  [ Revoke ]             
+  ● ENABLED  Acme OAST                        changed │         ✗ oracle.provider       refused  [ Grant… ]             
+  ✗ INVALID  bad-one                                  │           1 registration refused · needs oracle.provider        
+  ● ENABLED  Acme OAST                                │         ✓ net:oast.acme.example granted  [ Revoke ]             
+  ● ENABLED  mine                                     │autoload off · [ Turn on ]                                       
+  ○ UNLOADED later                                    │                                                                 
+                                                      │Oracle provider for Acme's interaction server                    
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu

@@ -383,6 +383,51 @@ fn drag_held_outside_the_view_keeps_scrolling_on_tick() {
     assert!(e.drag.is_none() && e.next_deadline().is_none());
 }
 
+/// Playtest A2: a drag event works the editor geometry out once (it was
+/// built four to nine times per event), inside the view and past its edge,
+/// with and without wrap, and selects exactly what it did before.
+#[test]
+fn a_drag_event_computes_the_geometry_once() {
+    let calls = || super::GEOMETRY_CALLS.with(std::cell::Cell::get);
+    let raw: String = (0..100)
+        .map(|i| format!("line {i} of the body\n"))
+        .collect();
+    for wrap in [true, false] {
+        let mut e = ed(raw.as_bytes());
+        let mut o = e.options();
+        o.wrap = wrap;
+        o.line_numbers = true;
+        e.set_options(o);
+        layout_view(&mut e, 30, 8);
+        let from = at(6, 1);
+        // The first event (it finds the anchor), a move inside the view,
+        // one past the bottom edge (it scrolls a row), and the release.
+        for to in [at(9, 1), at(12, 3), at(12, 20)] {
+            let before = calls();
+            let action = Action::Drag {
+                from: from.clone(),
+                to,
+            };
+            e.handle(&action);
+            assert_eq!(calls() - before, 1, "wrap {wrap}: {action:?}");
+        }
+        let before = calls();
+        e.handle(&Action::DragEnd {
+            from: from.clone(),
+            to: at(12, 3),
+        });
+        assert_eq!(calls() - before, 1, "wrap {wrap}: release");
+        // Line 1 from its 3rd cell (cell 6 after a 4-cell gutter) down to
+        // the 9th cell of the row under the pointer, the view one row down.
+        assert_eq!(e.top.line, 1);
+        let sel = e.selection().unwrap_or_else(|| panic!("no selection"));
+        let line1 = find(raw.as_bytes(), b"line 1 ");
+        assert_eq!(sel.start, line1 + 2, "wrap {wrap}");
+        let line4 = find(raw.as_bytes(), b"line 4 ");
+        assert_eq!(sel.end, line4 + 8, "wrap {wrap}");
+    }
+}
+
 /// The status row at 38 columns (a side-by-side Recast pane at 80×24),
 /// and its absence below 6 rows.
 #[test]
@@ -1366,4 +1411,165 @@ fn replace_selection_is_one_undoable_edit_of_exactly_the_span() {
         EditorOutcome::Rejected(Rejection::ReadOnly)
     );
     assert_eq!(ro.message().as_bytes(), raw);
+}
+// ---- K3: delete line --------------------------------------------------------
+
+/// K3: Delete line removes the caret's whole line with its line end, as
+/// one undo step; the caret lands where the next line now starts.
+#[test]
+fn k3_delete_line_removes_the_carets_line_with_its_line_end() {
+    let mut e = ed(GET);
+    let host = GET.windows(5).position(|w| w == b"Host:").unwrap();
+    e.set_cursor(host + 7);
+    assert_eq!(e.handle(&Action::DeleteLine), EditorOutcome::Edited);
+    let want: Vec<u8> = GET
+        .split_inclusive(|b| *b == b'\n')
+        .filter(|l| !l.starts_with(b"Host:"))
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(e.message().as_bytes(), want.as_slice());
+    assert_eq!(e.cursor(), host, "at the start of what was the next line");
+    assert!(e.selection().is_none());
+    // One undo step brings the line back, byte for byte.
+    assert_eq!(e.handle(&Action::Undo), EditorOutcome::Edited);
+    assert_eq!(e.message().as_bytes(), GET);
+    // Typing before it is its own undo step, not merged with the delete.
+    e.set_cursor(host);
+    e.handle(&key(Key::Char('X')));
+    e.handle(&Action::DeleteLine);
+    e.handle(&Action::Undo);
+    assert!(
+        e.message().as_bytes().windows(6).any(|w| w == b"XHost:"),
+        "only the line delete was undone"
+    );
+}
+
+/// K3: with a selection every line it touches goes, whole; a selection
+/// that ends right after a line end does not take the next line.
+#[test]
+fn k3_delete_line_takes_every_line_the_selection_touches() {
+    let raw = b"one\ntwo\nthree\nfour\n";
+    let plain = || {
+        Editor::new(HttpMessage::detect(raw.to_vec())).with_options(EditorOptions {
+            mode: ViewMode::Text,
+            ..EditorOptions::default()
+        })
+    };
+    // From inside `two` to inside `three`.
+    let mut e = plain();
+    e.set_selection(Span::new(5, 10));
+    assert_eq!(e.handle(&Action::DeleteLine), EditorOutcome::Edited);
+    assert_eq!(e.message().as_bytes(), b"one\nfour\n");
+    assert_eq!(e.cursor(), 4);
+    e.handle(&Action::Undo);
+    assert_eq!(e.message().as_bytes(), raw, "one undo step");
+    // `two\n` selected exactly: `three` stays.
+    let mut e = plain();
+    e.set_selection(Span::new(4, 8));
+    e.handle(&Action::DeleteLine);
+    assert_eq!(e.message().as_bytes(), b"one\nthree\nfour\n");
+    // The caret on a line end deletes that line, not the next.
+    let mut e = plain();
+    e.set_cursor(3);
+    e.handle(&Action::DeleteLine);
+    assert_eq!(e.message().as_bytes(), b"two\nthree\nfour\n");
+    // The last line has no line end: its text goes, the line end before
+    // it stays; an empty last line is nothing to delete.
+    let mut e = Editor::new(HttpMessage::detect(b"a\nlast".to_vec())).with_options(EditorOptions {
+        mode: ViewMode::Text,
+        ..EditorOptions::default()
+    });
+    e.set_cursor(4);
+    assert_eq!(e.handle(&Action::DeleteLine), EditorOutcome::Edited);
+    assert_eq!(e.message().as_bytes(), b"a\n");
+    assert_eq!(e.handle(&Action::DeleteLine), EditorOutcome::Handled);
+    assert_eq!(e.message().as_bytes(), b"a\n");
+}
+
+/// K3: byte-exact on a buffer that is not UTF-8, CRLF and bare LF alike.
+#[test]
+fn k3_delete_line_is_byte_exact_on_non_utf8() {
+    let raw: &[u8] = b"\xff\xfe one\r\n\x80\x81\xc3\r\ntail \xf0\x9f\n\xe9";
+    let mut e = Editor::new(HttpMessage::detect(raw.to_vec())).with_options(EditorOptions {
+        mode: ViewMode::Text,
+        ..EditorOptions::default()
+    });
+    let second = raw.iter().position(|b| *b == 0x80).unwrap();
+    e.set_cursor(second + 1);
+    assert_eq!(e.handle(&Action::DeleteLine), EditorOutcome::Edited);
+    assert_eq!(
+        e.message().as_bytes(),
+        b"\xff\xfe one\r\ntail \xf0\x9f\n\xe9".as_slice()
+    );
+    e.handle(&Action::Undo);
+    assert_eq!(e.message().as_bytes(), raw);
+}
+
+/// K3: refused with the usual message on a read-only buffer and in the hex
+/// view; the bytes are untouched.
+#[test]
+fn k3_delete_line_is_refused_on_read_only_buffers() {
+    let mut e = ed(GET).with_options(EditorOptions {
+        read_only: true,
+        ..EditorOptions::default()
+    });
+    e.set_cursor(20);
+    assert_eq!(
+        e.handle(&Action::DeleteLine),
+        EditorOutcome::Rejected(Rejection::ReadOnly)
+    );
+    assert_eq!(Rejection::ReadOnly.message(), "Read-only message");
+    assert_eq!(e.message().as_bytes(), GET);
+
+    let mut raw = b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n\r\n".to_vec();
+    let body = raw.len();
+    raw.extend([0u8, 1, 2, b'\n', 0xff]);
+    let mut e = ed(&raw);
+    e.set_cursor(body + 1);
+    assert_eq!(
+        e.handle(&Action::DeleteLine),
+        EditorOutcome::Rejected(Rejection::BinaryBody)
+    );
+    assert_eq!(e.message().as_bytes(), raw.as_slice());
+}
+
+/// K3: the action is in the editor's context menu (disabled with the
+/// reason on a read-only buffer) and in the palette, and has no default
+/// key.
+#[test]
+fn k3_delete_line_is_in_the_menu_and_the_palette_and_unbound() {
+    let e = ed(GET);
+    let entries = crate::menu::editor_entries(&e, None);
+    let item = |entries: &[crate::menu::Entry]| {
+        entries.iter().find_map(|en| match en {
+            crate::menu::Entry::Item(i) if i.action == Action::DeleteLine => Some(i.disabled),
+            _ => None,
+        })
+    };
+    assert_eq!(item(&entries), Some(None), "listed and enabled");
+    let ro = ed(GET).with_options(EditorOptions {
+        read_only: true,
+        ..EditorOptions::default()
+    });
+    assert!(
+        matches!(item(&crate::menu::editor_entries(&ro, None)), Some(Some(_))),
+        "disabled with a reason"
+    );
+    assert_eq!(Action::DeleteLine.id(), "editor.delete_line");
+    assert_eq!(Action::DeleteLine.title(), "Delete line");
+    assert!(Action::all().contains(&Action::DeleteLine));
+    let keymap = crate::keymap::Keymap::defaults().unwrap();
+    for chain in [
+        vec![crate::keymap::Context::Editor],
+        vec![
+            crate::keymap::Context::Editor,
+            crate::keymap::Context::Recast,
+        ],
+    ] {
+        assert!(
+            keymap.bindings_for(&Action::DeleteLine, &chain).is_empty(),
+            "no default chord (the user's keymap pass decides)"
+        );
+    }
 }

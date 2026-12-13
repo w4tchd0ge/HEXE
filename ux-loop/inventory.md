@@ -269,15 +269,15 @@ a focused pane's header rule reads `━ ▸ Title ━━`, an unfocused one `─
 
 | id | kind | parent | screen signature | preconditions |
 |---|---|---|---|---|
-| ritual | view | app | Panes `▸ Template · N §`, `Positions · Sniper/Cluster bomb/…` | none |
-| ritual-template | pane | ritual | `Template · N §` editor with `§` markers | a request sent to Ritual |
+| ritual | view | app | Panes `▸ Template · N ¤`, `Positions · Single/Combinations/…` | none |
+| ritual-template | pane | ritual | `Template · N ¤` editor with `¤` markers | a request sent to Ritual |
 | ritual-positions | pane | ritual | `Positions · <attack type>` list | template |
 | ritual-payloads | pane | ritual | `▸ Payloads · N requests`; `Payload set` fields | template |
 | ritual-oracle-payloads | view | ritual-payloads | Oracle payloads type: off / unreachable notes | Oracle payload type chosen |
 | ritual-options | pane | ritual | `▸ Options` engine options, grep rules | none |
 | ritual-out-of-scope | modal | ritual | `┏ Attack a host out of scope?` | target out of scope |
 | ritual-results | view | ritual | `▸ Results · N of M`, `Request`, `Response` panes | attack run |
-| ritual-results-menu | menu | ritual-results | Row menu: send to Recast/Comparer, mark A (Scry), outliers… | results |
+| ritual-results-menu | menu | ritual-results | Row menu: send to Recast/Scry, mark A (Scry), outliers… | results |
 | ritual-results-marked | view | ritual-results | `▸ Results · N marked` | rows marked |
 | ritual-quick-cast-results | view | ritual-results | Results with `Δ ≠ differs N%` diff column | Quick Cast run |
 
@@ -315,14 +315,14 @@ a focused pane's header rule reads `━ ▸ Title ━━`, an unfocused one `─
 | recipe-hmac-key | modal | recipe-view | `HMAC key` field | HMAC step |
 | recipe-failed | view | recipe-view | `Output · stopped at step N · N B in` | failing step |
 
-## Comparer
+## Scry
 
 | id | kind | parent | screen signature | preconditions |
 |---|---|---|---|---|
-| comparer | view | app | `▸ Item 1 · #N`, `Item 2 · #N`, `Item 1 diff · …`, `Item 2 diff · …` | none (empty without items) |
-| comparer-list-menu | menu | comparer | `┏ #N · <label>` item menu | items |
-| comparer-diff-menu | menu | comparer | Diff menu: words/bytes, first/last difference | two items |
-| comparer-stacked | view | comparer | Lists above diffs stacked | narrow |
+| scry | view | app | `▸ Item 1 · #N`, `Item 2 · #N`, `Item 1 diff · …`, `Item 2 diff · …` | none (empty without items) |
+| scry-list-menu | menu | scry | `┏ #N · <label>` item menu | items |
+| scry-diff-menu | menu | scry | Diff menu: words/bytes, first/last difference | two items |
+| scry-stacked | view | scry | Lists above diffs stacked | narrow |
 
 ## Message views (shared by every editor)
 
@@ -385,6 +385,6 @@ a focused pane's header rule reads `━ ▸ Title ━━`, an unfocused one `─
 
 ## Appendix: classic shell (`[ui] shell = "classic"`)
 
-Not default. Differences: a **tab bar** (`Dashboard Proxy Recast Ritual Target Scanner Transmuter Comparer Logger Findings Tools Oracle Canary Extensions Settings Apprentice`, `‹ ›` overflow) instead of lenses/context line/rail; every pane boxed `┌ Title ┐`/`┏ ▸ Title ┓`. Extra classic-only surfaces: Proxy sub-tabs `Intercept · HTTP history · WebSockets history`; Target views `Site map` (`▸ Site map · N hosts` + `Contents`), `Services` (`Services · N hosts`, `Service · 443/tcp`, `Host · <ip>`), `Graph` (`▸ Graph · <node>`, 3-column ≥120); Logger as its own tab (`▸ Log · N`, `pause  clear…`); Scanner, Tools, Oracle, Canary as their own tabs; Apprentice as a tab; Recast item tab strip; Go menu lists tools instead of lenses; Space menu has no lens group. Recast action bar, change marks and Cast Settings pane are lens-only.
+Not default. Differences: a **tab bar** (`Dashboard Proxy Recast Ritual Target Scanner Transmuter Scry Logger Findings Tools Oracle Canary Extensions Settings Apprentice`, `‹ ›` overflow) instead of lenses/context line/rail; every pane boxed `┌ Title ┐`/`┏ ▸ Title ┓`. Extra classic-only surfaces: Proxy sub-tabs `Intercept · HTTP history · WebSockets history`; Target views `Site map` (`▸ Site map · N hosts` + `Contents`), `Services` (`Services · N hosts`, `Service · 443/tcp`, `Host · <ip>`), `Graph` (`▸ Graph · <node>`, 3-column ≥120); Logger as its own tab (`▸ Log · N`, `pause  clear…`); Scanner, Tools, Oracle, Canary as their own tabs; Apprentice as a tab; Recast item tab strip; Go menu lists tools instead of lenses; Space menu has no lens group. Recast action bar, change marks and Cast Settings pane are lens-only.
 
 Total surfaces: 274

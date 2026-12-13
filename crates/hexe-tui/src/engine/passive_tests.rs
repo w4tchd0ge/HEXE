@@ -32,7 +32,7 @@ async fn started(config: PassiveConfig) -> RealEngine {
     let dir = tempfile::tempdir().expect("tempdir");
     let opts = RealEngine::options(dir.path());
     let (tx, rx) = notice::channel(notice::UI_CHANNEL_CAPACITY);
-    let engine = Engine::start_with(opts, tx, config)
+    let engine = Engine::start_bounded(opts, tx, config)
         .await
         .expect("engine start");
     engine

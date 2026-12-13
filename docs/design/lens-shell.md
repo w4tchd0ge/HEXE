@@ -4,7 +4,7 @@ You are in the HEXE repo. Read `CLAUDE.md`, `PROJECT_CHECKLIST.md` and the `hexe
 
 ## Why
 
-I want a new shell for HEXE. The current one copies Burp's layout: 15 tool tabs in Burp's order, Intercept / HTTP history / WebSockets sub-tabs, a table over request | response, framed panes. That layout was made for a 1080p GUI and wastes the few cells a terminal has. `docs/hexe-spec.md` §1 already says HEXE must not be a Repeater/Intruder clone. The engine followed that (one store, lineage, the graph). The shell did not.
+I want a new shell for HEXE. The current one is a GUI-style layout: 15 tool tabs, Intercept / HTTP history / WebSockets sub-tabs, a table over request | response, framed panes. That layout suits a 1080p GUI and wastes the few cells a terminal has. `docs/hexe-spec.md` §1 already says HEXE must not be a clone of other proxy software. The engine followed that (one store, lineage, the graph). The shell did not.
 
 A design session produced the direction below, and I like the wide layout (mock 1): treat it as the target look. `docs/ux/design-audit-2026-11.md` concluded the look needs no rethink, but it measured against the existing skill. This brief overrides its verdict on layout. Its bug list (M1–M8) still stands.
 
@@ -699,7 +699,7 @@ Phase U maps lenses onto today's tool views. Nothing is merged yet, and every `T
 | Signals | Oracle, Canary | unchanged |
 | Jobs | Tools | running jobs also on the bench |
 | Bench | Recast tabs, Ritual attacks, Scanner tasks; an item opens that tool on that tab | recast in place, still request │ response, with attempts hanging off the original (mocks 5 and 6); Ritual and scan results as Traffic filtered to the run (mock 8) |
-| Space menu: App, Act | Transmuter, Comparer, Dashboard (event log), Extensions, Settings | Transmuter and Comparer become sheets on a selection |
+| Space menu: App, Act | Transmuter, Scry, Dashboard (event log), Extensions, Settings | Transmuter and Scry become sheets on a selection |
 
 ## DPI: what is and is not possible
 

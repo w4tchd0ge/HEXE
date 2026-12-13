@@ -1,24 +1,24 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
-
-
 
      ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
      ┃ No leads found yet: they are still there to find.                  ┃
      ┃                                                                    ┃
-     ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
-     ┃  Space  every verb                  Ctrl+R recast a request        ┃
-     ┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
-     ┃  ?      keys for this place         F9     insertion points        ┃
-     ┃  /      filter the list             palette issue source           ┃
-     ┃  v      peek a request or a card                                   ┃
+     ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
+     ┃  Space  every verb                  Ctrl+Space cast                ┃
+     ┃  Ctrl+P any action by name          F9     insertion points        ┃
+     ┃  ?      keys for this place         palette issue source           ┃
+     ┃  /      filter the list             palette pair: b against a      ┃
+     ┃  v      peek a request or a card    palette inside encoded values  ┃
+     ┃  Enter  open, and Esc goes back                                    ┃
      ┃                                                                    ┃
      ┃ Left for you: an account you should not be able to read.           ┃
      ┃                                                                    ┃
-     ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
+     ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
+     ┃                                                                    ┃
+     ┃  [ Keep exploring ]  [ Open a project ]                            ┃
      ┃                                                                    ┃
      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
-
 
 
  Tutorial │ Practice tasks · palette           Enter keep exploring · Esc close

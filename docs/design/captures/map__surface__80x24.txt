@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3
    Host, service, path                                        Req Status Sev.
 ▸● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
@@ -20,5 +21,4 @@
          /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
          /login  POST                                           1 ▄▄▄▄▄▄       ▀
          /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
-       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
  Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 182
+assertion_line: 183
 expression: screen
 ---
+ intercept off | held 0 | 0.0 Mb/s | findings 0                                 
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
     # Method Path                                  Status  Size      Type  Time 
 ▸  11 POST   /api/v1/cart                             201   193 #    json  0 ms 
@@ -14,7 +15,6 @@ expression: screen
    17 GET    /favicon.ico                             404   182 #    html  0 ms 
    18 GET    /api/v1/orders                           200  2299 ###  json  0 ms 
    19 GET    /account                                 200   441 #    html  0 ms 
-   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ###  html  0 ms 
 ─ #11 · proxy · 13:46:10 UTC ─────────────────────── 193 B · 0 ms   brief  raw ─
  POST /api/v1/cart HTTP/1.1                                                     
  Cookie: sid=c0ffee1234                                                         

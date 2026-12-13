@@ -69,7 +69,7 @@ impl CheckRegistry {
         let mut out: Vec<&Check> = self
             .checks
             .iter()
-            .filter(|c| contexts_match(c.contexts(), context))
+            .filter(|c| c.plugins_available() && contexts_match(c.contexts(), context))
             .collect();
         // Stable sort by descending severity keeps registration order within a
         // severity band.
@@ -83,15 +83,25 @@ impl CheckRegistry {
     /// target one header, cookie or parameter (enabler E2). A label that is
     /// itself a taxonomy context (`param.name`, `cookie.value`) is never read
     /// as a name, so a check for parameter *names* is not offered on the value
-    /// of a parameter that happens to be called `name`. Same ordering as
-    /// [`checks_for`](Self::checks_for).
+    /// of a parameter that happens to be called `name`. Checks whose
+    /// `[check.hints]` hold at the point ([`Check::hinted`]) come first
+    /// (SC8.a); inside each group the ordering is
+    /// [`checks_for`](Self::checks_for)'s. Hints only reorder: the offered
+    /// set is the same with and without them, and nothing is sent.
     pub fn checks_for_point(&self, point: &InsertionPoint) -> Vec<&Check> {
         let mut out: Vec<&Check> = self
             .checks
             .iter()
-            .filter(|c| check_matches_point(c, point))
+            .filter(|c| c.plugins_available() && check_matches_point(c, point))
             .collect();
-        out.sort_by_key(|c| std::cmp::Reverse(severity_rank(c)));
+        // Stable: hinted checks lead, then severity, then registration
+        // order. Each check's hints are read once per call.
+        out.sort_by_cached_key(|c| {
+            (
+                std::cmp::Reverse(c.hinted(point)),
+                std::cmp::Reverse(severity_rank(c)),
+            )
+        });
         out
     }
 
@@ -157,10 +167,11 @@ mod tests {
         assert!(ids.contains(&"cache-key-candidate"), "{ids:?}");
         assert!(!ids.contains(&"host-injection"), "{ids:?}");
 
-        // The Host header offers only the host-injection check.
+        // The Host header offers host-injection and, since SC3 (plan §6),
+        // external-interaction; nothing else, severity first.
         let host = reg.checks_for(&Context::HeaderHost);
         let host_ids: Vec<&str> = host.iter().map(|c| c.id()).collect();
-        assert_eq!(host_ids, ["host-injection"]);
+        assert_eq!(host_ids, ["host-injection", "external-interaction"]);
 
         // A standard header value is offered the broad `header.value` checks,
         // never one that asks for `header.value:custom` or `header:Host`.
@@ -235,6 +246,7 @@ mod tests {
             crate::insertion::DiscoverOptions {
                 headers: true,
                 host: true,
+                structural: false,
             },
         )
         .points
@@ -279,5 +291,37 @@ mod tests {
         let reflected = reg.get("reflected-input").cloned().expect("exists");
         reg.push(reflected);
         assert_eq!(reg.len(), before);
+    }
+
+    /// QA-2634: a `disabled` check still loads and still joins its point
+    /// (the ground truth keeps scoring it); only offering surfaces hide it.
+    #[test]
+    fn a_disabled_check_loads_and_joins() {
+        // QA-2641: SC5 re-enabled the two built-ins this used; no built-in
+        // is disabled now, and a disabled check is shown with a test one.
+        let reg = CheckRegistry::builtin().expect("built-ins load");
+        assert!(reg.all().iter().all(|c| !c.is_disabled()));
+        let toml = r#"
+            [check]
+            id = "off"
+            kind = "single"
+            contexts = ["param.value"]
+            payloads = ["x"]
+            disabled = true
+            [check.detect]
+            mode = "any"
+              [[check.detect.of]]
+              type = "reflect"
+            "#;
+        let off = Check::from_toml(toml.as_bytes(), &crate::scanner::NoFileResolver)
+            .expect("a disabled check loads");
+        assert!(off.is_disabled());
+        let mut reg = reg;
+        reg.push(off);
+        assert!(
+            reg.get("off").is_some_and(Check::is_disabled),
+            "still loaded"
+        );
+        assert!(!named_check("on", r#"["param.value"]"#).is_disabled());
     }
 }

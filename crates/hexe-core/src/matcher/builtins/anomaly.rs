@@ -18,6 +18,7 @@ use super::abs_span;
 #[derive(Debug, Clone)]
 pub struct AnomalyMatcher {
     meta: MatcherMeta,
+    within_set: bool,
 }
 
 impl AnomalyMatcher {
@@ -25,7 +26,19 @@ impl AnomalyMatcher {
     pub fn new() -> Self {
         Self {
             meta: MatcherMeta::builtin("builtin.anomaly", "Anomaly", MatcherKind::Anomaly),
+            within_set: false,
         }
+    }
+
+    /// Judges each test response against the **other** responses of the
+    /// set (leave one out) instead of the baseline and controls (SC6
+    /// `parallel-divergence`): copies that all carry the same marker are
+    /// compared with each other, so an echoed marker never reads as a
+    /// change. Needs at least three responses; fewer is a miss.
+    #[must_use]
+    pub fn within_set(mut self, within_set: bool) -> Self {
+        self.within_set = within_set;
+        self
     }
 
     /// The default anomaly matcher.
@@ -86,12 +99,30 @@ impl Matcher for AnomalyMatcher {
     }
 
     fn evaluate(&self, ctx: &MatchCtx<'_>) -> Verdict {
-        let cal = Calibration::from_ctx(ctx);
+        let shared = (!self.within_set).then(|| Calibration::from_ctx(ctx));
         let mut evidence = HitRecord::empty(self.meta.id.clone(), 0.0);
         let mut best = 0.0_f64;
         let mut matched_tests = 0usize;
-        for obs in &ctx.test {
+        for (i, obs) in ctx.test.iter().enumerate() {
             evidence.touch_txn(obs.txn);
+            let cal = match &shared {
+                Some(cal) => cal.clone(),
+                None => {
+                    // Leave one out: the rest of the set is the reference.
+                    let mut rest = ctx
+                        .test
+                        .iter()
+                        .enumerate()
+                        .filter(|(j, _)| *j != i)
+                        .map(|(_, o)| *o);
+                    let (Some(first), true) = (rest.next(), ctx.test.len() >= 3) else {
+                        continue;
+                    };
+                    let mut sub = MatchCtx::single(first, *obs);
+                    sub.controls = rest.collect();
+                    Calibration::from_ctx(&sub)
+                }
+            };
             let score = self.score(obs, &cal, &mut evidence);
             if score > 0.0 {
                 matched_tests += 1;

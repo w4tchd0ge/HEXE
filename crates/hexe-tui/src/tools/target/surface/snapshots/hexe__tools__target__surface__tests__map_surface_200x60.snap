@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 734
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │                                                                                                                       
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │                                                                                                                       
@@ -14,9 +15,9 @@ expression: app.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │                                                                                                                       
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │                                                                                                                       
   Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │                                                                                                                       
-  nothing pinned │           debug  unseen · ffuf 403                           │                                                                                                                       
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                                                                       
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                                                                       
+  Recast       0 │           debug  unseen · ffuf 403                           │                                                                                                                       
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                                                                       
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                                                                       
                  │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                                                                       
                  │             1  GET                             1 ▄▄▄▄▄▄      │                                                                                                                       
                  │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                                                                       
@@ -33,7 +34,6 @@ expression: app.screen()
                  │       5985 winrm                                             │                                                                                                                       
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                                                                       
                  │                                                              │                                                       Loading…                                                        
-                 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       

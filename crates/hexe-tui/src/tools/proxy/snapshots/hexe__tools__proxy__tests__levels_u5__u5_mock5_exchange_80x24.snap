@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 197
+assertion_line: 201
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary 
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
 ━ ▸ Request · 275 B ━━ brief  raw  hex ━│─ Response · 193 B ─ raw  hex  render ─
   1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created               
@@ -17,7 +18,6 @@ expression: screen
   9                                     │                                       
  10 {"sku":"A-1001","qty":3,"coupon":"WE│                                       
     LCOME10"}                           │                                       
-                                        │                                       
                                         │                                       
                                         │                                       
                                         │                                       

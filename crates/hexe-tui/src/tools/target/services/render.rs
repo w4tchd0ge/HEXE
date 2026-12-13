@@ -729,10 +729,7 @@ pub(crate) fn context_parts<'a>(
     line.filter = Some(match &s.field {
         Some(f) => FilterSlot::Editing {
             prefix: format!("{key} "),
-            input: Field::Text {
-                text: f.text(),
-                caret: f.caret(),
-            },
+            input: Field::Line(f),
             placeholder: FILTER_PLACEHOLDER,
             focused: focused(t, SVC_TREE, cx),
         },
@@ -1265,8 +1262,28 @@ fn tls_lines(s: &Services, svc: &Service, out: &mut Vec<DLine>) {
         )],
     ));
     if let Some(c) = &t.cert {
+        // Playtest I2: the names the certificate is for are set off from
+        // the rest (their own labels, the accent colour), the alternative
+        // names counted and cut to a few.
+        if let Some(v) = c.subject.as_deref() {
+            out.push(field("Subject", vec![(text::esc(v), Role::Accent)]));
+        }
+        let alt = hexe_core::assets::hosts_line::alt_names(c);
+        if !alt.is_empty() {
+            out.push(alt_names_line(&alt));
+        }
+        // Playtest I3: both copy the text only; nothing is run.
+        if c.subject.is_some() || !alt.is_empty() {
+            for (label, cmd) in [
+                (HOSTS_LINE_BUTTON, TargetCmd::ServicesCopyHostsLine),
+                (HOSTS_COMMAND_BUTTON, TargetCmd::ServicesCopyHostsCommand),
+            ] {
+                let mut line = more(vec![(label.to_owned(), Role::Button)]);
+                line.button = Some(Action::Target(cmd));
+                out.push(line);
+            }
+        }
         for (label, value) in [
-            ("Subject", c.subject.as_deref()),
             ("Issuer", c.issuer.as_deref()),
             ("Expires", c.not_after.as_deref()),
             ("Signature", c.signature_algorithm.as_deref()),
@@ -1301,6 +1318,32 @@ fn tls_lines(s: &Services, svc: &Service, out: &mut Vec<DLine>) {
     let mut line = more(vec![(TLS_FINDING_BUTTON.to_owned(), Role::Button)]);
     line.button = Some(Action::Target(TargetCmd::ServicesTlsFinding));
     out.push(line);
+}
+
+/// Most alternative names one result lists (playtest I2).
+pub const ALT_NAMES_SHOWN: usize = 8;
+/// The button that copies the hosts-file line (playtest I3).
+pub const HOSTS_LINE_BUTTON: &str = "[ Copy hosts-file line ]";
+/// The button that copies the command adding that line (playtest I3).
+pub const HOSTS_COMMAND_BUTTON: &str = "[ Copy command to add it ]";
+
+/// `Alt names   12 · a.example, b.example, … · +4 more`: the count first
+/// (it survives a cut), the names in the accent colour, escaped.
+fn alt_names_line(alt: &[String]) -> DLine {
+    let shown: Vec<String> = alt
+        .iter()
+        .take(ALT_NAMES_SHOWN)
+        .map(|n| text::esc(n))
+        .collect();
+    let mut parts = Vec::new();
+    if alt.len() > 1 {
+        parts.push((format!("{} · ", alt.len()), Role::Muted));
+    }
+    parts.push((shown.join(", "), Role::Accent));
+    if alt.len() > shown.len() {
+        parts.push((format!(" · +{} more", alt.len() - shown.len()), Role::Muted));
+    }
+    field("Alt names", parts)
 }
 
 /// `Last run    job #N · <time>` (wraps like `Seen`; UX §15.17 #6).

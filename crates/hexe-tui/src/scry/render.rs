@@ -1,5 +1,5 @@
 //! Drawing Scry: the unified pane of a [`DiffView`] (shared with the
-//! Comparer tab) and the overlay (part tabs, mode and layout chips, the
+//! Scry tab) and the overlay (part tabs, mode and layout chips, the
 //! difference stepper, the comparison, a key line). Pure: reads state,
 //! writes the frame and hit regions, and notes the editors' geometry under
 //! [`SCRY_NOTE`] (handed back through [`Scry::on_layout`]).
@@ -16,7 +16,9 @@ use ratatui::Frame;
 
 use super::unified::RowKind;
 use super::view::{DiffLayout, DiffView};
-use super::{BodyView, Scry, ScryCmd, ScryPart, ScryState, SCRY_NOTE, SLOT_UNIFIED, WIDE};
+use super::{
+    BodyView, ScryOverlay, ScryOverlayCmd, ScryPart, ScryState, SCRY_NOTE, SLOT_UNIFIED, WIDE,
+};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::label::Labeler;
@@ -195,8 +197,8 @@ impl Seg {
 
 /// The controls row's groups, left to right, each with its priority (0
 /// first): when the row is short, whole groups are left out from the
-/// lowest priority up (the stepper outranks `→ Comparer`).
-fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
+/// lowest priority up (the stepper outranks `→ Scry tab`).
+fn control_groups(s: &ScryOverlay, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
     let button = Style::default().fg(theme.text).add_modifier(Modifier::BOLD);
     let active = theme.selected().add_modifier(Modifier::BOLD);
     let mut groups = Vec::new();
@@ -213,7 +215,7 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
         Seg::new(
             format!(" {} ", p.label()),
             style,
-            (p != s.part()).then_some(Action::Scry(ScryCmd::ShowPart(p))),
+            (p != s.part()).then_some(Action::ScryOverlay(ScryOverlayCmd::ShowPart(p))),
         )
     });
     groups.push((0, parts.into_iter().collect()));
@@ -221,7 +223,7 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
         Seg::new(
             format!(" {} ", m.label()),
             if s.mode() == m { active } else { button },
-            (s.mode() != m).then_some(Action::Scry(ScryCmd::Mode)),
+            (s.mode() != m).then_some(Action::ScryOverlay(ScryOverlayCmd::Mode)),
         )
     });
     groups.push((3, mode.into_iter().collect()));
@@ -236,7 +238,7 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
             Seg::new(
                 format!(" {label} "),
                 if on { active } else { button },
-                (!on).then_some(Action::Scry(ScryCmd::Decoded)),
+                (!on).then_some(Action::ScryOverlay(ScryOverlayCmd::Decoded)),
             )
         };
         groups.push((3, vec![seg("decoded", decoded), seg("raw", !decoded)]));
@@ -245,7 +247,7 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
         Seg::new(
             format!(" {} ", l.label()),
             if s.layout() == l { active } else { button },
-            (s.layout() != l).then_some(Action::Scry(ScryCmd::Layout)),
+            (s.layout() != l).then_some(Action::ScryOverlay(ScryOverlayCmd::Layout)),
         )
     });
     groups.push((2, layout.into_iter().collect()));
@@ -256,9 +258,17 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
             groups.push((
                 1,
                 vec![
-                    Seg::new(" ◂ ", button, Some(Action::Scry(ScryCmd::PrevDiff))),
+                    Seg::new(
+                        " ◂ ",
+                        button,
+                        Some(Action::ScryOverlay(ScryOverlayCmd::PrevDiff)),
+                    ),
                     Seg::new(format!("{at}/{n}"), Style::default().fg(theme.text), None),
-                    Seg::new(" ▸ ", button, Some(Action::Scry(ScryCmd::NextDiff))),
+                    Seg::new(
+                        " ▸ ",
+                        button,
+                        Some(Action::ScryOverlay(ScryOverlayCmd::NextDiff)),
+                    ),
                 ],
             ));
         }
@@ -266,9 +276,9 @@ fn control_groups(s: &Scry, theme: &Theme) -> Vec<(u8, Vec<Seg>)> {
     groups.push((
         4,
         vec![Seg::new(
-            " → Comparer ",
+            " → Scry tab ",
             button,
-            Some(Action::Scry(ScryCmd::ToComparer)),
+            Some(Action::ScryOverlay(ScryOverlayCmd::ToTab)),
         )],
     ));
     groups
@@ -302,7 +312,13 @@ pub(crate) fn fitting_groups(widths: &[(u8, u16)], room: u16) -> Vec<bool> {
 }
 
 /// Draws the controls into the one-row `row`.
-fn render_controls(s: &Scry, row: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+fn render_controls(
+    s: &ScryOverlay,
+    row: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
     let mut x = row.x;
     let groups = control_groups(s, theme);
     let widths: Vec<(u8, u16)> = groups
@@ -328,7 +344,7 @@ fn render_controls(s: &Scry, row: Rect, frame: &mut Frame, hits: &mut HitMap, th
 }
 
 /// The summary line: counts (or the state), sizes and notes.
-fn summary(s: &Scry) -> String {
+fn summary(s: &ScryOverlay) -> String {
     let mut parts = Vec::new();
     match s.state() {
         ScryState::Ready(v) => parts.push(v.summary()),
@@ -367,24 +383,24 @@ fn summary(s: &Scry) -> String {
     parts.join("  ·  ")
 }
 
-/// ` {key} close · {key} next · …` from the live `[scry]` keys, in
+/// ` {key} close · {key} next · …` from the live `[scry_overlay]` keys, in
 /// priority order; whole entries are dropped from the low-priority end so
 /// the line fits `cells` (never cut mid-entry). `decodable`: a response
 /// body has a coding, so `decoded/raw` is offered.
 pub(crate) fn key_line(labels: &Labeler, cells: u16, decodable: bool) -> String {
-    let chain = [Context::Scry];
+    let chain = [Context::ScryOverlay];
     let entries: Vec<String> = [
         (Action::Cancel, "close"),
-        (Action::Scry(ScryCmd::NextDiff), "next"),
-        (Action::Scry(ScryCmd::PrevDiff), "prev"),
-        (Action::Scry(ScryCmd::Part), "req/resp"),
-        (Action::Scry(ScryCmd::Layout), "layout"),
-        (Action::Scry(ScryCmd::Mode), "words/bytes"),
-        (Action::Scry(ScryCmd::Decoded), "decoded/raw"),
-        (Action::Scry(ScryCmd::ToComparer), "to Comparer"),
+        (Action::ScryOverlay(ScryOverlayCmd::NextDiff), "next"),
+        (Action::ScryOverlay(ScryOverlayCmd::PrevDiff), "prev"),
+        (Action::ScryOverlay(ScryOverlayCmd::Part), "req/resp"),
+        (Action::ScryOverlay(ScryOverlayCmd::Layout), "layout"),
+        (Action::ScryOverlay(ScryOverlayCmd::Mode), "words/bytes"),
+        (Action::ScryOverlay(ScryOverlayCmd::Decoded), "decoded/raw"),
+        (Action::ScryOverlay(ScryOverlayCmd::ToTab), "to Scry tab"),
     ]
     .iter()
-    .filter(|(a, _)| decodable || *a != Action::Scry(ScryCmd::Decoded))
+    .filter(|(a, _)| decodable || *a != Action::ScryOverlay(ScryOverlayCmd::Decoded))
     .filter_map(|(a, verb)| {
         labels
             .primary_compact(a, &chain)
@@ -443,7 +459,7 @@ fn mib(len: usize) -> String {
 }
 
 /// The lines for a state with nothing to draw yet.
-fn state_lines(s: &Scry) -> Vec<String> {
+fn state_lines(s: &ScryOverlay) -> Vec<String> {
     let side = |a: bool| if a { "A" } else { "B" };
     match s.state() {
         ScryState::Missing { a, b } => {
@@ -513,7 +529,7 @@ fn state_lines(s: &Scry) -> Vec<String> {
 }
 
 /// The comparison body.
-fn render_body(s: &Scry, body: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+fn render_body(s: &ScryOverlay, body: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
     let Some(v) = s.view() else {
         teach(&state_lines(s), body, frame, theme);
         return;
@@ -597,7 +613,7 @@ fn pane_title(name: &str, label: &str, size: &str, cells: u16) -> String {
 
 /// The overlay title: `Scry · A: <label>  ↔  B: <label>`, the two labels
 /// cut evenly to fit `cells`.
-fn title(s: &Scry, cells: u16) -> String {
+fn title(s: &ScryOverlay, cells: u16) -> String {
     let full = escaped_text(&s.title());
     if width(&full) <= cells {
         return full;
@@ -613,7 +629,7 @@ fn title(s: &Scry, cells: u16) -> String {
 
 /// Draws the overlay over `area` (the whole screen).
 pub fn render(
-    s: &Scry,
+    s: &ScryOverlay,
     area: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,

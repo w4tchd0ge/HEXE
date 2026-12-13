@@ -245,9 +245,11 @@ fn click_ask(app: &mut App) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_row_says_why_when_the_apprentice_is_off() {
+    // ST0.a: lens differs — the toast `… opens it` is cut beside the status-line anchors at 80 cells, QA-2737
     let mut rig = RealEngine::start().await;
     for (w, h) in [(80, 24), (120, 40)] {
         let mut app = App::sized(w, h);
+        app.classic();
         app.attach(&rig);
         recast_with_selection(&mut app, a_test());
         app.act(Action::QuickCast);

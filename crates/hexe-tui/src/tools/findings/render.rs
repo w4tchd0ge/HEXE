@@ -416,6 +416,16 @@ fn render_list(
                 u16::try_from(columns::cells(&columns::clean(&before))).unwrap_or(0),
             );
             frame.set_cursor_position((cx_.min(end.saturating_sub(1)), y));
+            // Ctrl+A (E8): the selected text wears the selection tokens.
+            crate::line_input::paint_selection(
+                l,
+                0,
+                x.saturating_add(2),
+                y,
+                x.saturating_add(field_w),
+                theme,
+                frame.buffer_mut(),
+            );
         }
     }
     hits.push(
@@ -692,6 +702,16 @@ fn render_detail(
                         .min(content.x + content.width - 1);
                     frame.set_cursor_position((cx_, y));
                 }
+                // Ctrl+A (E8): the selected text wears the selection tokens.
+                crate::line_input::paint_selection(
+                    l,
+                    0,
+                    content.x,
+                    y,
+                    content.right(),
+                    theme,
+                    frame.buffer_mut(),
+                );
                 continue;
             }
         }

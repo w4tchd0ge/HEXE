@@ -119,8 +119,8 @@ fn the_walkthrough_follows_the_prompt_and_is_remembered() {
     // Match my terminal + Default.
     run.wait_for_text("Your colours");
     run.write(b"\r");
-    run.wait_for_text("Trust the CA");
-    run.wait_for_text("hexe-ca-cert.pem");
+    // The lens first start then asks how much help is wanted.
+    run.wait_for_text("Welcome to HEXE");
     let config = run.root().join("cfg/config.toml");
     let deadline = std::time::Instant::now() + EXIT;
     while !std::fs::read_to_string(&config)

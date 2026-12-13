@@ -182,7 +182,7 @@ impl Scanner {
             }
             return Some(self.passive_key(row));
         }
-        let task = self.tasks.iter().find(|t| t.id == row.task && t.id != 0);
+        let task = self.task_of(row);
         let at = match task.and_then(|t| t.record.as_ref().map(|r| (t, r))) {
             Some((t, r)) => format!("{} {}", r.spec.target, t.point_text()),
             None => format!("scan {} {}", row.task, v.context),
@@ -452,8 +452,21 @@ impl Scanner {
 
     /// The task an occurrence came from, when a scan raised it.
     pub(super) fn task_of(&self, occ: &IssueRow) -> Option<&ScanTask> {
+        self.task_index_of(occ).and_then(|i| self.tasks.get(i))
+    }
+
+    /// Where the task of `occ` is in the list. A stored-input surfacing
+    /// (SC8.c) names its task by the task-book id, so it finds a task
+    /// loaded from the project too (those share the request id `0`).
+    pub(super) fn task_index_of(&self, occ: &IssueRow) -> Option<usize> {
+        if let Some(t) = self.traced_of(occ.id) {
+            return self
+                .tasks
+                .iter()
+                .position(|x| x.record.as_ref().is_some_and(|r| r.id == t.scan));
+        }
         self.tasks
             .iter()
-            .find(|t| t.id == occ.task && t.id != 0 && occ.task != PASSIVE_TASK)
+            .position(|t| t.id == occ.task && t.id != 0 && occ.task != PASSIVE_TASK)
     }
 }

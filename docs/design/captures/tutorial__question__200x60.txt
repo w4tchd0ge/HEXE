@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
@@ -9,9 +10,9 @@
                  │                                                              │
                  │                                                              │
   Bench          │                                                              │
-  nothing pinned │                                                              │
-                 │                                                              │
-                 │                                                              │
+  Recast       0 │                                                              │
+  Ritual       0 │                                                              │
+  Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                              Select one in HTTP history
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
@@ -21,16 +22,15 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
                  │                                               ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                  │                                               ┃ How much help do you want? You can change this in Settings.        ┃
                  │                                               ┃                                                                    ┃
-                 │                        No traffic yet         ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
-                 │             Point your browser at 127.0.0.1:80┃  Live tips only             one line, when it is useful            ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  No tutorial                no tour and no tips                    ┃
-                 │                   Ctrl+T toggles intercept    ┃                                                                    ┃─────────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every next ┃ The demo shop runs on this machine. Nothing leaves it.             ┃
-                 │                                               ┃                                                                    ┃
+                 │                                               ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+                 │                        No traffic yet         ┃  Live tips only             one line, when it is useful            ┃
+                 │             Point your browser at 127.0.0.1:80┃  No tutorial                no tour and no tips                    ┃
+                 │     Get the CA certificate at http://127.0.0.1┃                                                                    ┃─────────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept    ┃ The demo shop runs on this machine. Nothing leaves it.             ┃
+                 │         Select a row · . pivots to every next ┃                                                                    ┃
                  │                                               ┃  [ Start ]                                                         ┃
                  │                                               ┃                                                                    ┃
                  │                                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

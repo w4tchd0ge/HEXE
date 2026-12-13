@@ -2,13 +2,13 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept   HTTP history   WebSockets history              
-┌ HTTP history ────────────────────────────────────────────┐
-│                      No traffic yet                      │
-│           Point your browser at 127.0.0.1:8080           │
-│   Get the CA certificate at http://127.0.0.1:8080/cert   │
-│                 Ctrl+T toggles intercept                 │
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
+                                                            
+                                                            
+                                                            
+                                                            
+                       No traffic yet                       
 ━ Apprentice ━ T1 · remote · api.examp…om:443 · not in use ━
  about  no selection attached                               
  Not ready · qwen on api.example.com:443 · remote           

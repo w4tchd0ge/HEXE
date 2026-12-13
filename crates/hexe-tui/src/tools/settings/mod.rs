@@ -30,6 +30,8 @@ mod keys_render;
 mod keys_ui;
 pub mod model;
 mod model_setup;
+pub mod plugin;
+mod plugin_render;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -52,6 +54,7 @@ use crate::config::edit::{ConfigFile, EditOp, EditValue, RestoreLine, SaveError,
 use crate::config::schema::{self, Guard, Kind, SectionId, Setting};
 use crate::config::{Config, ConfigError};
 use crate::dialog::{Button, Dialog, DialogId, Questions};
+use crate::engine::assets::AssetsReply;
 use crate::engine::{EngineHandle, EngineNotice, PathKind, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -60,6 +63,7 @@ use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::recast::input::{InputOutcome, LineInput};
 use crate::tools::tab::TabId;
+use crate::tools::target::scope::CompletionNote;
 use crate::tools::RenderCx;
 
 /// The Sections pane.
@@ -200,6 +204,12 @@ pub trait SettingsApi {
     fn reload(&self, dir: PathBuf) -> RequestId;
     /// Looks at a path; answered by [`EngineNotice::PathStat`].
     fn stat(&self, path: String) -> RequestId;
+    /// Completes a typed path off the UI thread (K4: `~` kept, bounded);
+    /// answered by [`EngineNotice::Assets`] with
+    /// [`AssetsReply::Completed`]. `None`: no engine to ask.
+    fn complete_path(&self, _typed: String) -> Option<RequestId> {
+        None
+    }
     /// Stores (`Some`) or removes (`None`) the built-in model's API key in
     /// the keychain (AP6); answered by `ApprenticeNotice::ApiKeySaved`.
     /// `None`: no engine to ask.
@@ -216,15 +226,48 @@ pub trait SettingsApi {
     fn test_model(&self, _cfg: crate::engine::apprentice::DriverConfig) -> Option<RequestId> {
         None
     }
+    /// Stores (`Some`) or removes (`None`) a plugin's secret in the
+    /// keychain (PC2); answered by [`EngineNotice::PluginSecretSaved`].
+    /// `None`: no engine to ask.
+    fn set_plugin_secret(
+        &self,
+        _key: String,
+        _field: String,
+        _value: Option<hexe_core::creds::Secret>,
+    ) -> Option<RequestId> {
+        None
+    }
+    /// Reads a plugin's secret for the reveal (PC2); answered by
+    /// [`EngineNotice::PluginSecret`].
+    fn reveal_plugin_secret(&self, _key: String, _field: String) -> Option<RequestId> {
+        None
+    }
 }
 
 impl SettingsApi for EngineHandle {
+    fn set_plugin_secret(
+        &self,
+        key: String,
+        field: String,
+        value: Option<hexe_core::creds::Secret>,
+    ) -> Option<RequestId> {
+        Some(self.plugin_settings().set_secret(key, field, value))
+    }
+
+    fn reveal_plugin_secret(&self, key: String, field: String) -> Option<RequestId> {
+        Some(self.plugin_settings().reveal_secret(key, field))
+    }
+
     fn save(&self, dir: PathBuf, edit: SettingsEdit) -> RequestId {
         self.save_settings(dir, edit)
     }
 
     fn reload(&self, dir: PathBuf) -> RequestId {
         self.reload_config(dir)
+    }
+
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        Some(self.assets().complete(typed))
     }
 
     fn stat(&self, path: String) -> RequestId {
@@ -365,6 +408,17 @@ struct Input {
     adding: Option<Adding>,
 }
 
+/// Tab completion of the open wordlist path (K4): the same completion the
+/// Target import prompt uses, asked off the UI thread.
+#[derive(Debug, Clone, Default)]
+struct PathComplete {
+    /// The completion in flight.
+    pending: Option<RequestId>,
+    /// What the last Tab found and the field text it describes (shown
+    /// under the row until the text changes).
+    found: Option<(String, CompletionNote)>,
+}
+
 /// The two steps of `+ add wordlist` (§4.6): the name, then the path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Adding {
@@ -409,6 +463,15 @@ impl std::fmt::Debug for Write {
     }
 }
 
+/// Every input is zeroed when it goes, the way `api_key::KeyInput` is: a
+/// plugin secret is typed here too, and which one held a secret is not
+/// worth tracking for the cost of zeroing a line (QA, PC2 review).
+impl Drop for Input {
+    fn drop(&mut self) {
+        self.line.wipe();
+    }
+}
+
 impl std::fmt::Debug for Input {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Input")
@@ -444,6 +507,9 @@ enum Pending {
     /// Remove the built-in model's API key from the keychain (AP6 review:
     /// asks first, Cancel the default).
     RemoveApiKey,
+    /// Remove a plugin's secret from the keychain (PC2 §18.5): the
+    /// section's config key and the field.
+    RemovePluginSecret(String, String),
 }
 
 /// How [`Settings::send_checked`] went.
@@ -481,6 +547,8 @@ pub struct Settings {
     /// Lines the Sections pane showed last frame.
     sec_rows: u16,
     input: Option<Input>,
+    /// Tab completion of the open wordlist path (K4).
+    path_complete: PathComplete,
     step: Option<StepRun>,
     /// When the debounced live check of the open input is due (QA-173).
     live_due: Option<Instant>,
@@ -521,6 +589,8 @@ pub struct Settings {
     preview: bool,
     /// Settings › Tutorial's tips (Q8), from the app.
     pub(crate) tutorial_rows: crate::tutorial::SettingsRows,
+    /// Plugin sections (PC2): the registry and what is open in one.
+    pub(crate) plugins: plugin::PluginState,
     /// Tests: the engine calls go here instead of `cx.engine()`.
     #[cfg(test)]
     pub(crate) test_api: Option<TestApi>,
@@ -568,6 +638,7 @@ impl Default for Settings {
             view_area: Rect::default(),
             sec_rows: 0,
             input: None,
+            path_complete: PathComplete::default(),
             step: None,
             live_due: None,
             #[cfg(test)]
@@ -592,6 +663,7 @@ impl Default for Settings {
             find_from: None,
             preview: false,
             tutorial_rows: crate::tutorial::SettingsRows::default(),
+            plugins: plugin::PluginState::default(),
             #[cfg(test)]
             test_api: None,
         }
@@ -646,13 +718,14 @@ impl Settings {
         // keymap editor (J2): listed with the editable sections.
         let listed =
             |s: &SectionId| s.editable() || matches!(s, SectionId::Wordlists | SectionId::Keymap);
-        v.extend(SectionId::ALL.into_iter().filter(listed).map(Some));
+        let registry = &self.plugins.registry;
+        v.extend(registry.builtin_sections().filter(listed).map(Some));
         // Editors are listed read-only in J5 (spec §13 tier 3), after the
         // separator with Tools, Actions, Project, Keymap and Files.
         v.push(None);
         v.extend(
-            SectionId::ALL
-                .into_iter()
+            registry
+                .builtin_sections()
                 .filter(|s| !listed(s) && *s != SectionId::Problems)
                 .map(Some),
         );
@@ -669,6 +742,7 @@ impl Settings {
                 place: place(f.error.path(), line),
                 message: self.short_error(&f.error),
                 jump: line.and_then(|l| self.row_at_line(l)),
+                plugin: None,
             });
         }
         if let Some(c) = &self.config {
@@ -679,9 +753,12 @@ impl Settings {
                     place: place(Some(&w.file), line),
                     message: w.message.clone(),
                     jump,
+                    plugin: None,
                 });
             }
         }
+        // PC2 §18.6: the values of loaded plugins that do not fit.
+        out.extend(self.plugin_problems());
         out
     }
 
@@ -695,7 +772,7 @@ impl Settings {
         {
             return (Some(u.line), Some((u.section, u.dotted())));
         }
-        for s in schema::SETTINGS {
+        for s in self.plugins.registry.all_rows() {
             let key = format!("{} ", s.key);
             let table = format!("[{}]", s.path.join("."));
             if message.starts_with(&table) && message.contains(&key) {
@@ -707,8 +784,9 @@ impl Settings {
 
     /// The setting whose value is on `line` of the file.
     fn row_at_line(&self, line: usize) -> Option<(SectionId, String)> {
-        schema::SETTINGS
-            .iter()
+        self.plugins
+            .registry
+            .all_rows()
             .find(|s| self.file.line(s) == Some(line))
             .map(|s| (s.section, s.dotted()))
             .or_else(|| {
@@ -780,6 +858,89 @@ impl Settings {
             Adding::Path => Some(i.target.key.as_str()),
         };
         Some((name, &i.line, i.error.as_deref()))
+    }
+
+    /// Whether the open input is a wordlist's path (K4: Tab completes it).
+    pub fn completes_path(&self) -> bool {
+        self.input
+            .as_ref()
+            .is_some_and(|i| i.target.path == [WORDLISTS] && i.adding != Some(Adding::Name))
+    }
+
+    /// What the last Tab found for the open wordlist path, while the field
+    /// still holds the text it was asked for (K4).
+    pub fn path_candidates(&self) -> Option<&CompletionNote> {
+        let (text, note) = self.path_complete.found.as_ref()?;
+        let i = self.input.as_ref().filter(|_| self.completes_path())?;
+        (i.line.text() == text).then_some(note)
+    }
+
+    /// Tab in the open wordlist path (K4): asks for the completion. False
+    /// when there is nothing to complete (an empty field, no engine, or
+    /// the last Tab found nothing for this text), so Tab leaves the field
+    /// as it always did.
+    fn complete_path(&mut self, api: Option<&dyn SettingsApi>) -> bool {
+        if !self.completes_path() {
+            return false;
+        }
+        let Some(typed) = self.input.as_ref().map(|i| i.line.text().to_owned()) else {
+            return false;
+        };
+        if typed.is_empty() || matches!(self.path_candidates(), Some(CompletionNote::NoMatch)) {
+            return false;
+        }
+        let Some(request) = api.and_then(|a| a.complete_path(typed)) else {
+            return false;
+        };
+        self.path_complete.pending = Some(request);
+        true
+    }
+
+    /// A completion's answer (K4): the field takes the completed text when
+    /// it still holds what was asked for (typing since then wins); several
+    /// names, or none, are listed under the row.
+    fn path_completed(&mut self, typed: &str, c: &hexe_core::assets::Completion, cx: &mut ToolCx) {
+        self.path_complete.pending = None;
+        if !self.completes_path() {
+            return;
+        }
+        let Some(input) = self.input.as_mut() else {
+            return;
+        };
+        if input.line.text() != typed {
+            return;
+        }
+        if c.text != typed {
+            input.line = LineInput::new(&c.text);
+        }
+        let note = match c.matches.len() {
+            0 => Some(CompletionNote::NoMatch),
+            1 if !c.more => None,
+            _ => Some(CompletionNote::Names(c.matches.clone(), c.more)),
+        };
+        self.path_complete.found = note.map(|n| (input.line.text().to_owned(), n));
+        if c.text != typed {
+            self.live_check(cx);
+        }
+    }
+
+    /// A click on candidate `n` of the listed names (K4): the path's last
+    /// component becomes that name.
+    fn path_pick(&mut self, n: usize, cx: &mut ToolCx) {
+        let Some(CompletionNote::Names(names, _)) = self.path_candidates() else {
+            return;
+        };
+        let Some(name) = names.get(n).cloned() else {
+            return;
+        };
+        let Some(input) = self.input.as_mut() else {
+            return;
+        };
+        let text = input.line.text();
+        let head = text.rfind('/').map_or("", |i| text.get(..=i).unwrap_or(""));
+        input.line = LineInput::new(&format!("{head}{name}"));
+        self.path_complete.found = None;
+        self.live_check(cx);
     }
 
     /// The open input's line and error for key `dotted`, if one is open.
@@ -867,6 +1028,16 @@ impl Settings {
                     crate::config::edit::raw_value(text, &[WORDLISTS], &target.key)
                 })
             }
+            // PC2: a plugin field, read from `[plugins.<key>]`.
+            None if target.path.first().map(String::as_str)
+                == Some(crate::config::registry::PLUGINS_TABLE) =>
+            {
+                target
+                    .path
+                    .get(1)
+                    .and_then(|key| self.file.plugin_raw(key, &target.key))
+                    .map(|(raw, _)| raw.to_owned())
+            }
             None => self
                 .file
                 .unknown
@@ -940,6 +1111,11 @@ impl Settings {
 
     /// The rows of `section`.
     pub fn rows(&self, section: SectionId) -> Vec<Row> {
+        // PC2: a plugin section shows its fields, whatever built-in the
+        // list would return to.
+        if let Some(sec) = self.plugin_section() {
+            return self.plugin_rows(sec);
+        }
         render::rows(self, section)
     }
 
@@ -958,6 +1134,7 @@ impl Settings {
     /// The selected row's target (a setting, a wordlist or an unknown key).
     fn selected_target(&self) -> Option<Target> {
         match self.selected()? {
+            Row::Plugin(_) => self.plugin_selected_target(),
             Row::Setting(s) => Some(Target::of(s)),
             Row::Wordlist(name) => Some(Self::wordlist_target(&name)),
             Row::Unknown(i) => self.file.unknown.get(i).map(|u| Target {
@@ -986,6 +1163,12 @@ impl Settings {
             || self.keys.capture.is_some()
             || self.keys_searching()
             || self.find.is_some()
+            // PC2: an item being typed in the list and map editor.
+            || self
+                .plugins
+                .editor
+                .as_ref()
+                .is_some_and(|e| e.input.is_some())
     }
 
     /// The keys of the Sections rows as drawn (`shell.md` L19 "second-level
@@ -1161,16 +1344,25 @@ impl Settings {
             self.undo.extend(undo);
             return false;
         }
-        if write.origin != Origin::Reset {
-            // A Restore (undo of a removal) carries the value as raw text; the
-            // guard still judges it, so undoing back onto an unsafe value asks.
-            let guard_value = match &write.op {
-                EditOp::Set(v) => Some(v.clone()),
-                EditOp::Restore(r) => Some(EditValue::Raw(r.value.clone())),
-                EditOp::Remove => None,
+        if let Some(s) = write.target.setting {
+            // The value the write lands on. A Restore (undo of a removal)
+            // carries it as raw text; a removal (a reset, or a write of the
+            // default) lands on the default, which is itself an unsafe value
+            // for `upstream_tls_verify` (off by default, playtest B1).
+            let landing = match &write.op {
+                EditOp::Set(v) => Some(Val::landing(v)),
+                EditOp::Restore(r) => Some(Val::landing(&EditValue::Raw(r.value.clone()))),
+                EditOp::Remove => schema::default_of(s).map(Val::of_toml),
             };
-            if let (Some(s), Some(v)) = (write.target.setting, guard_value.as_ref()) {
-                let val = Val::landing(v);
+            // A write that changes nothing in effect (dropping an explicit
+            // `false` that is also the default, or undoing that) never asks.
+            // Judged against the file, not a pending step.
+            let current = match self.current_raw(s) {
+                Some(raw) => Some(Val::parse(&raw)),
+                None => schema::default_of(s).map(Val::of_toml),
+            };
+            let changes = landing != current;
+            if let Some(val) = landing.filter(|_| changes) {
                 if let Some(g) = guard_trips(s, &val) {
                     let d = guard_dialog(g, &val);
                     self.questions
@@ -1463,12 +1655,31 @@ impl Settings {
         let keep_keys = self.keep_key_selection();
         self.config = Some(Arc::clone(config));
         self.failure = None;
-        self.shown.clear();
+        // What a write still in flight will leave stays shown: a reload
+        // that an earlier write caused must not hide it, or the next edit
+        // (a list's next item) is built on the older text and the queued
+        // ones are lost (QA-2707).
+        let pending: std::collections::HashSet<String> = self
+            .inflight
+            .iter()
+            .flat_map(|f| {
+                std::iter::once(f.write.target.dotted())
+                    .chain(f.write.also.iter().map(|a| a.target.dotted()))
+            })
+            .collect();
+        self.shown.retain(|k, _| pending.contains(k));
         self.file = FileView::build(config.sources.config.as_deref());
         if let Some(input) = &mut self.input {
             let now = match input.target.setting {
                 Some(s) => self.file.raw(s).map(str::to_owned),
-                None => None,
+                // PC2: a plugin field's raw value in its table.
+                None => match input.target.path.as_slice() {
+                    [table, key] if table == crate::config::registry::PLUGINS_TABLE => self
+                        .file
+                        .plugin_raw(key, &input.target.key)
+                        .map(|(r, _)| r.to_owned()),
+                    _ => None,
+                },
             };
             if now != input.expect && input.conflict.is_none() {
                 input.conflict = Some(now);
@@ -1560,7 +1771,7 @@ impl Settings {
                 api.stat(path);
             }
         }
-        for s in schema::settings_in(self.section) {
+        for s in self.plugins.registry.rows(self.section) {
             if !matches!(s.kind, Kind::Path { .. }) {
                 continue;
             }
@@ -1586,6 +1797,16 @@ impl Settings {
 
     /// Shows `section` with its first row selected.
     fn open_section(&mut self, section: SectionId, api: Option<&dyn SettingsApi>) {
+        // PC2: leaving a plugin section closes what was open in it.
+        if self.plugins.selected.take().is_some() {
+            self.plugins.editor = None;
+            self.plugins.shown = None;
+            self.plugins.step = None;
+            self.row = 0;
+            self.scroll = 0;
+            self.reveal = None;
+            self.row_errors.clear();
+        }
         if self.section != section {
             self.section = section;
             self.row = 0;
@@ -1641,23 +1862,38 @@ impl Settings {
     }
 
     fn move_section(&mut self, d: isize, api: Option<&dyn SettingsApi>) {
-        let list = self.sections();
-        let Some(at) = list.iter().position(|s| *s == Some(self.section)) else {
+        use plugin::SectionRow;
+        let list = self.section_list();
+        let sel = self.selected_section_row();
+        let Some(at) = list.iter().position(|s| *s == sel) else {
             return;
         };
-        let mut i = at;
-        while let Some(n) = i.checked_add_signed(d).filter(|n| *n < list.len()) {
+        // A step larger than the list lands on its first or last section.
+        let last = list.len().saturating_sub(1);
+        let mut i = at
+            .saturating_add_signed(d)
+            .min(last)
+            .saturating_add_signed(-d.signum());
+        if d.unsigned_abs() <= 1 {
+            i = at;
+        }
+        while let Some(n) = i.checked_add_signed(d.signum()).filter(|n| *n < list.len()) {
             i = n;
-            if let Some(Some(s)) = list.get(n) {
-                self.open_section(*s, api);
-                let h = usize::from(self.sec_rows.max(1));
-                if n < self.sec_scroll {
-                    self.sec_scroll = n;
-                } else if n >= self.sec_scroll + h {
-                    self.sec_scroll = n + 1 - h;
+            match list.get(n) {
+                Some(SectionRow::Builtin(s)) => self.open_section(*s, api),
+                Some(SectionRow::Plugin(key)) => {
+                    let key = key.clone();
+                    self.open_plugin(&key);
                 }
-                return;
+                _ => continue,
             }
+            let h = usize::from(self.sec_rows.max(1));
+            if n < self.sec_scroll {
+                self.sec_scroll = n;
+            } else if n >= self.sec_scroll + h {
+                self.sec_scroll = n + 1 - h;
+            }
+            return;
         }
     }
 
@@ -1791,7 +2027,9 @@ impl Settings {
         let val = match s.kind {
             // SC2: a list row's comma-separated text is a TOML array; an
             // empty one removes the key (its default is none).
-            Kind::Str { .. } if s.is_list() => Val::Other(if t.is_empty() {
+            // A list with a default of its own (B8: `[proxy] history_hide`)
+            // has an empty value that differs from it: `[]` is written.
+            Kind::Str { .. } if s.is_list() => Val::Other(if t.is_empty() && s.unset.is_some() {
                 String::new()
             } else {
                 model::list_toml(t)
@@ -1827,6 +2065,10 @@ impl Settings {
     /// config, so it is debounced ([`LIVE_DEBOUNCE`], QA-173) and run by
     /// [`Self::flush_live_check`] once typing settles.
     fn live_check(&mut self, cx: &mut ToolCx) {
+        if self.plugin_input_open() {
+            self.plugin_live_check();
+            return;
+        }
         if let Some(i) = self
             .input
             .as_ref()
@@ -1871,6 +2113,10 @@ impl Settings {
     fn commit_input(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
         // F-KA-11: an entered secret is masked as soon as it is entered.
         self.reveal = None;
+        if self.plugin_input_open() {
+            self.plugin_commit_input(false, api, cx);
+            return;
+        }
         // `+ add wordlist`, step 1: a valid new name moves to the path.
         if let Some(i) = self
             .input
@@ -1938,6 +2184,10 @@ impl Settings {
 
     /// A click elsewhere while the input is open (§4.9): commit if valid.
     fn leave_input(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        if self.plugin_input_open() {
+            self.plugin_commit_input(true, api, cx);
+            return;
+        }
         // A half-typed new wordlist is dropped, never written.
         if self.input.as_ref().is_some_and(|i| i.adding.is_some()) {
             self.input = None;
@@ -1986,6 +2236,43 @@ impl Settings {
             self.input = None;
             return Handled::Yes;
         }
+        // K4: in a wordlist's path Tab completes; a click on a listed name
+        // takes it. Shift+Tab (and Tab with nothing to complete) leaves the
+        // field.
+        if matches!(action, Action::FocusNext) && self.complete_path(api) {
+            return Handled::Yes;
+        }
+        // QA-2916: leaving by Tab or Shift+Tab ends the input as a click
+        // elsewhere does (commit if valid, §4.9), then the focus moves.
+        // The pane focus moved while the field stayed open and kept taking
+        // the typing: two owners of the keyboard.
+        if matches!(action, Action::FocusNext | Action::FocusPrev) {
+            let dropped = self
+                .input
+                .as_ref()
+                .is_some_and(|i| i.adding.is_some() && !i.line.text().is_empty());
+            self.leave_input(api, cx);
+            if dropped {
+                // A new wordlist is only written by Enter; say it went.
+                cx.toast("New wordlist dropped · not saved", ToastLevel::Info);
+            }
+            return Handled::No;
+        }
+        if let Action::Settings(SettingsCmd::PathPick(n)) = action {
+            self.path_pick(*n, cx);
+            return Handled::Yes;
+        }
+        // The press on a listed name is not a click away from the field:
+        // its release picks the name.
+        if let Action::Click(at) | Action::DoubleClick(at) = action {
+            if matches!(
+                &at.target,
+                Some(HitTarget::Button(a))
+                    if matches!(**a, Action::Settings(SettingsCmd::PathPick(_)))
+            ) {
+                return Handled::Yes;
+            }
+        }
         // Clicks leave the input (commit if valid) and then act.
         if matches!(
             action,
@@ -2015,6 +2302,10 @@ impl Settings {
 
     /// `→`/`←` (`big`: ×10) on the selected setting.
     fn step(&mut self, forward: bool, big: bool, wrap: bool, cx: &mut ToolCx) {
+        if self.plugin_field().is_some() {
+            self.with_api(cx, |t, api, cx| t.plugin_step(forward, big, wrap, api, cx));
+            return;
+        }
         let Some(s) = self.selected_setting() else {
             self.read_only_toast(cx);
             return;
@@ -2093,6 +2384,7 @@ impl Settings {
 
     /// Writes a due step run.
     fn flush_step(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        self.plugin_flush_step(api, cx);
         let Some(run) = self.step.take() else { return };
         let w = self.write_value(run.setting, &run.value, Origin::OneShot);
         let _ = self.commit(w, api, cx);
@@ -2100,6 +2392,10 @@ impl Settings {
 
     /// Toggles the selected bool / next enum value (wrapping).
     fn toggle(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        if self.plugin_field().is_some() {
+            self.plugin_toggle(api, cx);
+            return;
+        }
         let Some(s) = self.selected_setting() else {
             self.read_only_toast(cx);
             return;
@@ -2130,6 +2426,10 @@ impl Settings {
     fn reset(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
         if self.on_api_key_row() {
             self.remove_api_key(false, api, cx);
+            return;
+        }
+        // PC2: a plugin secret asks first and leaves the keychain.
+        if self.plugin_reset(false, api, cx) {
             return;
         }
         let Some(target) = self.selected_target() else {
@@ -2205,6 +2505,10 @@ impl Settings {
     }
 
     fn toggle_reveal(&mut self, cx: &mut ToolCx) {
+        if self.plugin_field().is_some() {
+            self.with_api(cx, |t, api, cx| t.plugin_reveal(api, cx));
+            return;
+        }
         let Some(s) = self.selected_setting().filter(|s| s.kind == Kind::Secret) else {
             cx.toast("Nothing to show here", ToastLevel::Info);
             return;
@@ -2220,6 +2524,7 @@ impl Settings {
     /// Copies the selected value (secrets only while shown).
     fn copy_value(&self, cx: &mut ToolCx) {
         match self.selected() {
+            Some(Row::Plugin(_)) => self.plugin_copy(cx),
             Some(Row::Setting(s)) => {
                 if s.kind == Kind::Secret && !self.revealed(&s.dotted()) {
                     cx.toast_keys(
@@ -2302,6 +2607,7 @@ impl Settings {
                 Kind::Enum(_) => self.value_menu(s, cx),
                 _ => self.open_input(None, cx),
             },
+            Some(Row::Plugin(_)) => self.plugin_edit(api, cx),
             Some(Row::Button(b, _)) => return self.button(b, api, cx),
             Some(Row::Tip(n)) => {
                 return Handled::Instead(Action::Tutorial(crate::tutorial::TutorialCmd::TipBox(n)))
@@ -2378,18 +2684,24 @@ impl Settings {
     pub fn problem_outcome(&self, p: &model::Problem) -> String {
         match &p.jump {
             Some((section, key)) => {
-                let label = schema::SETTINGS
-                    .iter()
-                    .find(|s| s.dotted() == *key)
+                let label = self
+                    .plugins
+                    .registry
+                    .find_dotted(key)
                     .map_or_else(|| key.clone(), |s| s.label.to_owned());
                 format!("Enter goes to {} › {label}", section.title())
             }
+            None if p.plugin.is_some() => "Enter goes to the plugin's setting".to_owned(),
             None => format!("Not a setting · fix it in {}", problem_file(p)),
         }
     }
 
     fn jump(&mut self, i: usize, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
         let problems = self.problems();
+        if let Some((key, field)) = problems.get(i).and_then(|p| p.plugin.clone()) {
+            self.jump_plugin(&key, Some(&field));
+            return;
+        }
         let Some((section, key)) = problems.get(i).and_then(|p| p.jump.clone()) else {
             let file = problems.get(i).map_or("config.toml", problem_file);
             cx.toast(
@@ -2461,6 +2773,10 @@ impl Settings {
 
     fn pick(&mut self, row: usize, choice: usize, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
         self.select_row(row);
+        if self.plugin_field().is_some() {
+            self.plugin_pick(choice, api, cx);
+            return;
+        }
         let Some(s) = self.selected_setting() else {
             return;
         };
@@ -2506,12 +2822,17 @@ impl Settings {
                 return Handled::Yes;
             }
         }
+        if self.plugins.editor.is_some() {
+            if let Some(h) = self.editor_action(action, api, cx) {
+                return h;
+            }
+        }
         if self.input.is_some() {
             if let Handled::Yes = self.input_action(action, api, cx) {
                 return Handled::Yes;
             }
         }
-        if self.section == SectionId::Keymap {
+        if self.section == SectionId::Keymap && self.plugins.selected.is_none() {
             if let Some(h) = self.keys_action(action, api, cx) {
                 return h;
             }
@@ -2581,6 +2902,9 @@ impl Settings {
                 // the section list, as Esc does.
                 Key::Left
                     if fields
+                        && !self.plugin_field().is_some_and(|(_, f)| {
+                            !f.secret && crate::ui::kit::form::steppable(&f.kind)
+                        })
                         && !self.selected_setting().is_some_and(|s| {
                             matches!(
                                 s.kind,
@@ -2594,7 +2918,16 @@ impl Settings {
                     self.panes.set_focus(SECTIONS);
                 }
                 Key::Char(c) if fields && (c.is_ascii_digit() || *c == '-' || *c == '.') => {
-                    if self.selected_setting().is_some_and(|s| {
+                    if self.plugin_field().is_some_and(|(_, f)| {
+                        !f.secret
+                            && matches!(
+                                f.kind,
+                                hexe_core::field::FieldKind::Int { .. }
+                                    | hexe_core::field::FieldKind::Float { .. }
+                            )
+                    }) {
+                        self.plugin_open_input(Some(*c), cx);
+                    } else if self.selected_setting().is_some_and(|s| {
                         matches!(
                             s.kind,
                             Kind::Int { .. } | Kind::Float { .. } | Kind::AutoOrInt { .. }
@@ -2610,14 +2943,42 @@ impl Settings {
                 match Self::row_hit(at) {
                     Some((SECTIONS, row)) => {
                         self.panes.set_focus(SECTIONS);
-                        if let Some(Some(s)) = self.sections().get(row) {
-                            self.open_section(*s, api);
+                        match self.section_list().get(row) {
+                            Some(plugin::SectionRow::Builtin(s)) => self.open_section(*s, api),
+                            Some(plugin::SectionRow::Plugin(key)) => {
+                                let key = key.clone();
+                                self.open_plugin(&key);
+                            }
+                            // A heading is not a target.
+                            _ => {}
                         }
                     }
                     Some((_, row)) => {
                         let again = self.panes.focus() == FIELDS && self.row == row;
                         self.panes.set_focus(FIELDS);
                         self.select_row(row);
+                        // PC2: a plugin row. A box flips on one click; a
+                        // click on the selected row (or a double click)
+                        // does what `Enter` does, once per click pair.
+                        if let Some((_, f)) = self.plugin_field() {
+                            let is_bool = !f.secret
+                                && matches!(f.kind, hexe_core::field::FieldKind::Bool { .. });
+                            let is_choice = !f.secret
+                                && matches!(f.kind, hexe_core::field::FieldKind::Choice { .. });
+                            if is_bool {
+                                if !double {
+                                    self.plugin_toggle(api, cx);
+                                }
+                                return Handled::Yes;
+                            }
+                            let again = again && !is_choice;
+                            let act = if double { !self.click_acted } else { again };
+                            self.click_acted = !double && again;
+                            if act {
+                                self.plugin_edit(api, cx);
+                            }
+                            return Handled::Yes;
+                        }
                         let Some(s) = self.selected_setting() else {
                             return Handled::Yes;
                         };
@@ -2676,7 +3037,7 @@ impl Settings {
             return None;
         }
         self.sections().into_iter().flatten().find_map(|section| {
-            self.rows(section)
+            render::rows(self, section)
                 .iter()
                 .position(|r| match r {
                     Row::Setting(s) => {
@@ -2711,6 +3072,14 @@ impl Settings {
                 if let Some((section, row)) = self.find_setting(&text) {
                     self.open_section(section, None);
                     self.select_row(row);
+                } else if let Some((key, row)) =
+                    self.find_plugin_field(text.trim().to_lowercase().as_str())
+                {
+                    // PC2 §18.1: plugin rows are searched last, so the
+                    // first match is a built-in one whenever there is one.
+                    if !text.trim().is_empty() && self.open_plugin(&key) {
+                        self.select_row(row);
+                    }
                 }
             }
             InputOutcome::Ignored => {
@@ -2740,6 +3109,7 @@ impl Settings {
                 | SettingsCmd::OpenFile
                 | SettingsCmd::Button(_)
                 | SettingsCmd::MenuPick(_)
+                | SettingsCmd::OpenPlugin(_)
         );
         if cmd == SettingsCmd::Edit && self.focus() == SECTIONS {
             self.panes.set_focus(FIELDS);
@@ -2801,6 +3171,16 @@ impl Settings {
             | SettingsCmd::PrevValueBig => {
                 let forward = matches!(cmd, SettingsCmd::NextValue | SettingsCmd::NextValueBig);
                 let big = matches!(cmd, SettingsCmd::NextValueBig | SettingsCmd::PrevValueBig);
+                // PC2: a plugin field steps by its kind; `←` on one that
+                // has no step goes back to the list.
+                if let Some((_, f)) = self.plugin_field() {
+                    if !f.secret && crate::ui::kit::form::steppable(&f.kind) {
+                        self.plugin_step(forward, big, false, api, cx);
+                    } else if !forward {
+                        self.panes.set_focus(SECTIONS);
+                    }
+                    return Handled::Yes;
+                }
                 // `←` on a row without a value to step goes back (§3.3).
                 let steppable = self.selected_setting().is_some_and(|s| {
                     !matches!(s.kind, Kind::Str { .. } | Kind::Path { .. } | Kind::Secret)
@@ -2841,6 +3221,9 @@ impl Settings {
                 self.select_row(row);
                 self.toggle(api, cx);
             }
+            // Only meaningful while a wordlist's path is typed (handled
+            // by the input); stale otherwise.
+            SettingsCmd::PathPick(_) => {}
             SettingsCmd::StepAt(row, forward) => {
                 self.select_row(row);
                 self.step(forward, false, false, cx);
@@ -2852,6 +3235,39 @@ impl Settings {
             SettingsCmd::Button(b) => return self.button(b, api, cx),
             SettingsCmd::ShowPane(p) => {
                 self.panes.set_focus(p);
+            }
+            SettingsCmd::OpenPlugin(n) => {
+                let key = self
+                    .plugins
+                    .registry
+                    .plugins()
+                    .get(usize::from(n))
+                    .map(|p| p.key.clone());
+                match key {
+                    Some(key) => {
+                        self.jump_plugin(&key, None);
+                    }
+                    None => cx.toast("No plugin has settings", ToastLevel::Info),
+                }
+            }
+            SettingsCmd::EditAt(row) => {
+                self.select_row(row);
+                return self.edit(api, cx);
+            }
+            // The list editor's commands, with no editor open.
+            SettingsCmd::MoveUp
+            | SettingsCmd::MoveDown
+            | SettingsCmd::EditorRow(_)
+            | SettingsCmd::EditorMove(..)
+            | SettingsCmd::EditorRemove(_)
+            | SettingsCmd::EditorAdd
+            | SettingsCmd::EditorClose => {}
+            SettingsCmd::SectionsEnd => {
+                self.sec_scroll = self
+                    .section_list()
+                    .len()
+                    .saturating_sub(usize::from(self.sec_rows.max(1)));
+                self.panes.set_focus(SECTIONS);
             }
         }
         Handled::Yes
@@ -2876,19 +3292,44 @@ impl Settings {
             EngineNotice::PathStat { path, kind, .. } => {
                 self.stats.insert(path.clone(), *kind);
             }
+            // K4: the answer to a Tab in a wordlist's path.
+            EngineNotice::Assets { request, result }
+                if self.path_complete.pending == Some(*request) =>
+            {
+                match result {
+                    Ok(AssetsReply::Completed { typed, completion }) => {
+                        self.path_completed(typed, completion, cx);
+                    }
+                    _ => self.path_complete.pending = None,
+                }
+            }
             EngineNotice::Apprentice(_) => {
                 self.model_notice(notice);
                 self.api_key_notice(notice, api, cx);
             }
+            // PC2: the plugin sections, their problems and secrets.
+            EngineNotice::PluginSettings(update) => self.on_plugin_settings(update, cx),
+            EngineNotice::PluginSecretSaved {
+                request, result, ..
+            } => self.on_plugin_secret_saved(*request, result, cx),
+            EngineNotice::PluginSecret {
+                request,
+                key,
+                field,
+                value,
+            } => self.on_plugin_secret(*request, key, field, value.as_ref(), cx),
             _ => {}
         }
     }
 
     /// [`crate::tools::Lifecycle::on_tick`] with an explicit api (tests).
     pub fn tick_with(&mut self, now: Instant, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
-        if self.step.as_ref().is_some_and(|s| s.due <= now) {
+        if self.step.as_ref().is_some_and(|s| s.due <= now)
+            || self.plugins.step.as_ref().is_some_and(|s| s.due <= now)
+        {
             self.flush_step(api, cx);
         }
+        self.plugin_tick();
         if self.live_due.is_some_and(|due| due <= now) {
             self.flush_live_check();
         }
@@ -2913,6 +3354,12 @@ impl Settings {
                 }
                 return;
             }
+            Some(Pending::RemovePluginSecret(key, field)) => {
+                if confirmed {
+                    self.plugin_remove_secret(&key, &field, api, cx);
+                }
+                return;
+            }
             None => return,
         };
         let undo = undo.map(|u| *u);
@@ -2933,7 +3380,9 @@ impl Settings {
         let target = self.selected_target();
         let set = target.as_ref().is_some_and(|t| self.expect_of(t).is_some());
         let wordlist = matches!(row, Some(Row::Wordlist(_)));
-        let editable = (setting.is_some() || wordlist) && self.read_only_reason().is_none();
+        let plugin_field = self.plugin_field();
+        let editable = (setting.is_some() || wordlist || plugin_field.is_some())
+            && self.read_only_reason().is_none();
         let mut entries: Vec<Entry> = vec![
             Item::new(Action::Settings(SettingsCmd::Edit))
                 .enabled_if(editable, "read-only")
@@ -2941,7 +3390,15 @@ impl Settings {
             Item::new(Action::Settings(SettingsCmd::Toggle))
                 .enabled_if(
                     editable
-                        && setting.is_some_and(|s| matches!(s.kind, Kind::Bool | Kind::Enum(_))),
+                        && (setting.is_some_and(|s| matches!(s.kind, Kind::Bool | Kind::Enum(_)))
+                            || plugin_field.is_some_and(|(_, f)| {
+                                !f.secret
+                                    && matches!(
+                                        f.kind,
+                                        hexe_core::field::FieldKind::Bool { .. }
+                                            | hexe_core::field::FieldKind::Choice { .. }
+                                    )
+                            })),
                     "not a choice",
                 )
                 .into(),
@@ -2956,8 +3413,12 @@ impl Settings {
                 .enabled_if(set && target.is_some(), "not set")
                 .into(),
         ];
-        if setting.is_some_and(|s| s.kind == Kind::Secret) {
-            let shown = setting.is_some_and(|s| self.revealed(&s.dotted()));
+        if setting.is_some_and(|s| s.kind == Kind::Secret)
+            || plugin_field.is_some_and(|(_, f)| f.secret)
+        {
+            let shown = setting.is_some_and(|s| self.revealed(&s.dotted()))
+                || plugin_field
+                    .is_some_and(|(s, f)| self.plugin_secret_shown(&s.key, &f.key).is_some());
             entries.push(
                 Item::new(Action::Settings(SettingsCmd::Reveal))
                     .label(if shown { "Hide" } else { "Show" })
@@ -3002,7 +3463,9 @@ fn canonical_keymap_key(target: &Target) -> Option<(Context, String)> {
         return None;
     }
     let table = target.path.first().map(String::as_str)?;
-    let ctx = crate::keymap::legacy::legacy_context(table).or_else(|| Context::from_name(table))?;
+    let ctx = crate::keymap::legacy::moved_context(table, &target.key)
+        .or_else(|| crate::keymap::legacy::legacy_context(table))
+        .or_else(|| Context::from_name(table))?;
     let id = crate::keymap::legacy::legacy_id(&target.key).unwrap_or_else(|| target.key.clone());
     Some((ctx, id))
 }
@@ -3140,7 +3603,7 @@ pub fn guard_copy(g: Guard, val: &Val) -> (String, &'static str, &'static str) {
         Guard::StopVerifying => (
             "Stop verifying upstream certificates?".to_owned(),
             "hexe then accepts any certificate from the servers you test, which hides \
-             man-in-the-middle attacks on you. Only for hosts with self-signed certificates.",
+             man-in-the-middle attacks on you. Off is the default.",
             "Stop verifying",
         ),
         Guard::SkipCertChecks => (
@@ -3233,7 +3696,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Settings),
         settings_section: None,
         lens: Cow::Borrowed(&[]),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -3266,7 +3729,13 @@ impl ToolView for Settings {
             _ if self.input.is_some()
                 || self.api_key.input.is_some()
                 || self.keys_searching()
-                || self.find.is_some() =>
+                || self.find.is_some()
+                // PC2: an item being typed in the list and map editor.
+                || self
+                    .plugins
+                    .editor
+                    .as_ref()
+                    .is_some_and(|e| e.input.is_some()) =>
             {
                 vec![
                     Context::TextInput,
@@ -3341,6 +3810,23 @@ impl ToolView for Settings {
                 Kind::Secret => HINTS_SECRET,
                 Kind::Str { .. } | Kind::Path { .. } => HINTS_TEXT,
             },
+            Some(Row::Plugin(_)) => match self.plugin_field() {
+                Some((s, f)) if f.secret => {
+                    if self.plugin_secret_shown(&s.key, &f.key).is_some() {
+                        HINTS_SECRET_SHOWN
+                    } else {
+                        HINTS_SECRET
+                    }
+                }
+                Some((_, f)) => match f.kind {
+                    hexe_core::field::FieldKind::Bool { .. } => HINTS_BOOL,
+                    hexe_core::field::FieldKind::Choice { .. } => HINTS_ENUM,
+                    hexe_core::field::FieldKind::Int { .. }
+                    | hexe_core::field::FieldKind::Float { .. } => HINTS_NUMBER,
+                    _ => HINTS_TEXT,
+                },
+                None => HINTS_READ_ONLY,
+            },
             Some(Row::Unknown(_)) => HINTS_UNKNOWN,
             Some(Row::Wordlist(_)) => HINTS_WORDLIST,
             Some(Row::ApiKey) => HINTS_API_KEY,
@@ -3353,9 +3839,13 @@ impl ToolView for Settings {
 
     /// UX §16.8 #1: with the settings list focused the status bar names
     /// the section (`Settings › Mouse`), not the pane again.
-    fn focused_title(&self) -> &'static str {
+    fn focused_title(&self) -> &str {
         if self.focus() == SECTIONS {
             "Sections"
+        } else if self.plugins.selected.is_some() {
+            // PC2: never a built-in's name over a plugin's rows; the
+            // section's own cleaned title (§18.2).
+            &self.plugins.crumb
         } else {
             self.section.title()
         }
@@ -3365,8 +3855,9 @@ impl ToolView for Settings {
         // The wheel scrolls; it never changes a value (§4.3).
         let d = isize::try_from(delta).unwrap_or(0);
         if pane == SECTIONS {
+            // The plugin block too (QA-2702).
             let max = self
-                .sections()
+                .section_list()
                 .len()
                 .saturating_sub(usize::from(self.sec_rows.max(1)));
             self.sec_scroll = self.sec_scroll.saturating_add_signed(d).min(max);
@@ -3493,6 +3984,7 @@ impl crate::tools::Lifecycle for Settings {
     fn deadline(&self) -> Option<Instant> {
         [
             self.step.as_ref().map(|s| s.due),
+            self.plugins.step.as_ref().map(|s| s.due),
             self.reveal.as_ref().map(|(_, t)| *t),
             self.live_due,
         ]

@@ -103,4 +103,32 @@ pub enum ScanError {
     /// The run was cancelled.
     #[error("scan cancelled")]
     Cancelled,
+    /// A required scan-time parameter (`[check.params]`, SC5.a) has no value
+    /// and no default: refused before anything is sent.
+    #[error("check {check} needs a value for {}", missing.join(", "))]
+    MissingParams {
+        /// The check id.
+        check: String,
+        /// The required parameters with no value, in declaration order.
+        missing: Vec<String>,
+    },
+    /// A scan-time parameter value is refused (too long, not a URL, a URL
+    /// on another origin): refused before anything is sent.
+    #[error("check {check}: {name} {reason}")]
+    ParamRefused {
+        /// The check id.
+        check: String,
+        /// The parameter.
+        name: String,
+        /// Why (lowercase, the params form's words).
+        reason: String,
+    },
+    /// An intrusive check (`class = "intrusive"`) asked to run where
+    /// intrusive checks are never run (a profile run, SC6 defence in
+    /// depth): refused before anything is sent.
+    #[error("check {check} is intrusive · start it from the insertion dropdown with intrusive checks on")]
+    Intrusive {
+        /// The check id.
+        check: String,
+    },
 }

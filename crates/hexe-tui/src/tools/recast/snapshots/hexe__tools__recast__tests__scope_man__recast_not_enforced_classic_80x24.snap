@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/recast/scope_man_tests.rs
-assertion_line: 195
 expression: "no_port(&screen, addr)"
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  1 GET /item  +                                                                 
  Target http://127.0.0.1:PPPPP                                          ^L edit 
 ┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐

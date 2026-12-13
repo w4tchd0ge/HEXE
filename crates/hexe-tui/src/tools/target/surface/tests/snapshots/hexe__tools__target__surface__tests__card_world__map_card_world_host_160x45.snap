@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
 assertion_line: 436
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ shop.acme.test                                                host · in scope 
                  │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
   Traffic      – │▸● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ Address     192.0.2.10                                                        
@@ -14,9 +15,9 @@ expression: app.screen()
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │ Seen        Nov 18 11:06 to Nov 20 15:53 UTC                                  
                  │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │ Sources     nmap import scan1.xml · proxy · ffuf                              
   Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │ Scope       rule *.acme.test                                                  
-  nothing pinned │           debug  unseen · ffuf 403                           │─ Services 2 ──────────────────────────────────────────────────────────────────
-                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │▸ 22  ssh  OpenSSH 9.7p1                                                       
-                 │           orders  GET                          2 ▄▄▄▄▄▄      │  443  https  nginx · 23 requests  HIGH                                        
+  Recast       0 │           debug  unseen · ffuf 403                           │─ Services 2 ──────────────────────────────────────────────────────────────────
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │▸ 22  ssh  OpenSSH 9.7p1                                                       
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  443  https  nginx · 23 requests  HIGH                                        
                  │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                               
                  │             1  GET                             1 ▄▄▄▄▄▄      │                                                                               
                  │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                               
@@ -32,7 +33,6 @@ expression: app.screen()
                  │       3389 rdp                                               │                                                                               
                  │       5985 winrm                                             │                                                                               
                  │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                               
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

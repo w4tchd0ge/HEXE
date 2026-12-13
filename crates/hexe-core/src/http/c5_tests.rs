@@ -14,6 +14,86 @@ fn mismatch(s: &str) -> Option<LengthMismatch> {
     req(s).content_length_mismatch()
 }
 
+/// Playtest B7 review: the fix is on by default in Recast and Ritual, so
+/// what it does to a repeated `Content-Length` is pinned: the first is
+/// rewritten to the body length and the others are removed, nothing else
+/// moves. (The request pane says so before the cast; the per-tab switch
+/// keeps both as written.)
+#[test]
+fn the_fix_collapses_repeated_content_lengths_into_one() {
+    let m = req("POST / HTTP/1.1\r\nContent-Length: 3\r\nHost: h\r\nContent-Length: 99\r\ncontent-length: 0\r\n\r\nabcde");
+    assert_eq!(
+        m.content_length_mismatch().map(|x| x.declared),
+        Some(DeclaredLength::Repeated)
+    );
+    let u = m.with_updated_content_length().unwrap();
+    assert_eq!(
+        u.as_bytes(),
+        b"POST / HTTP/1.1\r\nContent-Length: 5\r\nHost: h\r\n\r\nabcde"
+    );
+    // Two that agree with the body are still two: collapsed as well.
+    let m = req("POST / HTTP/1.1\r\nContent-Length: 3\r\nContent-Length: 3\r\n\r\nabc");
+    let u = m.with_updated_content_length().unwrap();
+    assert_eq!(
+        u.as_bytes(),
+        b"POST / HTTP/1.1\r\nContent-Length: 3\r\n\r\nabc"
+    );
+}
+
+/// Playtest B7 review: a head that names `Transfer-Encoding` in any
+/// spelling keeps every length as written. These are the spellings servers
+/// disagree about; a tester writes them on purpose, and a rewritten or
+/// added `Content-Length` would spoil the test.
+#[test]
+fn any_spelling_of_transfer_encoding_leaves_lengths_alone() {
+    let spellings = [
+        "Transfer-Encoding: chunked",
+        "transfer-encoding:chunked",
+        "Transfer-Encoding : chunked",
+        "Transfer-Encoding\t: chunked",
+        " Transfer-Encoding: chunked",
+        "\tTransfer-Encoding: chunked",
+        "Transfer_Encoding: chunked",
+        "Transfer-Encoding\x0b: chunked",
+        "Transfer-Encoding\x00: chunked",
+        "X: y\r\n Transfer-Encoding: chunked",
+        "Transfer-Encoding",
+        "Transfer-Encoding: xchunked",
+        "Transfer-Encoding: identity",
+        "Transfer-\r\n Encoding: chunked",
+    ];
+    for te in spellings {
+        for cl in [
+            "",
+            "Content-Length: 4\r\n",
+            "Content-Length: 4\r\nContent-Length: 6\r\n",
+        ] {
+            let raw =
+                format!("POST / HTTP/1.1\r\nHost: h\r\n{cl}{te}\r\n\r\n3\r\nabc\r\n0\r\n\r\n");
+            let m = req(&raw);
+            // The last one is not one name on one line: the only spelling
+            // listed here that is not recognised, kept as a known limit.
+            let known = !te.starts_with("Transfer-\r");
+            assert_eq!(m.names_transfer_encoding(), known, "{te:?}");
+            if known {
+                assert_eq!(m.content_length_mismatch(), None, "{te:?} {cl:?}");
+                let u = m.with_updated_content_length().unwrap();
+                assert_eq!(u.as_bytes(), raw.as_bytes(), "{te:?} {cl:?}");
+            }
+        }
+    }
+    // Not a name: a value or a body that says it changes nothing.
+    for raw in [
+        "POST / HTTP/1.1\r\nX-Note: transfer-encoding\r\nContent-Length: 1\r\n\r\nabc",
+        "POST /?transfer-encoding=1 HTTP/1.1\r\nContent-Length: 1\r\n\r\nabc",
+        "POST / HTTP/1.1\r\nContent-Length: 1\r\n\r\nTransfer-Encoding: chunked",
+    ] {
+        let m = req(raw);
+        assert!(!m.names_transfer_encoding(), "{raw:?}");
+        assert!(m.content_length_mismatch().is_some(), "{raw:?}");
+    }
+}
+
 #[test]
 fn mismatch_reports_what_the_head_declares() {
     assert_eq!(

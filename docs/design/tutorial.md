@@ -12,7 +12,7 @@ Decided:
 3. **The first start offers three choices:** Full tutorial · Live tips only · No tutorial.
 4. **Every live tip has `Don't show again`.**
 5. **The practice list is part of the first version.**
-6. **No association with Burp in the product** (§14).
+6. **No association with other proxy software in the product** (§14).
 7. **Every new feature gets a tutorial checklist** from the designer agent (§13).
 
 Open. These defaults apply unless I say otherwise in this session:
@@ -31,7 +31,7 @@ Open. These defaults apply unless I say otherwise in this session:
 6. Find a setting and know every key can be changed.
 7. Trust the safety model: nothing is sent until they say so, and HEXE checks scope first.
 
-Left out on purpose: Ritual, the Map, Signals, Jobs, Held, the Apprentice, Transmuter, Comparer, projects, the certificate. Each gets a short tour the first time it is opened (§7).
+Left out on purpose: Ritual, the Map, Signals, Jobs, Held, the Apprentice, Transmuter, Scry, projects, the certificate. Each gets a short tour the first time it is opened (§7).
 
 ## 2. The mission and the demo shop
 
@@ -220,7 +220,10 @@ The theme goes back when the chapter ends (Open 1).
 - One line naming what was found.
 - The keys that were learned, as a small table.
 - The flaw that is left: `Left for you: an account you should not be able to read.`
-- `[ Keep exploring ]`, `[ Set up my browser ]`, `[ Open a project ]`.
+- The browser offer on a row of its own: `[ Open HEXE's browser ]` first,
+  `[ Set up my own browser ]` second (playtest B4, user decision
+  2026-12-13; `docs/ux/tour.md` §8).
+- `[ Keep exploring ]` (the default), `[ Open a project ]`.
 - The demo shop keeps running for as long as the example project is open.
 
 ## 6. Storyboard
@@ -335,9 +338,11 @@ Only the edited body line is lit. The first part of the task is done (`✓`), th
    12┃                                                                    ┃0 ms
    13┃ Left for you: an account you should not be able to read.           ┃0 ms
    14┃                                                                    ┃0 ms
-   15┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃0 ms
+   15┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃0 ms
    16┃                                                                    ┃0 ms
-   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
+   17┃  [ Keep exploring ]  [ Open a project ]                            ┃0 ms
+   18┃                                                                    ┃0 ms
+   19┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
    18 GET    /api/v1/orders                           200  2299 ██▍  json  0 ms
    19 GET    /account                                 200   441 ▌    html  0 ms
    20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html  0 ms
@@ -371,7 +376,7 @@ The tip does not dim the screen and does not take the keys. `c0ffee1234` on line
                                         │
                                         │
 ─ Tip ──────────────────────────────────────────────────────────────────────────
- Select bytes and the Inspector decodes them. Press . to pivot on them.
+ Select bytes and Cast Settings decodes them. Press . to pivot on them.
  [ OK ]  [ Don't show again ]          any key carries on · F3 don't show again
  Recast │ Intercept off        ^Space cast · F9 points · ^I ritual · Space menu
 ```
@@ -407,7 +412,7 @@ One line at the moment it is useful (storyboard E).
 
 | Moment | Tip |
 |---|---|
-| the first selection in a request | Select bytes and the Inspector decodes them. Press `.` to pivot on them. |
+| the first selection in a request | Select bytes and Cast Settings decodes them. Press `.` to pivot on them. |
 | a scan finishes while the user is elsewhere | The scan is done. The navigation menu, then the bench. |
 | the first request outside scope | HEXE asks before it sends anything out of scope. |
 | the window drops under 100 columns | The rail hides when it is narrow. `Ctrl+Shift+G` still goes anywhere. |
@@ -426,7 +431,7 @@ The example project keeps a short list of unguided tasks. Each has `[ Hint ]` an
 | Read an account you should not | Try other numbers in `/api/v1/users/`. | a response holds another user's record |
 | Cast two requests as a group | Mark both on the bench, then group them. | a group cast recorded two attempts |
 | Run the scan again with a recipe | Rerun with changes, from the scan's task. | a second task exists with a recipe |
-| Decode a value and edit it | Select it and open the Inspector. | an edit through the Inspector changed the request |
+| Decode a value and edit it | Select it and open Cast Settings. | an edit through Cast Settings changed the request |
 
 The list opens from the last card, the navigation menu and the palette.
 
@@ -475,12 +480,12 @@ Make it part of the process:
 4. The implementation-engineer builds what the checklist asks for in the same item. The qa-tester plays the new steps by keyboard and by mouse.
 5. Fill the checklist in for the features of the earlier briefs as their items come up: the lens shell, the Map, the Apprentice, quick menus, Recast tools, scan reruns.
 
-## 14. Names: no association with Burp
+## 14. Names: no association with other proxy software
 
-- Nothing that ships names Burp or its tools: UI text, help, the tutorial, tips, toasts, config comments, `README.md`, the man page, `docs/CONFIG.md`, `docs/KEYBINDINGS.md`, the wiki.
+- Nothing that ships names other proxy software or its tools: UI text, help, the tutorial, tips, toasts, config comments, `README.md`, the man page, `docs/CONFIG.md`, `docs/KEYBINDINGS.md`, the wiki.
 - Checked on main at 1486448: the code, `README.md`, the man page, `docs/CONFIG.md` and `docs/KEYBINDINGS.md` do not mention it. Four wiki pages do: `docs/wiki/Home.md`, `docs/wiki/sub/scanner.md`, `docs/wiki/sub/graph.md`, `docs/wiki/sub/canary.md`. Reword those four so they say what HEXE does without the comparison.
 - Internal notes may keep the name: `docs/hexe-spec.md`, `docs/audit/`, `docs/BUILD_PROMPT.md`, and my briefs.
-- My earlier briefs describe one feature as "a form of Burp's Inspector". In the product it is the **Inspector**, with no comparison.
+- My earlier briefs describe one feature by comparison with other proxy software. In the product it is **Cast Settings**, with no comparison.
 - Add a check to CI that fails when the name appears in a shipped file.
 
 ## Start

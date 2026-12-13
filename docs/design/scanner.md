@@ -63,7 +63,7 @@ and the full OOB check wiring land with `K3`.
 |---|---|---|
 | Insertion points | `insertion::{InsertionPoint, InsertionPoints, InsertionKind, Encoding}` — a validated, sorted, non-overlapping set of byte-range+encoding points over one `HttpMessage` template; `discover`/`discover_with(DiscoverOptions)` enumerate query/body/cookie/path/JSON/multipart values (header values opt-in); `build_request(template, &[(&InsertionPoint,&[u8])], BuildOptions)` splices encoded payloads in one pass. | **Reuse verbatim, do not fork (rule 7).** A check declares which `InsertionKind`s it targets; the engine runs `discover_with` and feeds the matching points. Probes are built with `build_request`, which already encodes per context and guards against stale templates. `InsertionKind::Custom` covers anything a plugin marks by hand. |
 | Findings / evidence | `findings::{Finding, FindingDraft, Evidence, NewEvidence, NewEvidenceKind::Exchange, Highlight, Side, Asset, Reference, Severity, Status, Origin, OriginKind::ScanIssue, cvss::Cvss4}`. Evidence copies raw request/response bytes as content-addressed blobs with byte-range `Highlight`s; `Severity` is `None/Info/Low/Medium/High/Critical`. | Scanner **Issues** are automated output that reuse `Evidence` for their request/response pairs (checklist V-phase "Conflicts" note #4). "Create finding from issue" maps an Issue → `FindingDraft` with `origin.kind = OriginKind::ScanIssue`. The scanner does **not** write to `findings` directly; it emits Issues, the tester promotes them. |
-| OAST / Oracle tool | `oast::{OastClient, OastBackend, Payload, PayloadId, CorrelationId, Interaction (Dns/Http/Smtp), InteractionFilter, PollerHandle, PayloadRecord, InteractionSummary}`; `ritual::oracle::PayloadMinter` (`ready`/`mint`/`record`) already mints one payload per request and correlates it to a result row (K6). Correlation token tag `hexe-oast-correlation-v1` (never changed). | The scanner's **OOB channel consumes this layer** — it does not reinvent a collaborator server. The OOB detector mints a `Payload` per probe via `PayloadMinter`, plants its label in the probe, and later correlates arriving `Interaction`s by `PayloadId`. Backends (interactsh K2, native `hexe-oracle` K3) swap underneath `OastClient`/`OastBackend` with no scanner change. |
+| OAST / Oracle tool | `oast::{OastClient, OastBackend, Payload, PayloadId, CorrelationId, Interaction (Dns/Http/Smtp), InteractionFilter, PollerHandle, PayloadRecord, InteractionSummary}`; `ritual::oracle::PayloadMinter` (`ready`/`mint`/`record`) already mints one payload per request and correlates it to a result row (K6). Correlation token tag `hexe-oast-correlation-v1` (never changed). | The scanner's **OOB channel consumes this layer** — it does not reinvent an interaction server. The OOB detector mints a `Payload` per probe via `PayloadMinter`, plants its label in the probe, and later correlates arriving `Interaction`s by `PayloadId`. Backends (interactsh K2, native `hexe-oracle` K3) swap underneath `OastClient`/`OastBackend` with no scanner change. |
 | Request engine | `net::Client::send(Connection, &HttpMessage, SendOptions{cancel, max_response_body}) -> Exchange{request, response, timings: Timings{ttfb,total,…}, …}`; cheap to clone, cancellation token per send. | Active probes go through `net::Client`, off the UI thread. `Timings.total`/`ttfb` feed the time-based detector. The same client the Ritual runner uses. |
 | Scope / consent | `scope::Scope` (`is_in_scope` strict for the scanner; `host_status`), `tools::{TargetPolicy, Decision::{Allowed, NeedsConfirmation, Denied}}`; Ritual's `PreparedAttack::confirm` handshake — nothing sent before an explicit confirm. | A scan is **prepared → confirmed → run**, same handshake. Every probe target is re-checked (`Scope::is_in_scope`, the strict scanner variant); out-of-scope needs confirmation, excluded is `Denied`. Passive checks never need consent. |
 | Concurrency | Ritual `runner.rs`: a **producer** (blocking thread, walks the plan, builds requests), **workers** (bounded count, pause gate, inter-request delay, per-request timeout/retries), a **coordinator** (progress, pause/resume, cancel via `CancellationToken` + `DropGuard`); bounded `mpsc` event channel; results summarised, full bytes to history. | The scan runner is the **same three-role shape**, generalised: the producer emits (insertion-point × check × payload) jobs; workers send probes and run detectors; the coordinator reports and cancels. Rate limiting, pause, budget and cancellation are the Ritual mechanisms reused. |
@@ -75,8 +75,8 @@ and the full OOB check wiring land with `K3`.
 
 ## 3. Naming: scanner verdict `Detector` vs OAST `Oracle`
 
-**The background.** hexe already ships a user-facing tool named **"Oracle"** — the OAST /
-Collaborator subsystem (`hexe_core::oast`, the Oracle tab K5, `docs/ux/oracle.md`,
+**The background.** hexe already ships a user-facing tool named **"Oracle"** — the OAST
+subsystem (`hexe_core::oast`, the Oracle tab K5, `docs/ux/oracle.md`,
 `docs/ORACLE.md`, `findings::OriginKind::Oracle`, the `collaborator`→`oracle` serde
 aliases). That name is load-bearing and cannot be reused or renamed. The scanner's verdict
 component — *"did the payload work?"* — is conceptually also an "oracle," and the OOB
@@ -336,7 +336,7 @@ escalation order (e.g. SQLi: `ContentDetector` error-signature → `ContentDetec
 > off or not ready = `inconclusive`. The `OobDetector`/`CollectionWindow` names below are the
 > superseded 2026-11-10 shape; the flow itself is what shipped.
 
-The OOB detector never talks to a collaborator server directly — it drives the existing OAST
+The OOB detector never talks to an interaction server directly — it drives the existing OAST
 layer, so backends (interactsh K2, native `hexe-oracle` K3) swap with no scanner change. The
 engine mediates via an `OobCoordinator` wrapping the `oast::PollerHandle` /
 `ritual::oracle::PayloadMinter`.
@@ -591,7 +591,7 @@ impl ScanRegistry {
   Inconclusive-vs-absent distinction the OOB channel requires).
 - **Reuse `insertion` / `findings` / `oast` wholesale.** Rejected a scanner-local
   insertion-point type (violates rule 7), a scanner-local evidence type (V-phase says H1
-  reuses `Evidence`), and a scanner-local collaborator (the whole point of Phase K). The
+  reuses `Evidence`), and a scanner-local interaction server (the whole point of Phase K). The
   scanner is an orchestration layer over existing engines.
 - **Issues stay separate from Findings; conversion is one-way.** Rejected writing findings
   directly from the scanner: findings are curated, human-owned, Coven-synced; automated

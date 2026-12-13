@@ -33,15 +33,15 @@ def runone(name, n, setup, expect_reqs, check_fn):
         s.send(b"\x11", .2); s.send(b"\x11", .2); k.close()
 def req_line_ids(r):
     head = r.split("--body(")[0]; return ID.findall(r.splitlines()[0]), ID.findall(head.split("\n",1)[1])
-# sniper: 2 positions x 3 -> 6 ; one id per request
-def ck_sniper(reqs):
+# single: 2 positions x 3 -> 6 ; one id per request
+def ck_single(reqs):
     allids = [i for r in reqs for i in sum(req_line_ids(r), [])]
-    check("sniper: one id per request, all distinct", all(len(sum(req_line_ids(r), [])) == 1 for r in reqs) and len(set(allids)) == len(reqs), allids)
-runone("sniper", 0, lambda s: oracle_set(s, 0, 3), 6, ck_sniper)
+    check("single: one id per request, all distinct", all(len(sum(req_line_ids(r), [])) == 1 for r in reqs) and len(set(allids)) == len(reqs), allids)
+runone("single", 0, lambda s: oracle_set(s, 0, 3), 6, ck_single)
 def ck_ram(reqs):
     ok = all(len(a) == 1 and len(b) == 1 and a[0] == b[0] for a, b in map(req_line_ids, reqs)); ids = {req_line_ids(r)[0][0] for r in reqs if req_line_ids(r)[0]}
     check("ram: same payload in both positions, distinct per request", ok and len(ids) == len(reqs), [req_line_ids(r) for r in reqs])
-runone("battering-ram", 1, lambda s: oracle_set(s, 0, 3), 3, ck_ram)
+runone("mirror", 1, lambda s: oracle_set(s, 0, 3), 3, ck_ram)
 def setup_pf(s): oracle_set(s, 0, 4); oracle_set_second(s)
 def oracle_set_second(s):
     payloads_view(s); [s.send(UP, .05) for _ in range(10)]; s.send(RIGHT, .3); s.send(DOWN, .2)
@@ -50,16 +50,16 @@ def oracle_set_second(s):
 def ck_pf(reqs):
     ok = all(len(a) == 1 and len(b) == 1 and a[0] != b[0] for a, b in map(req_line_ids, reqs))
     ids = [i for r in reqs for i in sum(req_line_ids(r), [])]
-    check("pitchfork: two different payloads per request, all distinct", ok and len(set(ids)) == 8, (ok, len(set(ids))))
-runone("pitchfork", 2, setup_pf, 4, ck_pf)
+    check("paired: two different payloads per request, all distinct", ok and len(set(ids)) == 8, (ok, len(set(ids))))
+runone("paired", 2, setup_pf, 4, ck_pf)
 def setup_cb(s): oracle_set(s, 0, 3); payloads_view(s); s.send(RIGHT, .3); s.send(b"\x1b[B", .2); s.send(b"\r",.2)
 def ck_cb(reqs):
     ids = [i for r in reqs for i in sum(req_line_ids(r), [])]
-    check("cluster bomb: 3x4 = 12 requests, oracle ids distinct", len(set(ids)) >= 12, len(set(ids)))
+    check("combinations: 3x4 = 12 requests, oracle ids distinct", len(set(ids)) >= 12, len(set(ids)))
 def setup_cb2(s):
     oracle_set(s, 0, 3)
     payloads_view(s); [s.send(UP, .05) for _ in range(10)]; s.send(RIGHT, .3); s.send(DOWN, .2); s.send(DOWN, .2); s.send(b"\r", .3)
     for w in ["a", "b", "c", "d"]: s.send(w.encode() + b"\r", .2)
     s.send(b"\r", .3)
-runone("cluster-bomb", 3, setup_cb2, 12, ck_cb)
+runone("combinations", 3, setup_cb2, 12, ck_cb)
 print("FAILS:", [n for n, ok in RES if not ok])

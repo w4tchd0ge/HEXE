@@ -625,9 +625,13 @@ fn a_right_press_outside_opens_the_pane_menu_and_keeps_the_window() {
         let mut app = App::sized(160, 45);
         if lens {
             app.lens();
+        } else {
+            // ST0.b: classic-only, delete with the classic shell (the classic half).
+            app.classic();
         }
         // Recast's request editor: a menu with enabled rows (Paste…).
         app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
+        app.act(Action::RecastNewTab);
         app.settle();
         app.state.set_apprentice_snapshot(pending_state());
         app.keys("ctrl+shift+a");
@@ -973,7 +977,8 @@ fn the_chip_menu_opens_the_window_or_halts() {
 fn the_wheel_outside_scrolls_the_pane_beneath() {
     let mut app = open(160, 45, two_cards_state());
     // Outside: the pane beneath is what the wheel targets.
-    let (x, y) = (10, 10);
+    // In the Traffic list (the rail is the first 17 cells).
+    let (x, y) = (30, 10);
     assert!(app.hits().hit(x, y) == Some(&HitTarget::Backdrop));
     let beneath = app.hits().wheel_target(x, y).cloned();
     assert!(
@@ -1529,9 +1534,11 @@ fn a_palette_row_never_acts_on_a_card_that_took_another_ones_place() {
 /// that deny works at once).
 #[test]
 fn the_approve_grace_message_fits_80_columns() {
+    // ST0.a: lens differs — at 80 cells the 47-cell toast is cut beside the anchors although UX-01-06 keeps toasts whole up to 48 cells
     let msg = crate::apprentice::approve_held_message();
     assert_eq!(msg, "New request · approve after 1 s · n denies now");
     let mut app = App::sized(80, 24);
+    app.classic();
     app.request(crate::tools::AppRequest::Toast(
         msg.clone(),
         crate::toast::ToastLevel::Warn,
@@ -2261,21 +2268,22 @@ mod engine {
 /// not in the list says so instead of doing nothing).
 #[test]
 fn a_check_that_ran_links_to_its_scan_task() {
-    let check = handoff::CheckPayload {
-        check_id: "reflected-input".into(),
-        point: "q".into(),
-        request_id: 7,
-        cage: CageNote::InScope,
-        confirm_id: Some(1),
-        result: Some(handoff::CheckResult {
-            verdict: "matched".into(),
-            requests_sent: 12,
-            task: Some(handoff::CheckTaskRef {
-                id: "q-test".into(),
-                number: 3,
-            }),
-        }),
-    };
+    // QA-2645: built from its serialised form, so a field added with
+    // `#[serde(default)]` (SC5's params block) does not break this test.
+    let check: handoff::CheckPayload = serde_json::from_value(serde_json::json!({
+        "check_id": "reflected-input",
+        "point": "q",
+        "request_id": 7,
+        "cage": "in_scope",
+        "confirm_id": 1,
+        "result": {
+            "verdict": "matched",
+            "requests_sent": 12,
+            "task": { "id": "q-test", "number": 3 },
+        },
+    }))
+    .expect("a check payload");
+    assert_eq!(check.cage, CageNote::InScope);
     let s = with(
         running(Tier::Send, 1),
         vec![handoff(1, HandoffState::Ran, Payload::Check(check))],

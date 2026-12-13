@@ -1,4 +1,4 @@
-key,global,proxy,recast,ritual,editor,text_input,list,history,websockets,websocket_message,menu,palette,oracle,interactions,results,payloads,target,sitemap,scope,services,service_urls,credentials,transmuter,comparer,logger,findings,finding_list,jobs,extensions,finding_detail,settings,settings_sections,settings_fields,canary,canary_list,canary_forms,canary_hits,scanner,insertion,apprentice,apprentice_prompt,apprentice_inbox,go_menu,mode_menu,leader,mark_rows,resize,recast_group,cast_settings,rail,tutorial,tip,map_tree,map_card
+key,global,proxy,recast,ritual,editor,text_input,list,history,websockets,websocket_message,menu,palette,oracle,interactions,results,payloads,target,sitemap,scope,services,service_urls,credentials,transmuter,scry,logger,findings,finding_list,jobs,extensions,finding_detail,settings,settings_sections,settings_fields,canary,canary_list,canary_forms,canary_hits,scanner,insertion,apprentice,apprentice_prompt,apprentice_inbox,go_menu,mode_menu,leader,mark_rows,resize,recast_group,cast_settings,rail,tutorial,tip,map_tree,map_card
 q,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.problems,,,,,,,,,,,,,app.quit,,,,,,,,,
 esc,nav.cancel,,,,,,,,,,,,,,,oast.show_interactions,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,cast_settings.back,,,,,
 enter,nav.confirm,,,,,,,,,,,nav.confirm,,,,oast.filter.payload,,,,,,,,,,,,,,,,,settings.edit,,,,canary.hit.open,scanner.open,insertion.open,,apprentice.send,apprentice.open,,,,mark.act,,,cast_settings.activate,,tutorial.next,,,
@@ -20,7 +20,7 @@ g,,,,,,,nav.top,,,,,,,,,,,,,,target.urls.group,,,,,,,,,,,,,,,,,,,,,,tab.select.9
 shift+g,,,,,,,nav.bottom,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 n,,,,,,,,,,,,,,,,oast.copy_payload_custom,,,,target.services.scan,target.urls.next_new,,,,,,findings.new,jobs.new,,,,settings.section.logging,,,canary.new,,,,,apprentice.send_deny,,,canary.show,,target.scope.include / canary.show,,,,,,,,,
 shift+n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-d,,,,,,,,,,,,,,,,,,,,,,,,,,,,,extensions.disable,,,settings.section.display,,,,,,,,apprentice.note_discard,,,tab.select.1,,comparer.send_to,,,,,,,,,
+d,,,,,,,,,,,,,,,,,,,,,,,,,,,,,extensions.disable,,,settings.section.display,,,,,,,,apprentice.note_discard,,,tab.select.1,,scry.send_to,,,,,,,,,
 x,,,,,,,,history.filter.clear,websockets.clear,,,,,oast.filter.clear,ritual.filter.clear,,,target.filter.clear,,target.services.filter.clear,,,,,,,findings.filter.clear,,extensions.unload,,,settings.section.actions,,,,,canary.filter.clear,scanner.clear_finished,insertion.clear_marks,apprentice.note_delete,,,extensions.show,,transmuter.send_to,,,,,,,,,
 y,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,settings.section.keymap,,,canary.copy,,,,,apprentice.send_approve,,,example.close,,act.copy_as,,,,cast_settings.copy_decoded,,,,,
 c,,,,,,,,history.comment,,,,,,,,oast.payload_note,,,,,,,,,,,,jobs.copy_command,,,,settings.section.clipboard,,,,,,,,apprentice.recipe_copy,,,tab.select.8,,insertion.toggle,mark.clear,,,,,,,,

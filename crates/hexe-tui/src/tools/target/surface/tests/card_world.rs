@@ -359,6 +359,7 @@ fn text_of(l: &Line) -> String {
     match l {
         Line::Row { segs, .. } => segs.iter().map(|s| s.text.as_str()).collect(),
         Line::Fact { label, value, .. } => format!("{label}: {value}"),
+        Line::Issue { text, .. } => text.clone(),
         Line::Rule { title, .. } => (*title).to_owned(),
     }
 }

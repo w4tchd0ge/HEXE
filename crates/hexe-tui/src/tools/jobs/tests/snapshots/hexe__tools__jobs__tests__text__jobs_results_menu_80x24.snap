@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/text.rs
+assertion_line: 508
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                      1 job 
+─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+   Status        #   Action┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ ▸ ✓ done        #9  ffuf  ┃    Send to Recast                          Ctrl+R ┃
+                           ┃    Send to Ritual                           Alt+I ┃
+                           ┃    Create finding from this   no request selected ┃
+                           ┃    Add as evidence to…        no request selected ┃
+                           ┃───────────────────────────────────────────────────┃
+                           ┃    Copy row                                Ctrl+C ┃
+                           ┃    Copy URL                                       ┃
+─ Results ─────────────────┃    Select all                              Ctrl+A ┃
+  Output   Results   #9 ffu┃───────────────────────────────────────────────────┃
+ $ ffuf -u https://app.test┃    Run a tool…                                  n ┃
+ 4 results                 ┃───────────────────────────────────────────────────┃
+ url    200   1234 B  https┃    Cancel job                           job ended ┃
+ url    302      0 B  https┃    Run job again…                               r ┃
+ note   calibrated         ┃───────────────────────────────────────────────────┃
+ url    401     77 B  http:┃  ✓ Show job results                               ┃
+                           ┃    Show job output                                ┃
+                           ┃    Copy job command                             c ┃
+                           ┃  ✓ Wrap job output                          Alt+Z ┃
+                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Jobs › Menu │ Intercept off                 Enter run · Esc close · ^P palette

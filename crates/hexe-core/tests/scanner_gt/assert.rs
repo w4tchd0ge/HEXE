@@ -247,37 +247,89 @@ async fn assert_evidence(f: &Fixture, run: &Run, report: &RunReport, issue: &Iss
                 hit.txns.len()
             );
         }
-        Evidence::Span(needle) => {
+        Evidence::OastKinds(kinds) => {
             assert!(probe_seen, "{}: evidence: no probe txn", f.id);
-            let mut covered = false;
-            let mut seen = Vec::new();
-            for s in hit.spans.iter().filter(|s| s.which == Side::Response) {
-                let Ok(Some(rec)) = run.history.get(HistoryId(s.txn.0)).await else {
-                    continue;
-                };
-                let Some(resp) = rec.response else { continue };
-                let bytes = resp.as_bytes();
-                let (a, b) = (s.byte_range.start as usize, s.byte_range.end as usize);
-                let Some(slice) = bytes.get(a..b.min(bytes.len())) else {
-                    continue;
-                };
-                seen.push(
-                    String::from_utf8_lossy(slice)
-                        .chars()
-                        .take(80)
-                        .collect::<String>(),
+            for k in *kinds {
+                assert!(
+                    issue.oast.iter().any(|o| o.kind == *k),
+                    "{}: evidence: no {k} interaction on the issue (has {:?})",
+                    f.id,
+                    issue.oast.iter().map(|o| o.kind).collect::<Vec<_>>()
                 );
-                if crate::req::find(slice, needle.as_bytes()).is_some() {
-                    covered = true;
-                }
             }
+        }
+        Evidence::Set {
+            min_total,
+            min_matched,
+        } => {
+            let Some(sum) = &hit.set_summary else {
+                panic!("{}: evidence: no set summary over the response set", f.id);
+            };
             assert!(
-                covered,
-                "{}: evidence: no response span covers {needle:?}; spans: {seen:?}",
-                f.id
+                sum.total >= *min_total,
+                "{}: evidence: the set summary counts {} responses, want ≥ {min_total}",
+                f.id,
+                sum.total
+            );
+            assert!(
+                sum.matched >= *min_matched,
+                "{}: evidence: {} of the set matched, want ≥ {min_matched}",
+                f.id,
+                sum.matched
+            );
+            assert!(
+                hit.txns.len() >= sum.total,
+                "{}: evidence: the issue names {} txns, the set has {}",
+                f.id,
+                hit.txns.len(),
+                sum.total
             );
         }
+        Evidence::SpanAndOast(needle) => {
+            assert!(probe_seen, "{}: evidence: no probe txn", f.id);
+            assert!(
+                !issue.oast.is_empty(),
+                "{}: evidence: no out-of-band interaction on the issue",
+                f.id
+            );
+            assert_span(f, run, issue, needle).await;
+        }
+        Evidence::Span(needle) => {
+            assert!(probe_seen, "{}: evidence: no probe txn", f.id);
+            assert_span(f, run, issue, needle).await;
+        }
     }
+}
+
+/// A response span of the issue covers `needle`.
+async fn assert_span(f: &Fixture, run: &Run, issue: &Issue, needle: &str) {
+    let mut covered = false;
+    let mut seen = Vec::new();
+    for s in issue.hit.spans.iter().filter(|s| s.which == Side::Response) {
+        let Ok(Some(rec)) = run.history.get(HistoryId(s.txn.0)).await else {
+            continue;
+        };
+        let Some(resp) = rec.response else { continue };
+        let bytes = resp.as_bytes();
+        let (a, b) = (s.byte_range.start as usize, s.byte_range.end as usize);
+        let Some(slice) = bytes.get(a..b.min(bytes.len())) else {
+            continue;
+        };
+        seen.push(
+            String::from_utf8_lossy(slice)
+                .chars()
+                .take(80)
+                .collect::<String>(),
+        );
+        if crate::req::find(slice, needle.as_bytes()).is_some() {
+            covered = true;
+        }
+    }
+    assert!(
+        covered,
+        "{}: evidence: no response span covers {needle:?}; spans: {seen:?}",
+        f.id
+    );
 }
 
 // --- T5 ---------------------------------------------------------------------
@@ -514,6 +566,33 @@ macro_rules! standard_tests {
             $crate::assert::t9_huge($check, true).await;
         }
     };
+    (ignore $why:literal; $check:literal) => {
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        #[ignore = $why]
+        async fn t5_dedup() {
+            $crate::assert::t5_dedup($check).await;
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        #[ignore = $why]
+        async fn t6_scope() {
+            $crate::assert::t6_scope($check).await;
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        #[ignore = $why]
+        async fn t9_cancel() {
+            $crate::assert::t9_cancel($check).await;
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        #[ignore = $why]
+        async fn t9_huge_body() {
+            $crate::assert::t9_huge($check, false).await;
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        #[ignore = $why]
+        async fn t9_endless_body() {
+            $crate::assert::t9_huge($check, true).await;
+        }
+    };
 }
 
 /// Generates one test per fixture slug, plus a test that the module's
@@ -523,6 +602,20 @@ macro_rules! fixture_tests {
     ($check:literal; $($slug:ident),* $(,)?) => {
         $(
             #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn $slug() {
+                $crate::assert::check_fixture($check, stringify!($slug)).await;
+            }
+        )*
+        #[test]
+        fn catalogue_matches_the_tests() {
+            let tested: Vec<&str> = vec![$(stringify!($slug)),*];
+            $crate::assert::catalogue_matches($check, &tested);
+        }
+    };
+    (ignore $why:literal; $check:literal; $($slug:ident),* $(,)?) => {
+        $(
+            #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            #[ignore = $why]
             async fn $slug() {
                 $crate::assert::check_fixture($check, stringify!($slug)).await;
             }
@@ -565,5 +658,26 @@ pub fn catalogue_matches(check: &str, tested: &[&str]) {
     assert!(
         all.iter().any(|f| f.case == Case::Twin),
         "{check}: the catalogue has no twin"
+    );
+}
+
+/// Runs `<check>/<slug>`, asserts its expectation, and that nothing was
+/// sent: 0 probes counted and 0 requests at the app (an Oracle that is off,
+/// a value-shape precondition that holds the check back).
+pub async fn sends_nothing(check: &str, slug: &str) {
+    let f = fixture(check, slug);
+    let run = run_or_panic(&f, RunOpts::default()).await;
+    let report = report_of(&f, &run);
+    assert_expectation(&f, &run, report).await;
+    assert_eq!(
+        report.requests_sent, 0,
+        "{}: unexpected request: {} probes sent where nothing may be",
+        f.id, report.requests_sent
+    );
+    assert_eq!(
+        run.server.in_count(),
+        0,
+        "{}: unexpected request: the app was contacted",
+        f.id
     );
 }

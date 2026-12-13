@@ -3,27 +3,27 @@ source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 assertion_line: 403
 expression: a.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
-   Host, service, path                                          Req Status Sev. 
-   ▼ a.test                                                      24 ▄▄▄▄▄▄      
-     ▼ 443 https                                                 24 ▄▄▄▄▄▄      
-▸      ▼ /api  GET +1                                            24 ▄▄▄▄▄▄      
-           GET                                                    1 ▄▄▄▄▄▄      
-           M00                                                    1 ▄▄▄▄▄▄      
-           M01                                                    1 ▄▄▄▄▄▄      
-           M02                                                    1 ▄▄▄▄▄▄      
-           M03                                                    1 ▄▄▄▄▄▄      
-           M04                                                    1 ▄▄▄▄▄▄      
-           M05                                                    1 ▄▄▄▄▄▄      
-           M06                                                    1 ▄▄▄▄▄▄      
-           M07                                                    1 ▄▄▄▄▄▄      
-           M08                                                    1 ▄▄▄▄▄▄      
-           M09                                                    1 ▄▄▄▄▄▄      
-           M10                                                    1 ▄▄▄▄▄▄      
-           M11                                                    1 ▄▄▄▄▄▄      
-           M12                                                    1 ▄▄▄▄▄▄      
-           M13                                                    1 ▄▄▄▄▄▄      
-           M14                                                    1 ▄▄▄▄▄▄      
-           M15                                                    1 ▄▄▄▄▄▄      
-           OTHER                                                  7 ▄▄▄▄▄▄      
+   Host, service, path                                        Req Status Sev.   
+   ▼ a.test                                                    24 ▄▄▄▄▄▄       ▀
+     ▼ 443 https                                               24 ▄▄▄▄▄▄       ▀
+▸      ▼ /api  GET +1                                          24 ▄▄▄▄▄▄       ▀
+           GET                                                  1 ▄▄▄▄▄▄       ▀
+           M00                                                  1 ▄▄▄▄▄▄       ▀
+           M01                                                  1 ▄▄▄▄▄▄       ▀
+           M02                                                  1 ▄▄▄▄▄▄       ▀
+           M03                                                  1 ▄▄▄▄▄▄       ▀
+           M04                                                  1 ▄▄▄▄▄▄       ▀
+           M05                                                  1 ▄▄▄▄▄▄       ▀
+           M06                                                  1 ▄▄▄▄▄▄       ▀
+           M07                                                  1 ▄▄▄▄▄▄       ▀
+           M08                                                  1 ▄▄▄▄▄▄       ▀
+           M09                                                  1 ▄▄▄▄▄▄       ▀
+           M10                                                  1 ▄▄▄▄▄▄       ▀
+           M11                                                  1 ▄▄▄▄▄▄       ▀
+           M12                                                  1 ▄▄▄▄▄▄       ▀
+           M13                                                  1 ▄▄▄▄▄▄       ▀
+           M14                                                  1 ▄▄▄▄▄▄       ▀
+           M15                                                  1 ▄▄▄▄▄▄       ▀
  /api │ Intercept off           Enter open · ^G go to · ^P palette · Space menu

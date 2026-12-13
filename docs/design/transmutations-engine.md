@@ -28,9 +28,9 @@ Vocabulary is the existing one (`docs/ux/cauldron.md`): *recipe*, *operation*,
 | Library (`recipes/*.toml`, atomic 0600), share string `hexe:transmutation:v1:` | `recipe::{library, share}` | built |
 | Transmuter tab: ≤10 panels, one `Transform` each, inline ≤16 KiB else blocking pool | `tools::transmuter`, `engine::transmute` | built (G2); `ToolId::Transmuter`, `[transmuter]` |
 | Recipe workbench tab | `docs/ux/cauldron.md` §1–§13 (N3) | **specified, not built**; no `ToolId::Cauldron`, no `cauldron.*` action |
-| Selection overlay, Find & replace in selection (N4, N5) | `cauldron.md` §8 | not built; the Inspector's `Transmute…` is the built part, over `Chain` |
+| Selection overlay, Find & replace in selection (N4, N5) | `cauldron.md` §8 | not built; the Cast Settings pane's `Transmute…` is the built part, over `Chain` |
 | Callers of `Recipe::build`: scanner check `recipe` (`check.rs:802`, `:958`), Apprentice sample run (`handoff.rs:1871`), `cook_recipe` | `scanner`, `apprentice` | built |
-| Users of `Chain`/`Transform` (never the recipe runner): Canary `MatchForm`, Ritual `ProcessingRule::Transform`, Cast `encode`, Inspector Transmute… | `canary`, `ritual::process`, `cast` | built |
+| Users of `Chain`/`Transform` (never the recipe runner): Canary `MatchForm`, Ritual `ProcessingRule::Transform`, Cast `encode`, Cast Settings Transmute… | `canary`, `ritual::process`, `cast` | built |
 | Plugin operations | `plugin` | **built (TX-T10)**: `Registrar::operation`, Rhai `operations()`, `ApiVersion` 1.2; see §3 "As built (T10)" |
 | Fuzzy matcher | `hexe-tui::palette::fuzzy_match` | built |
 | `dep-vetter` agent | `.claude/agents/dep-vetter.md` | exists |
@@ -601,7 +601,7 @@ skipped and counted.
 | Canary `MatchForm` | Payload | T9: a form may name a saved recipe; variants computed once per form |
 | Apprentice `cook_recipe`, recipe card | Sample | T1; `describe_args` learns the new kinds; catalog offered by group; secrets masked |
 | Selection → workbench (`transmuter.send_to`, Space ▸ Act `transmute…`) | Workbench | T9: opens the recipe view preloaded |
-| Inspector `Transmute…` | Workbench | T9: the picker also lists saved recipes; write-back rules unchanged |
+| Cast Settings `Transmute…` | Workbench | T9: the picker also lists saved recipes; write-back rules unchanged |
 | Transmuter panel stack | Workbench | T9: each step runs as a one-operation recipe (`Recipe::from_chain`); `Chain::apply` becomes a wrapper |
 
 `Chain` stays the serialised subset it is on disk (`canary.toml`, Cast `encode`).

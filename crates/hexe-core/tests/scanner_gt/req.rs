@@ -5,6 +5,8 @@
 /// One request as the fixture server read it.
 #[derive(Debug, Clone)]
 pub struct Req {
+    /// The request method as sent.
+    pub method: String,
     /// The raw bytes (head and body).
     pub raw: Vec<u8>,
     /// The request target's path (no query).
@@ -25,7 +27,7 @@ impl Req {
         let mut lines = head.split("\r\n");
         let start = lines.next().unwrap_or_default();
         let mut parts = start.split(' ');
-        let _method = parts.next();
+        let method = parts.next().unwrap_or_default().to_owned();
         let target = parts.next().unwrap_or_default();
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let headers = lines
@@ -35,6 +37,7 @@ impl Req {
             })
             .collect();
         Self {
+            method,
             raw: raw.to_vec(),
             path: path.to_owned(),
             query: query.to_owned(),
@@ -49,6 +52,25 @@ impl Req {
             .iter()
             .find(|(n, _)| n.eq_ignore_ascii_case(name))
             .map(|(_, v)| v.clone())
+    }
+
+    /// Every percent-decoded value of query parameter `name`, in order.
+    pub fn query_all(&self, name: &str) -> Vec<String> {
+        form_values(&self.query, name)
+    }
+
+    /// Every percent-decoded value of form field `name`, in order.
+    pub fn form_all(&self, name: &str) -> Vec<String> {
+        form_values(&String::from_utf8_lossy(&self.body), name)
+    }
+
+    /// Every value of header `name` (case-insensitive), in order.
+    pub fn header_all(&self, name: &str) -> Vec<String> {
+        self.headers
+            .iter()
+            .filter(|(n, _)| n.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.clone())
+            .collect()
     }
 
     /// The percent-decoded value of query parameter `name`.
@@ -120,6 +142,15 @@ pub fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
         return None;
     }
     hay.windows(needle.len()).position(|w| w == needle)
+}
+
+fn form_values(s: &str, name: &str) -> Vec<String> {
+    s.split('&')
+        .filter_map(|pair| {
+            let (n, v) = pair.split_once('=').unwrap_or((pair, ""));
+            (n == name).then(|| percent_decode(v))
+        })
+        .collect()
 }
 
 fn form_value(s: &str, name: &str) -> Option<String> {

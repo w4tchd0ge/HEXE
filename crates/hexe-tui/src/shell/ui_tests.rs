@@ -29,6 +29,14 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
+/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
+/// ST0.b: classic-only, delete with the classic shell.
+fn classic(mut s: AppState) -> AppState {
+    s.theme_inputs.shell = Shell::Classic;
+    s.theme = s.theme.with_shell(Shell::Classic);
+    s
+}
+
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -115,8 +123,8 @@ async fn recast_lens_80x24_gets_36_and_35_text_cells() {
     assert_eq!(req.2, resp.2, "same rows");
     assert_eq!(
         req.2,
-        20,
-        "rows: 24 − 4 chrome rows (Q2 bar)\n{}",
+        19,
+        "rows: 24 − 5 chrome rows (stats bar, Q2 bar)\n{}",
         app.screen()
     );
     // The separator sits between them on every body row.
@@ -125,7 +133,7 @@ async fn recast_lens_80x24_gets_36_and_35_text_cells() {
         .filter(|&(x, _)| x == 40)
         .map(|(_, y)| y)
         .collect();
-    assert_eq!(seps.len(), 21, "rule row plus 20 content rows: {seps:?}");
+    assert_eq!(seps.len(), 20, "rule row plus 19 content rows: {seps:?}");
     insta::assert_snapshot!("lens_recast_80x24", app.screen());
 }
 
@@ -175,7 +183,7 @@ fn logger_lens_snapshots() {
             crate::tools::logger::actions::LoggerCmd::Clear,
         )))
     });
-    assert_eq!((pause.1, clear.1), (0, 0), "both on the context line");
+    assert_eq!((pause.1, clear.1), (1, 1), "both on the context line");
     app.resize(200, 60);
     app.settle();
     insta::assert_snapshot!("lens_logger_200x60", app.screen());
@@ -471,7 +479,8 @@ fn load(text: &str) -> crate::config::Config {
 /// `"classic"` brings back exactly the classic frame.
 #[tokio::test]
 async fn the_shell_hot_reloads_and_a_bad_value_warns() {
-    let mut app = app(recast_state(), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell
+    let mut app = app(classic(recast_state()), 80, 24);
     let classic = app.screen();
     assert!(classic.contains('┏'), "{classic}");
     let _ = app
@@ -614,6 +623,117 @@ async fn a_caveat_is_in_the_status_line_or_a_mark_on_the_rule() {
     assert!(!status.contains("Length 3"), "{screen}");
 }
 
+/// QA-2908: with the fix on cast (the default) the status line's length
+/// cue names the switch where the pinned hints leave it room (from 120
+/// columns; it used to take about 200): the tool hints give way to the
+/// form that says where to turn it off, not only to the bare numbers.
+/// Below that the pinned hints leave no room and the bare form stays.
+/// The cue names the menu row by the row's own label at every width
+/// (B7 UX review: one name in both places), and the row is in the
+/// request's menu under that name at 120 columns and at 80x24.
+#[tokio::test]
+async fn the_length_cue_names_its_switch_where_there_is_room() {
+    let mut s = state();
+    s.tools[ToolId::Recast.index()] = Box::new(crate::tools::recast::tests::stale_tab_fixing());
+    s.apply(Action::SwitchToRecast);
+    let mut app = app(lens(s), 140, 40);
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(
+        status.contains("Length 3→17 · menu: Auto length"),
+        "{screen}"
+    );
+    assert!(!status.contains("menu: Fix Content-Length"), "{screen}");
+    // The pinned hints keep their room.
+    assert!(
+        status.contains("cast") && status.contains("palette"),
+        "{status}"
+    );
+    // Wider, it still names it.
+    app.resize(200, 50);
+    app.settle();
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(status.contains("menu: Auto length"), "{screen}");
+    // QA-2908: at 120 columns the cue still says where the switch is, by
+    // the menu row's name; every pinned hint keeps its room.
+    app.resize(120, 40);
+    app.settle();
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(
+        status.contains("Length 3→17 · menu: Auto length"),
+        "{screen}"
+    );
+    for pinned in ["cast", "go to", "palette", "menu"] {
+        assert!(status.contains(pinned), "{pinned}: {status}");
+    }
+    // At 100 columns the pinned hints leave no room: the bare numbers.
+    app.resize(100, 30);
+    app.settle();
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(status.contains("Length 3→17"), "{screen}");
+    assert!(!status.contains("menu:"), "{screen}");
+    assert!(status.contains("palette"), "{screen}");
+    app.resize(80, 24);
+    app.settle();
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(!status.contains("menu:"), "{screen}");
+    // The row the cue names is in the request's menu under the same
+    // name, ticked, at 80x24 and at 120 columns.
+    let row = format!("✓ {}", crate::tools::border::KEEP_LENGTH_ROW);
+    for (w, h) in [(80, 24), (120, 40)] {
+        app.resize(w, h);
+        app.settle();
+        app.act(Action::ContextMenu);
+        app.settle();
+        let screen = app.screen();
+        assert!(screen.contains(&row), "{w}x{h}: {row}\n{screen}");
+        assert!(!screen.contains("on cast"), "{w}x{h}\n{screen}");
+        // QA-2918: the switch says its state in words, and its sibling
+        // (the one-off edit) cannot be taken for it.
+        let line = screen
+            .lines()
+            .find(|l| l.contains(&row))
+            .unwrap_or_default()
+            .to_owned();
+        let after = line.split(&row).nth(1).unwrap_or_default();
+        assert!(
+            after.trim_start().starts_with("on"),
+            "{w}x{h}: the state in words: {line}"
+        );
+        assert!(
+            screen.contains("Fix Content-Length now"),
+            "{w}x{h}\n{screen}"
+        );
+        assert!(!screen.contains("Fix length"), "{w}x{h}\n{screen}");
+        assert_eq!(
+            screen.matches("Fix Content-Length").count(),
+            1,
+            "{w}x{h}: one row is the fix\n{screen}"
+        );
+        app.act(Action::Cancel);
+        app.settle();
+    }
+    // Switched off, the row says `off` and carries no tick.
+    app.act(Action::RecastAutoContentLength);
+    app.settle();
+    app.act(Action::ContextMenu);
+    app.settle();
+    let screen = app.screen();
+    let name = crate::tools::border::KEEP_LENGTH_ROW;
+    let line = screen
+        .lines()
+        .find(|l| l.contains(name))
+        .unwrap_or_default()
+        .to_owned();
+    assert!(!line.contains('✓'), "{line}\n{screen}");
+    let after = line.split(name).nth(1).unwrap_or_default();
+    assert!(after.trim_start().starts_with("off"), "{line}\n{screen}");
+}
+
 /// The editor status moves to the status line for the focused editor.
 #[tokio::test]
 async fn the_focused_editors_status_is_in_the_status_line() {
@@ -629,13 +749,13 @@ async fn the_focused_editors_status_is_in_the_status_line() {
     assert!(body.iter().all(|l| !l.contains("Ln 1, Col 1")), "{screen}");
 }
 
-// ---- Comparer, Scanner, Target; tool modals over lens panes ------------------
+// ---- Scry, Scanner, Target; tool modals over lens panes ------------------
 
 const CMP_A: &str = "GET /account?id=17 HTTP/1.1\r\nHost: shop.test\r\nCookie: s=abc123\r\n\r\n";
 const CMP_B: &str = "GET /account?id=18 HTTP/1.1\r\nHost: shop.test\r\nCookie: s=zz9\r\n\r\n";
 
-fn send_to_comparer(app: &mut App, text: &str, label: &str) {
-    app.request(crate::tools::AppRequest::SendToComparer(
+fn send_to_scry(app: &mut App, text: &str, label: &str) {
+    app.request(crate::tools::AppRequest::SendToScry(
         crate::tools::CompareSource {
             bytes: hexe_core::http::HttpMessage::request(text.as_bytes().to_vec()),
             label: label.into(),
@@ -646,16 +766,16 @@ fn send_to_comparer(app: &mut App, text: &str, label: &str) {
 }
 
 #[test]
-fn comparer_lens_snapshots() {
+fn scry_lens_snapshots() {
     let mut app = App::sized(80, 24);
-    app.act(Action::SelectTab(ToolId::Comparer.tab()));
+    app.act(Action::SelectTab(ToolId::Scry.tab()));
     app.lens();
-    send_to_comparer(&mut app, CMP_A, "Proxy #3 · request");
-    send_to_comparer(&mut app, CMP_B, "Recast › Request");
+    send_to_scry(&mut app, CMP_A, "Proxy #3 · request");
+    send_to_scry(&mut app, CMP_B, "Recast › Request");
     app.keys("alt+w");
     app.settle();
-    insta::assert_snapshot!("lens_comparer_80x24", app.screen());
-    insta::assert_snapshot!("lens_comparer_80x24_styled", app.styled());
+    insta::assert_snapshot!("lens_scry_80x24", app.screen());
+    insta::assert_snapshot!("lens_scry_80x24_styled", app.styled());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Plugin contributions: settings, richer tabs, commands, storage, providers
 
-Status: **Phase 0 design, approved 2026-12-06 (D1–D12 as recommended).** Nothing is built yet.
+Status: **Phase 0 design, approved 2026-12-06 (D1–D12 as recommended).** Nothing is built yet. D13 (semantic tree, [`semantic-tree.md`](semantic-tree.md)) approved 2026-12-12 with changes (option C, lens shell only).
 Verified against local `main` at `9a9d4171` on 2026-12-06.
 Paths are under `crates/` (`hexe-core/src/…`, `hexe-tui/src/…`) unless they start with `docs/`.
 Template and method: `docs/arch/tabs-and-views.md` (closed table → registry → built-ins moved behind
@@ -22,12 +22,13 @@ D1–D6 are the brief's. D7–D12 were found while reading the code; section 4 e
 | D4 | Order | **As proposed**, with the fetch from D1 inside the Oracle phase: corpus pins → field vocabulary + settings + storage → commands → forms, dialogs, Input → Message pane + slots → manifest + capabilities → Oracle provider (+ fetch) → process runtime. |
 | D5 | Checklist IDs | Prefix **`PC`** (unused). `PC1`..`PC8`, one per phase, plus `PC9` (send effect, D2). Text in section 10. |
 | D6 | Relation to the UI overhaul and the shared table (P0.6) | `PC1`–`PC3` touch no overhaul file: **run now**. `PC4` needs the layout kit (**WP-02** first) and puts the form widget there. `PC5` needs **WP-03** (context line) and **WP-08** (entity rows). The overhaul's `ui/kit/table.rs` (WP-02) and the unbuilt P0.6 shared table must be **one component**; the plugin Table pane and the Traffic-column slot use it. **WP-18 is folded into `PC4`/`PC5`** and keeps only its look items. Details in 6.11. |
-| D7 | WP-18 plans `VIEW_API_VERSION = 2` (`docs/design/work-packages/WP-18-plugin-contract.md:14`). The brief says stay on major 1, additive only. | `VIEW_API_VERSION` **stays 1 and stops being a gate**. The one gate is the plugin `API_VERSION` minor: 1.3 at `PC2`, then one minor per phase that adds a surface. WP-18's text is corrected when `PC4` starts. |
+| D7 | WP-18 plans `VIEW_API_VERSION = 2` (`docs/design/work-packages/WP-18-plugin-contract.md:14`). The brief says stay on major 1, additive only. | `VIEW_API_VERSION` **stays 1 and stops being a gate**. The one gate is the plugin `API_VERSION` minor: 1.4 at `PC2` (SC2 took 1.3 first), then one minor per phase that adds a surface. WP-18's text is corrected when `PC4` starts. |
 | D8 | The brief's keymap table `[plugin-<id>]` collides with view tables `[plugin-<plugin>-<view>]`: plugin `a-b`'s commands and plugin `a`'s view `b` both fold to `plugin-a-b`. A user's table for one would bind keys in the other. | A distinct prefix: **`[plugincmd-<key>]`**. Collision-free by construction, no load-order dependence. |
 | D9 | A bare `.rhai` script cannot declare an API version: hexe stamps the host's current one (`hexe-tui/src/engine/plugins.rs:470`). "Gate a changed default on the declared version" cannot work for it. | A bare script is **API 1.2 forever** (the last version before manifests). Any version-gated default applies only to a plugin whose `plugin.toml` declares a newer `api`. |
-| D10 | Where do a plugin's secret settings live? `[oracle] token` is `Kind::Secret` but sits in `config.toml` in plain text (`hexe-tui/src/config/schema.rs:1013`, `docs/ORACLE.md:234`); the Apprentice API key is in the OS keychain (`hexe-tui/src/engine/apprentice_driver.rs:2375`). | Plugin secrets go to the **keychain** (service `hexe`, account `plugin/<key>/<field>`); `config.toml` holds nothing for them. No keychain: the field says why and stays empty. No plain-text fallback. |
+| D10 | Where do a plugin's secret settings live? `[oracle] token` is `Kind::Secret` but sits in `config.toml` in plain text (`hexe-tui/src/config/schema.rs:1013`, `docs/ORACLE.md:234`); the Apprentice API key is in the OS keychain (`hexe-tui/src/engine/apprentice_driver.rs:2375`). | Plugin secrets go to the **keychain** (service `hexe`, account `plugin/<key>/<field>`; corrected by the PC2 review to `plugin/<plugin id>/<field>`); `config.toml` holds nothing for them. No keychain: the field says why and stays empty. No plain-text fallback. |
 | D11 | "Project overrides": today `project.toml [settings]` holds only `[settings.render]` and the edited-actions table (`hexe-tui/src/config/project.rs:106`, `hexe-tui/src/tools/settings/mod.rs:932`). There is no general override layer to reuse. | Build the **read path only** in `PC2`: `project.toml [settings.plugins.<key>]`, per field opt-in (`project = true`), project wins. Editing it from Settings waits for the general project-settings UI. Say no and `PC2` drops it. |
-| D12 | Which slots, and which first | Four: **entity card section**, **status-line item**, **Traffic column**, **Inspector section**. Build the **entity card section first** (the card and plugin pivots exist), the status item second. The Traffic column waits for the shared table (`Col` is a closed enum, `hexe-tui/src/tools/proxy/lens_list.rs:74`); the Inspector section waits for the Inspector, which is not built. |
+| D12 | Which slots, and which first | Four: **entity card section**, **status-line item**, **Traffic column**, **Cast Settings section**. Build the **entity card section first** (the card and plugin pivots exist), the status item second. The Traffic column waits for the shared table (`Col` is a closed enum, `hexe-tui/src/tools/proxy/lens_list.rs:74`); Cast Settings section waits for Cast Settings, which is not built. |
+| D13 | **Approved 2026-12-12 by the user, with changes.** The semantic tree as the backbone of HEXE's UI (the brief called it "D7"; D7 is taken). Full spec: [`docs/arch/semantic-tree.md`](semantic-tree.md). | **Option C**: one tree per frame from `AppState` owns meaning, actions, focus and hit areas, and the renderer draws from the tree and a layout only (role renderers; custom widgets with paint payloads). **Lens shell only**: the classic shell is removed first (WP-T0). One dispatcher resolves keys, mouse, palette, agents and plugins to an `Action` on a node (rule 3 unchanged); export through an adapter behind a cargo feature. Changes view kit v2 (`PC4`, `PC5`) and WP-18 into node descriptions. Rollout WP-T0…WP-T6. |
 
 ## 2. Agents
 
@@ -176,6 +177,24 @@ pub struct SettingsRegistry { .. }           // sections in order, rows per sect
 - **Rhai contract**: `fn settings()` returns `#{ title: "…", fields: [ … ] }` (optional, read once at registration); `setting(key)` returns the value or `()`; `setting_secret(key)` returns the secret text or `()`.
 - **Before code runs**: once manifests exist (6.7), a directory plugin declares its fields in `plugin.toml`, so Settings shows and edits them while the plugin is not loaded.
 
+**As built (PC2).** The TUI half: `config/registry.rs` (`SettingsRegistry`,
+`SectionKey::{Builtin, Plugin}`) is what the Settings tool walks; `[plugins]`
+is a known top-level table whose sub-tables are opaque (`PluginTables`), a
+scalar under it warns `reserved for hexe`. `engine/plugin_settings.rs`
+(`SettingsSvc`) hands the user's and the project's tables to
+`PluginRegistry::set_values` / `set_project_values`, reads secrets from the
+keychain on the blocking pool (`set_secrets`), and builds the delivered
+`EngineNotice::PluginSettings`. `settings_changed(plugin, keys)` runs on the
+plugin's view worker (the TV3 queue, a settings job), never on the UI thread
+or a tokio worker. Writes are ordinary Settings writes whose path is
+`["plugins", <key>]` from the registry entry, never from plugin text; a list
+or map is rewritten whole per operation. The shared field widget is
+`ui/kit/form.rs` (value text, pieces, parse, step, TOML text), used by plugin
+rows and by the recipe form's Float, Path, List and Map arguments. Core
+additions over the first half: `SettingsSection::with_project`,
+`SettingsProblem::project`, `PluginRegistry::{set_project_values,
+project_overrides, set_secrets}`.
+
 ### 6.3 View kit v2 (additive)
 
 ```rust
@@ -219,7 +238,7 @@ pub trait ViewProvider { ..
 ### 6.4 Slots in built-in tabs
 
 ```rust
-#[non_exhaustive] pub enum Slot { EntityCard, StatusItem, TrafficColumn, InspectorSection }
+#[non_exhaustive] pub enum Slot { EntityCard, StatusItem, TrafficColumn, CastSettingsSection }
 pub trait SlotProvider: Send + Sync {
     fn slots(&self) -> Vec<SlotDecl>;                         // which slots, a title each
     fn fill(&self, slot: &SlotDecl, about: SlotSubject) -> SlotContent;
@@ -234,7 +253,7 @@ impl Registrar<'_> { pub fn slot(&self, p: Arc<dyn SlotProvider>) -> Result<Slot
 | Entity card section | an entity | a section `◇ <plugin> · <title>` of label/value lines at the end of the card | 8 lines, 2 sections per plugin | nothing new | **first** (`PC5`) |
 | Status-line item | none | one cell group on the right, first to give way | 16 cells, 1 per plugin, 4 shown | WP-03 for the final placement | second (`PC5`) |
 | Traffic column | a history id | an optional column, off by default, picked in the column menu | 24 cells | the shared table | after P0.6 / WP-02 |
-| Inspector section | selected bytes (≤ 64 KiB) | a section under hexe's own decodings | 16 lines | the Inspector | after the Inspector |
+| Cast Settings section | selected bytes (≤ 64 KiB) | a section under hexe's own decodings | 16 lines | Cast Settings | after Cast Settings |
 
 Pull model: hexe asks off-thread for what is on screen, caches per subject, shows nothing while it waits; the plugin invalidates through the notifier. A slot never takes focus and has no keys of its own; an action on it is the plugin's context-menu contribution, as today.
 
@@ -258,6 +277,29 @@ impl Registrar<'_> { pub fn command(&self, p: Arc<dyn CommandProvider>) -> Resul
 - **Rule 3**: key → keymap → `Action::PluginCommand` → `apply_global` → engine → the plugin's worker. The answer's effects travel the existing `PluginViewEffects` path.
 - **Rhai**: `fn commands()` returns `[#{ id, title, hint, key }]`; `fn run_command(id, cx)` returns `#{ effects: [...] }`. `cx` is the map `context_menu(cx)` already gets.
 
+**As built (PC3).** Core: `plugin/command.rs` (types, `CommandError` with the
+refusal texts, `clean_text`, `PluginRegistry::{register_command, commands,
+command_refusals, run_command}`), `plugin/rhai_commands.rs`; `Surface::Command`
+for faults; `API_VERSION` 1.5. A duplicate cleaned title gets ` · <id>`. TUI:
+the run goes to the plugin's TV3 worker (`engine/plugin_views.rs`,
+`Ask::Command`); the engine announces `EngineNotice::PluginCommands` (with each
+plugin's fault and loading state, sent when the set changed) and answers
+`EngineNotice::PluginCommandDone` (`Done(effects)` / `Failed(text)` /
+`Dropped` when the registration changed meanwhile, the queue was full or the
+plugin went). The app keeps one run per plugin (`tools/plugin_tab/commands.rs`,
+included in `app.rs`), refuses a second with a toast, and carries the effects
+out through the same function a view's answer uses (`carry_out_effects`, split
+out of `run_view_effects`; a command needs no tab on screen). Its `cx` is the
+selection of the focused editor, else an empty list-row context. Keymap:
+`keymap/plugin_cmd.rs`; the live commands sit in the `[global]` index (a
+built-in `[global]` chord wins and is warned about at load, an inner context's
+binding shadows the command only inside it). The Space menu's cue row is
+`Action::PluginCommand` with an empty plugin (no new action id). The status
+line's busy segment rides the middle segment at the width that shows the
+Oracle indicator; while the Space cursor is on a command row the status line's
+title reads `◇ <plugin> · <hint>`. Extensions: `↑`/`↓` in the detail pane move
+a command cursor, Enter runs it, the context menu has `Copy keymap line`.
+
 ### 6.6 Storage
 
 ```rust
@@ -277,6 +319,20 @@ impl PluginStore {
 - **No project open**: the project store is refused with a reason; the user store works.
 - **Rhai**: `store_get(scope, key)`, `store_set(scope, key, value)` with scope `"project"` or `"user"`. `state_get`/`state_set` keep their meaning (session only, emptied on reload). As with `state_set`, a write inside `view(id)` is refused.
 
+**As built (PC2).** `SettingsSvc` sets the store roots when the engine
+starts (`<project>/plugins`, `<data dir>/plugins`), writes dirty stores at
+most once a second on the blocking pool, and once more on shutdown (the
+engine is per project, so a project switch is a shutdown). Extensions shows
+`stored` per scope with one confirm per delete
+(`extensions.delete_store.project` / `.user`); a file hexe cannot read is
+left alone and can be deleted the same way. Review fixes: stores are read
+at registration (never by a store call, which may run on the UI thread) and
+again when a folder moves; secrets (keychain account `plugin/<plugin
+id>/<field>`, correcting D10's `<key>`) and stores are owned by the plugin
+id, so two ids folding to one key never share either, and Delete never
+removes another plugin's file; file reads, writes and deletes take turns
+so a delete is never undone by a flush.
+
 ### 6.7 Manifest
 
 ```toml
@@ -285,7 +341,7 @@ impl PluginStore {
 id          = "acme.oast"          # [a-z0-9_.-]{1,64}; not "script.*", not "hexe.*"
 name        = "Acme OAST"
 version     = "0.3.0"
-api         = "1.7"
+api         = "1.6"
 description = "Oracle provider for Acme's interaction server"
 runtime     = "rhai"               # "process" from PC8
 entry       = "main.rhai"
@@ -307,6 +363,8 @@ name = "acme"; title = "Acme OAST"
 - **A bare `<stem>.rhai`** keeps working as an implicit manifest: id `script.<stem>`, API 1.2 (D9), no capabilities, settings from `fn settings()` at load.
 - `PluginSource` gains nothing: a directory plugin with `runtime = "rhai"` is `Rhai`. `Process` is added in `PC8` (the enum is `Copy` and matched in-tree only).
 
+**As built (PC6).** Core: `plugin/manifest.rs` (`parse_manifest`: the key sets are checked by hand against fixed lists, so every refusal is the exact §13.3 reason; `[settings]` goes through the same `rhai_fields` reader as `fn settings()` via a TOML→`Dynamic` conversion; property tests over any bytes, near-manifests and deep nesting), `plugin/package.rs` (`scan_dir`, `read_package`, `hash_files`: SHA-256 over the tag `hexe.plugin-hash/v1\0`, then per file sorted by path bytes its kind byte, path length, path, content length, content). **Symlinks are never followed**: one inside the folder is hashed by its target text (kind `L`), a symlinked `plugin.toml` or entry is refused as outside the folder, FIFOs, sockets and devices are refused unread, and a file is opened after `lstat` and checked against `fstat` (dev, inode) so a swap between the two is refused. The plugin is compiled from `Package::entry_source`, the very bytes hashed. `rhai_bridge::load_rhai_with` registers the manifest's section for a script with no `fn settings()`. TUI: `engine/plugin_packages.rs` holds the scan, the grants and the hash each loaded directory plugin runs, behind one mutex never held across I/O or plugin code; all of it runs on the plugin threads. `extensions.load` loads directory plugins that ask nothing or are answered for their current files; one that asks is only listed. Changed files on a reload of a gated plugin with no answer unload it (`files changed · enable to review`).
+
 ### 6.8 Capabilities with consent
 
 | Capability | Lets the plugin | Asked |
@@ -323,12 +381,14 @@ name = "acme"; title = "Acme OAST"
 - **Persisted** in `<state dir>/plugins/grants.toml` (machine-local, 0600), per plugin id: the SHA-256 over every file of the plugin, the granted set, and `autoload` (D3). A changed hash forgets the grants and autoload and asks again.
 - **Shown** in the Extensions detail: requested, granted, refused, with `Revoke`.
 - **Ungranted registration**: refused with the reason `needs <capability> · not granted` (the refused-view pattern), never a fault. A bare script has no manifest, so a gated registration from it is refused with `needs a plugin.toml`.
-- **Native plugins** declare through a new defaulted `Plugin::capabilities()` and go through the same grant.
+- **Native plugins** declare through a new defaulted `Plugin::capabilities()`. Decided 2026-12-12: a native that declares `secrets` holds it without a dialog (it is compiled into the hexe binary the user already runs) and is listed with it in Extensions; one that does not declare it is refused (`needs secrets · not granted`). No other capability is granted to a native yet.
 
 ```rust
 #[non_exhaustive] pub enum Capability { HistoryRead, Secrets, OracleProvider, Net(String), Send, Exec }
 pub trait Plugin { fn capabilities(&self) -> Vec<Capability> { Vec::new() } }   // new, defaulted
 ```
+
+**As built (PC6).** Core: `plugin/capability.rs` (parse, display, the §13.4 sentences and §13.5 hints, `available()` false for `send`/`exec`), `plugin/grants.rs` (`GrantStore`: `<state dir>/plugins/grants.toml`, format tag `hexe.plugin-grants/v1`, strict parse that fails closed, ≤ 1 MiB and 256 entries, atomic 0600 writes through `project::fsutil::write_atomic`, never written over an unreadable file), `plugin/access.rs` (per-plugin `PluginAccess` in the registry; `gate` records refusals with counts, at most 16 reasons). The `state dir` is hexe's data directory, the one `--data-dir` moves (beside `tutorial.toml`). **Wired gates:** only `secrets` has a surface today (`SettingsHandle::secret`, Rhai `setting_secret`); `history.read`, `oracle.provider` and `net:` have their gate ready for PC7. The settings **subset rule** is enforced in `Registrar::settings`. **Bare scripts and `secrets` (user decision 2026-12-12, QA-2724; corrects PC2's unreleased behaviour):** every plugin's secret read goes through the gate. A bare script holds nothing (D9): `setting_secret` answers `()` and a `secret: true` field of its `settings()` is left out of its section (a section left with no field is refused), each recorded as `needs a plugin.toml`, never a fault. **Native plugins:** one that declares `secrets` in `Plugin::capabilities()` holds it without a dialog (it is part of the hexe binary) and Extensions lists it (`access ✓ secrets built in`); one that does not is refused `needs secrets · not granted`. No other capability is granted to a native yet. The settings subset rule compares each field's key, kind and `secret` mark with the manifest's. A plugin folder holds at most 64 folders (8 deep) besides its 64 files. Revoke withdraws in the registry at once and rewrites the entry (hash and autoload unchanged).
 
 ### 6.9 Provider surfaces: `OracleProvider`
 
@@ -427,7 +487,7 @@ Editing `main.rhai` later changes the hash: the grant is gone, Oracle is off wit
 |---|---|---|
 | Plugin settings | `config.toml` `[plugins.<key>]` | Settings, J5 span writer |
 | Project override (D11) | `project.toml` `[settings.plugins.<key>]` | the user, by hand |
-| Plugin secrets | OS keychain, service `hexe`, account `plugin/<key>/<field>` | Settings |
+| Plugin secrets | OS keychain, service `hexe`, account `plugin/<plugin id>/<field>` | Settings |
 | Command keys | `keymap.toml` `[plugincmd-<key>]` | the user; Settings › Keymap later |
 | View keys, layouts (unchanged) | `[plugin-<plugin>-<view>]`, `[layout.plugin-<plugin>-<view>.*]` | as today |
 | Oracle provider choice | `config.toml` `[oracle] backend = "plugin:<id>/<name>"` | Settings |
@@ -444,13 +504,13 @@ Every phase gate: `cargo fmt`, `cargo clippy --workspace --all-targets -- -D war
 | Phase | Scope | API | Agents | Acceptance |
 |---|---|---|---|---|
 | `PC1` Corpus | `crates/hexe-core/tests/plugin_corpus/`: copies of the 7 `docs/examples/plugins/*.rhai`, the sources of the two Rhai demos, the graph example. Pins: each plugin's registered surfaces (all 12 kinds), view specs, keys, operations, graph declarations, models after a scripted traffic fixture; TUI snapshots of every corpus view at 80×24 and 120×40, classic and lens; the native demo's surfaces and views. A test holds each corpus file's SHA-256. All loaded as API 1.2 | 1.2 | impl, qa-engineer | Tests only, no product code. Changing a corpus byte fails a test. Pins taken at the current `main` |
-| `PC2` Fields, settings, storage | `field.rs`, `ui/kit/form.rs` (recipe form moved), `SettingsRegistry` with built-ins behind the pin test, plugin sections, `[plugins.<key>]`, loader, notification, keychain secrets, D11 read path, `PluginStore` both scopes | 1.3 | impl, qa-engineer, ux-engineer, qa-tester | Registry rows equal `SETTINGS` row for row; Settings snapshots unchanged; recipe form snapshots unchanged; a not-loaded plugin's table survives a write byte for byte; a plugin cannot name a key outside its table (test); store caps, restart, hostile store file; proof 7.1 steps 1 and 5 run |
-| `PC3` Commands | `Registrar::command`, `Action::PluginCommand`, palette rows, `[plugincmd-<key>]`, Space menu group | 1.4 | impl, qa-engineer, ux-engineer, qa-tester | Keyboard and mouse run a command; an unbound suggestion is shown, not bound; a not-loaded plugin's table is kept; caps refused with a reason |
-| `PC4` Forms, dialogs, Input | Form, Input, Tree, sub-views, Ask/Confirm, `Modal` on `PluginTab`, `view_extras` | 1.5 | impl, qa-engineer, ux-engineer, qa-tester | Proof 7.1 runs end to end; `InputChanged` never carries effects; a dialog title cannot imitate hexe's; Cancel default; one dialog per plugin; clamp property tests extended |
-| `PC5` Message pane, slots | `PaneModel::Message`, history id to hooks, entity card section, status-line item | 1.6 | impl, qa-engineer, ux-engineer, qa-tester | The Message pane's menu is hexe's and the plugin hears nothing from it; a slow slot provider never delays a frame; slot text escaped and marked |
-| `PC6` Manifest, capabilities | `plugin.toml`, directory plugins, grants file, consent dialog, Extensions detail, autoload with hash (D3) | 1.7 | impl, qa-engineer, ux-engineer, qa-tester | A hostile manifest never panics (property test); Settings and Extensions show a plugin before its code runs; a changed file asks again and stops autoload; an ungranted registration is refused, not a fault; a bare script behaves as before |
-| `PC7` Oracle provider + fetch | `OracleProvider`, `OracleSel`, `ScriptedBackend`, host-performed fetch, Settings › Oracle picker | 1.8 | impl, qa-engineer, ux-engineer, qa-tester | Proof 7.2 runs against a loopback server; no silent fallback (test); a provider cannot name a host outside its grant or inside scope; forged and oversized interactions are dropped and counted; `[oracle]` files of today parse unchanged |
-| `PC8` Process runtime | design note first, then `runtime = "process"`, JSON-RPC, sandbox, kill | 1.9 | impl, qa-engineer, qa-tester, dep-vetter if needed | A stuck process plugin is killed and its tab shows the fault; the Rhai corpus contracts pass over RPC with a reference process plugin; no inherited fds (test) |
+| `PC2` Fields, settings, storage | `field.rs`, `ui/kit/form.rs` (recipe form moved), `SettingsRegistry` with built-ins behind the pin test, plugin sections, `[plugins.<key>]`, loader, notification, keychain secrets, D11 read path, `PluginStore` both scopes | 1.4 (SC2 took 1.3 first) | impl, qa-engineer, ux-engineer, qa-tester | Registry rows equal `SETTINGS` row for row; Settings snapshots unchanged; recipe form snapshots unchanged; a not-loaded plugin's table survives a write byte for byte; a plugin cannot name a key outside its table (test); store caps, restart, hostile store file; proof 7.1 steps 1 and 5 run |
+| `PC3` Commands | `Registrar::command`, `Action::PluginCommand`, palette rows, `[plugincmd-<key>]`, Space menu group | 1.5 | impl, qa-engineer, ux-engineer, qa-tester | Keyboard and mouse run a command; an unbound suggestion is shown, not bound; a not-loaded plugin's table is kept; caps refused with a reason |
+| `PC4` Forms, dialogs, Input | Form, Input, Tree, sub-views, Ask/Confirm, `Modal` on `PluginTab`, `view_extras` | next free minor | impl, qa-engineer, ux-engineer, qa-tester | Proof 7.1 runs end to end; `InputChanged` never carries effects; a dialog title cannot imitate hexe's; Cancel default; one dialog per plugin; clamp property tests extended |
+| `PC5` Message pane, slots | `PaneModel::Message`, history id to hooks, entity card section, status-line item | next free minor | impl, qa-engineer, ux-engineer, qa-tester | The Message pane's menu is hexe's and the plugin hears nothing from it; a slow slot provider never delays a frame; slot text escaped and marked |
+| `PC6` Manifest, capabilities | `plugin.toml`, directory plugins, grants file, consent dialog, Extensions detail, autoload with hash (D3) | 1.6 | impl, qa-engineer, ux-engineer, qa-tester | A hostile manifest never panics (property test); Settings and Extensions show a plugin before its code runs; a changed file asks again and stops autoload; an ungranted registration is refused, not a fault; a bare script behaves as before |
+| `PC7` Oracle provider + fetch | `OracleProvider`, `OracleSel`, `ScriptedBackend`, host-performed fetch, Settings › Oracle picker | next free minor | impl, qa-engineer, ux-engineer, qa-tester | Proof 7.2 runs against a loopback server; no silent fallback (test); a provider cannot name a host outside its grant or inside scope; forged and oversized interactions are dropped and counted; `[oracle]` files of today parse unchanged |
+| `PC8` Process runtime | design note first, then `runtime = "process"`, JSON-RPC, sandbox, kill | next free minor | impl, qa-engineer, qa-tester, dep-vetter if needed | A stuck process plugin is killed and its tab shows the fault; the Rhai corpus contracts pass over RPC with a reference process plugin; no inherited fds (test) |
 | `PC9` Send effect (D2) | `ViewEffect::Send`, hexe's confirm, strict scope, rate cap, `ToolSource::Extension` row | +1 | all four | Depends on WP-06. Out-of-scope refused before any byte leaves; never without the confirm; never from a non-user event |
 
 ## 10. Proposed `PROJECT_CHECKLIST.md` items
@@ -461,13 +521,13 @@ Added to `PROJECT_CHECKLIST.md` on approval (2026-12-06):
 ## Phase PC — Plugin contributions (P1, added 2026-12-06 from the user's brief)  ·  design: `docs/arch/plugin-contributions.md`
 
 - [ ] **PC1** — Frozen conformance corpus: copies of the example and demo plugins under `crates/hexe-core/tests/plugin_corpus/`, pins of their registered surfaces and view snapshots, a hash test that fails on any edit; no product code (design §9).
-- [ ] **PC2** — Field vocabulary, settings contributions and storage: `hexe_core::field`, the shared form widget, `SettingsRegistry` with the built-ins behind a pin test, plugin sections in `[plugins.<key>]`, keychain secrets, per-plugin key-value stores; plugin API 1.3 (§6.1, §6.2, §6.6). `depends: PC1`
-- [ ] **PC3** — Global plugin commands: `Registrar::command`, `Action::PluginCommand`, palette rows, `[plugincmd-<key>]`, Space menu group; API 1.4 (§6.5). `depends: PC2`
-- [ ] **PC4** — View kit v2, part 1: Form, Input, Tree, sub-views, Ask/Confirm dialogs, `Modal` on `PluginTab`; API 1.5 (§6.3). `depends: PC2, WP-02`
-- [ ] **PC5** — View kit v2, part 2: Message pane, history ids for hooks, entity card section and status-line item slots; API 1.6 (§6.3, §6.4). `depends: PC4, WP-03`
-- [ ] **PC6** — Manifest and capabilities: `plugin.toml` directory plugins, consent on first enable, grants and hashes, autoload opt-in; API 1.7 (§6.7, §6.8). `depends: PC2`
-- [ ] **PC7** — Oracle provider: `OracleProvider`, `[oracle] backend = "plugin:<id>/<name>"`, the scripted adapter, host-performed fetch to granted hosts; API 1.8 (§6.9, §6.10). `depends: PC6`
-- [ ] **PC8** — Process runtime: design note, then JSON-RPC plugins over stdio with sandbox and kill; API 1.9 (§6.10). `depends: PC7`
+- [ ] **PC2** — Field vocabulary, settings contributions and storage: `hexe_core::field`, the shared form widget, `SettingsRegistry` with the built-ins behind a pin test, plugin sections in `[plugins.<key>]`, keychain secrets, per-plugin key-value stores; plugin API 1.4 (§6.1, §6.2, §6.6). `depends: PC1`
+- [ ] **PC3** — Global plugin commands: `Registrar::command`, `Action::PluginCommand`, palette rows, `[plugincmd-<key>]`, Space menu group; API 1.5 (§6.5). `depends: PC2`
+- [ ] **PC4** — View kit v2, part 1: Form, Input, Tree, sub-views, Ask/Confirm dialogs, `Modal` on `PluginTab`; API: next free minor (§6.3). `depends: PC2, WP-02`
+- [ ] **PC5** — View kit v2, part 2: Message pane, history ids for hooks, entity card section and status-line item slots; API: next free minor (§6.3, §6.4). `depends: PC4, WP-03`
+- [ ] **PC6** — Manifest and capabilities: `plugin.toml` directory plugins, consent on first enable, grants and hashes, autoload opt-in; API 1.6 (§6.7, §6.8). `depends: PC2`
+- [ ] **PC7** — Oracle provider: `OracleProvider`, `[oracle] backend = "plugin:<id>/<name>"`, the scripted adapter, host-performed fetch to granted hosts; API: next free minor (§6.9, §6.10). `depends: PC6`
+- [ ] **PC8** — Process runtime: design note, then JSON-RPC plugins over stdio with sandbox and kill; API: next free minor (§6.10). `depends: PC7`
 - [ ] **PC9** — Plugin send effect: one request, hexe's confirm, strict scope, rate cap, history row. `depends: PC6, WP-06`
 ```
 

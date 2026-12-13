@@ -225,7 +225,7 @@ the native **`hexe-oracle`** server second (planned, roadmap M8). The correlatio
 tag is HEXE's own frozen `hexe-oast-correlation-v1`.
 
 **Why.** A free, self-hostable OAST is a genuine differentiator, and using an open
-protocol (interactsh) means users aren't tied to a paid hosted collaborator. Clean-room
+protocol (interactsh) means users aren't tied to a paid hosted interaction server. Clean-room
 keeps HEXE's FOSS/Apache-2.0 footing clean. Self-hosting matters because the server
 operator sees every interaction — IPs, DNS resolvers, request contents — so sensitive
 engagements need a server you control.
@@ -235,9 +235,9 @@ See [Oracle / OAST](sub/oracle.md).
 
 ### Witch-theme naming (with legacy aliases)
 
-**Decision.** Tools carry a consistent witch theme: **Recast** (Repeater, "Cast
-request"), **Ritual** (Intruder), **Oracle** (Collaborator/OAST), **Transmuter**
-(Decoder), **Canary** (token tracking), **Apprentice** (the LLM agent), **Coven**
+**Decision.** Tools carry a consistent witch theme: **Recast** (re-send, "Cast
+request"), **Ritual** (fuzzing), **Oracle** (OAST), **Transmuter**
+(encode / decode), **Canary** (token tracking), **Apprentice** (the LLM agent), **Coven**
 (collaboration, planned), plus **Cauldron** (the Transmuter workbench). Every
 renamed tool keeps its **old names as read-only aliases** with a deprecation
 warning — keymap contexts, action-id prefixes, config tables, project files,
@@ -250,8 +250,8 @@ saved filter — so the old names are read everywhere (new wins if both are set)
 only new names are written. Load-bearing terms that would hurt clarity (`scanner`,
 `matcher`, `insertion mode`, `send plan`) are deliberately left **plain**.
 
-**Cite.** CLAUDE.md "Witch-theme renames", "Repeater → Recast", "Intruder → Ritual",
-"Collaborator → Oracle"; spec §12 Lexicon; `keymap/legacy.rs`,
+**Cite.** CLAUDE.md "Witch-theme renames"; `docs/design/decisions.md` (witch-theme renames);
+spec §12 Lexicon; `keymap/legacy.rs`,
 [`docs/KEYBINDINGS.md`](../KEYBINDINGS.md#renamed-names--aliases).
 
 ### An engagement is one SQLite file + plaintext config
@@ -280,7 +280,7 @@ rigorous, evidence-linked findings (with redaction and stable ids for Coven) and
 export them cleanly, not to typeset a PDF.
 
 **Cite.** CLAUDE.md "Findings export (V5)"; the `MEMORY.md` "No report generator"
-note; `docs/FINDINGS.md`. See [Comparer, Logger & Findings](sub/comparer-logger-findings.md).
+note; `docs/FINDINGS.md`. See [Scry, Logger & Findings](sub/scry-logger-findings.md).
 
 ---
 
@@ -314,7 +314,7 @@ fallback keeps every action reachable without it. Letters whose legacy collapse
   injection overlays, which `syntect`'s line-oriented model fights.
 - **Own shell-word splitter** (`recast/shell.rs`) for curl import — handles `$'..'`,
   Windows `cmd ^`, byte input and non-UTF-8 that `shlex` can't.
-- **Own linear-space Myers diff** for Comparer — deterministic, testable work-budget
+- **Own linear-space Myers diff** for Scry — deterministic, testable work-budget
   caps instead of `similar`'s wall-clock-only bound.
 - **Own tty input decoder** path (crossterm `use-dev-tty`, a dedicated reader thread)
   — the default mio source is edge-triggered and stalled on a >1 KiB burst.
@@ -330,7 +330,7 @@ adversarial traffic untouched. The editor is likewise hand-rolled over core
 `http::display` for byte-exact selections and `\xNN` escapes.
 
 **Cite.** CLAUDE.md "Decisions & substitutions" (Highlighting, shell splitter,
-Comparer diff, Input QA-251, WebSockets B5, Editor). See the relevant `sub/` pages.
+Scry diff, Input QA-251, WebSockets B5, Editor). See the relevant `sub/` pages.
 
 ### MSRV 1.88 pins
 

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Extensions ▾                                                                   
+─ Extensions (12) ──────────────────│─ Details ─────────────────────────────────
+  ○ UNLOADED Acme OAST              │Acme OAST                                  
+  ○ UNLOADED Acme OAST         asks │id       g.refused                         
+  ○ UNLOADED Acme OAST              │version  0.3.0  api 1.6                    
+  ○ ┏ Allow more for g.refused? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓oast
+  ○ ┃  Acme OAST 0.3.0 · api 1.6                                           ┃    
+  ● ┃  Oracle provider for Acme's interaction server                       ┃    
+▸ ● ┃  It asks to:                                                         ┃    
+  ● ┃   • be your Oracle backend: it sees every payload and every          ┃d   
+  ✗ ┃     interaction                                                      ┃    
+  ● ┃  Nothing runs until you choose.                                      ┃d   
+  ● ┃                                                                      ┃    
+  ○ ┃  [ Cancel ]   [ Grant ]                                              ┃ds  
+    ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃    
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛d   
+                                    │           [ Revoke ]                      
+                                    │autoload off · [ Turn on ]                 
+                                    │                                           
+                                    │Oracle provider for Acme's interaction     
+                                    │server                                     
+                                    │                                           
+ Extensions › Allow more for g.refused? │ Intercept off

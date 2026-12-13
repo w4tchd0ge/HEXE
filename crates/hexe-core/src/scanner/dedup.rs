@@ -64,6 +64,27 @@ pub struct IssueKey {
 impl IssueKey {
     /// The key of `issue`, raised by `check` against `target`.
     pub fn of(check: &Check, target: &InsertionTarget, issue: &Issue) -> Self {
+        IssueKeyBase::new(check, target).key(issue)
+    }
+}
+
+/// What an [`IssueKey`] takes from the check and the request, kept apart
+/// so a late out-of-band hit (SC3) can be keyed without holding either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueKeyBase {
+    scheme: Scheme,
+    host: String,
+    port: u16,
+    method: String,
+    path_template: String,
+    point_name: String,
+    /// The check runs every payload (`stop_on_first = false`, plan D3).
+    per_payload: bool,
+}
+
+impl IssueKeyBase {
+    /// The parts of `check` run against `target` an issue key needs.
+    pub fn new(check: &Check, target: &InsertionTarget) -> Self {
         let (method, path) = match target.template.request_line() {
             Some(line) => (
                 String::from_utf8_lossy(target.template.span_bytes(line.method)).into_owned(),
@@ -71,20 +92,37 @@ impl IssueKey {
             ),
             None => (String::new(), String::new()),
         };
-        let name = target.point.as_ref().map(|p| p.name.as_str()).unwrap_or("");
         Self {
-            check_id: issue.check_id.clone(),
             scheme: target.target.scheme,
             // RFC 3986 §3.2.2: host names are case-insensitive.
             host: target.target.host.to_ascii_lowercase(),
             port: target.target.port,
             method,
             path_template: path_template(&path),
-            point: format!("{}:{name}", issue.insertion.taxonomy()),
+            point_name: target
+                .point
+                .as_ref()
+                .map(|p| p.name.clone())
+                .unwrap_or_default(),
+            per_payload: !check.run_config().stop_on_first,
+        }
+    }
+
+    /// The key of `issue`.
+    pub fn key(&self, issue: &Issue) -> IssueKey {
+        IssueKey {
+            check_id: issue.check_id.clone(),
+            scheme: self.scheme,
+            host: self.host.clone(),
+            port: self.port,
+            method: self.method.clone(),
+            path_template: self.path_template.clone(),
+            point: format!("{}:{}", issue.insertion.taxonomy(), self.point_name),
             // D3: each payload of a `stop_on_first = false` check is one
             // class (`reflection-context`: one syntax character each), so
             // the payload names the class.
-            variant: (!check.run_config().stop_on_first)
+            variant: self
+                .per_payload
                 .then(|| String::from_utf8_lossy(&issue.payload.raw).into_owned()),
         }
     }
@@ -162,6 +200,17 @@ pub struct BookEntry {
     /// The history rows already counted for the key (passive: a re-sweep
     /// of a counted row is not another occurrence, QA-2612). Not stored.
     rows: RowSet,
+    /// When the key was first recorded in this book, counting up from 1
+    /// (a reloaded book numbers its entries in file order). Not stored.
+    seq: u64,
+}
+
+impl BookEntry {
+    /// When the key was first recorded: higher is newer (see
+    /// [`IssueBook::counts`]).
+    pub fn seq(&self) -> u64 {
+        self.seq
+    }
 }
 
 /// The most row ranges one entry remembers; past it the closest two are
@@ -286,10 +335,18 @@ pub enum Recorded {
 /// The deduplicated issues of a scan (one entry per [`IssueKey`]).
 #[derive(Debug, Clone, Default)]
 pub struct IssueBook {
+    /// In first-seen order, so `seq` rises along it.
     entries: Vec<BookEntry>,
     /// Per user passive check: the hex source digest the history was last
     /// swept with (plan §19 V2).
     swept: BTreeMap<String, String>,
+    /// The last `seq` stamped (0: none yet).
+    last_seq: u64,
+    /// The highest `seq` read from the file: entries up to it were booked
+    /// in an earlier session.
+    stored_seq: u64,
+    /// How many entries are passive ([`IssueKey::is_passive`]).
+    passive: usize,
 }
 
 impl IssueBook {
@@ -323,18 +380,14 @@ impl IssueBook {
         if self.entries.len() >= MAX_BOOK_ENTRIES {
             // Plan §19: passive traffic gives way first; the oldest passive
             // entry goes before any active scan's issue.
-            let at = self
-                .entries
-                .iter()
-                .position(|e| e.key.is_passive())
-                .unwrap_or(0);
-            self.entries.remove(at);
+            self.evict_one();
         }
-        self.entries.push(BookEntry {
+        self.push_new(BookEntry {
             key,
             issue: issue.clone(),
             occurrences: 1,
             rows: RowSet::default(),
+            seq: 0,
         });
         Recorded::New(self.entries.len() - 1)
     }
@@ -407,12 +460,7 @@ impl IssueBook {
                 }
                 None => {
                     if self.entries.len() >= MAX_BOOK_ENTRIES {
-                        let gone = self
-                            .entries
-                            .iter()
-                            .position(|x| x.key.is_passive())
-                            .unwrap_or(0);
-                        self.entries.remove(gone);
+                        self.evict_one();
                         at = self
                             .entries
                             .iter()
@@ -421,7 +469,8 @@ impl IssueBook {
                             .collect();
                     }
                     at.insert(e.key.clone(), self.entries.len());
-                    self.entries.push(e);
+                    // A merged-in entry is new to this book: stamped now.
+                    self.push_new(e);
                 }
             }
         }
@@ -486,6 +535,7 @@ impl IssueBook {
     pub fn retain(&mut self, mut keep: impl FnMut(&BookEntry) -> bool) -> usize {
         let before = self.entries.len();
         self.entries.retain(|e| keep(e));
+        self.passive = self.entries.iter().filter(|e| e.key.is_passive()).count();
         before - self.entries.len()
     }
 
@@ -529,8 +579,9 @@ impl IssueBook {
                 skipped += 1;
                 continue;
             }
-            book.entries.push(entry);
+            book.push_new(entry);
         }
+        book.stored_seq = book.last_seq;
         (book, skipped)
     }
 
@@ -569,6 +620,69 @@ impl IssueBook {
     pub fn get(&self, key: &IssueKey) -> Option<&BookEntry> {
         self.entries.iter().find(|e| &e.key == key)
     }
+
+    /// Appends `e`, stamped with the next `seq`, and counts it.
+    fn push_new(&mut self, mut e: BookEntry) {
+        self.last_seq = self.last_seq.saturating_add(1);
+        e.seq = self.last_seq;
+        if e.key.is_passive() {
+            self.passive += 1;
+        }
+        self.entries.push(e);
+    }
+
+    /// Drops one entry to make room: the oldest passive one, else the
+    /// oldest (plan §19).
+    fn evict_one(&mut self) {
+        let at = self
+            .entries
+            .iter()
+            .position(|e| e.key.is_passive())
+            .unwrap_or(0);
+        if at < self.entries.len() {
+            let gone = self.entries.remove(at);
+            if gone.key.is_passive() {
+                self.passive = self.passive.saturating_sub(1);
+            }
+        }
+    }
+
+    /// How many entries of each kind there are and the newest `seq`.
+    pub fn counts(&self) -> IssueCounts {
+        let total = self.entries.len();
+        IssueCounts {
+            total,
+            active: total.saturating_sub(self.passive),
+            passive: self.passive,
+            newest_seq: self.entries.last().map_or(0, BookEntry::seq),
+            stored_seq: self.stored_seq,
+        }
+    }
+
+    /// How many entries were booked after `seen` in this session (entries
+    /// read from the file never count): what the user has not looked at.
+    pub fn unseen(&self, seen: u64) -> usize {
+        let after = seen.max(self.stored_seq);
+        // Entries are in `seq` order: the unseen ones are a tail.
+        let first = self.entries.partition_point(|e| e.seq <= after);
+        self.entries.len() - first
+    }
+}
+
+/// The size of an [`IssueBook`] ([`IssueBook::counts`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct IssueCounts {
+    /// Every entry.
+    pub total: usize,
+    /// Entries raised by active scans.
+    pub active: usize,
+    /// Entries raised by passive checks.
+    pub passive: usize,
+    /// The newest entry's `seq` (0: the book is empty).
+    pub newest_seq: u64,
+    /// The highest `seq` read from the project's file (entries up to it
+    /// came from an earlier session).
+    pub stored_seq: u64,
 }
 
 /// One persisted swept-check line.
@@ -701,6 +815,8 @@ impl StoredEntry {
             },
             issue,
             occurrences: self.occurrences,
+            // Stamped when the book takes it.
+            seq: 0,
         })
     }
 }

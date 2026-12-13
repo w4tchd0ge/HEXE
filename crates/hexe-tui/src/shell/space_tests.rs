@@ -46,6 +46,14 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
+/// `s` drawing the classic shell. ST0.b: classic-only, delete with the
+/// classic shell.
+fn classic(mut s: AppState) -> AppState {
+    s.theme_inputs.shell = Shell::Classic;
+    s.theme = s.theme.with_shell(Shell::Classic);
+    s
+}
+
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -115,7 +123,8 @@ fn space_menu_snapshots() {
     a.resize(80, 24);
     assert!(is_space(&a));
     // Classic opens it too (by the alternate), naming its tabs (QA-2105).
-    let mut c = app(state_with(""), 80, 24);
+    // ST0.b: classic-only, delete with the classic shell
+    let mut c = app(classic(state_with("")), 80, 24);
     c.keys("alt+;");
     assert!(is_space(&c));
     insta::assert_snapshot!("space_menu_classic_80x24", c.screen());
@@ -152,7 +161,7 @@ fn the_menu_sits_where_mock_7_puts_it() {
     assert_eq!(top, 24 - 1 - 17, "{screen}");
     assert!(lines[top].ends_with('━'), "the edge runs the whole width");
     let titles = lines[top + 1];
-    for (title, x) in [("Go", 2), ("Act on #2", 22), ("Find", 42), ("App", 62)] {
+    for (title, x) in [("Go", 2), ("Act on #19", 22), ("Find", 42), ("App", 62)] {
         let at = titles
             .find(title)
             .unwrap_or_else(|| panic!("{title}: {titles}"));
@@ -200,11 +209,11 @@ fn space_opens_it_from_the_traffic_list_and_a_letter_runs_a_row() {
     assert_eq!(a.active(), ToolId::Proxy);
     // `r` sends the selected row to Recast (a tab opens there, nothing is
     // sent, the list stays shown).
-    let bench = a.state.bench().len();
+    let bench = a.state.bench_total();
     a.keys("r");
     assert!(!is_space(&a));
     assert_eq!(a.active(), ToolId::Proxy);
-    assert_eq!(a.state.bench().len(), bench + 1, "a Recast tab opened");
+    assert_eq!(a.state.bench_total(), bench + 1, "a Recast tab opened");
 }
 
 /// CQ-17: on a Traffic row `cast a check…` and `pipe to shell…` (verbs that
@@ -521,7 +530,7 @@ fn space_rule(c: Context) -> Space {
         | C::Extensions
         | C::CanaryHits
         | C::Scanner
-        | C::Comparer
+        | C::Scry
         | C::CastSettings
         | C::Rail
         // The inbox of the Apprentice lens is a list like any other (AP3).
@@ -574,7 +583,9 @@ fn space_rule(c: Context) -> Space {
         | C::List
         | C::Menu
         // The Scry overlay: a modal with its own keys, no `space`.
-        | C::Scry
+        | C::ScryOverlay
+        // The findings menu under the stats bar: its own keys, no `space`.
+        | C::FindingsMenu
         | C::Apprentice
         // The Tier-3 run panel (AT9): its own keys, the alternate opens it.
         | C::ApprenticeRun
@@ -770,7 +781,7 @@ fn assert_act_matches_the_menu(s: &AppState) {
 fn the_act_group_follows_the_context_menu_of_a_history_row() {
     let s = lens(state_with(""));
     let menu = s.quick_rows(QuickKind::Space);
-    assert_eq!(menu.headings.get(1).map(String::as_str), Some("Act on #2"));
+    assert_eq!(menu.headings.get(1).map(String::as_str), Some("Act on #19"));
     assert_act_matches_the_menu(&s);
     let enabled = |name: &str| {
         menu.rows
@@ -859,7 +870,8 @@ fn with_nothing_selected_the_act_group_says_so() {
 #[test]
 fn go_to_id_selects_the_row_or_says_why_not() {
     let mut a = traffic(80, 24);
-    assert_eq!(selected_id(&a), Some(2));
+    // Newest first (playtest B3): the second row from the top is #19.
+    assert_eq!(selected_id(&a), Some(19));
     a.keys("space g");
     assert!(matches!(a.state.overlay, Some(Overlay::GoToId(_))));
     assert!(
@@ -948,7 +960,7 @@ fn search_bodies_opens_the_filter_with_body_search_on() {
     assert!(
         a.screen()
             .lines()
-            .next()
+            .nth(1)
             .unwrap_or_default()
             .contains("bodies:"),
         "{}",
@@ -972,7 +984,7 @@ fn a_click_runs_a_row_hover_marks_it_and_a_click_outside_closes() {
     a.keys("space");
     a.click(10, 3);
     assert!(!is_space(&a));
-    assert_eq!(selected_id(&a), Some(2), "the click was swallowed");
+    assert_eq!(selected_id(&a), Some(19), "the click was swallowed");
     // `Esc close` in the status line closes it; each group runs by click.
     a.keys("space");
     let (x, y) = a.find_text("Esc close");
@@ -998,11 +1010,11 @@ fn a_click_runs_a_row_hover_marks_it_and_a_click_outside_closes() {
     // The Act group: `recast` by click (a tab opens, nothing is sent).
     let mut a = traffic(80, 24);
     a.keys("space");
-    let bench = a.state.bench().len();
+    let bench = a.state.bench_total();
     let (x, y) = a.find_text("recast");
     a.click(x + 1, y);
     assert!(!is_space(&a));
-    assert_eq!(a.state.bench().len(), bench + 1);
+    assert_eq!(a.state.bench_total(), bench + 1);
     // The status line's `Space menu` opens it.
     let mut a = traffic(80, 24);
     let (x, y) = a.find_text("Space menu");

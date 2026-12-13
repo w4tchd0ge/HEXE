@@ -3168,7 +3168,7 @@ impl Findings {
             Item::new(Action::SendToRitual)
                 .enabled_if(send.is_none(), send.unwrap_or_default())
                 .into(),
-            Item::new(Action::SendToComparer)
+            Item::new(Action::SendToScry)
                 .enabled_if(
                     self.compare_bytes(Side::Request).is_some(),
                     send.unwrap_or("not read yet"),
@@ -3567,7 +3567,7 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: Some(Category::Findings),
         settings_section: Some(SectionId::Findings),
         lens: Cow::Borrowed(LENS),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -3841,7 +3841,7 @@ impl crate::tools::Sources for Findings {
             bytes,
             label: format!("F-{seq} evidence · {what}"),
             // The evidence keeps its history row (not the tool that recorded
-            // it): enough for the Comparer's way back through Traffic › all.
+            // it): enough for the Scry's way back through Traffic › all.
             origin: self
                 .exchange_evidence()
                 .ok()
@@ -3930,7 +3930,7 @@ impl crate::tools::LensData for Findings {
                 noun: "findings",
             });
             let at = self.selected.map_or(0, |i| i.saturating_add(1));
-            line.position = Some(format!("{at}/{n}"));
+            line.position = Some(crate::ui::position(at as u64, n));
         }
         line
     }

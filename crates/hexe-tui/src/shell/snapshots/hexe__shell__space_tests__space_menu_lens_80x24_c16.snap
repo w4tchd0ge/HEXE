@@ -3,21 +3,21 @@ source: crates/hexe-tui/src/shell/space_tests.rs
 assertion_line: 102
 expression: "a.styled_at(Depth::C16)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
     · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
-    # Method Host             Path                            Status  Size
-    · 4-74 border b
-    1 POST   www.example.com  /login?next=/account               302  1037
-    · 4-5 border | 6-10 border b | 13-50 border | 65-68 border b | 70-74 border
-▸   2 GET    www.example.com  /api/v1/users/42                   404  1074
-    · 0-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-74 border
- ●  3 GET    api.example.com  /static/app.js                     500  1111
-    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
- *  4 GET    www.example.com  /search?q=hexe                     200  1148
-    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+   #▼ Method Host             Path                            Status  Size
+    · 3-74 border b
+   20 GET    www.example.com  /                                  200  1740
+    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703
+    · 0-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+   18 GET    api.example.com  /static/app.js                     500  1666
+    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-8 accent@surface b | 8-80 border_focus@surface
-  Go                  Act on #2           Find                App
+  Go                  Act on #19          Find                App
     · 0-2 @surface | 2-80 text_muted@surface
   Traffic       20  ▸ recast              / filter            modes…
     · 0-2 @surface | 2-3 accent@surface bu | 3-16 text@surface | 16-20 text_muted@surface | 20-22 text@surface br | 22-23 text@surface bur | 23-40 text@surface br | 40-42 @surface | 42-44 accent@surface bu | 44-80 text@surface

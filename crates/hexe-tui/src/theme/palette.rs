@@ -180,7 +180,7 @@ color_tokens! {
     HighlightGray => "highlight.gray", "muted", BrightBlack, BrightBlack;
     /// The `CRIT` severity badge (style token `severity.critical`).
     Critical => "critical", "crimson", BrightMagenta, BrightMagenta;
-    /// Diff background: added (Comparer, Scry, Recast change marks).
+    /// Diff background: added (Scry, Recast change marks).
     DiffAdd => "diff.add", "diff_add", Green, Green;
     /// Diff background: removed.
     DiffRemove => "diff.remove", "diff_remove", Red, Red;

@@ -19,6 +19,30 @@ pub enum ExtensionsCmd {
     Reload,
     /// Unload the selected plugin entirely.
     Unload,
+    /// Delete what the selected plugin stored for this project (PC2;
+    /// asks first).
+    DeleteProjectStore,
+    /// Delete what the selected plugin stored for every project (PC2;
+    /// asks first).
+    DeleteUserStore,
+    /// Copy the `keymap.toml` lines that bind the selected plugin command
+    /// (PC3): `[plugincmd-<key>]` and `<id> = "<chord>"`.
+    CopyCommandKey,
+    /// Open the consent dialog for what the selected plugin requested and
+    /// does not hold (PC6, `plugin-views.md` §13.6; `[ Grant… ]`).
+    ReviewAccess,
+    /// Withdraw the capability under the detail cursor from the selected
+    /// plugin at once (PC6; `[ Revoke ]`). Never unloads it.
+    Revoke,
+    /// Turn autoload on or off for the selected plugin, pinned to its
+    /// files (PC6 §13.7; `[ Turn on ]` / `[ Turn off ]`).
+    Autoload,
+    /// Scan the plugins folder again: read manifests and hash files, run
+    /// no plugin code (PC6).
+    Rescan,
+    /// A press on the button of access row `n` of the selected plugin
+    /// (PC6): `[ Revoke ]` or `[ Grant… ]`. Runtime only, not bindable.
+    AccessRow(u8),
 }
 
 impl ExtensionsCmd {
@@ -30,6 +54,13 @@ impl ExtensionsCmd {
             Self::Disable,
             Self::Reload,
             Self::Unload,
+            Self::DeleteProjectStore,
+            Self::DeleteUserStore,
+            Self::CopyCommandKey,
+            Self::ReviewAccess,
+            Self::Revoke,
+            Self::Autoload,
+            Self::Rescan,
         ]
     }
 
@@ -41,6 +72,14 @@ impl ExtensionsCmd {
             Self::Disable => ("extensions.disable", "Disable plugin"),
             Self::Reload => ("extensions.reload", "Reload plugin"),
             Self::Unload => ("extensions.unload", "Unload plugin"),
+            Self::DeleteProjectStore => ("extensions.delete_store.project", "Delete project data…"),
+            Self::DeleteUserStore => ("extensions.delete_store.user", "Delete user data…"),
+            Self::CopyCommandKey => ("extensions.copy_command_key", "Copy keymap line"),
+            Self::ReviewAccess => ("extensions.review_access", "Review access…"),
+            Self::Revoke => ("extensions.revoke", "Revoke access"),
+            Self::Autoload => ("extensions.autoload", "Autoload on/off"),
+            Self::Rescan => ("extensions.rescan", "Rescan plugin folder"),
+            Self::AccessRow(_) => ("mouse.extensions_access", "Access row button"),
         };
         (id, title, Category::Extensions)
     }

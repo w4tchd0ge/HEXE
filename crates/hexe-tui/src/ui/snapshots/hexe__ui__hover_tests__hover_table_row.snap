@@ -1,37 +1,38 @@
 ---
 source: crates/hexe-tui/src/ui/hover_tests.rs
+assertion_line: 120
 expression: "hovered(&mut app, at, &[sel.1, at.1], true)"
 ---
 before
 truecolor:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 border_focus | 2-6 accent@selection b | 6-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 warn@selection | 56-98 selection_fg@selection | 99-100 border_focus
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-25 text b | 28-29 text | 47-50 ok | 56-74 text | 83-98 text_muted | 99-100 border_focus
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 border_focus | 2-5 accent@selection b | 5-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 ok@selection | 56-98 selection_fg@selection | 99-100 border_focus
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-80 text | 83-98 text_muted | 99-100 border_focus
 16 colours:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 border_focus | 2-6 text br | 6-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-25 text b | 28-29 text | 47-50 ok | 56-74 text | 83-98 text_muted | 99-100 border_focus
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 border_focus | 2-5 text br | 5-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-80 text | 83-98 text_muted | 99-100 border_focus
 no colour:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 default | 2-6 default br | 6-21 default r | 21-28 default br | 28-98 default r | 99-100 default
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-20 default | 21-25 default b | 28-100 default
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 default | 2-5 default br | 5-21 default r | 21-28 default br | 28-98 default r | 99-100 default
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-20 default | 21-24 default b | 28-100 default
 
 hovered at (2, 9)
 truecolor:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 border_focus | 2-6 accent@selection b | 6-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 warn@selection | 56-98 selection_fg@selection | 99-100 border_focus
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-1 border_focus | 2-6 @hover | 6-8 text_muted@hover | 8-21 text@hover | 21-28 text@hover b | 28-47 text@hover | 47-56 ok@hover | 56-83 text@hover | 83-98 text_muted@hover | 99-100 border_focus
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 border_focus | 2-5 accent@selection b | 5-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 ok@selection | 56-98 selection_fg@selection | 99-100 border_focus
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-1 border_focus | 2-5 @hover | 5-8 text_muted@hover | 8-21 text@hover | 21-28 text@hover b | 28-47 text@hover | 47-56 info@hover | 56-83 text@hover | 83-98 text_muted@hover | 99-100 border_focus
 16 colours:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 border_focus | 2-6 text br | 6-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-1 border_focus | 6-7 text_muted u | 8-20 text u | 21-25 text bu | 28-29 text u | 47-50 ok u | 56-74 text u | 83-98 text_muted u | 99-100 border_focus
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 border_focus | 2-5 text br | 5-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-1 border_focus | 5-7 text_muted u | 8-20 text u | 21-24 text bu | 28-46 text u | 47-50 info u | 56-80 text u | 83-98 text_muted u | 99-100 border_focus
 no colour:
- 6| ┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
-    · 0-1 default | 2-6 default br | 6-21 default r | 21-28 default br | 28-98 default r | 99-100 default
- 9| ┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
-    · 0-1 default | 6-20 default u | 21-25 default bu | 28-98 default u | 99-100 default
+ 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
+    · 0-1 default | 2-5 default br | 5-21 default r | 21-28 default br | 28-98 default r | 99-100 default
+ 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
+    · 0-1 default | 5-20 default u | 21-24 default bu | 28-98 default u | 99-100 default

@@ -22,12 +22,24 @@ pub mod actions;
 pub mod form;
 mod form_render;
 mod render;
+pub(crate) use render::sev_upper;
 mod rows;
+pub(crate) mod strip;
 
 #[cfg(test)]
 pub(crate) mod q5_tests;
 #[cfg(test)]
 mod sc2_tests;
+#[cfg(test)]
+mod sc3_depth_tests;
+#[cfg(test)]
+mod sc3_fix_tests;
+#[cfg(test)]
+mod sc3_tests;
+#[cfg(test)]
+mod sc3_ux_tests;
+#[cfg(test)]
+mod sc5_strip_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
@@ -80,7 +92,10 @@ const ISSUE_MARKABLE_HINTS: &[Hint] = &[
 ];
 /// While rows are marked (SCRY2): compare them, (un)mark.
 const MARKED_HINTS: &[Hint] = &[
-    Hint::new(Action::Scry(crate::scry::ScryCmd::Compare), "compare"),
+    Hint::new(
+        Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare),
+        "compare",
+    ),
     Hint::new(Action::Scanner(ScannerCmd::Mark), "mark/unmark"),
 ];
 /// The detail while it shows the request: the key to the response.
@@ -275,6 +290,15 @@ pub(super) struct IssueRow {
     pub view: ScanIssueView,
 }
 
+/// What a stored-input surfacing (SC8.c) keeps beside its issue row.
+#[derive(Debug, Clone)]
+pub(super) struct TracedRow {
+    /// The task that planted the marker, by its task-book id.
+    pub scan: hexe_core::scanner::ScanId,
+    /// How long after the plant the marker surfaced (ms).
+    pub late_by_ms: u64,
+}
+
 /// A row marked to compare in Scry (SCRY2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum MarkKey {
@@ -358,6 +382,8 @@ pub struct Scanner {
     next_issue: u64,
     /// The open Rerun with changes… form (Q5).
     form: Option<form::RerunForm>,
+    /// The pair or step strip of the selected issue (SC5 §4–§5).
+    strip: Option<strip::Strip>,
     /// The Issues list's source filter (SC2).
     source: rows::SourceFilter,
     /// The row whose occurrences are shown (one at a time, SC2).
@@ -383,6 +409,14 @@ pub struct Scanner {
     scope_empty: Option<bool>,
     /// A tutorial chapter runs: passive rows are held back (SC2).
     pub(super) tutorial_quiet: bool,
+    /// The Oracle interactions behind an issue, by [`IssueRow::id`] (SC3).
+    oast: std::collections::HashMap<u64, crate::engine::ScanOastView>,
+    /// Late issues not opened yet, oldest first, by [`IssueRow::id`] (SC3).
+    late_unseen: Vec<u64>,
+    /// The stored-input surfacings (SC8.c), by [`IssueRow::id`]: the task
+    /// that planted the marker (by its task-book id: a task reopened after
+    /// a restart has no request id) and how late it surfaced.
+    traced: std::collections::HashMap<u64, TracedRow>,
     /// SCOPE-MAN: the rerun waiting on its `<host> is out of scope`
     /// question.
     scope_ask: Option<ScopeAsk>,
@@ -417,6 +451,7 @@ impl Default for Scanner {
             marks: Marks::default(),
             next_issue: 1,
             form: None,
+            strip: None,
             source: rows::SourceFilter::default(),
             expanded: None,
             passive_targets: std::collections::HashMap::new(),
@@ -428,6 +463,9 @@ impl Default for Scanner {
             passive_on: None,
             scope_empty: None,
             tutorial_quiet: false,
+            oast: std::collections::HashMap::new(),
+            late_unseen: Vec::new(),
+            traced: std::collections::HashMap::new(),
         }
     }
 }
@@ -546,6 +584,107 @@ impl Scanner {
     }
 
     /// The detail viewer (render).
+    /// Builds the selected issue's strip and fills its rows (tests).
+    #[cfg(test)]
+    pub(crate) fn strip_with(&mut self, records: Vec<hexe_core::history::HistoryRecord>) {
+        let cx = ToolCx::at(None, std::time::Instant::now());
+        self.sync_strip(&cx);
+        if let Some(s) = self.strip.as_mut() {
+            let shown = s.shown().map(|st| st.txn);
+            for r in records {
+                if Some(r.summary.id.0) == shown {
+                    self.evidence.put(r.clone());
+                }
+                s.put(Box::new(r));
+            }
+        }
+    }
+
+    /// The selected issue's pair or step strip (SC5), if it has one.
+    pub(super) fn strip(&self) -> Option<&strip::Strip> {
+        let id = self.selected_issue()?.id;
+        self.strip.as_ref().filter(|s| s.issue == id)
+    }
+
+    /// Builds the selected issue's strip when it has none, and asks for the
+    /// stops' rows it still lacks.
+    fn sync_strip(&mut self, cx: &ToolCx) {
+        let Some(row) = self.selected_issue() else {
+            self.strip = None;
+            return;
+        };
+        let id = row.id;
+        if self.strip.as_ref().is_none_or(|s| s.issue != id) {
+            let check = self
+                .task_of(row)
+                .and_then(|t| t.record.as_ref())
+                .and_then(|r| r.spec.check.clone());
+            self.strip = check.and_then(|c| strip::Strip::build(id, &row.view, &c));
+        }
+        let (Some(s), Some(engine)) = (self.strip.as_mut(), cx.engine()) else {
+            return;
+        };
+        for txn in s.wanted() {
+            let request = engine.load_history(HistoryId(txn));
+            s.asked(request, txn);
+        }
+    }
+
+    /// Shows stop `at` of the strip on `side` (the probe walk, a click).
+    fn show_stop(&mut self, at: usize, side: Side, cx: &mut ToolCx) {
+        let Some(s) = self.strip.as_mut() else {
+            return;
+        };
+        let Some(txn) = s.stops.get(at).map(|st| st.txn) else {
+            return;
+        };
+        s.at = at;
+        s.diff = None;
+        let primary = self
+            .issue_exchange()
+            .filter(|(id, ..)| id.0 == txn)
+            .and_then(|(_, side, span)| span.map(|sp| (side, sp)));
+        self.evidence
+            .show(HistoryId(txn), side, primary.into_iter().collect(), cx);
+        self.mark_payload();
+    }
+
+    /// The probe walk (SC5 §4): baseline, a, b (or the steps), each
+    /// request then response. `false` when the issue has no strip.
+    fn walk(&mut self, forward: bool, cx: &mut ToolCx) -> bool {
+        self.sync_strip(cx);
+        let Some(s) = self.strip() else {
+            return false;
+        };
+        let n = s.stops.len().max(1);
+        let side = self.evidence.side();
+        let (at, side) = match (forward, side) {
+            (true, Side::Request) => (s.at, Side::Response),
+            (true, Side::Response) => ((s.at + 1) % n, Side::Request),
+            (false, Side::Response) => (s.at, Side::Request),
+            (false, Side::Request) => ((s.at + n - 1) % n, Side::Response),
+        };
+        self.show_stop(at, side, cx);
+        true
+    }
+
+    /// `scanner.evidence_diff`: diff mode on a pair issue, else the reason.
+    fn evidence_diff(&mut self, cx: &mut ToolCx) {
+        self.sync_strip(cx);
+        let id = self.selected_issue().map(|r| r.id);
+        match self.strip.as_mut().filter(|s| Some(s.issue) == id) {
+            None => cx.toast("Diff b against a · not a pair issue", ToastLevel::Info),
+            Some(s) if !s.is_pair() => {
+                cx.toast("Diff b against a · not a pair issue", ToastLevel::Info)
+            }
+            Some(s) => {
+                if !s.toggle_diff() {
+                    cx.toast("Diff b against a · still loading", ToastLevel::Info);
+                }
+            }
+        }
+    }
+
     pub(super) fn evidence(&self) -> &EvidenceView {
         &self.evidence
     }
@@ -591,7 +730,7 @@ impl Scanner {
             }
         };
         entries.push(mark.into());
-        let compare = Item::new(Action::Scry(crate::scry::ScryCmd::Compare)).label(
+        let compare = Item::new(Action::ScryOverlay(crate::scry::ScryOverlayCmd::Compare)).label(
             if self.marks.len() == 1 {
                 "Compare A with this row"
             } else {
@@ -847,6 +986,16 @@ impl Scanner {
                     slot.state = state;
                 }
             }
+            // SC3: the interactions of the issue this scan just reported.
+            ScanUpdate::Interactions(view) => {
+                if let Some(row) = self.issues.iter().rev().find(|r| r.task == scan) {
+                    let id = row.id;
+                    if view.late_by_ms.is_some() && !self.late_unseen.contains(&id) {
+                        self.late_unseen.push(id);
+                    }
+                    self.oast.insert(id, (**view).clone());
+                }
+            }
             ScanUpdate::Rejected(reason) => {
                 let state = TaskState::Rejected(reason.clone());
                 if let Some(slot) = self.tasks.iter_mut().find(|t| t.id == scan) {
@@ -864,6 +1013,75 @@ impl Scanner {
                 }
             }
         }
+    }
+
+    /// Applies a stored-input surfacing (SC8.c): the task (found by its
+    /// task-book id, listed or not) is shown as it is now, `late`, and the
+    /// issue joins the Issues list under it. Returns the toast's text.
+    pub(super) fn apply_scan_late(
+        &mut self,
+        task: &CoreTask,
+        view: &ScanIssueView,
+        late_by_ms: u64,
+    ) -> String {
+        let at = self
+            .tasks
+            .iter()
+            .position(|t| t.record.as_ref().is_some_and(|r| r.id == task.id));
+        // The row keeps the id it has: `0` for a task loaded from the
+        // project (the issue is then tied to it by the task-book id).
+        let scan = at.and_then(|i| self.tasks.get(i)).map_or(0, |t| t.id);
+        let row = Self::row_of(scan, task);
+        match at.and_then(|i| self.tasks.get_mut(i)) {
+            Some(slot) => *slot = row,
+            None => self.tasks.push(row),
+        }
+        let id = self.next_issue;
+        self.next_issue += 1;
+        self.issues.push(IssueRow {
+            id,
+            task: scan,
+            view: view.clone(),
+        });
+        self.traced.insert(
+            id,
+            TracedRow {
+                scan: task.id.clone(),
+                late_by_ms,
+            },
+        );
+        self.late_unseen.push(id);
+        // A check name and a target are data: no `{action.id}` in them.
+        format!(
+            "Late hit · {} on {} · surfaced {} after the plant · {{scanner.open_late}}",
+            no_placeholders(&view.name),
+            no_placeholders(&task.spec.target.authority()),
+            late_words(late_by_ms)
+        )
+    }
+
+    /// The stored-input surfacing behind issue `id`, if it is one (SC8.c).
+    pub(super) fn traced_of(&self, id: u64) -> Option<&TracedRow> {
+        self.traced.get(&id)
+    }
+
+    /// `Some` when issue `id` is a late one (SC3 out-of-band, SC8.c stored
+    /// input): how late, in ms.
+    pub(super) fn late_ms_of(&self, id: u64) -> Option<u64> {
+        self.oast
+            .get(&id)
+            .and_then(|o| o.late_by_ms)
+            .or_else(|| self.traced.get(&id).map(|t| t.late_by_ms))
+    }
+
+    /// How late task `scan`'s planted marker surfaced, when this session
+    /// saw it (SC8.c; the first surfacing).
+    pub(super) fn traced_gap_of(&self, scan: &hexe_core::scanner::ScanId) -> Option<u64> {
+        self.issues
+            .iter()
+            .filter_map(|r| self.traced.get(&r.id))
+            .find(|t| &t.scan == scan)
+            .map(|t| t.late_by_ms)
     }
 
     fn move_selection(&mut self, delta: i32, cx: &mut ToolCx) {
@@ -890,8 +1108,20 @@ impl Scanner {
                     engine.scan_tasks_clear_finished();
                 }
             }
-            ScannerCmd::ViewNext => self.set_view(Side::Response, cx),
-            ScannerCmd::ViewPrev => self.set_view(Side::Request, cx),
+            ScannerCmd::ViewNext => {
+                if !self.walk(true, cx) {
+                    self.set_view(Side::Response, cx);
+                }
+            }
+            ScannerCmd::ViewPrev => {
+                if !self.walk(false, cx) {
+                    self.set_view(Side::Request, cx);
+                }
+            }
+            ScannerCmd::StripStop(n) => {
+                self.sync_strip(cx);
+                self.show_stop(usize::from(n), Side::Response, cx);
+            }
             ScannerCmd::Mark => self.mark(cx),
             ScannerCmd::Rerun | ScannerCmd::RerunEdit if !self.issue_task_selected(cx) => {}
             ScannerCmd::Rerun => self.rerun(cx),
@@ -903,14 +1133,6 @@ impl Scanner {
             | ScannerCmd::FormOpen(_)
             | ScannerCmd::FormPick(_)
             | ScannerCmd::FormButton(_) => {}
-            // U5: a bench item opens its task (the tasks list, that row).
-            ScannerCmd::SelectTask(n) => {
-                let n = usize::from(n);
-                if n < self.tasks.len() {
-                    self.sel_task = n;
-                    let _ = self.panes.set_focus(TASKS);
-                }
-            }
             ScannerCmd::IssueExpand => self.expand(cx),
             ScannerCmd::IssueCollapse => self.collapse(cx),
             ScannerCmd::SourceNext => self.set_source(self.source.next(), cx),
@@ -919,6 +1141,12 @@ impl Scanner {
             ScannerCmd::SourcePassive => self.set_source(rows::SourceFilter::Passive, cx),
             ScannerCmd::ClearPassive => self.ask_clear_passive(cx),
             ScannerCmd::PassiveSweepCancel => self.cancel_sweep(cx),
+            // SC5 §4: the pair strip's diff view.
+            ScannerCmd::EvidenceDiff => self.evidence_diff(cx),
+            // App-level (`forget_scan_params`); never reaches the tool.
+            ScannerCmd::ParamsForget => {}
+            ScannerCmd::OpenLate => self.open_late(cx),
+            ScannerCmd::OpenOracle => self.open_oracle(cx),
             ScannerCmd::SelectTaskNumber(n) => {
                 match self
                     .tasks
@@ -939,6 +1167,79 @@ impl Scanner {
         Handled::Yes
     }
 
+    /// The toast of a late hit on scan `scan`'s newest issue (SC3 §2.1).
+    fn late_toast(&self, scan: RequestId, late_by_ms: u64) -> String {
+        let row = self.issues.iter().rev().find(|r| r.task == scan);
+        // A check name (and a target) are data: braces in them must not
+        // become `{action.id}` placeholders in the keyed toast.
+        let check = row.map_or_else(|| "scan".to_owned(), |r| no_placeholders(&r.view.name));
+        let target = self
+            .tasks
+            .iter()
+            .find(|t| t.id == scan)
+            .and_then(|t| t.record.as_ref())
+            .map(|r| no_placeholders(&r.spec.target.authority()))
+            .unwrap_or_default();
+        let on = if target.is_empty() {
+            String::new()
+        } else {
+            format!(" on {target}")
+        };
+        format!(
+            "Late hit · {check}{on} · {} after the scan ended · {{scanner.open_late}}",
+            late_words(late_by_ms)
+        )
+    }
+
+    /// `scanner.open_late` (SC3 §8): selects the newest late issue not
+    /// opened yet (the newest late one when all were opened).
+    fn open_late(&mut self, cx: &mut ToolCx) {
+        let id = self.late_unseen.pop().or_else(|| {
+            self.issues
+                .iter()
+                .rev()
+                .find(|r| self.late_ms_of(r.id).is_some())
+                .map(|r| r.id)
+        });
+        let Some(occ) = id.and_then(|id| self.issues.iter().position(|r| r.id == id)) else {
+            cx.toast("No late hits", ToastLevel::Info);
+            return;
+        };
+        if self.source == rows::SourceFilter::Passive {
+            self.source = rows::SourceFilter::All;
+        }
+        if let Some(line) = self.line_of_occurrence(occ) {
+            self.sel_issue = line;
+        }
+        let _ = self.panes.set_focus(ISSUES);
+        self.load_detail(cx);
+    }
+
+    /// `scanner.open_oracle` (SC3 §8): opens the selected issue's Oracle
+    /// interaction in Oracle (its payload's interactions).
+    fn open_oracle(&mut self, cx: &mut ToolCx) {
+        let label = self
+            .selected_issue()
+            .and_then(|r| self.oast.get(&r.id))
+            .and_then(|o| o.rows.first())
+            .map(|r| r.label.clone());
+        match label.and_then(|l| hexe_core::oast::PayloadId::parse(&l).ok()) {
+            Some(id) => cx.request(crate::tools::AppRequest::ShowOastPayload(id)),
+            None => cx.toast("This issue has no Oracle interaction", ToastLevel::Info),
+        }
+    }
+
+    /// The Oracle interactions of issue `id` (render, SC3).
+    pub(super) fn oast_of(&self, id: u64) -> Option<&crate::engine::ScanOastView> {
+        self.oast.get(&id)
+    }
+
+    /// Late issues not opened yet (tests; the status chip is a follow-up).
+    #[cfg(test)]
+    pub(crate) fn late_unseen(&self) -> usize {
+        self.late_unseen.len()
+    }
+
     /// Rerun from the Issues list (§8): the selected issue's task is
     /// selected first; a passive issue has none (`passive · seen, not
     /// sent`). False when the rerun stops here.
@@ -956,8 +1257,7 @@ impl Scanner {
             );
             return false;
         }
-        let task = row.task;
-        match self.tasks.iter().position(|t| t.id == task && t.id != 0) {
+        match self.task_index_of(row) {
             Some(i) => {
                 self.sel_task = i;
                 true
@@ -1272,7 +1572,7 @@ impl Scanner {
             match render::inconclusive_kind(reason) {
                 Some(render::Inconclusive::Budget) => f.focus = form::Field::MaxRequests,
                 Some(render::Inconclusive::Noisy) => f.focus = form::Field::Calibrate,
-                None => {}
+                Some(render::Inconclusive::NoReply | render::Inconclusive::NoOracle) | None => {}
             }
         }
         if let Some(engine) = cx.engine() {
@@ -1298,6 +1598,7 @@ impl Scanner {
         f.env.offered = engine.scanner_checks(&f.point);
         f.env.current = engine.scanner_registry().get(&f.orig.check_id).cloned();
         f.env.intrusive_on = engine.intrusive_checks();
+        f.env.scope_now = Some(engine.scope().get());
         f.env.scope = match hexe_core::scanner::task::parse_target(f.target.text()) {
             Ok(target) => {
                 let scope = engine.scope().get();
@@ -1566,6 +1867,12 @@ impl Scanner {
         self.issues
             .retain(|r| keep.contains(&r.task) || rows::is_passive(&r.view));
         self.cancelled.retain(|id| keep.contains(id));
+        let issues = &self.issues;
+        self.oast.retain(|id, _| issues.iter().any(|r| r.id == *id));
+        self.traced
+            .retain(|id, _| issues.iter().any(|r| r.id == *id));
+        self.late_unseen
+            .retain(|id| issues.iter().any(|r| r.id == *id));
         if matches!(self.expanded, Some(rows::RowKey::Active { .. })) {
             self.expanded = None;
         }
@@ -1622,6 +1929,13 @@ impl Scanner {
         let marks = span.map(|s| (side, s)).into_iter().collect();
         self.evidence.show(id, side, marks, cx);
         self.mark_payload();
+        self.sync_strip(cx);
+        // The viewer opens on the evidence's own stop.
+        if let Some(s) = self.strip.as_mut() {
+            if let Some(at) = s.stops.iter().position(|st| st.txn == id.0) {
+                s.at = at;
+            }
+        }
     }
 
     /// Marks the payload in the shown probe request: the bytes that differ
@@ -1635,7 +1949,7 @@ impl Scanner {
         };
         let Some(spec) = self
             .selected_issue()
-            .and_then(|r| self.tasks.iter().find(|t| t.id == r.task))
+            .and_then(|r| self.task_of(r))
             .and_then(|t| t.record.as_ref())
             .map(|r| r.spec.clone())
         else {
@@ -1739,7 +2053,9 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
     use crate::keymap::Context;
     use crate::shell::lens::Lens;
     use crate::shell::lens::LensView;
-    use crate::tools::descriptor::{Count, GoList, LensPlacement, PaletteEntry, TabDescriptor};
+    use crate::tools::descriptor::{
+        BenchEntry, Count, GoList, LensPlacement, PaletteEntry, TabDescriptor,
+    };
     use std::borrow::Cow;
 
     const LENS: &[LensPlacement] = &[LensPlacement::view(
@@ -1762,7 +2078,13 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
         category: None,
         settings_section: None,
         lens: Cow::Borrowed(LENS),
-        bench: true,
+        // No action starts a scan from inside the empty tool (a scan needs
+        // a request and a point), so the second line carries the way in.
+        bench: Some(BenchEntry::new(
+            "Scanner is empty",
+            "Scans you start from a request ({insertion.toggle}, then pick a check) and the issues passive checks find.",
+            &[],
+        )),
         palette: Cow::Borrowed(PALETTE),
     }
 };
@@ -1895,10 +2217,38 @@ impl ToolView for Scanner {
             }
             EngineNotice::Scan { scan, update } => {
                 self.apply_scan(*scan, update);
+                // SC3 §2.1: a late hit is quiet on screen, loud in the status
+                // line (not during a tutorial chapter: the chip is enough).
+                if let ScanUpdate::Interactions(view) = update {
+                    if let (Some(ms), false) = (view.late_by_ms, self.tutorial_quiet) {
+                        let text = self.late_toast(*scan, ms);
+                        cx.toast_keys(text, ToastLevel::Warn);
+                    }
+                }
                 // A refusal (the common case is out of scope) is otherwise
                 // silent: surface the reason at once (QA-1150).
                 if let ScanUpdate::Rejected(reason) = update {
                     cx.toast(format!("Scan not sent · {reason}"), ToastLevel::Warn);
+                }
+            }
+            // SC8.c: a planted marker surfaced; the notice names the task
+            // (it may have been reopened after a restart), not a request.
+            EngineNotice::ScanLate {
+                task,
+                issue,
+                late_by_ms,
+            } => {
+                let text = self.apply_scan_late(task, issue, *late_by_ms);
+                if !self.tutorial_quiet {
+                    cx.toast_keys(text, ToastLevel::Warn);
+                }
+            }
+            // SC5: a strip stop's row (status, size, step id, the diff).
+            EngineNotice::HistoryRecord { request, result }
+                if self.strip.as_ref().is_some_and(|s| s.owns(*request)) =>
+            {
+                if let Some(s) = self.strip.as_mut() {
+                    s.landed(*request, result.clone().ok().flatten());
                 }
             }
             EngineNotice::HistoryRecord { .. }
@@ -2076,6 +2426,13 @@ impl ToolView for Scanner {
                     Entry::Item(Item::new(Action::SendToRecast)),
                     Entry::Item(Item::new(Action::SendToRitual)),
                 ];
+                // SC3 §8: an issue with an Oracle interaction opens it there.
+                if self
+                    .selected_issue()
+                    .is_some_and(|r| self.oast.contains_key(&r.id))
+                {
+                    entries.push(Entry::Item(item(ScannerCmd::OpenOracle)));
+                }
                 if passive {
                     entries.push(Entry::Item(item(ScannerCmd::ClearPassive)));
                 }
@@ -2091,6 +2448,12 @@ impl ToolView for Scanner {
                 actions.push(Action::SendToRitual);
                 actions.push(Action::Scanner(ScannerCmd::OpenTraffic));
                 actions.push(Action::Findings(FindingsCmd::CreateFrom));
+                if self
+                    .selected_issue()
+                    .is_some_and(|r| self.oast.contains_key(&r.id))
+                {
+                    actions.push(Action::Scanner(ScannerCmd::OpenOracle));
+                }
                 self.selected_issue().map(|r| MarkKey::Issue(r.id))
             }
             _ => None,
@@ -2116,6 +2479,13 @@ impl ToolView for Scanner {
         if self.form.is_some() && !matches!(action, Action::Scanner(ScannerCmd::Show)) {
             self.form_action(action, cx);
             return Handled::Yes;
+        }
+        // SC5 §4: Esc leaves the diff and returns to the response.
+        if matches!(action, Action::Cancel) && self.panes.focus() == DETAIL {
+            if let Some(s) = self.strip.as_mut().filter(|s| s.diff.is_some()) {
+                s.diff = None;
+                return Handled::Yes;
+            }
         }
         match action {
             Action::SendToRecast => {
@@ -2307,6 +2677,17 @@ impl crate::tools::Sources for Scanner {
 }
 
 impl crate::tools::TutorialFacts for Scanner {
+    fn pair_issue_on_screen(&self) -> bool {
+        self.strip().is_some_and(strip::Strip::is_pair)
+    }
+
+    fn oob_task_on_screen(&self) -> bool {
+        let now = crate::tools::wall_now();
+        self.tasks
+            .iter()
+            .any(|t| render::task_oob_state(t, now).is_some())
+    }
+
     fn tutorial_running(&mut self, on: bool) {
         self.settle_selection();
         let anchor = self.anchor();
@@ -2483,40 +2864,43 @@ impl crate::tools::Resizable for Scanner {
 }
 
 impl crate::tools::Marks for Scanner {
-    // U5 (L10): scan tasks are bench items: `#4 check name`, then (kept
-    // whole, right-aligned) a rerun's parent reference and the state glyph
-    // of the task list (`↻1 ✓`; menu-layout §5.1).
-    fn bench_items(&self) -> Vec<super::BenchItem> {
-        self.tasks
-            .iter()
-            .enumerate()
-            .map(|(i, t)| {
-                let glyph = render::state_symbol(&t.state, false);
-                let parent = t
-                    .record
-                    .as_ref()
-                    .and_then(|r| r.parent.as_ref())
-                    .map(|p| format!("{} ", render::parent_ref(p.number, false)));
-                let state = Some(format!("{}{glyph}", parent.unwrap_or_default()));
-                let title = match t.number() {
-                    Some(n) => format!("#{n} {}", t.name),
-                    None => t.name.clone(),
-                };
-                super::BenchItem {
-                    title,
-                    state,
-                    open: Action::Scanner(ScannerCmd::SelectTask(
-                        u16::try_from(i).unwrap_or(u16::MAX),
-                    )),
-                    heading: None,
-                    member: false,
-                    marked: false,
-                }
-            })
-            .collect()
+    // The Bench row counts the scan tasks (the tool lists them itself).
+    fn bench_count(&self) -> usize {
+        self.tasks.len()
     }
 
-    fn bench_active(&self) -> Option<usize> {
-        (self.panes.focus() == TASKS && !self.tasks.is_empty()).then_some(self.sel_task)
+    // Passive issues (and the sweep that finds them) show with no task:
+    // the tool is empty only with none of the three.
+    fn bench_has_content(&self) -> bool {
+        !self.tasks.is_empty() || !self.issues.is_empty() || self.sweep.is_some()
+    }
+}
+
+/// `text` with `{`/`}` shown as `(`/`)`, so data put in a keyed toast
+/// ([`ToolCx::toast_keys`]) can never name a placeholder (there is no
+/// escape syntax for a literal brace).
+pub(super) fn no_placeholders(text: &str) -> String {
+    text.replace('{', "(").replace('}', ")")
+}
+
+/// `4 min 12 s`, `30 s`, `2 h 5 min`: how late a hit came (SC3).
+pub(super) fn late_words(ms: u64) -> String {
+    let s = ms / 1000;
+    match s {
+        0..=59 => format!("{s} s"),
+        60..=3599 if s.is_multiple_of(60) => format!("{} min", s / 60),
+        60..=3599 => format!("{} min {} s", s / 60, s % 60),
+        _ => format!("{} h {} min", s / 3600, (s % 3600) / 60),
+    }
+}
+
+/// `+4m12s`, `+30s`, `+2h5m`: the compact form for rows (SC3).
+pub(super) fn late_short(ms: u64) -> String {
+    let s = ms / 1000;
+    match s {
+        0..=59 => format!("+{s}s"),
+        60..=3599 if s.is_multiple_of(60) => format!("+{}m", s / 60),
+        60..=3599 => format!("+{}m{}s", s / 60, s % 60),
+        _ => format!("+{}h{}m", s / 3600, (s % 3600) / 60),
     }
 }

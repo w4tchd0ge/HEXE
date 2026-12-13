@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 448
+assertion_line: 455
 expression: app.styled_at(depth)
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                        ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-108 text@surface | 108-110 text_muted@surface | 110-120 text@surface
  Apprentice ▾ inbox ▾                              2 new │ Recipe "url2-base32"                           new · 1 m ago
     · 0-1 @surface r | 1-12 accent@surface br | 12-14 text_muted@surface | 14-20 text@surface bu | 20-51 text_muted@surface | 51-57 warn@surface b | 57-58 border | 58-59 @surface | 59-66 text@surface b | 66-106 text@surface | 106-120 text_muted@surface
  tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
@@ -43,8 +45,6 @@ expression: app.styled_at(depth)
     · 57-58 border | 60-114 text_muted
                                                          │  writes recipes/url2-base32.toml into your recipe library.
     · 57-58 border | 60-117 text_muted
-                                                         │
-    · 57-58 border
                                                          │
     · 57-58 border
                                                          │

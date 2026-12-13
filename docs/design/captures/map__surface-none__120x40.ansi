@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    [0m
 [1;7m Map [0m▾[0m[1;4m surface [0m scope 3  creds      in scope hide:404  [0m[1m3[0m │ [0m[1mshop.acme.test[0m                               host · in scope [0m
    Host, service, path                   Req Status Sev. │                                                              [0m
 [1;7m▸[0m[7m● ▼ [0m[1;7mshop.acme.test[0m[7m  192.0.2.10           23 5xx         [0m│                                                              [0m
@@ -27,7 +28,6 @@
 [1m [0m      3389 rdp                                          │                                                              [0m
 [1m [0m      5985 winrm                                        │                                                              [0m
 [1m [0m× ▶ cdn.acme.test  443 https             12             │                                                              [0m
-                                                         │                                                              [0m
                                                          │                                                              [0m
                                                          │                                                              [0m
                                                          │                                                              [0m

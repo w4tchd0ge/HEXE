@@ -19,10 +19,11 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 
 use super::notice::{self, EngineNotice, ListenerState};
-use super::{DataPaths, Engine, EngineOptions, SHUTDOWN_BOUND};
+use super::{client_config_for, DataPaths, Engine, EngineOptions, UpstreamTls, SHUTDOWN_BOUND};
 use crate::action::Action;
 use crate::app::AppState;
 use crate::keymap::Keymap;
+use crate::testkit::engine::{START_BOUND, START_STALLED};
 use crate::tools::{Handled, PaneSet, PaneSpec, Split, ToolCx, ToolId, ToolView};
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -72,6 +73,7 @@ fn options(dir: &Path, listen: SocketAddr, intercept: bool) -> EngineOptions {
         jobs: Default::default(),
         keychain: Default::default(),
         plugins_dir: None,
+        data_dir: None,
         checks_dir: None,
         casts_dir: None,
         recipes_dir: None,
@@ -81,6 +83,26 @@ fn options(dir: &Path, listen: SocketAddr, intercept: bool) -> EngineOptions {
         apprentice: Default::default(),
         example: None,
     }
+}
+
+/// Playtest B1: the setting decides, in both directions; core's verifying
+/// default is never what turns verification on or off for the proxy.
+#[test]
+fn upstream_tls_follows_the_setting() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut o = options(dir.path(), any_port(), false);
+    o.upstream_tls_verify = false;
+    assert_eq!(
+        client_config_for(&o, None).tls,
+        UpstreamTls::InsecureNoVerify
+    );
+    o.upstream_tls_verify = true;
+    assert_eq!(
+        client_config_for(&o, None).tls,
+        UpstreamTls::Verify {
+            extra_roots: Vec::new()
+        }
+    );
 }
 
 struct Rig {
@@ -98,9 +120,10 @@ async fn rig_with(capacity: usize, intercept: bool, listen: Option<SocketAddr>) 
     };
     let (tx, rx) = notice::channel(capacity);
     let opts = options(dir.path(), listen.unwrap_or_else(any_port), intercept);
-    let engine = match Engine::start(opts, tx).await {
-        Ok(e) => e,
-        Err(e) => panic!("{e}"),
+    let engine = match tokio::time::timeout(START_BOUND, Engine::start(opts, tx)).await {
+        Ok(Ok(e)) => e,
+        Ok(Err(e)) => panic!("{e}"),
+        Err(_) => panic!("{START_STALLED}"),
     };
     Rig {
         engine,
@@ -560,6 +583,32 @@ fn status_row(state: &AppState) -> String {
         .collect()
 }
 
+/// The lens rail's Traffic row at 200 columns, up to its count (the
+/// history count the classic status bar called `N logged`).
+fn rail_traffic(state: &AppState) -> String {
+    let mut term = match Terminal::new(TestBackend::new(200, 30)) {
+        Ok(t) => t,
+        Err(e) => panic!("{e}"),
+    };
+    if let Err(e) = term.draw(|f| {
+        crate::ui::render(state, f);
+    }) {
+        panic!("{e}");
+    }
+    let buf = term.backend().buffer();
+    (0..buf.area.height)
+        .map(|y| (0..16).map(|x| buf[(x, y)].symbol()).collect::<String>())
+        .find(|row| {
+            row.trim_start()
+                .trim_start_matches('▸')
+                .trim_start()
+                .starts_with("Traffic ")
+        })
+        .unwrap_or_default()
+        .trim_end()
+        .to_owned()
+}
+
 /// Pumps notices into `state` until `done` holds.
 async fn pump(rig: &mut Rig, state: &mut AppState, done: impl Fn(&AppState) -> bool) {
     let deadline = tokio::time::Instant::now() + WAIT;
@@ -585,7 +634,8 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
     state.attach_engine(rig.engine.handle());
     let row = status_row(&state);
     assert!(row.contains("Intercept off"), "{row}");
-    assert!(row.contains("0 logged"), "{row}");
+    let rail = rail_traffic(&state);
+    assert!(rail.ends_with(" 0"), "{rail:?}");
 
     state.apply(Action::ToggleIntercept);
     assert!(!state.proxy.intercept, "the indicator waits for the engine");
@@ -637,7 +687,8 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
         .is_some_and(|t| t.text.starts_with("Forwarded GET")));
     // The toast takes the listener's room; without it the count shows.
     state.toast = None;
-    assert!(status_row(&state).contains("1 logged"));
+    let rail = rail_traffic(&state);
+    assert!(rail.ends_with(" 1"), "{rail:?}");
 
     state.apply(Action::ToggleIntercept);
     pump(&mut rig, &mut state, |s| !s.proxy.intercept).await;
@@ -853,12 +904,12 @@ async fn a_locked_database_falls_back_to_memory_with_a_warning() {
         seen: Vec::new(),
     };
     rig.proxy_addr().await;
-    assert!(
-        rig.seen.iter().any(|n| matches!(n, EngineNotice::Warning(t)
-            if t == "History in memory only (database locked) · see log")),
-        "{:#?}",
-        rig.seen
-    );
+    // Sent once the start's other notices are out (QA-PS3-2).
+    rig.wait_for("the history warning", |n| {
+        matches!(n, EngineNotice::Warning(t)
+            if t == "History in memory only (database locked) · see log")
+    })
+    .await;
     let store = match rig.engine.handle().history() {
         Some(s) => s.clone(),
         None => panic!("no history at all"),
@@ -867,6 +918,113 @@ async fn a_locked_database_falls_back_to_memory_with_a_warning() {
     assert!(started.elapsed() < Duration::from_secs(30));
     drop(holder);
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
+}
+
+/// QA-PS3-1: a history from before the piece store whose upgrade stops on
+/// a damaged value (SQLite's class: corrupt) is an upgrade failure: history
+/// runs in memory with the upgrade's warning, and the file is neither set
+/// aside nor changed (no fresh, empty history takes its place).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_history_upgrade_keeps_the_file_and_history_in_memory() {
+    let dir = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("{e}"),
+    };
+    let db = DataPaths::under(dir.path()).history_db;
+    let Some(folder) = db.parent().map(Path::to_path_buf) else {
+        panic!("no folder")
+    };
+    if let Err(e) = std::fs::create_dir_all(&folder) {
+        panic!("{e}");
+    }
+    // The tables the upgrade reads, hexe's id, schema v8, and one message
+    // whose stored bytes are TEXT instead of BLOB.
+    let made = rusqlite::Connection::open(&db).and_then(|c| {
+        c.execute_batch(
+            "CREATE TABLE entries (id INTEGER PRIMARY KEY, req_len INTEGER, resp_len INTEGER);
+             CREATE TABLE blobs (hash BLOB PRIMARY KEY, len INTEGER, bytes BLOB, refcount INTEGER);
+             CREATE TABLE messages (id INTEGER PRIMARY KEY, req_hash BLOB, resp_hash BLOB);
+             INSERT INTO entries (id, req_len) VALUES (1, 4);
+             INSERT INTO blobs VALUES (x'01', 4, 'TEXT', 1);
+             INSERT INTO messages VALUES (1, x'01', NULL);
+             PRAGMA application_id = 1752721513;
+             PRAGMA user_version = 8;",
+        )
+    });
+    if let Err(e) = made {
+        panic!("{e}");
+    }
+    let (tx, rx) = notice::channel(64);
+    let engine = match Engine::start(options(dir.path(), any_port(), false), tx).await {
+        Ok(e) => e,
+        Err(e) => panic!("{e}"),
+    };
+    let mut rig = Rig {
+        engine,
+        rx,
+        dir,
+        seen: Vec::new(),
+    };
+    let name = db
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let want = format!("History in memory only · upgrade failed · {name} unchanged · see log");
+    rig.wait_for(
+        "the upgrade's warning",
+        |n| matches!(n, EngineNotice::Warning(t) if *t == want),
+    )
+    .await;
+    // QA-PS3-2: it comes after the proxy started and after every other
+    // warning of the start, so no later start-up warning replaces it on
+    // screen (the status bar shows the newest toast only).
+    let listening = rig
+        .seen
+        .iter()
+        .position(|n| matches!(n, EngineNotice::Listener(ListenerState::Running(_))));
+    assert!(listening.is_some(), "{:#?}", rig.seen);
+    let last_warning = rig.seen.iter().rev().find_map(|n| match n {
+        EngineNotice::Warning(t) => Some(t.clone()),
+        _ => None,
+    });
+    assert_eq!(last_warning.as_deref(), Some(want.as_str()));
+    // Whatever was queued by the time start returned: no warning after it.
+    while let Ok(n) = rig.rx.try_recv() {
+        assert!(
+            !matches!(n, EngineNotice::Warning(_)),
+            "a later start-up warning: {n:?}"
+        );
+    }
+    assert!(
+        !rig.seen
+            .iter()
+            .any(|n| matches!(n, EngineNotice::HistorySetAside { .. })),
+        "never set aside: {:#?}",
+        rig.seen
+    );
+    let store = match rig.engine.handle().history() {
+        Some(s) => s.clone(),
+        None => panic!("no history at all"),
+    };
+    assert_eq!(store.path(), None, "in memory");
+    let siblings: Vec<String> = match std::fs::read_dir(&folder) {
+        Ok(entries) => entries
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect(),
+        Err(e) => panic!("{e}"),
+    };
+    assert!(
+        !siblings.iter().any(|n| n.contains(".corrupt-")),
+        "{siblings:?}"
+    );
+    rig.engine.shutdown(SHUTDOWN_BOUND).await;
+    let version = rusqlite::Connection::open(&db)
+        .and_then(|c| c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)));
+    assert!(matches!(version, Ok(8)), "{version:?}");
+    let messages = rusqlite::Connection::open(&db)
+        .and_then(|c| c.query_row("SELECT count(*) FROM messages", [], |r| r.get::<_, i64>(0)));
+    assert!(matches!(messages, Ok(1)), "the file still holds its row");
 }
 
 /// "Empty scope means everything" is for intercept and recording only:
@@ -1209,6 +1367,7 @@ async fn pump_screen(rig: &mut Rig, state: &mut AppState, done: impl Fn(&str) ->
 /// selecting one by keyboard shows its request and response.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn proxied_requests_show_up_in_the_history_table() {
+    // ST0.a: lens differs — the lens list has no Title column (`w1 origin`) at its widths and no `HTTP history · N` title
     let mut rig = rig(false).await;
     let proxy = rig.proxy_addr().await;
     let origin = origin().await;
@@ -1216,6 +1375,8 @@ async fn proxied_requests_show_up_in_the_history_table() {
         Ok(k) => AppState::new(k),
         Err(e) => panic!("{e}"),
     };
+    state.theme_inputs.shell = crate::shell::Shell::Classic;
+    state.theme = std::mem::take(&mut state.theme).with_shell(crate::shell::Shell::Classic);
     state.attach_engine(rig.engine.handle());
     get_via(proxy, origin, "/b7-one").await;
     pump_screen(&mut rig, &mut state, |s| s.contains("/b7-one")).await;
@@ -1229,10 +1390,14 @@ async fn proxied_requests_show_up_in_the_history_table() {
     assert!(s.contains("HTTP history · 3"), "{s}");
     assert!(s.contains("w1 origin"), "title column: {s}");
 
-    // Home selects the first row; its request and response load.
+    // Newest first (playtest B3): the last request is the top row.
+    let at = |s: &str, path: &str| s.find(path).unwrap_or(usize::MAX);
+    assert!(at(&s, "/b7-three") < at(&s, "/b7-two?x=1"), "{s}");
+    assert!(at(&s, "/b7-two?x=1") < at(&s, "/b7-one"), "{s}");
+    // Home selects the first row, the newest; its request and response load.
     state.apply(Action::ScrollTop);
     let s = pump_screen(&mut rig, &mut state, |s| s.contains("HTTP/1.1 200 OK")).await;
-    assert!(s.contains("/b7-one HTTP/1.1"), "{s}");
+    assert!(s.contains("/b7-three HTTP/1.1"), "{s}");
     assert!(s.contains("Response · 200"), "{s}");
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
 }
@@ -1453,4 +1618,62 @@ async fn recast_results_are_capped_for_the_ui() {
         other => panic!("{other:?}"),
     }
     let _ = task.await;
+}
+
+/// Playtest C1: a taken port is reported with the next free one on the same
+/// address, before the listener's `Stopped`, and the proxy starts there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_busy_port_is_reported_with_the_next_free_port() {
+    let (blocker, busy) = reserved_listener();
+    let mut rig = rig_with(64, false, Some(busy)).await;
+    let told = rig
+        .wait_for("port in use", |n| {
+            matches!(n, EngineNotice::ProxyPortInUse { .. })
+        })
+        .await;
+    let EngineNotice::ProxyPortInUse { addr, free } = told else {
+        panic!("{told:?}");
+    };
+    assert_eq!(addr, busy);
+    let Some(free) = free else {
+        panic!("no free port after {busy}");
+    };
+    assert!(
+        free > busy.port() && free - busy.port() <= 50,
+        "{free} after {}",
+        busy.port()
+    );
+    assert!(
+        !rig.seen
+            .iter()
+            .any(|n| matches!(n, EngineNotice::Listener(ListenerState::Stopped { .. }))),
+        "the port notice comes before Stopped: {:#?}",
+        rig.seen
+    );
+    rig.wait_for("stopped", |n| {
+        matches!(n, EngineNotice::Listener(ListenerState::Stopped { .. }))
+    })
+    .await;
+    // The offered port is one the proxy can start on.
+    let chosen = SocketAddr::new(busy.ip(), free);
+    rig.engine.handle().restart_proxy_on(Some(chosen));
+    let next = rig
+        .wait_for("running or taken", |n| {
+            matches!(
+                n,
+                EngineNotice::Listener(ListenerState::Running(_))
+                    | EngineNotice::ProxyPortInUse { .. }
+            )
+        })
+        .await;
+    // On a shared box another process may take the port in between: then
+    // the engine says so again with a further port, which is as good.
+    assert!(
+        matches!(&next, EngineNotice::Listener(ListenerState::Running(a)) if *a == chosen)
+            || matches!(&next, EngineNotice::ProxyPortInUse { addr, free: Some(p) }
+                if *addr == chosen && *p > chosen.port()),
+        "{next:?}"
+    );
+    drop(blocker);
+    rig.engine.shutdown(SHUTDOWN_BOUND).await;
 }

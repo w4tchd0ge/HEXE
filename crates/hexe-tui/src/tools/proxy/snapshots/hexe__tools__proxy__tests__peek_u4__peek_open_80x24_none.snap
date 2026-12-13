@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 176
+assertion_line: 177
 expression: "app.styled_at(Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-23 key@surface b | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface
     # Method Path                                  Status  Size      Type  Time
@@ -25,8 +27,6 @@ expression: "app.styled_at(Depth::None)"
     · 3-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
    19 GET    /account                                 200   441 ▌    html  0 ms
     · 3-5 text_muted | 6-9 text b | 13-21 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html  0 ms
-    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-45 text_muted | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
 ─ #11 · proxy · 13:46:10 UTC ─────────────────────── 193 B · 0 ms   brief  raw ─
     · 0-1 border | 2-5 text | 6-28 text_muted | 29-52 border | 53-58 text_muted b | 59-65 text_muted | 68-73 text bu | 75-78 text_muted | 79-80 border
  POST /api/v1/cart HTTP/1.1

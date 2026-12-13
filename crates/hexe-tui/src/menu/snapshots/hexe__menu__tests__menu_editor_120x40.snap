@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
- 1 GET /a  +                                                                                                            
- Target https://a.test:443                                                                                      ^L edit 
-┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
-│  1 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           ││                                                          │
-│  2 ┃    Cast request              Ctrl+Space ┃           ││                                                          │
-│  3 ┃─────────────────────────────────────────┃           ││                                                          │
-│  4 ┃    Send to Recast                Ctrl+R ┃           ││                                                          │
-│  5 ┃    Send to Ritual                 Alt+I ┃           ││                                                          │
-│    ┃    Send to Transmuter       Alt+Shift+D ┃           ││                                                          │
-│    ┃    Quick Cast…                          ┃           ││                                                          │
-│    ┃    Selection                          ▸ ┃           ││                                                          │
-│    ┃    Send to Comparer                     ┃           ││                                                          │
-│    ┃    Create finding from this       Alt+F ┃           ││                                                          │
-│    ┃    Add as evidence to…                  ┃           ││                                                          │
-│    ┃─────────────────────────────────────────┃           ││                                                          │
-│    ┃    Cut                 nothing selected ┃           ││                                                          │
-│    ┃    Copy                nothing selected ┃           ││                                                          │
-│    ┃    Paste                         Ctrl+V ┃           ││                                                          │
-│    ┃    Select all                    Ctrl+A ┃           ││                                                          │
-│    ┃    Expand selection        Ctrl+Shift+↑ ┃           ││                      No response yet                     │
-│    ┃    Convert selection   nothing selected ┃           ││            Appears after you send the request            │
-│    ┃    Insert Oracle payload              ▸ ┃           ││                                                          │
-│    ┃─────────────────────────────────────────┃           ││                                                          │
-│    ┃    Copy URL                             ┃           ││                                                          │
-│    ┃    Copy as curl command                 ┃           ││                                                          │
-│    ┃    Copy as HTTP request                 ┃           ││                                                          │
-│    ┃─────────────────────────────────────────┃           ││                                                          │
-│    ┃  ✓ Line wrap                      Alt+Z ┃           ││                                                          │
-│    ┃  ✓ Line numbers                   Alt+L ┃           ││                                                          │
-│    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└─ Ln 2, Col 2 · 22/54 B ───────────────── No body · CRLF ─┘└──────────────────────────────────────────────────────────┘
- Recast │ 127.0.0.1:8080 · Intercept off                                     ✓ Sent to Recast #1 · Alt+Shift+R shows it
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Recast ▾ 1 GET /a  to https://a.test:443                                                                               
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 54 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+  1 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             │                                                           
+  2 ┃    Cast request              Ctrl+Space ┃             │                                                           
+  3 ┃─────────────────────────────────────────┃             │                                                           
+  4 ┃    Send to Recast                Ctrl+R ┃             │                                                           
+  5 ┃    Send to Ritual                 Alt+I ┃             │                                                           
+    ┃    Send to Transmuter       Alt+Shift+D ┃             │                                                           
+    ┃    Quick Cast…                          ┃             │                                                           
+    ┃    Selection                          ▸ ┃             │                                                           
+    ┃    Send to Scry                         ┃             │                                                           
+    ┃    Create finding from this       Alt+F ┃             │                                                           
+    ┃    Add as evidence to…                  ┃             │                                                           
+    ┃─────────────────────────────────────────┃             │                                                           
+    ┃    Cut                 nothing selected ┃             │                                                           
+    ┃    Copy                nothing selected ┃             │                                                           
+    ┃    Paste                         Ctrl+V ┃             │                                                           
+    ┃    Select all                    Ctrl+A ┃             │                                                           
+    ┃    Expand selection        Ctrl+Shift+↑ ┃             │                      No response yet                      
+    ┃    Delete line                          ┃             │            Appears after you send the request             
+    ┃    Convert selection   nothing selected ┃             │                                                           
+    ┃    Insert Oracle payload              ▸ ┃             │                                                           
+    ┃─────────────────────────────────────────┃             │                                                           
+    ┃    Copy URL                             ┃             │                                                           
+    ┃    Copy as curl command                 ┃             │                                                           
+    ┃    Copy as HTTP request                 ┃             │                                                           
+    ┃─────────────────────────────────────────┃             │                                                           
+    ┃  ✓ Line wrap                      Alt+Z ┃             │                                                           
+    ┃  ✓ Line numbers                   Alt+L ┃             │                                                           
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 1321
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
- Intercept   HTTP history   WebSockets history                                  
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
-┃    13 www.example.c… POST   /static/app.js     500      1481 script 22:13:33 ┃
-┃    14 www.example.c… GET    /search?q=hexe     200      1518 html   22:13:34 ┃
-┃    15 api.example.c… GET    /                  200      1555 html   22:13:35 ┃
-┃    16 www.example.c… GET    /login?next=/acco… 302      1592 html   22:13:36 ┃
-┃    17 www.example.c… POST   /api/v1/users/42   404      1629 html   22:13:37 ┃
-┃    18 api.example.c… GET    /static/app.js     500      1666 script 22:13:38 ┃
-┃    19 www.example.c… GET    /search?q=hexe     200      1703 html   22:13:39 ┃
-┃    20 www.example.c… GET    /                  200      1740 html   22:13:40 ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-│                                      ││                                      │
-│                                      ││                                      │
-│          No request selected         ││         No response selected         │
-│      Select one in HTTP history      ││      Select one in HTTP history      │
-│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└──────────────────────────────────────┘└──────────────────────────────────────┘
- Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
+    # Method Host             Path                            Status  Size      
+    1 POST   www.example.com  /login?next=/account               302  1037      
+    2 GET    www.example.com  /api/v1/users/42                   404  1074      
+ ●  3 GET    api.example.com  /static/app.js                     500  1111      
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148      
+    5 POST   www.example.com  /                                  200  1185      
+    6 GET    api.example.com  /login?next=/account               302  1222      
+    7 GET    www.example.com  /api/v1/users/42                   ERR            
+    8 GET    www.example.com  /static/app.js                     500  1296      
+    9 POST   api.example.com  /search?q=hexe                     200  1333      
+   10 GET    www.example.com  /                                  200  1370      
+   11 GET    www.example.com  /login?next=/account               302  1407      
+   12 GET    api.example.com  /api/v1/users/42                   404  1444      
+   13 POST   www.example.com  /static/app.js                     500  1481      
+   14 GET    www.example.com  /search?q=hexe                     200  1518      
+   15 GET    api.example.com  /                                  200  1555      
+   16 GET    www.example.com  /login?next=/account               302  1592      
+   17 POST   www.example.com  /api/v1/users/42                   404  1629      
+   18 GET    api.example.com  /static/app.js                     500  1666      
+   19 GET    www.example.com  /search?q=hexe                     200  1703      
+   20 GET    www.example.com  /                                  200  1740      
+ 0/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu

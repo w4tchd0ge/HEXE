@@ -665,7 +665,7 @@ fn notes_are_edited_and_saved_through_the_engine() {
     let mut c = cx();
     t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
     t.act(&Action::Oast(OastCmd::PayloadNote), Some(&fake), &mut c);
-    assert_eq!(t.field.as_ref().map(|f| f.text.as_str()), Some("Recast #3"));
+    assert_eq!(t.field.as_ref().map(|f| f.text.text()), Some("Recast #3"));
     for _ in 0.."Recast #3".len() {
         let bs = Action::Key(KeyChord::new(Mods::NONE, Key::Backspace));
         t.act(&bs, Some(&fake), &mut c);
@@ -1219,8 +1219,11 @@ fn snapshot_off() {
     let mut t = Oracle::with_setup(setup());
     t.declined = true;
     t.health = OastHealth::Off;
-    let a = app(t, 80, 24);
+    let mut a = app(t, 80, 24);
     assert!(a.screen().contains("Turned off for this session"));
+    // ST0.b: classic-only, delete with the classic shell (the classic
+    // status bar's `Tool › pane` crumb; the lens names the lens).
+    a.classic();
     assert!(a.screen().contains("Oracle › Off"));
 }
 
@@ -1229,12 +1232,14 @@ fn snapshot_starting_and_stopped() {
     let t = Oracle::with_setup(setup());
     let a = app(t, 80, 24);
     assert_screen!(a, "oracle_starting");
+    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let mut t = Oracle::with_setup(setup());
     t.health = OastHealth::Stopped {
         reason: "saved client mismatch".into(),
         new_client: true,
     };
-    let a = app(t, 80, 24);
+    let mut a = app(t, 80, 24);
+    a.classic();
     assert_screen!(a, "oracle_stopped_new_client");
     let (x, y) = a.find_text("[ Start new client ]");
     assert!(matches!(
@@ -1302,7 +1307,7 @@ fn styled_table_low_colour() {
     let none = a.styled_with(Theme::builtin(Variant::Dark, Depth::None));
     let row = none
         .lines()
-        .position(|l| l.starts_with("┃▸ "))
+        .position(|l| l.starts_with("▸ "))
         .and_then(|i| none.lines().nth(i + 1))
         .unwrap_or_default();
     assert!(row.contains("default r"), "{none}");
@@ -1434,6 +1439,7 @@ fn snapshot_chips_and_no_match() {
 
 #[test]
 fn snapshot_unreachable_with_and_without_rows() {
+    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let fake = Fake::default();
     let down = OastHealth::Unreachable {
         since: at(22, 10, 5),
@@ -1442,11 +1448,14 @@ fn snapshot_unreachable_with_and_without_rows() {
     };
     let mut t = loaded(&fake);
     t.health = down.clone();
-    assert_screen!(app(t, 80, 24), "oracle_unreachable_rows");
+    let mut a = app(t, 80, 24);
+    a.classic();
+    assert_screen!(a, "oracle_unreachable_rows");
     let mut t = ready();
     t.health = down;
     t.payloads.loaded = true;
-    let a = app(t, 80, 24);
+    let mut a = app(t, 80, 24);
+    a.classic();
     assert_screen!(a, "oracle_unreachable_empty");
     assert!(a.screen().contains("[ Retry now ]"));
 }
@@ -1571,7 +1580,8 @@ fn snapshot_privacy_dialogs_and_plain_http_marker() {
         server: "https://oast.fun".into(),
     });
     assert_screen!(a, "oracle_consent_public");
-    assert!(a.screen().contains("Oracle › Turn on Oracle?"));
+    // The lens status line names the lens, then the dialog.
+    assert!(a.screen().contains("Signals › Turn on Oracle?"));
     assert_dialog_uncut(&a, "Self-host for sensitive engagements.");
     let mut own = setup();
     own.server_url = "http://oracle.example:8080".into();
@@ -1580,6 +1590,8 @@ fn snapshot_privacy_dialogs_and_plain_http_marker() {
     let mut t = ready();
     t.setup = own;
     let mut a = app(t, 80, 24);
+    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
+    a.classic();
     assert!(a.screen().contains("! plain http"), "{}", a.screen());
     assert_screen!(a, "oracle_plain_http");
     a.notice(EngineNotice::OastConsent {
@@ -1640,6 +1652,7 @@ fn assert_dialog_uncut(a: &App, tail: &str) {
 /// below, after the server name is gone.
 #[test]
 fn qa_insecure_markers_survive_narrow_headers() {
+    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let mut t = ready();
     t.setup.server_url = "http://oast.invalid:9".into();
     t.setup.server = "oast.invalid:9".into();
@@ -1651,6 +1664,7 @@ fn qa_insecure_markers_survive_narrow_headers() {
         client: true,
     };
     let mut a = app(t, 200, 60);
+    a.classic();
     assert!(
         a.screen().contains("! plain http ! no cert check"),
         "{}",
@@ -1685,7 +1699,8 @@ fn qa_insecure_markers_survive_narrow_headers() {
         error: "refused".into(),
         client: true,
     };
-    let one = app(t, 60, 16);
+    let mut one = app(t, 60, 16);
+    one.classic();
     assert!(
         one.screen().contains("! http ✗ unreachable"),
         "{}",
@@ -2152,7 +2167,7 @@ fn qa_hostile_vectors_on_every_surface() {
     t.last_copied = Some(big.clone());
     t.field = Some(Field {
         kind: FieldKind::Note(pid(1)),
-        text: big.clone(),
+        text: big.as_str().into(),
     });
     for (w, h) in [(200, 60), (60, 16)] {
         let mut t2 = loaded(&fake);
@@ -2261,4 +2276,60 @@ fn qa_notes_of_payloads_older_than_the_list_resolve_by_id() {
     let screen = a.screen();
     assert!(screen.contains("Ritual #1 · request 3"), "{screen}");
     assert!(screen.contains("Payloads 500+"), "{screen}");
+}
+/// E8: Oracle's one-line fields (custom data, payload note) use the shared
+/// input: word delete back and forward, select all, the field's own cap.
+#[test]
+fn e8_the_field_has_the_word_keys_and_select_all() {
+    let fake = Fake::default();
+    let mut t = loaded(&fake);
+    let mut c = cx();
+    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
+    t.act(
+        &Action::Oast(OastCmd::CopyPayloadCustom),
+        Some(&fake),
+        &mut c,
+    );
+    let ctrl = Mods {
+        ctrl: true,
+        ..Mods::NONE
+    };
+    let mut script: Vec<(Mods, Key)> = "one two.three"
+        .chars()
+        .map(|ch| (Mods::NONE, Key::Char(ch)))
+        .collect();
+    script.push((ctrl, Key::Backspace));
+    let mut seen = Vec::new();
+    let mut run = |script: &[(Mods, Key)], seen: &mut Vec<String>| {
+        for (mods, key) in script {
+            t.act(
+                &Action::Key(KeyChord::new(*mods, *key)),
+                Some(&fake),
+                &mut c,
+            );
+        }
+        seen.push(
+            t.field
+                .as_ref()
+                .map(|f| f.text.to_string())
+                .unwrap_or_default(),
+        );
+    };
+    run(&script, &mut seen);
+    run(&[(ctrl, Key::Left), (ctrl, Key::Delete)], &mut seen);
+    run(
+        &[(ctrl, Key::Char('a')), (Mods::NONE, Key::Char('x'))],
+        &mut seen,
+    );
+    run(
+        &[(ctrl, Key::Char('a')), (Mods::NONE, Key::Backspace)],
+        &mut seen,
+    );
+    assert_eq!(seen, ["one two.", "one .", "x", ""]);
+    // The cap is the field's own.
+    t.act(&Action::Paste("y".repeat(10_000)), Some(&fake), &mut c);
+    assert_eq!(
+        t.field.as_ref().map(|f| f.text.chars().count()),
+        Some(MAX_CUSTOM * 4)
+    );
 }

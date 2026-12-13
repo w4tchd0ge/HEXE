@@ -1,6 +1,6 @@
 # Recast & send plans
 
-> HEXE's **Repeater** equivalent — *"recast a spell = re-send a request"* — and the
+> HEXE's request re-sender — *"recast a spell = re-send a request"* — and the
 > **shared send-plan primitive** that Recast and the scanner both consume. Part of
 > the wiki; see [Architecture](../01-Architecture.md) and the
 > [Tutorials](../10-Tutorials.md) (bind tabs → single-packet race).
@@ -12,7 +12,7 @@ Two things live here:
 1. **Recast**, the interactive tool: tabs each holding one editable request draft, a
    target, the last response and a per-tab send history. Nothing goes on the wire
    until you send (arch rule 9). Today it is a **single cast** — one request per
-   send, bytes as written — which is the Repeater most testers reach for.
+   send, bytes as written — the re-send loop most testers reach for.
 2. **The send-plan primitive** (`hexe_core::send`): the *one* step/send engine that
    implements binding, connection strategy, simultaneity and volume **once**, so
    Recast's cast and the scanner's sequence checks are the same machinery minus
@@ -111,7 +111,7 @@ path for now, to migrate onto this plan later rather than grow a third send path
 
 ## Use cases
 
-- **Repeater workflow:** send a request from proxy history to Recast, tweak a
+- **Re-send workflow:** send a request from proxy history to Recast, tweak a
   parameter, `Ctrl+Space`, read the response, step history to compare — the
   bread-and-butter manual test.
 - **Smart paste:** paste a browser "Copy as cURL" or a raw request straight into a

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 135
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                                             
                  │ [ Cast ]                                                                                            [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
@@ -14,10 +15,9 @@ expression: screen
                  │  6                                                                    │                                                                      
                  │  7                                                                    │                                                                      
   Bench          │                                                                       │                                                                      
-▸ GET /search    │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                            No response yet                           
-                 │                                                                       │                  Appears after you send the request                  
+▸ Recast       1 │                                                                       │                                                                      
+  Ritual       0 │                                                                       │                            No response yet                           
+  Scanner      0 │                                                                       │                  Appears after you send the request                  
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

@@ -1,8 +1,8 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Transmuter ▾ │ panels  recipe
 ━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
  WELCOME10%3D%3D%20%26%20admin%3Dtrue
-
 
 
 

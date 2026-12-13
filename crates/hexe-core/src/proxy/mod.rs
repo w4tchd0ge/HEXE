@@ -50,9 +50,11 @@
 //! reported as [`EngineEvent::ProxyExchange`]; failures produce a short
 //! `4xx`/`5xx` page for the client and an [`EngineEvent::ProxyError`].
 
+mod counters;
 mod events;
 mod h2srv;
 mod hooks;
+mod pages;
 mod session;
 mod ws;
 
@@ -66,6 +68,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
+pub use counters::{Counted, ProxyCounters};
 pub use events::{ExchangeId, ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange};
 pub use hooks::{
     BoxFuture, ConnectContext, ConnectDecision, ExchangeContext, PassThrough, ProxyHooks,
@@ -75,6 +78,7 @@ pub use hooks::{
 use crate::cert::CertAuthority;
 use crate::http::HttpMessage;
 use crate::net::{h1, Client, ClientConfig, NetError, Target};
+use crate::page::SharedPageStyle;
 use crate::websocket::{WsBudget, WsConfig};
 use crate::EngineEvent;
 
@@ -121,6 +125,10 @@ pub struct ProxyConfig {
     /// when its request waited in a hook for [`HELD_AT_LEAST`]. `None`
     /// (the default): never, the exchange is reported only at its end.
     pub pending_after: Option<Duration>,
+    /// The colours of the error pages this listener serves
+    /// ([`crate::page`]); the front end keeps the shared value equal to its
+    /// theme. The default is a handle of its own with the built-in look.
+    pub pages: SharedPageStyle,
 }
 
 /// A request that waited this long in its hook was held (intercept): its
@@ -213,6 +221,7 @@ impl Default for ProxyConfig {
             tag_listener_port: false,
             first_exchange_id: 1,
             pending_after: None,
+            pages: SharedPageStyle::default(),
         }
     }
 }
@@ -249,6 +258,8 @@ struct Shared {
     ws_budget: WsBudget,
     /// Exchanges gone upstream and not ended (CQ-5).
     marks: Marks,
+    /// Bytes to and from this listener's clients.
+    counters: Arc<ProxyCounters>,
 }
 
 impl Shared {
@@ -333,19 +344,6 @@ impl Shared {
     }
 }
 
-/// Builds the plain-text error page returned for `kind`.
-fn error_page(kind: ProxyErrorKind, message: &str) -> HttpMessage {
-    let (status, reason) = kind.status();
-    let body = format!("hexe: {message}\n");
-    let raw = format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: text/plain; charset=utf-8\r\n\
-         Content-Length: {}\r\nConnection: close\r\nX-Hexe-Error: {}\r\n\r\n{body}",
-        body.len(),
-        kind.as_str()
-    );
-    HttpMessage::response(raw.into_bytes())
-}
-
 /// Entry point for starting the proxy.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ProxyServer;
@@ -358,6 +356,18 @@ impl ProxyServer {
         ca: Arc<CertAuthority>,
         hooks: Arc<dyn ProxyHooks>,
         events: UnboundedSender<EngineEvent>,
+    ) -> Result<ProxyHandle, ProxyStartError> {
+        Self::start_counted(config, ca, hooks, events, ProxyCounters::new()).await
+    }
+
+    /// [`Self::start`], counting client bytes into `counters` (several
+    /// listeners may share one set, which then sums them).
+    pub async fn start_counted(
+        config: ProxyConfig,
+        ca: Arc<CertAuthority>,
+        hooks: Arc<dyn ProxyHooks>,
+        events: UnboundedSender<EngineEvent>,
+        counters: Arc<ProxyCounters>,
     ) -> Result<ProxyHandle, ProxyStartError> {
         let client = Client::new(config.client.clone())?;
         let listener =
@@ -387,6 +397,7 @@ impl ProxyServer {
             local_addr,
             ws_budget,
             marks: Marks::default(),
+            counters: counters.clone(),
         });
         tracing::info!(%local_addr, "proxy listening");
         let task = tokio::spawn(accept_loop(shared, listener));
@@ -394,6 +405,7 @@ impl ProxyServer {
             local_addr,
             cancel,
             task: Some(task),
+            counters,
         })
     }
 }
@@ -433,12 +445,18 @@ pub struct ProxyHandle {
     local_addr: SocketAddr,
     cancel: CancellationToken,
     task: Option<JoinHandle<()>>,
+    counters: Arc<ProxyCounters>,
 }
 
 impl ProxyHandle {
     /// The bound address (useful with port 0).
     pub fn local_addr(&self) -> SocketAddr {
         self.local_addr
+    }
+
+    /// The listener's client byte counters.
+    pub fn counters(&self) -> &Arc<ProxyCounters> {
+        &self.counters
     }
 
     /// Stops accepting, lets idle connections close, aborts the rest after
@@ -469,18 +487,6 @@ fn mitm_target(host: &str, port: u16, sni: Option<&str>) -> Target {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_pages_are_well_framed() {
-        let page = error_page(ProxyErrorKind::UpstreamTimeout, "timed out");
-        assert_eq!(page.status_code(), Some(504));
-        assert_eq!(page.body(), b"hexe: timed out\n");
-        assert_eq!(
-            h1::response_framing(&page, b"GET").ok(),
-            Some(h1::Framing::Length(16))
-        );
-        assert!(h1::wants_close(&page));
-    }
 
     #[test]
     fn mitm_target_keeps_distinct_sni() {

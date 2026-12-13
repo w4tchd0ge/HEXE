@@ -1,15 +1,15 @@
- Traffic ▾ proxy ▾   / api/v1      2xx 3xx 4xx 5xx  static scope clear  9 of 20
-    # Method Path                                  Status  Size      Type  Time
-    7 GET    /api/v1/users/42                         200   266 ▌    json  4 ms
-    8 GET    /api/v1/users/1                          403   219 ▍    json 17 ms
-    9 GET    /api/v1/users/9001                       404   196 ▍    json 30 ms
-   10 GET    /api/v1/orders                           200  2299 ████ json 43 ms
- ● 11 POST   /api/v1/cart                             201   193 ▍    json 56 ms
- ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▌    text 69 ms
-   15 PUT    /api/v1/users/42                         200   266 ▌    json 18 ms
-   16 DELETE /api/v1/users/42                         200   266 ▌    json 31 ms
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ Traffic ▾ proxy ▾   / api/v1     2xx 3xx 4xx 5xx scope ● assets clear  9 of 20
+   #▼ Method Path                                  Status  Size      Type  Time
    18 GET    /api/v1/orders                           200  2299 ████ json 57 ms
-
+   16 DELETE /api/v1/users/42                         200   266 ▌    json 31 ms
+   15 PUT    /api/v1/users/42                         200   266 ▌    json 18 ms
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▌    text 69 ms
+ ● 11 POST   /api/v1/cart                             201   193 ▍    json 56 ms
+   10 GET    /api/v1/orders                           200  2299 ████ json 43 ms
+    9 GET    /api/v1/users/9001                       404   196 ▍    json 30 ms
+    8 GET    /api/v1/users/1                          403   219 ▍    json 17 ms
+    7 GET    /api/v1/users/42                         200   266 ▌    json  4 ms
 
 
 

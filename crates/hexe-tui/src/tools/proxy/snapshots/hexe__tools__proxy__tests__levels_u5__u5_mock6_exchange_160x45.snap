@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 214
+assertion_line: 218
 expression: screen
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
  ◆ temporary     │ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                                                          
                  │━ ▸ Request · 275 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 193 B · 0 ms ───────────────────────── raw  hex  render ─
 ▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                         │  1 HTTP/1.1 201 Created                                              
@@ -14,10 +15,9 @@ expression: screen
                  │  7 Content-Type: application/json                                     │  7                                                                   
                  │  8 Content-Length: 45                                                 │  8 {"ok": true, "items": 3}                                          
   Bench          │  9                                                                    │                                                                      
-  nothing pinned │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                      │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
+  Recast       0 │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                      │                                                                      
+  Ritual       0 │                                                                       │                                                                      
+  Scanner      0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

@@ -1,7 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 415
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /search?q=%3Cscr…  2 GET /search?q=%3Cscr…  to http://127.0.0.1:9000                                    
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
@@ -23,10 +25,9 @@ expression: app.screen()
                         ┃ replaces with  %3Cb%3E                                               ┃                        
                         ┃ another tab or attempt is shown · close and select again             ┃                        
                         ┃                                                                      ┃                        
-                        ┃ [ Apply ]  [ Cancel ]                                                ┃                        
-                        ┃ Enter applies · Esc cancels                                          ┃─ sel  req  resp  opts ─
+                        ┃ [ Apply ]  [ Cancel ]                                                ┃─ sel  req  resp  opts ─
+                        ┃ Enter applies · Esc cancels                                          ┃                        
                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                            │               sort = price                                
                                                             │   Cookies 1   sid = c0ffee1234                            
                                                             │   Headers 4   Host · User-Agent · Accept · Cookie         
                                                             │   Points 7    F9 reveals them                             

@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Findings ▾                                                          5 findings
 ─ Findings · 5 ─────────────────────────│─ Detail · F-3 · v1 ─────── ↑ 2 above ─
  / filter                               │ Severity    follows CVSS (Critical)
@@ -18,7 +19,6 @@
                                         │ rlencoded
                                         │
                                         │ user=admin'--&pass=x
-                                        │
                                         │
                                         │
  3/5 │ Intercept off      M-Right response · ^G go to · ^P palette · M-; menu

@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  ◆               │ ‹ back │ #11 · proxy · 13:41:17 UTC                                                                                                                            coupon applied twice?
                  │━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 156 B · 56 ms ──────────────────────────────────────────── raw  hex  render ─
 ▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                                             │  1 HTTP/1.1 201 Created
@@ -9,10 +10,9 @@
                  │  7 Content-Length: 45                                                                     │  7 {"ok": true, "items": 3}
                  │  8                                                                                        │
   Bench          │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                          │
-  nothing pinned │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
+  Recast       0 │                                                                                           │
+  Ritual       0 │                                                                                           │
+  Scanner      0 │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
@@ -57,4 +57,4 @@
   ● 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Traffic › 11/20 │ Intercept off  Ln 1, Col 1 · 0/245 B   read-only · JSON · ascii · CRLF      ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu
+ Traffic › 10/19 │ Intercept off  Ln 1, Col 1 · 0/245 B   read-only · JSON · ascii · CRLF      ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu

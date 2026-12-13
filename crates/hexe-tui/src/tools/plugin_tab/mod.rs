@@ -43,6 +43,8 @@ mod corpus_pins;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+pub(crate) mod tests_pc3;
+#[cfg(test)]
 mod tests_tv5;
 
 use std::borrow::Cow;
@@ -307,7 +309,7 @@ pub(crate) fn descriptor(row: &ViewRow) -> TabDescriptor {
         category: None,
         settings_section: None,
         lens: Cow::Borrowed(&[]),
-        bench: false,
+        bench: None,
         palette: Cow::Borrowed(&[]),
     }
 }

@@ -1,22 +1,23 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 1174
 expression: app.screen()
 ---
  Tutorial · Getting around Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]                  
-                                ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓────────────────────────────────
-                                ┃  Lenses                      Tools and pages         ┃                                
+ Traffic ▾ proxy ▾   /     2xx 3┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                
+                                ┃  Lenses                      Tools and pages         ┃────────────────────────────────
                                 ┃▸ Traffic               –     Recast                  ┃                                
                                 ┃  Held                  0     Ritual                  ┃st selected                     
                                 ┃  Map                   0     Transmuter              ┃n HTTP history                  
-                     No traffic ┃  Findings              –     Comparer                ┃ · Alt+I Ritual                 
-          Point your browser at ┃  Signals               0     Settings                ┃                                
-  Get the CA certificate at http┃  Jobs                  0     Extensions              ┃                                
-                Ctrl+T toggles i┃  Apprentice            0                             ┃────────────────────────────────
-      Select a row · . pivots to┃                              Bench                   ┃                                
-                                ┃  Learn                       nothing pinned          ┃                                
-                                ┃  k Start the tutorial                                ┃se selected                     
-                                ┃  b Practice tasks                                    ┃n HTTP history                  
-                                ┃  y Close example project                             ┃                                
+                                ┃  Findings              –     Scry                    ┃ · Alt+I Ritual                 
+                     No traffic ┃  Signals               0     v HEXE's browser        ┃                                
+          Point your browser at ┃  Jobs                  0     Settings                ┃                                
+  Get the CA certificate at http┃  Apprentice            0     Extensions              ┃────────────────────────────────
+                Ctrl+T toggles i┃                                                      ┃                                
+      Select a row · . pivots to┃  Learn                       Bench                   ┃                                
+                                ┃  k Start the tutorial        1 Recast               0┃se selected                     
+                                ┃  b Practice tasks            2 Ritual               0┃n HTTP history                  
+                                ┃  y Close example project     3 Scanner              0┃                                
                                 ┃                                                      ┃                                
                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
  Tutorial │ tutorial test                                                                                     Esc leave

@@ -1,51 +1,53 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 91
 expression: "a.styled_at(Depth::None)"
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-80 border@surface
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
     · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
-    # Method Host             Path                            Status  Size
-    · 4-74 border b
-    1 POST  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓2  1037
-    · 4-5 border | 6-10 border b | 12-14 border_focus@surface | 14-20 accent@surface b | 20-67 border_focus@surface | 67-68 border b | 70-74 border
-▸   2 GET   ┃  Lenses                     Tools and pages         ┃4  1074
-    · 0-5 border | 6-9 border b | 12-15 border_focus@surface | 15-66 text_muted@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
- ●  3 GET   ┃▸ Traffic             20     Recast                  ┃0  1111
-    · 1-5 border | 6-9 border b | 12-13 border_focus@surface | 13-15 text@surface br | 15-16 text@surface bur | 16-40 text@surface br | 40-42 @surface | 42-43 accent@surface bu | 43-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
- *  4 GET   ┃  Held                 0     Ritual                  ┃0  1148
-    · 1-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-    5 POST  ┃  Map                  0     Transmuter              ┃0  1185
-    · 4-5 border | 6-10 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-48 text@surface | 48-49 accent@surface bu | 49-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-    6 GET   ┃  Findings             –     Comparer                ┃2  1222
-    · 4-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 accent@surface bu | 43-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-    7 GET   ┃  Signals              0     Settings                ┃R
-    · 4-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b
-    8 GET   ┃  Jobs                 0     Extensions              ┃0  1296
-    · 4-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-    9 POST  ┃  Apprentice           0                             ┃0  1333
-    · 4-5 border | 6-10 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-66 text_disabled@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   10 GET   ┃                             Bench                   ┃0  1370
-    · 3-5 border | 6-9 border b | 12-42 border_focus@surface | 42-66 text_muted@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   11 GET   ┃  Learn                      nothing pinned          ┃2  1407
-    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-42 text_muted@surface | 42-66 text_disabled@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   12 GET   ┃  k Start the tutorial                               ┃4  1444
-    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   13 POST  ┃  b Practice tasks                                   ┃0  1481
-    · 3-5 border | 6-10 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   14 GET   ┃  w Open example project                             ┃0  1518
-    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
-   15 GET   ┃                                                     ┃0  1555
+   #▼ Method┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s  Size
+    · 3-12 border b | 12-14 border_focus@surface | 14-20 accent@surface b | 20-67 border_focus@surface | 67-74 border b
+   20 GET   ┃  Lenses                     Tools and pages         ┃0  1740
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-66 text_muted@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+▸  19 GET   ┃▸ Traffic             20     Recast                  ┃0  1703
+    · 0-5 border | 6-9 border b | 12-13 border_focus@surface | 13-15 text@surface br | 15-16 text@surface bur | 16-40 text@surface br | 40-42 @surface | 42-43 accent@surface bu | 43-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   18 GET   ┃  Held                 0     Ritual                  ┃0  1666
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   17 POST  ┃  Map                  0     Transmuter              ┃4  1629
+    · 3-5 border | 6-10 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-48 text@surface | 48-49 accent@surface bu | 49-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   16 GET   ┃  Findings             –     Scry                    ┃2  1592
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   15 GET   ┃  Signals              0     v HEXE's browser        ┃0  1555
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   14 GET   ┃  Jobs                 0     Settings                ┃0  1518
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   13 POST  ┃  Apprentice           0     Extensions              ┃0  1481
+    · 3-5 border | 6-10 border b | 12-15 border_focus@surface | 15-16 accent@surface bu | 16-36 text@surface | 36-42 text_disabled@surface | 42-43 text@surface | 43-44 accent@surface bu | 44-66 text@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   12 GET   ┃                                                     ┃4  1444
     · 3-5 border | 6-9 border b | 12-67 border_focus@surface | 67-68 border b | 70-74 border
-   16 GET   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛2  1592
-    · 3-5 border | 6-9 border b | 12-67 border_focus@surface | 67-68 border b | 70-74 border
-   17 POST   www.example.com  /api/v1/users/42                   404  1629
-    · 3-5 border | 6-10 border b | 13-46 border | 65-68 border b | 70-74 border
-   18 GET    api.example.com  /static/app.js                     500  1666
-    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   19 GET    www.example.com  /search?q=hexe                     200  1703
-    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   20 GET    www.example.com  /                                  200  1740
-    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
-
+   11 GET   ┃  Learn                      Bench                   ┃2  1407
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-66 text_muted@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+   10 GET   ┃  k Start the tutorial       1 Recast               0┃0  1370
+    · 3-5 border | 6-9 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-42 text@surface | 42-44 accent@surface bu | 44-65 text@surface | 65-66 text_disabled@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+    9 POST  ┃  b Practice tasks           2 Ritual               0┃0  1333
+    · 4-5 border | 6-10 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-42 text@surface | 42-44 accent@surface bu | 44-65 text@surface | 65-66 text_disabled@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+    8 GET   ┃  w Open example project     3 Scanner              0┃0  1296
+    · 4-5 border | 6-9 border b | 12-15 border_focus@surface | 15-17 accent@surface bu | 17-42 text@surface | 42-44 accent@surface bu | 44-65 text@surface | 65-66 text_disabled@surface | 66-67 border_focus@surface | 67-68 border b | 70-74 border
+    7 GET   ┃                                                     ┃R
+    · 4-5 border | 6-9 border b | 12-67 border_focus@surface | 67-68 border b
+    6 GET   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛2  1222
+    · 4-5 border | 6-9 border b | 12-67 border_focus@surface | 67-68 border b | 70-74 border
+    5 POST   www.example.com  /                                  200  1185
+    · 4-5 border | 6-10 border b | 13-31 border | 65-68 border b | 70-74 border
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+ ●  3 GET    api.example.com  /static/app.js                     500  1111
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+    2 GET    www.example.com  /api/v1/users/42                   404  1074
+    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-74 border
+    1 POST   www.example.com  /login?next=/account               302  1037
+    · 4-5 border | 6-10 border b | 13-50 border | 65-68 border b | 70-74 border
  Traffic › Go to │ Intercept off               letter go · Enter go · Esc close
     · 0-1 @surface | 1-9 accent@surface b | 9-47 text_muted@surface | 47-54 key@surface b | 54-57 text@surface | 57-59 border@surface | 59-65 key@surface b | 65-68 text@surface | 68-70 border@surface | 70-74 key@surface b | 74-80 text@surface

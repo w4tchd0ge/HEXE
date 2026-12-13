@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1702
 expression: app.screen()
 ---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ shop.acme.test                               host · in scope 
    Host, service, path                   Req Status Sev. │─ Facts ──────────────────────────────────────────────────────
 ▸● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │ Address     192.0.2.10                                       
@@ -32,7 +33,6 @@ expression: app.screen()
        3389 rdp                                          │   192.0.2.0/24 192.0.2.0/24 192.0.2.0/24 192.0.2.0/24        
        5985 winrm                                        │   192.0.2.0/24  END                                          
  × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │                                                              
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

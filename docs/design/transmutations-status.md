@@ -716,7 +716,7 @@ first; "out of scope" says why.
 |---|---|---|
 | Incremental re-bake (checkpoints per top-level node) | TX-T8 §13, TX-T9 §14.4 | every bake runs the whole recipe (inline under the budget, else off-thread) |
 | Canary match forms naming a recipe | TX-T9 §14.3 | the `canary.toml` form format changes |
-| Inspector Transmute… recipe rows | TX-T9 §14.3 | its picker builds a transform chain, not a recipe |
+| Cast Settings Transmute… recipe rows | TX-T9 §14.3 | its picker builds a transform chain, not a recipe |
 | Quick Cast configurator Recipe field | TX-T9 §14.3 | Cast files take `recipe = "…"` already |
 | Space menu Act row for Transmute with recipe… | QA-TX9-T4 | waits for the user's keymap letters pass |
 | `from-base64` alias spelling in search | QA-TX8-T13 (1) | core search matcher |

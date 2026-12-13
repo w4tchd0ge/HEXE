@@ -5,7 +5,7 @@ expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Context               ‹ Global ›   [global] · 46 boun… ┃
+│   Proxy          │┃   Context               ‹ Global ›   [global] · 47 boun… ┃
 │   Scope          │┃   Search                "app.help" · 2 matches · Esc cl… ┃
 │   Browser        │┃   keymap.toml · 1 override · 0 warnings                  ┃
 │   Display        │┃                                                          ┃

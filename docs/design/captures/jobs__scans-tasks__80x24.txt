@@ -1,3 +1,4 @@
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Jobs ▾ tools  scans · 4 tasks                                        1 running
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
   #     Check           Requests  │
@@ -20,5 +21,4 @@ Check          Reflected input · info
 Recipe         none
 Max requests   40
 Calibrate      on  2 control samples
-Shared cookies on
  1/4 │ Intercept off     x clear · F8 mode · ^G go to · ^P palette · Space menu

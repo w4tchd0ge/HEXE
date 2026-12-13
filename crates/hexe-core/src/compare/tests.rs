@@ -1,4 +1,4 @@
-//! Comparer core tests: kinds and ranges on small inputs, word tokens, the
+//! Scry core tests: kinds and ranges on small inputs, word tokens, the
 //! limits, and proptests (no panics, spans in bounds, the hunks describe a
 //! valid alignment of both sides).
 

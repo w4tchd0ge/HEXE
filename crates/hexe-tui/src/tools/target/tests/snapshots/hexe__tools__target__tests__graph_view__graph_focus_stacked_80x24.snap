@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
 expression: mask_ports(&app.screen())
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
  Site map   Services   Scope   Credentials   Graph                              
 ┏ ▸ Graph · shop.example ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Hosts › shop.example                                                         ┃

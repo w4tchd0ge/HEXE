@@ -1,10 +1,10 @@
-# Navigation report: mouse-only, group C (Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Comparer)
+# Navigation report: mouse-only, group C (Apprentice, Recast, Ritual, Insertion points and Quick Cast, Transmuter, Scry)
 
 Session `msC`. Size is 120x40 unless noted. `start` means the example project (`--example`). No key events were sent.
 
 Abbreviations used in the paths:
 - **LC** = `click 2 0`, the lens chip at the left of the context line. It opens the Go-to menu.
-- **GT X** = click the "Go to X" row in that menu: Apprentice `10 9`, Recast `10 11`, Ritual `10 12`, Transmuter `10 13`, Comparer `10 14`, Traffic `10 3`.
+- **GT X** = click the "Go to X" row in that menu: Apprentice `10 9`, Recast `10 11`, Ritual `10 12`, Transmuter `10 13`, Scry `10 14`, Traffic `10 3`.
 - **PAL** = click `^P palette` in the status-line hints.
 - **SEND-R** = `click 20 7 right` on Traffic row #6, then `click 25 7` (Send to Recast).
 
@@ -74,12 +74,12 @@ Counts (95 ids): **yes 60 · partial 7 · no 16 · n/a 12**.
 | recast-marked-menu | no | Mode › Mark rows does nothing visible | – | – | – |
 | ritual | yes | 2 | Go-to menu | yes, 2 | yes |
 | ritual-template | yes | 4 (right-click row 6, Send to Ritual, LC, GT) | trial | yes, 2 | yes |
-| ritual-positions | yes | 5 ([Auto §]) | visible | yes, 2 | yes |
+| ritual-positions | yes | 5 ([Auto points]) | visible | yes, 2 | yes |
 | ritual-payloads | yes | 6 | visible tab | yes, 2 | yes |
 | ritual-oracle-payloads | yes | ~14 (clicks on `›`; every other one ignored) | trial | **no** for the field (stuck on Oracle); the lens yes, 2 | not tried |
 | ritual-options | yes | 6 | visible tab | yes, 2 | not tried |
 | ritual-out-of-scope | no | every example target is in scope; scope editing is outside my group | – | – | – |
-| ritual-results | yes | ~12 (drag, [Add §], Payloads, `›` to Numbers, ▶ Start) | visible | yes, 2 | yes |
+| ritual-results | yes | ~12 (drag, [Add point], Payloads, `›` to Numbers, ▶ Start) | visible | yes, 2 | yes |
 | ritual-results-menu | yes | 13 (right-click a row) | trial | yes, click outside | not tried |
 | ritual-results-marked | yes | 14 (Mark as A) | menu | yes, 2 | not tried |
 | ritual-quick-cast-results | yes | 9 (insertion, New Cast…, Run) | menu | yes, 2 | yes |
@@ -107,10 +107,10 @@ Counts (95 ids): **yes 60 · partial 7 · no 16 · n/a 12**.
 | recipe-import | yes | 5 | trial | yes, Cancel | not tried |
 | recipe-hmac-key | partial | ~20 (wheel-scroll the operations to HMAC, click ×2): an inline Key field, no modal, needs typing | trial | yes | not tried |
 | recipe-failed | no | the recipe Input can't be filled by mouse (text-input-required) | – | – | – |
-| comparer | yes | 2 | Go-to menu | yes, 2 | yes |
-| comparer-list-menu | yes | 7 | trial (right-click) | yes, click outside | not tried |
-| comparer-diff-menu | yes | 8 (Words, right-click the diff) | trial | yes, click outside | not tried |
-| comparer-stacked | yes | resize to 70 cols | layout | yes | n/a |
+| scry | yes | 2 | Go-to menu | yes, 2 | yes |
+| scry-list-menu | yes | 7 | trial (right-click) | yes, click outside | not tried |
+| scry-diff-menu | yes | 8 (Words, right-click the diff) | trial | yes, click outside | not tried |
+| scry-stacked | yes | resize to 70 cols | layout | yes | n/a |
 
 ## 2. Path per surface (exact, from a fresh launch)
 
@@ -154,7 +154,7 @@ Counts (95 ids): **yes 60 · partial 7 · no 16 · n/a 12**.
 
 ### Ritual
 1. `click 20 7 right`, `click 25 8` (Send to Ritual), LC, `click 10 12`.
-2. Positions: `click 98 5` [Auto §] (6 positions), or `drag 18 4 22 4` + `click 77 5` [Add §].
+2. Positions: `click 98 5` [Auto points] (6 positions), or `drag 18 4 22 4` + `click 77 5` [Add point].
 3. `click 14 1` Payloads. Type `›` clicks (re-measured each time, since the `›` moves): Wordlist file → Numbers → … → Oracle payloads.
 4. `click 24 1` Options. `click 112 1` ▶ Start → Results.
 5. `click 10 7 right` opens the row menu; `click 20 20` Mark as A → `Results · 1 marked`, and the row shows `A`.
@@ -184,15 +184,15 @@ Counts (95 ids): **yes 60 · partial 7 · no 16 · n/a 12**.
   - Context-line words: `open` (`click 106 0`), `save` (`click 111 0`), `share` (`click 116 0` → toast "Share string copied").
 - **HMAC:** wheel-scroll the operations list to "HMAC key", click twice → an inline step with `Key hex ▾`.
 
-### Comparer
-1. In Traffic, `click 20 7 right`, then `click 25 11` (Send to Comparer (response)).
+### Scry
+1. In Traffic, `click 20 7 right`, then `click 25 11` (Send to Scry (response)).
 2. `click 20 21 right`, then `click 25 25`.
 3. LC, `click 10 14`, `click 12 13` (Words).
 4. `click 10 2 right` opens the item menu; `click 20 20 right` opens the diff menu.
 5. `resize 70 24` shows the stacked layout.
 
 ### 80x24 pass
-Replayed the Apprentice sheet, Recast, Cast Settings, the Group dialog, the tab menu, insertion (through Space menu › scan points), New Cast, Run, Ritual tabs, Transmuter panels and recipe, and Comparer. Every surface I reached at 120x40 was still reachable. Changes at this size are logged in F-MC-26, F-MC-27, F-MC-28 and F-MC-30.
+Replayed the Apprentice sheet, Recast, Cast Settings, the Group dialog, the tab menu, insertion (through Space menu › scan points), New Cast, Run, Ritual tabs, Transmuter panels and recipe, and Scry. Every surface I reached at 120x40 was still reachable. Changes at this size are logged in F-MC-26, F-MC-27, F-MC-28 and F-MC-30.
 
 ## 3. Friction log
 
@@ -243,7 +243,7 @@ Replayed the Apprentice sheet, Recast, Cast Settings, the Group dialog, the tab 
   - What happened: in Ritual Payloads, the Type selector's `‹` does nothing and `›` doesn't wrap around. Once on `‹ Oracle payloads ›`, the mouse can't pick another type, and the wheel does nothing either.
   - The `›` target also moves as the label width changes.
 - **F-MC-19** `focus-unclear`
-  - What happened: the Ritual header says `Template · 6 §`, but the template text shows no `§` marks. The positions appear only in the Positions list.
+  - What happened: the Ritual header says `Template · 6 ¤`, but the template text shows no `¤` marks. The positions appear only in the Positions list.
 - **F-MC-20** `focus-unclear`
   - What happened: in insertion mode the candidates aren't marked in the text. Only the legend line `path.segment  path[0]=search   1/9` names the hot point.
 - **F-MC-21** `inconsistent-binding`
@@ -258,10 +258,10 @@ Replayed the Apprentice sheet, Recast, Cast Settings, the Group dialog, the tab 
   - What happened: after Send to Transmuter, the recipe view's Input still says `No input yet`; only the panels Input was filled.
   - So the recipe failure state and the JWT view can't be reached by mouse.
 - **F-MC-25** `inconsistent-binding`
-  - What happened: the Comparer item menu for a response item is titled `┏ Pivot · request #6`.
+  - What happened: the Scry item menu for a response item is titled `┏ Pivot · request #6`.
   - Expected: the item's own title (`#1 · <label>`).
 - **F-MC-26** `layout-break`
-  - What happened: after Words, the Comparer toolbar repeats "Modified": `Compare: Words  Bytes    ◂  1/8  ▸  Modified    Text  Hex    Modified  Removed  Added`.
+  - What happened: after Words, the Scry toolbar repeats "Modified": `Compare: Words  Bytes    ◂  1/8  ▸  Modified    Text  Hex    Modified  Removed  Added`.
   - At 80x24 the line is cut to `… Modified    Text  Hex`, so the legend is lost.
 - **F-MC-27** `hidden-affordance`
   - What happened: at 80 cols the status line drops `F8 mode` (`Recast › Group 1 · 1 of 1 │ Intercept off  ^Space cast · ^P palette · M-; menu`). Insertion mode can then only be reached through Space menu › `scan points`.
