@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
-assertion_line: 348
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
-                 │   Host, service, path                        Req Status Sev. │                                                                                                                       
-  Traffic      – │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…        ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
-  Held         0 │   ▶ 192.0.2.20  25 smtp · 53/udp domain             ┃                                                        ┃                                                                       
-▸ Map          3 │   ▶ internal.example                                ┃  Active action on www.example:443/tcp.                 ┃                                                                       
-  Findings     – │                                                     ┃  This exact command runs:                              ┃                                                                       
-  Signals      0 │                                                     ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃                                                                       
-  Jobs         0 │                                                     ┃    share/seclists/Discovery/Web-Content/common.txt     ┃                                                                       
-                 │                                                     ┃    -ac -t 40 -rate 100 -of json -o                     ┃                                                                       
-                 │                                                     ┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃                                                                       
-  Bench          │                                                     ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃                                                                       
+ ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ 443 https on www.example                                                                                      service 
+                 │   No rules · all in scope                    Req Status Sev. │                                                                                                                       
+  Traffic      – │   ▼ Open Ports Identified  2 hosts                  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
+  Held         0 │   ▼ www.example  192.0.2.10                         ┃                                                        ┃                                                                       
+▸ Map          3 │       22 ssh  OpenSSH 9.7p1                         ┃  Active action on www.example:443/tcp.                 ┃                                                                       
+  Findings     – │▸      443 https  nginx 1.24.0 · not browsed…        ┃  This exact command runs:                              ┃                                                                       
+  Signals      0 │   ▼ 192.0.2.20                                      ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃                                                                       
+  Jobs         0 │       25 smtp  Postfix smtpd                        ┃    share/seclists/Discovery/Web-Content/common.txt     ┃                                                                       
+                 │       53/udp domain                                 ┃    -ac -t 40 -rate 100 -of json -o                     ┃                                                                       
+                 │   ▼ No Open Ports Identified  1 host                ┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃                                                                       
+  Bench          │   ▶ internal.example                                ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃                                                                       
   Recast       0 │                                                     ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃                                                                       
   Ritual       0 │                                                     ┃  it starts                                             ┃                                                                       
   Scanner      0 │                                                     ┃                                                        ┃                                                                       

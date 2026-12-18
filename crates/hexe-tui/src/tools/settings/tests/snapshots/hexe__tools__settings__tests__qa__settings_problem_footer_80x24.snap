@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/qa.rs
-assertion_line: 64
+assertion_line: 39
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ ▸   Problems   1 │┃ ▸ ! config.toml:2  [ui] theme `sepia` is not auto, graph…┃
-│   Proxy          │┃                                                          ┃
-│   Scope          │┃                                                          ┃
-│   Browser        │┃                                                          ┃
-│   Display     •1 │┃                                                          ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃ config.toml:2 · Enter goes to Display › Theme ───────────┃
-│   Keymap         │┃ [ui] theme `sepia` is not auto, graphite(-light),        ┃
-│ ── read-only ──  │┃ nightshade, high-contrast(-light) or ansi; using auto    ┃
-└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Problems │ Intercept off        Enter go to · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ▸   Problems     1█│ ▸ ! config.toml:2  [ui] theme `sepia` is not auto, graphi…
+   Proxy           █│                                                           
+   Scope           █│                                                           
+   Browser         █│                                                           
+   Display       •1█│                                                           
+   Mouse           █│                                                           
+   Clipboard       █│                                                           
+   Render          █│                                                           
+   Oracle          █│                                                           
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial       │                                                           
+   Logging          │ config.toml:2 · Enter goes to Display › Theme ────────────
+   Keymap           │ [ui] theme `sepia` is not auto, graphite(-light),         
+ ── read-only ──    │ nightshade, high-contrast(-light) or ansi; using auto     
+ Settings │ Intercept off      Enter go to · ^G go to · ^P palette · M-; menu

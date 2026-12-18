@@ -21,4 +21,4 @@
 
 
 
- 0/0 │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu
+ 0/0 │ Intercept off  Enter open · v peek · ^R recast · ^P palette · Space menu

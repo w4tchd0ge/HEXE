@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1831
 expression: styled_text(app.buffer())
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-100 text@surface
  Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-29 text@surface bu | 29-32 text_muted@surface | 32-85 text@surface | 85-94 text_muted@surface | 94-96 text@surface bu | 96-100 ok@surface bu
- [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 59-99 accent
+ [ Cast ]  [ POST ▾ ]                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-99 accent
 ━ ▸ Request · 144 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 200 OK · 97 B · 87 ms  raw  render ─
     · 0-1 border_focus | 2-11 accent b | 12-19 text_muted | 20-32 border_focus | 33-38 text_muted | 40-43 text bu | 45-48 text_muted | 49-50 border_focus | 50-52 border | 53-61 text | 62-63 text_muted | 64-70 ok b | 71-90 text_muted | 92-98 text bu | 99-100 border
   1 POST /api/login HTTP/1.1                      │ Image · Image ▸ · Alt+N / F6 decoded body
@@ -61,5 +60,5 @@ expression: styled_text(app.buffer())
     · 50-51 border
                                                   │ PNG · 640 × 480 px · builtin · halfblocks ▸
     · 50-51 border | 52-72 text_muted | 73-95 accent
- Recast › Request │ Intercept off  1:1   ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-8 accent@surface b | 8-35 text_muted@surface | 35-41 text@surface | 41-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-58 key@surface b | 58-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-93 key@surface b | 93-100 text@surface
+ Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-25 text_muted@surface | 25-34 text@surface | 34-41 key@surface b | 41-46 text@surface | 46-48 border@surface | 48-55 key@surface b | 55-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-93 key@surface b | 93-100 text@surface

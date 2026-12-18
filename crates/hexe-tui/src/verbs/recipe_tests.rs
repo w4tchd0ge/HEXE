@@ -323,41 +323,31 @@ fn a_failed_bake_shows_the_step_and_no_result() {
 #[test]
 fn the_menu_and_the_preview_snapshots() {
     for (w, h) in [(80u16, 24u16), (120, 40)] {
-        for lens in [false, true] {
-            let shell = if lens { "lens" } else { "classic" };
-            let mut app = App::sized(w, h);
-            if lens {
-                app.lens();
-            } else {
-                // ST0.b: classic-only, delete with the classic shell (this half).
-                app.classic();
-            }
-            load(&mut app);
-            select_hello(&mut app);
-            app.state.shelf = Shelf {
-                list: Some(vec![
-                    hexe_core::recipe::ShelfRecipe {
-                        stamp: hexe_core::recipe::FileStamp::of(b""),
-                        stem: "upper".into(),
-                        recipe: recipe_of("Upper", &["upper-case"]),
-                    },
-                    hexe_core::recipe::ShelfRecipe {
-                        stamp: hexe_core::recipe::FileStamp::of(b""),
-                        stem: "prefs-dark".into(),
-                        recipe: recipe_of(
-                            "prefs-dark",
-                            &["from-base64", "find-replace", "to-base64"],
-                        ),
-                    },
-                ]),
-                ..Shelf::default()
-            };
-            app.act(Verb::Recipe.action());
-            insta::assert_snapshot!(format!("recipe_menu_{shell}_{w}x{h}"), app.screen());
-            app.keys("esc");
-            preview(&mut app, Side::Request, true, Ok(b"HELLO"));
-            insta::assert_snapshot!(format!("recipe_preview_{shell}_{w}x{h}"), app.screen());
-        }
+        let shell = "lens";
+        let mut app = App::sized(w, h);
+        app.lens();
+        load(&mut app);
+        select_hello(&mut app);
+        app.state.shelf = Shelf {
+            list: Some(vec![
+                hexe_core::recipe::ShelfRecipe {
+                    stamp: hexe_core::recipe::FileStamp::of(b""),
+                    stem: "upper".into(),
+                    recipe: recipe_of("Upper", &["upper-case"]),
+                },
+                hexe_core::recipe::ShelfRecipe {
+                    stamp: hexe_core::recipe::FileStamp::of(b""),
+                    stem: "prefs-dark".into(),
+                    recipe: recipe_of("prefs-dark", &["from-base64", "find-replace", "to-base64"]),
+                },
+            ]),
+            ..Shelf::default()
+        };
+        app.act(Verb::Recipe.action());
+        insta::assert_snapshot!(format!("recipe_menu_{shell}_{w}x{h}"), app.screen());
+        app.keys("esc");
+        preview(&mut app, Side::Request, true, Ok(b"HELLO"));
+        insta::assert_snapshot!(format!("recipe_preview_{shell}_{w}x{h}"), app.screen());
     }
 }
 

@@ -16,6 +16,8 @@ fn src<'a>(km: &'a Keymap, chain: &[Context], enhanced: bool) -> Source<'a> {
     Source {
         plugin: None,
         commands: None,
+        quick_drawn: None,
+        nodes: Vec::new(),
         labels: Labeler::new(km, enhanced, KeyLabels::Physical),
         chain: chain.to_vec(),
         env: Env::default(),
@@ -23,7 +25,6 @@ fn src<'a>(km: &'a Keymap, chain: &[Context], enhanced: bool) -> Source<'a> {
         terminal: TerminalNote::default(),
         // Lens: every bound action is listed (classic leaves out U4's peek and
         // view switches, which do nothing there).
-        lens: true,
     }
 }
 
@@ -350,6 +351,11 @@ fn every_bound_action_is_documented_somewhere() {
         .flat_map(|g| g.rows.iter().map(|r| r.title.clone()))
         .collect();
     for ctx in Context::ALL {
+        // BX3: the remote contexts have their own section, in the popup's
+        // words (`browser_section_lists_every_glass_key`).
+        if ctx.is_remote() {
+            continue;
+        }
         for (a, _) in km.declared_in(ctx) {
             assert!(
                 all.iter().any(|t| t == a.title()),
@@ -696,8 +702,16 @@ mod dispatch_oracle {
 
     #[test]
     fn help_titles_name_one_action_each() {
+        // QA-2767: a tab switch and the action that goes to the same place
+        // share their title (`Go to Recast`), as the palette's one merged
+        // row does; no other two actions may.
+        let twins = crate::palette::merged_pairs(&Action::all());
+        assert!(!twins.is_empty());
         let mut seen = BTreeMap::new();
         for a in Action::all().iter().filter(|a| !hidden(a)) {
+            if twins.iter().any(|(tab, _)| tab == a) {
+                continue;
+            }
             if let Some(prev) = seen.insert(a.title(), a.id()) {
                 panic!("{prev} and {} are both {:?} in the help", a.id(), a.title());
             }
@@ -707,6 +721,22 @@ mod dispatch_oracle {
     #[test]
     fn help_matches_dispatch_for_every_known_chain() {
         let km = defaults();
+        for chain in KNOWN_CHAINS {
+            for enhanced in [false, true] {
+                check(&km, chain, enhanced);
+            }
+        }
+    }
+
+    #[test]
+    fn a_chord_moved_to_a_twin_is_no_aside_of_itself() {
+        // QA-3006: `tab.select.3` and `recast.switch_to` are both `Go to
+        // Recast`; giving the tab switch Recast's chord must not leave an
+        // aside on the twin's row naming its own title.
+        let mut km = defaults();
+        let file = KeymapFile::parse("[global]\n\"tab.select.3\" = [\"ctrl+shift+r\"]\n");
+        let file = file.unwrap_or_else(|e| panic!("{e}"));
+        km.merge(&file).unwrap_or_else(|e| panic!("{e}"));
         for chain in KNOWN_CHAINS {
             for enhanced in [false, true] {
                 check(&km, chain, enhanced);
@@ -854,4 +884,32 @@ fn logger_help_has_its_filter_terms_and_border_buttons() {
     assert!(!gs.iter().any(|g| g.title == "Logger filter terms"));
     let mouse = group(&gs, "History table (mouse)");
     assert!(!mouse.rows.iter().any(|r| r.title.contains("Pause")));
+}
+
+/// BX3 (`hexglass.md` §3.3): "HEXE's browser" lists the four Chrome
+/// shortcuts with `(in HEXE's browser)` and every menu letter, from the live
+/// keymap, under its note; the remote keys never show under "Elsewhere".
+#[test]
+fn browser_section_lists_every_glass_key() {
+    let km = defaults();
+    let gs = groups(&src(&km, &[], false));
+    let section = gs
+        .iter()
+        .find(|g| g.title == "HEXE's browser")
+        .unwrap_or_else(|| panic!("no HEXE's browser section"));
+    let titles: Vec<&str> = section.rows.iter().map(|r| r.title.as_str()).collect();
+    assert!(titles.contains(&crate::glass::HELP_NOTE), "{titles:?}");
+    assert!(
+        titles.contains(&"Open the HEXE menu (in HEXE's browser)"),
+        "{titles:?}"
+    );
+    assert_eq!(titles.len(), 5, "the note and four shortcuts: {titles:?}");
+    let letters = gs
+        .iter()
+        .find(|g| g.title == "HEXE's browser · menu letters")
+        .unwrap_or_else(|| panic!("no letters block"));
+    assert_eq!(letters.rows.len(), crate::glass::Row::ALL.len());
+    for g in gs.iter().filter(|g| g.section == Section::Elsewhere) {
+        assert!(!g.title.contains("HEXE's browser"), "{}", g.title);
+    }
 }

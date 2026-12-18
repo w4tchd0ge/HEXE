@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/glass/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0      14:00 
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+           ┏ Add to scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃               HEXE's browser asks to add               ┃           
+           ┃             shop.example and its subdomains            ┃           
+           ┃    Intercept and the scope filters follow it at once   ┃           
+           ┃            Tab, Enter adds it · Esc cancels            ┃           
+           ┃                                                        ┃           
+           ┃             [ Add to scope ]   [ Cancel ]              ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Add to scope? │ Intercept off

@@ -37,4 +37,4 @@
 
 
 
- Scan tasks │ Intercept off                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Scan tasks │ Intercept off                x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

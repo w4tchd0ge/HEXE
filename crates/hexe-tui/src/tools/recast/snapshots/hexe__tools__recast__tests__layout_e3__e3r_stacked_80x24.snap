@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/recast/layout_tests.rs
+assertion_line: 100
+expression: screen
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                               
+ [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                              
+  2 Host: 127.0.0.1:9000                                                        
+  3 User-Agent: Mozilla/5.0                                                     
+  4 Accept: */*                                                                 
+  5 Cookie: sid=c0ffee1234                                                      
+  6                                                                             
+  7                                                                             
+                                                                                
+                                                                                
+─ Response ─────────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                                                                
+                                 No response yet                                
+                       Appears after you send the request                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Recast     Recast: stacked · this session · ^G go to · ^P palette · M-; menu

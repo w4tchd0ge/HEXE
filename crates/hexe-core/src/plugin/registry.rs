@@ -78,6 +78,8 @@ pub enum Surface {
     Settings,
     /// A global command (PC3): [`CommandProvider::run`](super::CommandProvider::run).
     Command,
+    /// An Oracle provider (PC7).
+    Oracle,
 }
 
 impl Surface {
@@ -98,6 +100,7 @@ impl Surface {
             Surface::Register => "register",
             Surface::Settings => "settings",
             Surface::Command => "command",
+            Surface::Oracle => "oracle provider",
         }
     }
 }
@@ -202,6 +205,8 @@ pub(super) struct Inner {
     pub(super) commands: super::command::CommandState,
     /// What each plugin may do (PC6).
     pub(super) access: super::access::AccessState,
+    /// Oracle providers (PC7).
+    pub(super) oracle: super::oracle::OracleState,
 }
 
 impl Inner {
@@ -823,6 +828,7 @@ impl PluginRegistry {
                 }
                 Surface::Settings => guard.settings.remove(slot_id),
                 Surface::Command => guard.commands.remove(slot_id),
+                Surface::Oracle => guard.oracle.remove(slot_id),
                 // Names a fault only: nothing is registered under it.
                 Surface::Register => {}
             }

@@ -1,24 +1,24 @@
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
- Map ▾ surfac┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓de:static   3
-   Host, serv┃▸ Include in scope                               a ┃Status Sev.
- ● ▼ shop.acm┃  Exclude from scope                             e ┃▄▄▄▄▄▄       ▀
-▸      22 ssh┃  Remove from scope…              no item selected ┃             ▀
-       80 htt┃  Undo scope change                nothing to undo ┃             ▀
-     ▼ 443 ht┃───────────────────────────────────────────────────┃▄▄▄▄▄▄       ▀
-         /  G┃  Run                              engine starting ┃▄▄▄▄▄▄       ▀
-         /acc┃  Show these requests in Traffic   no requests yet ┃▄▄▄▄▄▄       ▀
-         /adm┃───────────────────────────────────────────────────┃▄▄▄▄▄▄       ▀
-       ▼ /api┃  Copy URL                              for a path ┃▄▄▄▄▄▄       ▀
-           ca┃  Copy address                                     ┃▄▄▄▄▄▄ HIGH  ▀
-           de┃───────────────────────────────────────────────────┃             ▀
-           ex┃  Expand everything below            nothing below ┃▄▄▄▄▄▄ MED   ▀
-           or┃  Collapse the whole map                           ┃▄▄▄▄▄▄       ▀
-         ▼ us┃  Edit                                             ┃▄▄▄▄▄▄       ▀
-             ┃  Tags…                            needs a project ┃▄▄▄▄▄▄       ▀
-           ▶ ┃  Note…                            needs a project ┃▄▄▄▄▄▄       ▀
-             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▄▄▄▄▄▄       ▀
-         /backup  unseen · ffuf 200                                            ▀
-         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+ Map ▾ surfa┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e:static   3
+   Host, ser┃▸ ● Include in scope                               a ┃tatus Sev.
+ ● ▼ shop.ac┃  × Exclude from scope                             e ┃▄▄▄▄▄       ▀
+▸      22 ss┃  − Remove from scope…              no item selected ┃            ▀
+       80 ht┃    Undo scope change                nothing to undo ┃            ▀
+     ▼ 443 h┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
+         /  ┃  ↻ Run                              engine starting ┃▄▄▄▄▄       ▀
+         /ac┃  ↗ Show these requests in Traffic   no requests yet ┃▄▄▄▄▄       ▀
+         /ad┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
+       ▼ /ap┃  □ Copy URL                              for a path ┃▄▄▄▄▄       ▀
+           c┃  □ Copy address                                     ┃▄▄▄▄▄ HIGH  ▀
+           d┃─────────────────────────────────────────────────────┃            ▀
+           e┃  − Remove from the Map                            ▸ ┃▄▄▄▄▄ MED   ▀
+           o┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
+         ▼ u┃    Expand everything below            nothing below ┃▄▄▄▄▄       ▀
+            ┃    Collapse the whole map                           ┃▄▄▄▄▄       ▀
+           ▶┃  Edit                                               ┃▄▄▄▄▄       ▀
+            ┃    Tags…                            needs a project ┃▄▄▄▄▄       ▀
+         /ba┃    Note…                            needs a project ┃            ▀
+         /fa┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▄▄▄▄▄       ▀
          /login  POST                                           1 ▄▄▄▄▄▄       ▀
          /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
  Map › Menu │ Intercept off                  Enter run · Esc close · ^P palette

@@ -90,6 +90,8 @@ Warnings appear as their own lines: a branded build (§9), an empty scope (§8),
 
 `<P>` = profile dir, `<port>` = the managed listener's port, `<pin>` = the CA SPKI hash. One `--disable-features` (Chromium keeps only the last one, per `args.rs`).
 
+**Changed by Hexglass (BX2, `docs/design/hexglass.md` §4):** with `[browser] extension = true` (the default) `--disable-extensions` is replaced by one `--disable-extensions-except=<P>/hexglass` + `--load-extension=<P>/hexglass` pair (HEXE's own extension, nothing else; still refused in `extra_flags`), and the bypass list becomes `<-loopback>;127.0.0.1:<bridge port>`. `extension = false` gives the same flags as below (in a slightly different order). Which egress tests were re-run with the extension loaded, and why the others are unaffected: `docs/design/hexglass.md` §4.
+
 | Flag | Why | |
 |---|---|---|
 | `--user-data-dir=<P>` | never the user's own profile; required for the pin | V |

@@ -9,7 +9,7 @@
                                                          │
                                                          │
                                                          │                      No request selected
-                         ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓history
+                         ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓affic
                          ┃ No leads found yet: they are still there to find.                  ┃I Ritual
                          ┃                                                                    ┃
                          ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
@@ -18,7 +18,7 @@
                          ┃  ?      keys for this place         palette issue source           ┃
                      No t┃  /      filter the list             palette pair: b against a      ┃
           Point your brow┃  v      peek a request or a card    palette inside encoded values  ┃
-  Get the CA certificate ┃  Enter  open, and Esc goes back                                    ┃─────────────────────────
+  Get the CA certificate ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃─────────────────────────
                 Ctrl+T to┃                                                                    ┃
       Select a row · . pi┃ Left for you: an account you should not be able to read.           ┃
                          ┃                                                                    ┃
@@ -28,7 +28,7 @@
                          ┃                                                                    ┃
                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                                          │                     No response selected
-                                                         │                  Select one in HTTP history
+                                                         │                     Select one in Traffic
                                                          │
                                                          │
                                                          │

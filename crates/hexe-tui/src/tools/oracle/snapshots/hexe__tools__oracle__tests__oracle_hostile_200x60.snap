@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1541
+assertion_line: 1542
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                                                                                      
     :8080        │                                                                                                                                                                                      
   Intercept off  │                                                                                                                                                                                      
- Interactions │ Intercept off · OAST ✗                                                   M-C copy payload · F8 mode · F5 poll · p by payload · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Interactions │ Intercept off · OAST ✗                                                   M-C copy payload · F5 poll · p by payload · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

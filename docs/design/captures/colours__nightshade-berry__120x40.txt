@@ -9,7 +9,7 @@
                                                          │
                                                          │
                                                          │                      No request selected
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ry
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                     ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃
                     ┃                                                                              ┃
@@ -28,7 +28,7 @@
                     ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
                                                          │
                                                          │                     No response selected
-                                                         │                  Select one in HTTP history
+                                                         │                     Select one in Traffic
                                                          │
                                                          │
                                                          │

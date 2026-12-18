@@ -357,6 +357,11 @@ fn transmute_applies_through_the_editor_and_undoes() {
         "{screen}"
     );
     insta::assert_snapshot!("cast_settings_transmute_120x40", screen);
+    // QA-2777: Transmute… is a tree `Dialog` (strip, field, options).
+    insta::assert_snapshot!(
+        "tree__recast__transmute",
+        super::tree::dialog_snapshot(rc(&app))
+    );
     // Enter on the empty filter applies nothing: only `[ Apply ]` does.
     app.keys("enter");
     assert_eq!(request_bytes(rc(&app)), before);
@@ -423,6 +428,10 @@ fn edit_decoded_field_snapshot() {
     select(&mut app, b"%3Cscript%3E");
     app.act(Action::CastSettings(CastSettingsCmd::EditDecoded));
     insta::assert_snapshot!("cast_settings_edit_decoded_120x40", app.screen());
+    insta::assert_snapshot!(
+        "tree__recast__edit-decoded",
+        super::tree::dialog_snapshot(rc(&app))
+    );
 }
 
 /// Options: HTTP/2 chosen for a plain `http` target says it is sent as
@@ -1033,24 +1042,6 @@ async fn on_redirects_are_followed_directly() {
     assert_eq!(tab.history()[0].redirects.len(), 1, "followed directly");
     assert!(!super::settings::follow_offered(tab));
     assert_eq!(conns.load(Ordering::SeqCst), 2);
-}
-
-/// The classic shell has no action bar (its target bar is unchanged), but
-/// the pane opens by its key there too and draws in a pane frame.
-#[test]
-fn classic_shell_opens_the_pane_by_key() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut app = App::with_state(app_with(tab_of(SEARCH)), 120, 40);
-    app.classic();
-    let before = app.screen();
-    assert!(!before.contains("[ Cast ]"), "no bar in classic:\n{before}");
-    app.keys("shift+f7");
-    select(&mut app, b"%3Cscript%3E");
-    let screen = app.screen();
-    assert!(screen.contains("Cast Settings"), "{screen}");
-    assert!(screen.contains("<script>"), "{screen}");
-    app.keys("shift+f7");
-    assert!(!app.screen().contains("Cast Settings"));
 }
 
 /// F-KC-09 (ux-loop iter 2): a refused `e` (nothing to decode) changes

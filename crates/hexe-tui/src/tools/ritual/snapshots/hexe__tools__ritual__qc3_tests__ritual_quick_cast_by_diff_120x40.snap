@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-assertion_line: 460
 expression: out
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                              14:00 
@@ -9,20 +8,20 @@ expression: out
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ██████████ 256/256 · finished · 5 outliers                            differs refl outliers 2xx 3xx 4xx 5xx error match
      # Payload                                          Status   Length      W     L Δ▼ ◆    Time Error                 
- ▸   0 baseline                                         200         310     26     4 ·        3ms                       
- ▌  67 %42                                              200         508     58     7 ≠        3ms                       
- ▌  68 %43                                              200         338     30     5 ≠   r    3ms                       
- ▌  46 %2D                                              200         337     28     5 ≠  ◆     3ms                       
- ▌  66 %41                                              500         329     26     4 ≠        3ms                       
-     1 %00                                              200         310     26     4 =        3ms                       
-     2 %01                                              200         310     26     4 =        3ms                       
-     3 %02                                              200         310     26     4 =        3ms                       
-     4 %03                                              200         310     26     4 =        3ms                       
-     5 %04                                              200         310     26     4 =        3ms                       
-     6 %05                                              200         310     26     4 =        3ms                       
-     7 %06                                              200         310     26     4 =        3ms                       
-     8 %07                                              200         310     26     4 =        3ms                       
-     9 %08                                              200         310     26     4 =        3ms                       
+ ▸   0 baseline                                         200         310     26     4 ·        3ms                      █
+ ▌  67 %42                                              200         508     58     7 ≠        3ms                      │
+ ▌  68 %43                                              200         338     30     5 ≠   r    3ms                      │
+ ▌  46 %2D                                              200         337     28     5 ≠  ◆     3ms                      │
+ ▌  66 %41                                              500         329     26     4 ≠        3ms                      │
+     1 %00                                              200         310     26     4 =        3ms                      │
+     2 %01                                              200         310     26     4 =        3ms                      │
+     3 %02                                              200         310     26     4 =        3ms                      │
+     4 %03                                              200         310     26     4 =        3ms                      │
+     5 %04                                              200         310     26     4 =        3ms                      │
+     6 %05                                              200         310     26     4 =        3ms                      │
+     7 %06                                              200         310     26     4 =        3ms                      │
+     8 %07                                              200         310     26     4 =        3ms                      │
+     9 %08                                              200         310     26     4 =        3ms                      │
  Δ: = same · ~ close · ≠ differs · ? no baseline                                                                        
 ─ Request ──────────────────────────────────────────────────│─ Response · 26 W · 4 L ───────────────────────────────────
   1 GET /?q=x HTTP/1.1                                      │  1 HTTP/1.1 200 OK                                        
@@ -42,4 +41,4 @@ expression: out
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Ritual │ Intercept off   o outlier · F8 mode · b vs baseline · s sort · ^R recast · ^G go to · ^P palette · Space menu
+ Ritual › Results │ Intercept off   o outlier · b vs baseline · s sort · ^R recast · ^G go to · ^P palette · Space menu

@@ -38,64 +38,58 @@ fn form_focus(app: &mut App) -> usize {
 /// the Password field). Both shells, the rail shown (160 cells).
 #[test]
 fn tab_and_shift_tab_cycle_every_field_of_every_form() {
-    for lens in [true, false] {
-        for form in ["cred", "rule"] {
-            let mut app = App::sized(160, 45);
-            if lens {
-                app.lens();
-            } else {
-                app.classic();
-            }
-            app.state.active = ToolId::Target.tab();
-            let n = {
-                let t = target_mut(&mut app);
-                // The last pane focused: the place where Tab used to leave
-                // the tool for the rail.
-                let last = t.panes().specs().len().saturating_sub(1);
-                let _ = t.focus_pane(last);
-                match form {
-                    "cred" => {
-                        t.view = View::Credentials;
-                        t.modal = Some(Modal::Cred(Box::default()));
-                        creds::CredField::ALL.len()
-                    }
-                    _ => {
-                        t.view = View::Scope;
-                        t.modal = Some(Modal::Rule(Box::new(scope::RuleForm::new(
-                            scope::RuleKind::Include,
-                        ))));
-                        scope::Field::ALL.len()
-                    }
+    for form in ["cred", "rule"] {
+        let mut app = App::sized(160, 45);
+        app.lens();
+        app.state.active = ToolId::Target.tab();
+        let n = {
+            let t = target_mut(&mut app);
+            // The last pane focused: the place where Tab used to leave
+            // the tool for the rail.
+            let last = t.panes().specs().len().saturating_sub(1);
+            let _ = t.focus_pane(last);
+            match form {
+                "cred" => {
+                    t.view = View::Credentials;
+                    t.modal = Some(Modal::Cred(Box::default()));
+                    creds::CredField::ALL.len()
                 }
-            };
-            app.state.dirty = true;
-            app.settle();
-            let start = form_focus(&mut app);
-            let mut seen = vec![start];
-            for _ in 0..n {
-                app.keys("tab").settle();
-                assert!(!app.state.rail.focused, "{form} lens={lens}: rail took Tab");
-                assert!(target_mut(&mut app).modal.is_some(), "{form}: form closed");
-                seen.push(form_focus(&mut app));
+                _ => {
+                    t.view = View::Scope;
+                    t.modal = Some(Modal::Rule(Box::new(scope::RuleForm::new(
+                        scope::RuleKind::Include,
+                    ))));
+                    scope::Field::ALL.len()
+                }
             }
-            // The form's own order (a kind may hide a field): Tab visits
-            // distinct fields, then wraps to where it started.
-            let cycle = seen
-                .iter()
-                .skip(1)
-                .position(|f| *f == start)
-                .map(|i| i + 1)
-                .unwrap_or_else(|| panic!("{form} lens={lens}: no wrap in {seen:?}"));
-            let mut distinct: Vec<usize> = seen.iter().take(cycle).copied().collect();
-            distinct.sort_unstable();
-            distinct.dedup();
-            assert_eq!(distinct.len(), cycle, "{form} lens={lens}: {seen:?}");
-            assert!(cycle >= 4, "{form}: {seen:?}");
-            let before = *seen.get(n - 1).unwrap_or(&usize::MAX);
-            app.keys("shift+tab").settle();
-            assert!(!app.state.rail.focused);
-            assert_eq!(form_focus(&mut app), before, "{form}: Shift+Tab goes back");
+        };
+        app.state.dirty = true;
+        app.settle();
+        let start = form_focus(&mut app);
+        let mut seen = vec![start];
+        for _ in 0..n {
+            app.keys("tab").settle();
+            assert!(!app.state.rail.focused, "{form} rail took Tab");
+            assert!(target_mut(&mut app).modal.is_some(), "{form}: form closed");
+            seen.push(form_focus(&mut app));
         }
+        // The form's own order (a kind may hide a field): Tab visits
+        // distinct fields, then wraps to where it started.
+        let cycle = seen
+            .iter()
+            .skip(1)
+            .position(|f| *f == start)
+            .map(|i| i + 1)
+            .unwrap_or_else(|| panic!("{form} no wrap in {seen:?}"));
+        let mut distinct: Vec<usize> = seen.iter().take(cycle).copied().collect();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert_eq!(distinct.len(), cycle, "{form} {seen:?}");
+        assert!(cycle >= 4, "{form}: {seen:?}");
+        let before = *seen.get(n - 1).unwrap_or(&usize::MAX);
+        app.keys("shift+tab").settle();
+        assert!(!app.state.rail.focused);
+        assert_eq!(form_focus(&mut app), before, "{form}: Shift+Tab goes back");
     }
 }
 

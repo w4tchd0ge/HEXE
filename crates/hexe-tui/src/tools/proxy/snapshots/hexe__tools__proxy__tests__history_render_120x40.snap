@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1453
+assertion_line: 1590
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
-    # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
+   #▲ Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
     1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
 ▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
  ●  3 GET    api.example.com  /static/app.js   500  1111 │  3 User-Agent: hexe-test                                     
@@ -42,4 +42,4 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- 2/20 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu
+ 2/20 │ Intercept off    Enter open · ^R recast · M-I ritual · F9 points · . pivot · ^G go to · ^P palette · Space menu

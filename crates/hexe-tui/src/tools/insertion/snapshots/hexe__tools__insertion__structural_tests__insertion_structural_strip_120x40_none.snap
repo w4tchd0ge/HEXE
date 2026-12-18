@@ -1,16 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/insertion/structural_tests.rs
-assertion_line: 92
+assertion_line: 75
 expression: none
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 POST /api/users  to https://a.test:443
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-29 text@surface bu | 29-32 text_muted@surface | 32-120 text@surface
- [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 79-119 accent
-━ ▸ Request · 124 B · 6 + 13 points ━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-    · 0-1 border_focus | 2-11 accent b | 12-35 text_muted | 36-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
+ [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-119 accent
+━ ▸ Request · INSERTION · 6 + 13 points ━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+    · 0-1 border_focus | 2-11 accent b | 12-13 text_muted | 14-23 accent b | 24-39 text_muted | 40-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
   1 POST /api/users?q=1 HTTP/1.1                            │
     · 2-3 text | 4-8 http.method bur | 9-10 plain | 10-13 http.path u | 13-14 plain | 14-19 http.path u | 19-20 http.delimiter | 20-21 http.query_name | 21-22 http.delimiter | 22-23 http.query_value u | 24-32 http.version | 60-61 border
   2 Host: a.test                                            │

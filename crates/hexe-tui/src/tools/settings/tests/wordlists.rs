@@ -448,11 +448,19 @@ fn k4_a_click_on_a_listed_name_completes_with_it() {
     let (x, y) = app.find_text("common-big.txt");
     app.click(x + 2, y);
     fake.run(&mut app);
+    // The field scrolls to the caret, so a long temp path shows only its
+    // tail; the whole value is checked in the saved file below.
+    let screen = app.screen();
+    let field = screen
+        .lines()
+        .find(|l| l.contains("common-big.txt") && l.contains('['))
+        .unwrap_or_else(|| panic!("no field: {screen}"));
+    let tail = base.rsplit('/').next().unwrap_or_default();
     assert!(
-        app.screen().contains(&format!("[{base}/common-big.txt")),
-        "{}",
-        app.screen()
+        field.contains(&format!("{tail}/common-big.txt")),
+        "{screen}"
     );
+    assert!(!screen.contains("common.txt"), "the list went: {screen}");
     assert!(fake.saves().is_empty(), "the click wrote nothing");
     app.keys("enter");
     fake.run(&mut app);

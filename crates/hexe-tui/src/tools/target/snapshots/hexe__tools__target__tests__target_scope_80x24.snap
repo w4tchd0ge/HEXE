@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests.rs
-assertion_line: 1500
+assertion_line: 1418
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Scope │ Intercept off           a include · ^G go to · ^P palette · M-; menu
+ Scope │ Intercept off          a include · e exclude · ^P palette · M-; menu

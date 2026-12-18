@@ -64,6 +64,7 @@ pub mod batch;
 mod gnmap;
 pub mod hosts_line;
 mod model;
+pub mod removed;
 mod smb;
 pub mod sniff;
 mod store;
@@ -80,13 +81,15 @@ pub use model::{
     ImportOutcome, ImportRecord, Observation, OriginCount, Proto, ScriptOutput, Service, ServiceId,
     Tunnel, MAX_NAMED_ORIGINS,
 };
+pub use removed::{RemovedRule, RemovedSet};
 pub use smb::{
     FromJob, SmbIssue, SmbIssueKind, SmbLogin, SmbRecord, SmbResult, SmbShare, SmbShares,
     SmbSummary,
 };
 pub use store::{
     detect_format, natural_cmp, AssetOptions, AssetStore, AssetsError, AssetsEvent, AssetsResult,
-    FinishedJob, LegacyAbsorb, StoredBlob, UrlTally, DB_FILE, MAX_IMPORT_BYTES, MAX_SMB_RESULTS,
+    FinishedJob, LegacyAbsorb, Removal, RemoveTarget, StoredBlob, StoredRemoval, UrlTally, DB_FILE,
+    MAX_IMPORT_BYTES, MAX_LISTED_REMOVALS, MAX_REMOVED_RULES, MAX_REMOVE_TARGETS, MAX_SMB_RESULTS,
     MAX_TLS_RESULTS, MAX_URLS_PER_SERVICE,
 };
 pub use tls::{
@@ -100,6 +103,10 @@ mod tests;
 #[cfg(test)]
 mod tests_events;
 #[cfg(test)]
+mod tests_f4;
+#[cfg(test)]
 mod tests_l4;
 #[cfg(test)]
 mod tests_l8;
+#[cfg(test)]
+mod tests_remove;

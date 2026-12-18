@@ -11,7 +11,7 @@
 > scanner **Detector** and active-check surfaces are *reserved* (metadata
 > defined, engine post-launch). Sections below mark what is **built** versus
 > **reserved/not yet implemented**. The boundary is versioned ([`ApiVersion`],
-> current `1.6`) and meant to stay small and additive.
+> current `1.7`) and meant to stay small and additive.
 
 ## The Extensions tab (I2)
 
@@ -152,8 +152,8 @@ surfaces stand and it stays `ENABLED`).
 |---|---|---|
 | `history.read` | read past exchanges from your history, beyond what its hooks saw | gate ready, surface with PC7 |
 | `secrets` | read its own `secret` settings from the keychain | **yes** (`setting_secret`, `SettingsHandle::secret`) |
-| `oracle.provider` | be your Oracle backend (sees every payload and interaction) | gate ready, surface with PC7 |
-| `net:<host>` | have HEXE send requests to `<host>` (exact lower-case name, no wildcard, port or path; at most 8) | gate ready |
+| `oracle.provider` | be your Oracle backend (sees every payload and interaction) | **yes** ([Oracle providers](#oracle-providers)) |
+| `net:<host>` | have HEXE send requests to `<host>` (exact lower-case name, no wildcard, port or path; at most 8) | **yes** (an Oracle provider's requests) |
 | `send` | ask HEXE to send one request, after HEXE's own confirm | not available yet (PC9) |
 | `exec` | run as a program of its own | not available yet (PC8) |
 
@@ -318,7 +318,7 @@ takes down the app. A misbehaving plugin disables its failing hook, not the
 workbench.
 
 **Versioning.** The boundary carries an `ApiVersion` (`plugin::API_VERSION`,
-currently **`1.6`**) that is **independent of the crate semver** — it is bumped
+currently **`1.7`**) that is **independent of the crate semver** — it is bumped
 only when the boundary types change (major on a breaking change, minor on an
 additive one). **1.3** (SC2) added `PassiveCheck::observe` (a defaulted method:
 a plugin that only implements `inspect` has each finding filed as a firm hit,
@@ -333,6 +333,8 @@ letting it misbehave later. The same check runs per surface in the registry.
 **1.6** (PC6) added the [manifest](#manifest), [capabilities](#capabilities)
 (`Plugin::capabilities`, defaulted to none) and [autoload](#autoload). A bare
 `.rhai` script cannot declare an API and is treated as **1.2**.
+**1.7** (PC7) added [Oracle providers](#oracle-providers)
+(`Registrar::oracle_provider`, Rhai `oracle_*`) and the host-performed fetch.
 
 **Compatibility corpus.** The plugins that loaded at API 1.2 are kept frozen in
 `crates/hexe-core/tests/plugin_corpus/` with pins of what they register and how
@@ -1121,3 +1123,71 @@ fn on_graph_change(changes) {
 `findings_under` walks it down and counts the distinct findings
 `found_on` each place. Copy the file into `<config>/plugins/` and load
 plugins from the Extensions tab.
+
+## Oracle providers
+
+*Built (PC7, plugin API 1.7; design `docs/arch/plugin-contributions.md`
+§6.9, §6.10 (b); UX `docs/ux/oracle.md` §19).* A plugin can be the Oracle
+backend: `[oracle] backend = "plugin:<id>/<name>"`, picked in Settings ›
+Oracle › Backend (`◇ <title>`). Example: `docs/examples/plugins/line-oast/`.
+
+**What it needs.** A `plugin.toml` with `oracle.provider` and one `net:<host>`
+per host it talks to, and an `[[oracle]]` entry per provider name. A
+registration without the grant, or of a name the manifest does not declare,
+is refused with the reason (never a fault).
+
+**The Rhai contract.** Five functions; the script never holds a socket and
+never sees the secret key:
+
+```text
+fn oracle_providers()                          -> [ #{ name, title } ]
+fn oracle_register(name, cfg, session)         -> request map | ()
+fn oracle_payload(name, cfg, session, id)      -> "<id>.<domain>"
+fn oracle_poll(name, cfg, session)             -> request map
+fn oracle_parse(name, cfg, session, response)  -> [ #{ id, protocol, remote, at, raw } ]
+```
+
+- `cfg`: the plugin's settings (not secrets; `setting_secret(key)` with the
+  `secrets` grant); `session`: `#{ public_id }`, the client's correlation id.
+- `oracle_payload` is asked once per client, with `id = session.public_id`;
+  HEXE then mints `<payload label>.<domain>` itself (a payload label starts
+  with the correlation id), so inserting a payload runs no script.
+- A request map is `#{ method, url, headers: #{ name: value }, body }`
+  (`method` defaults to `GET`; `body` text or a blob). `response` is
+  `#{ status, headers, body, truncated }` (`body` text cut to the script's
+  string budget on a character boundary; a cut answer is also a toast and an
+  activity line, since interactions past the cut may be missing). A `429` or `5xx` answer is not given to `oracle_parse`:
+  Oracle shows the server unreachable and retries.
+- An entry of `oracle_parse`: `id` is text holding the payload (its label or
+  the whole host name); `protocol` `dns`, `http`, `https`, `smtp` or
+  `smtps`; `remote` `ip` or `ip:port`; `at` Unix seconds; `raw` the query,
+  request or transcript (text or blob).
+- Every call runs under the plugin's Rhai budget; an error stops Oracle with
+  the reason.
+
+**What HEXE checks.** At most 1000 entries a poll (the rest counted);
+entries whose payload is not this client's dropped and counted (a forged
+interaction cannot appear); `raw` cut to 64 KiB; `at` clamped to now; ids
+derived from the entry, so a repeated entry is one interaction. Interactions
+carry the plugin id.
+
+**Host-performed fetch.** Each request goes only to a host the plugin holds
+`net:` for (exact name, checked at every request, so a revoke is immediate),
+never to a host in the project's scope (`<host> in scope · use send`), at
+most 60 a minute per plugin, through HEXE's own client (no cookie jar,
+redirects not followed), 5 s host-side timeout, 2 MiB answer cap. A name is
+resolved once and every address it resolves to is checked; the request then
+goes to the checked address. Refused: loopback, link-local, private, shared,
+unique-local, unspecified, multicast and broadcast addresses (unless the grant
+names the IP itself, e.g. `net:127.0.0.1` for a local test server), in-scope
+IPs, and HEXE's own listeners (the proxy; even by literal IP). HEXE writes `Host`, `Content-Length` and `Connection`; a request
+that sets them, or has control characters in a header, is refused. Every
+fetch is a line in the activity log.
+
+**Never a fallback.** Provider not loaded, not granted, faulted or failing to
+build: Oracle is off with the reason on the Oracle tab; it starts on the
+provider when it comes back, and never on another backend.
+
+*Not yet:* the `fetch` view effect with `on_fetch(id, response)` for a
+plugin's own views (§6.10 (b), first sentence) and native providers (a native
+plugin is granted no `oracle.provider`); process providers come with PC8.

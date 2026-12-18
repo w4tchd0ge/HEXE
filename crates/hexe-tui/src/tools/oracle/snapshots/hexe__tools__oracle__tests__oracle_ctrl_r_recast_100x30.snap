@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 563
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
  Recast ▾ 1 Oracle #12  to http://oast.fun:80                                                       
- [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ] 
+ [ Cast ]  [ GET ▾ ]                                       [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 112 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ──────────────────────────────────────
   1 GET /x HTTP/1.1                               │                                                 
   2 Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.│                                                 

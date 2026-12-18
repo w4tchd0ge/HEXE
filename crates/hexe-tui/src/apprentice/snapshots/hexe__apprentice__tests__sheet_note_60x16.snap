@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -11,10 +12,10 @@ expression: app.screen()
                        No traffic yet                       
 ━ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━
  about  no selection attached                               
- ▸ Note  qty accepts negative numbers            quarantined
-   about  param qty · host shop.example                     
-   The cart endpoint takes qty=-3 and returns 201, so line  
-   totals can go negative. Seen on #11 and #23.             
-   [ Accept ]   [ Discard ]   [ Delete ]                    
+ ▸ Note  qty accepts negative numbers           quarantined│
+   about  param qty · host shop.example                    █
+   The cart endpoint takes qty=-3 and returns 201, so line █
+   totals can go negative. Seen on #11 and #23.            █
+   [ Accept ]   [ Discard ]   [ Delete ]                   █
  > prompts come from your MCP client · 1 connected          
  Apprentice │ Intercept off           Sh-F9 halt · Esc hide

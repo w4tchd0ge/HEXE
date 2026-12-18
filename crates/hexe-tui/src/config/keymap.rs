@@ -89,6 +89,9 @@ pub fn layer(defaults: &Keymap, user: &KeymapFile) -> Result<LayeredKeymap, Keym
         keymap = defaults.clone();
         keymap.merge(&filtered)?;
     }
+    // BX3: `[browser]` keys Chrome can take, `[browser_menu]` letters the
+    // popup can draw; anything else goes back to its default, said once.
+    warnings.extend(crate::glass::lint(&mut keymap, defaults));
     // PC3: a command entry on a chord `[global]` already binds never
     // fires; said at load, on the chord alone (the plugin may not be
     // loaded yet). The entry stays in the file untouched.

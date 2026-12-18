@@ -647,7 +647,7 @@ impl Findings {
     /// [`STACK_BELOW`] the list on top and Detail and Viewer one deck.
     /// Under the lens shell the right column gives its first cell to the
     /// `│` separator.
-    pub fn slots_in(&self, area: Rect, shell: crate::shell::Shell) -> Vec<Slot> {
+    pub fn slots_in(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<Slot> {
         let list_pct = self.list_split.pct();
         if area.width < STACK_BELOW {
             let [top, bottom] = Layout::vertical([
@@ -665,7 +665,7 @@ impl Findings {
             Constraint::Percentage(100 - list_pct),
         ])
         .areas(area);
-        shell.carve_cols(&mut cols);
+        geo.carve_cols(&mut cols);
         let [left, right] = cols;
         let detail_pct = self.detail_split.pct();
         let [d, v] = Layout::vertical([
@@ -682,12 +682,12 @@ impl Findings {
 
     /// The pane rectangles (a deck's hidden member gets an empty one).
     pub fn rects(&self, area: Rect) -> [Rect; 3] {
-        self.rects_in(area, crate::shell::Shell::Classic)
+        self.rects_in(area, crate::shell::Geometry::Flush)
     }
 
     /// [`Self::rects`] for `shell`'s chrome ([`Self::slots_in`]).
-    pub fn rects_in(&self, area: Rect, shell: crate::shell::Shell) -> [Rect; 3] {
-        let v = deck::member_rects(&self.panes, &self.slots_in(area, shell), PANES.len());
+    pub fn rects_in(&self, area: Rect, geo: crate::shell::Geometry) -> [Rect; 3] {
+        let v = deck::member_rects(&self.panes, &self.slots_in(area, geo), PANES.len());
         [
             v.first().copied().unwrap_or_default(),
             v.get(1).copied().unwrap_or_default(),
@@ -698,26 +698,23 @@ impl Findings {
     /// The list/detail resize gutter (boundary 0): a vertical divider when
     /// side by side, a horizontal one when stacked; and (PL) the Detail │
     /// Viewer one (boundary 1) while they are side by side's right column.
-    pub fn gutters(&self, area: Rect, shell: crate::shell::Shell) -> Vec<(usize, Rect)> {
-        let [list, det, view] = self.rects_in(area, shell);
+    pub fn gutters(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<(usize, Rect)> {
+        let [list, det, view] = self.rects_in(area, geo);
         // The pane after the list: Detail, or the deck's shown member.
         let next = if det.area() > 0 { det } else { view };
         if list.area() == 0 || next.area() == 0 {
             return Vec::new();
         }
         if area.width < STACK_BELOW {
-            let y = shell.hgutter_y(list, next);
+            let y = geo.hgutter_y(list, next);
             return vec![(0, Rect::new(list.x, y, list.width, 1))];
         }
         let mut out = vec![(
             0,
-            Rect::new(shell.vgutter(list, next).x, list.y, 1, list.height),
+            Rect::new(geo.vgutter(list, next).x, list.y, 1, list.height),
         )];
         if det.area() > 0 && view.area() > 0 {
-            out.push((
-                1,
-                Rect::new(det.x, shell.hgutter_y(det, view), det.width, 1),
-            ));
+            out.push((1, Rect::new(det.x, geo.hgutter_y(det, view), det.width, 1)));
         }
         out
     }

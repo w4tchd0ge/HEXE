@@ -131,15 +131,9 @@ fn tab_of(app: &App, plugin: &str, view: &str) -> TabId {
 }
 
 /// An app showing the plugin tab of `spec` (no model yet).
-fn opened(w: u16, h: u16, lens: bool, spec: ViewSpec) -> (App, TabId) {
+fn opened(w: u16, h: u16, spec: ViewSpec) -> (App, TabId) {
     let mut app = App::sized(w, h);
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (`lens`
-        // false is the classic half of a shell-comparing test).
-        app.classic();
-    }
+    app.lens();
     let view = spec.id.as_str().to_owned();
     app.notice(views(vec![row(PLUGIN, spec)]));
     let id = tab_of(&app, PLUGIN, &view);
@@ -149,18 +143,12 @@ fn opened(w: u16, h: u16, lens: bool, spec: ViewSpec) -> (App, TabId) {
 }
 
 /// The same with `model` on screen.
-fn shown(w: u16, h: u16, lens: bool, spec: ViewSpec, m: ViewModel) -> (App, TabId) {
+fn shown(w: u16, h: u16, spec: ViewSpec, m: ViewModel) -> (App, TabId) {
     let view = spec.id.as_str().to_owned();
-    let (mut app, id) = opened(w, h, lens, spec);
+    let (mut app, id) = opened(w, h, spec);
     app.notice(model(PLUGIN, &view, m));
     app.settle();
     (app, id)
-}
-
-/// [`shown`] under the classic shell. ST0.b: classic-only, delete with the
-/// classic shell.
-fn classic_shown(w: u16, h: u16, spec: ViewSpec, m: ViewModel) -> (App, TabId) {
-    shown(w, h, false, spec, m)
 }
 
 fn tab(app: &App, id: TabId) -> &PluginTab {
@@ -170,37 +158,8 @@ fn tab(app: &App, id: TabId) -> &PluginTab {
 // ---- snapshots: list + detail ---------------------------------------------------
 
 #[test]
-fn list_and_detail_classic_80x24() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (app, _) = classic_shown(80, 24, notes_spec(), notes_model(1));
-    let screen = app.screen();
-    assert!(screen.contains("◇ Host notes"), "tab bar: {screen}");
-    assert!(
-        screen.contains("◇ host-notes · 5 hosts, 2 flagged"),
-        "{screen}"
-    );
-    assert!(screen.contains("Hosts · 5 rows"), "{screen}");
-    assert!(screen.contains("▸ api.shop.test  3"), "{screen}");
-    // The status line names the owner: `◇ <plugin>: <Title> › <Pane>`.
-    assert!(
-        screen.contains("◇ host-notes: Host notes › Hosts"),
-        "{screen}"
-    );
-    // An empty value reads as a dash.
-    assert!(screen.contains("owner   –"), "{screen}");
-    assert_screen!(app, "plugin_list_detail_classic");
-}
-
-#[test]
-fn list_and_detail_classic_120x30() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (app, _) = classic_shown(120, 30, notes_spec(), notes_model(1));
-    assert_screen!(app, "plugin_list_detail_classic");
-}
-
-#[test]
 fn list_and_detail_lens_80x24_stacks() {
-    let (app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (app, _) = shown(80, 24, notes_spec(), notes_model(1));
     let screen = app.screen();
     // The context line: the chip, the plugin id, the status, the count.
     let first = screen.lines().nth(1).unwrap_or_default().to_owned();
@@ -218,7 +177,7 @@ fn list_and_detail_lens_80x24_stacks() {
 
 #[test]
 fn list_and_detail_lens_160x40_has_the_rail_and_the_split() {
-    let (app, _) = shown(160, 40, true, notes_spec(), notes_model(1));
+    let (app, _) = shown(160, 40, notes_spec(), notes_model(1));
     let screen = app.screen();
     // Side by side: one row holds both pane rules.
     assert!(
@@ -281,73 +240,8 @@ fn table_model() -> ViewModel {
 }
 
 #[test]
-fn table_pane_classic_80x24_shrinks_then_drops_columns_from_the_right() {
-    // ST0.b: classic-only, delete with the classic shell
-    // More columns than fit even at six cells each: they drop whole from
-    // the right, counted in the header; the first never does.
-    let columns: Vec<Column> = (0..12).map(|c| Column::new(format!("h{c:02}"))).collect();
-    let cells: Vec<StyledLine> = (0..12)
-        .map(|c| StyledLine::plain(format!("value-{c:02}")))
-        .collect();
-    let wide = ViewModel::new(1, vec![PaneModel::table(columns, vec![cells; 3])]);
-    let (narrow, _) = classic_shown(80, 24, table_spec(), wide);
-    let screen = narrow.screen();
-    assert!(screen.contains("h00"), "{screen}");
-    assert!(screen.contains("value…"), "{screen}");
-    assert!(!screen.contains("h11"), "{screen}");
-    let dropped = screen
-        .lines()
-        .find_map(|l| l.split('+').nth(1).filter(|r| r.contains(" cols")))
-        .and_then(|r| r.split(' ').next().and_then(|n| n.parse::<usize>().ok()))
-        .expect("the `+N cols` cell");
-    assert!((1..12).contains(&dropped), "{screen}");
-    // The header names exactly the columns that stayed.
-    assert!(
-        screen.contains(&format!("h{:02}", 11 - dropped)),
-        "{screen}"
-    );
-    assert!(
-        !screen.contains(&format!("h{:02}", 12 - dropped)),
-        "{screen}"
-    );
-
-    // At 80 the widest columns shrink (their cells end in `…`) and every
-    // column still shows.
-    let (app, _) = classic_shown(80, 24, table_spec(), table_model());
-    let screen = app.screen();
-    assert!(screen.contains("Host"), "{screen}");
-    assert!(screen.contains("Region"), "{screen}");
-    assert!(screen.contains('…'), "{screen}");
-    assert!(!screen.contains(" cols"), "{screen}");
-    // Right-aligned numbers end in the same column.
-    let col = |needle: &str| {
-        screen
-            .lines()
-            .find(|l| l.contains(needle))
-            .and_then(|l| l.find("  2026").map(|at| l[..at].chars().count()))
-    };
-    assert_eq!(col("api.shop.test"), col("admin.shop.test"), "{screen}");
-    // No cell touches the right border: one cell of padding before it.
-    for l in screen.lines().filter(|l| l.ends_with('┃')) {
-        assert!(l.ends_with(" ┃"), "{l}");
-    }
-    assert!(screen.contains("us-east ┃"), "{screen}");
-    assert_screen!(app, "plugin_table_classic");
-}
-
-#[test]
-fn table_pane_classic_120x30() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (app, _) = classic_shown(120, 30, table_spec(), table_model());
-    let screen = app.screen();
-    assert!(screen.contains("Region"), "every column fits: {screen}");
-    assert!(!screen.contains(" cols"), "{screen}");
-    assert_screen!(app, "plugin_table_classic");
-}
-
-#[test]
 fn table_pane_lens_80x24() {
-    let (app, _) = shown(80, 24, true, table_spec(), table_model());
+    let (app, _) = shown(80, 24, table_spec(), table_model());
     assert_screen!(app, "plugin_table_lens");
 }
 
@@ -397,18 +291,8 @@ fn details_model() -> ViewModel {
 }
 
 #[test]
-fn key_value_and_text_panes_classic_80x24() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (app, _) = classic_shown(80, 24, details_spec(), details_model());
-    let screen = app.screen();
-    assert!(screen.contains("empty"), "{screen}");
-    assert!(screen.contains("…"), "the long label is cut: {screen}");
-    assert_screen!(app, "plugin_key_value_text_classic");
-}
-
-#[test]
 fn key_value_and_text_panes_lens_120x30() {
-    let (app, _) = shown(120, 30, true, details_spec(), details_model());
+    let (app, _) = shown(120, 30, details_spec(), details_model());
     assert_screen!(app, "plugin_key_value_text_lens");
 }
 
@@ -416,27 +300,16 @@ fn key_value_and_text_panes_lens_120x30() {
 
 #[test]
 fn loading_before_the_first_model() {
-    for lens in [false, true] {
-        let (app, _) = opened(80, 24, lens, notes_spec());
-        let screen = app.screen();
-        assert!(screen.contains("Loading Host notes"), "{screen}");
-        assert!(
-            screen.contains("host-notes has not sent this view yet"),
-            "{screen}"
-        );
-        // The owner is on screen before anything of the plugin's is.
-        assert!(screen.contains("host-notes"), "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_loading_lens"
-            } else {
-                "plugin_loading_classic"
-            }
-        );
-    }
-    let (app, _) = opened(120, 30, false, notes_spec());
-    assert_screen!(app, "plugin_loading_classic");
+    let (app, _) = opened(80, 24, notes_spec());
+    let screen = app.screen();
+    assert!(screen.contains("Loading Host notes"), "{screen}");
+    assert!(
+        screen.contains("host-notes has not sent this view yet"),
+        "{screen}"
+    );
+    // The owner is on screen before anything of the plugin's is.
+    assert!(screen.contains("host-notes"), "{screen}");
+    assert_screen!(app, "plugin_loading_lens");
 }
 
 #[test]
@@ -448,43 +321,33 @@ fn empty_panes_and_an_empty_view() {
             PaneModel::key_value(Vec::new()),
         ],
     );
-    for lens in [false, true] {
-        let (app, _) = shown(80, 24, lens, notes_spec(), empty.clone());
-        let screen = app.screen();
-        assert!(screen.contains("Nothing to show"), "{screen}");
-        // A narrow pane wraps the line; nothing of it is cut.
-        assert!(screen.contains("host-notes sent no rows for"), "{screen}");
-        assert!(
-            screen.contains("host-notes sent no details for this pane"),
-            "{screen}"
-        );
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_empty_lens"
-            } else {
-                "plugin_empty_classic"
-            }
-        );
-    }
-    let (app, _) = shown(120, 30, false, notes_spec(), empty);
+    let (app, _) = shown(80, 24, notes_spec(), empty.clone());
+    let screen = app.screen();
+    assert!(screen.contains("Nothing to show"), "{screen}");
+    // A narrow pane wraps the line; nothing of it is cut.
+    assert!(screen.contains("host-notes sent no rows for"), "{screen}");
+    assert!(
+        screen.contains("host-notes sent no details for this pane"),
+        "{screen}"
+    );
+    assert_screen!(app, "plugin_empty_lens");
+    let (app, _) = shown(120, 30, notes_spec(), empty);
     assert!(
         app.screen()
             .contains("host-notes sent no rows for this pane"),
         "{}",
         app.screen()
     );
-    assert_screen!(app, "plugin_empty_classic");
 
     // A model with no pane at all, and one with fewer panes than declared.
-    let (app, _) = shown(80, 24, false, notes_spec(), ViewModel::new(1, Vec::new()));
+    let (app, _) = shown(80, 24, notes_spec(), ViewModel::new(1, Vec::new()));
     assert!(
         app.screen().contains("host-notes sent an empty view"),
         "{}",
         app.screen()
     );
     let one = ViewModel::new(1, vec![PaneModel::list(host_rows())]);
-    let (app, _) = shown(80, 24, false, notes_spec(), one);
+    let (app, _) = shown(80, 24, notes_spec(), one);
     let screen = app.screen();
     assert!(screen.contains("api.shop.test"), "{screen}");
     assert!(screen.contains("sent no rows for this pane"), "{screen}");
@@ -493,33 +356,22 @@ fn empty_panes_and_an_empty_view() {
 #[test]
 fn the_error_pane_replaces_the_body() {
     let fault = "index out of bounds: the len is 3 but the index is 7";
-    for lens in [false, true] {
-        let (mut app, _) = shown(80, 24, lens, notes_spec(), notes_model(1));
-        app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("✗ host-notes failed"), "{screen}");
-        assert!(screen.contains(fault), "{screen}");
-        assert!(screen.contains("Extensions"), "{screen}");
-        // The model is gone from the screen; the owner is not.
-        assert!(!screen.contains("api.shop.test"), "{screen}");
-        assert!(!screen.contains("2 flagged"), "{screen}");
-        assert!(screen.contains("host-notes"), "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_error_lens"
-            } else {
-                "plugin_error_classic"
-            }
-        );
-    }
+    let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
+    app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("✗ host-notes failed"), "{screen}");
+    assert!(screen.contains(fault), "{screen}");
+    assert!(screen.contains("Extensions"), "{screen}");
+    // The model is gone from the screen; the owner is not.
+    assert!(!screen.contains("api.shop.test"), "{screen}");
+    assert!(!screen.contains("2 flagged"), "{screen}");
+    assert!(screen.contains("host-notes"), "{screen}");
+    assert_screen!(app, "plugin_error_lens");
     // Wide, and from the set of views (a faulted plugin's rows carry it).
     let mut faulted = row(PLUGIN, notes_spec());
     faulted.fault = Some(format!("{fault} {}", "and more ".repeat(60)));
     let mut app = App::sized(120, 30);
-    // ST0.b: classic-only, delete with the classic shell (`plugin_error_classic`).
-    app.classic();
     app.notice(views(vec![faulted]));
     let id = tab_of(&app, PLUGIN, VIEW);
     app.act(Action::SelectTab(id)).settle();
@@ -529,7 +381,6 @@ fn the_error_pane_replaces_the_body() {
     let fault_rows = screen.lines().filter(|l| l.contains("and more")).count();
     assert!((1..=3).contains(&fault_rows), "{fault_rows}: {screen}");
     assert!(screen.contains('…'), "{screen}");
-    assert_screen!(app, "plugin_error_classic");
 
     // Reloaded: the fault clears and the tab asks again (the next model
     // shows).
@@ -540,7 +391,7 @@ fn the_error_pane_replaces_the_body() {
 }
 
 /// An app whose keymap is the defaults plus `keymap` (user file text).
-fn app_with_keymap(w: u16, h: u16, lens: bool, keymap: &str) -> App {
+fn app_with_keymap(w: u16, h: u16, keymap: &str) -> App {
     let config = match crate::config::from_sources(
         std::path::Path::new("/nonexistent/hexe-tv3-test"),
         &crate::config::Sources {
@@ -553,11 +404,7 @@ fn app_with_keymap(w: u16, h: u16, lens: bool, keymap: &str) -> App {
         Err(e) => panic!("{e}"),
     };
     let mut app = App::with_state(crate::app::AppState::from_config(&config), w, h);
-    if lens {
-        app.lens();
-    } else {
-        app.classic();
-    }
+    app.lens();
     app
 }
 
@@ -571,41 +418,32 @@ const SHOW_BOUND: &str = "[global]\n\"extensions.show\" = \"f7\"\n";
 #[test]
 fn the_error_pane_names_the_live_key_for_extensions() {
     let fault = "index out of bounds: the len is 3 but the index is 7";
-    for lens in [false, true] {
-        let mut app = app_with_keymap(80, 24, lens, SHOW_BOUND);
-        app.notice(views(vec![row(PLUGIN, notes_spec())]));
-        let id = tab_of(&app, PLUGIN, VIEW);
-        app.act(Action::SelectTab(id)).settle();
-        app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("F7 opens Extensions"), "{screen}");
-        // Reloading has no key here: the pane does not name one, its
-        // button is there. (Under the lens shell the first error pane also
-        // brings its live tip, which is another line.)
-        let line = screen
-            .lines()
-            .find(|l| l.contains("opens Extensions"))
-            .unwrap_or_default();
-        assert!(!line.contains("reloads it"), "{screen}");
-        assert!(
-            screen.contains("[ Reload plugin ] [ Open Extensions ]"),
-            "{screen}"
-        );
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_error_bound_lens"
-            } else {
-                "plugin_error_bound_classic"
-            }
-        );
-        // The key is the live one: it opens Extensions.
-        app.keys("f7").settle();
-        assert_eq!(app.active(), ToolId::Extensions);
-    }
+    let mut app = app_with_keymap(80, 24, SHOW_BOUND);
+    app.notice(views(vec![row(PLUGIN, notes_spec())]));
+    let id = tab_of(&app, PLUGIN, VIEW);
+    app.act(Action::SelectTab(id)).settle();
+    app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("F7 opens Extensions"), "{screen}");
+    // Reloading has no key here: the pane does not name one, its
+    // button is there. (Under the lens shell the first error pane also
+    // brings its live tip, which is another line.)
+    let line = screen
+        .lines()
+        .find(|l| l.contains("opens Extensions"))
+        .unwrap_or_default();
+    assert!(!line.contains("reloads it"), "{screen}");
+    assert!(
+        screen.contains("[ Reload plugin ] [ Open Extensions ]"),
+        "{screen}"
+    );
+    assert_screen!(app, "plugin_error_bound_lens");
+    // The key is the live one: it opens Extensions.
+    app.keys("f7").settle();
+    assert_eq!(app.active(), ToolId::Extensions);
     // Unbound (the default): the buttons, and no key.
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
     app.settle();
     let screen = app.screen();
@@ -619,7 +457,6 @@ fn the_error_pane_names_the_live_key_for_extensions() {
     let mut app = app_with_keymap(
         80,
         24,
-        false,
         "[global]\n\"extensions.show\" = \"f7\"\n\"plugin_view.reload\" = \"f10\"\n",
     );
     app.notice(views(vec![row(PLUGIN, notes_spec())]));
@@ -655,14 +492,13 @@ fn the_refused_views_toast_keeps_its_key() {
                 .collect(),
         }))
     };
-    let mut app = app_with_keymap(100, 24, false, SHOW_BOUND);
+    let mut app = app_with_keymap(100, 24, SHOW_BOUND);
     app.notice(refused(PLUGIN, 1));
     assert_eq!(app.toast(), "◇ host-notes: 1 view refused · F7");
     // A long chord and a long name: the name gives way.
     let mut app = app_with_keymap(
         100,
         24,
-        false,
         "[global]\n\"extensions.show\" = \"ctrl+alt+shift+f12\"\n",
     );
     app.notice(refused("acme.very-long-name.plugin", 12));
@@ -695,136 +531,49 @@ fn the_navigation_menu_lists_four_plugin_tabs_then_more() {
             )
         })
         .collect();
-    for lens in [false, true] {
-        let mut app = App::sized(80, 24);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        app.notice(views(rows.clone()));
-        let menu = app.state.quick_rows(QuickKind::Go);
-        let at = menu
-            .rows
-            .iter()
-            .position(|r| r.action == Action::Shell(ShellCmd::Extensions))
-            .expect("the Extensions row");
-        let after: Vec<&str> = menu
-            .rows
-            .iter()
-            .skip(at + 1)
-            .take(5)
-            .map(|r| r.name.as_str())
-            .collect();
-        assert_eq!(
-            after,
-            ["◇ View 0", "◇ View 1", "◇ View 2", "◇ View 3", "+3 more"]
-        );
-        let tabs = menu.rows.iter().filter(|r| r.name.starts_with('◇')).count();
-        assert_eq!(tabs, MENU_PLACES);
-        let more = &menu.rows[at + 5];
-        assert_eq!(more.action, Action::CommandPalette);
-        assert_eq!(more.disabled, None);
-        // On screen, and the row opens the palette, where all seven are.
-        app.act(Action::Shell(ShellCmd::GoMenu)).settle();
-        let screen = app.screen();
-        assert!(screen.contains("◇ View 3"), "{screen}");
-        assert!(!screen.contains("◇ View 4"), "{screen}");
-        assert!(screen.contains("+3 more"), "{screen}");
-        let (x, y) = app.find_text("+3 more");
-        app.click(x, y).settle();
-        assert!(
-            matches!(app.state.overlay, Some(crate::app::Overlay::Palette(_))),
-            "the palette opens"
-        );
-        assert_eq!(app.state.plugin_palette_rows().len(), 7);
-    }
+    let mut app = App::sized(80, 24);
+    app.lens();
+    app.notice(views(rows.clone()));
+    let menu = app.state.quick_rows(QuickKind::Go);
+    let at = menu
+        .rows
+        .iter()
+        .position(|r| r.action == Action::Shell(ShellCmd::Extensions))
+        .expect("the Extensions row");
+    let after: Vec<&str> = menu
+        .rows
+        .iter()
+        .skip(at + 1)
+        .take(5)
+        .map(|r| r.name.as_str())
+        .collect();
+    assert_eq!(
+        after,
+        ["◇ View 0", "◇ View 1", "◇ View 2", "◇ View 3", "+3 more"]
+    );
+    let tabs = menu.rows.iter().filter(|r| r.name.starts_with('◇')).count();
+    assert_eq!(tabs, MENU_PLACES);
+    let more = &menu.rows[at + 5];
+    assert_eq!(more.action, Action::CommandPalette);
+    assert_eq!(more.disabled, None);
+    // On screen, and the row opens the palette, where all seven are.
+    app.act(Action::Shell(ShellCmd::GoMenu)).settle();
+    let screen = app.screen();
+    assert!(screen.contains("◇ View 3"), "{screen}");
+    assert!(!screen.contains("◇ View 4"), "{screen}");
+    assert!(screen.contains("+3 more"), "{screen}");
+    let (x, y) = app.find_text("+3 more");
+    app.click(x, y).settle();
+    assert!(
+        matches!(app.state.overlay, Some(crate::app::Overlay::Palette(_))),
+        "the palette opens"
+    );
+    assert_eq!(app.state.plugin_palette_rows().len(), 7);
     // Four or fewer: no such row.
     let mut app = App::sized(80, 24);
     app.notice(views(rows.into_iter().take(4).collect()));
     let menu = app.state.quick_rows(QuickKind::Go);
     assert!(menu.rows.iter().all(|r| !r.name.ends_with(" more")));
-}
-
-/// The status line's left segment of the frame on screen.
-fn status_left(app: &App) -> String {
-    let screen = app.screen();
-    let last = screen.lines().last().unwrap_or_default();
-    last.split('│').next().unwrap_or_default().trim().to_owned()
-}
-
-/// UX review 4: the status line names a plugin tab `◇ <plugin>: <Title> ›
-/// <Pane>` with the title cut to 20 cells; when room is short `<plugin>: `
-/// goes first, the pane crumb after it, the marker never.
-#[test]
-fn the_status_line_drops_the_plugin_before_the_pane() {
-    // Room for everything.
-    // ST0.b: classic-only, delete with the classic shell (the classic halves).
-    let (app, _) = classic_shown(120, 30, notes_spec(), notes_model(1));
-    assert_eq!(status_left(&app), "◇ host-notes: Host notes › Hosts");
-    let (app, _) = shown(160, 40, true, notes_spec(), notes_model(1));
-    assert_eq!(status_left(&app), "◇ host-notes: Host notes › Hosts");
-    // Every width, both shells: one of the three forms, in the spec's
-    // order (never the plugin without the pane), the marker always.
-    // (Under the lens `› Pane` still gives way to a pinned hint, L12/U6:
-    // at 80 cells the freed room goes to `mode`, not to the pane.)
-    for lens in [false, true] {
-        let mut seen = [false; 3];
-        for w in (60..=170).rev() {
-            let (app, _) = if lens {
-                shown(w, 20, true, notes_spec(), notes_model(1))
-            } else {
-                classic_shown(w, 20, notes_spec(), notes_model(1))
-            };
-            let left = status_left(&app);
-            let form = [
-                "◇ host-notes: Host notes › Hosts",
-                "◇ Host notes › Hosts",
-                "◇ Host notes",
-            ]
-            .iter()
-            .position(|f| *f == left);
-            let Some(form) = form else {
-                panic!("{w} lens={lens}: {left:?}");
-            };
-            seen[form] = true;
-        }
-        // The classic bar has room for the whole name from 60 cells on;
-        // the lens line (which keeps its pinned hints first) shows all
-        // three forms.
-        assert_eq!(seen, [true, lens, lens], "lens={lens}");
-    }
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
-    app.act(Action::FocusNext).settle();
-    assert_eq!(status_left(&app), "◇ host-notes: Host notes › Notes");
-    // Under a toast the name is the short one.
-    let (mut app, _) = shown(120, 30, false, notes_spec(), notes_model(1));
-    app.state.toast("Saved", crate::toast::ToastLevel::Info);
-    app.settle();
-    let last = app.screen().lines().last().unwrap_or_default().to_owned();
-    assert!(last.trim_start().starts_with("◇ Host notes"), "{last}");
-    assert!(!last.contains("host-notes:"), "{last}");
-
-    // A long title: 20 cells of it, ending in `…`; the tab bar and the
-    // chip keep their own 24.
-    let long = spec(
-        VIEW,
-        "A very long title for one small view",
-        &[("Hosts", PaneKind::List), ("Notes", PaneKind::KeyValue)],
-        &[40, 60],
-    );
-    let (app, _) = shown(160, 30, false, long.clone(), notes_model(1));
-    assert_eq!(
-        status_left(&app),
-        "◇ host-notes: A very long title f… › Hosts"
-    );
-    let (app, _) = shown(80, 24, true, long, notes_model(1));
-    assert!(
-        status_left(&app).starts_with("◇ A very long title f…"),
-        "{}",
-        status_left(&app)
-    );
 }
 
 /// QA-2534: a title cannot draw a tab boundary of its own.
@@ -836,61 +585,49 @@ fn a_title_cannot_fake_a_second_tab() {
         &[("A │ B", PaneKind::List)],
         &[100],
     );
-    for lens in [false, true] {
-        let (app, id) = shown(120, 30, lens, fake.clone(), notes_model(1));
-        let entry = app.state.tools.get(id).unwrap();
-        assert_eq!(entry.desc.title, "Notes Proxy acme x");
-        let screen = app.screen();
-        assert!(screen.contains("◇ Notes Proxy acme x"), "{screen}");
-        assert!(!screen.contains("Notes │"), "{screen}");
-        assert!(!screen.contains("◆ acme"), "{screen}");
-        assert!(screen.contains("A B"), "the pane title: {screen}");
-        assert!(!screen.contains("A │ B"), "{screen}");
-    }
+    let (app, id) = shown(120, 30, fake.clone(), notes_model(1));
+    let entry = app.state.tools.get(id).unwrap();
+    assert_eq!(entry.desc.title, "Notes Proxy acme x");
+    let screen = app.screen();
+    assert!(screen.contains("◇ Notes Proxy acme x"), "{screen}");
+    assert!(!screen.contains("Notes │"), "{screen}");
+    assert!(!screen.contains("◆ acme"), "{screen}");
+    assert!(screen.contains("A B"), "the pane title: {screen}");
+    assert!(!screen.contains("A │ B"), "{screen}");
 }
 
 #[test]
 fn waiting_keeps_the_last_model_and_says_so() {
-    for lens in [false, true] {
-        let (mut app, id) = shown(80, 24, lens, notes_spec(), notes_model(1));
-        app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("waiting for host-notes…"), "{screen}");
-        assert!(
-            !screen.contains("2 flagged"),
-            "the status gives way: {screen}"
-        );
-        assert!(
-            screen.contains("api.shop.test"),
-            "the model stays: {screen}"
-        );
-        assert!(screen.contains("5 rows · stale"), "{screen}");
-        assert!(tab(&app, id).is_waiting());
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_waiting_lens"
-            } else {
-                "plugin_waiting_classic"
-            }
-        );
-        // The next answer clears it, silently.
-        app.notice(model(PLUGIN, VIEW, notes_model(2)));
-        app.settle();
-        let screen = app.screen();
-        assert!(!screen.contains("waiting for"), "{screen}");
-        assert!(!screen.contains("stale"), "{screen}");
-        assert!(screen.contains("2 flagged"), "{screen}");
-    }
+    let (mut app, id) = shown(80, 24, notes_spec(), notes_model(1));
+    app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("waiting for host-notes…"), "{screen}");
+    assert!(
+        !screen.contains("2 flagged"),
+        "the status gives way: {screen}"
+    );
+    assert!(
+        screen.contains("api.shop.test"),
+        "the model stays: {screen}"
+    );
+    assert!(screen.contains("5 rows · stale"), "{screen}");
+    assert!(tab(&app, id).is_waiting());
+    assert_screen!(app, "plugin_waiting_lens");
+    // The next answer clears it, silently.
+    app.notice(model(PLUGIN, VIEW, notes_model(2)));
+    app.settle();
+    let screen = app.screen();
+    assert!(!screen.contains("waiting for"), "{screen}");
+    assert!(!screen.contains("stale"), "{screen}");
+    assert!(screen.contains("2 flagged"), "{screen}");
     // A first model that never comes: the loading text says who is slow.
-    let (mut app, _) = opened(120, 30, false, notes_spec());
+    let (mut app, _) = opened(120, 30, notes_spec());
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
     app.settle();
     let screen = app.screen();
     assert!(screen.contains("Loading Host notes"), "{screen}");
     assert!(screen.contains("waiting for host-notes…"), "{screen}");
-    assert_screen!(app, "plugin_waiting_classic");
 }
 
 #[test]
@@ -905,25 +642,14 @@ fn an_unsupported_widget_is_a_placeholder_in_its_pane_only() {
             },
         ],
     );
-    for lens in [false, true] {
-        let (app, _) = shown(80, 24, lens, notes_spec(), unsupported.clone());
-        let screen = app.screen();
-        assert!(screen.contains("Unsupported widget"), "{screen}");
-        assert!(screen.contains("needs a newer hexe"), "{screen}");
-        // Its chrome and the model's title stay; the other pane is whole.
-        assert!(screen.contains("Graph"), "{screen}");
-        assert!(screen.contains("api.shop.test"), "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_unsupported_lens"
-            } else {
-                "plugin_unsupported_classic"
-            }
-        );
-    }
-    let (app, _) = shown(120, 30, false, notes_spec(), unsupported);
-    assert_screen!(app, "plugin_unsupported_classic");
+    let (app, _) = shown(80, 24, notes_spec(), unsupported.clone());
+    let screen = app.screen();
+    assert!(screen.contains("Unsupported widget"), "{screen}");
+    assert!(screen.contains("needs a newer hexe"), "{screen}");
+    // Its chrome and the model's title stay; the other pane is whole.
+    assert!(screen.contains("Graph"), "{screen}");
+    assert!(screen.contains("api.shop.test"), "{screen}");
+    assert_screen!(app, "plugin_unsupported_lens");
 }
 
 #[test]
@@ -948,40 +674,26 @@ fn a_clamped_pane_ends_in_a_fixed_notice() {
         &[("Hosts", PaneKind::List), ("Log", PaneKind::Text)],
         &[40, 60],
     );
-    for lens in [false, true] {
-        let (mut app, id) = shown(80, 24, lens, text_spec.clone(), m.clone());
-        let screen = app.screen();
-        assert!(screen.contains("! first 5000 rows shown"), "{screen}");
-        assert!(screen.contains("! cut at 256 KiB"), "{screen}");
-        assert!(screen.contains("5000+ rows"), "{screen}");
-        // The position and (under the lens) the count say rows were
-        // dropped: `1/5000+`, a bare `5000+`.
-        assert!(screen.contains(" 1/5000+ "), "the position cue: {screen}");
-        if lens {
-            let first = screen.lines().nth(1).unwrap_or_default();
-            assert!(first.trim_end().ends_with(" 5000+"), "{first}");
-            assert!(!first.contains("rows"), "{first}");
-        }
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_truncated_lens"
-            } else {
-                "plugin_truncated_classic"
-            }
-        );
-        // The notice is not scrolled away: at the end of the list it is
-        // still the pane's last row.
-        app.act(Action::ScrollBottom).settle();
-        let screen = app.screen();
-        assert_eq!(tab(&app, id).selected(0), MAX_ROWS - 1);
-        assert!(screen.contains("host-4999.shop.test"), "{screen}");
-        assert!(screen.contains("! first 5000 rows shown"), "{screen}");
-        assert!(screen.contains(" 5000/5000+ "), "{screen}");
-    }
-    let (app, _) = shown(120, 30, false, text_spec, m);
-    assert_screen!(app, "plugin_truncated_classic");
-
+    let (mut app, id) = shown(80, 24, text_spec.clone(), m.clone());
+    let screen = app.screen();
+    assert!(screen.contains("! first 5000 rows shown"), "{screen}");
+    assert!(screen.contains("! cut at 256 KiB"), "{screen}");
+    assert!(screen.contains("5000+ rows"), "{screen}");
+    // The position and (under the lens) the count say rows were
+    // dropped: `1/5000+`, a bare `5000+`.
+    assert!(screen.contains(" 1/5000+ "), "the position cue: {screen}");
+    let first = screen.lines().nth(1).unwrap_or_default();
+    assert!(first.trim_end().ends_with(" 5000+"), "{first}");
+    assert!(!first.contains("rows"), "{first}");
+    assert_screen!(app, "plugin_truncated_lens");
+    // The notice is not scrolled away: at the end of the list it is
+    // still the pane's last row.
+    app.act(Action::ScrollBottom).settle();
+    let screen = app.screen();
+    assert_eq!(tab(&app, id).selected(0), MAX_ROWS - 1);
+    assert!(screen.contains("host-4999.shop.test"), "{screen}");
+    assert!(screen.contains("! first 5000 rows shown"), "{screen}");
+    assert!(screen.contains(" 5000/5000+ "), "{screen}");
     // Long cells and too many columns say so too.
     let mut cells = ViewModel::new(
         1,
@@ -991,7 +703,6 @@ fn a_clamped_pane_ends_in_a_fixed_notice() {
     let (app, _) = shown(
         80,
         24,
-        false,
         spec(VIEW, "Host notes", &[("Hosts", PaneKind::List)], &[100]),
         cells,
     );
@@ -1020,16 +731,8 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     let order: Vec<TabId> = app.state.tools.iter_ordered().map(|e| e.id()).collect();
     assert_eq!(order[..order_before.len()], order_before[..]);
     assert_eq!(order[order_before.len()..], [a, b]);
-    // Nothing became active by itself, and the built-ins' tab row is the
-    // same with the two plugin tabs after it.
+    // Nothing became active by itself.
     assert_eq!(app.active(), ToolId::Proxy);
-    // The tab bar: ST0.b: classic-only, delete with the classic shell.
-    app.classic();
-    let bar = app.screen().lines().next().unwrap_or_default().to_owned();
-    let settings = bar.find("Apprentice").expect("the last built-in");
-    let notes = bar.find("◇ Host notes").expect("the first plugin tab");
-    let audit = bar.find("◇ Audit trail").expect("the second plugin tab");
-    assert!(settings < notes && notes < audit, "{bar}");
     // The descriptor: the spec's title, the bare config key, a place.
     let entry = app.state.tools.get(a).unwrap();
     assert_eq!(entry.desc.title, "Host notes");
@@ -1056,9 +759,6 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     assert_eq!(app.active(), ToolId::Dashboard);
     app.act(Action::TabPrev);
     assert_eq!(app.active_tab(), b);
-    let (x, y) = app.find(|t| *t == HitTarget::Tab(a));
-    app.click(x, y);
-    assert_eq!(app.active_tab(), a);
     assert!(!Action::SelectTab(a).is_bindable());
     assert_eq!(app.state.active_builtin(), None);
     // The palette lists it under its plugin; a search for the plugin id
@@ -1088,7 +788,7 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
 
 #[test]
 fn unregistering_the_active_plugin_tab_focuses_extensions() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), notes_model(1));
     assert_eq!(app.active_tab(), id);
     // The plugin was disabled or unloaded: the set no longer has the view.
     app.notice(views(Vec::new()));
@@ -1114,7 +814,7 @@ fn unregistering_the_active_plugin_tab_focuses_extensions() {
 
 #[test]
 fn stale_targets_and_actions_for_a_removed_plugin_tab_do_nothing() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), notes_model(1));
     // Where a row and the tab's title were, in the last frame with the tab
     // (the title is on the context line).
     let row_at = app.find(|t| matches!(t, HitTarget::Row { tool, row: 2, .. } if *tool == id));
@@ -1127,7 +827,7 @@ fn stale_targets_and_actions_for_a_removed_plugin_tab_do_nothing() {
     app.act(Action::SelectTab(id));
     assert_eq!(app.active(), ToolId::Extensions);
     for stale in [
-        HitTarget::Tab(id),
+        HitTarget::Button(Box::new(Action::SelectTab(id))),
         HitTarget::Row {
             tool: id,
             pane: 0,
@@ -1161,7 +861,7 @@ fn stale_targets_and_actions_for_a_removed_plugin_tab_do_nothing() {
 
 #[test]
 fn a_changed_declaration_replaces_the_tab_and_keeps_the_focus() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), notes_model(1));
     // The same set again: the tab stays as it is, model and all.
     app.notice(views(vec![row(PLUGIN, notes_spec())]));
     assert_eq!(tab_of(&app, PLUGIN, VIEW), id);
@@ -1179,7 +879,7 @@ fn a_changed_declaration_replaces_the_tab_and_keeps_the_focus() {
 
 #[test]
 fn a_model_for_another_view_or_an_older_rev_is_ignored() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), notes_model(5));
+    let (mut app, id) = shown(100, 24, notes_spec(), notes_model(5));
     let mut other = notes_model(9);
     other.panes[0] = PaneModel::list(vec![StyledLine::plain("someone else's row")]);
     app.notice(model("other.plugin", VIEW, other.clone()));
@@ -1360,204 +1060,51 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
     assert_screen!(app, "findings_with_hinted_view_lens");
 }
 
-/// TV5: the classic tab bar with 28 tabs (the 16 built-ins and 12 plugin
-/// tabs) at 60, 80 and 120 columns. Whichever tab is active, the strip
-/// scrolls to it, shows its `‹` / `›` markers on the sides that hide tabs,
-/// and every label's hit target carries the `TabId` of the tab whose
-/// title is drawn under it.
-#[test]
-fn twenty_eight_tabs_scroll_keep_the_active_one_and_hit_the_right_tab() {
-    // ST0.b: classic-only, delete with the classic shell
-    // Two plugins with six views each: within the cap of eight per plugin.
-    let rows: Vec<ViewRow> = ["acme.one", "acme.two"]
-        .into_iter()
-        .flat_map(|plugin| {
-            (0..6).map(move |n| {
-                row(
-                    plugin,
-                    spec(
-                        &format!("v{n}"),
-                        &format!("{} view {n}", &plugin[5..]),
-                        &[("Rows", PaneKind::List)],
-                        &[100],
-                    ),
-                )
-            })
-        })
-        .collect();
-    for w in [60u16, 80, 120] {
-        let mut app = App::sized(w, 24);
-        app.classic();
-        app.notice(views(rows.clone()));
-        assert_eq!(app.state.tools.plugin_tabs(), 12);
-        // Every tab, in tab-bar order, with the title its label shows.
-        let tabs: Vec<(TabId, String)> = app
-            .state
-            .tools
-            .iter_ordered()
-            .map(|e| {
-                let title = e.desc.title.to_string();
-                let title = match e.key() {
-                    TabKey::Plugin { .. } => format!("◇ {title}"),
-                    TabKey::Builtin(_) => title,
-                };
-                (e.id(), title)
-            })
-            .collect();
-        assert_eq!(tabs.len(), 28, "16 built-ins and 12 plugin tabs");
-        let (first, last) = (tabs[0].0, tabs[27].0);
-        for (id, title) in &tabs {
-            app.act(Action::SelectTab(*id)).settle();
-            assert_eq!(app.active_tab(), *id);
-            let screen = app.screen();
-            let bar: Vec<char> = screen.lines().next().unwrap_or_default().chars().collect();
-            // The labels on screen, left to right: each hit target with
-            // the text under it.
-            let mut shown: Vec<(TabId, u16, String)> = app
-                .hits()
-                .regions()
-                .iter()
-                .filter_map(|(r, t)| match t {
-                    HitTarget::Tab(tab) if r.y == 0 => Some((
-                        *tab,
-                        r.x,
-                        bar.iter()
-                            .skip(usize::from(r.x))
-                            .take(usize::from(r.width))
-                            .collect::<String>(),
-                    )),
-                    _ => None,
-                })
-                .collect();
-            shown.sort_by_key(|(_, x, _)| *x);
-            assert!(shown.len() < 28, "{w}: 28 tabs cannot all fit");
-            // The active tab is one of them, with its whole title.
-            let mine = shown
-                .iter()
-                .find(|(tab, _, _)| tab == id)
-                .unwrap_or_else(|| panic!("{w}: {title} is not on screen\n{screen}"));
-            assert_eq!(mine.2.trim(), title, "{w}\n{screen}");
-            // Each target is over its own tab's label, and the visible
-            // tabs are a run of neighbours in tab order.
-            let order: Vec<usize> = shown
-                .iter()
-                .map(|(tab, _, text)| {
-                    let at = tabs.iter().position(|(t, _)| t == tab).expect("a tab");
-                    assert_eq!(text.trim(), tabs[at].1, "{w}: wrong label under {tab:?}");
-                    at
-                })
-                .collect();
-            assert!(order.windows(2).all(|p| p[1] == p[0] + 1), "{w}: {order:?}");
-            // The markers say which sides hide tabs.
-            let hides_left = !shown.iter().any(|(tab, _, _)| *tab == first);
-            let hides_right = !shown.iter().any(|(tab, _, _)| *tab == last);
-            assert!(hides_left || hides_right);
-            assert_eq!(bar.first() == Some(&'‹'), hides_left, "{w}\n{screen}");
-            assert_eq!(
-                bar.iter().rev().find(|c| **c != ' ') == Some(&'›'),
-                hides_right,
-                "{w}\n{screen}"
-            );
-        }
-        // A click on a label goes to the tab it names, built-in or
-        // plugin, wherever the strip is scrolled to.
-        for pick in [0usize, 9, 15, 16, 21, 27] {
-            let (id, _) = tabs[pick];
-            // Bring a neighbour on screen first, then click the target.
-            let near = tabs[pick.saturating_sub(1)].0;
-            app.act(Action::SelectTab(near)).settle();
-            let (x, y) = app.find(|t| *t == HitTarget::Tab(id));
-            app.click(x, y).settle();
-            assert_eq!(app.active_tab(), id, "{w}: tab {pick}");
-        }
-        // Next and Previous walk all 28 and wrap.
-        app.act(Action::SelectTab(first)).settle();
-        for (id, _) in tabs.iter().skip(1) {
-            app.act(Action::TabNext).settle();
-            assert_eq!(app.active_tab(), *id);
-        }
-        app.act(Action::TabNext).settle();
-        assert_eq!(app.active_tab(), first);
-        app.act(Action::TabPrev).settle();
-        assert_eq!(app.active_tab(), last);
-        assert_screen!(app, "tab_bar_28_tabs_last_active");
-        app.act(Action::SelectTab(tabs[16].0)).settle();
-        assert_screen!(app, "tab_bar_28_tabs_first_plugin_active");
-    }
-    // Unloading one plugin while one of its tabs is active: the strip
-    // follows to Extensions and the other plugin's six tabs stay.
-    let mut app = App::sized(80, 24);
-    app.classic();
-    app.notice(views(rows.clone()));
-    let gone = tab_of(&app, "acme.two", "v5");
-    app.act(Action::SelectTab(gone)).settle();
-    app.notice(views(rows.into_iter().take(6).collect()));
-    app.settle();
-    assert_eq!(app.active(), ToolId::Extensions);
-    assert_eq!(app.state.tools.plugin_tabs(), 6);
-    let (_, y) = app.find(|t| *t == HitTarget::Tab(ToolId::Extensions.tab()));
-    assert_eq!(y, 0);
-}
-
 /// TV5: the plugin tabs of the navigation menu stand under a muted
 /// `Plugins` heading; on a short screen the block gives way, heading and
 /// all (the palette still lists every tab).
 #[test]
 fn the_navigation_menu_groups_plugin_tabs_under_a_heading() {
     use crate::shell::quick_menu::{QuickKind, ShellCmd};
-    for lens in [false, true] {
-        let mut app = App::sized(80, 24);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        // No plugin tab: no heading.
-        let menu = app.state.quick_rows(QuickKind::Go);
-        assert!(menu.group_headings.is_empty());
-        app.notice(views(vec![row(PLUGIN, notes_spec())]));
-        let id = tab_of(&app, PLUGIN, VIEW);
-        let menu = app.state.quick_rows(QuickKind::Go);
-        let (col, at, title) = menu.group_headings.first().expect("a heading").clone();
-        assert_eq!((col, title.as_str()), (1, "Plugins"));
-        assert_eq!(menu.rows[at].action, Action::SelectTab(id));
-        assert_eq!(
-            menu.rows[at - 1].action,
-            Action::Shell(ShellCmd::Extensions),
-            "right after Extensions"
-        );
-        // On screen: the heading, then the row; click and Enter both go.
-        app.act(Action::Shell(ShellCmd::GoMenu)).settle();
-        let screen = app.screen();
-        let heading = screen
-            .lines()
-            .position(|l| l.contains("Plugins"))
-            .unwrap_or_else(|| panic!("no heading: {screen}"));
-        let tab_row = screen
-            .lines()
-            .position(|l| l.contains("◇ Host notes") && l.contains("host-notes"))
-            .unwrap_or_else(|| panic!("no row: {screen}"));
-        assert_eq!(tab_row, heading + 1, "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "go_menu_plugins_lens"
-            } else {
-                "go_menu_plugins_classic"
-            }
-        );
-        let (x, y) = app.find_text("◇ Host notes");
-        app.click(x + 2, y).settle();
-        assert_eq!(app.active_tab(), id);
-        // 60x16: the block gives way as a whole.
-        app.act(Action::SelectTab(ToolId::Proxy.tab()));
-        app.resize(60, 16).settle();
-        let menu = app.state.quick_rows(QuickKind::Go);
-        assert!(menu.group_headings.is_empty());
-        assert!(!menu.rows.iter().any(|r| r.action == Action::SelectTab(id)));
-        assert_eq!(app.state.plugin_palette_rows().len(), 1);
-    }
+    let mut app = App::sized(80, 24);
+    app.lens();
+    // No plugin tab: no heading.
+    let menu = app.state.quick_rows(QuickKind::Go);
+    assert!(menu.group_headings.is_empty());
+    app.notice(views(vec![row(PLUGIN, notes_spec())]));
+    let id = tab_of(&app, PLUGIN, VIEW);
+    let menu = app.state.quick_rows(QuickKind::Go);
+    let (col, at, title) = menu.group_headings.first().expect("a heading").clone();
+    assert_eq!((col, title.as_str()), (1, "Plugins"));
+    assert_eq!(menu.rows[at].action, Action::SelectTab(id));
+    assert_eq!(
+        menu.rows[at - 1].action,
+        Action::Shell(ShellCmd::Extensions),
+        "right after Extensions"
+    );
+    // On screen: the heading, then the row; click and Enter both go.
+    app.act(Action::Shell(ShellCmd::GoMenu)).settle();
+    let screen = app.screen();
+    let heading = screen
+        .lines()
+        .position(|l| l.contains("Plugins"))
+        .unwrap_or_else(|| panic!("no heading: {screen}"));
+    let tab_row = screen
+        .lines()
+        .position(|l| l.contains("◇ Host notes") && l.contains("host-notes"))
+        .unwrap_or_else(|| panic!("no row: {screen}"));
+    assert_eq!(tab_row, heading + 1, "{screen}");
+    assert_screen!(app, "go_menu_plugins_lens");
+    let (x, y) = app.find_text("◇ Host notes");
+    app.click(x + 2, y).settle();
+    assert_eq!(app.active_tab(), id);
+    // 60x16: the block gives way as a whole.
+    app.act(Action::SelectTab(ToolId::Proxy.tab()));
+    app.resize(60, 16).settle();
+    let menu = app.state.quick_rows(QuickKind::Go);
+    assert!(menu.group_headings.is_empty());
+    assert!(!menu.rows.iter().any(|r| r.action == Action::SelectTab(id)));
+    assert_eq!(app.state.plugin_palette_rows().len(), 1);
 }
 
 /// TV5: on a plugin tab the Space menu ends in the view's own actions,
@@ -1565,72 +1112,63 @@ fn the_navigation_menu_groups_plugin_tabs_under_a_heading() {
 #[test]
 fn the_space_menu_lists_the_views_actions_on_a_plugin_tab_only() {
     use crate::shell::quick_menu::QuickKind;
-    for lens in [false, true] {
-        let (mut app, id) = shown(120, 30, lens, keyed_spec(), actions_model(1));
-        sent(&mut app, id);
-        let menu = app.state.quick_rows(QuickKind::Space);
-        let (col, at, title) = menu.group_headings.first().expect("a group").clone();
-        assert_eq!((col, title.as_str()), (3, "◇ host-notes"));
-        let names: Vec<&str> = menu.rows[at..].iter().map(|r| r.name.as_str()).collect();
-        assert_eq!(names, ["Refresh", "Add note", "Export"]);
-        // No letters; the disabled one keeps its reason.
-        assert!(menu.rows[at..].iter().all(|r| r.key.is_none()));
-        assert_eq!(
-            menu.rows[at + 2].disabled.as_deref(),
-            Some("nothing to export")
-        );
-        app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu))
-            .settle();
-        assert!(
-            matches!(&app.state.overlay, Some(crate::app::Overlay::Quick(q)) if q.kind == QuickKind::Space),
-            "{}",
-            app.screen()
-        );
-        assert_screen!(
-            app,
-            if lens {
-                "space_menu_plugin_group_lens"
-            } else {
-                "space_menu_plugin_group_classic"
-            }
-        );
-        // By mouse: a click on the row runs the action.
-        let (x, y) = app.find_text("Add note  ");
-        app.click(x, y).settle();
-        assert_eq!(sent(&mut app, id), [invoke("add_note")], "{}", app.screen());
-        assert!(app.state.overlay.is_none());
-        // The disabled row says why in the plugin's attributed words and
-        // the menu stays.
-        app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu))
-            .settle();
-        let (x, y) = app.find_text("Export  ");
-        app.click(x, y).settle();
-        assert_eq!(sent(&mut app, id), []);
-        assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
-        assert!(matches!(
-            &app.state.overlay,
-            Some(crate::app::Overlay::Quick(_))
-        ));
-        app.keys("esc").settle();
-        // Another tab: no plugin rows.
-        app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
-        let menu = app.state.quick_rows(QuickKind::Space);
-        // Only the tool's own rows (UX-01-05), no plugin heading.
-        assert!(!menu
-            .group_headings
-            .iter()
-            .any(|(_, _, h)| h.contains("Host notes")));
-        assert!(!menu
-            .rows
-            .iter()
-            .any(|r| matches!(r.action, Action::PluginView { .. })));
-    }
+    let (mut app, id) = shown(120, 30, keyed_spec(), actions_model(1));
+    sent(&mut app, id);
+    let menu = app.state.quick_rows(QuickKind::Space);
+    let (col, at, title) = menu.group_headings.first().expect("a group").clone();
+    assert_eq!((col, title.as_str()), (3, "◇ host-notes"));
+    let names: Vec<&str> = menu.rows[at..].iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names, ["Refresh", "Add note", "Export"]);
+    // No letters; the disabled one keeps its reason.
+    assert!(menu.rows[at..].iter().all(|r| r.key.is_none()));
+    assert_eq!(
+        menu.rows[at + 2].disabled.as_deref(),
+        Some("nothing to export")
+    );
+    app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu))
+        .settle();
+    assert!(
+        matches!(&app.state.overlay, Some(crate::app::Overlay::Quick(q)) if q.kind == QuickKind::Space),
+        "{}",
+        app.screen()
+    );
+    assert_screen!(app, "space_menu_plugin_group_lens");
+    // By mouse: a click on the row runs the action.
+    let (x, y) = app.find_text("Add note  ");
+    app.click(x, y).settle();
+    assert_eq!(sent(&mut app, id), [invoke("add_note")], "{}", app.screen());
+    assert!(app.state.overlay.is_none());
+    // The disabled row says why in the plugin's attributed words and
+    // the menu stays.
+    app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu))
+        .settle();
+    let (x, y) = app.find_text("Export  ");
+    app.click(x, y).settle();
+    assert_eq!(sent(&mut app, id), []);
+    assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
+    assert!(matches!(
+        &app.state.overlay,
+        Some(crate::app::Overlay::Quick(_))
+    ));
+    app.keys("esc").settle();
+    // Another tab: no plugin rows.
+    app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
+    let menu = app.state.quick_rows(QuickKind::Space);
+    // Only the tool's own rows (UX-01-05), no plugin heading.
+    assert!(!menu
+        .group_headings
+        .iter()
+        .any(|(_, _, h)| h.contains("Host notes")));
+    assert!(!menu
+        .rows
+        .iter()
+        .any(|r| matches!(r.action, Action::PluginView { .. })));
     // More than a handful: the last row opens the actions menu.
     let mut m = notes_model(1);
     m.actions = (0..9)
         .map(|i| ActionDecl::new(format!("a{i}"), format!("Action {i}")))
         .collect();
-    let (app, _) = shown(120, 30, true, notes_spec(), m);
+    let (app, _) = shown(120, 30, notes_spec(), m);
     let menu = app.state.quick_rows(QuickKind::Space);
     let last = menu.rows.last().unwrap();
     assert_eq!(last.name, "+5 more");
@@ -1643,7 +1181,7 @@ fn the_space_menu_lists_the_views_actions_on_a_plugin_tab_only() {
 fn a_plugin_tabs_group_sits_above_the_plugin_commands() {
     use crate::engine::plugin_commands::{CommandRow, CommandsUpdate};
     use crate::shell::quick_menu::QuickKind;
-    let (mut app, id) = shown(120, 40, true, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(120, 40, keyed_spec(), actions_model(1));
     sent(&mut app, id);
     let cmd = |id: &str, title: &str| CommandRow {
         plugin: "acme.oast".to_owned(),
@@ -1682,59 +1220,52 @@ fn a_plugin_tabs_group_sits_above_the_plugin_commands() {
 /// and a toast says so.
 #[test]
 fn extensions_view_rows_go_to_their_tabs_by_click_and_enter() {
-    for lens in [false, true] {
-        let mut app = App::sized(120, 30);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        let audit = spec("audit", "Audit", &[("Trail", PaneKind::Text)], &[100]);
-        app.notice(views(vec![row(PLUGIN, notes_spec()), row(PLUGIN, audit)]));
-        app.notice(EngineNotice::PluginsChanged(vec![enabled_row(
-            PLUGIN,
-            "Host notes",
-        )]));
-        let hosts = tab_of(&app, PLUGIN, VIEW);
-        let trail = tab_of(&app, PLUGIN, "audit");
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        // Both rows are hit targets of the detail pane.
-        let rows: Vec<u64> = app
-            .hits()
-            .regions()
-            .iter()
-            .filter_map(|(_, t)| match t {
-                HitTarget::Row { pane: 1, row, .. } => Some(*row),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(rows, [0, 1], "{}", app.screen());
-        // Click the second view's row.
-        let (x, y) = app.find_text("Audit");
-        app.click(x, y).settle();
-        assert_eq!(app.active_tab(), trail, "{}", app.screen());
-        // Enter on the plugin goes to its first view.
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        app.keys("enter").settle();
-        assert_eq!(app.active_tab(), hosts);
-        // Its views gone (the plugin was disabled): the row has no tab
-        // to go to, and Enter says so instead of doing nothing.
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        app.notice(views(Vec::new()));
-        app.keys("enter").settle();
-        assert_eq!(app.active(), ToolId::Extensions);
-        assert_eq!(app.toast(), "This plugin has no view to go to");
-        // A stale request for a view without a tab is said, attributed.
-        app.request(crate::tools::AppRequest::ShowPluginView {
-            plugin: PLUGIN.to_owned(),
-            view: VIEW.to_owned(),
-        });
-        assert_eq!(app.toast(), "◇ host-notes: hosts · plugin not enabled");
-    }
+    let mut app = App::sized(120, 30);
+    app.lens();
+    let audit = spec("audit", "Audit", &[("Trail", PaneKind::Text)], &[100]);
+    app.notice(views(vec![row(PLUGIN, notes_spec()), row(PLUGIN, audit)]));
+    app.notice(EngineNotice::PluginsChanged(vec![enabled_row(
+        PLUGIN,
+        "Host notes",
+    )]));
+    let hosts = tab_of(&app, PLUGIN, VIEW);
+    let trail = tab_of(&app, PLUGIN, "audit");
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    // Both rows are hit targets of the detail pane.
+    let rows: Vec<u64> = app
+        .hits()
+        .regions()
+        .iter()
+        .filter_map(|(_, t)| match t {
+            HitTarget::Row { pane: 1, row, .. } => Some(*row),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(rows, [0, 1], "{}", app.screen());
+    // Click the second view's row.
+    let (x, y) = app.find_text("Audit");
+    app.click(x, y).settle();
+    assert_eq!(app.active_tab(), trail, "{}", app.screen());
+    // Enter on the plugin goes to its first view.
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    app.keys("enter").settle();
+    assert_eq!(app.active_tab(), hosts);
+    // Its views gone (the plugin was disabled): the row has no tab
+    // to go to, and Enter says so instead of doing nothing.
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    app.notice(views(Vec::new()));
+    app.keys("enter").settle();
+    assert_eq!(app.active(), ToolId::Extensions);
+    assert_eq!(app.toast(), "This plugin has no view to go to");
+    // A stale request for a view without a tab is said, attributed.
+    app.request(crate::tools::AppRequest::ShowPluginView {
+        plugin: PLUGIN.to_owned(),
+        view: VIEW.to_owned(),
+    });
+    assert_eq!(app.toast(), "◇ host-notes: hosts · plugin not enabled");
 }
 
 #[test]
@@ -1766,67 +1297,45 @@ fn hostile_titles_and_cells_never_reach_a_cell_raw() {
             ],
         )
     };
-    for lens in [false, true] {
-        for (w, h) in [(80, 24), (160, 40)] {
-            let (mut app, id) = shown(w, h, lens, hostile.clone(), m.clone());
-            // Every cell of the frame: no control, bidi or zero-width
-            // character anywhere, whatever the plugin sent.
-            let buffer = app.buffer().clone();
-            for cell in buffer.content() {
-                for c in cell.symbol().chars() {
-                    assert!(
-                        !hexe_core::http::display::is_hidden_char(c),
-                        "{c:?} reached a cell ({w}x{h}, lens {lens})"
-                    );
-                }
+    for (w, h) in [(80, 24), (160, 40)] {
+        let (mut app, id) = shown(w, h, hostile.clone(), m.clone());
+        // Every cell of the frame: no control, bidi or zero-width
+        // character anywhere, whatever the plugin sent.
+        let buffer = app.buffer().clone();
+        for cell in buffer.content() {
+            for c in cell.symbol().chars() {
+                assert!(
+                    !hexe_core::http::display::is_hidden_char(c),
+                    "{c:?} reached a cell ({w}x{h})"
+                );
             }
-            let screen = app.screen();
-            // Escapes are shown, not obeyed.
-            assert!(screen.contains("row\\x1b[2J\\u{202e}one"), "{screen}");
-            assert!(screen.contains("\\x0a"), "a line break in a row: {screen}");
-            // The title is cleaned for chrome: no fake marker, no fake
-            // built-in name glued on by whitespace tricks.
-            let title = &app.state.tools.get(id).unwrap().desc.title;
-            assert_eq!(title, "Evil·tab·[2J Proxy !");
-            if !lens {
-                let bar = screen.lines().next().unwrap_or_default().to_owned();
-                assert!(bar.contains("◇ Evil·tab·[2J Proxy !"), "{bar}");
-                // Exactly one marker before it: hexe's.
-                assert!(!bar.contains("◇ ◇") && !bar.contains("◇ ~"), "{bar}");
-            }
-            // The app keeps running on it.
-            app.act(Action::ScrollDown).act(Action::FocusNext).settle();
         }
+        let screen = app.screen();
+        // Escapes are shown, not obeyed.
+        assert!(screen.contains("row\\x1b[2J\\u{202e}one"), "{screen}");
+        assert!(screen.contains("\\x0a"), "a line break in a row: {screen}");
+        // The title is cleaned for chrome: no fake marker, no fake
+        // built-in name glued on by whitespace tricks.
+        let title = &app.state.tools.get(id).unwrap().desc.title;
+        assert_eq!(title, "Evil·tab·[2J Proxy !");
+        // The app keeps running on it.
+        app.act(Action::ScrollDown).act(Action::FocusNext).settle();
     }
     // An empty title falls back to the view id.
     let blank = spec(VIEW, " \u{200b}\n ", &[("", PaneKind::List)], &[100]);
-    let (app, id) = opened(80, 24, true, blank);
+    let (app, id) = opened(80, 24, blank);
     assert_eq!(app.state.tools.get(id).unwrap().desc.title, "·");
     let empty = spec(VIEW, "   ", &[("", PaneKind::List)], &[100]);
     let mut app2 = App::sized(80, 24);
     app2.notice(views(vec![row("other.plugin", empty)]));
     let id2 = tab_of(&app2, "other.plugin", VIEW);
     assert_eq!(app2.state.tools.get(id2).unwrap().desc.title, VIEW);
-    // A long title is cut for the tab bar with `…`. ST0.b: classic-only,
-    // delete with the classic shell (the tab bar).
-    let long = spec(
-        VIEW,
-        &"Wide title ".repeat(5),
-        &[("P", PaneKind::List)],
-        &[100],
-    );
-    let (app, _) = opened(200, 24, false, long);
-    let bar = app.screen().lines().next().unwrap_or_default().to_owned();
-    let label = bar.split('◇').nth(1).unwrap_or_default().trim().to_owned();
-    assert!(label.ends_with('…'), "{bar}");
-    assert!(label.chars().count() <= 24, "{label}");
 }
-
 // ---- local state: focus, selection, scrolling ---------------------------------------
 
 #[test]
 fn keys_and_the_mouse_move_the_local_state_only() {
-    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, notes_spec(), notes_model(1));
     assert_eq!(tab(&app, id).selected(0), 0);
     assert_eq!(app.chain().first(), Some(&crate::keymap::Context::List));
     // The list keys move the selection.
@@ -1881,7 +1390,7 @@ fn the_wheel_scrolls_the_window_and_keys_bring_the_selection_back() {
         &[("Hosts", PaneKind::List), ("Log", PaneKind::Text)],
         &[40, 60],
     );
-    let (mut app, id) = shown(80, 24, true, s, m);
+    let (mut app, id) = shown(80, 24, s, m);
     let (lx, ly) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 1, .. } if *tool == id));
     // The wheel moves the window, not the selection.
     app.wheel(lx, ly, 2).settle();
@@ -1940,32 +1449,23 @@ fn a_short_terminal_shows_one_pane_at_a_time() {
             )]),
         ],
     );
-    for lens in [false, true] {
-        let (mut app, _) = shown(60, 16, lens, four.clone(), m.clone());
-        let screen = app.screen();
-        assert!(screen.contains("first pane row"), "{screen}");
-        assert!(!screen.contains("second pane row"), "{screen}");
-        assert!(screen.contains("pane 1 of 4"), "{screen}");
-        app.act(Action::FocusNext).settle();
-        let screen = app.screen();
-        assert!(screen.contains("second pane row"), "{screen}");
-        assert!(!screen.contains("first pane row"), "{screen}");
-        // The meta names the pane and the live key to the next one.
-        assert!(
-            screen.contains("Two · 1 row · pane 2 of 4 · Tab"),
-            "{screen}"
-        );
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_one_pane_lens"
-            } else {
-                "plugin_one_pane_classic"
-            }
-        );
-    }
+    let (mut app, _) = shown(60, 16, four.clone(), m.clone());
+    let screen = app.screen();
+    assert!(screen.contains("first pane row"), "{screen}");
+    assert!(!screen.contains("second pane row"), "{screen}");
+    assert!(screen.contains("pane 1 of 4"), "{screen}");
+    app.act(Action::FocusNext).settle();
+    let screen = app.screen();
+    assert!(screen.contains("second pane row"), "{screen}");
+    assert!(!screen.contains("first pane row"), "{screen}");
+    // The meta names the pane and the live key to the next one.
+    assert!(
+        screen.contains("Two · 1 row · pane 2 of 4 · Tab"),
+        "{screen}"
+    );
+    assert_screen!(app, "plugin_one_pane_lens");
     // With room, all four show.
-    let (app, _) = shown(160, 40, false, four, m);
+    let (app, _) = shown(160, 40, four, m);
     let screen = app.screen();
     for text in [
         "first pane row",
@@ -2003,7 +1503,7 @@ fn table_columns_shrink_then_drop_and_the_first_stays() {
 
 #[test]
 fn plain_glyphs_draw_the_tilde_marker() {
-    let (mut app, _) = shown(160, 40, true, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(160, 40, notes_spec(), notes_model(1));
     app.plain_glyphs();
     let screen = app.screen();
     assert!(screen.contains("~ Host notes"), "{screen}");
@@ -2016,7 +1516,7 @@ fn plain_glyphs_draw_the_tilde_marker() {
 /// the marker of the glyphs in use, never a literal `◇`.
 #[test]
 fn plain_glyphs_mark_the_toasts_and_the_menu_headings_too() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
     app.plain_glyphs();
     app.act(run(id, "export"));
     assert!(app.toast().starts_with("~ hos"), "{}", app.toast());
@@ -2150,7 +1650,7 @@ fn a_plugins_toast_text_gets_the_row_rule() {
     assert!(crate::ui::width(&notice("◇", "hexe.demo", &"│".repeat(60))) <= TOAST_CELLS);
 
     // Through the app: a `Notify` with a hostile host name.
-    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
     app.notice(effects(vec![ViewEffect::Notify(
         "noted pipe│bar.test".to_owned(),
     )]));
@@ -2178,7 +1678,7 @@ fn config_from(text: &str) -> crate::config::Config {
 /// and nobody else's.
 #[test]
 fn a_plugin_tab_reads_and_writes_only_its_own_layout() {
-    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, notes_spec(), notes_model(1));
     let declared = tab(&app, id).panes().current_ratio();
     assert_eq!(declared, [40, 60]);
     // The declared split is the default: nothing to save.
@@ -2258,9 +1758,9 @@ fn written(text: &str, edits: &[crate::config::edit::LayoutEdit]) -> String {
 /// tab's forms.
 #[test]
 fn a_plugin_tabs_layout_is_saved_and_restored_when_the_tab_registers() {
-    // Session one: resize the split (classic, wide), and the stack (lens,
+    // Session one: resize the split (wide), and the stack (lens,
     // narrow), by keyboard and by dragging the gutter.
-    let (mut app, id) = shown(120, 30, false, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, notes_spec(), notes_model(1));
     app.act(Action::PaneGrow).settle();
     let (x, y) =
         app.find(|t| matches!(t, HitTarget::PaneGutter { tool, boundary: 0 } if *tool == id));
@@ -2283,7 +1783,7 @@ fn a_plugin_tabs_layout_is_saved_and_restored_when_the_tab_registers() {
 
     let edits = app.state.tool_layout_edits(id);
     let before =
-        "# mine\n[ui]\nshell = \"classic\"  # keep\n\n[layout.extensions]\nratio = [20, 80]\n";
+        "# mine\n[ui]\nshell = \"lens\"  # keep\n\n[layout.extensions]\nratio = [20, 80]\n";
     let text = written(before, &edits);
     assert!(
         text.contains("[layout.plugin-host-notes-hosts.main]"),
@@ -2350,7 +1850,7 @@ fn resize_figure(app: &App) -> u32 {
 /// that moves the lower pane's rule (it said `0/100 %` throughout).
 #[test]
 fn the_resize_readout_reads_the_stacked_form_of_a_plugin_tab() {
-    let (mut app, id) = shown(80, 30, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 30, notes_spec(), notes_model(1));
     assert_eq!(tab(&app, id).stacked.root_shares(), [40, 60]);
     app.keys("f8 r");
     // The share of the rows above the rule, as the stack is drawn.
@@ -2433,7 +1933,7 @@ fn an_unloaded_plugins_layout_table_is_kept_byte_for_byte_and_is_no_warning() {
     );
     assert!(config.warnings.is_empty(), "{:?}", config.warnings);
 
-    let (mut app, id) = shown(120, 30, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(120, 30, notes_spec(), notes_model(1));
     assert!(app.state.config_loaded(&Arc::new(config), true));
     // Another plugin's tab saves its layout...
     app.act(Action::PaneGrow).settle();
@@ -2462,11 +1962,9 @@ fn an_unloaded_plugins_layout_table_is_kept_byte_for_byte_and_is_no_warning() {
 
 #[tokio::test]
 async fn loading_the_demo_plugin_adds_its_tab_and_unloading_removes_it() {
-    // ST0.b: classic-only, delete with the classic shell (the tab bar; the lens half is below)
     use crate::tools::extensions::actions::ExtensionsCmd;
     let mut rig = RealEngine::start().await;
     let mut app = App::sized(200, 30);
-    app.classic();
     app.attach(&rig);
     // Nothing is loaded at start: no plugin tab appears on its own.
     app.pump(&mut rig, std::time::Duration::from_millis(300))
@@ -2476,7 +1974,8 @@ async fn loading_the_demo_plugin_adds_its_tab_and_unloading_removes_it() {
 
     app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.act(Action::Extensions(ExtensionsCmd::Load));
-    app.wait_for_screen(&mut rig, "◇ Hosts seen").await;
+    // The lens names the new view in the plugin's detail (no tab bar).
+    app.wait_for_screen(&mut rig, "Hosts seen").await;
     let id = tab_of(&app, "hexe.demo", "hosts");
     assert_eq!(
         app.active(),
@@ -2496,19 +1995,11 @@ async fn loading_the_demo_plugin_adds_its_tab_and_unloading_removes_it() {
         .await;
     let screen = app.screen();
     assert!(
-        screen.contains("◇ hexe.demo · 0 hosts, 0 requests"),
-        "{screen}"
-    );
-    assert!(
         screen.contains("Every request the proxy records"),
         "{screen}"
     );
-    // Under the lens shell too.
-    app.lens();
-    let screen = app.screen();
     assert!(screen.contains("◇ Hosts seen"), "{screen}");
     assert!(screen.contains("hexe.demo · 0 hosts"), "{screen}");
-    app.classic();
 
     // Unloading the plugin removes the tab; Extensions takes over.
     rig.engine.handle().plugins().unload("hexe.demo".to_owned());
@@ -2606,62 +2097,53 @@ fn hostile_text_in_menus_the_palette_extensions_and_the_error_pane_is_escaped() 
         ),
     );
     faulted.fault = Some(format!("panicked at {nasty} {}", "x\u{1b}[2J".repeat(40)));
-    for lens in [false, true] {
-        let mut app = App::sized(120, 30);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        app.notice(views(vec![faulted.clone()]));
-        let id = tab_of(&app, PLUGIN, VIEW);
-        app.notice(EngineNotice::PluginsChanged(vec![
-            crate::engine::plugins::PluginRow {
-                id: PLUGIN.to_owned(),
-                name: format!("Host{nasty}notes"),
-                version: nasty.to_owned(),
-                source: "native",
-                api_version: "1.0".to_owned(),
-                state: "FAULTED",
-                description: title.clone(),
-                surfaces: vec!["view"],
-                fault: faulted.fault.clone(),
-                operations: Vec::new(),
-                refused_operations: Vec::new(),
-                pkg: None,
-            },
-        ]));
-        app.act(Action::SelectTab(id)).settle();
-        assert!(
-            app.screen().contains("host-notes failed"),
-            "{}",
-            app.screen()
-        );
-        no_hidden_cells(&app, "the error pane");
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        assert!(app.screen().contains("views"), "{}", app.screen());
-        no_hidden_cells(&app, "the Extensions views block");
-        app.act(Action::SelectTab(id)).settle();
-        if lens {
-            app.act(Action::LensMenu).settle();
-            no_hidden_cells(&app, "the lens menu");
-            app.act(Action::Cancel).settle();
-        }
-        app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::GoMenu))
-            .settle();
-        no_hidden_cells(&app, "the navigation menu");
-        app.act(Action::Cancel).settle();
-        app.act(Action::CommandPalette).settle();
-        app.type_text("host-notes").settle();
-        assert!(
-            app.screen().contains("Plugin · host-notes"),
-            "{}",
-            app.screen()
-        );
-        no_hidden_cells(&app, "the palette");
-    }
+    let mut app = App::sized(120, 30);
+    app.lens();
+    app.notice(views(vec![faulted.clone()]));
+    let id = tab_of(&app, PLUGIN, VIEW);
+    app.notice(EngineNotice::PluginsChanged(vec![
+        crate::engine::plugins::PluginRow {
+            id: PLUGIN.to_owned(),
+            name: format!("Host{nasty}notes"),
+            version: nasty.to_owned(),
+            source: "native",
+            api_version: "1.0".to_owned(),
+            state: "FAULTED",
+            description: title.clone(),
+            surfaces: vec!["view"],
+            fault: faulted.fault.clone(),
+            operations: Vec::new(),
+            refused_operations: Vec::new(),
+            pkg: None,
+        },
+    ]));
+    app.act(Action::SelectTab(id)).settle();
+    assert!(
+        app.screen().contains("host-notes failed"),
+        "{}",
+        app.screen()
+    );
+    no_hidden_cells(&app, "the error pane");
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    assert!(app.screen().contains("views"), "{}", app.screen());
+    no_hidden_cells(&app, "the Extensions views block");
+    app.act(Action::SelectTab(id)).settle();
+    app.act(Action::LensMenu).settle();
+    no_hidden_cells(&app, "the lens menu");
+    app.act(Action::Cancel).settle();
+    app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::GoMenu))
+        .settle();
+    no_hidden_cells(&app, "the navigation menu");
+    app.act(Action::Cancel).settle();
+    app.act(Action::CommandPalette).settle();
+    app.type_text("host-notes").settle();
+    assert!(
+        app.screen().contains("Plugin · host-notes"),
+        "{}",
+        app.screen()
+    );
+    no_hidden_cells(&app, "the palette");
 }
 
 // ---- TV4: events, actions, effects, keys, mouse ---------------------------------------
@@ -2747,15 +2229,10 @@ fn plugin_row() -> crate::engine::plugins::PluginRow {
 
 #[test]
 fn the_strip_shows_the_actions_as_buttons() {
-    for (w, h, lens) in [
-        (80, 24, false),
-        (120, 30, false),
-        (80, 24, true),
-        (160, 40, true),
-    ] {
-        let (app, id) = shown(w, h, lens, notes_spec(), actions_model(1));
+    for (w, h) in [(80, 24), (160, 40)] {
+        let (app, id) = shown(w, h, notes_spec(), actions_model(1));
         let first = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-        assert!(first.contains("[ Refresh ]"), "{w}x{h} {lens}: {first}");
+        assert!(first.contains("[ Refresh ]"), "{w}x{h}: {first}");
         assert!(first.contains("[ Add note ]"), "{first}");
         assert!(first.contains("[ Export ]"), "{first}");
         assert!(first.contains("[ ⋯ ]"), "{first}");
@@ -2767,14 +2244,7 @@ fn the_strip_shows_the_actions_as_buttons() {
             button(&app, &run(id, a));
         }
         button(&app, &Action::PluginViewActions);
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_actions_lens"
-            } else {
-                "plugin_actions_classic"
-            }
-        );
+        assert_screen!(app, "plugin_actions_lens");
     }
 }
 
@@ -2784,162 +2254,147 @@ fn buttons_give_way_from_the_right_and_the_more_button_stays() {
     m.actions = (0..12)
         .map(|n| ActionDecl::new(format!("a{n}"), format!("Action {n}")))
         .collect();
-    for lens in [false, true] {
-        let (app, id) = shown(80, 24, lens, notes_spec(), m.clone());
-        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-        assert!(row.contains("[ Action 0 ]"), "{row}");
-        assert!(!row.contains("[ Action 11 ]"), "{row}");
-        assert!(row.contains("[ ⋯ ]"), "{row}");
-        // Whole buttons only.
-        assert_eq!(
-            row.matches("[ ").count(),
-            row.matches(" ]").count(),
-            "{row}"
-        );
-        // What has no button is in the menu and the palette.
-        assert_eq!(tab(&app, id).actions().len(), 12);
-        let rows = app.state.plugin_palette_rows();
-        assert!(rows.iter().any(|(a, _)| *a == run(id, "a11")), "{rows:?}");
-    }
+    let (app, id) = shown(80, 24, notes_spec(), m.clone());
+    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    assert!(row.contains("[ Action 0 ]"), "{row}");
+    assert!(!row.contains("[ Action 11 ]"), "{row}");
+    assert!(row.contains("[ ⋯ ]"), "{row}");
+    // Whole buttons only.
+    assert_eq!(
+        row.matches("[ ").count(),
+        row.matches(" ]").count(),
+        "{row}"
+    );
+    // What has no button is in the menu and the palette.
+    assert_eq!(tab(&app, id).actions().len(), 12);
+    let rows = app.state.plugin_palette_rows();
+    assert!(rows.iter().any(|(a, _)| *a == run(id, "a11")), "{rows:?}");
     // 60x16: the marker and `[ ⋯ ]` at least.
-    for lens in [false, true] {
-        let (app, _) = shown(60, 16, lens, notes_spec(), m.clone());
-        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-        assert!(row.contains('◇') && row.contains("[ ⋯ ]"), "{row}");
-    }
+    let (app, _) = shown(60, 16, notes_spec(), m.clone());
+    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    assert!(row.contains('◇') && row.contains("[ ⋯ ]"), "{row}");
     // A view with no action has no button at all.
-    let (app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (app, _) = shown(80, 24, notes_spec(), notes_model(1));
     assert!(!app.screen().contains("[ ⋯ ]"), "{}", app.screen());
 }
 
 #[test]
 fn a_click_on_a_button_runs_the_action_and_a_disabled_one_says_why() {
-    for lens in [false, true] {
-        let (mut app, id) = shown(100, 24, lens, notes_spec(), actions_model(1));
-        assert_eq!(sent(&mut app, id), [ViewEvent::Opened]);
-        let (x, y) = button(&app, &run(id, "refresh"));
-        app.click(x, y);
-        assert_eq!(sent(&mut app, id), [invoke("refresh")]);
-        // Disabled: nothing is sent; the toast names the action and why.
-        let (x, y) = button(&app, &run(id, "export"));
-        app.click(x, y);
-        assert_eq!(sent(&mut app, id), []);
-        // It starts with the marker and the plugin (QA-2551): the label
-        // and the reason are the plugin's words. Without the word
-        // `unavailable` (TV5) all three are whole at 44 cells.
-        assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
-        // The same from the palette's row and from a key the user bound
-        // to an id the view does not have.
-        app.act(run(id, "export"));
-        assert_eq!(sent(&mut app, id), []);
-        app.act(run(id, "ghost"));
-        assert_eq!(sent(&mut app, id), []);
-        assert_eq!(app.toast(), "◇ host-notes: ghost · no such action");
-    }
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
+    assert_eq!(sent(&mut app, id), [ViewEvent::Opened]);
+    let (x, y) = button(&app, &run(id, "refresh"));
+    app.click(x, y);
+    assert_eq!(sent(&mut app, id), [invoke("refresh")]);
+    // Disabled: nothing is sent; the toast names the action and why.
+    let (x, y) = button(&app, &run(id, "export"));
+    app.click(x, y);
+    assert_eq!(sent(&mut app, id), []);
+    // It starts with the marker and the plugin (QA-2551): the label
+    // and the reason are the plugin's words. Without the word
+    // `unavailable` (TV5) all three are whole at 44 cells.
+    assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
+    // The same from the palette's row and from a key the user bound
+    // to an id the view does not have.
+    app.act(run(id, "export"));
+    assert_eq!(sent(&mut app, id), []);
+    app.act(run(id, "ghost"));
+    assert_eq!(sent(&mut app, id), []);
+    assert_eq!(app.toast(), "◇ host-notes: ghost · no such action");
 }
 
 #[test]
 fn the_actions_menu_lists_every_action_and_runs_the_chosen_one() {
-    for lens in [false, true] {
-        let (mut app, id) = shown(80, 24, lens, keyed_spec(), actions_model(1));
-        sent(&mut app, id);
-        // From the `[ ⋯ ]` button.
-        let (x, y) = button(&app, &Action::PluginViewActions);
-        app.click(x, y).settle();
-        assert!(matches!(
-            app.state.overlay,
-            Some(crate::app::Overlay::Menu(_))
-        ));
-        let screen = app.screen();
-        // Whose actions these are, in hexe's words.
-        assert!(screen.contains("◇ host-notes"), "{screen}");
-        for label in ["Refresh", "Add note", "Export"] {
-            assert!(screen.contains(label), "{label}: {screen}");
-        }
-        // The disabled row carries its reason where a key would be.
-        assert!(screen.contains("nothing to export"), "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_actions_menu_lens"
-            } else {
-                "plugin_actions_menu_classic"
-            }
-        );
-        // Enter runs the highlighted row (the first action).
-        app.keys("enter").settle();
-        assert!(app.state.overlay.is_none());
-        assert_eq!(sent(&mut app, id), [invoke("refresh")]);
-        // From the action (the palette, a key the user bound): arrows and
-        // Enter reach the second.
-        app.act(Action::PluginViewActions).settle();
-        app.keys("down enter").settle();
-        assert_eq!(sent(&mut app, id), [invoke("add_note")]);
-        // The disabled row runs nothing and says why.
-        app.act(Action::PluginViewActions).settle();
-        // (The menu's row, not the strip's button of the same name.)
-        let (x, y) = app.find_text("  Export  ");
-        app.click(x, y).settle();
-        assert_eq!(sent(&mut app, id), []);
-        // The toast names the plugin (QA-2551 b): never the menu's own
-        // `<label>: <reason>`.
-        assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
-        // TV5: the menu stays open, as a built-in menu does when a
-        // disabled row is chosen (interaction.md §8 #6).
-        assert!(
-            matches!(app.state.overlay, Some(crate::app::Overlay::Menu(_))),
-            "the menu stays open"
-        );
-        app.keys("esc").settle();
-        assert!(app.state.overlay.is_none());
-        // By keys too: the disabled row can be reached and says why.
-        let said = app.toasts_shown();
-        app.act(Action::PluginViewActions).settle();
-        app.keys("down down enter").settle();
-        assert_eq!(sent(&mut app, id), []);
-        assert!(app.toasts_shown() > said);
-        assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
-        assert!(matches!(
-            app.state.overlay,
-            Some(crate::app::Overlay::Menu(_))
-        ));
-        // Another row can be run from the menu that stayed.
-        app.keys("up enter").settle();
-        assert!(app.state.overlay.is_none());
-        assert_eq!(sent(&mut app, id), [invoke("add_note")]);
-        // The same rule as a built-in menu's disabled row (Extensions:
-        // `Enable plugin` on an enabled plugin): the reason is toasted
-        // and the menu stays.
-        app.notice(crate::engine::EngineNotice::PluginsChanged(vec![
-            crate::engine::plugins::PluginRow {
-                id: "hexe.demo".to_owned(),
-                name: "Demo".to_owned(),
-                version: "1.0".to_owned(),
-                source: "native",
-                api_version: "1.0".to_owned(),
-                state: "ENABLED",
-                description: String::new(),
-                surfaces: Vec::new(),
-                fault: None,
-                operations: Vec::new(),
-                refused_operations: Vec::new(),
-                pkg: None,
-            },
-        ]));
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        app.act(Action::ContextMenu).settle();
-        let (x, y) = app.find_text("Enable plugin");
-        app.click(x, y).settle();
-        assert_eq!(app.toast(), "Enable plugin: already enabled");
-        assert!(matches!(
-            app.state.overlay,
-            Some(crate::app::Overlay::Menu(_))
-        ));
-        app.keys("esc").settle();
+    let (mut app, id) = shown(80, 24, keyed_spec(), actions_model(1));
+    sent(&mut app, id);
+    // From the `[ ⋯ ]` button.
+    let (x, y) = button(&app, &Action::PluginViewActions);
+    app.click(x, y).settle();
+    assert!(matches!(
+        app.state.overlay,
+        Some(crate::app::Overlay::Menu(_))
+    ));
+    let screen = app.screen();
+    // Whose actions these are, in hexe's words.
+    assert!(screen.contains("◇ host-notes"), "{screen}");
+    for label in ["Refresh", "Add note", "Export"] {
+        assert!(screen.contains(label), "{label}: {screen}");
     }
+    // The disabled row carries its reason where a key would be.
+    assert!(screen.contains("nothing to export"), "{screen}");
+    assert_screen!(app, "plugin_actions_menu_lens");
+    // Enter runs the highlighted row (the first action).
+    app.keys("enter").settle();
+    assert!(app.state.overlay.is_none());
+    assert_eq!(sent(&mut app, id), [invoke("refresh")]);
+    // From the action (the palette, a key the user bound): arrows and
+    // Enter reach the second.
+    app.act(Action::PluginViewActions).settle();
+    app.keys("down enter").settle();
+    assert_eq!(sent(&mut app, id), [invoke("add_note")]);
+    // The disabled row runs nothing and says why.
+    app.act(Action::PluginViewActions).settle();
+    // (The menu's row, not the strip's button of the same name.)
+    let (x, y) = app.find_text("  Export  ");
+    app.click(x, y).settle();
+    assert_eq!(sent(&mut app, id), []);
+    // The toast names the plugin (QA-2551 b): never the menu's own
+    // `<label>: <reason>`.
+    assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
+    // TV5: the menu stays open, as a built-in menu does when a
+    // disabled row is chosen (interaction.md §8 #6).
+    assert!(
+        matches!(app.state.overlay, Some(crate::app::Overlay::Menu(_))),
+        "the menu stays open"
+    );
+    app.keys("esc").settle();
+    assert!(app.state.overlay.is_none());
+    // By keys too: the disabled row can be reached and says why.
+    let said = app.toasts_shown();
+    app.act(Action::PluginViewActions).settle();
+    app.keys("down down enter").settle();
+    assert_eq!(sent(&mut app, id), []);
+    assert!(app.toasts_shown() > said);
+    assert_eq!(app.toast(), "◇ host-notes: Export · nothing to export");
+    assert!(matches!(
+        app.state.overlay,
+        Some(crate::app::Overlay::Menu(_))
+    ));
+    // Another row can be run from the menu that stayed.
+    app.keys("up enter").settle();
+    assert!(app.state.overlay.is_none());
+    assert_eq!(sent(&mut app, id), [invoke("add_note")]);
+    // The same rule as a built-in menu's disabled row (Extensions:
+    // `Enable plugin` on an enabled plugin): the reason is toasted
+    // and the menu stays.
+    app.notice(crate::engine::EngineNotice::PluginsChanged(vec![
+        crate::engine::plugins::PluginRow {
+            id: "hexe.demo".to_owned(),
+            name: "Demo".to_owned(),
+            version: "1.0".to_owned(),
+            source: "native",
+            api_version: "1.0".to_owned(),
+            state: "ENABLED",
+            description: String::new(),
+            surfaces: Vec::new(),
+            fault: None,
+            operations: Vec::new(),
+            refused_operations: Vec::new(),
+            pkg: None,
+        },
+    ]));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    app.act(Action::ContextMenu).settle();
+    let (x, y) = app.find_text("Enable plugin");
+    app.click(x, y).settle();
+    assert_eq!(app.toast(), "Enable plugin: already enabled");
+    assert!(matches!(
+        app.state.overlay,
+        Some(crate::app::Overlay::Menu(_))
+    ));
+    app.keys("esc").settle();
     // No action, no menu: a toast says so.
-    let (mut app, _) = shown(80, 24, false, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
     app.act(Action::PluginViewActions);
     assert!(app.state.overlay.is_none());
     assert_eq!(app.toast(), "◇ host-notes: no actions · it offers none");
@@ -2951,51 +2406,42 @@ fn the_actions_menu_lists_every_action_and_runs_the_chosen_one() {
 
 #[test]
 fn the_row_menu_leads_with_the_plugins_actions_by_mouse_and_keys() {
-    for lens in [false, true] {
-        let (mut app, id) = shown(80, 24, lens, notes_spec(), actions_model(1));
-        sent(&mut app, id);
-        // A right press on a row selects it first, and says so to the
-        // plugin, so the menu and the plugin agree on the row.
-        let (x, y) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 3, .. } if *tool == id));
-        app.right_click(x, y).settle();
-        assert_eq!(tab(&app, id).selected(0), 3);
-        assert_eq!(sent(&mut app, id), [ViewEvent::Select { pane: 0, row: 3 }]);
-        let screen = app.screen();
-        assert!(screen.contains("◇ host-notes"), "{screen}");
-        assert!(screen.contains("Add note"), "{screen}");
-        assert!(screen.contains("Copy row text"), "{screen}");
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_row_menu_lens"
-            } else {
-                "plugin_row_menu_classic"
-            }
-        );
-        let (x, y) = app.find_text("  Add note  ");
-        app.click(x, y).settle();
-        assert_eq!(sent(&mut app, id), [invoke("add_note")]);
-        // From the keyboard: the same menu; its copy row copies the row
-        // as shown.
-        app.act(Action::ContextMenu).settle();
-        assert!(app.screen().contains("Copy row text"), "{}", app.screen());
-        let (x, y) = app.find_text("Copy row text");
-        app.click(x, y).settle();
-        assert!(app.toast().contains("row text"), "{}", app.toast());
-        assert_eq!(sent(&mut app, id), []);
-        // The detail pane has no rows: the actions and the pane's text.
-        app.act(Action::FocusNext);
-        app.act(Action::ContextMenu).settle();
-        let screen = app.screen();
-        assert!(screen.contains("Copy pane text"), "{screen}");
-        assert!(screen.contains("Refresh"), "{screen}");
-        app.keys("esc");
-    }
+    let (mut app, id) = shown(80, 24, notes_spec(), actions_model(1));
+    sent(&mut app, id);
+    // A right press on a row selects it first, and says so to the
+    // plugin, so the menu and the plugin agree on the row.
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 3, .. } if *tool == id));
+    app.right_click(x, y).settle();
+    assert_eq!(tab(&app, id).selected(0), 3);
+    assert_eq!(sent(&mut app, id), [ViewEvent::Select { pane: 0, row: 3 }]);
+    let screen = app.screen();
+    assert!(screen.contains("◇ host-notes"), "{screen}");
+    assert!(screen.contains("Add note"), "{screen}");
+    assert!(screen.contains("Copy row text"), "{screen}");
+    assert_screen!(app, "plugin_row_menu_lens");
+    let (x, y) = app.find_text("  Add note  ");
+    app.click(x, y).settle();
+    assert_eq!(sent(&mut app, id), [invoke("add_note")]);
+    // From the keyboard: the same menu; its copy row copies the row
+    // as shown.
+    app.act(Action::ContextMenu).settle();
+    assert!(app.screen().contains("Copy row text"), "{}", app.screen());
+    let (x, y) = app.find_text("Copy row text");
+    app.click(x, y).settle();
+    assert!(app.toast().contains("row text"), "{}", app.toast());
+    assert_eq!(sent(&mut app, id), []);
+    // The detail pane has no rows: the actions and the pane's text.
+    app.act(Action::FocusNext);
+    app.act(Action::ContextMenu).settle();
+    let screen = app.screen();
+    assert!(screen.contains("Copy pane text"), "{screen}");
+    assert!(screen.contains("Refresh"), "{screen}");
+    app.keys("esc");
 }
 
 #[test]
 fn keys_and_the_mouse_become_events() {
-    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, keyed_spec(), actions_model(1));
     // Shown: the plugin was told.
     assert_eq!(sent(&mut app, id), [ViewEvent::Opened]);
     // The selection moving is a Select, once per move.
@@ -3076,7 +2522,7 @@ fn keys_and_the_mouse_become_events() {
 
 #[test]
 fn nothing_is_sent_to_a_faulted_plugin() {
-    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, keyed_spec(), actions_model(1));
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed("boom".to_owned())));
     app.settle();
     sent(&mut app, id);
@@ -3111,76 +2557,67 @@ fn nothing_is_sent_to_a_faulted_plugin() {
 
 #[test]
 fn waiting_disables_the_actions_and_says_who_is_not_answering() {
-    for lens in [false, true] {
-        let (mut app, id) = shown(100, 24, lens, keyed_spec(), actions_model(1));
-        sent(&mut app, id);
-        app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("waiting for host-notes…"), "{screen}");
-        // The buttons stay where they are, drawn as unavailable.
-        assert!(screen.contains("[ Refresh ]"), "{screen}");
-        for a in tab(&app, id).actions() {
-            assert_eq!(a.blocked.as_deref(), Some("host-notes is not answering"));
-        }
-        assert_screen!(
-            app,
-            if lens {
-                "plugin_waiting_actions_lens"
-            } else {
-                "plugin_waiting_actions_classic"
-            }
-        );
-        let disabled = app.state.theme.text_disabled;
-        let (x, y) = button(&app, &run(id, "refresh"));
-        // Two cells in: the label, past the bracket.
-        let cell = app.buffer().cell((x + 2, y)).map(|c| c.fg);
-        assert_eq!(cell, Some(disabled), "the label is drawn as unavailable");
-        // By button, by key, by Enter: refused with the reason, nothing
-        // queued behind the call that does not return.
-        app.click(x, y);
-        assert_eq!(app.toast(), "◇ host-notes: not answering");
-        let said = app.toasts_shown();
-        app.keys("r");
-        app.keys("enter");
-        assert_eq!(app.toast(), "◇ host-notes: not answering");
-        assert!(app.toasts_shown() > said);
-        assert_eq!(sent(&mut app, id), []);
-        // The menu's rows carry the reason too.
-        app.act(Action::PluginViewActions).settle();
-        assert!(
-            app.screen().contains("host-notes is not answering"),
-            "{}",
-            app.screen()
-        );
-        app.keys("esc");
-        // Moving the selection still goes out (the newest replaces the
-        // one waiting in the engine).
-        app.keys("down");
-        assert_eq!(sent(&mut app, id), [ViewEvent::Select { pane: 0, row: 1 }]);
-        // Half a minute on, the strip names the way out (and keeps it
-        // readable: the buttons give way to it).
-        app.tick(31_000).settle();
-        let first = app.screen();
-        assert!(
-            first.contains("waiting for host-notes… · open Extensions to disable it"),
-            "{first}"
-        );
-        // An answer ends all of it.
-        app.notice(model(PLUGIN, VIEW, actions_model(2)));
-        app.settle();
-        let screen = app.screen();
-        assert!(!screen.contains("waiting"), "{screen}");
-        assert!(tab(&app, id)
-            .actions()
-            .iter()
-            .take(2)
-            .all(|a| a.blocked.is_none()));
-        app.keys("r");
-        assert_eq!(sent(&mut app, id), [invoke("refresh")]);
+    let (mut app, id) = shown(100, 24, keyed_spec(), actions_model(1));
+    sent(&mut app, id);
+    app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("waiting for host-notes…"), "{screen}");
+    // The buttons stay where they are, drawn as unavailable.
+    assert!(screen.contains("[ Refresh ]"), "{screen}");
+    for a in tab(&app, id).actions() {
+        assert_eq!(a.blocked.as_deref(), Some("host-notes is not answering"));
     }
+    assert_screen!(app, "plugin_waiting_actions_lens");
+    let disabled = app.state.theme.text_disabled;
+    let (x, y) = button(&app, &run(id, "refresh"));
+    // Two cells in: the label, past the bracket.
+    let cell = app.buffer().cell((x + 2, y)).map(|c| c.fg);
+    assert_eq!(cell, Some(disabled), "the label is drawn as unavailable");
+    // By button, by key, by Enter: refused with the reason, nothing
+    // queued behind the call that does not return.
+    app.click(x, y);
+    assert_eq!(app.toast(), "◇ host-notes: not answering");
+    let said = app.toasts_shown();
+    app.keys("r");
+    app.keys("enter");
+    assert_eq!(app.toast(), "◇ host-notes: not answering");
+    assert!(app.toasts_shown() > said);
+    assert_eq!(sent(&mut app, id), []);
+    // The menu's rows carry the reason too.
+    app.act(Action::PluginViewActions).settle();
+    assert!(
+        app.screen().contains("host-notes is not answering"),
+        "{}",
+        app.screen()
+    );
+    app.keys("esc");
+    // Moving the selection still goes out (the newest replaces the
+    // one waiting in the engine).
+    app.keys("down");
+    assert_eq!(sent(&mut app, id), [ViewEvent::Select { pane: 0, row: 1 }]);
+    // Half a minute on, the strip names the way out (and keeps it
+    // readable: the buttons give way to it).
+    app.tick(31_000).settle();
+    let first = app.screen();
+    assert!(
+        first.contains("waiting for host-notes… · open Extensions to disable it"),
+        "{first}"
+    );
+    // An answer ends all of it.
+    app.notice(model(PLUGIN, VIEW, actions_model(2)));
+    app.settle();
+    let screen = app.screen();
+    assert!(!screen.contains("waiting"), "{screen}");
+    assert!(tab(&app, id)
+        .actions()
+        .iter()
+        .take(2)
+        .all(|a| a.blocked.is_none()));
+    app.keys("r");
+    assert_eq!(sent(&mut app, id), [invoke("refresh")]);
     // Not before half a minute has passed since it stopped answering.
-    let (mut app, _) = shown(100, 24, false, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
     app.settle();
     assert!(!app.screen().contains("to disable it"), "{}", app.screen());
@@ -3191,7 +2628,7 @@ fn waiting_disables_the_actions_and_says_who_is_not_answering() {
     app.tick(1_500).settle();
     assert!(app.screen().contains("to disable it"), "{}", app.screen());
     // The key that opens Extensions is named when one is bound.
-    let mut app = app_with_keymap(120, 24, false, SHOW_BOUND);
+    let mut app = app_with_keymap(120, 24, SHOW_BOUND);
     app.notice(views(vec![row(PLUGIN, notes_spec())]));
     let id = tab_of(&app, PLUGIN, VIEW);
     app.act(Action::SelectTab(id));
@@ -3211,15 +2648,10 @@ fn waiting_disables_the_actions_and_says_who_is_not_answering() {
 /// state with its disabled buttons, the Extensions keys block.
 #[test]
 fn snapshots_of_the_menus_the_waiting_state_and_the_keys_block() {
-    for (w, h, lens) in [
-        (80, 24, false),
-        (80, 24, true),
-        (120, 30, false),
-        (120, 30, true),
-    ] {
-        let name = |what: &str| format!("{what}_{}", if lens { "lens" } else { "classic" });
+    for (w, h) in [(80, 24), (120, 30)] {
+        let name = |what: &str| format!("{what}_{}", "lens");
         // The actions menu, opened by its action.
-        let (mut app, id) = shown(w, h, lens, keyed_spec(), actions_model(1));
+        let (mut app, id) = shown(w, h, keyed_spec(), actions_model(1));
         app.act(Action::PluginViewActions).settle();
         assert!(
             app.screen().contains("nothing to export"),
@@ -3257,7 +2689,7 @@ fn snapshots_of_the_menus_the_waiting_state_and_the_keys_block() {
 
 #[test]
 fn a_notice_from_a_plugin_is_attributed_escaped_and_cut() {
-    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
     app.notice(effects(vec![ViewEffect::Notify(
         "noted shop.test".to_owned(),
     )]));
@@ -3292,7 +2724,7 @@ fn a_notice_from_a_plugin_is_attributed_escaped_and_cut() {
 
 #[test]
 fn effects_run_only_for_the_tab_on_screen() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
     let shown_before = app.toasts_shown();
     // Another tab is on screen: the plugin cannot make hexe act.
     app.act(Action::SelectTab(ToolId::Proxy.tab()));
@@ -3335,7 +2767,7 @@ fn effects_run_only_for_the_tab_on_screen() {
 
 #[test]
 fn send_to_recast_opens_a_preloaded_tab_and_sends_nothing() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
     let raw = b"POST /cart HTTP/1.1\r\nHost: shop.test\r\n\r\nqty=1".to_vec();
     let request = |host: &str, port: u16, tls: bool| {
         ViewEffect::SendToRecast(RecastRequest {
@@ -3381,7 +2813,7 @@ fn a_plugins_finding_title_is_no_template() {
     // QA-2550: the title was spliced into a toast that was then filled
     // with live keys and values, so `{app.quit}` read as hexe's own key
     // and `{ca_path}` as the CA's path. It is the plugin's text, as is.
-    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
     for title in ["{app.quit}", "{ca_path}", "{nav.up} · x"] {
         app.notice(effects(vec![ViewEffect::EmitFinding(
             hexe_core::plugin::PluginFinding {
@@ -3402,7 +2834,7 @@ fn a_plugins_finding_title_is_no_template() {
 
 #[test]
 fn open_exchange_and_emit_finding_take_hexes_own_paths() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
     // A finding is a draft in the Extensions activity log, said in a
     // toast that names the plugin.
     app.notice(effects(vec![ViewEffect::EmitFinding(
@@ -3437,7 +2869,7 @@ fn open_exchange_and_emit_finding_take_hexes_own_paths() {
 
 #[test]
 fn a_refused_event_is_said_to_the_user_who_is_looking() {
-    let (mut app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
     let dropped = || EngineNotice::PluginViewDropped {
         plugin: PLUGIN.to_owned(),
         view: VIEW.to_owned(),
@@ -3456,7 +2888,7 @@ fn a_refused_event_is_said_to_the_user_who_is_looking() {
 #[test]
 fn a_plugin_tab_has_its_own_keymap_context_behind_the_panes() {
     use crate::keymap::Context;
-    let (mut app, id) = shown(80, 24, true, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(80, 24, keyed_spec(), actions_model(1));
     let ctx = tab(&app, id).keymap_context().expect("a context");
     assert_eq!(ctx.name(), "plugin-host-notes-hosts");
     assert_eq!(app.chain(), [Context::List, ctx]);
@@ -3518,7 +2950,7 @@ fn the_users_table_overrides_the_suggestions() {
     )
     .unwrap_or_else(|e| panic!("{e}"));
     assert!(config.warnings.is_empty(), "{:?}", config.warnings);
-    let mut app = app_with_keymap(100, 24, false, USER_TABLE);
+    let mut app = app_with_keymap(100, 24, USER_TABLE);
     app.notice(views(vec![row(PLUGIN, keyed_spec())]));
     let id = tab_of(&app, PLUGIN, VIEW);
     app.act(Action::SelectTab(id));
@@ -3612,7 +3044,6 @@ fn extensions_lists_the_keys_the_lost_ones_and_the_unresolved() {
     let mut app = app_with_keymap(
         100,
         24,
-        false,
         "[plugin-host-notes-hosts]\n\"ghost\" = \"f10\"\n\"no.such_action\" = \"f12\"\n",
     );
     app.notice(views(vec![row(PLUGIN, keyed_spec())]));
@@ -3636,7 +3067,7 @@ fn extensions_lists_the_keys_the_lost_ones_and_the_unresolved() {
     assert_screen!(app, "extensions_keys");
 
     // A key the user rebinds reads `yours`.
-    let mut app = app_with_keymap(100, 24, false, USER_TABLE);
+    let mut app = app_with_keymap(100, 24, USER_TABLE);
     app.notice(views(vec![row(PLUGIN, keyed_spec())]));
     app.notice(model(PLUGIN, VIEW, actions_model(1)));
     app.notice(EngineNotice::PluginsChanged(vec![plugin_row()]));
@@ -3649,7 +3080,7 @@ fn extensions_lists_the_keys_the_lost_ones_and_the_unresolved() {
 
 #[test]
 fn the_help_overlay_lists_the_plugin_tabs_keys() {
-    let (mut app, _) = shown(100, 40, false, keyed_spec(), actions_model(1));
+    let (mut app, _) = shown(100, 40, keyed_spec(), actions_model(1));
     app.act(Action::Help).settle();
     let screen = app.screen();
     assert!(screen.contains("◇ host-notes · Host notes"), "{screen}");
@@ -3658,12 +3089,13 @@ fn the_help_overlay_lists_the_plugin_tabs_keys() {
         .lines()
         .find(|l| l.contains("Refresh"))
         .unwrap_or_else(|| panic!("{screen}"));
-    assert!(refresh.trim_end().ends_with("r ┃"), "{refresh}");
+    // (The frame's last cell is the overlay's scroll bar when it overflows.)
+    let refresh_text = refresh.trim_end().trim_end_matches(['┃', '│', '█']);
+    assert!(refresh_text.ends_with("r "), "{refresh}");
     assert!(screen.contains("suggested"), "{screen}");
     // An action without a key says where it is.
     assert!(screen.contains("Add note"), "{screen}");
     assert!(screen.contains("no key"), "{screen}");
-    assert_screen!(app, "plugin_help_classic");
     // The keys that were asked for and are not bound: the key is in
     // the row's words, never in the key column, where it would read as
     // bound (UX review 6).
@@ -3701,7 +3133,7 @@ fn the_help_overlay_lists_the_plugin_tabs_keys() {
 #[test]
 fn space_opens_the_space_menu_on_a_plugin_tab() {
     use crate::shell::quick_menu::QuickKind;
-    let (mut app, _) = shown(120, 30, true, notes_spec(), actions_model(1));
+    let (mut app, _) = shown(120, 30, notes_spec(), actions_model(1));
     app.keys("space").settle();
     assert!(
         matches!(&app.state.overlay, Some(crate::app::Overlay::Quick(q)) if q.kind == QuickKind::Space),
@@ -3713,7 +3145,6 @@ fn space_opens_the_space_menu_on_a_plugin_tab() {
     let (mut app, id) = shown(
         120,
         30,
-        true,
         notes_spec().key("space", "refresh"),
         actions_model(1),
     );
@@ -3728,7 +3159,7 @@ fn space_opens_the_space_menu_on_a_plugin_tab() {
 
 #[test]
 fn the_palette_lists_the_actions_of_the_tab_on_screen_only() {
-    let (mut app, id) = shown(100, 24, true, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, keyed_spec(), actions_model(1));
     let rows = app.state.plugin_palette_rows();
     let label = |a: &Action| rows.iter().find(|(x, _)| x == a).map(|(_, l)| l.clone());
     assert_eq!(
@@ -3794,44 +3225,42 @@ fn a_row_cannot_fake_chrome_or_a_second_column() {
             ],
         ],
     );
-    for lens in [false, true] {
-        let m = ViewModel::new(1, vec![PaneModel::list(rows.clone()), table.clone()]);
-        let spec = spec(
-            VIEW,
-            "Host notes",
-            &[("Hosts", PaneKind::List), ("Table", PaneKind::Table)],
-            &[50, 50],
-        );
-        let (app, _) = shown(120, 24, lens, spec, m);
-        let screen = app.screen();
-        // The glyphs hexe draws as structure read as escapes.
-        assert!(screen.contains("pipe\\u{2502}bar.test  3"), "{screen}");
-        assert!(
-            screen.contains("\\u{25c7} dia\\u{25c7}mond.test"),
-            "{screen}"
-        );
-        assert!(screen.contains("\\u{25b8} picked.test"), "{screen}");
-        // A run of spaces inside a span is one space; the plugin's own
-        // spacing between spans (and at a span's start) stays.
-        assert!(screen.contains("x.test 99999"), "{screen}");
-        assert!(!screen.contains("x.test  "), "{screen}");
-        assert!(screen.contains("  indented  7"), "{screen}");
-        assert!(screen.contains("a.test \\u{2502} b.test"), "{screen}");
-        // QA-2552: the same for every blank there is, not only U+0020:
-        // no-break and ideographic spaces (two cells each) and the thin
-        // ones are one space, inside a span.
-        assert!(screen.contains("nb.test 11111"), "{screen}");
-        assert!(screen.contains("cjk.test 22222"), "{screen}");
-        assert!(screen.contains("mix.test 33333"), "{screen}");
-        assert!(screen.contains("t.test 4 x"), "{screen}");
-        for blank in ['\u{a0}', '\u{3000}', '\u{2003}', '\u{202f}', '\u{205f}'] {
-            assert!(!screen.contains(blank), "{blank:?} in {screen}");
-        }
-        // The only markers on a row are hexe's own.
-        assert!(!screen.contains("▸ picked.test"), "{screen}");
-        assert!(!screen.contains("◇ dia"), "{screen}");
-        assert_eq!(screen.matches("▸ pipe").count(), 1, "{screen}");
+    let m = ViewModel::new(1, vec![PaneModel::list(rows.clone()), table.clone()]);
+    let spec = spec(
+        VIEW,
+        "Host notes",
+        &[("Hosts", PaneKind::List), ("Table", PaneKind::Table)],
+        &[50, 50],
+    );
+    let (app, _) = shown(120, 24, spec, m);
+    let screen = app.screen();
+    // The glyphs hexe draws as structure read as escapes.
+    assert!(screen.contains("pipe\\u{2502}bar.test  3"), "{screen}");
+    assert!(
+        screen.contains("\\u{25c7} dia\\u{25c7}mond.test"),
+        "{screen}"
+    );
+    assert!(screen.contains("\\u{25b8} picked.test"), "{screen}");
+    // A run of spaces inside a span is one space; the plugin's own
+    // spacing between spans (and at a span's start) stays.
+    assert!(screen.contains("x.test 99999"), "{screen}");
+    assert!(!screen.contains("x.test  "), "{screen}");
+    assert!(screen.contains("  indented  7"), "{screen}");
+    assert!(screen.contains("a.test \\u{2502} b.test"), "{screen}");
+    // QA-2552: the same for every blank there is, not only U+0020:
+    // no-break and ideographic spaces (two cells each) and the thin
+    // ones are one space, inside a span.
+    assert!(screen.contains("nb.test 11111"), "{screen}");
+    assert!(screen.contains("cjk.test 22222"), "{screen}");
+    assert!(screen.contains("mix.test 33333"), "{screen}");
+    assert!(screen.contains("t.test 4 x"), "{screen}");
+    for blank in ['\u{a0}', '\u{3000}', '\u{2003}', '\u{202f}', '\u{205f}'] {
+        assert!(!screen.contains(blank), "{blank:?} in {screen}");
     }
+    // The only markers on a row are hexe's own.
+    assert!(!screen.contains("▸ picked.test"), "{screen}");
+    assert!(!screen.contains("◇ dia"), "{screen}");
+    assert_eq!(screen.matches("▸ pipe").count(), 1, "{screen}");
 }
 
 #[test]
@@ -3846,47 +3275,45 @@ fn hostile_action_labels_reasons_and_keys_are_cleaned() {
     let spec = notes_spec()
         .key("ctrl+\u{200b}q", "one")
         .key("not a key ] [", "two");
-    for lens in [false, true] {
-        let (mut app, id) = shown(160, 30, lens, spec.clone(), m.clone());
-        no_hidden_cells(&app, "strip");
-        let actions = tab(&app, id).actions();
-        // No bracket of the plugin's: one button each.
-        assert_eq!(actions[0].label, "Save Quit hexe");
-        assert_eq!(actions[1].label, "·evil·· 31m Proxy");
-        // An empty label reads as the id.
-        assert_eq!(actions[2].label, "three");
-        assert_eq!(actions[2].blocked.as_deref(), Some("no·pe OK"));
-        let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-        assert!(row.contains("[ Save Quit hexe ]"), "{row}");
-        // A long label is cut inside its button.
-        assert!(row.contains("…"), "{row}");
-        // The menu, the palette rows and the toast.
-        app.act(Action::PluginViewActions).settle();
-        no_hidden_cells(&app, "menu");
-        app.keys("esc");
-        for (_, label) in app.state.plugin_palette_rows() {
-            assert!(
-                !label.contains('\u{202e}') && !label.contains('\u{1b}'),
-                "{label}"
-            );
-        }
-        app.act(run(id, "three"));
-        assert_eq!(app.toast(), "◇ host-notes: three · no·pe OK");
-        // The suggested keys that are no keys are listed, escaped, and
-        // bind nothing.
-        let ctx = tab(&app, id).keymap_context().expect("a context");
-        let keys = app.state.keymap.plugin_keys(ctx).expect("keys");
-        assert!(keys.bound.is_empty(), "{:?}", keys.bound);
-        assert_eq!(keys.lost.len(), 2);
-        app.notice(EngineNotice::PluginsChanged(vec![plugin_row()]));
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        no_hidden_cells(&app, "extensions");
-        assert!(app.screen().contains("not a key"), "{}", app.screen());
-        app.act(Action::SelectTab(id));
-        app.act(Action::Help).settle();
-        no_hidden_cells(&app, "help");
+    let (mut app, id) = shown(160, 30, spec.clone(), m.clone());
+    no_hidden_cells(&app, "strip");
+    let actions = tab(&app, id).actions();
+    // No bracket of the plugin's: one button each.
+    assert_eq!(actions[0].label, "Save Quit hexe");
+    assert_eq!(actions[1].label, "·evil·· 31m Proxy");
+    // An empty label reads as the id.
+    assert_eq!(actions[2].label, "three");
+    assert_eq!(actions[2].blocked.as_deref(), Some("no·pe OK"));
+    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    assert!(row.contains("[ Save Quit hexe ]"), "{row}");
+    // A long label is cut inside its button.
+    assert!(row.contains("…"), "{row}");
+    // The menu, the palette rows and the toast.
+    app.act(Action::PluginViewActions).settle();
+    no_hidden_cells(&app, "menu");
+    app.keys("esc");
+    for (_, label) in app.state.plugin_palette_rows() {
+        assert!(
+            !label.contains('\u{202e}') && !label.contains('\u{1b}'),
+            "{label}"
+        );
     }
+    app.act(run(id, "three"));
+    assert_eq!(app.toast(), "◇ host-notes: three · no·pe OK");
+    // The suggested keys that are no keys are listed, escaped, and
+    // bind nothing.
+    let ctx = tab(&app, id).keymap_context().expect("a context");
+    let keys = app.state.keymap.plugin_keys(ctx).expect("keys");
+    assert!(keys.bound.is_empty(), "{:?}", keys.bound);
+    assert_eq!(keys.lost.len(), 2);
+    app.notice(EngineNotice::PluginsChanged(vec![plugin_row()]));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    no_hidden_cells(&app, "extensions");
+    assert!(app.screen().contains("not a key"), "{}", app.screen());
+    app.act(Action::SelectTab(id));
+    app.act(Action::Help).settle();
+    no_hidden_cells(&app, "help");
 }
 
 #[test]
@@ -3896,7 +3323,7 @@ fn copy_copies_what_the_pane_shows() {
         StyledLine::plain("api.shop.test").then("  3", StyleRole::Muted),
         StyledLine::plain("evil\u{202e}.test"),
     ]);
-    let (mut app, _) = shown(100, 24, true, notes_spec(), m);
+    let (mut app, _) = shown(100, 24, notes_spec(), m);
     let copied = |app: &mut App| {
         let n = app.toasts_shown();
         app.act(Action::Copy);
@@ -3937,19 +3364,16 @@ fn the_first_plugin_tab_brings_its_tour_and_the_tips_their_moments() {
     assert_eq!(tour.id, "plugin-tab");
     // Its anchors are what the render records: the strip and the button
     // that lists the actions.
-    let (app, _) = shown(100, 24, true, notes_spec(), actions_model(1));
     let scene = crate::tutorial::anchor::Scene {
         screen: ratatui::layout::Rect::new(0, 0, 100, 24),
         ..Default::default()
     };
-    for lens in [false, true] {
-        let (app, _) = shown(100, 24, lens, notes_spec(), actions_model(1));
-        for a in &tour.steps[0].anchors {
-            assert!(
-                crate::tutorial::anchor::resolve(a, app.hits(), &scene).is_some(),
-                "{a:?} resolves (lens: {lens})"
-            );
-        }
+    let (app, _) = shown(100, 24, notes_spec(), actions_model(1));
+    for a in &tour.steps[0].anchors {
+        assert!(
+            crate::tutorial::anchor::resolve(a, app.hits(), &scene).is_some(),
+            "{a:?} resolves"
+        );
     }
     // No hard-coded key: every key is a placeholder the live keymap fills.
     let words = &tour.steps[0].words;
@@ -3969,7 +3393,7 @@ fn the_tour_card_points_at_the_more_button_and_names_the_marker_on_screen() {
     use crate::ui::live::{LIVE_NOTE, TOUR_ANCHOR};
     for (w, h) in [(80, 24), (120, 40), (160, 45)] {
         for plain in [false, true] {
-            let mut app = app_with_keymap(w, h, true, "");
+            let mut app = app_with_keymap(w, h, "");
             if plain {
                 app.plain_glyphs();
             }
@@ -4049,7 +3473,7 @@ fn the_tour_and_the_live_tips_come_at_their_moments() {
     // An app as it starts (its tutorial mode from the config), under the
     // lens shell, showing the plugin tab of `spec`.
     let live = |spec: ViewSpec| {
-        let mut app = app_with_keymap(100, 30, true, "");
+        let mut app = app_with_keymap(100, 30, "");
         app.notice(views(vec![row(PLUGIN, spec)]));
         let id = tab_of(&app, PLUGIN, VIEW);
         app.act(Action::SelectTab(id)).settle();
@@ -4140,129 +3564,122 @@ async fn keys_and_the_mouse_drive_the_demo_view_end_to_end() {
     use crate::tools::extensions::actions::ExtensionsCmd;
     use hexe_core::http::HttpMessage;
     use hexe_core::plugin::{PluginContext, Source};
-    for lens in [false, true] {
-        let mut rig = RealEngine::start().await;
-        let mut app = App::sized(200, 30);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        app.attach(&rig);
-        app.act(Action::SelectTab(ToolId::Extensions.tab()));
-        app.act(Action::Extensions(ExtensionsCmd::Load));
-        let key = TabKey::plugin("hexe.demo", "hosts").unwrap();
-        wait_until(&mut app, &mut rig, "the demo tab", |a| {
-            a.state.tools.by_key(&key).is_some()
-        })
-        .await;
-        let id = tab_of(&app, "hexe.demo", "hosts");
-        // Traffic for the demo's HTTP hook, as the proxy would hand it.
-        let registry = app.state.plugin_registry.clone().expect("a registry");
-        let get = |host: &str| {
-            HttpMessage::request(format!("GET /cart HTTP/1.1\r\nHost: {host}\r\n\r\n").into_bytes())
-        };
-        let cx = PluginContext::new(Source::Proxy);
-        registry.on_request(&get("shop.test"), &cx);
-        registry.on_request(&get("api.shop.test:8080"), &cx);
-        registry.on_request(&get("api.shop.test:8080"), &cx);
-        app.act(Action::SelectTab(id));
-        app.wait_for_screen(&mut rig, "api.shop.test:8080  2").await;
-        // The first host is selected: the detail pane is about it, and the
-        // strip has the view's three actions.
-        app.wait_for_screen(&mut rig, "[ Note this host ]").await;
-        let screen = app.screen();
-        assert!(screen.contains("[ Send to Recast ]"), "{screen}");
-        assert!(screen.contains("[ Record as a finding ]"), "{screen}");
-        assert!(screen.contains("host      shop.test"), "{screen}");
+    let mut rig = RealEngine::start().await;
+    let mut app = App::sized(200, 30);
+    app.lens();
+    app.attach(&rig);
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
+    app.act(Action::Extensions(ExtensionsCmd::Load));
+    let key = TabKey::plugin("hexe.demo", "hosts").unwrap();
+    wait_until(&mut app, &mut rig, "the demo tab", |a| {
+        a.state.tools.by_key(&key).is_some()
+    })
+    .await;
+    let id = tab_of(&app, "hexe.demo", "hosts");
+    // Traffic for the demo's HTTP hook, as the proxy would hand it.
+    let registry = app.state.plugin_registry.clone().expect("a registry");
+    let get = |host: &str| {
+        HttpMessage::request(format!("GET /cart HTTP/1.1\r\nHost: {host}\r\n\r\n").into_bytes())
+    };
+    let cx = PluginContext::new(Source::Proxy);
+    registry.on_request(&get("shop.test"), &cx);
+    registry.on_request(&get("api.shop.test:8080"), &cx);
+    registry.on_request(&get("api.shop.test:8080"), &cx);
+    app.act(Action::SelectTab(id));
+    app.wait_for_screen(&mut rig, "api.shop.test:8080  2").await;
+    // The first host is selected: the detail pane is about it, and the
+    // strip has the view's three actions.
+    app.wait_for_screen(&mut rig, "[ Note this host ]").await;
+    let screen = app.screen();
+    assert!(screen.contains("[ Send to Recast ]"), "{screen}");
+    assert!(screen.contains("[ Record as a finding ]"), "{screen}");
+    assert!(screen.contains("host      shop.test"), "{screen}");
 
-        // Keyboard: Down selects the second host; the plugin answers with
-        // a new model and the detail pane follows.
-        app.keys("down");
-        app.wait_for_screen(&mut rig, "host      api.shop.test:8080")
-            .await;
-        app.wait_for_screen(&mut rig, "requests  2").await;
-        // Its suggested key `n`: Note this host. The row is marked and the
-        // notice is the plugin's, attributed.
-        app.keys("n");
-        app.wait_for_screen(&mut rig, "api.shop.test:8080  2  noted")
-            .await;
-        wait_until(&mut app, &mut rig, "the notice", |a| {
-            a.toast() == "◇ hexe.demo: noted api.shop.test:8080"
-        })
+    // Keyboard: Down selects the second host; the plugin answers with
+    // a new model and the detail pane follows.
+    app.keys("down");
+    app.wait_for_screen(&mut rig, "host      api.shop.test:8080")
         .await;
-        app.wait_for_screen(&mut rig, "[ Clear the note ]").await;
-        // Enter activates the row: the note flips back.
-        app.keys("enter");
-        // (A toast is cut at 44 cells: the plugin's id is never what goes.)
-        wait_until(&mut app, &mut rig, "the note cleared", |a| {
-            a.toast()
-                .starts_with("◇ hexe.demo: note cleared on api.shop.test")
-        })
+    app.wait_for_screen(&mut rig, "requests  2").await;
+    // Its suggested key `n`: Note this host. The row is marked and the
+    // notice is the plugin's, attributed.
+    app.keys("n");
+    app.wait_for_screen(&mut rig, "api.shop.test:8080  2  noted")
         .await;
+    wait_until(&mut app, &mut rig, "the notice", |a| {
+        a.toast() == "◇ hexe.demo: noted api.shop.test:8080"
+    })
+    .await;
+    app.wait_for_screen(&mut rig, "[ Clear the note ]").await;
+    // Enter activates the row: the note flips back.
+    app.keys("enter");
+    // (A toast is cut at 44 cells: the plugin's id is never what goes.)
+    wait_until(&mut app, &mut rig, "the note cleared", |a| {
+        a.toast()
+            .starts_with("◇ hexe.demo: note cleared on api.shop.test")
+    })
+    .await;
 
-        // Mouse: a click on the first row selects it.
-        let (x, y) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 0, .. } if *tool == id));
-        app.click(x, y);
-        app.wait_for_screen(&mut rig, "host      shop.test").await;
-        // A double click activates it.
-        app.tick(1000).dbl(x, y);
-        app.wait_for_screen(&mut rig, "shop.test  1  noted").await;
-        // The button: Send to Recast. A tab is opened with
-        // the request; nothing is sent to anyone.
-        let history_before = history_rows(&rig).await;
-        let (x, y) = button(&app, &run(id, hexe_core::plugin::demo::DEMO_ACTION_RECAST));
-        app.click(x, y);
-        wait_until(&mut app, &mut rig, "the Recast toast", |a| {
-            a.toast().starts_with("Sent to Recast #")
-        })
+    // Mouse: a click on the first row selects it.
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Row { tool, row: 0, .. } if *tool == id));
+    app.click(x, y);
+    app.wait_for_screen(&mut rig, "host      shop.test").await;
+    // A double click activates it.
+    app.tick(1000).dbl(x, y);
+    app.wait_for_screen(&mut rig, "shop.test  1  noted").await;
+    // The button: Send to Recast. A tab is opened with
+    // the request; nothing is sent to anyone.
+    let history_before = history_rows(&rig).await;
+    let (x, y) = button(&app, &run(id, hexe_core::plugin::demo::DEMO_ACTION_RECAST));
+    app.click(x, y);
+    wait_until(&mut app, &mut rig, "the Recast toast", |a| {
+        a.toast().starts_with("Sent to Recast #")
+    })
+    .await;
+    assert_eq!(app.active_tab(), id, "the user stays on the plugin tab");
+    // The `[ ⋯ ]` menu, then its third row by keyboard: a finding
+    // draft, said with the plugin's name.
+    let (x, y) = button(&app, &Action::PluginViewActions);
+    app.click(x, y).settle();
+    assert!(
+        app.screen().contains("Record as a finding"),
+        "{}",
+        app.screen()
+    );
+    app.keys("down down enter");
+    wait_until(&mut app, &mut rig, "the finding toast", |a| {
+        a.toast()
+            .starts_with("◇ hexe.demo: finding draft · Host seen")
+    })
+    .await;
+    // `g` was suggested for it and is the list's Go to top: listed in
+    // Extensions as taken, and still Go to top here.
+    app.keys("down g");
+    assert_eq!(tab(&app, id).selected(0), 0);
+    app.pump(&mut rig, std::time::Duration::from_millis(300))
         .await;
-        assert_eq!(app.active_tab(), id, "the user stays on the plugin tab");
-        // The `[ ⋯ ]` menu, then its third row by keyboard: a finding
-        // draft, said with the plugin's name.
-        let (x, y) = button(&app, &Action::PluginViewActions);
-        app.click(x, y).settle();
-        assert!(
-            app.screen().contains("Record as a finding"),
-            "{}",
-            app.screen()
-        );
-        app.keys("down down enter");
-        wait_until(&mut app, &mut rig, "the finding toast", |a| {
-            a.toast()
-                .starts_with("◇ hexe.demo: finding draft · Host seen")
-        })
-        .await;
-        // `g` was suggested for it and is the list's Go to top: listed in
-        // Extensions as taken, and still Go to top here.
-        app.keys("down g");
-        assert_eq!(tab(&app, id).selected(0), 0);
-        app.pump(&mut rig, std::time::Duration::from_millis(300))
-            .await;
-        assert_eq!(
-            history_rows(&rig).await,
-            history_before,
-            "send-to-tool never sends"
-        );
-        // Recast holds the request the plugin handed over.
-        app.act(Action::SelectTab(ToolId::Recast.tab())).settle();
-        let screen = app.screen();
-        assert!(screen.contains("GET /cart HTTP/1.1"), "{screen}");
-        assert!(screen.contains("shop.test"), "{screen}");
-        // Extensions: the keys, the lost one, the finding in the log.
-        app.act(Action::SelectTab(ToolId::Extensions.tab()))
-            .settle();
-        let screen = app.screen();
-        assert!(screen.contains("n → "), "{screen}");
-        assert!(screen.contains("suggested"), "{screen}");
-        // The shipped demo suggests no key that loses (UX review 4).
-        assert!(!screen.contains('✗'), "{screen}");
-        assert!(!screen.contains("taken"), "{screen}");
-        assert!(!app.state.plugin_key_lost);
-        assert!(screen.contains("1 finding"), "{screen}");
-        rig.shutdown(std::time::Duration::from_secs(5)).await;
-    }
+    assert_eq!(
+        history_rows(&rig).await,
+        history_before,
+        "send-to-tool never sends"
+    );
+    // Recast holds the request the plugin handed over.
+    app.act(Action::SelectTab(ToolId::Recast.tab())).settle();
+    let screen = app.screen();
+    assert!(screen.contains("GET /cart HTTP/1.1"), "{screen}");
+    assert!(screen.contains("shop.test"), "{screen}");
+    // Extensions: the keys, the lost one, the finding in the log.
+    app.act(Action::SelectTab(ToolId::Extensions.tab()))
+        .settle();
+    let screen = app.screen();
+    assert!(screen.contains("n → "), "{screen}");
+    assert!(screen.contains("suggested"), "{screen}");
+    // The shipped demo suggests no key that loses (UX review 4).
+    assert!(!screen.contains('✗'), "{screen}");
+    assert!(!screen.contains("taken"), "{screen}");
+    assert!(!app.state.plugin_key_lost);
+    assert!(screen.contains("1 finding"), "{screen}");
+    rig.shutdown(std::time::Duration::from_secs(5)).await;
 }
 
 /// A view with nothing in it: the demo's actions are there, disabled, and
@@ -4327,35 +3744,30 @@ fn a_plugin_cannot_suggest_its_way_onto_the_keys_that_get_you_out() {
     for (i, k) in keys.iter().enumerate() {
         s = s.key(*k, format!("grab_{i}"));
     }
-    for lens in [false, true] {
-        let mut m = notes_model(1);
-        m.actions = (0..keys.len())
-            .map(|i| ActionDecl::new(format!("grab_{i}"), format!("Grab {i}")))
-            .collect();
-        let (app, id) = shown(100, 24, lens, s.clone(), m);
-        let chain = app.chain();
-        let mut taken = Vec::new();
-        for k in keys {
-            let c: crate::keymap::KeyChord = k.parse().unwrap();
-            if matches!(
-                app.state.keymap.lookup(&chain, &c),
-                Some(Action::PluginView { tab, .. }) if *tab == id
-            ) {
-                taken.push(k);
-            }
+    let mut m = notes_model(1);
+    m.actions = (0..keys.len())
+        .map(|i| ActionDecl::new(format!("grab_{i}"), format!("Grab {i}")))
+        .collect();
+    let (app, id) = shown(100, 24, s.clone(), m);
+    let chain = app.chain();
+    let mut taken = Vec::new();
+    for k in keys {
+        let c: crate::keymap::KeyChord = k.parse().unwrap();
+        if matches!(
+            app.state.keymap.lookup(&chain, &c),
+            Some(Action::PluginView { tab, .. }) if *tab == id
+        ) {
+            taken.push(k);
         }
-        assert!(
-            taken.is_empty(),
-            "lens={lens}: a plugin took {taken:?} in {chain:?}"
-        );
     }
+    assert!(taken.is_empty(), "a plugin took {taken:?} in {chain:?}");
 }
 
 /// QA (TV4 review): dragging the gutter between a plugin tab's panes
 /// resizes them through the `HitMap` and tells the plugin nothing.
 #[test]
 fn dragging_the_gutter_resizes_the_panes_and_says_nothing() {
-    let (mut app, id) = shown(100, 24, true, notes_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
     sent(&mut app, id);
     let before = app.state.tools.view(id).unwrap().panes().current_ratio();
     let (x, y) =
@@ -4383,7 +3795,7 @@ fn hinted_spec() -> ViewSpec {
 #[test]
 fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
     for (w, h) in [(80, 24), (160, 40)] {
-        let (mut app, id) = shown(w, h, true, hinted_spec(), notes_model(1));
+        let (mut app, id) = shown(w, h, hinted_spec(), notes_model(1));
         let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(
             top.contains("◇ Host notes  in Findings"),
@@ -4409,12 +3821,9 @@ fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
         app.act(Action::SelectTab(id)).settle();
         assert_eq!(app.active_tab(), id);
     }
-    // No hint, no crumb; the classic strip has none either.
-    let (app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
+    // No hint, no crumb.
+    let (app, _) = shown(80, 24, notes_spec(), notes_model(1));
     assert!(!app.screen().contains("in Findings"), "{}", app.screen());
-    let (app, _) = shown(80, 24, false, hinted_spec(), notes_model(1));
-    let strip: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-    assert!(!strip.contains("in Findings"), "{strip:?}");
 }
 
 /// UX review TV5 #3, by keyboard: from the hinted tab the navigation menu
@@ -4422,7 +3831,7 @@ fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
 #[test]
 fn the_navigation_menu_lists_the_lens_from_a_hinted_tab() {
     use crate::shell::quick_menu::{QuickKind, ShellCmd};
-    let (mut app, id) = shown(80, 24, true, hinted_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 24, hinted_spec(), notes_model(1));
     assert_eq!(app.active_tab(), id);
     let go = crate::shell::lens::Lens::Findings.go_action();
     let opens = crate::shell::lens::Lens::Findings.opens();
@@ -4467,7 +3876,7 @@ fn top_row_at(app: &App, id: TabId, w: u16) -> String {
 /// `[ ⋯ ]`, then the crumb (whole), then nothing more of the chip's side.
 #[test]
 fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
-    let (app, id) = shown(100, 24, true, hinted_spec(), actions_model(1));
+    let (app, id) = shown(100, 24, hinted_spec(), actions_model(1));
     let mut seen_without = false;
     let mut seen_with = false;
     for w in (22..=100).rev() {
@@ -4489,12 +3898,12 @@ fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
     assert!(seen_with && seen_without, "the crumb never gave way");
     // At every width the app draws (60 and up) the crumb is there.
     for w in [60, 80, 100] {
-        let (app, _) = shown(w, 24, true, hinted_spec(), actions_model(1));
+        let (app, _) = shown(w, 24, hinted_spec(), actions_model(1));
         let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
         assert!(top.contains("in Findings"), "{w}: {top:?}");
     }
     // At 80 it stands between the chip and the plugin id.
-    let (app, _) = shown(80, 24, true, hinted_spec(), notes_model(1));
+    let (app, _) = shown(80, 24, hinted_spec(), notes_model(1));
     let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(top.contains("in Findings   host-notes"), "{top:?}");
 }
@@ -4547,13 +3956,13 @@ fn the_busy_toast_is_attributed_to_the_plugin() {
 fn a_busy_refusal_forgets_the_closing_reason() {
     use crate::tools::extensions::actions::ExtensionsCmd;
     // The control: asked for and carried out, it says `disabled`.
-    let (mut app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Disable)).settle();
     app.notice(views(Vec::new())).settle();
     assert_eq!(app.toast(), "◇ host-notes: disabled · its tab closed");
 
     // Refused as busy: the tab stays; when it later goes, nobody asked.
-    let (mut app, id) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 24, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Disable)).settle();
     app.notice(busy(PLUGIN)).settle();
     assert_eq!(app.toast(), "◇ host-notes: busy · still starting");
@@ -4564,7 +3973,7 @@ fn a_busy_refusal_forgets_the_closing_reason() {
     // A reason is never kept past the tab it was about either: the tab
     // goes while the user is elsewhere (no toast), comes back, and its
     // next close is not blamed on the old request.
-    let (mut app, id) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (mut app, id) = shown(80, 24, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Unload)).settle();
     app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
     let toasts = app.toasts_shown();
@@ -4635,7 +4044,7 @@ fn elsewhere_a_lifecycle_command_only_goes_to_extensions_and_says_to_pick() {
     app.act(Action::Extensions(ExtensionsCmd::Load)).settle();
     assert_eq!(app.active(), ToolId::Proxy);
     // On a plugin tab the command is for the plugin that owns the tab.
-    let (mut app, _) = shown(80, 24, true, notes_spec(), notes_model(1));
+    let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
     app.act(Action::Extensions(ExtensionsCmd::Reload)).settle();
     assert_ne!(app.toast(), "Reload plugin: select a plugin here first");
 }
@@ -4650,30 +4059,28 @@ fn the_more_cols_cell_is_no_target() {
         .map(|c| StyledLine::plain(format!("value-{c:02}")))
         .collect();
     let wide = ViewModel::new(1, vec![PaneModel::table(columns, vec![cells; 3])]);
-    for lens in [false, true] {
-        let (mut app, id) = shown(80, 24, lens, table_spec(), wide.clone());
-        let screen = app.screen();
-        let (y, line) = screen
-            .lines()
-            .enumerate()
-            .find(|(_, l)| l.contains(" cols"))
-            .unwrap_or_else(|| panic!("no `+N cols`: {screen}"));
-        let x = line
-            .char_indices()
-            .position(|(i, _)| line[i..].starts_with('+'))
-            .expect("the cell");
-        let (x, y) = (u16::try_from(x).unwrap(), u16::try_from(y).unwrap());
-        let target = app.hits().hit(x + 1, y).cloned();
-        assert!(
-            !matches!(target, Some(HitTarget::Button(_) | HitTarget::Row { .. })),
-            "{target:?}"
-        );
-        let toasts = app.toasts_shown();
-        app.click(x + 1, y).settle();
-        assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
-        assert_eq!(app.active_tab(), id);
-        assert!(app.state.overlay.is_none(), "{}", app.screen());
-    }
+    let (mut app, id) = shown(80, 24, table_spec(), wide.clone());
+    let screen = app.screen();
+    let (y, line) = screen
+        .lines()
+        .enumerate()
+        .find(|(_, l)| l.contains(" cols"))
+        .unwrap_or_else(|| panic!("no `+N cols`: {screen}"));
+    let x = line
+        .char_indices()
+        .position(|(i, _)| line[i..].starts_with('+'))
+        .expect("the cell");
+    let (x, y) = (u16::try_from(x).unwrap(), u16::try_from(y).unwrap());
+    let target = app.hits().hit(x + 1, y).cloned();
+    assert!(
+        !matches!(target, Some(HitTarget::Button(_) | HitTarget::Row { .. })),
+        "{target:?}"
+    );
+    let toasts = app.toasts_shown();
+    app.click(x + 1, y).settle();
+    assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
+    assert_eq!(app.active_tab(), id);
+    assert!(app.state.overlay.is_none(), "{}", app.screen());
 }
 
 /// UX review TV5 #4: the misbehaving demos say what they are: in the tab
@@ -4694,36 +4101,71 @@ fn the_debug_aids_say_they_are_test_aids() {
         .view_model(faulty::FAULTY_ID, &view.spec.id)
         .unwrap();
     assert_eq!(host.views()[0].meta.name, "Demo faults (HEXE_DEMO_PLUGINS)");
-    for lens in [false, true] {
-        let mut app = App::sized(100, 24);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        app.notice(views(vec![row(faulty::FAULTY_ID, view.spec.clone())]));
-        let id = tab_of(&app, faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID);
-        app.act(Action::SelectTab(id));
-        app.notice(model(faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID, m.clone()));
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("Fault states · test aid"), "{screen}");
-        // The body's first line, above the heading, in `warn`.
-        let aid = screen
-            .lines()
-            .position(|l| l.contains("Test aid · panics and stalls on purpose"))
-            .unwrap_or_else(|| panic!("no aid line: {screen}"));
-        // The view's own heading comes right after it.
-        let heading = screen.lines().nth(aid + 1).unwrap_or_default();
-        assert!(heading.contains("Fault states"), "{screen}");
-        // In the `warn` role (the style runs follow the text line).
-        let styled = app.styled();
-        let at = styled
-            .lines()
-            .position(|l| l.contains("Test aid · panics"))
-            .unwrap_or_else(|| panic!("{styled}"));
-        let runs = styled.lines().nth(at + 1).unwrap_or_default();
-        assert!(runs.contains("warn"), "{runs}");
-    }
+    let mut app = App::sized(100, 24);
+    app.lens();
+    app.notice(views(vec![row(faulty::FAULTY_ID, view.spec.clone())]));
+    let id = tab_of(&app, faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID);
+    app.act(Action::SelectTab(id));
+    app.notice(model(faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID, m.clone()));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("Fault states · test aid"), "{screen}");
+    // The body's first line, above the heading, in `warn`.
+    let aid = screen
+        .lines()
+        .position(|l| l.contains("Test aid · panics and stalls on purpose"))
+        .unwrap_or_else(|| panic!("no aid line: {screen}"));
+    // The view's own heading comes right after it.
+    let heading = screen.lines().nth(aid + 1).unwrap_or_default();
+    assert!(heading.contains("Fault states"), "{screen}");
+    // In the `warn` role (the style runs follow the text line).
+    let styled = app.styled();
+    let at = styled
+        .lines()
+        .position(|l| l.contains("Test aid · panics"))
+        .unwrap_or_else(|| panic!("{styled}"));
+    let runs = styled.lines().nth(at + 1).unwrap_or_default();
+    assert!(runs.contains("warn"), "{runs}");
+}
+
+/// Playtest A3 "everywhere": a text pane and a key/value pane longer than
+/// their body draw a bar in their right padding cell (the text never
+/// reaches it); a drag scrolls the pane by line.
+#[test]
+fn a3_text_and_key_value_panes_have_a_bar_that_drags() {
+    let m = ViewModel::new(
+        3,
+        vec![
+            PaneModel::key_value(
+                (0..40)
+                    .map(|n| (format!("key {n}"), StyledLine::plain(format!("value {n}"))))
+                    .collect(),
+            ),
+            PaneModel::text(
+                (0..60)
+                    .map(|n| StyledLine::plain(format!("log line {n} with some words")))
+                    .collect(),
+            ),
+        ],
+    );
+    let (mut app, id) = shown(80, 24, details_spec(), m.clone());
+    let bars: Vec<(ratatui::layout::Rect, crate::hit::ScrollBar)> = app
+        .hits()
+        .regions()
+        .iter()
+        .filter_map(|(r, t)| match t {
+            HitTarget::ScrollBar(b) => Some((*r, **b)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bars.len(), 2, "{}", app.screen());
+    assert_screen!(app, "a3_plugin_text_panes_bar");
+    let (track, b) = bars[1];
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    app.drag((track.x, track.y + t.pos), (track.x, 23));
+    assert!(app.screen().contains("log line 59"), "{}", app.screen());
+    let _ = tab(&app, id);
+    let (wide, _) = shown(140, 40, details_spec(), m);
+    assert_screen!(wide, "a3_plugin_text_panes_bar");
 }

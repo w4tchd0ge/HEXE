@@ -424,6 +424,7 @@ fn map_record(
         payload_id,
         custom_data,
         server: Some(domain.clone()),
+        provider: None,
     })
 }
 

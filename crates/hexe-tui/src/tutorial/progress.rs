@@ -53,10 +53,6 @@ pub struct Progress {
     pub tips: BTreeMap<String, TipMemory>,
     /// Practice tasks done (Q8).
     pub practice_done: Vec<String>,
-    /// The one-time "the lens shell is now the default" note (U7) is
-    /// settled: shown once, or not owed (a new user, an explicit
-    /// `[ui] shell`). Not tutorial progress: [`Progress::reset`] keeps it.
-    pub shell_default_noted: bool,
 }
 
 /// How the file read.
@@ -112,9 +108,7 @@ impl Progress {
     /// `[tutorial] mode` in `config.toml` and stays, so the question does
     /// not return.
     pub fn reset(&mut self) {
-        let noted = self.shell_default_noted;
         *self = Progress::default();
-        self.shell_default_noted = noted;
     }
 
     /// True if tip `id` may show once more: not dismissed and shown fewer
@@ -280,6 +274,26 @@ mod tests {
             Some(dir.path().join("tutorial.toml"))
         );
         assert_eq!(path_in(None), None);
+    }
+
+    /// ST0 review: a state file written before ST0 carries the removed
+    /// `shell_default_noted` key (the U7 note); it still reads, with the
+    /// rest of the progress kept, and is not set aside as `.bad`.
+    #[test]
+    fn a_state_file_with_the_removed_shell_note_key_still_reads() {
+        let text = "version = 1\nanswered = true\nshell_default_noted = true\n\
+                    chapters_done = [\"traffic\"]\n";
+        let p = Progress::parse(text).unwrap();
+        assert!(p.answered);
+        assert_eq!(p.chapters_done, vec!["traffic".to_owned()]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tutorial.toml");
+        std::fs::write(&path, text).unwrap();
+        assert!(
+            matches!(load(&path), Loaded::Read(r) if r.answered),
+            "read, not .bad"
+        );
+        assert!(!p.to_toml().contains("shell_default_noted"));
     }
 
     #[test]

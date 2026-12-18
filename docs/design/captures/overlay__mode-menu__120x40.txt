@@ -18,7 +18,7 @@
     6 GET    /search?q=hexe&sor┃  Intercept          hold requests · now off         ^T ┃
     5 GET    /account          ┃                                                        ┃
     4 POST   /login            ┃  Esc leaves any mode                                   ┃
-    2 GET    /static/app.js    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────── raw  hex  render ─
+    2 GET    /static/app.js    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛─── raw  decoded  hex  render ─
     1 GET    /                                 200   481 │  1 HTTP/1.1 201 Created
                                                          │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT

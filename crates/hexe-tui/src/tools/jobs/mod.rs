@@ -32,6 +32,8 @@
 
 pub mod actions;
 pub mod browser;
+mod edit;
+mod find;
 pub mod form;
 pub mod notify;
 pub(crate) mod render;
@@ -44,12 +46,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use hexe_core::jobs::{
-    JobId, JobLive, JobMeta, JobRecord, JobRequest, JobScope, JobState, JobSummary, OutputLine,
+    JobId, JobLive, JobRecord, JobRequest, JobScope, JobState, JobSummary, OutputLine,
     ScopeOverride, OUTPUT_FILE,
 };
-use hexe_core::tools::{
-    CidrBlock, Decision, TargetPolicy, ToolOptions, ToolRegistry, ToolRunner, ToolTarget,
-};
+use hexe_core::tools::{CidrBlock, Decision, TargetPolicy, ToolOptions, ToolRegistry, ToolTarget};
 use ratatui::layout::Rect;
 
 use self::actions::JobsCmd;
@@ -81,6 +81,10 @@ const SLOT_ROWS: usize = 0;
 const SLOT_TEXT: usize = 1;
 /// Layout-note slot of the Results rows (below their head lines).
 const SLOT_BODY: usize = 2;
+/// `Edit command…` beside `Add to scope` (PT-G2.3: four buttons fit).
+const EDIT_SHORT: &str = "Edit…";
+/// Layout-note slot of the typed Edit command's fields (PT-G2.3).
+pub(crate) const SLOT_EDIT_FIELDS: usize = 3;
 
 /// Output lines the pane keeps for the shown job (the engine keeps
 /// `[jobs] scrollback_lines`; this only bounds the UI's copy).
@@ -125,7 +129,7 @@ const DONE_HINTS: &[Hint] = &[HINT_RERUN, HINT_RESULTS, HINT_NEW];
 const ACTIVE_HINTS_RESULTS: &[Hint] = &[HINT_CANCEL, HINT_NEW, HINT_OUTPUT];
 const DONE_HINTS_RESULTS: &[Hint] = &[HINT_RERUN, HINT_OUTPUT, HINT_NEW];
 /// L1: a job whose output went into Target › Services.
-const HINT_SERVICES: Hint = Hint::new(Action::Jobs(JobsCmd::ShowInServices), "Services");
+const HINT_SERVICES: Hint = Hint::new(Action::Jobs(JobsCmd::ShowInServices), "Map");
 const IMPORTED_HINTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_RESULTS, HINT_NEW];
 const IMPORTED_HINTS_RESULTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_OUTPUT, HINT_NEW];
 /// F1: the Results cursor is on a row that names a URL.
@@ -324,6 +328,9 @@ impl Shown {
 enum Pending {
     /// Run this vetted request.
     Run(Box<JobRequest>),
+    /// Run this vetted request from the form; its command can be edited
+    /// (PT-G2.3).
+    RunForm(Box<edit::FormAsk>),
     /// Cancel this running job.
     Cancel(JobId),
     /// Launch HEXE's browser with this plan (Q10).
@@ -368,6 +375,8 @@ pub struct Jobs {
     /// The lower pane's text selection (playtest A5): the Render view's
     /// model over this pane's lines.
     pub sel: crate::render_view::select::TextSelection,
+    /// The find field of the lower pane, while open (playtest F2).
+    find: Option<find::Find>,
     /// The result under the cursor in Results (playtest F1).
     pub result_cursor: usize,
     /// The first result drawn in Results.
@@ -385,6 +394,9 @@ pub struct Jobs {
     waits: Waits,
     /// The Run a tool form, while open.
     pub form: Option<RunForm>,
+    /// The typed Edit command of a form run's confirm, while open
+    /// (PT-G2.3).
+    pub editing: Option<edit::Editing>,
     questions: Questions<Pending>,
     /// "Now" for durations of running jobs (refreshed every second).
     pub clock: SystemTime,
@@ -401,6 +413,9 @@ pub struct Jobs {
     /// The job the last end or queued toast named: `jobs.show` goes to
     /// it (L2 UX 1).
     pub told: Option<JobId>,
+    /// A job asked for by a Map card's job row (playtest F4) before the
+    /// list held it: selected when the list arrives.
+    want: Option<JobId>,
     /// Running jobs' lines in progress and progress (L2), by job.
     pub live: HashMap<JobId, JobLive>,
     /// The adapters the form offers: the built-ins and every valid
@@ -436,6 +451,7 @@ impl Default for Jobs {
             text_area: Rect::default(),
             body_area: Rect::default(),
             sel: crate::render_view::select::TextSelection::default(),
+            find: None,
             result_cursor: 0,
             result_top: 0,
             wrap: true,
@@ -448,6 +464,7 @@ impl Default for Jobs {
             record: None,
             waits: Waits::default(),
             form: None,
+            editing: None,
             questions: Questions::default(),
             clock: SystemTime::now(),
             next_tick: None,
@@ -456,6 +473,7 @@ impl Default for Jobs {
             ended: notify::Ended::default(),
             quiet: notify::Quiet::default(),
             told: None,
+            want: None,
             live: HashMap::new(),
             registry: ToolRegistry::builtin(),
             form_tools: FormTool::builtins(),
@@ -472,6 +490,20 @@ impl Default for Jobs {
 /// The engine as a [`JobsPort`].
 fn port_of(cx: &ToolCx) -> Option<EngineHandle> {
     cx.engine().cloned()
+}
+
+/// Where `[ Show in Map ]` goes (L1, playtest F4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MapTarget {
+    /// The hosts of an nmap job's import.
+    Import(i64),
+    /// The host or service a job's results were filed under.
+    Entry(hexe_core::jobs::MapEntry),
+}
+
+/// The toast for a job the list does not hold (playtest F4).
+fn not_listed(id: JobId) -> String {
+    format!("Job #{} is not in the Jobs list", id.0)
 }
 
 /// `n job(s)`.
@@ -661,6 +693,16 @@ impl Jobs {
                         .map(|r| r.id)
                         .collect();
                     self.live.retain(|id, _| running.contains(id));
+                    // Playtest F4: a job a Map card asked for comes first.
+                    if let Some(want) = self.want.take() {
+                        if self.position(want).is_some() {
+                            self.selected = Some(want);
+                            self.lower = Lower::Output;
+                            self.panes.set_focus(TABLE);
+                        } else {
+                            cx.toast(not_listed(want), ToastLevel::Info);
+                        }
+                    }
                     let keep = self.selected.filter(|id| self.position(*id).is_some());
                     match keep {
                         Some(id) => {
@@ -801,7 +843,7 @@ impl Jobs {
         let tail = if tool.is_some() {
             "retype what it needs"
         } else {
-            "run its action again from Target › Services"
+            "run its action again from Map › surface"
         };
         form.note = Some(format!(
             "Job {} held a secret, so its command was not kept · {tail}. It ran as: {}",
@@ -890,6 +932,20 @@ impl Jobs {
                 self.lower = Lower::Output;
             }
             JobsCmd::ShowInServices => self.show_in_services(cx),
+            JobsCmd::RunFromHere => match self.run_from_here_target() {
+                Ok(edit::FromHere::Service(from)) => {
+                    cx.request(AppRequest::RunFromHere(Box::new(from)));
+                }
+                // A Run a tool job: the form again, on the folder.
+                Ok(edit::FromHere::Form(target)) => {
+                    cx.request(AppRequest::RunToolForm {
+                        tool: "ffuf",
+                        target,
+                    });
+                }
+                Err(why) => cx.toast(format!("Not here · {why}"), ToastLevel::Info),
+            },
+            JobsCmd::FindNext | JobsCmd::FindPrev | JobsCmd::FindClose => self.find_command(cmd),
             JobsCmd::ToggleWrap => {
                 self.wrap = !self.wrap;
                 self.shown.top_row = 0;
@@ -918,6 +974,12 @@ impl Jobs {
                 if let Some(f) = self.form.as_mut() {
                     f.pick_tool(usize::from(n));
                     f.focus = form::FormFocus::Tool;
+                }
+            }
+            JobsCmd::FormCheck => {
+                if let Some(f) = self.form.as_mut().filter(|f| f.wants_all_sources()) {
+                    f.focus = form::FormFocus::AllSources;
+                    f.toggle_all_sources();
                 }
             }
         }
@@ -995,6 +1057,14 @@ impl Jobs {
             "You see the exact command before it runs".to_owned(),
             "Out-of-scope targets ask first · excluded never run".to_owned(),
         ])
+    }
+
+    /// The open form's tool id and target text (tests).
+    #[cfg(test)]
+    pub(crate) fn form_for_test(&self) -> Option<(String, String)> {
+        self.form
+            .as_ref()
+            .map(|f| (f.tool_id().to_owned(), f.target.text().to_owned()))
     }
 
     fn open_form(&mut self, port: Option<&dyn JobsPort>) {
@@ -1151,7 +1221,11 @@ impl Jobs {
                 return;
             }
         };
-        let mut opts = ToolOptions::default();
+        let mut opts = ToolOptions {
+            // PT-G2.2: subfinder's `All sources` cleared leaves `-all` out.
+            args: form.tool_args(),
+            ..ToolOptions::default()
+        };
         if form.wants_wordlist() {
             if wordlist_text.is_empty() {
                 form.error = Some("Type a wordlist path".to_owned());
@@ -1164,45 +1238,16 @@ impl Jobs {
             form.error = Some("The engine is still starting".to_owned());
             return;
         };
-        let policy = port.policy();
-        let prepared =
-            match ToolRunner::default().prepare(tool.as_ref(), &target, &opts, policy.as_ref()) {
-                Ok(p) => p,
-                Err(e) => {
-                    form.error = Some(capitalised(&e.to_string()));
-                    return;
-                }
-            };
-        if prepared.decision() == Decision::Denied {
-            form.error = Some(denied_text(&target_text));
-            return;
+        let run = edit::FormEdit {
+            tool,
+            target,
+            opts,
+            edited: false,
+        };
+        match run.request(port.policy().as_ref()) {
+            Ok((request, own)) => self.ask_form_run(request, own, run, cx),
+            Err(why) => form.error = Some(why),
         }
-        let hosts: Vec<String> = prepared
-            .host_decisions()
-            .iter()
-            .map(|(h, _)| h.clone())
-            .collect();
-        // The target's own verdict, without any retargeting extra args.
-        let own = prepared
-            .host_decisions()
-            .iter()
-            .map(|(_, d)| *d)
-            .reduce(Decision::combine)
-            .unwrap_or(prepared.decision());
-        let label = tool.id().to_owned();
-        let mut meta = JobMeta::new(
-            tool.id(),
-            label,
-            target.value(),
-            hosts,
-            JobScope {
-                decision: prepared.decision(),
-                overridden: None,
-            },
-        );
-        meta.parser = Some(tool);
-        let request = JobRequest::new(prepared.spec().clone(), meta);
-        self.ask_run(request, own, Ask::First, cx);
     }
 
     /// Checks a re-run's target against the current scope, then asks.
@@ -1289,6 +1334,29 @@ impl Jobs {
 
     /// The exact-command confirmation ([`run_dialog`]).
     fn ask_run(&mut self, request: JobRequest, own: Decision, ask: Ask, cx: &mut ToolCx) {
+        self.ask_run_with(request, own, ask, None, cx);
+    }
+
+    /// The confirmation of a run from the form (PT-G2.3): `Edit command…`
+    /// opens the typed dialog when the tool has a form definition.
+    fn ask_form_run(
+        &mut self,
+        request: JobRequest,
+        own: Decision,
+        run: edit::FormEdit,
+        cx: &mut ToolCx,
+    ) {
+        self.ask_run_with(request, own, Ask::First, Some(run), cx);
+    }
+
+    fn ask_run_with(
+        &mut self,
+        request: JobRequest,
+        own: Decision,
+        ask: Ask,
+        run: Option<edit::FormEdit>,
+        cx: &mut ToolCx,
+    ) {
         // Escaped, not `·` (QA-157).
         let label = escaped_text(&request.meta.label);
         let title = match ask {
@@ -1303,6 +1371,11 @@ impl Jobs {
                 request.meta.target
             ));
         }
+        // PT-G2.3: an edited command says so (as a service action's does).
+        let editable = run.as_ref().is_some_and(edit::FormEdit::editable);
+        if run.as_ref().is_some_and(|r| r.edited) {
+            notes.push(crate::tools::target::run::ONCE_NOTE.to_owned());
+        }
         let mut d = run_dialog(ToolId::Tools, &request, own, title, notes, None, None);
         // CQ-2: a CIDR target says what it covers; a wide one is called
         // out, and in scope or not it is never one Enter away.
@@ -1310,13 +1383,30 @@ impl Jobs {
         guard_wide_range(&mut d, &request);
         // CQ-4: an out-of-scope host can be added from the question. It
         // runs nothing: the form stays, and its next review is in scope.
-        if own != Decision::Allowed && scope_host(&request).is_some() {
+        let add = own != Decision::Allowed && scope_host(&request).is_some();
+        // PT-G2.3: the typed Edit command, first of the extras (`E`);
+        // `Edit…` beside `Add to scope`, so the four buttons fit the
+        // dialog at 60 columns (a review dialog that does not fit cannot
+        // be confirmed).
+        if editable {
+            let label = if add {
+                EDIT_SHORT
+            } else {
+                crate::tools::target::run::EDIT_COMMAND
+            };
+            d = d.with_extra(label, 'e');
+        }
+        if add {
             // 50 cells: it fits the dialog at 60 columns too.
             d = d.with_extra(ADD_TO_SCOPE, 'a');
             d.keys = "Tab, Enter runs it · A adds to scope · Esc cancels".to_owned();
             d.message.push(ADD_TO_SCOPE_LINE.to_owned());
         }
-        self.questions.ask(&d, Pending::Run(Box::new(request)));
+        let pending = match run {
+            Some(run) => Pending::RunForm(Box::new(edit::FormAsk { request, own, run })),
+            None => Pending::Run(Box::new(request)),
+        };
+        self.questions.ask(&d, pending);
         cx.request(AppRequest::Confirm(Box::new(d)));
     }
 
@@ -1324,7 +1414,10 @@ impl Jobs {
 
     fn form_action(&mut self, action: &Action, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         // Clicks on the form's own controls arrive as commands.
-        if let Action::Jobs(cmd @ (JobsCmd::FormField(_) | JobsCmd::FormTool(_))) = action {
+        if let Action::Jobs(
+            cmd @ (JobsCmd::FormField(_) | JobsCmd::FormTool(_) | JobsCmd::FormCheck),
+        ) = action
+        {
             self.command(*cmd, port, cx);
             return;
         }
@@ -1409,6 +1502,31 @@ impl Jobs {
         self.shown.follow = next >= tail;
     }
 
+    /// A3: shows line (wrapped output) or result (Results) `to` at the
+    /// top, as the bar asks; false for the unwrapped output, whose bar
+    /// steps by lines like the wheel.
+    fn bar_to(&mut self, to: usize) -> bool {
+        match self.lower {
+            Lower::Results => {
+                let Some(last) = self.results().len().checked_sub(1) else {
+                    return true;
+                };
+                self.result_top = to.min(self.result_top_for(last, self.body_area));
+                true
+            }
+            Lower::Output if self.wrap => {
+                let cols = self.text_cols.max(1);
+                let end = wrapped_tail(&self.shown.lines, cols, self.follow_rows()).0;
+                let top = to.min(end);
+                self.shown.top = top;
+                self.shown.top_row = 0;
+                self.shown.follow = top >= end;
+                true
+            }
+            Lower::Output => false,
+        }
+    }
+
     /// [`Self::scroll_output`] over wrapped rows: the position is a line
     /// and a row within it; reaching the last screenful follows again.
     fn scroll_wrapped(&mut self, delta: i32) {
@@ -1460,8 +1578,8 @@ impl Jobs {
         let page = i32::from(self.text_rows.max(2)) - 1;
         let plain = |k: &crate::keymap::KeyChord| k.mods == Mods::NONE;
         match action {
-            // L1: Enter on Results is the `[ Show in Services ]` button.
-            Action::Confirm if self.lower == Lower::Results && self.shown_import_id().is_some() => {
+            // L1: Enter on Results is the `[ Show in Map ]` button.
+            Action::Confirm if self.lower == Lower::Results && self.map_target().is_some() => {
                 self.show_in_services(cx);
             }
             Action::ScrollUp => self.scroll_output(-1),
@@ -1499,6 +1617,18 @@ impl Jobs {
         port: Option<&dyn JobsPort>,
         cx: &mut ToolCx,
     ) -> Handled {
+        let handled = self.handle_inner(action, port, cx);
+        // Playtest F2: the matches follow whatever the action changed.
+        self.find_refresh();
+        handled
+    }
+
+    fn handle_inner(
+        &mut self,
+        action: &Action,
+        port: Option<&dyn JobsPort>,
+        cx: &mut ToolCx,
+    ) -> Handled {
         // HEXE's browser (Q10) is reached from anywhere, form open or not.
         if let Action::Browser(cmd) = action {
             self.browser_command(*cmd, cx);
@@ -1511,9 +1641,18 @@ impl Jobs {
         }
         // CQ-6: what the probe found since the last action (a cached read).
         self.sync_presence(port);
+        // PT-G2.3: the typed Edit command of a confirm takes every key.
+        if self.editing.is_some() {
+            self.edit_action(action, port, cx);
+            return Handled::Yes;
+        }
         // Show goes to a job even under the form (it stays open).
         if self.form.is_some() && !matches!(action, Action::Jobs(JobsCmd::Show)) {
             self.form_action(action, port, cx);
+            return Handled::Yes;
+        }
+        // Playtest F2: the find field of the lower pane.
+        if self.find_action(action) {
             return Handled::Yes;
         }
         match action {
@@ -1561,20 +1700,55 @@ impl Jobs {
         }
     }
 
-    /// The import the selected job's output went into (L1), if Target ›
-    /// Services can show its hosts.
-    pub fn shown_import_id(&self) -> Option<i64> {
-        self.selected_row()?.import.as_ref()?.import_id()
+    /// Where the selected job's results are in the Map: an nmap job's
+    /// import (L1), or the host or service another job's results were
+    /// filed under (playtest F4).
+    pub fn map_target(&self) -> Option<MapTarget> {
+        let import = self.selected_row()?.import.as_ref()?;
+        if let Some(id) = import.import_id() {
+            return Some(MapTarget::Import(id));
+        }
+        let entry = import.filed()?.entry.as_ref()?;
+        Some(MapTarget::Entry(entry.clone()))
     }
 
-    /// `[ Show in Services ]` (L1): Target › Services, the hosts of the
-    /// selected job's import selected.
+    /// `[ Show in Map ]` (L1, playtest F4): the Map, on the hosts of the
+    /// selected job's import or on the row its results went under.
     fn show_in_services(&mut self, cx: &mut ToolCx) {
-        match self.shown_import_id() {
-            Some(id) => cx.request(AppRequest::Run(Box::new(Action::Target(
+        match self.map_target() {
+            Some(MapTarget::Import(id)) => cx.request(AppRequest::Run(Box::new(Action::Target(
                 crate::tools::target::actions::TargetCmd::ServicesShowImport(id),
             )))),
-            None => cx.toast("This job imported nothing into Services", ToastLevel::Info),
+            Some(MapTarget::Entry(e)) => {
+                let node = match e.port {
+                    Some(port) => hexe_core::graph::NodeId::Service { host: e.host, port },
+                    None => hexe_core::graph::NodeId::Host(e.host),
+                };
+                cx.request(AppRequest::ShowGraphNode(Box::new(node)));
+            }
+            None => cx.toast("This job put nothing in the Map", ToastLevel::Info),
+        }
+    }
+
+    /// Selects job `id` with its output shown (playtest F4: a Map card's
+    /// job row); before the list has come, once it does.
+    fn show_job(&mut self, id: JobId, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
+        self.form = None;
+        if self.position(id).is_some() {
+            self.lower = Lower::Output;
+            self.select(id, port);
+            self.panes.set_focus(TABLE);
+            return;
+        }
+        if self.loaded {
+            cx.toast(not_listed(id), ToastLevel::Info);
+            return;
+        }
+        self.want = Some(id);
+        if self.waits.list.is_none() {
+            if let Some(port) = port {
+                self.waits.list = Some(port.list());
+            }
         }
     }
 
@@ -1612,6 +1786,13 @@ impl Jobs {
                 .into(),
             MenuItem::new(Action::Jobs(JobsCmd::CopyCommand))
                 .enabled_if(has, NO_JOB)
+                .into(),
+            // Playtest F4: back to where its results are in the Map.
+            MenuItem::new(Action::Jobs(JobsCmd::ShowInServices))
+                .enabled_if(
+                    self.map_target().is_some(),
+                    if has { "nothing in the Map" } else { NO_JOB },
+                )
                 .into(),
             MenuItem::new(Action::Jobs(JobsCmd::ToggleWrap))
                 .checked(self.wrap)
@@ -1920,6 +2101,11 @@ impl ToolView for Jobs {
         Some(self)
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
     }
@@ -1933,7 +2119,7 @@ impl ToolView for Jobs {
     }
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
-        if self.form.is_some() {
+        if self.form.is_some() || self.editing.is_some() || self.find_editing() {
             return vec![Context::TextInput, Context::Jobs];
         }
         if pane == TABLE {
@@ -1944,6 +2130,9 @@ impl ToolView for Jobs {
     }
 
     fn focused_title(&self) -> &'static str {
+        if self.editing.is_some() {
+            return crate::tools::target::edit_command::TITLE;
+        }
         if self.form.is_some() {
             return "Run a tool";
         }
@@ -1955,6 +2144,10 @@ impl ToolView for Jobs {
     }
 
     fn hints(&self) -> &'static [Hint] {
+        // PT-G2.3: the dialog's own help line says its keys.
+        if self.editing.is_some() {
+            return &[];
+        }
         if self.form.is_some() {
             return HINT_FORM;
         }
@@ -1964,14 +2157,26 @@ impl ToolView for Jobs {
             Some(_) if self.panes.focus() == OUTPUT && self.cursor_url().is_some() => URL_ROW_HINTS,
             Some(r) if !r.state.is_finished() && results => ACTIVE_HINTS_RESULTS,
             Some(r) if !r.state.is_finished() => ACTIVE_HINTS,
-            Some(_) if results && self.shown_import_id().is_some() => IMPORTED_HINTS_RESULTS,
-            Some(_) if self.shown_import_id().is_some() => IMPORTED_HINTS,
+            Some(_) if results && self.map_target().is_some() => IMPORTED_HINTS_RESULTS,
+            Some(_) if self.map_target().is_some() => IMPORTED_HINTS,
             Some(_) if results => DONE_HINTS_RESULTS,
             Some(_) => DONE_HINTS,
         }
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, _wheel: &Action, _cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
+        // PT-G2.3: the wheel scrolls the typed Edit command's fields.
+        if let Some(e) = self.editing.as_mut() {
+            e.dialog.scroll_by(delta);
+            return;
+        }
+        // A3: the wrapped output's bar is in lines and the Results bar in
+        // results, not rows: a drag says where to go.
+        if let (OUTPUT, Some((to, _))) = (pane, crate::ui::kit::scrollbar::asked(wheel)) {
+            if self.bar_to(usize::try_from(to).unwrap_or(usize::MAX)) {
+                return;
+            }
+        }
         if pane == TABLE {
             let rows = usize::from(self.table_rows.max(1));
             let max = self.rows.len().saturating_sub(rows);
@@ -2003,7 +2208,7 @@ impl ToolView for Jobs {
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
-        if self.form.is_some() {
+        if self.form.is_some() || self.editing.is_some() {
             return None;
         }
         let lower = match at {
@@ -2029,6 +2234,13 @@ impl ToolView for Jobs {
                         self.text_area = rect;
                     }
                     SLOT_BODY => self.body_area = rect,
+                    SLOT_EDIT_FIELDS => {
+                        if let Some(e) = self.editing.as_mut() {
+                            if e.dialog.set_view(rect.width, rect.height) {
+                                return true;
+                            }
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -2045,10 +2257,32 @@ impl ToolView for Jobs {
         self.notice(notice, port, cx);
     }
 
-    fn receive(&mut self, request: &AppRequest, _cx: &mut ToolCx) -> bool {
+    fn receive(&mut self, request: &AppRequest, cx: &mut ToolCx) -> bool {
         match request {
+            // Playtest I4: the form, preloaded; nothing runs.
+            AppRequest::RunToolForm { tool, target } => {
+                let port = port_of(cx);
+                let port = port.as_ref().map(|p| p as &dyn JobsPort);
+                self.probe_presence(port);
+                let tools = self.tools_with_presence(port);
+                let Some(at) = tools.iter().position(|t| t.id == *tool) else {
+                    cx.toast(
+                        format!("{tool} is not a tool of the Run a tool form"),
+                        ToastLevel::Warn,
+                    );
+                    return true;
+                };
+                self.form = Some(RunForm::with_tools(tools, at, target, &self.last_wordlist));
+                true
+            }
             AppRequest::QuietJobEnds(q) => {
                 self.quiet.apply(q);
+                true
+            }
+            AppRequest::ShowJob(id) => {
+                let port = port_of(cx);
+                let port = port.as_ref().map(|p| p as &dyn JobsPort);
+                self.show_job(*id, port, cx);
                 true
             }
             _ => false,
@@ -2074,7 +2308,13 @@ impl ToolView for Jobs {
 
 impl crate::tools::Modal for Jobs {
     fn modal_open(&self) -> bool {
-        self.form.is_some()
+        self.form.is_some() || self.editing.is_some()
+    }
+
+    /// PT-G2.3: the typed Edit command's tour and tip show over it, as
+    /// over the Map's (playtest G2).
+    fn modal_hosts_cards(&self) -> bool {
+        self.editing.is_some()
     }
 
     fn held(&self) -> Vec<String> {
@@ -2092,12 +2332,18 @@ impl crate::tools::Modal for Jobs {
     /// host goes into scope through Target's scope path (the first include
     /// asks, the change is undoable there). Nothing runs; the form stays
     /// open, and reviewing it again finds the host in scope.
-    fn on_dialog_extra(&mut self, id: DialogId, _n: u8, cx: &mut ToolCx) {
+    fn on_dialog_extra(&mut self, id: DialogId, n: u8, cx: &mut ToolCx) {
         let Some(what) = self.questions.answer(id) else {
             return;
         };
         match what {
             Pending::Run(request) => match scope_host(&request) {
+                Some(host) => cx.request(AppRequest::IncludeHost(host)),
+                None => cx.toast("Not run", ToastLevel::Info),
+            },
+            // PT-G2.3: `Edit command…` is the first extra when shown.
+            Pending::RunForm(ask) if n == 0 && ask.run.editable() => self.open_edit(*ask, cx),
+            Pending::RunForm(ask) => match scope_host(&ask.request) {
                 Some(host) => cx.request(AppRequest::IncludeHost(host)),
                 None => cx.toast("Not run", ToastLevel::Info),
             },
@@ -2214,6 +2460,8 @@ impl Jobs {
     /// [`ToolView::on_engine`] with an explicit port (tests).
     pub fn notice(&mut self, notice: &EngineNotice, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         self.notice_inner(notice, port, cx);
+        // Playtest F2: new lines are searched as they arrive.
+        self.find_refresh();
         // QA-473: a batch that ended with this notice is forgotten now.
         self.quiet.sweep();
     }
@@ -2327,8 +2575,12 @@ impl Jobs {
     /// Carries out a confirmed dialog.
     fn answered(&mut self, what: Pending, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         match what {
-            Pending::Run(request) => {
-                let mut request = *request;
+            Pending::Run(_) | Pending::RunForm(_) => {
+                let mut request = match what {
+                    Pending::RunForm(ask) => ask.request,
+                    Pending::Run(request) => *request,
+                    _ => return,
+                };
                 if request.meta.scope.decision == Decision::NeedsConfirmation {
                     request.meta.scope.overridden =
                         Some(ScopeOverride::now("confirmed in the run dialog"));

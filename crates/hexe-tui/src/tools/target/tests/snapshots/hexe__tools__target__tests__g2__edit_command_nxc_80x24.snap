@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/g2.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
+   ▼ www.example  192.0.2.10                                                    
+       22 ssh  OpenSSH 9.7p1                                                    
+▸      443 https  nginx 1.24.0 · not browsed · not in last scan                 
+ ┏ Edit command · nxc: host info · 192.0.2.10:445/tcp ━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃ ── ▾ Connection ────────────────────────────────────────────────────────── ┃ 
+ ┃   Timeout [     ]     SMB timeout [     ]     Jitter [e.g. 1-3]            ┃ 
+ ┃   [ ] No SMBv1 (--no-smbv1)                                                ┃ 
+ ┃ ── Raw arguments (anything else) ───────────────────────────────────────── ┃ 
+ ┃ [any other options, as you would type them                               ] ┃ 
+ ┃ Timeout: Seconds a connection may take in all (nxc's default: no limit).   ┃ 
+ ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
+ ┃ /usr/bin/nxc smb 192.0.2.10 --port 445                                     ┃ 
+ ┃           [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]            ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 443 https │ Intercept off

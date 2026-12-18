@@ -4,7 +4,7 @@
 **provisions and isolates the host themselves** — HEXE prescribes no qrexec/VM/Qubes mechanism.
 In HEXE's GUI they enter the **connection** (the Familiar's `host:port` + token) and HEXE
 **surfaces the fail-closed-egress (I1) posture**. HEXE's GUI may also, as a convenience, spawn a
-Docker container. Delegate the build to `ux-engineer` + `implementation-engineer` once approved.
+Docker container. Build it as an ordinary checklist item once approved (UX spec first, per `hexe-tui-design`).
 
 ## Where
 A **Connection** settings panel in the Familiar/Apprentice tab (keyboard-first, HEXE's normal
@@ -47,5 +47,5 @@ operator chooses, not a silent gap.)
 
 ## Status
 Both sub-questions resolved by the operator 2026-11-29 (red-warning-only; no lock). Ready to
-delegate to `ux-engineer` + `implementation-engineer` as a real item. Build note: keep the red
+build it as a real checklist item. Build note: keep the red
 banner persistent and the typed confirm per session — that visibility is load-bearing.

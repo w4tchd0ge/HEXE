@@ -252,11 +252,10 @@ reads from a later step. The evidence must say **which request planted what**.
 - Intrusive checks stay refused to the Apprentice (SC5 adds `stored-reflection`,
   `cache-poisoning-confirm`, `persistent-mass-assignment`, all intrusive).
 
-## 7. Lens and classic
+## 7. Lens
 
-- The params form and the diff mode are the same in both shells. Lens: the form dims the
-  rail-and-columns screen; classic dims the tab. The pair strip and step strip sit
-  between the pane's header rule (lens) / top border (classic) and the viewer text.
+- The params form dims the rail-and-columns screen. The pair strip and step strip sit
+  between the pane's header rule and the viewer text.
 - Lens rule of the viewer: `Issue · b response · #44` (`a header never repeats the bytes
   under it`: the status code is not repeated there). The step strip counts as the
   exchange header.

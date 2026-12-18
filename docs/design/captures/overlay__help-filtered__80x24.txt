@@ -3,22 +3,22 @@
 ┃› filter                                                                      ┃
 ┃ Here: global > proxy > history > list                                        ┃
 ┃                                                                              ┃
-┃ History table                                                                ┃
-┃   Clear history filters ·················································· x ┃
-┃                                                                              ┃
-┃ History table (mouse)                                                        ┃
-┃   Turn a filter chip on or off ·································· Click chip ┃
-┃                                                                              ┃
-┃ List                                                                         ┃
-┃   Search or filter ······················································· / ┃
-┃                                                                              ┃
-┃ ── Elsewhere · not active in this pane ──                                    ┃
-┃                                                                              ┃
-┃ Interactions                                                                 ┃
-┃   Clear Oracle filters ··················································· x ┃
-┃                                                                              ┃
-┃ Ritual results                                                               ┃
-┃   Clear results filters ·················································· x ┃
-┃                                                                              ┃
-┗ ↓ 23 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┃ History table                                                                █
+┃   Clear history filters ·················································· x █
+┃                                                                              █
+┃ History table (mouse)                                                        █
+┃   Turn a filter chip on or off ·································· Click chip █
+┃                                                                              █
+┃ List                                                                         █
+┃   Search or filter ······················································· / │
+┃                                                                              │
+┃ ── Elsewhere · not active in this pane ──                                    │
+┃                                                                              │
+┃ Interactions                                                                 │
+┃   Clear Oracle filters ··················································· x │
+┃                                                                              │
+┃ Ritual results                                                               │
+┃   Clear results filters ·················································· x │
+┃                                                                              │
+┗ ↓ 26 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 504
+assertion_line: 513
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
 ━ ▸ Request · 275 B ━━ brief  raw  hex ━│─ Response · 201 ─── raw  hex  render ─
-  1 POST /api/v1/cart HTTP/1.1          │ 10 line 1                             
-  2 Host: 127.0.0.1:9000                │ 11 line 2                             
-  3 User-Agent: Mozilla/5.0 (X11; Linux │ 12 line 3                             
-    x86_64) Firefox/131.0               │ 13 line 4                             
-  4 Accept: */*                         │ 14 line 5                             
-  5 Proxy-Connection: Keep-Alive        │ 15 line 6                             
-  6 Cookie: sid=c0ffee1234              │ 16 line 7                             
-  7 Content-Type: application/json      │ 17 line 8                             
-  8 Content-Length: 45                  │ 18 line 9                             
-  9                                     │ 19 line 10                            
- 10 {"sku":"A-1001","qty":3,"coupon":"WE│ 20 line 11                            
-    LCOME10"}                           │ 21 line 12                            
-                                        │ 22 line 13                            
-                                        │ 23 line 14                            
-                                        │ 24 line 15                            
-                                        │ 25 line 16                            
-                                        │ 26 line 17                            
-                                        │ 27 line 18                            
-                                        │ 28 line 19                            
-                                        │ 29 line 20                            
- 11/20 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu
+  1 POST /api/v1/cart HTTP/1.1          │  8 {"ok": true, "items": 3}          │
+  2 Host: 127.0.0.1:9000                │  9 line 0                            │
+  3 User-Agent: Mozilla/5.0 (X11; Linux │ 10 line 1                            │
+    x86_64) Firefox/131.0               │ 11 line 2                            │
+  4 Accept: */*                         │ 12 line 3                            │
+  5 Proxy-Connection: Keep-Alive        │ 13 line 4                            █
+  6 Cookie: sid=c0ffee1234              │ 14 line 5                            █
+  7 Content-Type: application/json      │ 15 line 6                            █
+  8 Content-Length: 45                  │ 16 line 7                            █
+  9                                     │ 17 line 8                            █
+ 10 {"sku":"A-1001","qty":3,"coupon":"WE│ 18 line 9                            │
+    LCOME10"}                           │ 19 line 10                           │
+                                        │ 20 line 11                           │
+                                        │ 21 line 12                           │
+                                        │ 22 line 13                           │
+                                        │ 23 line 14                           │
+                                        │ 24 line 15                           │
+                                        │ 25 line 16                           │
+                                        │ 26 line 17                           │
+                                        │ 27 line 18                           │
+ 11/20 │ Intercept off  1:1      ^R recast · Esc back · ^P palette · M-; menu

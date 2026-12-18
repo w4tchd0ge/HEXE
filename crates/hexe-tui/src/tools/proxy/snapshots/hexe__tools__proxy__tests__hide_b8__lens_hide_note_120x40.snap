@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/hide_tests.rs
-assertion_line: 687
+assertion_line: 590
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -14,7 +14,7 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                      No request selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                 Ctrl+R Recast · Alt+I Ritual                 
                                                          │                                                              
                                                          │                                                              
@@ -33,7 +33,7 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
@@ -42,4 +42,4 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
  assets hides 7: images, media, CSS, fonts, source maps  │                                                              
- 0/5 │ Intercept off       Enter open · F8 mode · ^R recast · M-I ritual · . pivot · ^G go to · ^P palette · Space menu
+ 0/5 │ Intercept off      Enter open · ^R recast · M-I ritual · . pivot · / filter · ^G go to · ^P palette · Space menu

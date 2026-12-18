@@ -319,53 +319,6 @@ fn cred_rows() -> (Target, Fake) {
     rows_with(vec![cred_entry(None)])
 }
 
-/// Fix-now 6: the credential submenu at 80×24 and 60×16 (the reason wins
-/// over the `for this host` tag, the label gives way first), the
-/// no-credentials info dialog and the argv confirm.
-#[test]
-fn snapshots_run_creds() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (60, 16)] {
-        let (t, _) = cred_rows();
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        app.keys("alt+m");
-        app.keys("enter");
-        app.keys("enter");
-        let screen = app.screen();
-        assert!(screen.contains("lab admin · CORP\\admin"), "{screen}");
-        assert!(screen.contains("credential unusable"), "{screen}");
-        assert!(screen.contains(run::FOR_HOST_TAG), "{screen}");
-        assert_screen!(app, "run_creds_submenu");
-    }
-    let (t, _) = rows_with(vec![cred_entry(Some(
-        hexe_core::actions::BlockReason::NoCredentials,
-    ))]);
-    let (h, _) = s3::selected(&t);
-    let (d, _) = run::blocked_dialog(
-        "nxc: smb login",
-        "nxc",
-        &hexe_core::actions::BlockReason::NoCredentials,
-        &h,
-        None,
-    );
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.request(AppRequest::Confirm(Box::new(d)));
-    assert!(
-        app.screen().contains(run::ADD_CREDENTIAL),
-        "{}",
-        app.screen()
-    );
-    assert_screen!(app, "run_creds_none_info");
-
-    let (t, _) = cred_rows();
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.request(AppRequest::Confirm(Box::new(argv_confirm())));
-    assert_screen!(app, "run_creds_argv_confirm");
-}
-
 /// Fix-now 5: each credential info dialog's button leads somewhere.
 #[test]
 fn credential_info_dialogs_lead_to_the_fix() {

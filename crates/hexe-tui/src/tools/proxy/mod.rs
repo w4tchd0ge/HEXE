@@ -43,6 +43,7 @@ pub mod actions;
 pub(crate) mod api;
 pub(crate) mod columns;
 pub(crate) mod filter;
+pub(crate) mod filter_note;
 pub mod intercept;
 mod intercept_render;
 #[cfg(test)]
@@ -108,10 +109,11 @@ const HISTORY: usize = 0;
 const REQUEST: usize = 1;
 const RESPONSE: usize = 2;
 
+/// The empty history's hints (U5, ST0): intercept, never `/ filter`.
+const EMPTY_HINTS: &[Hint] = &[HINT_INTERCEPT];
+
 /// Layout-note slot of the table's row area.
 const SLOT_ROWS: usize = 0;
-/// Layout note: the lens Traffic list was drawn (U3; its facets are wanted).
-const SLOT_LENS: usize = 30;
 /// Layout note: the lens history view's body (U4: the peek's room).
 const SLOT_BODY: usize = 31;
 /// Layout note: the exchange column beside the list (U5).
@@ -146,7 +148,7 @@ const PANES: &[PaneSpec] = &[
         context: Context::Editor,
         empty: &[
             "No request selected",
-            "Select one in HTTP history",
+            "Select one in Traffic",
             "{recast.send_to} Recast · {ritual.send_to} Ritual",
         ],
         hints: MESSAGE_HINTS,
@@ -154,7 +156,7 @@ const PANES: &[PaneSpec] = &[
     PaneSpec {
         title: "Response",
         context: Context::Editor,
-        empty: &["No response selected", "Select one in HTTP history"],
+        empty: &["No response selected", "Select one in Traffic"],
         hints: RESPONSE_HINTS,
     },
 ];
@@ -294,6 +296,8 @@ pub struct Proxy {
     /// again until the selection moves to it anew (a deleted row would
     /// otherwise be re-requested forever).
     load_error: Option<(HistoryId, String)>,
+    /// E6: the response viewer's decoded view.
+    decoded: super::decoded::DecodedPane,
     /// Reverse enrichment for the loaded request (QA-1246): the muted "derived"
     /// readout in the request-detail header. In-flight request + the result.
     enrich: Option<(RequestId, HistoryId)>,
@@ -350,6 +354,7 @@ impl Default for Proxy {
             seek: Default::default(),
             load: None,
             load_error: None,
+            decoded: super::decoded::DecodedPane::default(),
             enrich: None,
             enrichment: None,
             enrich_stale: false,
@@ -421,6 +426,16 @@ fn viewable(msg: &HttpMessage) -> (HttpMessage, bool) {
     }
     let cut = msg.raw().slice(..VIEW_LIMIT);
     (HttpMessage::new(msg.kind(), cut), true)
+}
+
+/// The message a viewer stands for: its own, or, while it shows a decoded
+/// view (E6), the bytes as received (cut as a viewer's are). What leaves
+/// the pane as "the response" is never the view.
+pub(crate) fn wire_shown(ed: &Editor, wire: Option<&HttpMessage>) -> HttpMessage {
+    match wire.filter(|_| ed.message().body_is_decoded()) {
+        Some(wire) => viewable(wire).0,
+        None => ed.message().clone(),
+    }
 }
 
 pub(crate) fn viewer(msg: &HttpMessage) -> Editor {
@@ -497,6 +512,7 @@ impl Proxy {
     /// Shows the selected row's full response in the Render view (the
     /// loaded record, never the editor's [`VIEW_LIMIT`] cut).
     fn sync_render(&mut self, cx: &mut ToolCx) {
+        self.sync_decoded(cx);
         let record = self.selected_record().map(|l| &l.record);
         let msg = record.and_then(|r| r.response.clone());
         // The row's URL: the page's relative image URLs resolve against it.
@@ -506,6 +522,60 @@ impl Proxy {
             hexe_core::render::document_url(&target, &s.url)
         });
         self.render.set_subject_at(msg.as_ref(), url, cx);
+    }
+
+    /// E6: brings the response viewer in line with the decoded-view
+    /// switch. Only the opened exchange and the exchange column have the
+    /// view; the peek shows the bytes as received, and so does hex.
+    fn sync_decoded(&mut self, cx: &mut ToolCx) {
+        let on = self.traffic.resp_decoded
+            && (self.traffic.exchange || self.traffic.previewing())
+            && self.traffic.resp_view != super::peek::MsgView::Hex;
+        self.decoded.set(on);
+        let engine = cx.engine().cloned();
+        match self.loaded.as_mut() {
+            Some(l) => self.decoded.sync(
+                l.record.response.as_ref(),
+                l.response.as_mut(),
+                engine.as_ref(),
+                VIEW_LIMIT,
+            ),
+            None => self.decoded.sync(None, None, None, VIEW_LIMIT),
+        }
+    }
+
+    /// E6: the response's decoded view on or off (`view.decoded` toggles
+    /// it, the rule's switch sets it), with a word on what happened.
+    fn set_decoded(&mut self, on: bool, cx: &mut ToolCx) {
+        use super::decoded as dv;
+        if !(self.traffic.exchange || self.traffic.previewing()) {
+            let why = if self.traffic.peek.open {
+                dv::PEEK_TOAST
+            } else {
+                dv::NO_VIEW_TOAST
+            };
+            cx.toast(why, ToastLevel::Info);
+            return;
+        }
+        if on {
+            // A view of the raw text: leave the render and hex first.
+            if self.render.rendering() || self.traffic.resp_view == super::peek::MsgView::Hex {
+                self.set_resp_view(super::peek::MsgView::Raw, cx);
+            }
+        }
+        self.traffic.resp_decoded = on;
+        self.sync_decoded(cx);
+        let nothing = self
+            .loaded
+            .as_ref()
+            .and_then(|l| l.record.response.as_ref())
+            .is_some_and(|m| self.decoded.nothing_to_decode(m));
+        let text = match (on, nothing) {
+            (false, _) => dv::OFF_TOAST,
+            (true, true) => dv::NOTHING_TOAST,
+            (true, false) => dv::ON_TOAST,
+        };
+        cx.toast(text, ToastLevel::Info);
     }
 
     /// Render view actions, and scrolling while the Response pane shows a
@@ -557,13 +627,13 @@ impl Proxy {
     /// [`STACK_BELOW`]). The two dividers are resizable split panes
     /// ([`Proxy::detail_split`] / [`Proxy::rr_split`]).
     pub fn rects(&self, area: Rect) -> [Rect; 3] {
-        self.rects_in(area, crate::shell::Shell::Classic)
+        self.rects_in(area, crate::shell::Geometry::Flush)
     }
 
     /// [`Self::rects`] for `shell`'s chrome: under the lens shell a
     /// side-by-side response gives its first cell to the `│` separator.
-    pub fn rects_in(&self, area: Rect, shell: crate::shell::Shell) -> [Rect; 3] {
-        if shell.is_lens() {
+    pub fn rects_in(&self, area: Rect, geo: crate::shell::Geometry) -> [Rect; 3] {
+        if geo.is_drawn() {
             let r = self.lens_rects(area);
             return [r.list, r.request, r.response];
         }
@@ -581,7 +651,7 @@ impl Proxy {
         ];
         let [req, resp] = if self.rr_side_by_side(bottom) {
             let mut cols: [Rect; 2] = Layout::horizontal(constraints).areas(bottom);
-            shell.carve_cols(&mut cols);
+            geo.carve_cols(&mut cols);
             cols
         } else {
             Layout::vertical(constraints).areas(bottom)
@@ -611,36 +681,6 @@ impl Proxy {
     /// override ([`Proxy::rr_cols`]) if set, else wide enough for columns.
     fn rr_side_by_side(&self, bottom: Rect) -> bool {
         self.rr_cols.unwrap_or(bottom.width >= STACK_BELOW)
-    }
-
-    /// The two resize gutters of the history view inside `area`: the
-    /// history/detail divider (boundary 0) and the request/response divider
-    /// (boundary 1). Empty when a pane would be too small to split.
-    pub fn history_gutters(&self, area: Rect, shell: crate::shell::Shell) -> Vec<(usize, Rect)> {
-        if shell.is_lens() {
-            return super::peek::lens_gutters(&self.lens_rects(area), area);
-        }
-        let [top, req, resp] = self.rects_in(area, shell);
-        let mut out = Vec::new();
-        // Lens: the peek is not resizable; only an opened exchange's
-        // request │ response separator is a splitter.
-        if top.height > 0 && !shell.is_lens() && (req.height > 0 || resp.height > 0) {
-            let y = shell.hgutter_y(top, req);
-            out.push((0, Rect::new(top.x, y, top.width, 1)));
-        }
-        if req.area() > 0 && resp.area() > 0 {
-            if req.y == resp.y {
-                // Side by side: a vertical divider on request's right border
-                // (lens: the `│` separator).
-                out.push((1, shell.vgutter(req, resp)));
-            } else {
-                // Stacked: a horizontal divider on request's bottom border
-                // (lens: the response's rule).
-                let y = shell.hgutter_y(req, resp);
-                out.push((1, Rect::new(req.x, y, req.width, 1)));
-            }
-        }
-        out
     }
 
     /// The selected row, if loaded.
@@ -785,11 +825,48 @@ impl Proxy {
         (*id == loaded.record.summary.id && !e.lines.is_empty()).then_some(e)
     }
 
+    /// Completes the open filter field's half-typed field name; false if
+    /// no field is open or there is nothing to complete.
+    fn complete_open_filter(&mut self, now: Instant) -> bool {
+        let Some(Input::Filter(f)) = &mut self.input else {
+            return false;
+        };
+        if !filter_note::complete(f, None) {
+            return false;
+        }
+        let text = f.text().to_owned();
+        self.table.set_text(&text, now);
+        true
+    }
+
+    /// `history.filter.complete` (a key, the palette, or a click on a
+    /// suggestion): opens the filter field if needed, then completes the
+    /// field name at its caret with `field` (the first that fits).
+    fn complete_filter(
+        &mut self,
+        field: Option<hexe_core::history::filter_lang::Field>,
+        cx: &mut ToolCx,
+    ) {
+        if !matches!(self.input, Some(Input::Filter(_))) {
+            self.open_filter();
+        }
+        let done = match &mut self.input {
+            Some(Input::Filter(f)) => filter_note::complete(f, field).then(|| f.text().to_owned()),
+            _ => None,
+        };
+        match done {
+            Some(text) => self.table.set_text(&text, cx.now()),
+            None => cx.toast("Type the start of a field name first", ToastLevel::Info),
+        }
+    }
+
     /// Opens the filter bar with the current filter text.
     fn open_filter(&mut self) {
         self.panes.set_focus(HISTORY);
         self.filter_before = self.table.filter.text.clone();
-        self.input = Some(Input::Filter(LineInput::with_text(&self.table.filter.text)));
+        self.input = Some(Input::Filter(LineInput::with_text(
+            &self.table.filter.field_text(),
+        )));
     }
 
     /// Closes the open field (UX B7 §4): `Apply` (Enter) and `Keep` (blur:
@@ -1224,11 +1301,7 @@ impl Proxy {
                         self.table.select(row, api);
                         if double {
                             self.open_exchange();
-                        } else if again
-                            && self.lens.drawn
-                            && !self.traffic.exchange
-                            && !self.traffic.previewing()
-                        {
+                        } else if again && !self.traffic.exchange && !self.traffic.previewing() {
                             // As the action itself (a tutorial Press step
                             // sees it).
                             // Waits for a double click (which opens the row,
@@ -1286,11 +1359,12 @@ impl Proxy {
                 HistoryAction::Filter(t) => {
                     if matches!(t, FilterToggle::Clear | FilterToggle::Reset) {
                         self.filter_before.clear();
-                        if let Some(Input::Filter(f)) = &mut self.input {
-                            *f = LineInput::default();
-                        }
                     }
                     self.table.toggle_filter(*t, api);
+                    // E9: a chip writes its term; an open field shows it.
+                    if let Some(Input::Filter(f)) = &mut self.input {
+                        *f = LineInput::with_text(&self.table.filter.field_text());
+                    }
                     // B8: the chip is one word; the toast says which
                     // classes came or went.
                     if *t == FilterToggle::HideList {
@@ -1313,16 +1387,18 @@ impl Proxy {
                     }
                 }
                 HistoryAction::Newest => self.table.select_newest(api),
-                HistoryAction::ToggleColumn(c) if self.lens.drawn => {
+                HistoryAction::ToggleColumn(c) => {
                     self.lens
                         .toggle(&lens_list::PROXY_SET, &mut self.hidden, *c);
                 }
-                HistoryAction::ToggleColumn(c) => {
-                    if !self.hidden.remove(c) {
-                        self.hidden.insert(*c);
-                    }
-                }
                 HistoryAction::ScrollTo(row) => self.table.scroll_to(*row, api),
+                HistoryAction::Complete | HistoryAction::CompleteWith(_) => {
+                    let field = match h {
+                        HistoryAction::CompleteWith(n) => filter_note::field_of(*n),
+                        _ => None,
+                    };
+                    self.complete_filter(field, cx);
+                }
                 HistoryAction::CrumbMenu => {
                     let folds = self.folds();
                     if folds.is_empty() {
@@ -1373,6 +1449,15 @@ impl Proxy {
             return self.row_action(action, api, cx);
         }
 
+        if let Action::View(crate::action::ViewCmd::Decoded) = action {
+            self.set_decoded(!self.traffic.resp_decoded, cx);
+            return true;
+        }
+        if let Action::ResponseDecoded(on) = action {
+            self.panes.set_focus(RESPONSE);
+            self.set_decoded(*on, cx);
+            return true;
+        }
         if let Action::View(cmd) = action {
             return self.view_cmd(*cmd, cx);
         }
@@ -1387,30 +1472,27 @@ impl Proxy {
             }
             return true;
         }
+        // E9: in the filter field the focus key first completes a
+        // half-typed field name (the field's own Tab, like a path prompt).
+        if *action == Action::FocusNext && self.complete_open_filter(cx.now()) {
+            return true;
+        }
         // Focus traversal closes an open field (a filter keeps its text).
         if matches!(action, Action::FocusNext | Action::FocusPrev) {
             self.close_input(Close::Keep, api, cx.now());
-            if self.lens.drawn {
-                // Lens: only the shown panes take focus (the list, the
-                // exchange column's request and response beside it, or an
-                // opened exchange's request and response; U5, L2).
-                let order = self.lens_focus_order();
-                let at = order.iter().position(|p| *p == self.panes.focus());
-                let n = order.len();
-                let next = match at {
-                    Some(i) if *action == Action::FocusNext => (i + 1) % n,
-                    Some(i) => (i + n - 1) % n,
-                    None => 0,
-                };
-                if let Some(pane) = order.get(next) {
-                    self.panes.set_focus(*pane);
-                }
-                return true;
-            }
-            if *action == Action::FocusNext {
-                self.panes.focus_next();
-            } else {
-                self.panes.focus_prev();
+            // Lens: only the shown panes take focus (the list, the
+            // exchange column's request and response beside it, or an
+            // opened exchange's request and response; U5, L2).
+            let order = self.lens_focus_order();
+            let at = order.iter().position(|p| *p == self.panes.focus());
+            let n = order.len();
+            let next = match at {
+                Some(i) if *action == Action::FocusNext => (i + 1) % n,
+                Some(i) => (i + n - 1) % n,
+                None => 0,
+            };
+            if let Some(pane) = order.get(next) {
+                self.panes.set_focus(*pane);
             }
             return true;
         }
@@ -1458,11 +1540,7 @@ impl Proxy {
                     }
                     // Lens (U4): Esc closes the peek (one column only: beside
                     // the exchange column the peek is not drawn, U5).
-                    Action::Cancel
-                        if self.lens.drawn
-                            && self.traffic.peek.open
-                            && !self.traffic.previewing() =>
-                    {
+                    Action::Cancel if self.traffic.peek.open && !self.traffic.previewing() => {
                         self.traffic.peek.close();
                     }
                     _ => return false,
@@ -1477,9 +1555,7 @@ impl Proxy {
                 // Lens (U4): Esc from an opened exchange goes back to the
                 // list, the same row selected; U5: from the exchange column
                 // beside the list too (the first Esc an editor took).
-                if *action == Action::Cancel
-                    && self.lens.drawn
-                    && (self.traffic.exchange || self.traffic.previewing())
+                if *action == Action::Cancel && (self.traffic.exchange || self.traffic.previewing())
                 {
                     // The ladder (L4): the first Esc in an editor clears its
                     // selection; the next goes back.
@@ -1497,12 +1573,10 @@ impl Proxy {
     /// Enter on a row: focus its request; under the lens shell the exchange
     /// opens over the whole body (U4; the width levels are U5).
     fn open_exchange(&mut self) {
-        if self.lens.drawn {
-            self.traffic.exchange = true;
-            self.traffic.req_scroll = 0;
-            self.apply_views();
-            let _ = self.sync_numbers();
-        }
+        self.traffic.exchange = true;
+        self.traffic.req_scroll = 0;
+        self.apply_views();
+        let _ = self.sync_numbers();
         self.panes.set_focus(REQUEST);
     }
 
@@ -1513,7 +1587,7 @@ impl Proxy {
         self.panes.set_focus(HISTORY);
         // Beside the exchange column (U5) the request keeps its view; the
         // peek shows raw bytes again, never hex.
-        let (view, resp) = if self.traffic.level.has_exchange() {
+        let (view, resp) = if self.traffic.has_exchange() {
             (self.traffic.req_view, self.traffic.resp_view)
         } else {
             (super::peek::MsgView::Raw, super::peek::MsgView::Raw)
@@ -1543,8 +1617,8 @@ impl Proxy {
     /// focused exchange-column pane becomes the opened exchange (the one
     /// column has no room beside the list). True if it changed.
     fn keep_focus_kind(&mut self) -> bool {
-        let one = !self.traffic.level.has_exchange();
-        if !self.lens.drawn || self.traffic.exchange || !one || self.panes.focus() == HISTORY {
+        let one = !self.traffic.has_exchange();
+        if self.traffic.exchange || !one || self.panes.focus() == HISTORY {
             return false;
         }
         self.traffic.exchange = true;
@@ -1552,10 +1626,55 @@ impl Proxy {
         true
     }
 
+    /// E3: draws with Traffic layout `layout` from the next frame. Out of
+    /// an exchange beside or under the list (the auto layout under 100
+    /// cells) focus goes back to the list and the viewers show raw bytes
+    /// again, as when an opened exchange closes.
+    fn apply_traffic_layout(&mut self, layout: super::traffic_layout::TrafficLayout) {
+        if self.traffic.layout == layout {
+            return;
+        }
+        self.traffic.layout = layout;
+        let beside = self.traffic.has_exchange();
+        if !beside && !self.traffic.exchange && self.panes.focus() != HISTORY {
+            self.panes.set_focus(HISTORY);
+        }
+        if !self.traffic.exchange {
+            let view = if beside {
+                self.traffic.req_view
+            } else {
+                super::peek::MsgView::Raw
+            };
+            let resp = if beside {
+                self.traffic.resp_view
+            } else {
+                super::peek::MsgView::Raw
+            };
+            if let Some(l) = self.loaded.as_mut() {
+                super::peek::apply_view(&mut l.request, view);
+                if let Some(r) = l.response.as_mut() {
+                    super::peek::apply_view(r, resp);
+                }
+            }
+        }
+        let _ = self.sync_numbers();
+    }
+
+    /// Moves the request │ response divider of `area` (an opened exchange
+    /// or the pair) by `delta_cells`.
+    fn resize_pair(&mut self, area: Rect, delta_cells: i32) {
+        if self.rr_side_by_side(area) {
+            self.rr_split.resize(delta_cells, area.width, MIN_PANE_COLS);
+        } else {
+            self.rr_split
+                .resize(delta_cells, area.height, MIN_PANE_ROWS);
+        }
+    }
+
     /// Numbers the message viewers' lines while they show in the exchange
     /// column or an opened exchange (U5); true if that changed.
     fn sync_numbers(&mut self) -> bool {
-        let on = self.lens.drawn && (self.traffic.exchange || self.traffic.level.has_exchange());
+        let on = self.traffic.exchange || self.traffic.has_exchange();
         let Some(l) = self.loaded.as_mut() else {
             return false;
         };
@@ -1614,11 +1733,17 @@ impl Proxy {
         }
     }
 
+    /// Nothing recorded (or nothing yet counted): the list's place shows
+    /// the onboarding empty state (the hide list alone hides nothing of
+    /// nothing, B8).
+    pub(crate) fn history_empty(&self) -> bool {
+        self.table.surely_empty() && !self.table.filter.narrowed_by_hand()
+    }
+
     /// True while the focused pane is the opened exchange's request in the
     /// brief view (lens shell).
     fn brief_focused(&self) -> bool {
-        self.lens.drawn
-            && (self.traffic.exchange || self.traffic.previewing())
+        (self.traffic.exchange || self.traffic.previewing())
             && self.traffic.req_view == super::peek::MsgView::Brief
             && self.panes.focus() == REQUEST
     }
@@ -1697,9 +1822,12 @@ impl Proxy {
             self.render.run(crate::render_view::RenderCmd::ShowRaw, cx);
         }
         self.traffic.resp_view = view;
+        // E6: `raw` and `hex` are the bytes as received.
+        self.traffic.resp_decoded = false;
         if let Some(r) = self.loaded.as_mut().and_then(|l| l.response.as_mut()) {
             super::peek::apply_view(r, view);
         }
+        self.sync_decoded(cx);
     }
 
     /// A message rule's view chip (UA2): focuses its pane, then switches
@@ -1717,10 +1845,6 @@ impl Proxy {
     /// opened exchange's request, else the peek's brief / raw.
     fn view_cmd(&mut self, cmd: crate::action::ViewCmd, cx: &mut ToolCx) -> bool {
         use super::peek::{MsgView, PeekView};
-        if !self.lens.drawn {
-            cx.toast(super::peek::CLASSIC_TOAST, ToastLevel::Info);
-            return true;
-        }
         let Some(view) = MsgView::of(cmd) else {
             // U5 (L8, L17 #2): beside the exchange column the peek key
             // focuses it (and, pressed there, the list again).
@@ -1798,9 +1922,7 @@ impl Proxy {
         match notice {
             EngineNotice::HistoryAdded { summary, total } => {
                 self.table.on_added(summary, *total, now, api);
-                if self.lens.drawn {
-                    self.table.select_newest_if_untouched(api);
-                }
+                self.table.select_newest_if_untouched(api);
             }
             // CQ-5: a pending row got its end. The row changes in place;
             // the exchange shown for it is loaded again (`sync_record`).
@@ -1817,7 +1939,9 @@ impl Proxy {
             }
             EngineNotice::HistoryChanged { total } => self.table.on_changed(*total, api),
             // The in-scope filter reads the scope at query time.
-            EngineNotice::ScopeChanged if self.table.filter.in_scope => self.table.requery(api),
+            EngineNotice::ScopeChanged if self.table.filter.is_on(FilterToggle::InScope) => {
+                self.table.requery(api)
+            }
             EngineNotice::Resync(snap) => self.table.on_changed(snap.history, api),
             EngineNotice::HistoryPage {
                 request,
@@ -1826,9 +1950,7 @@ impl Proxy {
             } => {
                 if !self.seek.on_page(&mut self.table, *request, result, api) {
                     self.table.on_page(*request, result, tally.as_ref(), api);
-                    if self.lens.drawn {
-                        self.table.select_newest_if_untouched(api);
-                    }
+                    self.table.select_newest_if_untouched(api);
                 }
             }
             EngineNotice::HistoryCount { request, result } => {
@@ -1862,7 +1984,7 @@ impl Proxy {
         let mut entries = menu::send_entries(blocked);
         // UX-03-02: the peek has a menu row at every width (a mouse user's
         // route at 80x24, where `v peek` may not fit on the status line).
-        if self.lens.drawn && row.is_some() {
+        if row.is_some() {
             let peek = Item::new(Action::View(crate::action::ViewCmd::Peek));
             let peek = if self.traffic.peek.open {
                 peek.label("Close peek")
@@ -1936,23 +2058,11 @@ impl Proxy {
                 .into(),
             Entry::Separator,
         ];
-        if self.lens.drawn {
-            entries.extend(lens_list::toggle_entries(
-                &lens_list::PROXY_SET,
-                &self.lens,
-                &self.hidden,
-            ));
-            return Menu::new(entries);
-        }
-        entries.extend(HistoryColumn::BY_PRIORITY.into_iter().map(|col| {
-            let action = Action::History(HistoryAction::ToggleColumn(col));
-            let title = action.title();
-            let label = title.rsplit(": ").next().unwrap_or(title).to_owned();
-            Item::new(action)
-                .label(label)
-                .checked(!self.hidden.contains(&col))
-                .into()
-        }));
+        entries.extend(lens_list::toggle_entries(
+            &lens_list::PROXY_SET,
+            &self.lens,
+            &self.hidden,
+        ));
         Menu::new(entries)
     }
 
@@ -1991,7 +2101,15 @@ impl Proxy {
         let editor = editor.filter(|_| self.selected_record().is_some());
         Some(match editor {
             Some(ed) => {
-                let m = Menu::new(menu::editor_entries(ed, None));
+                let mut entries = Vec::new();
+                if pane == RESPONSE && (self.traffic.exchange || self.traffic.previewing()) {
+                    // E6: the decoded view, ticked while it is on.
+                    entries.extend(super::decoded::menu_entries(self.traffic.resp_decoded));
+                }
+                entries.extend(menu::editor_entries(ed, None));
+                // E7: this side's parts, to a file.
+                crate::action::SaveCmd::add_to(&mut entries, pane == RESPONSE);
+                let m = Menu::new(entries);
                 match ed.caret_cell() {
                     Some(p) => m.at(p),
                     None => m,
@@ -2285,7 +2403,7 @@ impl ToolView for Proxy {
     crate::tools::sources_self!();
 
     fn focus_at_edge(&self, forward: bool) -> bool {
-        if self.view != View::History || !self.lens.drawn || self.input.is_some() {
+        if self.view != View::History || self.input.is_some() {
             return false;
         }
         let order = self.lens_focus_order();
@@ -2294,7 +2412,7 @@ impl ToolView for Proxy {
     }
 
     fn focus_edge(&mut self, first: bool) {
-        if self.view != View::History || !self.lens.drawn {
+        if self.view != View::History {
             return;
         }
         let order = self.lens_focus_order();
@@ -2462,26 +2580,22 @@ impl ToolView for Proxy {
             HISTORY => match self.input {
                 Some(Input::Filter(_)) => FILTER_HINTS,
                 Some(Input::Comment(..)) => COMMENT_HINTS,
+                // U5 (ST0): nothing recorded: no `Enter open`, no `/ filter`
+                // over nothing; the next useful key is intercept.
+                None if self.history_empty() => EMPTY_HINTS,
                 // Lens (U4, shell.md L12): `Enter open · v peek`.
-                None if self.lens.drawn && self.traffic.previewing() => {
-                    super::peek::LIST_HINTS_WIDE
-                }
-                None if self.lens.drawn && self.traffic.peek.open => {
-                    super::peek::LIST_HINTS_PEEKING
-                }
-                None if self.lens.drawn => super::peek::LIST_HINTS,
-                None => PANES[HISTORY].hints,
+                None if self.traffic.previewing() => super::peek::LIST_HINTS_WIDE,
+                None if self.traffic.peek.open => super::peek::LIST_HINTS_PEEKING,
+                None => super::peek::LIST_HINTS,
             },
             // UX-01-03: a rendering response in an opened exchange keeps
             // the way back (`Esc back` is never shortened).
-            RESPONSE if self.render.rendering() && self.lens.drawn && self.traffic.exchange => {
+            RESPONSE if self.render.rendering() && self.traffic.exchange => {
                 super::peek::RENDERING_EXCHANGE_HINTS
             }
             RESPONSE if self.render.rendering() => RENDERING_HINTS,
             // Lens (U5 review): an exchange pane names the way back.
-            REQUEST | RESPONSE
-                if self.lens.drawn && (self.traffic.exchange || self.traffic.previewing()) =>
-            {
+            REQUEST | RESPONSE if self.traffic.exchange || self.traffic.previewing() => {
                 super::peek::EXCHANGE_HINTS
             }
             i => PANES.get(i).map_or(&[], |s| s.hints),
@@ -2544,7 +2658,6 @@ impl ToolView for Proxy {
         }
         let mut changed = false;
         let mut rows_drawn = false;
-        let mut lens_drawn = false;
         let mut preview = None;
         for (slot, note) in hits.notes_for(index) {
             match (slot, note) {
@@ -2556,7 +2669,6 @@ impl ToolView for Proxy {
                     self.rows_area = Some(r);
                     rows_drawn = true;
                 }
-                (SLOT_LENS, LayoutNote::Area(_)) => lens_drawn = true,
                 (SLOT_BODY, LayoutNote::Area(r)) => self.traffic.body = Some(r),
                 (intercept::SLOT_QUEUE, LayoutNote::Area(r)) => {
                     changed |= self.intercept.set_queue_rows(r.height);
@@ -2589,14 +2701,13 @@ impl ToolView for Proxy {
                 changed = true;
             }
         }
-        // U3: only the lens list asks for facets (the list was drawn this
-        // frame, under one shell or the other).
-        if rows_drawn {
-            // The status hints follow it: a change draws again (at 80×24
-            // under the stats bar the row count alone no longer does).
-            changed |= self.lens.drawn != lens_drawn;
-            self.lens.drawn = lens_drawn;
-            self.table.set_facets_wanted(lens_drawn);
+        // U3: facets are asked for once the list has been drawn (no pass
+        // for a list nobody has seen).
+        // The first time also draws again: the list's hints and its
+        // newest-row cursor start then.
+        if rows_drawn && !self.table.facets_wanted() {
+            self.table.set_facets_wanted(true);
+            changed = true;
         }
         if self.view == View::History {
             self.traffic.preview = preview;
@@ -2607,6 +2718,12 @@ impl ToolView for Proxy {
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
+        // E6: the decoded view this pane asked for.
+        if let EngineNotice::DecodedView { request, view } = notice {
+            let ed = self.loaded.as_mut().and_then(|l| l.response.as_mut());
+            self.decoded
+                .on_decoded(*request, view.as_deref(), ed, VIEW_LIMIT);
+        }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.on_notice(notice, api, cx.now());
@@ -2785,6 +2902,19 @@ impl crate::tools::Sources for Proxy {
         }
     }
 
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // E7: the loaded row's record, whole (the viewers hold a cut).
+        if self.view != View::History {
+            return None;
+        }
+        let l = self.loaded.as_ref()?;
+        Some(crate::app::save_file::SaveSource {
+            request: Some(l.record.request.clone()),
+            response: l.record.response.clone(),
+            url: Some(l.record.summary.url.clone()),
+        })
+    }
+
     fn scry_source(&self) -> Option<crate::scry::ScryItem> {
         // Traffic (the HTTP history detail): the loaded row's exchange, so
         // A can be a history row and B a Recast attempt (or the reverse).
@@ -2802,7 +2932,7 @@ impl crate::tools::Sources for Proxy {
             response: loaded
                 .response
                 .as_ref()
-                .map(|e| e.message().clone())
+                .map(|e| wire_shown(e, loaded.record.response.as_ref()))
                 .filter(|m| !m.is_empty()),
             key: Some(format!("history:{}", s.id.0)),
         })
@@ -2876,6 +3006,24 @@ impl crate::tools::Sources for Proxy {
 }
 
 impl crate::tools::TutorialFacts for Proxy {
+    fn plain_filter_on_screen(&self) -> bool {
+        self.view == View::History
+            && !self.traffic.exchange
+            && self.input.is_none()
+            && self.table.filter.is_plain_text()
+    }
+
+    fn filter_field_open(&self) -> bool {
+        self.view == View::History && matches!(self.input, Some(Input::Filter(_)))
+    }
+
+    fn peek_on_screen(&self) -> bool {
+        self.view == View::History
+            && !self.traffic.exchange
+            && self.traffic.peek.open
+            && self.traffic.form() == super::traffic_layout::Form::Peek
+    }
+
     fn assets_hidden_on_screen(&self) -> bool {
         let t = &self.table;
         self.view == View::History
@@ -2947,9 +3095,13 @@ impl crate::tools::TutorialFacts for Proxy {
                 list_only: t.filter.hides() && !t.filter.narrowed_by_hand(),
             }),
             request: loaded.map(|l| l.request.message().as_bytes().to_vec()),
-            response: loaded
-                .and_then(|l| l.response.as_ref())
-                .map(|e| e.message().as_bytes().to_vec()),
+            response: loaded.and_then(|l| {
+                l.response.as_ref().map(|e| {
+                    wire_shown(e, l.record.response.as_ref())
+                        .as_bytes()
+                        .to_vec()
+                })
+            }),
             ..ToolFacts::default()
         }
     }
@@ -2992,7 +3144,6 @@ impl Proxy {
         }
         self.pending_peek = None;
         if self.table.selected() == Some(row)
-            && self.lens.drawn
             && !self.traffic.exchange
             && !self.traffic.previewing()
         {
@@ -3027,9 +3178,7 @@ impl crate::tools::Lifecycle for Proxy {
         // B8: with the hide list on (the default) rows are counted by a
         // refresh, and its page may land before the lens first draws; the
         // untouched list still gets its cursor on the newest row (UX-01-07).
-        if self.lens.drawn {
-            self.table.select_newest_if_untouched(api);
-        }
+        self.table.select_newest_if_untouched(api);
         self.sync_record(api);
         self.render.on_tick(now, cx);
         self.sync_render(cx);
@@ -3060,6 +3209,7 @@ impl crate::tools::Lifecycle for Proxy {
 
     fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, cx: &mut ToolCx) {
         self.traffic.fold = config.settings.ui.fold_list();
+        self.apply_traffic_layout(config.settings.ui.traffic_layout());
         // B8: the hide list of this view (the Logger has none). A fresh
         // view and a changed list start applied; the same list again keeps
         // the session's toggle.
@@ -3086,7 +3236,7 @@ impl crate::tools::LensData for Proxy {
     fn open_for_insertion(&mut self) -> bool {
         // UX-03-03 #2: `F9 points` from the list opens the selected row's
         // exchange on its request (one action, not a `focus one` refusal).
-        if self.view != View::History || !self.lens.drawn || self.selected_record().is_none() {
+        if self.view != View::History || self.selected_record().is_none() {
             return false;
         }
         if !self.traffic.exchange {
@@ -3102,6 +3252,14 @@ impl crate::tools::LensData for Proxy {
 
     fn set_level(&mut self, level: crate::shell::levels::Level) {
         self.traffic.level = level;
+    }
+
+    fn traffic_layout(&self) -> Option<super::traffic_layout::TrafficLayout> {
+        Some(self.traffic.layout)
+    }
+
+    fn set_traffic_layout(&mut self, layout: super::traffic_layout::TrafficLayout) {
+        self.apply_traffic_layout(layout);
     }
 
     fn pop_top(&mut self) -> bool {
@@ -3125,9 +3283,6 @@ impl crate::tools::LensData for Proxy {
     fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
         // UX-03-02: the peek (and the view switch while one is open);
         // the peek exists under the lens shell only.
-        if !self.lens.drawn {
-            return crate::tools::SCRY_SPACE_ROWS.to_vec();
-        }
         super::peek::space_rows(
             self.traffic.peek.open,
             self.traffic.peek.open || self.traffic.exchange,
@@ -3206,6 +3361,7 @@ impl crate::tools::Resizable for Proxy {
             self.detail_split.pct(),
             self.rr_split.pct(),
             self.traffic.list_pct.unwrap_or(0),
+            self.traffic.rows_pct.unwrap_or(0),
         ]
     }
 
@@ -3215,12 +3371,16 @@ impl crate::tools::Resizable for Proxy {
         if let Some(p) = ratio.get(2) {
             self.traffic.list_pct = super::peek::list_pct(*p);
         }
+        if let Some(p) = ratio.get(3) {
+            self.traffic.rows_pct = super::traffic_layout::rows_pct(*p);
+        }
     }
 
     fn split_boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
         if boundary == 0 {
-            // U5: beside the exchange column boundary 0 is the `│`.
-            return !(self.lens.drawn && self.traffic.previewing());
+            // E3: the `│` beside the exchange column; the peek's and the
+            // pair's top rule otherwise.
+            return self.traffic.form() != super::traffic_layout::Form::Side;
         }
         let (_, body) = Self::split(area);
         !self.rr_side_by_side(body)
@@ -3230,56 +3390,37 @@ impl crate::tools::Resizable for Proxy {
         if self.view != View::History {
             return;
         }
-        let (_, body) = Self::split(area);
-        if self.lens.drawn {
-            // U5: beside the exchange column boundary 0 is the list's `│`.
-            if boundary == 0 && self.traffic.previewing() {
-                let r = self.lens_rects(area);
-                if let Some(pct) = super::peek::resize_list(
-                    &r,
-                    self.traffic.level,
-                    self.traffic.list_pct,
-                    delta_cells,
-                ) {
-                    self.traffic.list_pct = Some(pct);
-                }
-                return;
-            }
-            // Lens (U4): the list and the peek have no splitter; only an
-            // opened exchange's request │ response moves, laid out over the
-            // whole body (`TrafficLens::rects`).
-            if boundary == 1 && self.traffic.exchange {
-                if self.rr_side_by_side(body) {
-                    self.rr_split.resize(delta_cells, body.width, MIN_PANE_COLS);
-                } else {
-                    self.rr_split
-                        .resize(delta_cells, body.height, MIN_PANE_ROWS);
-                }
+        if self.traffic.exchange {
+            // An opened exchange: request │ response over the whole body
+            // (`TrafficLens::rects`).
+            if boundary == 1 {
+                let (_, body) = Self::split(area);
+                self.resize_pair(body, delta_cells);
             }
             return;
         }
+        let r = self.lens_rects(area);
         match boundary {
-            0 => self
-                .detail_split
-                .resize(delta_cells, body.height, MIN_PANE_ROWS),
+            // U5: the list's `│` beside the exchange column; E3: the peek's
+            // or the pair's top rule.
+            0 => {
+                if r.column.is_some() {
+                    if let Some(pct) = super::peek::resize_list(
+                        &r,
+                        self.traffic.level,
+                        self.traffic.list_pct,
+                        delta_cells,
+                    ) {
+                        self.traffic.list_pct = Some(pct);
+                    }
+                } else if let Some(pct) = super::peek::resize_rows(&r, &self.traffic, delta_cells) {
+                    self.traffic.rows_pct = Some(pct);
+                }
+            }
+            // E3: the pair's request │ response.
             1 => {
-                // The span the percentage is laid out over: the classic
-                // (uncarved) widths, which under lens are request + `│` +
-                // response (`Shell::carve_cols` takes the separator from the
-                // response), so a drag of N cells moves the separator N.
-                let [_, req, resp] = self.rects(area);
-                if self.rr_side_by_side(body) {
-                    self.rr_split.resize(
-                        delta_cells,
-                        req.width.saturating_add(resp.width),
-                        MIN_PANE_COLS,
-                    );
-                } else {
-                    self.rr_split.resize(
-                        delta_cells,
-                        req.height.saturating_add(resp.height),
-                        MIN_PANE_ROWS,
-                    );
+                if let Some(lower) = r.below {
+                    self.resize_pair(lower, delta_cells);
                 }
             }
             _ => {}
@@ -3287,13 +3428,15 @@ impl crate::tools::Resizable for Proxy {
     }
 
     fn no_split_reason(&self) -> &'static str {
-        super::peek::no_split_reason(self.lens.drawn, &self.traffic)
+        super::peek::no_split_reason(&self.traffic)
     }
 
     fn reset_split(&mut self, boundary: usize) {
         match boundary {
-            0 if self.lens.drawn && self.traffic.previewing() => self.traffic.list_pct = None,
-            0 => self.detail_split.reset(),
+            0 if self.traffic.form() == super::traffic_layout::Form::Side => {
+                self.traffic.list_pct = None;
+            }
+            0 => self.traffic.rows_pct = None,
             1 => self.rr_split.reset(),
             _ => {}
         }
@@ -3303,21 +3446,25 @@ impl crate::tools::Resizable for Proxy {
         if self.view != View::History {
             return;
         }
-        if self.lens.drawn && self.traffic.previewing() {
-            // U5: the list grows or the exchange column does.
-            let d = if self.panes.focus() == HISTORY {
-                delta_cells
-            } else {
-                -delta_cells
-            };
-            self.resize_split(0, d, area);
-            return;
-        }
-        match self.panes.focus() {
-            HISTORY => self.resize_split(0, delta_cells, area),
-            REQUEST => self.resize_split(1, delta_cells, area),
-            _ => self.resize_split(1, -delta_cells, area),
-        }
+        // The focused pane grows: the list or the exchange across the
+        // list/exchange divider; request or response inside an opened
+        // exchange.
+        let list = self.panes.focus() == HISTORY;
+        let (boundary, d) = if self.traffic.exchange {
+            (
+                1,
+                if self.panes.focus() == REQUEST {
+                    delta_cells
+                } else {
+                    -delta_cells
+                },
+            )
+        } else if list {
+            (0, delta_cells)
+        } else {
+            (0, -delta_cells)
+        };
+        self.resize_split(boundary, d, area);
     }
 
     fn toggle_split(&mut self) {
@@ -3344,12 +3491,18 @@ impl crate::tools::Resizable for Proxy {
             }
         });
         let lens = self.traffic.list_pct;
+        let rows = self.traffic.rows_pct;
         let ratio = (self.detail_split.value().is_some()
             || self.rr_split.value().is_some()
-            || lens.is_some())
+            || lens.is_some()
+            || rows.is_some())
         .then(|| {
             let mut v = vec![self.detail_split.pct(), self.rr_split.pct()];
-            if let Some(p) = lens {
+            // `0` = the default (E3: the fourth number needs the third).
+            if lens.is_some() || rows.is_some() {
+                v.push(lens.unwrap_or(0));
+            }
+            if let Some(p) = rows {
                 v.push(p);
             }
             v
@@ -3366,6 +3519,9 @@ impl crate::tools::Resizable for Proxy {
             self.rr_split.apply(r.get(1).copied());
             if let Some(p) = r.get(2) {
                 self.traffic.list_pct = super::peek::list_pct(*p);
+            }
+            if let Some(p) = r.get(3) {
+                self.traffic.rows_pct = super::traffic_layout::rows_pct(*p);
             }
         }
     }

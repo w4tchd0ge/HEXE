@@ -7,8 +7,8 @@ expression: app.styled()
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-23 key@surface b | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface
-    # Method Path                                Status  Size      Type  Time
-    · 4-77 text_muted b
+   #▲ Method Path                                Status  Size      Type  Time
+    · 3-5 text b | 6-77 text_muted b
     7 GET    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
     · 4-5 text_muted | 6-9 text b | 13-29 text | 52-55 ok b | 58-61 text | 62-63 text_disabled | 67-77 text_muted | 79-80 border@border
     8 GET    /api/v1/users/1                        403   219 ▎    json  0 ms  ▀
@@ -40,5 +40,5 @@ expression: app.styled()
 
 
 
- 11/20 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-7 text@surface | 7-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu
+    · 0-1 @surface | 1-7 text@surface | 7-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-43 key@surface b | 43-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

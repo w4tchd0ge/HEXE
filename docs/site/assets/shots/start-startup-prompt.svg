@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 285" width="1008" height="285" role="img" aria-label="start-startup-prompt">
+<title>start-startup-prompt</title>
+<rect width="1008" height="285" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M108 95h792v38h-792zM108 133h9v19h-9zM891 133h9v19h-9zM108 152h792v38h-792z"/>
+<path fill="#33415a" d="M117 133h774v19h-774z"/>
+<path fill="#ff8c42" d="M111 103h3v79h-3zM111 103h6v3h-6zM261 103h636v3h-636zM894 103h3v79h-3zM111 179h6v3h-6zM171 179h513v3h-513zM891 179h6v3h-6z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="36" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe</text>
+<text x="369" y="71" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">hexe · HTTP EXploitation Engine</text>
+<text x="126" y="109" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Open a project</text>
+<text x="117" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">›</text>
+<text x="135" y="128" textLength="333" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Type to filter, a new name, or a path</text>
+<text x="117" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="135" y="147" textLength="153" lengthAdjust="spacingAndGlyphs">Temporary project</text>
+<text x="306" y="147" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">deleted on quit unless saved</text>
+<text x="135" y="166" textLength="225" lengthAdjust="spacingAndGlyphs">Create project 2026-12-13</text>
+<text x="378" y="166" textLength="396" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter creates it · or type a name, or a path</text>
+<text x="126" y="185" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">hexe</text>
+<text x="693" y="185" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter open · Esc quit</text>
+<text x="279" y="261" textLength="459" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Only test systems you own or are authorised to test</text>
+</g>
+</svg>

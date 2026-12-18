@@ -1098,19 +1098,13 @@ fn first_run_confirmation_and_dont_ask_again() {
     assert!(p.needs_command_confirmation());
 
     // Intrusive: always asks, never offers "don't ask again", cannot be
-    // trusted even by a forged settings entry.
+    // trusted even by a forged store entry.
     let p = reg
         .prepare("u.spray", &h, &smb, &fx.env(&AlwaysAllow))
         .unwrap();
     assert!(!p.may_offer_dont_ask());
     assert!(!fx.trusted.trust(p.action_id(), p.trust_key(), p.class()));
-    let mut forged: toml::Table = toml::Table::new();
-    let mut t = toml::Table::new();
-    t.insert("u.spray".into(), toml::Value::String(p.trust_key().into()));
-    let mut a = toml::Table::new();
-    a.insert("trusted".into(), toml::Value::Table(t));
-    forged.insert("actions".into(), toml::Value::Table(a));
-    fx.trusted = TrustedActions::from_settings(&forged);
+    fx.trusted = TrustedActions::from_entries([("u.spray".to_owned(), p.trust_key().to_owned())]);
     let p = reg
         .prepare("u.spray", &h, &smb, &fx.env(&AlwaysAllow))
         .unwrap();
@@ -1166,3 +1160,6 @@ mod l5;
 
 /// L11: ffuf with your session.
 mod l11;
+
+/// Playtest F3: `{path}`, `Run again from here…`.
+mod f3;

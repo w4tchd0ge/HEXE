@@ -21,4 +21,4 @@ Check          Reflected input · info
 Recipe         none
 Max requests   40
 Calibrate      on  2 control samples
- 1/4 │ Intercept off     x clear · F8 mode · ^G go to · ^P palette · Space menu
+ 1/4 │ Intercept off   x clear · M-V views · ^G go to · ^P palette · Space menu

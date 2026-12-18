@@ -1558,7 +1558,7 @@ impl ApprenticeApi<'_> {
 
     /// HEXE's own listeners the endpoint may not be: the proxy, the MCP
     /// server (its bound address, or the default one) and the managed
-    /// browser's listener while it runs (QA-1747).
+    /// browser's listener and Hexglass bridge while it runs (QA-1747).
     pub(in crate::engine) fn own_listeners(&self) -> Vec<OwnListener> {
         let mcp = self
             .slot()
@@ -1577,7 +1577,14 @@ impl ApprenticeApi<'_> {
                 kind: OwnKind::Mcp,
             },
         ];
-        if let Some(addr) = self.handle.inner.browser.live_addr() {
+        // The managed browser's listener and its Hexglass bridge.
+        for addr in [
+            self.handle.inner.browser.live_addr(),
+            self.handle.inner.browser.live_bridge_addr(),
+        ]
+        .into_iter()
+        .flatten()
+        {
             own.push(OwnListener {
                 addr,
                 kind: OwnKind::Browser,

@@ -407,6 +407,13 @@ pub fn plan_dialog(plan: &BrowserPlanView) -> Dialog {
         format!("Trust     {}", plan.trust),
         format!("Outside scope   {}", plan.scope),
     ];
+    // Hexglass (`docs/design/hexglass.md` §4): while it is loaded its flags
+    // are one group in the argv, which names it (`docs/ux/browser.md`); else
+    // the row says why it is not loaded.
+    let grouped = plan.grouped.group.is_some();
+    if !plan.extension.is_empty() && !grouped {
+        message.push(format!("Extension {}", plan.extension));
+    }
     let mut warn = None;
     // The upstream-verification warning leads (QA-1773): it is the one
     // that hides errors the tester would otherwise see.
@@ -428,8 +435,8 @@ pub fn plan_dialog(plan: &BrowserPlanView) -> Dialog {
     )
     // The exact argv as a command block: wrapped between tokens with a
     // 2-cell hanging indent (a long path after its `/`s), escaped, never
-    // cut (the argv-review pattern).
-    .with_command(plan.argv.clone(), Vec::new());
+    // cut (the argv-review pattern); Hexglass's flags one expandable token.
+    .with_grouped_command(&plan.grouped);
     d.message = message;
     d.paragraphs = true;
     d.warn = warn;
@@ -465,10 +472,17 @@ mod tests {
             profile: "/p/browser/profile · kept with the project".into(),
             trust: "the project's CA (HEXE CA 1a2b3c4d), in this profile only (key pin)".into(),
             scope: "refused (3 include rules)".into(),
+            extension: "Hexglass 0.1 · channel 127.0.0.1:41874".into(),
             warnings: vec!["/usr/bin/chromium is a launcher script".into()],
             argv: "/usr/bin/setpriv --pdeathsig KILL -- /usr/lib/chromium/chromium \
                    --user-data-dir=/p/browser/profile http://hexe/"
                 .into(),
+            grouped: hexe_core::browser::args::GroupedArgv {
+                text: "/usr/bin/setpriv --pdeathsig KILL -- /usr/lib/chromium/chromium \
+                       --user-data-dir=/p/browser/profile http://hexe/"
+                    .into(),
+                group: None,
+            },
         }
     }
 
@@ -499,7 +513,15 @@ mod tests {
             .iter()
             .any(|l| l.starts_with("Outside scope   refused")));
         assert_eq!(d.command(), Some(plan().argv.as_str()));
-        assert_eq!(d.warn, Some(5));
+        assert_eq!(
+            d.message[5],
+            "Extension Hexglass 0.1 · channel 127.0.0.1:41874"
+        );
+        assert_eq!(d.warn, Some(6));
+        // No line when the engine sent none.
+        let mut p = plan();
+        p.extension.clear();
+        assert_eq!(plan_dialog(&p).warn, Some(5));
     }
 
     /// QA-1773: the upstream-verification warning leads and is the one
@@ -511,10 +533,10 @@ mod tests {
             .push(hexe_core::browser::launch::UPSTREAM_UNVERIFIED.to_owned());
         let d = plan_dialog(&p);
         assert_eq!(
-            d.message[5],
+            d.message[6],
             "! upstream certificates are not verified — errors will not show"
         );
-        assert_eq!(d.warn, Some(5));
+        assert_eq!(d.warn, Some(6));
     }
 
     fn status() -> BrowserStatus {

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 304" width="756" height="304" role="img" aria-label="cfg-launch-kitty">
+<title>cfg-launch-kitty</title>
+<rect width="756" height="304" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="423" lengthAdjust="spacingAndGlyphs" font-weight="bold">head -13 crates/hexe-tui/assets/term/kitty.conf</text>
+<text x="9" y="52" textLength="657" lengthAdjust="spacingAndGlyphs"># HEXE's kitty settings (`hexe launch`). Option names checked against the</text>
+<text x="9" y="71" textLength="639" lengthAdjust="spacingAndGlyphs"># kitty documentation; one option per line so a correction is one line.</text>
+<text x="9" y="90" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="109" textLength="666" lengthAdjust="spacingAndGlyphs"># The two clears remove only what was defined above them (kitty's defaults</text>
+<text x="9" y="128" textLength="666" lengthAdjust="spacingAndGlyphs"># and the user's kitty.conf included before this body), so they come first</text>
+<text x="9" y="147" textLength="594" lengthAdjust="spacingAndGlyphs"># and the one shortcut HEXE needs from kitty is mapped after them.</text>
+<text x="9" y="166" textLength="207" lengthAdjust="spacingAndGlyphs">clear_all_shortcuts yes</text>
+<text x="9" y="185" textLength="243" lengthAdjust="spacingAndGlyphs">clear_all_mouse_actions yes</text>
+<text x="9" y="204" textLength="639" lengthAdjust="spacingAndGlyphs"># Option is Alt on macOS, so Alt chords reach HEXE (ignored elsewhere).</text>
+<text x="9" y="223" textLength="207" lengthAdjust="spacingAndGlyphs">macos_option_as_alt yes</text>
+<text x="9" y="242" textLength="225" lengthAdjust="spacingAndGlyphs">confirm_os_window_close 0</text>
+<text x="9" y="261" textLength="180" lengthAdjust="spacingAndGlyphs">enable_audio_bell no</text>
+<text x="9" y="280" textLength="378" lengthAdjust="spacingAndGlyphs"># Paste goes to HEXE as a bracketed paste.</text>
+</g>
+</svg>

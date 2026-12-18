@@ -199,6 +199,10 @@ glyph_table! {
     Ellipsis => ("…", "...");
     /// `▾` opens a menu (dropdown, chip menu).
     Dropdown => ("▾", "v");
+    /// `▲` the list is sorted ascending by this column (QA-2755).
+    SortAsc => ("▲", "^");
+    /// `▼` the list is sorted descending by this column.
+    SortDesc => ("▼", "v");
     /// `↓` content below the fold (`↓ N more`).
     MoreBelow => ("↓", "v");
     /// `↑` content above the fold (`↑ N above`).
@@ -243,6 +247,28 @@ glyph_table! {
     Minimap => (MINIMAP, "");
     /// `»` a tab in editor text.
     Tab => ("»", ">");
+    /// `│` a scroll bar's track (playtest A3).
+    ScrollTrack => ("│", "|");
+    /// `─` a horizontal scroll bar's track.
+    ScrollTrackH => ("─", "-");
+    /// `█` a scroll bar's thumb.
+    ScrollThumb => ("█", "#");
+    /// `□` menu icon: copy (playtest K6; the menu icons are one cell in
+    /// both forms, `menu::icons`).
+    IconCopy => ("□", "=");
+    /// `▣` menu icon: paste.
+    IconPaste => ("▣", "\"");
+    /// `↦` menu icon: send to another tool (not `→`, which leads the
+    /// pivot rows' labels).
+    IconSend => ("↦", ">");
+    /// `↓` menu icon: save, export, download.
+    IconSave => ("↓", "v");
+    /// `−` menu icon: delete, remove, clear.
+    IconDelete => ("−", "-");
+    /// `≡` menu icon: filter, search.
+    IconFilter => ("≡", "%");
+    /// `↗` menu icon: open, show, go to.
+    IconOpen => ("↗", "^");
 }
 
 impl Glyphs {
@@ -367,7 +393,7 @@ mod tests {
     fn every_glyph_has_a_single_width_unicode_and_an_ascii_plain_form() {
         use unicode_width::UnicodeWidthStr;
         let mut seen = std::collections::HashSet::new();
-        assert_eq!(Glyph::ALL.len(), 35);
+        assert_eq!(Glyph::ALL.len(), 47);
         for &g in Glyph::ALL {
             assert!(seen.insert(g), "{g:?} listed twice");
             let u = Glyphs::Unicode.glyph(g);

@@ -138,3 +138,9 @@ vt100 = "0.18"
 # Test budgets count the thread's CPU time, not wall time, so a loaded
 # machine cannot fail them (`testkit::cpu`).
 rustix = { version = "1", default-features = false, features = ["std", "time"] }
+
+# Semantic tree build/diff budget (ST1, docs/arch/semantic-tree.md §10): its
+# own timing loop, no harness dependency (as hexe-core's benches).
+[[bench]]
+name = "tree"
+harness = false

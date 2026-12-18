@@ -9,7 +9,7 @@
    10 GET    /api/v1/orders                    200  2299 │
     9 GET    /api/v1/users/9001                404   196 │
     8 GET    /api/v1/users/1                   403   219 │                      No request selected
-    7 GET    /api/v1/users/42                  200   266 │                  Select one in HTTP history
+    7 GET    /api/v1/users/42                  200   266 │                     Select one in Traffic
                                                          │                 Ctrl+R Recast · Alt+I Ritual
                                                          │
                                                          │
@@ -28,7 +28,7 @@
                                                          │
                                                          │
                                                          │                     No response selected
-                                                         │                  Select one in HTTP history
+                                                         │                     Select one in Traffic
                                                          │
                                                          │
                                                          │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
  assets hides images, media, CSS, fonts, source maps     │
- 0/9 │ Intercept off       Enter open · F8 mode · ^R recast · M-I ritual · . pivot · ^G go to · ^P palette · Space menu
+ 0/9 │ Intercept off      Enter open · ^R recast · M-I ritual · . pivot · / filter · ^G go to · ^P palette · Space menu

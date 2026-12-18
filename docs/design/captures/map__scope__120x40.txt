@@ -37,4 +37,4 @@
 
 
 
- Scope │ Intercept off              a include · F8 mode · e exclude · Space toggle · ^G go to · ^P palette · M-; menu
+ Scope │ Intercept off           a include · e exclude · Space toggle · Del remove · ^G go to · ^P palette · M-; menu

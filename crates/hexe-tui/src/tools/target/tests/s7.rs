@@ -261,42 +261,6 @@ impl Target {
     }
 }
 
-#[test]
-fn the_button_and_the_menu_work_by_mouse() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut t = on_smb();
-    t.services.set_results(SMB_SVC, smb_results());
-    let mut app = classic_app_with(t, 140, 50);
-    let (x, y) = app.find_text(svc_render::SMB_FINDING_BUTTON);
-    app.click(x + 2, y);
-    assert!(
-        !app.toast().contains("Nothing to record"),
-        "{}",
-        app.toast()
-    );
-    let (x, y) = app.find_text("445/tcp");
-    app.right_click(x, y);
-    let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
-        panic!("no menu");
-    };
-    let labels: Vec<&str> = m.entries().iter().map(Entry::label).collect();
-    assert!(labels.contains(&SMB_ROW), "{labels:?}");
-}
-
-#[test]
-fn snapshots_s7() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = on_smb();
-        t.services.set_observations(SMB_SVC, Vec::new());
-        t.services.set_results(SMB_SVC, smb_results());
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        assert!(!app.screen().contains('\u{1b}'));
-        assert_screen!(app, "target_services_s7_smb");
-    }
-}
-
 // ---- S6 minors -----------------------------------------------------------------
 
 /// QA-179: a pasted secret with a line break is refused with a reason,

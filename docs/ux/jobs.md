@@ -74,10 +74,25 @@ survives a restart.
     into Target › Services as job #4 nmap · 2 new hosts · 9 services` (ok
     colour), `Same output as an earlier import · nothing changed` (muted)
     or `Not imported · <the full reason>` (warn, wrapped; the row then
-    reads `! done`). The first two have a `[ Show in Services ]` button
-    (click, `Enter` on Results, or `s`): Target › Services with the
+    reads `! done`). The first two have a `[ Show in Map ]` button
+    (click, `Enter` on Results, or `s`): the Map with the
     import's hosts expanded and the first selected (filters that hid them
     cleared).
+  - **Any other finished job (playtest F4)** says what its results became
+    in the Map, wherever it was started: `In the Map · 3 URLs · 1 new host
+    · 1 new service · 1 kept in this job only: evil.example:80 (1)` (ok
+    colour; `Nothing went into the Map` muted). ffuf URLs go under the
+    service whose host owns the URL's address or name on its port (the
+    ffuf report import's match); the run's own target origin becomes a
+    host and a service (source `ffuf job`) when the Map has none; other
+    origins stay in the job. subfinder names at or under the domain it ran
+    on become hosts (name source `job`). sslscan and nxc results go under
+    the Map's service on their host:port, if there is one. Every record
+    keeps the job. The same `[ Show in Map ]` button (and `s`, `Enter` on
+    Results, the row menu's *Show job's results in the Map*) selects the
+    first service or host filed. A Map card's job row opens **that** job
+    here: selected, its Output shown (`Job #N is not in the Jobs list`
+    when the list does not hold it).
 
 **Untrusted text.** Everything a tool prints, every result and every
 target or label is drawn through the escape model: control bytes as
@@ -119,9 +134,11 @@ kept byte for byte.
 | Cancel job | `Del` (asks while running) | row menu |
 | Run job again… | `r` | row menu |
 | Copy job command | `c` | row menu |
-| Show job's hosts in Services (L1) | `s`, `Enter` on Results | `[ Show in Services ]` |
+| Show job's results in the Map (L1, playtest F4) | `s`, `Enter` on Results | `[ Show in Map ]`, row menu |
 | Scroll the output | `↑`/`↓`, PgUp/PgDn, Home/End in the lower pane | wheel |
 | Select and copy text, result rows, Send to Recast | see "Selectable output and result rows" below | drag, click, menu |
+| Run again from here… (playtest F3) | palette, `Menu` on a found URL row | right click a found URL row |
+| Edit command… on the Run a tool confirm (PT-G2.3) | `e` in the confirm | the `Edit command…` button |
 | Row menu | `Alt+M`, `Menu`, `Shift+F10` | right click |
 
 The row menu: *Run a tool…*, —, *Cancel job* (disabled: `job ended`),
@@ -155,6 +172,27 @@ The built-in subfinder run is `subfinder -d <domains> -all -oJ -silent`
 instead of its default subset; slower, more names). The flag is part of the
 argv the review dialog and the job row show, like every other argument.
 
+- **subfinder's `All sources (slower)` (PT-G2.2, user decision B5).** With
+  subfinder picked (from the chips, or from the Map's `Find subdomains of
+  …`, I4) the form has a third row, a visible checkbox, **ticked by
+  default** every time the form opens:
+
+  ```
+  ┃  Tool       nmap   ffuf   subfinder   sslscan                        ┃
+  ┃  Target     example.com                                              ┃
+  ┃  Sources    [x] All sources (slower)                                 ┃
+  ```
+
+  Ticked, the run has `-all`; cleared, it is `subfinder -d <domains> -oJ
+  -silent`, and the review dialog shows exactly that. `Tab` reaches it after
+  Target; `Space` ticks or clears it (typing does nothing there; `Enter`
+  still reviews); a click on it ticks or clears it and focuses it
+  (`JobsCmd::FormCheck`, a mouse-only command like the chips). While it has
+  focus the help line reads `-all asks every passive source: more names,
+  slower · Space ticks`. Other tools never show it. The typed Edit
+  command dialog for subfinder (more of its options) is the confirm's
+  `Edit command…` (PT-G2.3, §4.1).
+
 - **sslscan (playtest I1).** The fourth chip. Its target is one TLS
   endpoint, `host[:port]` (the placeholder says so; port 443 when left out),
   help line `host[:port] · TLS protocols, ciphers and the certificate`. A URL,
@@ -164,6 +202,14 @@ argv the review dialog and the job row show, like every other argument.
   gets, a missing binary is marked on the chip with its install hint, and the
   report is read by the same parser as the service action's (Results: one
   `tls` row per endpoint, section "TLS results" below).
+- **nmap and subfinder targets (QA-2980).** What the confirmation shows is
+  what runs. An nmap target that names a port (`127.0.0.1:18881`,
+  `[::1]:22`) scans that port: the run is `nmap -sV -T4 -p 18881 -oX -
+  127.0.0.1` instead of the top 1000 ports (several targets: every one names
+  its port, or none does; a `[tools.nmap] args` that chooses ports itself is
+  refused with a port in the target). A URL is refused for nmap (`nmap takes
+  host[:port], an IP or a CIDR, not a URL`); subfinder
+  refuses a URL, a range or a `host:port` (it takes a domain).
 - *Tool* chips: `←`/`→` (or `Space`) while focused, or click. ffuf adds a
   *Wordlist* field (`~` is your home). Placeholders show an example
   target per tool. The last target and wordlist are kept for the next form.
@@ -204,6 +250,95 @@ argv the review dialog and the job row show, like every other argument.
 **Run job again…** takes the stored command (jobs with secrets keep none:
 the item is disabled), checks scope **now** (an excluded target is
 refused with a toast) and shows the same confirmation.
+
+### 4.1 Edit command on the Run a tool confirm (PT-G2.3, 2026-12-15)
+
+The Run a tool confirmation (`Run nmap?`) has an `Edit command…` button
+(`e`, first of its extras; `Edit…` beside `Add to scope`, so the four
+buttons fit at 60 columns) for every tool with a built-in field set: nmap,
+ffuf, subfinder and sslscan (`forms.default.toml` in hexe-core; nxc is not
+a Run a tool chip). It opens the typed dialog of the Map's service actions
+(`docs/ux/map.md` §26) over the Jobs panel, with the tool's fields:
+
+- **nmap**: `Detection` (`Service versions (-sV)` ticked, `Version
+  intensity`, `OS detection (-O)`, `Scripts` none / `Default set (-sC)`),
+  `Speed` (`Timing` T0–T5, `T4 aggressive` picked, `Min rate`, `Retries`,
+  `Host timeout`), `Ports` (`nmap default`, `Top 100`, `Top 1000` picked,
+  `All TCP (-p-)`, `UDP top 100 (root)`; `Port list` `-p`), `Discovery and
+  output` (`Assume up (-Pn)`, `Reasons`, `Open only`). A target that names
+  its port starts from `-sV -T4` (the run scans that port).
+- **ffuf**: the service action's fields (filters, matchers, threads, rate,
+  calibration, redirects), all off: the form's run is `ffuf -u <URL> -w
+  <list> -noninteractive -of json -o …` and the fields add to it.
+- **subfinder**: `All sources (slower)` (`-all`, ticked, as the form's
+  checkbox says), `Recursive`, `Sources`, `Exclude sources`, `Rate limit`,
+  `Timeout`, `Max time`.
+- **sslscan**: the service action's `Protocols`, `Certificate`, `Skip
+  checks` and `Connection` fields without `SNI name` (a name the form's
+  scope check would not see; `--sni-name` in Raw arguments is refused with
+  `set an SNI name from the Map's service`).
+
+The preview is the adapter's command for the target as typed, word for
+word what the confirm then shows and the job runs. Buttons: `Reset` (the
+tool's own arguments), `Once` (the run with these arguments), `Cancel`;
+there is no `Save for project` (a form run belongs to no service). `Once`
+or `Enter` in Raw arguments builds the run again through the same adapter
+and the same scope check as **Review**, and the confirm comes back with
+`Edited for this run only`, a confirm that always asks. `Esc` goes back to
+the confirm unchanged. Raw arguments pass the tool's edit rules (`-oN`,
+`-iL`, `--script` and the like refused for nmap; `-x`, `-request`, `-H
+Host:` for ffuf; files and `-up` for subfinder). Keys and mouse are §26's
+(Tab, Space, click a field, click a flag in the preview, wheel, the
+buttons); the help overlay and palette list the same `edit_command.*`
+actions.
+
+### 4.2 Run again from here (playtest F3, 2026-12-15)
+
+On a found URL in an ffuf job's Results, the row menu (right click, or
+`Shift+F10` / the menu key on the pane) and the palette have `Run again
+from here…` (`jobs.run_from_here`, no default chord). It runs the job
+again from the URL's folder: `https://a.test/admin` and
+`https://a.test/admin/login.php` both start in `/admin/`
+(a last segment with a `.` is a file, so its folder is the one above; any
+other is a folder, as ffuf's hits mostly are); query and fragment are
+dropped.
+
+- A job of a Map service action (`Run ▸ ffuf…`) goes to Target: the
+  service's own action is prepared with `{path}` set and its typed Edit
+  command opens first, with a `Target` row, `Start in [/admin/]`, focused,
+  the one editable part of the target (the origin is the service's). The
+  folder is checked as you type (`Start in: a path starts and ends with /`,
+  no `..`, no `?` or `#`); the preview shows `-u
+  https://a.test/admin/FUZZ`. `Once` / `Save` go to the run confirm (a run
+  from a folder always asks); `Esc` shows the confirm of the run as
+  prepared.
+- A Run a tool job opens the Run a tool form again with ffuf picked and
+  `https://a.test/admin/FUZZ` as its target (the wordlist the last form
+  used): **Review** and the confirm as always.
+
+Disabled with its reason on any other row: `not on a found URL`, `ffuf jobs
+only`, `no usable folder in this URL`. Nothing runs before the confirm
+(rule 9) and the scope check is the run's own.
+
+### 4.3 Tree schema (rule 10)
+
+Jobs has no lens tree yet; the nodes it will publish:
+
+```text
+Dialog "Edit command · <tool> · <target>"                      #jobs/edit
+├─ (the fields, Raw arguments, preview and buttons of map.md §26.1;
+│   no "Save" button)
+Pane "Results"                                                  #jobs/lower
+└─ Row <result> (Origin::Target text)
+   └─ action {jobs.run_from_here}  enabled on an ffuf job's URL row
+Dialog "Edit command · <action> · <service>"                   #map/edit
+└─ Group "Target"                                               #map/edit/target
+   └─ TextInput "Start in" (the user's text; validated)         #map/edit/target/path
+```
+
+`jobs.run_from_here` opens a dialog and sends nothing; agent exposure:
+Free (it only prepares). Every button that leads to a run ends in the run
+confirm, which stays outside the agent surface.
 
 ## 5. Cancel, finish, quit
 
@@ -256,7 +391,8 @@ refused with a toast) and shows the same confirmation.
 ## 6. Palette
 
 Category **Tools**: Run a tool…, Cancel job, Run job again…, Show job
-results, Show job output, Copy job command (ids `jobs.*`).
+results, Show job output, Copy job command, Run again from here… (ids
+`jobs.*`).
 
 ## 7. Not yet
 
@@ -662,7 +798,8 @@ As built for CQ-2, CQ-6 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
   no asset host, so the connection goes to the URL's own host and the L7
   session-template picker (which is keyed by an asset host) is not offered.
   Copy URL (`message.copy_url`) copies the URL. On a job imported into
-  Services, `Enter` on a row with no URL is still `[ Show in Services ]`.
+  the Map (or whose results were filed there, F4), `Enter` on a row with no
+  URL is still `[ Show in Map ]`.
 - **Menu** (right click in the lower pane, or the menu key with it
   focused): Results: *Send to Recast*, *Send to Ritual* (disabled: `this
   row has no URL`), —, *Copy row* / *Copy selection*, *Copy URL*, *Select
@@ -685,8 +822,78 @@ No new action: every row above is an existing `Action` with its existing
 default, except `editor.select_all` gaining a `[jobs]` binding with the
 chord it has in `[editor]` (listed in `keybindings.md` §3.11).
 
-Not done here: search in the output (F2), the session-template picker for
-Jobs rows, Send to Recast for SMB rows (they name no URL).
+Not done here: the session-template picker for Jobs rows, Send to Recast
+for SMB rows (they name no URL). Search in the output is the next section.
+
+## Find in the output and the results (playtest F2, 2026-12-13)
+
+**As built.** "Job results are searchable." `nav.search` (`/`) opens a
+one-row field at the foot of the lower pane; it searches whichever view is
+up, Output or Results, and stays open when the view or the job changes.
+
+```
+─ Output ─────────────────────────────────── Output | Results ─
+ ffuf · https://app.test/FUZZ · done 12s
+ $ ffuf -u https://app.test/FUZZ -w /lists/common.txt
+ admin [Status: 200, Size: 1234]
+ login [Status: 302, Size: 0]
+ Find › status▏                                   1 of 2  ‹  ›  ×
+```
+
+- **Matching** is incremental (every keystroke), without regard to case,
+  plain text (no pattern syntax), over the lines **as shown** (control
+  bytes as their `\xNN` escapes), so what matches is what Copy copies.
+- **Highlight.** Every match on screen takes the theme's search-hit style
+  (`match` colours; underline and bold without colour). The current match
+  is the text selection, so `ctrl+c` copies it and it reads as selected.
+- **Count** at the right of the field: `3 of 17`, `17 matches` before a
+  first step, `no match` in the warning colour, `10,000+` when the scan
+  stopped at its bound.
+- **Next / previous** (`jobs.find_next`, `jobs.find_prev`): in the field
+  `Enter` and `↓` go on, `↑` goes back; the `›` `‹` buttons; the pane's
+  menu; the palette. The walk wraps. In Output the pane scrolls so the
+  match is near the top (and stops following); in Results the row cursor
+  goes to the match's row. With the field closed either action opens it.
+- **Leaving.** `Esc` in the field (or `×`, `jobs.find_close`) closes it and
+  drops the highlights. `Tab` or a click in the text gives the keys back to
+  the pane and keeps the field and its matches; `/` or a click on the field
+  takes them again (the text selected, so typing replaces it). `Esc` in the
+  pane first drops a selection, then closes the field.
+- **Bounded.** The pane keeps at most 5,000 lines. A scan runs when the
+  text or the lines change (a running job's new lines are counted as they
+  arrive), never per frame, reads at most 4,000,000 characters and keeps at
+  most 10,000 matches; a frame looks for matches only in the rows it draws.
+  Nothing is read from disk and nothing blocks: 5,000 lines of 200
+  characters are searched per keystroke within the test's CPU budget.
+- Under 3 text rows the field is not drawn (the pane is too small).
+- The search covers the lines the pane keeps; the note `earlier lines` above
+  them says when a long job has more in its stored transcript.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Open find / take the field again | `/` | menu `Find…`, click the field |
+| Next / previous match | `Enter`, `↓` / `↑` (in the field) | `›` / `‹`, menu |
+| Close | `Esc` | `×` |
+
+### Tree schema (rule 10)
+
+```text
+Pane "Output" | "Results"                                    #jobs/lower
+├─ … lines / result rows (as before; Origin::Target text)
+└─ Search "Find"                                             #jobs/lower/find
+   ├─ TextInput (the user's text)        {nav.search focuses} #jobs/lower/find/text
+   ├─ Status "3 of 17" | "no match" (live)                   #jobs/lower/find/count
+   ├─ Button "‹" {jobs.find_prev}                            …/prev
+   ├─ Button "›" {jobs.find_next}                            …/next
+   └─ Button "×" {jobs.find_close}                           …/close
+Match ranges are state on the lines (search-hit), the current one is the
+pane's selection. All four actions: sends nothing, writes nothing; agent
+exposure: Free (read-only navigation).
+```
+
+The field holds the user's own text. The lines it searches are tool
+output (untrusted, drawn escaped as before); a match changes their style
+only.
 
 ## Tutorial checklist
 - Main tutorial:  none (no tutorial step runs an external tool: the example
@@ -696,3 +903,36 @@ Jobs rows, Send to Recast for SMB rows (they name no URL).
 - Practice:       none
 - Last card/help: none (the keys are in the help overlay through `[jobs]`)
 - Data and test:  not needed
+
+### Tutorial checklist: find in the output (playtest F2, 2026-12-13)
+- Main tutorial:  none (no tutorial step runs an external tool, so there is no output to search)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (`/` is `nav.search`, already listed; the help overlay shows it for `[jobs]`)
+- Data and test:  not needed
+
+
+### Tutorial checklist: job results into the Map (playtest F4, 2026-12-14)
+- Main tutorial:  none (no tutorial step runs an external tool: the example project refuses them)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (`jobs.show_in_services` is in the palette, the row menu and the help overlay's `[jobs]`; no new action)
+- Data and test:  not needed
+
+### Tutorial checklist: subfinder's All sources checkbox (PT-G2.2, 2026-12-15)
+- Main tutorial:  none (no tutorial step runs an external tool: the example project refuses them)
+- First visit:    none
+- Live tip:       none (the row's own label says `slower`; the help line explains `-all` while it has focus)
+- Practice:       none
+- Last card/help: none (no new bindable action; `Space` ticks as every checkbox does)
+- Data and test:  not needed; regression `tools/jobs/form.rs` (`subfinder_all_sources_is_a_checkbox_ticked_by_default`), `tools/jobs/tests.rs` (`g22_*`, snapshots at 80×24 and 160×45), core `tools/subfinder.rs`
+
+### Tutorial checklist: Edit command on Run a tool, run from here (PT-G2.3, F3, 2026-12-15)
+- Main tutorial:  none (no tutorial step runs an external tool: the example project refuses them)
+- First visit:    none (the `edit-command` tour of `map.md` §26 shows over the Jobs dialog too: the Jobs panel hosts the card over its modal)
+- Live tip:       none (the `edit-command` tip of §26 is the same dialog's)
+- Practice:       none
+- Last card/help: none (`jobs.run_from_here` is in the palette, the Results row menu and the help overlay's `[jobs]`; the dialog's actions are §26's)
+- Data and test:  not needed; regression core `actions/forms/tests.rs` (forms preview the adapters' commands, proptests), `actions/tests/f3.rs` (`{path}`, proptests), `tools/jobs/tests/g23.rs` (preview = confirm, F3 menu, snapshots at 80×24 and 160×45), `tools/target/tests/g2.rs` (H2 and F3 dialogs)

@@ -27,9 +27,10 @@ pub mod onboarding;
 pub(crate) mod overlay;
 pub mod port_prompt;
 pub mod quick_menu;
+pub mod roles;
 pub mod scan_params;
-mod status_bar;
-mod tab_bar;
+pub(crate) mod status_bar;
+mod strip;
 pub mod tutorial;
 
 /// The verbs of the status line's hints for `state` (tests outside `ui`).
@@ -39,7 +40,13 @@ pub(crate) fn status_hint_verbs(state: &AppState) -> Vec<&'static str> {
 }
 
 #[cfg(test)]
+mod dim_tests;
+#[cfg(test)]
 mod hover_tests;
+#[cfg(test)]
+mod menu_icon_tests;
+#[cfg(test)]
+mod scroll_bar_tests;
 #[cfg(test)]
 mod selection_tests;
 #[cfg(test)]
@@ -59,9 +66,8 @@ use crate::app::{AppState, Overlay};
 use crate::hit::{HitMap, HitTarget};
 use crate::tools::tab::TabId;
 
-/// The overflow window of a tab strip (shared by the tool tab bar and
-/// Recast's tab strip).
-pub(crate) use tab_bar::{project_name, strip};
+/// The overflow window of a tab strip (Recast's tab strip).
+pub(crate) use strip::strip;
 
 /// Narrowest terminal the full layout is drawn at.
 pub const MIN_WIDTH: u16 = 60;
@@ -87,11 +93,10 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         // Q8: a live tip is a strip above the status line, in the layout
         // (the panes give up its rows, so nothing is covered).
         let strip_rows = if state.tip_up() { live::STRIP_ROWS } else { 0 };
-        let lens = state.theme.shell.is_lens();
         // The lens shell's stats bar takes row 0; the rail, the context
         // line and the body move down one row (the classic shell keeps its
         // rows).
-        let (bar_row, area) = if lens {
+        let (bar_row, area) = {
             (
                 Some(Rect { height: 1, ..area }),
                 Rect {
@@ -100,8 +105,6 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                     ..area
                 },
             )
-        } else {
-            (None, area)
         };
         let [tabs, body, tip_strip, status] = Layout::vertical([
             Constraint::Length(1),
@@ -119,12 +122,9 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                 &state.theme,
             );
         }
-        if !lens {
-            tab_bar::render(state, tabs, frame, &mut hits);
-        }
         // U5 (L3, L10): from 150 cells the rail takes the left 17 cells and
         // its `│`, rows 0..h-2; the tool and its context line get the rest.
-        let rail_on = lens && state.rail_shown_at(area.width);
+        let rail_on = state.rail_shown_at(area.width);
         let (tabs, body) = if rail_on {
             let carve = |r: Rect| Rect {
                 x: r.x.saturating_add(crate::shell::levels::RAIL_COLS),
@@ -165,7 +165,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             // Lens (U2): a tool whose first row is a sub-tab strip draws
             // from the context line's row, so its layout is the classic
             // one; it leaves that row to the context line.
-            let tool_area = if lens && tool.lens_data().is_some_and(|l| l.strip_row()) {
+            let tool_area = if tool.lens_data().is_some_and(|l| l.strip_row()) {
                 Rect {
                     y: tabs.y,
                     height: body.height.saturating_add(1),
@@ -195,95 +195,105 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             // regions and the legend row. Pure — reads the just-rendered
             // editor view, writes the frame and the hit map (rule 4).
             render_insertion(state, tool_area, frame, &mut hits);
+            // K5: the panes without focus, one step muted. Before the
+            // modes' marks and every overlay, from this frame's panes.
+            if state.bench_empty().is_none() {
+                crate::shell::dim::dim_unfocused(
+                    frame.buffer_mut(),
+                    &hits,
+                    state.active,
+                    tool.panes().focus(),
+                    tool_area,
+                    &state.theme,
+                );
+            }
             // Q1: the marked rows' `+` and the active split's heavy gutter.
             render_modes(state, frame.buffer_mut(), &hits);
             // Lens: a stacked splitter drags from its rule fill only; the
             // title and rule text keep their press (focus the pane).
-            if lens {
-                hits.trim_rule_gutters(frame.buffer_mut());
-                // Row 0 is the context line (shell.md L7): one per column
-                // (U5): the tool's over its list column, the exchange
-                // header over the exchange column (or, opened, over both).
-                let mut line = crate::tools::context_line_of(tool, &cx);
-                // With a rail the rail names the lens: no chip (L7).
-                line.rail = rail_on;
-                // TV5: a plugin view that asks for this lens is listed
-                // last in its view switcher (`◇ Title`).
-                if let Some(lens) = line.lens.filter(|_| !line.owned) {
-                    let hinted = state.hinted_views(lens);
-                    if !hinted.is_empty() {
-                        match &mut line.switcher {
-                            // Views only: a strip of the tool's own tabs
-                            // (Recast items) is no view switcher.
-                            Some(sw) if sw.tabs.is_none() => sw.items.extend(hinted),
-                            Some(_) => {}
-                            None => {
-                                // A lens with one view of its own shows it
-                                // as the active item beside the plugin's.
-                                let mut items = vec![crate::shell::context_line::Item::view(
-                                    lens.title().to_ascii_lowercase(),
-                                    true,
-                                    lens.go_action(),
-                                )];
-                                items.extend(hinted);
-                                line.switcher =
-                                    Some(crate::shell::context_line::Switcher::views(items));
-                            }
+            hits.trim_rule_gutters(frame.buffer_mut());
+            // Row 0 is the context line (shell.md L7): one per column
+            // (U5): the tool's over its list column, the exchange
+            // header over the exchange column (or, opened, over both).
+            let mut line = crate::tools::context_line_of(tool, &cx);
+            // With a rail the rail names the lens: no chip (L7).
+            line.rail = rail_on;
+            // TV5: a plugin view that asks for this lens is listed
+            // last in its view switcher (`◇ Title`).
+            if let Some(lens) = line.lens.filter(|_| !line.owned) {
+                let hinted = state.hinted_views(lens);
+                if !hinted.is_empty() {
+                    match &mut line.switcher {
+                        // Views only: a strip of the tool's own tabs
+                        // (Recast items) is no view switcher.
+                        Some(sw) if sw.tabs.is_none() => sw.items.extend(hinted),
+                        Some(_) => {}
+                        None => {
+                            // A lens with one view of its own shows it
+                            // as the active item beside the plugin's.
+                            let mut items = vec![crate::shell::context_line::Item::view(
+                                lens.title().to_ascii_lowercase(),
+                                true,
+                                lens.go_action(),
+                            )];
+                            items.extend(hinted);
+                            line.switcher =
+                                Some(crate::shell::context_line::Switcher::views(items));
                         }
                     }
                 }
-                // QA-2052: a chip the tutorial step lights stays on.
-                for chip in &mut line.chips {
-                    if state.tutorial_lights(&chip.action) {
-                        chip.held = true;
-                    }
+            }
+            // QA-2052: a chip the tutorial step lights stays on.
+            for chip in &mut line.chips {
+                if state.tutorial_lights(&chip.action) {
+                    chip.held = true;
                 }
-                left = Some(status_bar::lens_left(state, &line));
-                lens_name = line.lens.map(crate::shell::lens::Lens::title);
-                // L12: with a rail the left reads `Traffic › 11/20`.
-                left_lens = line
-                    .lens
-                    .filter(|_| rail_on && line.position.is_some())
-                    .map(crate::shell::lens::Lens::title);
-                let (list_col, exchange_col) = context_columns(&hits, state.active, tabs);
-                // Q6: the tutorial's `region:context line` anchor.
-                hits.name(tabs, crate::tutorial::anchor::Region::ContextLine);
-                if let Some(rect) = list_col.filter(|_| !line.owned) {
-                    let caret = crate::shell::context_line::render(
-                        &line,
+            }
+            left = Some(status_bar::lens_left(state, &line));
+            lens_name = line.lens.map(crate::shell::lens::Lens::title);
+            // L12: with a rail the left reads `Traffic › 11/20`.
+            left_lens = line
+                .lens
+                .filter(|_| rail_on && line.position.is_some())
+                .map(crate::shell::lens::Lens::title);
+            let (list_col, exchange_col) = context_columns(&hits, state.active, tabs);
+            // Q6: the tutorial's `region:context line` anchor.
+            hits.name(tabs, crate::tutorial::anchor::Region::ContextLine);
+            if let Some(rect) = list_col.filter(|_| !line.owned) {
+                let caret = crate::shell::context_line::render(
+                    &line,
+                    rect,
+                    frame.buffer_mut(),
+                    &mut hits,
+                    &state.theme,
+                );
+                if let Some(c) = caret.filter(|_| cx.show_focus) {
+                    frame.set_cursor_position(c);
+                }
+            }
+            if let Some(rect) = exchange_col {
+                if let Some(mut ex) = tool.lens_data().and_then(|l| l.exchange_line(cx.now)) {
+                    // An opened exchange with no rail: the line stands
+                    // alone and names the lens (mock 5, L7).
+                    if list_col.is_none() && !rail_on {
+                        ex.chip = line.lens.map(|l| l.title().to_owned());
+                    }
+                    // UX-01-03: an opened exchange shows a clickable
+                    // way back.
+                    if list_col.is_none() && tool.lens_data().is_some_and(|l| l.drilled_in()) {
+                        ex.back = Some(Action::Shell(crate::shell::quick_menu::ShellCmd::Back));
+                    }
+                    crate::shell::exchange_line::render(
+                        &ex,
                         rect,
                         frame.buffer_mut(),
                         &mut hits,
                         &state.theme,
                     );
-                    if let Some(c) = caret.filter(|_| cx.show_focus) {
-                        frame.set_cursor_position(c);
-                    }
                 }
-                if let Some(rect) = exchange_col {
-                    if let Some(mut ex) = tool.lens_data().and_then(|l| l.exchange_line(cx.now)) {
-                        // An opened exchange with no rail: the line stands
-                        // alone and names the lens (mock 5, L7).
-                        if list_col.is_none() && !rail_on {
-                            ex.chip = line.lens.map(|l| l.title().to_owned());
-                        }
-                        // UX-01-03: an opened exchange shows a clickable
-                        // way back.
-                        if list_col.is_none() && tool.lens_data().is_some_and(|l| l.drilled_in()) {
-                            ex.back = Some(Action::Shell(crate::shell::quick_menu::ShellCmd::Back));
-                        }
-                        crate::shell::exchange_line::render(
-                            &ex,
-                            rect,
-                            frame.buffer_mut(),
-                            &mut hits,
-                            &state.theme,
-                        );
-                    }
-                    // The column separator crosses the context line's row.
-                    if let Some(l) = list_col {
-                        crate::shell::draw_separator(frame.buffer_mut(), l, rect, &state.theme);
-                    }
+                // The column separator crosses the context line's row.
+                if let Some(l) = list_col {
+                    crate::shell::draw_separator(frame.buffer_mut(), l, rect, &state.theme);
                 }
             }
         }
@@ -315,6 +325,9 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
     // (a quit confirm). The menu returns when the terminal grows back; so
     // does the Apprentice window, its state kept (AP2).
     let too_small = area.width < MIN_WIDTH || area.height < MIN_HEIGHT;
+    // A3: the editors' scroll bars become hit regions on their panes,
+    // beneath every overlay drawn from here on.
+    hits.place_editor_bars();
     // The Scry overlay sits over the tool; dialogs, the palette and help
     // open on top of it.
     if let (Some(scry), false) = (&state.scry, too_small) {
@@ -412,9 +425,7 @@ fn render_insertion(state: &AppState, body: Rect, frame: &mut Frame, hits: &mut 
     // over the pane's bottom edge (QA-1153). A tiny editor with no status row
     // falls back to the last text row.
     let ev = fe.editor.view();
-    if state.theme.shell.is_lens() {
-        insertion_rule_count(view, ev.area, body, &state.theme, frame.buffer_mut());
-    }
+    insertion_rule_count(view, ev.area, body, &state.theme, frame.buffer_mut());
     // SC4: the editor's reserved footer holds the Structural strip on its
     // first row and, for an editor without a status row, the legend on its
     // second (text · strip · legend).
@@ -527,6 +538,35 @@ fn insertion_rule_count(
     let mut end = start.saturating_add(1);
     while end < right && is_rule(&symbol(end)) {
         end = end.saturating_add(1);
+    }
+    // A note between the title and the view switcher (Recast's length cue,
+    // QA-2759) gives way to the mode's count: the rule is drawn back over
+    // it up to the switcher (the last text on the rule).
+    let mut runs: Vec<u16> = Vec::new();
+    let mut x = start.saturating_add(1);
+    let mut in_text = false;
+    while x < right {
+        let text = !is_rule(&symbol(x));
+        if text && !in_text {
+            runs.push(x);
+        }
+        in_text = text;
+        x = x.saturating_add(1);
+    }
+    if let (true, Some(&last)) = (runs.len() >= 2, runs.last()) {
+        let glyph = buf
+            .cell((start.saturating_add(1), y))
+            .map(|c| (c.symbol().to_owned(), c.style()));
+        if let Some((glyph, style)) = glyph {
+            let stop = last.saturating_sub(1);
+            for x in start.saturating_add(1)..stop {
+                if let Some(cell) = buf.cell_mut((x, y)) {
+                    cell.set_symbol(&glyph);
+                    cell.set_style(style);
+                }
+            }
+            end = stop.max(end);
+        }
     }
     let room = end.saturating_sub(start).saturating_sub(1);
     let count = if view.layered().is_empty() {
@@ -682,15 +722,27 @@ fn paint_hover(state: &AppState, hits: &HitMap, buf: &mut Buffer) {
             return;
         }
     }
+    // QA-2740: a menu row's region can reach its frame (a menu opened at
+    // column 0 is pushed right onto its border): the hover stays inside.
+    let menu_row = matches!(region.target, HitTarget::MenuRow { .. });
     let rect = region.rect.intersection(buf.area);
     for y in rect.top()..rect.bottom() {
         for x in rect.left()..rect.right() {
             if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
+                let edge = x == rect.left() || x.saturating_add(1) == rect.right();
+                if menu_row && edge && is_frame_glyph(cell.symbol()) {
+                    continue;
+                }
                 let st = state.theme.hovered(cell.style());
                 cell.set_style(st);
             }
         }
     }
+}
+
+/// True for a vertical frame cell, in any glyph set (QA-2740).
+fn is_frame_glyph(symbol: &str) -> bool {
+    matches!(symbol, "│" | "┃" | "║" | "|")
 }
 
 /// The notice shown when the terminal is below the minimum size.
@@ -925,6 +977,23 @@ pub(crate) fn ellipsize(s: &str, max: u16) -> String {
     }
     out.push('…');
     out
+}
+
+/// A project name for display: hidden characters as `·`, cut to `max`
+/// cells with `…`.
+pub fn project_name(name: &str, max: u16) -> String {
+    let clean: String = name
+        .chars()
+        .take(usize::from(max) + 1)
+        .map(|c| {
+            if hexe_core::http::display::is_hidden_char(c) {
+                '·'
+            } else {
+                c
+            }
+        })
+        .collect();
+    ellipsize(&clean, max)
 }
 
 #[cfg(test)]

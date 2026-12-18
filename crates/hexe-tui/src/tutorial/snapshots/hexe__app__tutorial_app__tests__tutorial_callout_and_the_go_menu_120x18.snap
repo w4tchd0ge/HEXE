@@ -1,23 +1,23 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 1174
+assertion_line: 1133
 expression: app.screen()
 ---
  Tutorial · Getting around Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]                  
  Traffic ▾ proxy ▾   /     2xx 3┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                
-                                ┃  Lenses                      Tools and pages         ┃────────────────────────────────
-                                ┃▸ Traffic               –     Recast                  ┃                                
-                                ┃  Held                  0     Ritual                  ┃st selected                     
-                                ┃  Map                   0     Transmuter              ┃n HTTP history                  
-                                ┃  Findings              –     Scry                    ┃ · Alt+I Ritual                 
-                     No traffic ┃  Signals               0     v HEXE's browser        ┃                                
-          Point your browser at ┃  Jobs                  0     Settings                ┃                                
-  Get the CA certificate at http┃  Apprentice            0     Extensions              ┃────────────────────────────────
-                Ctrl+T toggles i┃                                                      ┃                                
-      Select a row · . pivots to┃  Learn                       Bench                   ┃                                
-                                ┃  k Start the tutorial        1 Recast               0┃se selected                     
-                                ┃  b Practice tasks            2 Ritual               0┃n HTTP history                  
-                                ┃  y Close example project     3 Scanner              0┃                                
-                                ┃                                                      ┃                                
+                                ┃  Lenses                      Tools and pages         █────────────────────────────────
+                                ┃▸ Traffic               –     Recast                  █                                
+                                ┃  Held                  0     Ritual                  █st selected                     
+                                ┃  Map                   0     Transmuter              █e in Traffic                    
+                                ┃  Findings              –     Scry                    █ · Alt+I Ritual                 
+                     No traffic ┃  Signals               0     v HEXE's browser        █                                
+          Point your browser at ┃  Jobs                  0     Dashboard               █                                
+  Get the CA certificate at http┃  Apprentice            0     Settings                █────────────────────────────────
+                Ctrl+T toggles i┃                              Extensions              █                                
+      Select a row · . pivots to┃  Learn                                               █                                
+                                ┃  k Start the tutorial        Bench                   █se selected                     
+                                ┃  b Practice tasks            1 Recast               0█e in Traffic                    
+                                ┃  y Close example project     2 Ritual               0█                                
+                                ┃                              3 Scanner              0│                                
                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
  Tutorial │ tutorial test                                                                                     Esc leave

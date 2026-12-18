@@ -48,17 +48,20 @@ HTTP outside hexe). Whatever the proxy records is logged.
 
 ## 2. Layout
 
-As Proxy history without the sub-tab strip: **Log** (top, 55%; the status bar reads `Logger › Log`),
-**Request** and **Response** (below, side by side; stacked below 80
-columns). Tab order is reading order.
+The Logger is the **Traffic › all** view of the lens shell (`shell.md` L8):
+the context line carries the source and status chips and `pause`, the list
+fills the body, and an exchange opens or peeks as on Traffic › proxy
+(`proxy-history.md`). The status line reads `N/M │ …` with the row's
+position. The list pane is titled **`Logger`** (user decision 2026-12-13;
+it was `Log`): the status line's left segment reads `Logger │ …` where no
+position shows, and the help and the palette name it so. Proxy history's
+pane keeps `HTTP history`.
 
 ```
-┏ ▸ Log · 8 of 24 · paused · 2 left out ━━━━━━━━━━━━━━━━━ resume  clear… ━┓
-┃ / filter…                proxy recast ritual  2xx 3xx 4xx 5xx clear ┃
-┃    #▲ UTC      Tool     Method Host         URL                   Status┃
-┃ ▸   3 22:13:23 Proxy    GET    api.shop.test /search?q=x             500┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 new ↓ ━┛
-┌ Request · Proxy · 66 B ────────────┐┌ Response · 500 · 63 B · 33ms ─────┐
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause  24
+   #▲ Tool    Method Host             Path                       Status  Size
+    1 Recast  GET    api.shop.test    /login                        302   501
+▸   2 Ritual  GET    shop.test        /api/users/42                 404   502
 ```
 
 ## 3. Table
@@ -99,6 +102,10 @@ from the table sends the whole request; from a message pane the app sends
 the selection, as everywhere.
 
 ## 4. Filter bar (decision 5)
+
+Since playtest E9 the field reads the one filter language of
+`proxy-history.md` §15 (terms, `-` / `NOT`, quotes, ranges, `since:`,
+`last:`); the source chips write one `source:a,b` term.
 
 The field plus chips, as Proxy history, with:
 

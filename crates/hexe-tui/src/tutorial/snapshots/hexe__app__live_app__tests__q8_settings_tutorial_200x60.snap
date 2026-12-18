@@ -32,16 +32,16 @@ expression: app.screen()
                  │   Files                  │   [x] Late: palette › Open the newest late out-of-band issue                                                                                 shown 0 of 3 
                  │                          │   [x] Inside row · palette › Jump to the Inside row                                                                                          shown 0 of 3 
                  │                          │   [x] assets hides page assets · click it to show them                                                                                       shown 0 of 3 
+                 │                          │   [x] Try status:4xx or since:5m in the filter                                                                                               shown 0 of 3 
+                 │                          │   [x] The browser moved you · nothing sent                                                                                                   shown 0 of 3 
+                 │                          │   [x] The Command line is exactly what will run                                                                                              shown 0 of 3 
+                 │                          │   [x] Drag the peek's rule to resize it                                                                                                      shown 0 of 3 
+                 │                          │   [x] Drag the response rule to resize                                                                                                       shown 0 of 3 
                  │                          │                                                                                                                                                           
                  │                          │   [ Start the tutorial ]                                                                                                                                  
                  │                          │   [ Open example project ]                                                                                                                                
                  │                          │   [ Practice tasks ]                                                                                                                                      
                  │                          │   [ Reset tutorial progress ]                                                                                                                             
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                          │ [tutorial] mode ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     :8080        │                          │ How much help appears by itself                                                                                                                           
   Intercept off  │                          │ Unset by default · set in config.toml:2 · applies now · [ Reset ]                                                                                         
- Settings › Tutorial │ Intercept off                                                         Right next · F8 mode · Left prev · Enter values · Del reset · ^Q quit · ^G go to · ^P palette · M-; menu
+ Settings › Tutorial │ Intercept off                                                         Right next · Left prev · Enter values · Del reset · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

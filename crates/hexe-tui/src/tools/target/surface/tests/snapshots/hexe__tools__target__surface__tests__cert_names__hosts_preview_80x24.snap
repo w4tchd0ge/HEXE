@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
+assertion_line: 699
 expression: app.screen()
 ---
  intercept ┏ Copy hosts-file line · 20 names for 192.0.2.10 ━━━━━━━━┓           
- Map ▾ surf┃  The line maps these names to 192.0.2.10:              ┃static   3 
-   Host, se┃    shop.acme.test                                      ┃tus Sev.   
- ● ▼ shop.a┃    h0.acme.test                                        ┃▄▄▄       ▀
-       22 s┃    h1.acme.test                                        ┃          ▀
-       80 h┃    h2.acme.test                                        ┃          ▀
-▸    ▼ 443 ┃    h3.acme.test                                        ┃▄▄▄       ▀
-         / ┃    h4.acme.test                                        ┃▄▄▄       ▀
-         /a┃    h5.acme.test                                        ┃▄▄▄       ▀
-         /a┃    h6.acme.test                                        ┃▄▄▄       ▀
-       ▼ /a┃    h7.acme.test                                        ┃▄▄▄       ▀
-           ┃    h8.acme.test                                        ┃▄▄▄ HIGH  ▀
-           ┃    h9.acme.test                                        ┃          ▀
-           ┃    h10.acme.test                                       ┃▄▄▄ MED   ▀
-           ┃    h11.acme.test                                       ┃▄▄▄       ▀
-         ▼ ┃    h12.acme.test                                       ┃▄▄▄       ▀
-           ┃    h13.acme.test                                       ┃▄▄▄       ▀
-           ┃    code.other.example                                  ┃▄▄▄       ▀
-           ┃    h14.acme.test                                       ┃▄▄▄       ▀
-         /b┃    h15.acme.test                                       ┃          ▀
-         /f┃    h16.acme.test                                      ▼┃▄▄▄       ▀
+ Map ▾ surf┃  The line maps these names to 192.0.2.10:              █static   3 
+   Host, se┃    shop.acme.test                                      █tus Sev.   
+ ● ▼ shop.a┃    h0.acme.test                                        █▄▄▄       ▀
+       22 s┃    h1.acme.test                                        █          ▀
+       80 h┃    h2.acme.test                                        █          ▀
+▸    ▼ 443 ┃    h3.acme.test                                        █▄▄▄       ▀
+         / ┃    h4.acme.test                                        █▄▄▄       ▀
+         /a┃    h5.acme.test                                        █▄▄▄       ▀
+         /a┃    h6.acme.test                                        █▄▄▄       ▀
+       ▼ /a┃    h7.acme.test                                        █▄▄▄       ▀
+           ┃    h8.acme.test                                        █▄▄▄ HIGH  ▀
+           ┃    h9.acme.test                                        █          ▀
+           ┃    h10.acme.test                                       █▄▄▄ MED   ▀
+           ┃    h11.acme.test                                       █▄▄▄       ▀
+         ▼ ┃    h12.acme.test                                       │▄▄▄       ▀
+           ┃    h13.acme.test                                       │▄▄▄       ▀
+           ┃    code.other.example                                  │▄▄▄       ▀
+           ┃    h14.acme.test                                       │▄▄▄       ▀
+         /b┃    h15.acme.test                                       │          ▀
+         /f┃    h16.acme.test                                       │▄▄▄       ▀
          /l┃               Enter copies · Esc cancels               ┃▄▄▄       ▀
          /s┃                 [ Copy ]   [ Cancel ]                  ┃▄▄▄       ▀
  Map › Copy┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

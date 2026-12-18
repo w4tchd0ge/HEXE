@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 1021
+assertion_line: 1005
 expression: none
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 GET /login  2 GET /account  to http://127.0.0.1:9000
     · 0-1 @surface r | 1-8 accent@surface br | 8-24 text_muted@surface | 24-40 text@surface bu | 40-43 text_muted@surface | 43-120 text@surface
- [ Cast ]  [ Cast group ]  group flow · 2 of 2 · sequence, one connection ▾    [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 11-25 accent | 27-32 text_muted | 33-37 text | 38-39 text_muted | 40-46 text | 47-48 text_muted | 49-73 text | 74-75 text_muted | 79-119 accent
+ [ Cast ]  [ Cast group ]  group flow · 2 of 2 ▾  [ GET ▾ ]                    [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-25 accent | 27-32 text_muted | 33-37 text | 38-39 text_muted | 40-46 text | 47-48 text_muted | 50-119 accent
 ━ ▸ Request · 102 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
     · 0-1 border_focus | 2-11 accent b | 12-19 text_muted | 20-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
   1 GET /account HTTP/1.1                                   │
@@ -81,5 +81,5 @@ expression: none
     · 60-61 border
                                                             │
     · 60-61 border
- Recast › flow · 2 of 2 │ Intercept off  1:1                 ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-24 text@surface | 24-41 text_muted@surface | 41-61 text@surface | 61-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface
+ Recast › flow · 2 of 2 │ Intercept off  1:1          ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-24 text@surface | 24-41 text_muted@surface | 41-54 text@surface | 54-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-75 key@surface b | 75-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

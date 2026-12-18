@@ -493,65 +493,51 @@ fn short_formats() {
     );
 }
 
-/// The header line `render_header` draws for `sort` in a table whose
-/// default order is `#` ascending.
-fn header_text(sort: (HistoryColumn, hexe_core::history::SortDir)) -> String {
-    header_text_in(sort, (HistoryColumn::Id, hexe_core::history::SortDir::Asc))
-}
-
-/// The header line `render_header` draws for `sort` in a table whose
-/// default order is `default`.
-fn header_text_in(
-    sort: (HistoryColumn, hexe_core::history::SortDir),
-    default: (HistoryColumn, hexe_core::history::SortDir),
-) -> String {
+/// The header line `render_header` draws for `sort`, in `theme`.
+fn header_text_with(sort: (HistoryColumn, hexe_core::history::SortDir), theme: &Theme) -> String {
     let cols = cols_at(79);
     let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 1))
         .unwrap_or_else(|e| panic!("{e}"));
     let mut hits = HitMap::new();
-    let theme = Theme::dark();
-    let _ = term.draw(|f| {
-        render_header(
-            &cols,
-            sort,
-            default,
-            Rect::new(0, 0, 80, 1),
-            f,
-            &mut hits,
-            &theme,
-        )
-    });
+    let _ = term.draw(|f| render_header(&cols, sort, Rect::new(0, 0, 80, 1), f, &mut hits, theme));
     let buf = term.backend().buffer();
     (0..80u16).map(|x| buf[(x, 0)].symbol()).collect()
 }
 
-/// L8 "As built": the default order (`#` ascending) draws no arrow; any
-/// other sort puts `▲`/`▼` on its column's header.
+/// The header line `render_header` draws for `sort` (dark theme).
+fn header_text(sort: (HistoryColumn, hexe_core::history::SortDir)) -> String {
+    header_text_with(sort, &Theme::dark())
+}
+
+/// QA-2755: the sorted column's header always carries its arrow, the
+/// default order (`#` ascending, the Logger's) included; plain glyphs draw
+/// `^`/`v`.
 #[test]
-fn the_sort_arrow_marks_every_non_default_sort() {
+fn the_sort_arrow_marks_every_sort() {
     use hexe_core::history::SortDir::{Asc, Desc};
-    let plain = header_text((HistoryColumn::Id, Asc));
-    assert!(!plain.contains('▲') && !plain.contains('▼'), "{plain}");
+    let home = header_text((HistoryColumn::Id, Asc));
+    assert!(home.contains("#▲") && !home.contains('▼'), "{home}");
     assert!(header_text((HistoryColumn::Id, Desc)).contains("#▼"));
     assert!(header_text((HistoryColumn::Status, Asc)).contains("Status▲"));
     assert!(header_text((HistoryColumn::Status, Desc)).contains("Status▼"));
     assert!(header_text((HistoryColumn::Url, Asc)).contains("Path▲"));
     let s = header_text((HistoryColumn::Length, Desc));
     assert!(s.contains("Size▼") && !s.contains('▲'), "{s}");
+    let plain = Theme::dark().with_glyphs(crate::shell::glyphs::Glyphs::Plain);
+    assert!(header_text_with((HistoryColumn::Id, Asc), &plain).contains("#^"));
+    assert!(header_text_with((HistoryColumn::Status, Desc), &plain).contains("Statusv"));
 }
 
 /// Playtest B3 and its review: in a newest-first table (the Proxy history)
-/// `#` descending is the default and says so (`#▼`: an order that is not
-/// the usual one is on screen); `#` ascending is `#▲`.
+/// `#` descending is the default and says so (`#▼`); `#` ascending is `#▲`.
 #[test]
 fn a_newest_first_table_marks_the_ascending_order() {
     use hexe_core::history::SortDir::{Asc, Desc};
     let home = HistoryTable::default().newest_first().default_sort();
     assert_eq!(home, (HistoryColumn::Id, Desc));
-    let plain = header_text_in((HistoryColumn::Id, Desc), home);
+    let plain = header_text(home);
     assert!(plain.contains("#▼") && !plain.contains('▲'), "{plain}");
-    assert!(header_text_in((HistoryColumn::Id, Asc), home).contains("#▲"));
-    assert!(header_text_in((HistoryColumn::Status, Desc), home).contains("Status▼"));
+    assert!(header_text((HistoryColumn::Id, Asc)).contains("#▲"));
     assert_eq!(
         HistoryTable::default().default_sort(),
         (HistoryColumn::Id, Asc),

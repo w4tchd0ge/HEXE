@@ -21,31 +21,6 @@ fn the_breadcrumb_names_the_section() {
     );
 }
 
-/// UX §16.8 #2: rows hidden below get a `↓ N more` cue on the Settings
-/// pane; scrolled to the end, the cue is gone.
-#[test]
-fn the_settings_pane_shows_how_many_rows_are_hidden() {
-    let dir = dir_with(None);
-    let (mut app, _f) = app_on(dir.path(), 80, 24);
-    open(&mut app, SectionId::Render);
-    app.keys("right");
-    let cue = |screen: &str| {
-        // Right of the Sections pane (its own cue sits at the left).
-        screen
-            .lines()
-            .filter(|l| l.contains('┗') || l.contains('┃'))
-            .any(|l| l.chars().skip(22).collect::<String>().contains(" more "))
-    };
-    assert!(cue(&app.screen()), "{}", app.screen());
-    let last = schema::settings_in(SectionId::Render)
-        .last()
-        .map(|s| s.label)
-        .unwrap();
-    select(&mut app, last);
-    assert_screen!(app, "settings_render_end");
-    assert!(!cue(&app.screen()), "{}", app.screen());
-}
-
 /// UX §16.8 #4: a selected problem shows its whole message and what Enter
 /// does; the hint says `go to`, not `run`.
 #[test]

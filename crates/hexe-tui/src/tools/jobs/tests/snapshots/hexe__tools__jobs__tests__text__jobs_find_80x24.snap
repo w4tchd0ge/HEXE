@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/text.rs
+assertion_line: 674
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                      1 job 
+─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+   Status        #   Action           Target            UTC      Duration Exit  
+ ▸ ✓ done        #9  ffuf             https://app.test… 22:22:22 1m 03s   0     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+━ ▸ Output ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Output   Results   #9 ffuf · done · 4 lines · https://app.test/FUZZ           
+ $ ffuf -u https://app.test/FUZZ -w /lists/common.txt                           
+ admin [Status: 200, Size: 1234]                                                
+ login [Status: 302, Size: 0]                                                   
+ warn \x1b[31mred\x1b[0m                                                        
+ Exited with code 0                                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Find › status                                                  2 of 2  ‹  ›  × 
+ 1/1 │ Intercept off   M-V views · F8 mode · ^G go to · ^P palette · M-; menu

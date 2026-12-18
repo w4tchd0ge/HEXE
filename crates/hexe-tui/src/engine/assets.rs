@@ -20,6 +20,8 @@ use hexe_core::assets::{
     SmbRecord, TlsRecord, UnmatchedOrigin, UrlTally,
 };
 
+use hexe_core::surface::entries::{EntryIndex, EntrySpec};
+
 use super::notice::{EngineNotice, NoticeTx, RequestId};
 use super::{scope_file, DataPaths, EngineHandle};
 
@@ -60,6 +62,25 @@ pub enum AssetsReply {
         /// What became of the newest ffuf run's hits (L4, QA-176).
         tally: Option<UrlTally>,
     },
+    /// [`AssetsApi::remove_count`]: what a "Remove…" rule would take
+    /// (playtest J2).
+    RemoveCount {
+        /// Entries the rule names.
+        matched: u64,
+        /// Entries on the Map.
+        total: u64,
+        /// The Map has more entries than were counted.
+        capped: bool,
+    },
+    /// [`AssetsApi::remove`]: what went from the Map (playtest J1, J2).
+    Removed(hexe_core::assets::Removal),
+    /// [`AssetsApi::restore_removed`]: what came back (`None`: there was
+    /// nothing to restore).
+    Restored(Option<hexe_core::assets::Removal>),
+    /// [`AssetsApi::removals`]: the stored removals, newest first.
+    Removals(Vec<hexe_core::assets::StoredRemoval>),
+    /// [`AssetsApi::lift_removals`]: how many rules were lifted.
+    Lifted(u64),
     /// [`AssetsApi::replay`]: the ffuf hits were requested again.
     Replayed {
         /// The service.
@@ -185,6 +206,86 @@ impl<'a> AssetsApi<'a> {
         )
     }
 
+    /// Removes `targets` from the Map (playtest J1, J2): their asset rows
+    /// go, and the traffic captured so far (which stays in history) is
+    /// kept off the site map. Answers [`AssetsReply::Removed`].
+    pub fn remove(&self, targets: Vec<hexe_core::assets::RemoveTarget>) -> RequestId {
+        let history = self.handle.inner.history.clone();
+        self.spawn(move |s| async move {
+            let cut = match history {
+                Some(h) => newest_history_id(&h).await,
+                None => 0,
+            };
+            Ok(AssetsReply::Removed(s.remove(targets, cut).await?))
+        })
+    }
+
+    /// Counts what `spec` would remove (playtest J2): the entries are
+    /// indexed and matched off the UI thread; the index is kept until the
+    /// history or the assets move. Answers [`AssetsReply::RemoveCount`].
+    pub fn remove_count(&self, spec: EntrySpec) -> RequestId {
+        let history = self.handle.inner.history.clone();
+        let scope = self.handle.scope_view();
+        let inner = std::sync::Arc::clone(&self.handle.inner);
+        self.spawn(move |s| async move {
+            let rule = spec.compile().map_err(AssetsError::BadPattern)?;
+            let ix = entry_index(&s, history.as_ref(), Some(&inner.entry_index)).await?;
+            let total = ix.entries.len() as u64;
+            let capped = ix.capped;
+            let matched = tokio::task::spawn_blocking(move || ix.count(&rule, &scope) as u64)
+                .await
+                .map_err(|e| AssetsError::Worker(e.to_string()))?;
+            Ok(AssetsReply::RemoveCount {
+                matched,
+                total,
+                capped,
+            })
+        })
+    }
+
+    /// Removes what `spec` names (playtest J2), read fresh at this moment.
+    /// Answers [`AssetsReply::Removed`].
+    pub fn remove_matching(&self, spec: EntrySpec) -> RequestId {
+        let history = self.handle.inner.history.clone();
+        let scope = self.handle.scope_view();
+        self.spawn(move |s| async move {
+            let rule = spec.compile().map_err(AssetsError::BadPattern)?;
+            let ix = entry_index(&s, history.as_ref(), None).await?;
+            let cut = ix.last_id;
+            let targets = if spec == EntrySpec::Everything {
+                vec![hexe_core::assets::RemoveTarget::Everything]
+            } else {
+                tokio::task::spawn_blocking(move || ix.targets(&ix.matching(&rule, &scope)))
+                    .await
+                    .map_err(|e| AssetsError::Worker(e.to_string()))?
+            };
+            if targets.is_empty() {
+                return Ok(AssetsReply::Removed(Default::default()));
+            }
+            Ok(AssetsReply::Removed(s.remove(targets, cut).await?))
+        })
+    }
+
+    /// Puts back what the last removal of this session took. Answers
+    /// [`AssetsReply::Restored`].
+    pub fn restore_removed(&self) -> RequestId {
+        self.spawn(|s| async move { Ok(AssetsReply::Restored(s.restore_removed().await?)) })
+    }
+
+    /// The stored removals (they outlive the session). Answers
+    /// [`AssetsReply::Removals`].
+    pub fn removals(&self) -> RequestId {
+        self.spawn(|s| async move { Ok(AssetsReply::Removals(s.removals().await?)) })
+    }
+
+    /// Lifts the stored removal filed at `removed_us` (`None`: all).
+    /// Answers [`AssetsReply::Lifted`].
+    pub fn lift_removals(&self, removed_us: Option<i64>) -> RequestId {
+        self.spawn(
+            move |s| async move { Ok(AssetsReply::Lifted(s.lift_removals(removed_us).await?)) },
+        )
+    }
+
     /// The URLs, TLS and SMB results jobs filed under `service` (S5, S7).
     pub fn results(&self, service: ServiceId) -> RequestId {
         self.spawn(move |s| async move {
@@ -275,6 +376,64 @@ impl<'a> AssetsApi<'a> {
                 session: templated,
             })
         })
+    }
+}
+
+/// The Map's entries as last indexed, with what they were read from (the
+/// assets generation and the newest history id).
+#[derive(Debug, Default)]
+pub(super) struct EntryCache(std::sync::Mutex<Option<(u64, i64, std::sync::Arc<EntryIndex>)>>);
+
+/// The Map's entries: the kept index when nothing moved since (`cache`),
+/// else read again.
+async fn entry_index(
+    store: &AssetStore,
+    history: Option<&hexe_core::history::HistoryStore>,
+    cache: Option<&EntryCache>,
+) -> AssetsResult<std::sync::Arc<EntryIndex>> {
+    let generation = store.generation();
+    let newest = match history {
+        Some(h) => newest_history_id(h).await,
+        None => 0,
+    };
+    if let Some(c) = cache {
+        let kept =
+            c.0.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((g, n, ix)) = kept.as_ref() {
+            if *g == generation && *n == newest {
+                return Ok(std::sync::Arc::clone(ix));
+            }
+        }
+    }
+    let removed = std::sync::Arc::new(store.removed_set().await?);
+    let ix = hexe_core::surface::entries::build_entries(history, Some(store), removed)
+        .await
+        .map(std::sync::Arc::new)
+        .map_err(AssetsError::Worker)?;
+    if let Some(c) = cache {
+        *c.0.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Some((generation, newest, std::sync::Arc::clone(&ix)));
+    }
+    Ok(ix)
+}
+
+/// The id of the newest history row (0 when there is none or the read
+/// failed: then no traffic is hidden, which errs on showing).
+async fn newest_history_id(history: &hexe_core::history::HistoryStore) -> i64 {
+    use hexe_core::history::{HistoryQuery, SortColumn, SortDir};
+    let query = HistoryQuery {
+        sort: (SortColumn::Id, SortDir::Desc),
+        limit: 1,
+        ..HistoryQuery::default()
+    };
+    match history.query(query).await {
+        Ok(rows) => rows.first().map_or(0, |r| r.id.0),
+        Err(e) => {
+            tracing::warn!(error = %e, "newest history id not read for a Map removal");
+            0
+        }
     }
 }
 

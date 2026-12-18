@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 939
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Extensions ▾                                                                   
 ─ Ex┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓────
-▸ ○ ┃  Acme OAST 0.3.0 · api 1.6                                           ┃    
-    ┃  Oracle provider for Acme's interaction server                       ┃    
-    ┃  It asks to:                                                         ┃    
-    ┃   • read past exchanges from your history, beyond what its           ┃oast
-    ┃     hooks saw                                                        ┃s · 
-    ┃   • have HEXE send requests to oast-0.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-1.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-2.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-3.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-4.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-5.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-6.acme.example                   ┃    
-    ┃   • have HEXE send requests to oast-7.acme.example                   ┃    
-    ┃  Nothing runs until you choose.                                      ┃    
-    ┃                                                                      ┃    
-    ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃    
-    ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃    
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
-                                    │         – net:oast-4.acme.example         
-                                    │           requested                       
+▸ ○ ┃  Acme OAST 0.3.0 · api 1.6                                           ┃   █
+    ┃  Oracle provider for Acme's interaction server                       ┃   █
+    ┃  It asks to:                                                         ┃   █
+    ┃   • read past exchanges from your history, beyond what its           ┃   █
+    ┃     hooks saw                                                        ┃   █
+    ┃   • have HEXE send requests to oast-0.acme.example                   ┃s ·█
+    ┃   • have HEXE send requests to oast-1.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-2.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-3.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-4.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-5.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-6.acme.example                   ┃   █
+    ┃   • have HEXE send requests to oast-7.acme.example                   ┃   █
+    ┃  Nothing runs until you choose.                                      ┃   │
+    ┃                                                                      ┃   │
+    ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃   │
+    ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃   │
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
+                                    │           requested                      │
+                                    │         – net:oast-4.acme.example        │
  Extensions › Enable b.asks? │ Intercept off

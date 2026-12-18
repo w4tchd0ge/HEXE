@@ -254,10 +254,18 @@ pub fn open_bounded(path: &Path, max: u64) -> Result<fs::File, ReadError> {
 /// file next to it (0600, `create_new`), fsync, rename over `path`, then
 /// fsync of the directory. A crash leaves the old file or the new one,
 /// never half of either; a symlink at `path` is replaced, not followed.
+/// The temporary name is per call (process id and a counter), so two
+/// threads writing the same file never share or delete each other's.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    use std::sync::atomic::AtomicU64;
+    static SEQ: AtomicU64 = AtomicU64::new(0);
     refuse_if_project_gone(path)?;
     let mut tmp = path.as_os_str().to_owned();
-    tmp.push(format!(".tmp-{}", std::process::id()));
+    tmp.push(format!(
+        ".tmp-{}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
     let tmp = PathBuf::from(tmp);
     let write = || -> io::Result<()> {
         // A leftover (or planted) temp file is removed first: `create_new`
@@ -537,6 +545,39 @@ mod tests {
         }
         // No temp file is left behind.
         assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+        Ok(())
+    }
+
+    /// PT-L3.0 QA: the temporary name was the process id only, so two
+    /// threads saving the same file removed or renamed each other's.
+    #[test]
+    fn concurrent_atomic_writes_of_one_file_all_succeed() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let p = dir.path().join("f.toml");
+        let results: Vec<io::Result<()>> = std::thread::scope(|s| {
+            let handles: Vec<_> = (0..8u8)
+                .map(|i| {
+                    let p = &p;
+                    s.spawn(move || -> io::Result<()> {
+                        for _ in 0..40 {
+                            write_atomic(p, &[b'a' + i; 64])?;
+                        }
+                        Ok(())
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().unwrap_or_else(|_| Err(io::Error::other("panic"))))
+                .collect()
+        });
+        for r in results {
+            r?;
+        }
+        let back = fs::read(&p)?;
+        assert_eq!(back.len(), 64);
+        assert!(back.iter().all(|b| *b == back[0]), "one whole write");
+        assert_eq!(fs::read_dir(dir.path())?.count(), 1, "no temp file left");
         Ok(())
     }
 

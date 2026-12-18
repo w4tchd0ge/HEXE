@@ -98,10 +98,11 @@ fn ids(n: usize, prefix: &str) -> Vec<CommandDecl> {
 }
 
 #[test]
-fn the_api_is_one_six_and_an_older_plugin_still_loads() {
-    assert_eq!(API_VERSION, ApiVersion::new(1, 6), "PC6 took 1.6");
+fn the_api_is_one_seven_and_an_older_plugin_still_loads() {
+    assert_eq!(API_VERSION, ApiVersion::new(1, 7), "PC7 took 1.7");
+    assert!(ApiVersion::new(1, 6).compatible_with(API_VERSION));
     assert!(ApiVersion::new(1, 5).compatible_with(API_VERSION));
-    assert!(!ApiVersion::new(1, 7).compatible_with(API_VERSION));
+    assert!(!ApiVersion::new(1, 8).compatible_with(API_VERSION));
     assert_eq!(Surface::Command.label(), "command");
 }
 

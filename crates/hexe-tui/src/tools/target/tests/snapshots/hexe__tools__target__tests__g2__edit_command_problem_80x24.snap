@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/g2.rs
+assertion_line: 228
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+ ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━┓ 
+ ┃ ── ▾ Wordlist ──────────────────────────────────────────────────────────── ┃ 
+ ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]    ┃ 
+ ┃ ── ▾ Filter ────────────────────────────────────────────────────────────── ┃ 
+▸┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]          ┃ 
+ ┃ ▎ Hide codes [9x9         ] ↺   Hide sizes [            ]                  ┃ 
+ ┃   Hide words [          ]                                                  ┃ 
+ ┃ ── ▾ Speed ─────────────────────────────────────────────────────────────── ┃ 
+ ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]                  ┃ 
+ ┃   Delay [e.g. 0.2]                                                         ┃ 
+ ┃ ── ▾ Crawl ─────────────────────────────────────────────────────────────── ┃ 
+ ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                   ┃ 
+ ┃ ── Raw arguments (anything else) ───────────────────────────────────────── ┃ 
+ ┃ [any other options, as you would type them                               ] ┃ 
+ ┃ ✗ Hide codes: "9x9" is not a status code (100-599, a range a-b, or all)    ┃ 
+ ┃ ── Command · fix the problem to update the command ─────────────────────── ┃ 
+ ┃ /usr/bin/ffuf -u https://www.example/FUZZ -w                               ┃ 
+ ┃ /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40 -rate 100   ┃ 
+ ┃ -of json -o /tmp/hexe-job-XXXXXX/output -noninteractive                    ┃ 
+ ┃      [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]       1 problem ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ 443 https │ Intercept off

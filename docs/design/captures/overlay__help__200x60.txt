@@ -3,58 +3,58 @@
                  │   #▼ Method Path               ┃› Type to filter keys and actions                                                                 ┃──────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │   20 GET    /search?q=shoes&sor┃ Here: global > proxy > history > list                                                            ┃
   Held         0 │   19 GET    /account           ┃                                                                                                  ┃
-  Map          0 │   18 GET    /api/v1/orders     ┃ History table                                                                                    ┃
-  Findings     – │   17 GET    /favicon.ico       ┃   Open Space menu ········································································ Space ┃
-  Signals      0 │   16 DELETE /api/v1/users/42   ┃   Peek / close peek ·········································································· v ┃
-  Jobs         0 │   15 PUT    /api/v1/users/42   ┃   Sort history by next column ································································ s ┃
-                 │   14 GET    /search?q=%3Cscript┃   Reverse history sort order ··························································· Shift+S ┃
-                 │   13 GET    /admin             ┃   Highlight history item (next colour) ······················································· h ┃
-  Bench          │ ● 12 GET    /api/v1/export?fmt=┃   Highlight history item (previous colour) ············································· Shift+H ┃
-  Recast       0 │▸● 11 POST   /api/v1/cart       ┃   Comment on history item ···································································· c ┃
-  Ritual       0 │   10 GET    /api/v1/orders     ┃   Delete history item ······································································ Del ┃
-  Scanner      0 │    9 GET    /api/v1/users/9001 ┃   Clear history filters ······································································ x ┃
-                 │    8 GET    /api/v1/users/1    ┃                                                                                                  ┃
-                 │    7 GET    /api/v1/users/42   ┃ Proxy                                                                                            ┃
-                 │    6 GET    /search?q=hexe&sort┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) ┃
-                 │    5 GET    /account           ┃                                                                                                  ┃
-                 │    4 POST   /login             ┃ History table (mouse)                                                                            ┃
-                 │    2 GET    /static/app.js     ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     ┃
-                 │    1 GET    /                  ┃   Sort by a column, again to reverse ·············································· Click header ┃
-                 │                                ┃   Turn a filter chip on or off ······················································ Click chip ┃
-                 │                                ┃   Jump to the newest items ························································· Click N new ┃
-                 │                                ┃                                                                                                  ┃
-                 │                                ┃ List                                                                                             ┃
-                 │                                ┃   Move up ················································································· ↑  k ┃
-                 │                                ┃   Move down ··············································································· ↓  j ┃
-                 │                                ┃   Move to top ·········································································· Home  g ┃
-                 │                                ┃   Move to bottom ·································································· End  Shift+G ┃
-                 │                                ┃   Page up ················································································· PgUp ┃─────────────────────────────── raw  hex  render ─
-                 │                                ┃   Page down ··············································································· PgDn ┃
-                 │                                ┃   Pivot (next actions) ······································································· . ┃
-                 │                                ┃   Search or filter ··········································································· / ┃
-                 │                                ┃                                                                                                  ┃
-                 │                                ┃ Global · Application                                                                             ┃
-                 │                                ┃   Quit hexe ············································································· Ctrl+Q ┃
-                 │                                ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) ┃
-                 │                                ┃   Show keyboard shortcuts ································································ ?  F1 ┃
-                 │                                ┃   Redraw the screen ······················································· Ctrl+Shift+L (kitty) ┃
-                 │                                ┃                                                                                                  ┃
-                 │                                ┃ Global · Navigation                                                                              ┃
-                 │                                ┃   Focus next pane ·········································································· Tab ┃
-                 │                                ┃   Focus previous pane ································································ Shift+Tab ┃
-                 │                                ┃   Grow focused pane ·································································· Shift+F11 ┃
-                 │                                ┃   Shrink focused pane ································································· Ctrl+F11 ┃
-                 │                                ┃   Toggle split orientation ······················································ Ctrl+Shift+F11 ┃
-                 │                                ┃   Next tool ··················································· Alt+.  Ctrl+PgDn  Ctrl+. (kitty) ┃
-                 │                                ┃   Previous tool ··············································· Alt+,  Ctrl+PgUp  Ctrl+, (kitty) ┃
-                 │                                ┃   Open view menu ········································································· Alt+V ┃
-                 │                                ┃   Columns and sort… ··································································· Shift+F6 ┃
-  Apprentice   0 │                                ┃   Open navigation menu ············································ Ctrl+G  Ctrl+Shift+G (kitty) ┃
-  ○ off          │                                ┃   Open mode menu ············································································ F8 ┃
-                 │                                ┃   Open Space menu ········································································ Alt+; ┃
-                 │                                ┃   Open the findings menu ································································· Alt+O ┃
-  Proxy          │                                ┃   Confirm ················································································ Enter ┃
-  ● 127.0.0.1    │                                ┃   Cancel or close ·········································································· Esc ┃
-    :8080        │                                ┃   Open context menu ············································· Shift+F10  Alt+M  Menu (kitty) ┃
+  Map          0 │   18 GET    /api/v1/orders     ┃ History table                                                                                    █
+  Findings     – │   17 GET    /favicon.ico       ┃   Open Space menu ········································································ Space █
+  Signals      0 │   16 DELETE /api/v1/users/42   ┃   Peek / close peek ·········································································· v █
+  Jobs         0 │   15 PUT    /api/v1/users/42   ┃   Sort history by next column ································································ s █
+                 │   14 GET    /search?q=%3Cscript┃   Reverse history sort order ··························································· Shift+S │
+                 │   13 GET    /admin             ┃   Highlight history item (next colour) ······················································· h │
+  Bench          │ ● 12 GET    /api/v1/export?fmt=┃   Highlight history item (previous colour) ············································· Shift+H │
+  Recast       0 │▸● 11 POST   /api/v1/cart       ┃   Comment on history item ···································································· c │
+  Ritual       0 │   10 GET    /api/v1/orders     ┃   Delete history item ······································································ Del │
+  Scanner      0 │    9 GET    /api/v1/users/9001 ┃   Clear history filters ······································································ x │
+                 │    8 GET    /api/v1/users/1    ┃                                                                                                  │
+                 │    7 GET    /api/v1/users/42   ┃ Proxy                                                                                            │
+                 │    6 GET    /search?q=hexe&sort┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) │
+                 │    5 GET    /account           ┃                                                                                                  │
+                 │    4 POST   /login             ┃ History table (mouse)                                                                            │
+                 │    2 GET    /static/app.js     ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     │
+                 │    1 GET    /                  ┃   Sort by a column, again to reverse ·············································· Click header │
+                 │                                ┃   Turn a filter chip on or off ······················································ Click chip │
+                 │                                ┃   Jump to the newest items ························································· Click N new │
+                 │                                ┃                                                                                                  │
+                 │                                ┃ List                                                                                             │
+                 │                                ┃   Move up ················································································· ↑  k │
+                 │                                ┃   Move down ··············································································· ↓  j │
+                 │                                ┃   Move to top ·········································································· Home  g │
+                 │                                ┃   Move to bottom ·································································· End  Shift+G │
+                 │                                ┃   Page up ················································································· PgUp │────────────────────── raw  decoded  hex  render ─
+                 │                                ┃   Page down ··············································································· PgDn │
+                 │                                ┃   Pivot (next actions) ······································································· . │
+                 │                                ┃   Search or filter ··········································································· / │
+                 │                                ┃                                                                                                  │
+                 │                                ┃ Global · Application                                                                             │
+                 │                                ┃   Quit hexe ············································································· Ctrl+Q │
+                 │                                ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) │
+                 │                                ┃   Show keyboard shortcuts ································································ ?  F1 │
+                 │                                ┃   Redraw the screen ······················································· Ctrl+Shift+L (kitty) │
+                 │                                ┃                                                                                                  │
+                 │                                ┃ Global · Navigation                                                                              │
+                 │                                ┃   Focus next pane ·········································································· Tab │
+                 │                                ┃   Focus previous pane ································································ Shift+Tab │
+                 │                                ┃   Grow focused pane ·································································· Shift+F11 │
+                 │                                ┃   Shrink focused pane ································································· Ctrl+F11 │
+                 │                                ┃   Toggle split orientation ······················································ Ctrl+Shift+F11 │
+                 │                                ┃   Next tool ··················································· Alt+.  Ctrl+PgDn  Ctrl+. (kitty) │
+                 │                                ┃   Previous tool ··············································· Alt+,  Ctrl+PgUp  Ctrl+, (kitty) │
+                 │                                ┃   Open view menu ········································································· Alt+V │
+                 │                                ┃   Columns and sort… ··································································· Shift+F6 │
+  Apprentice   0 │                                ┃   Open navigation menu ············································ Ctrl+G  Ctrl+Shift+G (kitty) │
+  ○ off          │                                ┃   Open mode menu ············································································ F8 │
+                 │                                ┃   Open Space menu ········································································ Alt+; │
+                 │                                ┃   Open the findings menu ································································· Alt+O │
+  Proxy          │                                ┃   Confirm ················································································ Enter │
+  ● 127.0.0.1    │                                ┃   Cancel or close ·········································································· Esc │
+    :8080        │                                ┃   Open context menu ············································· Shift+F10  Alt+M  Menu (kitty) │
   Intercept off  │ assets hides 1: images, media, ┗ ↓ 652 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

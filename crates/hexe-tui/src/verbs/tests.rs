@@ -600,7 +600,6 @@ fn in_scope(rig: &crate::testkit::engine::RealEngine, port: u16) {
 /// origin, out of scope as well.
 #[tokio::test]
 async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so() {
-    // ST0.a: lens differs — the Request rule says `! vars not filled · scope` and never names the variables (QA-2492 wants `{{token}} and 1 more`)
     use std::time::Duration;
     let (port, seen) = recording_origin().await;
     let mut rig = crate::testkit::engine::RealEngine::start().await;
@@ -616,7 +615,6 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
         .var_set(home, Some(&other), "theirs", "NOT-HERE")
         .expect("set");
     let mut app = App::sized(120, 40);
-    app.classic();
     app.attach(&rig);
     let raw = format!(
         "GET /?t={{{{token}}}}&o={{{{own}}}}&x={{{{theirs}}}} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
@@ -657,17 +655,15 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
     app.settle();
     let screen = app.screen();
     // The reason is the one the attempt recorded: no include rule at all.
-    // `theirs` (only another origin's table has it) is named too (QA-2492).
-    assert!(
-        screen.contains("! {{token}} and 1 more not filled"),
-        "{screen}"
-    );
+    // `theirs` (only another origin's table has it) is counted too
+    // (QA-2492); the lens rule's short form names the first (QA-2746).
+    assert!(screen.contains("! {{token}} +1 not filled"), "{screen}");
     // The first withheld cast of the session says so once, in 48 cells.
     assert_eq!(app.toast(), "{{token}} not filled: no scope rule");
     assert!(crate::ui::width(&app.toast()) <= 48);
     assert!(app.state.vars_withheld_said);
     // Mouse: the note on the request opens Variables….
-    let (x, y) = app.find_text("! {{token}} and 1 more");
+    let (x, y) = app.find_text("! {{token}} +1 not filled");
     app.click(x + 2, y);
     let d = dialog(&app);
     assert_eq!(d.purpose, crate::dialog::Purpose::Vars, "the note's click");

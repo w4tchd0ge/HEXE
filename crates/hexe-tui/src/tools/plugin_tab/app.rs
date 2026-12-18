@@ -29,6 +29,8 @@ pub(crate) struct PluginPlace {
     pub title: String,
     /// The plugin that owns it.
     pub plugin: String,
+    /// The plugin's id for the view (the tab key's second half).
+    pub view: String,
     /// The lens whose view switcher lists it too, when its view asks for
     /// one that exists (TV5).
     pub lens: Option<crate::shell::lens::Lens>,
@@ -47,10 +49,11 @@ impl AppState {
         self.tools
             .plugin_entries()
             .filter_map(|e| match e.key() {
-                TabKey::Plugin { plugin, .. } => Some(PluginPlace {
+                TabKey::Plugin { plugin, view } => Some(PluginPlace {
                     id: e.id(),
                     title: e.desc.title.to_string(),
                     plugin: plugin.clone(),
+                    view: view.clone(),
                     lens: e.view.plugin_tab().and_then(PluginTab::lens),
                 }),
                 TabKey::Builtin(_) => None,

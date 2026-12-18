@@ -460,10 +460,8 @@ fn status_bar(app: &App) -> String {
 
 #[test]
 fn results_show_the_interactions_column_and_chip() {
-    // ST0.a: lens differs — the 80-cell status line keeps only the first pane hint, QA-2757
     for (w, h) in [(80, 24), (120, 40)] {
         let mut app = App::sized(w, h);
-        app.classic();
         app.install(Box::new(finished()));
         app.act(Action::SelectTab(TabId(3)));
         app.act(Action::Ritual(RitualCmd::Show(RitualView::Results)));
@@ -482,8 +480,17 @@ fn results_show_the_interactions_column_and_chip() {
         assert!(screen.contains("hits"), "{screen}");
         // `▸`, the (empty) Scry mark cell, then the row number (QC3).
         assert!(screen.contains("▸  2"), "{screen}");
+        // Lens (QA-2757): the pane's hints before `F8 mode`; at 80 cells
+        // `^G go to` gives way first (ST0 ruling), so `s sort` fits too
+        // (`^R recast` needs 12 cells more).
         let bar = status_bar(&app);
-        assert!(bar.contains("i interactions · s sort · ^R Recast"), "{bar}");
+        let want = if w > 80 {
+            "i interactions · s sort · ^R recast"
+        } else {
+            "i interactions · s sort"
+        };
+        assert!(bar.contains(want), "{bar}");
+        assert!(w > 80 || !bar.contains("^G go to"), "{bar}");
         assert!(bar.contains("^P palette"), "{bar}");
         // The payload cell keeps the tail: rows differ (request 2).
         for n in 1..=5 {

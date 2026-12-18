@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/a3_bar.rs
+assertion_line: 55
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds                                           40 rules 
+━ ▸ Scope · 40 include · 0 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ + Include  + Exclude  Edit  Remove  Import…  Export…                           
+                                                                                
+ Include (40)                                                                  █
+ ▸ [x] host-number-0.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-1.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-2.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-3.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-4.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-5.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-6.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…█
+   [x] host-number-7.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…│
+   [x] host-number-8.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…│
+   [x] host-number-9.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/…│
+   [x] host-number-10.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-11.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-12.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-13.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-14.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-15.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+   [x] host-number-16.shop.test /a/rather/long/path/that/will/be/cut/at/eighty…│
+ Scope │ Intercept off          a include · e exclude · ^P palette · M-; menu

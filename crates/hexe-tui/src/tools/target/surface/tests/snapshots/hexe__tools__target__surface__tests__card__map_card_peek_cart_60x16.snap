@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
-assertion_line: 1491
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
-   Host, service, path                    Req Status Sev.   
+   ● in scope · ○ partly                  Req Status Sev.   
          /account  GET                      2 ▄▄▄▄▄▄       ▀
          /admin  GET                        1 ▄▄▄▄▄▄       ▀
        ▼ /api/v1                           12 ▄▄▄▄▄▄       ▀

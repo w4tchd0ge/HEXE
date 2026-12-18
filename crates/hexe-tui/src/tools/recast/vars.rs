@@ -95,7 +95,7 @@ impl Recast {
     /// Recomputes every tab's placeholder marks (see the module docs).
     pub(super) fn sync_vars(&mut self) {
         for (id, ui) in &mut self.tabs {
-            let group = self.set.group_of(*id).filter(|_| self.lens);
+            let group = self.set.group_of(*id);
             let Some(g) = group else {
                 if ui.vars_key.is_some() || !ui.vars.is_empty() {
                     ui.vars_key = None;

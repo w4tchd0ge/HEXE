@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="cfg-extensions">
+<title>cfg-extensions</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM108 19h972v19h-972zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M0 57h486v19h-486z"/>
+<path fill="#ff8c42" d="M0 19h108v19h-108z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM490 38h1v627h-1zM495 47h9v1h-9zM585 47h495v1h-495z"/>
+<path fill="#8f96a3" d="M477 9.5h9v9.5h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM112 665h1v19h-1zM256 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 46h9v3h-9zM171 46h315v3h-315z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">231</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:54</text>
+<text x="9" y="33" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Extensions</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="18" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="52" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Extensions (3)</text>
+<text x="513" y="52" textLength="63" lengthAdjust="spacingAndGlyphs">Details</text>
+<text x="0" y="71" textLength="9" lengthAdjust="spacingAndGlyphs">▸</text>
+<text x="18" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">●</text>
+<text x="36" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">ENABLED</text>
+<text x="117" y="71" textLength="36" lengthAdjust="spacingAndGlyphs">Demo</text>
+<text x="495" y="71" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Demo</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">●</text>
+<text x="36" y="90" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">ENABLED</text>
+<text x="117" y="90" textLength="99" lengthAdjust="spacingAndGlyphs">Demo (Rhai)</text>
+<text x="495" y="90" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">id</text>
+<text x="576" y="90" textLength="81" lengthAdjust="spacingAndGlyphs">hexe.demo</text>
+<text x="18" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">●</text>
+<text x="36" y="109" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">ENABLED</text>
+<text x="117" y="109" textLength="144" lengthAdjust="spacingAndGlyphs">Demo HTTP (Rhai)</text>
+<text x="495" y="109" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">version</text>
+<text x="576" y="109" textLength="27" lengthAdjust="spacingAndGlyphs">1.0</text>
+<text x="621" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">api</text>
+<text x="702" y="109" textLength="27" lengthAdjust="spacingAndGlyphs">1.6</text>
+<text x="495" y="128" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">source</text>
+<text x="576" y="128" textLength="54" lengthAdjust="spacingAndGlyphs">native</text>
+<text x="648" y="128" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">state</text>
+<text x="729" y="128" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">ENABLED</text>
+<text x="495" y="147" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">surfaces</text>
+<text x="576" y="147" textLength="432" lengthAdjust="spacingAndGlyphs">HTTP handler, passive check, context menu, view,</text>
+<text x="495" y="166" textLength="81" lengthAdjust="spacingAndGlyphs">operation</text>
+<text x="495" y="185" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">views</text>
+<text x="576" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◇</text>
+<text x="594" y="185" textLength="45" lengthAdjust="spacingAndGlyphs">hosts</text>
+<text x="693" y="185" textLength="90" lengthAdjust="spacingAndGlyphs">Hosts seen</text>
+<text x="828" y="185" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2 panes · place</text>
+<text x="495" y="204" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">keys</text>
+<text x="576" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">n</text>
+<text x="594" y="204" textLength="9" lengthAdjust="spacingAndGlyphs">→</text>
+<text x="612" y="204" textLength="126" lengthAdjust="spacingAndGlyphs">Note this host</text>
+<text x="765" y="204" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">suggested</text>
+<text x="576" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">s</text>
+<text x="594" y="223" textLength="9" lengthAdjust="spacingAndGlyphs">→</text>
+<text x="612" y="223" textLength="126" lengthAdjust="spacingAndGlyphs">Send to Recast</text>
+<text x="765" y="223" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">suggested</text>
+<text x="495" y="242" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ops</text>
+<text x="576" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◇</text>
+<text x="594" y="242" textLength="198" lengthAdjust="spacingAndGlyphs">plugin.hexe.demo.rot-n</text>
+<text x="495" y="280" textLength="549" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Sample plugin: cookie-flag hint, header hygiene, base64 menu,</text>
+<text x="495" y="299" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ROT-n operation.</text>
+<text x="9" y="679" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Extensions</text>
+<text x="126" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="270" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="288" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+<text x="369" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">l</text>
+<text x="387" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">load</text>
+<text x="432" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="450" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">e</text>
+<text x="468" y="679" textLength="54" lengthAdjust="spacingAndGlyphs">enable</text>
+<text x="531" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="549" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">x</text>
+<text x="567" y="679" textLength="54" lengthAdjust="spacingAndGlyphs">unload</text>
+<text x="630" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="648" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">F8</text>
+<text x="675" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">mode</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="1035" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

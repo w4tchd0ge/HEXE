@@ -2,7 +2,7 @@
 
 **Status: approved 2026-12-12 by the user, with two changes: option C (not C′) and the lens
 shell only (the classic shell is removed).** Decision **D13** in
-`docs/arch/plugin-contributions.md` §1. O1–O10 settled the same day (§19). WP-T0 starts after `PC6` is handed over. Design written 2026-12-12; no production code yet.
+`docs/arch/plugin-contributions.md` §1. O1–O10 settled the same day (§19). WP-T0 starts after `PC6` is handed over. Design written 2026-12-12. Core types, builder, diff and snapshot format built in ST1 (WP-T1, 2026-12-13). ST2 (2026-12-13): Recast's tree is built every frame and its cast bar and message bodies draw from it; the rest of Recast still draws through the compat seam (§17 "As built").
 
 The brief called this decision "D7". The Phase 0 design was already approved (D1–D12,
 2026-12-06) and its D7 is the `VIEW_API_VERSION` decision, so this one is **D13**. Linked
@@ -128,6 +128,17 @@ frame (two different paths, one hash → panic in tests, logged in release). `No
 converts to `accesskit::NodeId` in the adapter (`From<u64>` exists; the inner type alias is
 **(verify)**).
 
+**As built (ST1).** Canonical segment text: a slot is its name; every other key is
+`tag:payload` (`history:42`, `recast-tab:3`, `entity:<ref text>`, `insertion:118-123`,
+`plugin:<id>:<key>`, `ordinal:3`, …); text payloads escape `%`, `/` and ASCII controls as
+`%XX` (and `:` in slots and plugin ids); numbers are plain decimal; only the canonical
+spelling decodes. The path is the segments joined by `/`, and `NodeId` is FNV-1a 64 of its
+UTF-8 bytes (a child's id continues its parent's fold); golden values pinned in
+`hexe-core/src/tree/key.rs`. The collision check is not debug-only and never panics: the
+builder drops a node whose id is taken (a sibling with the same key, `DuplicateKey`, or
+another path on the same hash, `IdCollision`), a bad key, anything past depth 64 or 262,144
+nodes, and lists each in `Tree::problems()`; texts are capped to 4 KiB there.
+
 ## 5. Roles
 
 Generic roles mirror AccessKit's names (all verified to exist in `accesskit` 0.25.2):
@@ -158,6 +169,27 @@ role description (the description property name is **(verify)**):
 `ops::ArgKind`, PC2), so settings contributions, Cast Settings, recipe arguments, plugin
 forms (PC4) and the tree share one validator (`field::read_kind`). A `secret` field's value
 is **never in the tree**: only `set` / `unset`.
+
+**As built (QA-2777, 2026-12-15).** The `Field` role renderer is `ui/roles/field.rs`, drawn
+inside a form `Dialog` (`ui/roles/form.rs`). One row: an optional cue column (`▸` when the
+row has focus), the label (muted, padded to the value column), then the value by kind —
+Text/Path/Bytes: the `PaintItem::Input` line input through the shared
+`line_input::spans` (underlined, selection, terminal cursor at the caret) while `FOCUSED`,
+else the node's value cut to fit; any other kind: the node's value (`▾` after a Choice,
+underlined while focused when the look asks), then the description as a note in
+parentheses. `DISABLED`: label and value in `text_disabled`, no caret, no press.
+`INVALID`: the description is the problem, drawn in `danger` on the row the layout gives
+it. A press runs the field's Primary action (the dispatcher's gesture, which now covers
+`Field`, `ListItem` and `ListBoxOption`). How a field sits in its row (cue, indent, label
+width, value cells, underline, problem row, a label override naming target text) is a
+layout hint (`field::Look`), never in the tree. The form role places every other
+descendant from the lens's `Form` layout (a rect and a look per `NodeId`): `Toolbar` as a
+left-aligned button row after a muted lead (Primary = default, `FOCUSED` bold +
+underlined, `DISABLED` in `text_disabled`, runs on release), a `List` as a one-row strip,
+anything else as a row of toned `Piece`s after an optional cue (`▸` / `›`). Used by
+Recast's group dialog and Cast Settings' Edit decoded / Transmute… (schema in
+`docs/ux/recast.md`); a value is set through the field's own actions today (`SetValue`
+waits for an agent surface that may set fields, ST4).
 
 ## 6. Built-in pivot
 
@@ -196,6 +228,29 @@ plugin effect ─► (its own NodeId, ActionName) ──────┘
 - **Agents** never invoke an action that is not offered by a node currently in the tree (no
   blind typing), and only actions exposed to them (§12).
 
+**As built (ST3 part 1, 2026-12-15).** `crates/hexe-tui/src/dispatch.rs`: a `View` is the
+window root plus the active view's subtree (`ToolView::tree()`, Recast) or the `Opaque` shim
+(§14); `View::resolve` honours "offered by that node as it is now" and skips `DISABLED`
+nodes; `View::key` runs the keymap's action on the deepest focus-path node offering its id,
+else keeps the keymap's action (the shim and `global`); `AppState::tool_chain` is
+`View::chain`. Overlays are not nodes yet: their chains still come first in `App::chain()`,
+and keys under them skip the tree. Help and palette read the same chain, so they list what
+the focus path offers.
+
+**As built (ST3 part 2, 2026-12-15).** `View::node_groups` is the focus path's nodes that
+offer an action or add a context, deepest first except that a node whose context is a generic
+widget's (editor, list, text input) comes after the others, so the view's own keys lead (J1
+UX review #2, as the context groups did: over Recast `Recast`, then `Recast · Request`). Each
+is titled with the view's label and its own (the view's own node is `Recast`). The help
+overlay's Here section lists one group per node: the node's own actions (each with the chords
+of the first chain level that declares it; an action with no chord is left to the palette),
+which no other group repeats, then the bindings its context declares that no earlier group
+listed; chain contexts no node adds keep their context groups after them. The palette
+prefixes those rows with the group title (`Recast · Request: Cut`) and, with an empty query,
+lists them first in the same order; its other rows and the query ranking are unchanged. The `Opaque` shim has no
+groups, so unported views keep their context grouping. The `Here:` breadcrumb still shows
+the chain.
+
 ## 8. Focus and navigation
 
 - **Focus is a key path** (`Vec<NodeKey>`), not an index. After any change, focus is restored
@@ -209,6 +264,18 @@ plugin effect ─► (its own NodeId, ActionName) ──────┘
   restores it on close.
 - Local per-modal `Focus` enums (`scan_params.rs:64`, `entity_edit.rs:107`, …) become
   subtrees under a `Dialog`.
+- **As built (ST3 part 1).** The focus path is computed from the tree: inside the topmost
+  visible `MODAL` node (else the root), the last visible `FOCUSED` node in tree order, and
+  its ancestors. A view's own state stays what marks `FOCUSED` (Recast's pane index and
+  flags; the dispatcher builds Recast's tree with focus shown, so an overlay never moves
+  it). `dispatch::restore(old, new, path)` implements the identity rule above for the
+  first lens that needs it.
+- **As built (ST3 part 2).** The shell's navigation hangs under the window root after the
+  view (`AppState::window_view` = `ui_view` + `View::with_shell`; builder
+  `hexe-tui/src/shell/tree.rs`, schema `docs/ux/shell.md` L27): stats bar, the rail's
+  lenses, the places, the three quick menus with their rows, the status line's hints. No
+  shell node is `FOCUSED` or `MODAL`, so focus, chain and keys are the same with or without
+  them; the key path builds the lean `ui_view` (QA-2998).
 
 ### 8.1 Shells are layouts over one tree
 
@@ -243,6 +310,19 @@ left click → `Focus` then `Primary`; double click → `Primary` on rows; right
 `Splitter` → `SetValue(ratio)` (today's `Resizable`, `tools/mod.rs:1809`). A rect with no
 node is inert; a test asserts every clickable rect has an owner.
 
+**As built (ST3 part 1).** `HitMap::place_node(rect, id, part, gesture)` records the layout
+map entry and a `HitTarget::Node(id)` region; the node's gesture comes from the drawn tree
+(`dispatch::gesture`: a control's Primary, else Secondary, action on press; a toolbar spot
+swallows double and middle presses) or from a custom widget (Recast's message views keep
+`HitTarget::Pane`, which their editor gestures need). The hit map's readers meet a node as
+its gesture (`HitMap::lower`), so ST2's two Recast bridges are gone and every mouse test
+holds unchanged. A node with no gesture is inert.
+
+**ST3 part 2.** The shell's chrome (stats bar, rail, quick menus, status line) is in the
+tree but not drawn from it yet: it keeps its `HitTarget::Button`s, and a test asserts every
+such click runs an action some node offers (rule 11). Its `HitTarget::Node` comes with the
+shell's port to role renderers.
+
 ## 10. Renderer
 
 Option C: **the renderer reads only the tree and the layout, never `AppState`**:
@@ -265,6 +345,24 @@ Option C: **the renderer reads only the tree and the layout, never `AppState`**:
 Build cost: the tree is built when HEXE renders (render is already on change); lists are
 virtualised (§11); heavy data travels as `Arc` handles. Budget: < 1 ms tree build and
 < 2 ms draw at 200×60 for a typical screen, measured by a bench in WP-T1 before WP-T2.
+**Measured (ST1, 2026-12-13, `cargo bench -p hexe-tui --bench tree`, release, median of 21,
+16-core dev box under load from other builds):** a busy Traffic screen at 200×60 (10,000-row
+history virtualised to 55 rows × 9 cells, two 20-header detail panes; 677 nodes) costs
+**66 µs** to build plus 94 µs to make its `NodeSpec`s, and **31 µs** to diff against the
+next frame (scrolled one row, focus moved; 24 ids). Unvirtualised 10,000 rows (100,127
+nodes, headroom only): 22 ms build, 23 ms diff — lists must stay virtualised. **Measured (ST2, 2026-12-14, `cargo test --release budget -- --nocapture`
+in `tools/recast/tree_tests.rs`, median of 21, same loaded box):** Recast with one
+answered tab, 31 nodes: **18 µs** to build (spec + tree); a whole Recast frame
+(tree build, bar and message bodies from the tree, the rest through the compat
+seam, `TestBackend`) **3.3 ms at 200×60, 3.1 ms at 80×24** — over the 2 ms draw
+budget. The tree's share is ~20 µs; the rest is the existing editor and rule
+drawing (not measured separately before ST2, so the baseline is open: QA-2775).
+**Measured again (ST2 part 2, 2026-12-15, same test, release):** baseline on
+75a40262 **3.1 ms at 200×60, 2.9 ms at 80×24**; after the model/draw split and the
+editor fix (cb49bb30: `point_cells` walks the rows once, not once per cell) **0.38 ms
+at 200×60, 0.21 ms at 80×24** — model (tree + layout + hints) 19 µs, `draw(&Model)`
+210 µs / 154 µs, both editors 57 µs / 32 µs, an empty `TestBackend` frame 117 µs /
+18 µs; 33 nodes, 20 µs to build. Within the 2 ms budget (QA-2775 fixed).
 
 ## 11. Export adapter
 
@@ -419,6 +517,26 @@ the existing Recast scenarios (96 cell snapshots stay), Recast capture trees. Th
 response body stay custom widgets (§10.3) that declare their semantics.
 **Agent exposure in the pilot**: focus, select tab, scroll, view mode, open Cast Settings —
 `Read`. `recast.cast` is **`Never`** (sending stays on the Apprentice's tiered `cast` tool).
+
+**As built (ST2, 2026-12-13).** Schema and settled details in `docs/ux/recast.md`
+"Tree schema" and `docs/design/decisions.md`: the shown item's parts hang under a
+`TabPanel` keyed `RecastTab(t)` (so `#RT(3)/bar` is `root/recast/recast-tab:3/bar`);
+the window root holds only `Place(recast)` until ST3 adds the shell's nodes; the
+lens's resolve table is built with the tree (`RecastTree::resolve`). Drawn from the
+tree: the cast bar (`ui/roles/toolbar.rs`, the first role renderer; layout hints keyed
+by `NodeId`) and the request editor / response body (`ui/roles/message.rs`, custom
+widget over a `Paint` of borrowed `&Editor` handles). The layout map is
+`HitMap::place(rect, NodeId, Part)`; the bar's and panes' hit regions are bridged from
+it, and `HitTarget::Node` waits for ST3. **Part 2 (2026-12-15):** a frame is
+`tools/recast/model.rs::build` (the only reader of Recast's state: tree, layout, hints,
+paint payloads) then `render.rs::draw(&Model)`; the context line, the message rules and
+their view `TabList` (incl. E6's `decoded`), the template / not-kept / `From the
+browser` rows, the empty state, Cast Settings' pane and the rename / paste / custom
+method dialogs draw through `ui/roles/{context,rule,notice,label,dialog}`; the group
+dialog and Cast Settings' Edit decoded / Transmute… dialogs through
+`ui/roles/{form,field}` (QA-2777, the `Field` role, §5). Tree snapshots `tree__recast__<scenario>` and captures
+`docs/design/captures/tree__recast__<state>.txt` (written and checked by
+`scripts/capture-ui.sh`).
 
 ## 18. Handoff to the design overhaul
 

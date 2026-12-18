@@ -240,7 +240,7 @@ pub fn tool_name(h: &Host) -> Option<(String, HostnameSource)> {
         .map(|n| n.source)
         .min_by_key(|s| match s {
             HostnameSource::User => 0,
-            HostnameSource::Scan | HostnameSource::Import => 1,
+            HostnameSource::Scan | HostnameSource::Import | HostnameSource::Job => 1,
             HostnameSource::Cert => 2,
             HostnameSource::Ptr => 3,
         })?;
@@ -757,6 +757,18 @@ pub fn job_import_phrases(import: &JobImport) -> (Vec<String>, crate::toast::Toa
             ],
             ToastLevel::Warn,
         ),
+        JobImport::Filed(f) => {
+            let what = filed_what(f);
+            let mut v = Vec::new();
+            if !what.is_empty() {
+                v.push(format!("done · {} in the Map", what.join(" · ")));
+                if let Some(first) = what.first() {
+                    v.push(format!("done · {first} in the Map"));
+                }
+            }
+            v.push("done".to_owned());
+            (v, ToastLevel::Success)
+        }
         JobImport::Imported { hosts_up: 0, .. } => (
             vec![
                 "done · 0 hosts up · nothing to add".to_owned(),
@@ -792,6 +804,32 @@ pub fn job_import_phrases(import: &JobImport) -> (Vec<String>, crate::toast::Toa
     }
 }
 
+/// What a job filed into the Map (playtest F4), each part one phrase:
+/// `12 URLs`, `3 new hosts`, `2 names`, `1 new service`, `1 TLS result`,
+/// `1 SMB result`; empty when nothing went in.
+fn filed_what(f: &hexe_core::jobs::MapFiled) -> Vec<String> {
+    let mut v = Vec::new();
+    if f.urls > 0 {
+        v.push(plural(f.urls, "URL", "URLs"));
+    }
+    if f.hosts_new > 0 {
+        v.push(plural(f.hosts_new, "new host", "new hosts"));
+    }
+    if f.names > 0 && f.names != f.hosts_new {
+        v.push(plural(f.names, "name", "names"));
+    }
+    if f.services_new > 0 {
+        v.push(plural(f.services_new, "new service", "new services"));
+    }
+    if f.tls > 0 {
+        v.push(plural(f.tls, "TLS result", "TLS results"));
+    }
+    if f.smb > 0 {
+        v.push(plural(f.smb, "SMB result", "SMB results"));
+    }
+    v
+}
+
 /// `2 new hosts`, else (a rescan) `3 hosts`; and `9 services`.
 fn job_counts(hosts_new: u32, hosts_up: u32, services_seen: u32) -> (String, String) {
     let hosts = if hosts_new > 0 {
@@ -816,7 +854,7 @@ pub fn job_import_head(import: &JobImport) -> (String, JobImportTone) {
             skipped,
             ..
         } => {
-            let mut text = format!("Imported into Target › Services as {}", esc(name));
+            let mut text = format!("Imported into Map › surface as {}", esc(name));
             if *hosts_up == 0 {
                 text.push_str(" · 0 hosts up · nothing to add");
             } else {
@@ -832,6 +870,31 @@ pub fn job_import_head(import: &JobImport) -> (String, JobImportTone) {
             "Same output as an earlier import · nothing changed".to_owned(),
             JobImportTone::Muted,
         ),
+        JobImport::Filed(f) => {
+            let what = filed_what(f);
+            let mut text = if what.is_empty() {
+                "Nothing went into the Map".to_owned()
+            } else {
+                format!("In the Map · {}", what.join(" · "))
+            };
+            if f.skipped > 0 {
+                text.push_str(&format!(" · {} kept in this job only", f.skipped));
+                let named: Vec<String> = f
+                    .skipped_origins
+                    .iter()
+                    .map(|o| format!("{} ({})", esc(&o.origin), o.urls))
+                    .collect();
+                if !named.is_empty() {
+                    text.push_str(&format!(": {}", named.join(", ")));
+                }
+            }
+            let tone = if what.is_empty() {
+                JobImportTone::Muted
+            } else {
+                JobImportTone::Ok
+            };
+            (text, tone)
+        }
         JobImport::Refused { reason } => {
             let reason = reason
                 .lines()
@@ -1230,8 +1293,7 @@ mod tests {
         assert_eq!(
             job_import_head(&ok),
             (
-                "Imported into Target › Services as job #4 nmap · 2 new hosts · 9 services"
-                    .to_owned(),
+                "Imported into Map › surface as job #4 nmap · 2 new hosts · 9 services".to_owned(),
                 JobImportTone::Ok
             )
         );

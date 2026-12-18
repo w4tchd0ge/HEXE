@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+assertion_line: 226
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
@@ -14,7 +15,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
   Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Recast       0 │                                                              │                             Select one in Traffic                             
   Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
   Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -28,21 +29,21 @@ expression: app.screen()
                  │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
                  │         Select a row · . pivots to every next action         │          ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
                  │                                                              │          ┃ about  #23                                                       ┃ 
-                 │                                                              │          ┃ Send  POST https://shop.example/cart                   needs you ┃ 
-                 │                                                              │          ┃   cage    in scope                                               ┃ 
-                 │                                                              │          ┃   source  none named                                             ┃ 
-                 │                                                              │          ┃   asked by  main                                                 ┃ 
-                 │                                                              │          ┃   request  not available here · nothing is sent without it       ┃ 
-                 │                                                              │          ┃   [ Deny ]   [ Approve ]                                         ┃ 
-                 │                                                              │          ┃ Task  #2 jwt audit                                       started ┃ 
-                 │                                                              │          ┃   brief  check how the JWT is validated                          ┃ 
-                 │                                                              │          ┃   Started by the main agent. It runs at the same tier; its send… ┃ 
-                 │                                                              │          ┃   [ Dismiss ]                                                    ┃ 
-  Apprentice   1 │                                                              │          ┃ Memory  MEMORY.md                                        written ┃ 
-  ● T1 · local   │                                                              │          ┃   size  33 B → 111 B                                             ┃ 
-                 │                                                              │          ┃   lines  +7 −0  · version (d95113a34f75)  · by main              ┃ 
-                 │                                                              │          ┃   Review, revert or delete it in the lens memory view.           ┃ 
-  Proxy          │                                                              │          ┃   [ Dismiss ]                                                    ┃ 
+                 │                                                              │          ┃ Send  POST https://shop.example/cart                   needs you │ 
+                 │                                                              │          ┃   cage    in scope                                               │ 
+                 │                                                              │          ┃   source  none named                                             █ 
+                 │                                                              │          ┃   asked by  main                                                 █ 
+                 │                                                              │          ┃   request  not available here · nothing is sent without it       █ 
+                 │                                                              │          ┃   [ Deny ]   [ Approve ]                                         █ 
+                 │                                                              │          ┃ Task  #2 jwt audit                                       started █ 
+                 │                                                              │          ┃   brief  check how the JWT is validated                          █ 
+                 │                                                              │          ┃   Started by the main agent. It runs at the same tier; its send… █ 
+                 │                                                              │          ┃   [ Dismiss ]                                                    █ 
+  Apprentice   1 │                                                              │          ┃ Memory  MEMORY.md                                        written █ 
+  ● T1 · local   │                                                              │          ┃   size  33 B → 111 B                                             █ 
+                 │                                                              │          ┃   lines  +7 −0  · version (d95113a34f75)  · by main              █ 
+                 │                                                              │          ┃   Review, revert or delete it in the lens memory view.           █ 
+  Proxy          │                                                              │          ┃   [ Dismiss ]                                                    █ 
   ○ 127.0.0.1    │                                                              │          ┃ > ask the Apprentice · main…                                     ┃ 
     :8080        │                                                              │          ┃                                                                  ┃ 
   Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 

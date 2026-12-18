@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="proxy-settings">
+<title>proxy-settings</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM90 19h990v19h-990zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M0 57h234v19h-234z"/>
+<path fill="#ff8c42" d="M0 19h90v19h-90z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM238 38h1v627h-1zM243 47h9v1h-9zM405 47h675v1h-675zM9 408h18v1h-18zM126 408h18v1h-18zM387 617h693v1h-693z"/>
+<path fill="#8f96a3" d="M486 7.125h9v11.875h-9zM315 16.625h171v2.375h-171zM544 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 46h9v3h-9zM117 46h117v3h-117zM27 74h9v1h-9zM27 112h9v1h-9zM27 131h9v1h-9zM27 150h9v1h-9zM27 169h9v1h-9zM27 188h9v1h-9zM63 207h9v1h-9zM27 226h9v1h-9zM27 245h9v1h-9zM36 264h9v1h-9zM27 283h9v1h-9zM27 302h9v1h-9zM27 321h9v1h-9zM72 340h9v1h-9zM27 359h9v1h-9zM72 378h9v1h-9zM45 397h9v1h-9zM27 435h9v1h-9zM27 454h9v1h-9zM27 473h9v1h-9zM27 492h9v1h-9zM36 511h9v1h-9z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.1</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">183</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:55</text>
+<text x="9" y="33" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Settings</text>
+<text x="90" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">/</text>
+<text x="126" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#737a86">filter…</text>
+<text x="18" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Sections</text>
+<text x="261" y="52" textLength="45" lengthAdjust="spacingAndGlyphs">Proxy</text>
+<text x="315" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· [proxy]</text>
+<text x="9" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="27" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">P</text>
+<text x="36" y="71" textLength="36" lengthAdjust="spacingAndGlyphs">roxy</text>
+<text x="252" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="270" y="71" textLength="126" lengthAdjust="spacingAndGlyphs">Listen address</text>
+<text x="468" y="71" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">127.0.0.1:8080</text>
+<text x="1008" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ip:port</text>
+<text x="27" y="90" textLength="45" lengthAdjust="spacingAndGlyphs">Scope</text>
+<text x="270" y="90" textLength="162" lengthAdjust="spacingAndGlyphs">Intercept on start</text>
+<text x="468" y="90" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">[ ] off</text>
+<text x="27" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">B</text>
+<text x="36" y="109" textLength="54" lengthAdjust="spacingAndGlyphs">rowser</text>
+<text x="270" y="109" textLength="171" lengthAdjust="spacingAndGlyphs">Verify upstream TLS</text>
+<text x="450" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e8b339">!</text>
+<text x="468" y="109" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">[ ] off</text>
+<text x="1035" y="109" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">asks</text>
+<text x="27" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">D</text>
+<text x="36" y="128" textLength="54" lengthAdjust="spacingAndGlyphs">isplay</text>
+<text x="270" y="128" textLength="117" lengthAdjust="spacingAndGlyphs">History hides</text>
+<text x="468" y="128" textLength="306" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">image, media, css, font, sourcemap</text>
+<text x="936" y="128" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">comma-separated</text>
+<text x="27" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">M</text>
+<text x="36" y="147" textLength="36" lengthAdjust="spacingAndGlyphs">ouse</text>
+<text x="27" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">C</text>
+<text x="36" y="166" textLength="72" lengthAdjust="spacingAndGlyphs">lipboard</text>
+<text x="27" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">R</text>
+<text x="36" y="185" textLength="45" lengthAdjust="spacingAndGlyphs">ender</text>
+<text x="27" y="204" textLength="36" lengthAdjust="spacingAndGlyphs">Orac</text>
+<text x="63" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">l</text>
+<text x="72" y="204" textLength="9" lengthAdjust="spacingAndGlyphs">e</text>
+<text x="27" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">A</text>
+<text x="36" y="223" textLength="81" lengthAdjust="spacingAndGlyphs">pprentice</text>
+<text x="27" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">S</text>
+<text x="36" y="242" textLength="54" lengthAdjust="spacingAndGlyphs">canner</text>
+<text x="27" y="261" textLength="9" lengthAdjust="spacingAndGlyphs">J</text>
+<text x="36" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">o</text>
+<text x="45" y="261" textLength="18" lengthAdjust="spacingAndGlyphs">bs</text>
+<text x="27" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">F</text>
+<text x="36" y="280" textLength="63" lengthAdjust="spacingAndGlyphs">indings</text>
+<text x="27" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">T</text>
+<text x="36" y="299" textLength="45" lengthAdjust="spacingAndGlyphs">arget</text>
+<text x="27" y="318" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">W</text>
+<text x="36" y="318" textLength="72" lengthAdjust="spacingAndGlyphs">ordlists</text>
+<text x="27" y="337" textLength="45" lengthAdjust="spacingAndGlyphs">Start</text>
+<text x="72" y="337" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">u</text>
+<text x="81" y="337" textLength="9" lengthAdjust="spacingAndGlyphs">p</text>
+<text x="27" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">h</text>
+<text x="45" y="356" textLength="72" lengthAdjust="spacingAndGlyphs">Tutorial</text>
+<text x="207" y="356" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">•1</text>
+<text x="27" y="375" textLength="45" lengthAdjust="spacingAndGlyphs">Loggi</text>
+<text x="72" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">n</text>
+<text x="81" y="375" textLength="9" lengthAdjust="spacingAndGlyphs">g</text>
+<text x="27" y="394" textLength="18" lengthAdjust="spacingAndGlyphs">Ke</text>
+<text x="45" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">y</text>
+<text x="54" y="394" textLength="27" lengthAdjust="spacingAndGlyphs">map</text>
+<text x="36" y="413" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">read-only</text>
+<text x="27" y="432" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">E</text>
+<text x="36" y="432" textLength="54" lengthAdjust="spacingAndGlyphs">ditors</text>
+<text x="27" y="451" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">v</text>
+<text x="45" y="451" textLength="45" lengthAdjust="spacingAndGlyphs">Tools</text>
+<text x="27" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">x</text>
+<text x="45" y="470" textLength="63" lengthAdjust="spacingAndGlyphs">Actions</text>
+<text x="27" y="489" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">z</text>
+<text x="45" y="489" textLength="63" lengthAdjust="spacingAndGlyphs">Project</text>
+<text x="27" y="508" textLength="9" lengthAdjust="spacingAndGlyphs">F</text>
+<text x="36" y="508" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">i</text>
+<text x="45" y="508" textLength="27" lengthAdjust="spacingAndGlyphs">les</text>
+<text x="252" y="622" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">[proxy] listen</text>
+<text x="252" y="641" textLength="369" lengthAdjust="spacingAndGlyphs">Address the intercepting proxy listens on</text>
+<text x="252" y="660" textLength="477" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Default 127.0.0.1:8080 · not in config.toml · restart</text>
+<text x="9" y="679" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Settings</text>
+<text x="90" y="679" textLength="441" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Sections Example project · changes are not kept</text>
+<text x="558" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">M-;</text>
+<text x="1017" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

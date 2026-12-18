@@ -4,13 +4,13 @@
 
 use hexe_core::assets::{
     BatchOutcome, Completion, FileOutcome, ImportCounts, ImportFormat, ImportId, ImportRecord,
-    OriginCount, ServiceId, UnmatchedOrigin, UrlTally,
+    OriginCount, UnmatchedOrigin, UrlTally,
 };
 use hexe_core::jobs::JobId;
 
 use super::*;
 use crate::tools::target::scope::CompletionNote;
-use crate::tools::target::services::{fixture, Group, Key};
+use crate::tools::target::services::fixture;
 
 fn services() -> Target {
     let mut t = Target {
@@ -675,49 +675,6 @@ fn ffuf_toasts_fit() {
     assert_eq!(level, ToastLevel::Warn);
 }
 
-/// Snapshots: an ffuf import in the Imports list names what it skipped.
-#[test]
-fn snapshots_ffuf_import_row() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = services();
-        let mut imports = fixture::imports();
-        imports.push(ffuf_record(
-            ImportCounts {
-                urls_kept: 37,
-                urls_services: 2,
-                urls_invalid: 1,
-                urls_skipped: 5,
-                hosts_new: 1,
-                services_new: 1,
-                ..ImportCounts::default()
-            },
-            vec![
-                OriginCount {
-                    origin: "https://cdn.test:443".into(),
-                    urls: 3,
-                },
-                OriginCount {
-                    origin: "http://[2001:db8::7]:80".into(),
-                    urls: 1,
-                },
-            ],
-        ));
-        t.services.set_imports(imports);
-        t.services.select(0);
-        if h < 30 {
-            t.services.detail_offset = 1000;
-        }
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("ffuf.json"), "{screen}");
-        assert!(screen.contains("37 URLs on 2 services"), "{screen}");
-        assert!(screen.contains("5 URLs skipped (no service"), "{screen}");
-        assert_screen!(app, "target_l8_ffuf_import");
-    }
-}
-
 /// L1/L4 UX request: "N for another host" names the hosts.
 #[test]
 fn foreign_hits_name_their_hosts() {
@@ -743,32 +700,6 @@ fn foreign_hits_name_their_hosts() {
     );
     t.foreign = 9;
     assert!(svc_text::tally_text(&t).unwrap().ends_with(", …)"));
-    // Shown under the service's URLs.
-    let mut target = services();
-    let svc = ServiceId(12);
-    target.services.select(
-        target
-            .services
-            .rows()
-            .iter()
-            .position(|r| r.key == Key::Service(svc))
-            .unwrap(),
-    );
-    target.services.expand();
-    let mut r = super::s5::results();
-    r.tally = Some(t);
-    target.services.set_results(svc, r);
-    let i = target
-        .services
-        .rows()
-        .iter()
-        .position(|r| r.key == Key::Group(svc, Group::Urls))
-        .unwrap();
-    target.services.select(i);
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(target, 200, 60);
-    app.settle();
-    assert!(app.screen().contains("(cdn.test:443"), "{}", app.screen());
 }
 
 /// QA-405: the cursor is a `▸`, a long list says where it is, and a

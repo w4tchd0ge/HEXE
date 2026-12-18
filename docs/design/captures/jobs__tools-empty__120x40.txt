@@ -37,4 +37,4 @@
 
 
 
- 0/0 │ Intercept off                         n run · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ 0/0 │ Intercept off                         n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

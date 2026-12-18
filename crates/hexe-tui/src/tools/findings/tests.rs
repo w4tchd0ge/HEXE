@@ -1469,7 +1469,6 @@ fn empty_state_teaches_the_create_key() {
 
 #[test]
 fn cvss_pickers_snapshot() {
-    // ST0.a: lens differs — the Detail rule cuts the selected metric's name (`AV Attack Ve…`) at 80 cells, QA-2756
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
@@ -1480,11 +1479,10 @@ fn cvss_pickers_snapshot() {
     assert!(f.cvss_open);
     f.select_detail(Row::Metric(0));
     let mut app = App::with_state(state_with(f), 80, 24);
-    app.classic();
     app.settle();
     let screen = app.screen();
     assert!(
-        screen.contains("  AV        [N] A  L  P   Attack Ve…"),
+        screen.contains("  AV        [N] A  L  P   Attack Ve"),
         "{screen}"
     );
     // The selected metric in full, and the scroll cue, in the border.
@@ -2152,8 +2150,8 @@ fn open_fields_name_enter_in_the_status_bar() {
     let bottom = |app: &App| app.screen().lines().last().unwrap_or_default().to_owned();
     app.keys("enter");
     assert!(
-        // The lens status line puts `F8 mode` after the first hint.
-        bottom(&app).contains("Enter save · F8 mode · Esc cancel"),
+        // The lens status line puts `F8 mode` after the pane's hints (U7).
+        bottom(&app).contains("Enter save · Esc cancel · F8 mode"),
         "{}",
         bottom(&app)
     );
@@ -2168,11 +2166,36 @@ fn open_fields_name_enter_in_the_status_bar() {
     app.keys("shift+tab");
     app.keys("/");
     assert!(
-        bottom(&app).contains("Enter apply · F8 mode · Esc cancel"),
+        bottom(&app).contains("Enter apply · Esc cancel · F8 mode"),
         "{}",
         bottom(&app)
     );
     app.keys("esc");
+}
+
+/// ST0 (U7): at 120 columns `F8 mode` comes after the pane's own hints,
+/// before `^Q quit`.
+#[test]
+fn f8_mode_follows_the_panes_hints_at_120() {
+    let mut w = World::sample();
+    let fake = Fake::default();
+    let f = loaded(&mut w, &fake);
+    let mut app = App::with_state(state_with(f), 120, 40);
+    app.settle();
+    let bar = app.screen().lines().last().unwrap_or_default().to_owned();
+    let hints = bar.rsplit("  ").next().unwrap_or_default().to_owned();
+    let segs: Vec<&str> = hints.trim().split(" · ").collect();
+    let mode = segs
+        .iter()
+        .position(|s| *s == "F8 mode")
+        .unwrap_or_else(|| panic!("no F8 mode: {bar}"));
+    let tail =
+        |s: &str| s == "^Q quit" || s == "^G go to" || s == "^P palette" || s.ends_with(" menu");
+    assert!(mode >= 2, "after the pane's hints: {bar}");
+    assert!(
+        segs.iter().skip(mode + 1).all(|s| tail(s)),
+        "only the tail after F8 mode: {bar}"
+    );
 }
 
 /// QA-135: a tag made only of a bidi override is refused with a toast;
@@ -3462,24 +3485,41 @@ fn a_long_path_error_keeps_its_reason_at_60x16() {
 /// `dismiss` links, accent and underlined).
 #[test]
 fn duplicate_snapshots_at_80x24_and_200x60() {
-    // ST0.a: lens differs — the 80-cell status line drops `merge`/`dismiss` after the first hint, QA-2757
     let (_, _, mut f) = with_duplicate(3);
     f.select_detail(Row::Duplicate(0));
     let mut app = App::with_state(state_with(f), 80, 24);
-    app.classic();
     app.settle();
     let screen = app.screen();
+    // Lens (QA-2757): beside the fixed anchors 80 cells keep the pane's
+    // first two hints; `Del dismiss` needs 3 cells more than even the
+    // room `^G go to` gives up below 100 (ST0 ruling), so it joins
+    // `merge` on the status line from 100 cells (it is the row's own link
+    // here).
     let bar = screen.lines().last().unwrap_or_default();
-    assert!(bar.contains("merge") && bar.contains("dismiss"), "{bar}");
-    // Narrow: the lead shortens so the `F-2` link stays on screen.
-    assert!(screen.contains("Duplicate? F-2"), "{screen}");
+    assert!(bar.contains("m merge"), "{bar}");
+    assert!(bar.contains("^G go to"), "nothing gained, ^G stays: {bar}");
+    app.resize(100, 30);
+    app.settle();
+    let wide = app.screen();
+    let wide_bar = wide.lines().last().unwrap_or_default();
+    assert!(
+        wide_bar.contains("m merge") && wide_bar.contains("dismiss"),
+        "{wide_bar}"
+    );
+    app.resize(80, 24);
+    app.settle();
+    // Narrow: the lead shortens so the `F-2` link stays on screen (the
+    // lens Detail column is wide enough for the long lead at 80).
+    assert!(
+        screen.contains("Duplicate? F-2") || screen.contains("Possible duplicate of F-2"),
+        "{screen}"
+    );
     app.find(|t| *t == HitTarget::Button(Box::new(Action::Findings(FindingsCmd::Open(2)))));
     insta::assert_snapshot!("findings_duplicate_80x24", screen);
 
     let (_, _, mut f) = with_duplicate(3);
     f.select_detail(Row::Duplicate(0));
     let mut app = App::with_state(state_with(f), 200, 60);
-    app.classic();
     app.settle();
     let theme = app.state.theme;
     for (cmd, text) in [

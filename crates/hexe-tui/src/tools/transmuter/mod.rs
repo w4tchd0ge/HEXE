@@ -2,9 +2,8 @@
 //!
 //! The tab has two views (TX-T8): this module's **panels** view and the
 //! **recipe** view ([`recipe`], `docs/ux/transmuter-recipe.md`). The view
-//! switch is the lens context line or the classic sub-tab strip (the
-//! tool's first row in both shells); every [`ToolView`] call goes to the
-//! view shown.
+//! switch is the lens context line (the tool's first row); every
+//! [`ToolView`] call goes to the view shown.
 //!
 //! The tool is a column of **panels**, input first. Each panel is a
 //! built-in editor showing its bytes as text (editable) or hex
@@ -1389,7 +1388,7 @@ impl ToolView for Transmuter {
     fn pane_rects(&self, area: Rect) -> Vec<Rect> {
         let area = render::body(area);
         if self.view == TxView::Recipe {
-            return self.recipe.pane_rects(area, crate::shell::Shell::Classic);
+            return self.recipe.pane_rects(area, crate::shell::Geometry::Flush);
         }
         let layout = render::layout(self, area);
         (0..self.panels.len())

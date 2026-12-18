@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 442
+assertion_line: 441
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Apprentice ▾ inbox  thread  activity  cage  memory   2 new 
  tool results went to your MCP client                       
  temporary project · handoffs are not kept                  
- Tier     Tier 1 read-only                                  
- Tools    query_history, get_entity +4 more                 
- Reads this project only. Tier 1 never sends a packet to a  
- target.                                                    
-                                                            
- Scope                                                      
- no include rules · the Apprentice can reach nothing        
-                                                            
- Dropped 1 · last 50                                        
- 13:57:02  POST https://other.example/  out of scope · send…
-                                                            
+ Tier     Tier 1 read-only                                 █
+ Tools    query_history, get_entity +4 more                █
+ Reads this project only. Tier 1 never sends a packet to a █
+ target.                                                   █
+                                                           █
+ Scope                                                     █
+ no include rules · the Apprentice can reach nothing       │
+                                                           │
+ Dropped 1 · last 50                                       │
+ 13:57:02  POST https://other.example/  out of scope · sen…│
+                                                           │
  T1 │ Intercept off    M-Right view · Sh-F9 halt · ^G go to

@@ -55,6 +55,54 @@ pub const COPY_COMMAND: &str = "Copy command to add it";
 /// See [`COPY_LINE`].
 pub const COPY_NAME: &str = "Copy name";
 
+/// Why an address row offers no subdomain search.
+pub const NO_DOMAIN_WHY: &str = "an address has no subdomains";
+/// Why a single-label name offers no subdomain search.
+pub const ONE_LABEL_WHY: &str = "not a domain";
+/// The toast when the form opens (playtest I4).
+pub const SUBFINDER_TOAST: &str = "subfinder is ready in Run a tool · nothing has run";
+
+/// Second-level suffixes under which the registrable domain has three
+/// labels (`shop.co.uk`). Not the public suffix list: a short table of
+/// the common ones, and the form shows the domain before anything runs.
+const TWO_LABEL_SUFFIXES: &[&str] = &[
+    "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "net.uk", "com.au", "net.au", "org.au",
+    "edu.au", "gov.au", "co.nz", "org.nz", "net.nz", "co.jp", "ne.jp", "or.jp", "ac.jp", "com.br",
+    "net.br", "org.br", "com.cn", "net.cn", "org.cn", "com.mx", "com.tr", "com.ar", "co.in",
+    "net.in", "org.in", "co.za", "org.za", "co.kr", "or.kr", "com.sg", "com.hk", "com.tw", "co.il",
+    "com.pl", "com.ua", "co.id", "com.my", "com.ph", "com.vn", "co.th",
+];
+
+/// The domain a subdomain search of certificate name `name` starts from
+/// (playtest I4): the wildcard's `*.` dropped, then the registrable
+/// domain as far as HEXE can tell (the last two labels; three under a
+/// known second-level suffix). `Err`: why there is none. A name that is
+/// not a plain host name is refused, as the hosts-file copies refuse it.
+pub fn subfinder_domain(name: &str, kind: NameKind) -> Result<String, &'static str> {
+    let host = match kind {
+        NameKind::Host => name,
+        NameKind::Wildcard => name.strip_prefix("*.").unwrap_or(name),
+        NameKind::Address => return Err(NO_DOMAIN_WHY),
+        NameKind::Other => return Err(REFUSED_WHY),
+    };
+    // The wildcard's rest must be a plain host name too.
+    if hexe_core::assets::hosts_line::name_kind(host) != NameKind::Host {
+        return Err(REFUSED_WHY);
+    }
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let labels: Vec<&str> = host.split('.').collect();
+    if labels.len() < 2 || labels.iter().any(|l| l.is_empty()) {
+        return Err(ONE_LABEL_WHY);
+    }
+    let tail = |n: usize| labels[labels.len().saturating_sub(n)..].join(".");
+    let keep = if labels.len() >= 3 && TWO_LABEL_SUFFIXES.contains(&tail(2).as_str()) {
+        3
+    } else {
+        2
+    };
+    Ok(tail(keep))
+}
+
 /// The preview's button that copies.
 pub const PREVIEW_COPY: &str = "Copy";
 /// The preview's key line.
@@ -198,11 +246,48 @@ impl Target {
                 .enabled_if(why.is_none(), why.unwrap_or_default())
                 .into()
         };
+        // Playtest I4: the row names the domain it would search.
+        let (name, _) = self.cert_row()?;
+        let find: Entry = match subfinder_domain(name, kind) {
+            Ok(domain) => Item::new(Action::Target(TargetCmd::MapFindSubdomains))
+                .label(format!("Find subdomains of {domain}…"))
+                .into(),
+            Err(why) => Item::new(Action::Target(TargetCmd::MapFindSubdomains))
+                .label("Find subdomains…")
+                .enabled_if(false, why)
+                .into(),
+        };
         Some(Menu::new(vec![
             row(TargetCmd::ServicesCopyHostsLine, COPY_LINE, line_why),
             row(TargetCmd::ServicesCopyHostsCommand, COPY_COMMAND, line_why),
             row(TargetCmd::MapCopyCertName, COPY_NAME, name_why),
+            Entry::Separator,
+            find,
         ]))
+    }
+
+    /// `map.find_subdomains` (playtest I4): the Run a tool form opens with
+    /// subfinder and the selected name's domain. Nothing runs: the form's
+    /// own review, scope check and confirmation come first (rule 9).
+    pub(super) fn find_subdomains(&mut self, cx: &mut ToolCx) {
+        let Some((name, kind)) = self.cert_row() else {
+            cx.toast(
+                "Select a certificate name on the Map card first",
+                ToastLevel::Info,
+            );
+            return;
+        };
+        match subfinder_domain(name, kind) {
+            Ok(domain) => {
+                cx.request(AppRequest::RunToolForm {
+                    tool: "subfinder",
+                    target: domain,
+                });
+                cx.toast(SUBFINDER_TOAST, ToastLevel::Info);
+            }
+            // The name is not echoed: it is the scanned server's text.
+            Err(why) => cx.toast(format!("No subdomain search · {why}"), ToastLevel::Warn),
+        }
     }
 
     /// `map.copy_cert_name`: the selected name itself. A name that is not

@@ -130,8 +130,9 @@ mod tests {
     #[test]
     fn chips_name_their_source_term() {
         for c in SourceChip::ALL {
-            let parsed = crate::tools::proxy::filter::parse_terms(&format!("source:{}", c.label()));
-            assert_eq!(parsed.sources, vec![c.source()], "{c:?}");
+            let mut f = crate::tools::proxy::filter::HistoryFilter::default();
+            f.set_text(&format!("source:{}", c.label()));
+            assert_eq!(f.sources(), vec![c.source()], "{c:?}");
         }
     }
 }

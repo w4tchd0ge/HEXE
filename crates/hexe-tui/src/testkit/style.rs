@@ -145,6 +145,9 @@ pub fn trace_theme_at(depth: Depth) -> Theme {
         palette: crate::theme::PaletteId::Graphite,
         shell: crate::shell::Shell::Lens,
         glyphs: crate::shell::glyphs::Glyphs::Unicode,
+        dim_unfocused: true,
+        selection_dim: semantic("text_muted"),
+        menu_icons: true,
         accent_note: None,
     }
 }

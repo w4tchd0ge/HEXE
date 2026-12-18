@@ -156,8 +156,6 @@ pub struct LensColumns {
     pub extras: BTreeSet<HistoryColumn>,
     /// Foldable columns the user asked to see even when constant.
     pub unfolded: BTreeSet<HistoryColumn>,
-    /// The lens list was drawn in the last frame (layout feedback).
-    pub drawn: bool,
 }
 
 impl LensColumns {
@@ -502,14 +500,11 @@ fn right(c: Col) -> bool {
 /// Draws the header row and records a sort target per sortable column. A
 /// right-aligned label longer than its column reaches left into free cells
 /// (`Status` over a 3-cell column, as in the mocks) The sorted column's
-/// label is `text` with `▲`/`▼`, except in an ascending default order
-/// (`default`: `#` ascending, the mocks). A newest-first table's default,
-/// `#` descending, shows its `▼` (playtest B3 review: the order a list
-/// opens in must be visible when it is not the usual one).
+/// label is `text` with `▲`/`▼` (`^`/`v` in plain glyphs), the default
+/// order too (QA-2755: the sort is always named on screen).
 pub fn render_header(
     cols: &[(Col, u16)],
     sort: (HistoryColumn, hexe_core::history::SortDir),
-    default: (HistoryColumn, hexe_core::history::SortDir),
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -526,13 +521,12 @@ pub fn render_header(
         }
         let w = usize::from(*w);
         let is_sorted = matches!(c, Col::Hist(h) if *h == sort.0);
-        // An ascending default order carries no arrow (the mocks); a
-        // descending one (newest first) says so.
-        let default = sort == default && sort.1 == hexe_core::history::SortDir::Asc;
-        let arrow = match (is_sorted && !default, sort.1) {
+        let arrow = match (is_sorted, sort.1) {
             (false, _) => "",
-            (true, hexe_core::history::SortDir::Asc) => "▲",
-            (true, hexe_core::history::SortDir::Desc) => "▼",
+            (true, hexe_core::history::SortDir::Asc) => theme.glyphs.glyph(glyphs::Glyph::SortAsc),
+            (true, hexe_core::history::SortDir::Desc) => {
+                theme.glyphs.glyph(glyphs::Glyph::SortDesc)
+            }
         };
         let label: Vec<char> = format!("{}{arrow}", header(*c)).chars().collect();
         let n = label.len();
@@ -551,7 +545,7 @@ pub fn render_header(
             if let Some(slot) = cell.get_mut(start + k) {
                 *slot = *ch;
                 if let Some(s) = sorted_cells.get_mut(start + k) {
-                    *s = is_sorted && !default;
+                    *s = is_sorted;
                 }
             }
         }
@@ -838,6 +832,7 @@ pub fn minimap_cells(
 
 /// The row a click on minimap cell `k` (of `rows` cells over `matched`
 /// rows) scrolls to: the middle of the cell's two slices.
+#[cfg(test)]
 pub fn minimap_row(matched: u64, rows: u16, k: u16) -> u64 {
     let slices = u64::from(rows).saturating_mul(2).max(1);
     let k = u64::from(k);
@@ -846,12 +841,13 @@ pub fn minimap_row(matched: u64, rows: u16, k: u16) -> u64 {
     (from + to.saturating_sub(from) / 2).min(matched.saturating_sub(1))
 }
 
-/// Draws the minimap in the last column of `body`. Each cell is a control
-/// (QA-1667): a click scrolls the slice it shows into view and leaves the
-/// selection alone, rather than selecting the row beside it.
+/// Draws the minimap in the last column of `body`. It is the list's
+/// scroll bar (playtest A3): a press brings the slice under the pointer
+/// into view and a drag follows; the selection is left alone (QA-1667).
 pub fn render_minimap(
     t: &HistoryTable,
     body: Rect,
+    id: (TabId, usize),
     frame: &mut Frame,
     hits: &mut HitMap,
     theme: &Theme,
@@ -871,12 +867,9 @@ pub fn render_minimap(
             cell.set_symbol(glyphs::MINIMAP);
             cell.set_style(Style::default().fg(fg).bg(bg));
         }
-        let row = minimap_row(m, body.height, k);
-        hits.push(
-            Rect::new(x, body.y + k, 1, 1),
-            HitTarget::Button(Box::new(Action::History(HistoryAction::ScrollTo(row)))),
-        );
     }
+    let track = Rect::new(x, body.y, 1, body.height);
+    crate::ui::kit::scrollbar::minimap(track, id, m, t.offset(), hits);
 }
 
 /// Draws a lens list in `rect` (no rule): header, rows (or `empty` lines
@@ -906,15 +899,7 @@ pub fn render(
         ..rect
     };
     let p = plan(set, lc, hidden, t, rect.width, body.height, theme);
-    render_header(
-        &p.cols,
-        t.sort(),
-        t.default_sort(),
-        header_rect,
-        frame,
-        hits,
-        theme,
-    );
+    render_header(&p.cols, t.sort(), header_rect, frame, hits, theme);
     // Q6: the tutorial's `region:list` anchor (an empty list too).
     hits.name(body, crate::tutorial::anchor::Region::List);
     if let Some(lines) = empty {
@@ -951,7 +936,12 @@ pub fn render(
         frame.render_widget(Paragraph::new(line), row_rect);
     }
     if p.minimap {
-        render_minimap(t, body, frame, hits, theme);
+        render_minimap(t, body, (tool, pane), frame, hits, theme);
+    } else if let Some(m) = t.matched() {
+        // No minimap (plain glyphs, no colour, a narrow list): the plain
+        // scroll bar over the last column.
+        let buf = frame.buffer_mut();
+        crate::ui::kit::scrollbar::pane(body, (tool, pane), m, t.offset(), buf, hits, theme);
     }
     Some(body)
 }

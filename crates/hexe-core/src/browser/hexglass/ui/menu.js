@@ -1,0 +1,495 @@
+// The HEXE menu (BX3/BX4, docs/ux/hexglass.md §1, §5): draws what menu_model.js
+// decides. Every string from HEXE or a page (project, host, counts) is set with
+// textContent, never as HTML; theme tokens are validated before they become custom
+// properties. A row's letter, a click, Enter and Space all go through run(): one
+// handler. Add to scope opens the D9 choice (each parent down to two labels, exact or
+// with its subdomains); a choice's digit, a click, Enter and Space go through ask().
+// BX5: the page's history row is looked up once per URL and scope generation;
+// Recast and Ritual open it (never sent), Traffic selects it.
+
+import { api } from "../browser.js";
+import { LAUNCH_HINT, statusLine } from "../background/bridge.js";
+import {
+  ROWS, DEFAULT_LETTERS, rowReason, letterOf, nameParts, rowForKey, moveFocus, firstEnabled,
+  sanitizeTheme, headerParts, rowDetail, goBody, errorText, okText, footerKeys, hostOf, pageKind,
+  interceptFlip, interceptText, scopeChoices, scopeAskText, decisionText,
+} from "./menu_model.js";
+import { findState, rowBody, sentText } from "../background/send.js";
+
+/** How long a row waits for HEXE's answer, and how long a done result shows. */
+const ANSWER_MS = 3_000;
+const CLOSE_MS = 600;
+
+const el = (id) => document.getElementById(id);
+const view = {
+  state: null,
+  url: "",
+  focus: -1,
+  noProject: false,
+  running: null,
+  waiting: new Map(),
+  nextId: 1,
+  // This page's `scope.check` answer, and the URL and generation it was for.
+  scope: null,
+  checked: null,
+  // Add to scope's choice (D9) while open, its focus, and the host last asked.
+  choices: null,
+  choiceFocus: 0,
+  asked: null,
+  // The tab's URL is known (a shortcut's focus waits for it: its reason depends on it).
+  urlKnown: false,
+  // BX5: the tab, and this page's `history.find` answer and what it was for.
+  tabId: null,
+  find: null,
+  found: null,
+  pendingFocus: null,
+};
+
+const port = api.runtime.connect({ name: "menu" });
+el("hint").textContent = LAUNCH_HINT;
+
+function status() {
+  return (view.state && view.state.status) || {};
+}
+
+function ctx() {
+  const s = view.state;
+  const phase = !s ? "connecting" : s.connected ? "up" : s.reason && s.reason !== "connecting" ? "down" : "connecting";
+  return { phase, noProject: view.noProject, page: pageKind(view.url), capabilities: status().capabilities, scope: view.scope, find: view.find };
+}
+
+function menuData() {
+  const m = status().menu;
+  return m && typeof m === "object" ? m : {};
+}
+
+function letters() {
+  const l = menuData().letters;
+  return l && typeof l === "object" ? l : DEFAULT_LETTERS;
+}
+
+function applyTheme() {
+  const t = sanitizeTheme(menuData().theme);
+  for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(`--${k}`, v);
+}
+
+function footer(text, warn = false) {
+  const r = el("result");
+  r.textContent = text;
+  r.className = warn ? "warn" : "";
+}
+
+/** Sends `verb` through the worker; `done` gets { ok, kind, body } or { ok:false, code }. */
+function call(verb, body, done) {
+  const id = view.nextId++;
+  const timer = setTimeout(() => answered(id, { ok: false, code: "timeout" }), ANSWER_MS);
+  view.waiting.set(id, { timer, done });
+  port.postMessage({ type: "call", id, verb, body });
+}
+
+function answered(id, m) {
+  const w = view.waiting.get(id);
+  if (w === undefined) return;
+  clearTimeout(w.timer);
+  view.waiting.delete(id);
+  w.done(m);
+}
+
+function drawHeader() {
+  const c = ctx();
+  const s = view.state;
+  const mark = el("state");
+  let text;
+  if (c.phase === "up" && view.noProject) text = "HEXE has no project open";
+  else if (c.phase === "up") text = ["HEXE", ...headerParts(s.status, hostOf(view.url), view.scope)].join(" · ");
+  else text = statusLine(s);
+  mark.textContent = c.phase === "up" && !view.noProject ? "●" : "○";
+  mark.className = c.phase === "up" && !view.noProject ? "ok" : "off";
+  el("head").textContent = text;
+  el("hint").hidden = c.phase !== "down";
+  el("card").className = c.phase === "connecting" ? "connecting" : "";
+  const dropped = Number(s && s.dropped) || 0;
+  el("dropped").hidden = dropped === 0;
+  el("dropped").textContent = dropped > 0 ? `refused ${dropped} message${dropped === 1 ? "" : "s"} from pages` : "";
+}
+
+function rowButton(i, focused, parts) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "row";
+  b.setAttribute("role", "menuitem");
+  const marker = document.createElement("span");
+  marker.className = "marker";
+  marker.textContent = focused ? "▸" : " ";
+  b.append(marker, ...parts);
+  if (focused) b.classList.add("focus");
+  return b;
+}
+
+function drawRows() {
+  const c = ctx();
+  const ls = letters();
+  const counts = menuData().counts;
+  const host = hostOf(view.url);
+  const cols = [el("col0"), el("col1")];
+  for (const col of cols) col.replaceChildren();
+  ROWS.forEach((row, i) => {
+    const reason = rowReason(row, c);
+    const name = document.createElement("span");
+    name.className = "name";
+    const letter = letterOf(row, ls);
+    const p = nameParts(row.name, letter);
+    if (p.cell) {
+      const cell = document.createElement("span");
+      cell.className = "cell";
+      cell.textContent = `[${p.cell}]`;
+      name.append(cell, " ");
+    }
+    name.append(p.before);
+    if (p.mark) {
+      const m = document.createElement("mark");
+      m.textContent = p.mark;
+      name.append(m);
+    }
+    name.append(p.after);
+    const detail = document.createElement("span");
+    detail.className = "detail";
+    if (view.running === row.id) detail.textContent = "…";
+    else if (reason && (row.page || row.cap)) detail.textContent = reason;
+    else {
+      const d = rowDetail(row, counts, host, status().intercept, view.scope, view.find);
+      detail.textContent = d.text;
+      if (d.zero) detail.classList.add("zero");
+    }
+    const key = document.createElement("span");
+    key.className = "letter";
+    key.textContent = letter ?? "";
+    const b = rowButton(i, i === view.focus, [name, detail, key]);
+    b.dataset.row = row.id;
+    b.setAttribute("aria-disabled", reason ? "true" : "false");
+    if (reason) b.title = reason;
+    b.addEventListener("click", () => { view.focus = i; run(row); });
+    b.addEventListener("focus", () => { view.focus = i; markFocus(); });
+    cols[row.column].append(b);
+  });
+}
+
+/** Add to scope's choice (D9): `1 shop.example  exact`, … */
+function drawChoices() {
+  const open = Array.isArray(view.choices);
+  el("choose").hidden = !open;
+  el("cols").hidden = open;
+  const list = el("choices");
+  list.replaceChildren();
+  if (!open) return;
+  view.choices.forEach((c, i) => {
+    const digit = document.createElement("span");
+    digit.className = "cell";
+    digit.textContent = i < 9 ? String(i + 1) : "";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = c.label;
+    const detail = document.createElement("span");
+    detail.className = "detail";
+    detail.textContent = view.running === `choice${i}` ? "…" : c.detail;
+    const b = rowButton(i, i === view.choiceFocus, [digit, name, detail]);
+    b.dataset.choice = String(i);
+    b.addEventListener("click", () => { view.choiceFocus = i; ask(c); });
+    b.addEventListener("focus", () => { view.choiceFocus = i; });
+    list.append(b);
+  });
+  list.querySelector(`button[data-choice="${view.choiceFocus}"]`)?.focus();
+}
+
+/** Moves the `▸` marker and the outline to the focused row (no redraw, so a click
+ * in progress keeps its button). */
+function markFocus() {
+  document.querySelectorAll("#cols button.row").forEach((b) => {
+    const on = b.dataset.row === (ROWS[view.focus] && ROWS[view.focus].id);
+    b.classList.toggle("focus", on);
+    const m = b.querySelector(".marker");
+    if (m) m.textContent = on ? "▸" : " ";
+  });
+}
+
+function focusRow() {
+  if (Array.isArray(view.choices)) return;
+  const row = ROWS[view.focus];
+  if (row) document.querySelector(`button.row[data-row="${row.id}"]`)?.focus();
+}
+
+async function drawKeys() {
+  let commands = [];
+  try { commands = await api.commands.getAll(); } catch { commands = []; }
+  const keys = el("keys");
+  keys.replaceChildren();
+  footerKeys(commands, menuData().keys).forEach((k, i) => {
+    if (i > 0) keys.append(" · ");
+    keys.append(k.text);
+    if (k.note) {
+      const n = document.createElement("span");
+      n.className = "note";
+      n.textContent = ` · ${k.note}`;
+      keys.append(n);
+    }
+  });
+}
+
+function draw() {
+  applyTheme();
+  drawHeader();
+  if (view.focus < 0 && view.state) view.focus = firstEnabled(ctx());
+  drawRows();
+  drawChoices();
+  focusRow();
+  checkScope();
+  findPage();
+}
+
+/** Asks the worker for this page's history row (BX5), once per URL and generation. */
+function findPage() {
+  const c = ctx();
+  const caps = Array.isArray(c.capabilities) ? c.capabilities : [];
+  if (c.phase !== "up" || c.page !== "web" || !caps.includes("history.find") || view.tabId === null) return;
+  const key = `${view.url}\n${status().scope_generation ?? ""}`;
+  if (view.found === key) return;
+  view.found = key;
+  const id = view.nextId++;
+  const timer = setTimeout(() => answered(id, { ok: false, code: "timeout" }), ANSWER_MS);
+  view.waiting.set(id, {
+    timer,
+    done: (reply) => {
+      view.find = findState(reply);
+      drawRows();
+      focusRow();
+    },
+  });
+  port.postMessage({ type: "find", id, tabId: view.tabId });
+}
+
+/** Asks HEXE how this page stands with the scope, once per URL and scope generation. */
+function checkScope() {
+  const c = ctx();
+  const caps = Array.isArray(c.capabilities) ? c.capabilities : [];
+  if (c.phase !== "up" || c.page !== "web" || !caps.includes("scope.check")) return;
+  const key = `${view.url}\n${status().scope_generation ?? ""}`;
+  if (view.checked === key) return;
+  view.checked = key;
+  call("scope.check", { urls: [view.url] }, (m) => {
+    const r = m.ok && m.body && Array.isArray(m.body.results) ? m.body.results[0] : null;
+    view.scope = r && typeof r === "object" ? { status: String(r.status ?? ""), why: String(r.why ?? "") } : null;
+    drawHeader();
+    drawRows();
+    focusRow();
+  });
+}
+
+/** After an error: the reason in the footer, the menu stays open (§1.4). */
+function failed(m) {
+  view.running = null;
+  if (m.code === "no_project") view.noProject = true;
+  footer(errorText(m.code), true);
+  draw();
+}
+
+/** Done: the result in the footer, then the popup closes. */
+function done(text) {
+  view.running = null;
+  footer(text);
+  drawRows();
+  setTimeout(() => window.close(), CLOSE_MS);
+}
+
+/** Run `row`: its reason in the footer, or its verb to HEXE (§1.4, §5). */
+function run(row) {
+  const c = ctx();
+  if (c.phase === "connecting") return footer("connecting… try again");
+  const reason = rowReason(row, c);
+  if (reason) return footer(`${row.name}: ${reason}`);
+  if (view.running) return undefined;
+  if (row.id === "scope") return choose();
+  let verb;
+  let body;
+  const found = view.find && view.find.state === "found";
+  if (row.send) {
+    if (view.find && view.find.state === "error") return footer(errorText(view.find.code), true);
+    if (!found) return footer("looking for this page in HEXE… try again");
+    verb = row.send;
+    body = rowBody(view.find.id, view.url);
+  } else if (row.show && found) {
+    verb = "traffic.show";
+    body = { history_id: view.find.id };
+  } else if (row.to) {
+    verb = "hexe.go";
+    body = goBody(row, hostOf(view.url));
+  } else if (row.id === "intercept") {
+    verb = "intercept.set";
+    body = interceptFlip(status().intercept);
+  }
+  if (!verb || !body) return undefined;
+  view.running = row.id;
+  footer("");
+  drawRows();
+  focusRow();
+  call(verb, body, (m) => {
+    if (!m.ok) return failed(m);
+    if (verb === "intercept.set") return done(interceptText(m.body));
+    if (row.send) return done(sentText(m.body && m.body.place));
+    return done(okText(m.body && m.body.place));
+  });
+  return undefined;
+}
+
+/** Add to scope: the D9 choice, or the one rule an address or a bare name has. */
+function choose() {
+  const choices = scopeChoices(hostOf(view.url));
+  if (choices.length === 0) return;
+  if (choices.length === 1) {
+    ask(choices[0]);
+    return;
+  }
+  view.choices = choices;
+  view.choiceFocus = 0;
+  footer("digit or Enter picks · Esc back");
+  draw();
+}
+
+/** Leaves the choice for the menu. */
+function back() {
+  view.choices = null;
+  footer("");
+  draw();
+}
+
+/** `scope.add_host` for one choice: HEXE asks its user; the answer follows. */
+function ask(choice) {
+  if (view.running) return;
+  const i = Array.isArray(view.choices) ? view.choices.indexOf(choice) : -1;
+  view.running = i >= 0 ? `choice${i}` : "scope";
+  drawRows();
+  drawChoices();
+  call("scope.add_host", { host: choice.host, subdomains: choice.subdomains }, (m) => {
+    view.running = null;
+    if (!m.ok) return failed(m);
+    view.asked = choice;
+    view.choices = null;
+    footer(scopeAskText({ type: m.kind, body: m.body }, choice.host));
+    draw();
+    return undefined;
+  });
+}
+
+port.onMessage.addListener((m) => {
+  if (!m || typeof m !== "object") return;
+  if (m.type === "glass.state") {
+    const was = view.state && view.state.connected;
+    view.state = m.state;
+    if (!m.state.connected) {
+      view.noProject = false;
+      view.scope = null;
+      view.checked = null;
+      view.find = null;
+      view.found = null;
+    }
+    if (was !== m.state.connected) view.focus = -1;
+    draw();
+    drawKeys();
+  } else if (m.type === "glass.reply") {
+    answered(m.id, m);
+  } else if (m.type === "glass.find") {
+    answered(m.id, m.reply);
+  } else if (m.type === "glass.decision") {
+    // The operator answered in HEXE (a question from here or from a shortcut).
+    const b = m.body && typeof m.body === "object" ? m.body : {};
+    footer(decisionText(b), b.accepted !== true);
+    view.asked = null;
+  } else if (m.type === "glass.focus") {
+    if (view.urlKnown) focusAsked(m);
+    else view.pendingFocus = m;
+  }
+});
+
+/** A shortcut (Alt+T/R/A) opened the menu on its row: its reason, an error, or Add
+ * to scope's choice. */
+function focusAsked(m) {
+  const i = ROWS.findIndex((r) => r.id === m.row);
+  if (i < 0) return;
+  view.focus = i;
+  draw();
+  const reason = rowReason(ROWS[i], ctx());
+  if (reason) footer(`${ROWS[i].name}: ${reason}`);
+  else if (m.error) footer(errorText(m.error), true);
+  else if (m.choose) run(ROWS[i]);
+}
+
+function onChoiceKey(ev) {
+  const n = view.choices.length;
+  if (ev.key === "Escape" || ev.key === "Backspace" || ev.key === "ArrowLeft") {
+    ev.preventDefault();
+    back();
+    return;
+  }
+  if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "Home" || ev.key === "End" || ev.key === "Tab") {
+    ev.preventDefault();
+    const step = ev.key === "ArrowUp" || (ev.key === "Tab" && ev.shiftKey) ? -1 : 1;
+    if (ev.key === "Home") view.choiceFocus = 0;
+    else if (ev.key === "End") view.choiceFocus = n - 1;
+    else if (ev.key === "Tab") view.choiceFocus = (view.choiceFocus + step + n) % n;
+    else view.choiceFocus = Math.min(n - 1, Math.max(0, view.choiceFocus + step));
+    drawChoices();
+    return;
+  }
+  if (ev.key === "Enter" || ev.key === " ") {
+    ev.preventDefault();
+    ask(view.choices[view.choiceFocus]);
+    return;
+  }
+  if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= n) {
+    ev.preventDefault();
+    view.choiceFocus = Number(ev.key) - 1;
+    ask(view.choices[view.choiceFocus]);
+  }
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (Array.isArray(view.choices)) { onChoiceKey(ev); return; }
+  if (ev.key === "Escape") { window.close(); return; }
+  const moved = moveFocus(view.focus < 0 ? 0 : view.focus, ev.key, ev.shiftKey);
+  if (moved !== null && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    ev.preventDefault();
+    view.focus = moved;
+    markFocus();
+    focusRow();
+    return;
+  }
+  if ((ev.key === "Enter" || ev.key === " ") && view.focus >= 0) {
+    ev.preventDefault();
+    run(ROWS[view.focus]);
+    return;
+  }
+  const row = rowForKey(ev, letters());
+  if (row) {
+    ev.preventDefault();
+    view.focus = ROWS.indexOf(row);
+    run(row);
+  }
+});
+
+function urlKnown(url) {
+  view.url = url;
+  view.urlKnown = true;
+  draw();
+  const m = view.pendingFocus;
+  view.pendingFocus = null;
+  if (m) focusAsked(m);
+}
+
+api.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
+  // The menu opened as a tab is its own page: the page rows then say so.
+  const id = tabs && tabs[0] && tabs[0].id;
+  view.tabId = Number.isSafeInteger(id) ? id : null;
+  urlKnown((tabs && tabs[0] && tabs[0].url) || "");
+}, () => urlKnown(""));
+draw();
+drawKeys();

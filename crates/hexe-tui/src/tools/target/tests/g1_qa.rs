@@ -1,7 +1,6 @@
 //! QA review [G1]: scope rules made from site map items are exactly the
 //! item (literal hosts, no sibling paths, no widening), the empty-scope
-//! notes count enabled rules, the Contents filter is the tree selection,
-//! and filter Esc/Enter.
+//! notes count enabled rules, and filter Esc/Enter.
 
 use crate::tools::tab::TabId;
 use hexe_core::scope::{HostMatcher, PathMatcher, UrlParts};
@@ -27,7 +26,8 @@ fn hostile_hosts_never_become_wildcards() {
     for host in ["*", "*.test", "", "re:.*", "10.0.0.0/8"] {
         let api = Fake::default();
         let mut t = tree_of(&[row(1, Scheme::Http, host, 80, "/x")]);
-        t.tree.select(0);
+        let root = t.tree.map().roots()[0];
+        map_select(&mut t, root);
         for c in [
             TargetCmd::IncludeHost,
             TargetCmd::Include,
@@ -97,16 +97,6 @@ fn add_to_scope_is_the_item_not_its_prefix_siblings() {
         assert_eq!(s.url_in_scope(url), inside, "{url}");
     }
     // The marks agree with the rule.
-    let mark = |t: &Target, l: &str| {
-        let id = t
-            .tree
-            .rows()
-            .iter()
-            .find(|r| t.tree.map().node(r.id).unwrap().label() == l)
-            .unwrap()
-            .id;
-        t.tree.map().node(id).unwrap().scope
-    };
     assert_eq!(mark(&t, "api"), ScopeMark::In);
     assert_eq!(mark(&t, "users"), ScopeMark::In);
     assert_eq!(mark(&t, "api-internal"), ScopeMark::Out);
@@ -207,47 +197,6 @@ fn notes_count_enabled_includes_only() {
     assert!(!screen.contains("Excludes apply once"), "{screen}");
 }
 
-/// The Contents query is the selected item: origin and path prefix; the
-/// rows it selects are the rows the tree counts there.
-#[test]
-fn contents_follow_every_selection() {
-    let api = Fake::default();
-    let mut t = loaded();
-    expand_all(&mut t, &api, "https://shop.test");
-    for i in 0..t.tree.rows().len() {
-        t.tree.select(i);
-        // Any notice syncs Contents to the selection.
-        notice(&mut t, &api, EngineNotice::ScopeChanged);
-        assert_eq!(t.tree.selected(), Some(i));
-        let id = t.tree.selected_id().unwrap();
-        let o = t.tree.map().origin_of(id).unwrap().clone();
-        let path = t.tree.map().path(id);
-        let want = NodeFilter {
-            scheme: o.scheme,
-            host: o.host.clone(),
-            port: o.port,
-            path: (!path.is_empty()).then_some(path.clone()),
-        };
-        assert_eq!(t.contents.node(), Some(&want), "row {i}");
-        // What the tree counts there is what the filter selects.
-        let n = t.tree.map().node(id).unwrap().stats.requests;
-        let hits = fixture()
-            .iter()
-            .filter(|r| {
-                r.scheme == o.scheme
-                    && r.host.eq_ignore_ascii_case(&o.host)
-                    && r.port == o.port
-                    && (path.is_empty()
-                        || r.url == path
-                        || ['/', '?', '#']
-                            .iter()
-                            .any(|c| r.url.starts_with(&format!("{path}{c}"))))
-            })
-            .count() as u64;
-        assert_eq!(hits, n, "{}", t.tree.map().url(id));
-    }
-}
-
 /// `/` filters as you type; Esc brings back the text it opened with,
 /// Enter keeps it; the selection stays on a shown row.
 #[test]
@@ -259,7 +208,7 @@ fn filter_escape_restores_and_enter_keeps() {
     type_in(&mut t, &api, "users");
     assert_eq!(t.tree.filter.text, "users");
     assert!(outline(&t).iter().any(|l| l.ends_with("users")));
-    assert!(!outline(&t).iter().any(|l| l.ends_with("static")));
+    assert!(!outline(&t).iter().any(|l| l.contains("static")));
     act(&mut t, &api, Action::Cancel);
     assert_eq!(t.tree.filter.text, "", "Esc restores the empty filter");
     assert!(t.filter.is_none());
@@ -275,13 +224,11 @@ fn filter_escape_restores_and_enter_keeps() {
     // Reopen, edit, Esc: back to "log", not to empty.
     act(&mut t, &api, Action::Search);
     type_in(&mut t, &api, "zzz");
-    assert!(t.tree.rows().is_empty());
+    assert!(t.surface.rows().is_empty(), "{:?}", outline(&t));
     act(&mut t, &api, Action::Cancel);
     assert_eq!(t.tree.filter.text, "log");
-    assert!(!t.tree.rows().is_empty());
-    if let Some(i) = t.tree.selected() {
-        assert!(i < t.tree.rows().len());
-    }
+    assert!(!t.surface.rows().is_empty());
+    assert!(t.surface.selected_row().is_some(), "on a shown row");
 }
 
 /// Live rows during an engine rescope do not copy the shared map on the
@@ -300,7 +247,7 @@ fn live_rows_during_a_rescope_do_not_copy_the_map() {
         *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("big.test").unwrap());
         notice(&mut t, &api, EngineNotice::ScopeChanged);
         *api.scope.borrow_mut() = Scope::new();
-        let id = api.next.get();
+        let id = super::s3::last_id(&api, |c| *c == Call::Rescope);
         let sent = t.tree.shared_map();
         let now = Instant::now();
         t.tree
@@ -332,7 +279,9 @@ fn hostile_labels_are_escaped_everywhere() {
     let evil = "/\u{1b}]8;;http://x\u{7}c\u{1b}]8;;\u{7}\u{9b}31m\u{2066}";
     let mut t = tree_of(&[row(1, Scheme::Https, "evil.test", 443, evil)]);
     expand_all(&mut t, &api, "https://evil.test");
-    t.tree.select(1);
+    let root = t.tree.map().roots()[0];
+    let item = t.tree.map().node(root).unwrap().children()[0];
+    map_select(&mut t, item);
     // Control characters cannot be a rule; the toast says so cleanly.
     let reqs = cmd(&mut t, &api, TargetCmd::Include);
     for m in toasts(&reqs) {

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│─ Oracle · [oracle] · restart ─────────────────────────────
+   Proxy           █│ Whoever runs the server sees every hit on your            
+   Scope           █│ payloads: the IP addresses of the systems you test and    
+   Browser         █│ of their DNS resolvers, and full HTTP requests and SMTP   
+   Display         █│ sessions. Test only systems you are authorised to test.   
+   Mouse           █│                                                           
+   Clipboard       █│ ▸ Backend         [none]  interactsh  hexe-oracle  1 of 3 
+   Render          █│  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ▸ Oracle          █│  ┃▸ ✓ none          Oracle off: no server sees anything ┃ 
+   Apprentice      █│  ┃    interactsh    An interactsh server at the server… ┃ 
+   Scanner         █│  ┃    hexe-oracle   Your own hexe-oracle at the server… ┃ 
+   Jobs            █│  ┃    ◇ Line OAST   plugin example.line-oast            ┃ 
+   Findings        █│  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [oracle] backend ─────────────────────────────────────────
+ ── read-only ──    │ Where out-of-band interactions are collected              
+   Editors          │ Default none · not in config.toml · restart               
+ Settings › Menu │ Intercept off             Enter run · Esc close · ^P palette

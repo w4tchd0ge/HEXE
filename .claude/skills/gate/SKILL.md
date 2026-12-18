@@ -16,10 +16,15 @@ sh .claude/skills/gate/gate.sh --no-test      # names + fmt + clippy only (fast 
 sh .claude/skills/gate/gate.sh -- -p hexe-core  # extra args go to `cargo test` (a narrower test run is NOT the gate)
 ```
 
-- A full test run can take longer than 10 minutes. Start it as **one** Bash call with
+- A full test run takes 10–25 minutes. Start it as one Bash call with
   `run_in_background: true` and wait for its completion notification.
-- **Never** wrap it in a `while pgrep …; sleep` loop or poll its log: a self-matching
+- On the shared dev box, prefix it with `/home/user/.local/bin/hexe-slot` (a build
+  limiter; waiting for a slot is normal) and wrap long runs in `timeout 3600`, so a
+  hung test can't hold a slot for every session.
+- Don't wrap it in a `while pgrep …; sleep` loop or poll its log: a self-matching
   `pgrep` loop hangs forever and the agent never reports.
+- Run it once on the finished item; a green gate on an unchanged tree doesn't need
+  a second run (the coordinator reads your gate log instead of re-gating).
 - Before a large build, read the coordinator's `NOTICE.md`
   (`/home/user/HEXE/.claude/worktrees/coordinator/.coordination/NOTICE.md`). If it says to pause, don't build.
 
@@ -27,7 +32,7 @@ sh .claude/skills/gate/gate.sh -- -p hexe-core  # extra args go to `cargo test` 
 
 | Last line | Meaning | What to do |
 |---|---|---|
-| `GATE: GREEN` (exit 0) | all steps passed | commit, report the test totals line |
+| `GATE: GREEN` (exit 0) | all steps passed | commit, report the test totals line and the log path |
 | `GATE: RED` (exit 1) | a step failed; its tail or the failing tests are printed | fix, rerun |
 | `GATE: OOM, rerun…` (exit 3) | rustc or a test was SIGKILLed (137): memory, not a bug | `free -g`, then rerun with `CARGO_BUILD_JOBS=2` |
 

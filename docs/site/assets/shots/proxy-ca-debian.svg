@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="proxy-ca-debian">
+<title>proxy-ca-debian</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM81 19h9v19h-9zM153 19h189v19h-189zM414 19h99v19h-99zM522 19h558v19h-558zM162 95h756v171h-756zM162 266h261v19h-261zM558 266h360v19h-360zM162 285h756v266h-756zM162 551h648v19h-648zM900 551h18v19h-18zM162 570h756v19h-756zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M90 19h63v19h-63zM981 38h45v19h-45zM0 57h504v19h-504zM918 342h36v19h-36z"/>
+<path fill="#4a505c" d="M342 19h72v19h-72z"/>
+<path fill="#ff8c42" d="M0 19h81v19h-81zM423 266h135v19h-135zM810 551h90v19h-90z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM486 9.5h9v9.5h-9zM315 16.625h171v2.375h-171zM517 19h1v76h-1zM522 47h9v1h-9zM684 47h234v1h-234zM1071 47h9v1h-9zM1071 351h9v1h-9zM517 589h1v76h-1zM301 665h1v19h-1zM445 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M165 103h3v478h-3zM165 103h6v3h-6zM459 103h456v3h-456zM912 103h3v478h-3zM165 578h312v3h-312zM909 578h6v3h-6z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">intercept off</text>
+<text x="153" y="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">held 0</text>
+<text x="234" y="14" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0.0 Mb/s</text>
+<text x="522" y="14" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ram 195 MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18:55</text>
+<text x="9" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="81" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="99" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">proxy</text>
+<text x="153" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="198" y="33" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2xx 3xx 4xx 5xx</text>
+<text x="342" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">●</text>
+<text x="360" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">assets</text>
+<text x="432" y="33" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">19 of 20</text>
+<text x="531" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">#20</text>
+<text x="567" y="33" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#4a505c">· proxy · 17:55:38 UTC</text>
+<text x="27" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">#</text>
+<text x="36" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▼</text>
+<text x="54" y="52" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Method Path</text>
+<text x="396" y="52" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Status</text>
+<text x="468" y="52" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Size</text>
+<text x="540" y="52" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Request · 288 B</text>
+<text x="927" y="52" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">brief</text>
+<text x="990" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="1035" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="0" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▸</text>
+<text x="27" y="71" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">20</text>
+<text x="54" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="71" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/search?q=shoes&amp;sort=name&amp;page=2</text>
+<text x="423" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">200</text>
+<text x="477" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">891</text>
+<text x="522" y="71" textLength="558" lengthAdjust="spacingAndGlyphs" fill="#4a505c">derived · this host also has 9000 tcp open · q seen 3 times h…</text>
+<text x="27" y="90" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">19</text>
+<text x="54" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="90" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/account</text>
+<text x="423" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">200</text>
+<text x="477" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">815</text>
+<text x="540" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="558" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="594" y="90" textLength="369" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/search?q=shoes&amp;sort=name&amp;page=2 HTTP/1.1</text>
+<text x="27" y="109" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18</text>
+<text x="54" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="109" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="109" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">First-run walkthrough · 2 of 4</text>
+<text x="27" y="128" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">17</text>
+<text x="54" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="128" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/favi</text>
+<text x="180" y="128" textLength="144" lengthAdjust="spacingAndGlyphs">1 Authorized use</text>
+<text x="342" y="128" textLength="9" lengthAdjust="spacingAndGlyphs">›</text>
+<text x="369" y="128" textLength="126" lengthAdjust="spacingAndGlyphs" font-weight="bold">2 Trust the CA</text>
+<text x="513" y="128" textLength="9" lengthAdjust="spacingAndGlyphs">›</text>
+<text x="540" y="128" textLength="144" lengthAdjust="spacingAndGlyphs">3 Proxy settings</text>
+<text x="702" y="128" textLength="9" lengthAdjust="spacingAndGlyphs">›</text>
+<text x="729" y="128" textLength="63" lengthAdjust="spacingAndGlyphs">4 Check</text>
+<text x="918" y="128" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c">64) Firefox/131.0</text>
+<text x="27" y="147" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">16</text>
+<text x="54" y="147" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">DELETE</text>
+<text x="117" y="147" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="918" y="147" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c">application/xml;q=</text>
+<text x="27" y="166" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">15</text>
+<text x="54" y="166" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">PUT</text>
+<text x="117" y="166" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="166" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">HEXE's own browser is not available here (no graphical display). Set up your own</text>
+<text x="27" y="185" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">14</text>
+<text x="54" y="185" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="185" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/sear</text>
+<text x="180" y="185" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">browser:</text>
+<text x="27" y="204" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">13</text>
+<text x="54" y="204" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="204" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/admi</text>
+<text x="180" y="204" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">CA file</text>
+<text x="288" y="204" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">/tmp/.tmpp8jJhj/home/.local/state/hexe/ca/hexe-ca-cert.pem</text>
+<text x="918" y="204" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6ImxpZ2h0In0=</text>
+<text x="27" y="223" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">12</text>
+<text x="54" y="223" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="223" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="223" textLength="675" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">System-wide: every user and tool on this machine trusts it. Remove it after</text>
+<text x="27" y="242" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">11</text>
+<text x="54" y="242" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="117" y="242" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="242" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">testing.</text>
+<text x="27" y="261" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">10</text>
+<text x="54" y="261" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="261" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="36" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">9</text>
+<text x="54" y="280" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="280" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="280" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[Firefox] [Chrome (Linux)]</text>
+<text x="423" y="280" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[Debian/Ubuntu]</text>
+<text x="567" y="280" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[Fedora/Arch] [macOS] [Windows]</text>
+<text x="36" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8</text>
+<text x="54" y="299" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="299" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="36" y="318" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7</text>
+<text x="54" y="318" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="318" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/</text>
+<text x="180" y="318" textLength="711" lengthAdjust="spacingAndGlyphs">The system store serves curl, wget, Python and most command-line tools; Firefox</text>
+<text x="36" y="337" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6</text>
+<text x="54" y="337" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="337" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/sear</text>
+<text x="180" y="337" textLength="315" lengthAdjust="spacingAndGlyphs">and Chrome on Linux do not read it.</text>
+<text x="36" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5</text>
+<text x="54" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="356" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/acco</text>
+<text x="198" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">$</text>
+<text x="216" y="356" textLength="594" lengthAdjust="spacingAndGlyphs" font-weight="bold">sudo cp /tmp/.tmpp8jJhj/home/.local/state/hexe/ca/hexe-ca-cert.pem</text>
+<text x="918" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="963" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="1008" y="356" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">render</text>
+<text x="36" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4</text>
+<text x="54" y="375" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="117" y="375" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/logi</text>
+<text x="216" y="375" textLength="396" lengthAdjust="spacingAndGlyphs" font-weight="bold">/usr/local/share/ca-certificates/hexe-ca.crt</text>
+<text x="36" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2</text>
+<text x="54" y="394" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="394" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/stat</text>
+<text x="198" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">$</text>
+<text x="216" y="394" textLength="243" lengthAdjust="spacingAndGlyphs" font-weight="bold">sudo update-ca-certificates</text>
+<text x="36" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="54" y="413" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="117" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/</text>
+<text x="180" y="413" textLength="621" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Undo: sudo rm /usr/local/share/ca-certificates/hexe-ca.crt, then sudo</text>
+<text x="180" y="432" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">update-ca-certificates --fresh</text>
+<text x="918" y="489" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ne'; style-src 'se</text>
+<text x="918" y="508" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c">rm-action 'self';</text>
+<text x="180" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[</text>
+<text x="198" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">◂</text>
+<text x="216" y="565" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">Back ]</text>
+<text x="639" y="565" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Copy commands ]</text>
+<text x="810" y="565" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Next</text>
+<text x="873" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">▸</text>
+<text x="891" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">]</text>
+<text x="486" y="584" textLength="414" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Tab platform · c copy · Enter next · Esc close</text>
+<text x="531" y="603" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">11 &lt;head&gt;</text>
+<text x="531" y="622" textLength="225" lengthAdjust="spacingAndGlyphs" fill="#4a505c">12 &lt;meta charset=&quot;utf-8&quot;&gt;</text>
+<text x="531" y="641" textLength="369" lengthAdjust="spacingAndGlyphs" fill="#4a505c">13 &lt;title&gt;Search · Acme demo shop&lt;/title&gt;</text>
+<text x="9" y="660" textLength="486" lengthAdjust="spacingAndGlyphs" fill="#4a505c">assets hides 1: images, media, CSS, fonts, source maps</text>
+<text x="531" y="660" textLength="450" lengthAdjust="spacingAndGlyphs" fill="#4a505c">14 &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/site.css&quot;&gt;</text>
+<text x="9" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="81" y="679" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#4a505c">› First-run walkthrough</text>
+<text x="315" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept off</text>
+<text x="459" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="477" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example</text>
+</g>
+</svg>

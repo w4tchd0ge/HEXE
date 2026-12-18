@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 2356
+assertion_line: 2439
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11                                                          
-    # Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
+   #▲ Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
     1 POST   www.example.com  /login?next=/ac… 302  1037 │                                                              
     2 GET    www.example.com  /api/v1/users/42 404  1074 │                                                              
  ●  3 GET    api.example.com  /static/app.js   500  1111 │                                                              
@@ -15,27 +15,27 @@ expression: app.screen()
     7 GET    www.example.com  /api/v1/users/42 ERR       │                                                              
     8 GET    www.example.com  /static/app.js   500  1296 │                                                              
     9 POST   api.example.com  /search?q=hexe   200  1333 │                         Loading #11…                         
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        200  1370 │                                                              
-▸┃  Peek                            v ┃xt=/ac… 302  1407 │                                                              
- ┃────────────────────────────────────┃sers/42 404  1444 │                                                              
- ┃  Send to Recast             Ctrl+R ┃pp.js   500  1481 │                                                              
- ┃  Send to Ritual              Alt+I ┃=hexe   200  1518 │                                                              
- ┃  Send to Transmuter        loading ┃        200  1555 │                                                              
- ┃  Send to Scry (request)    loading ┃xt=/ac… 302  1592 │                                                              
- ┃  Send to Scry (response)   loading ┃sers/42 404  1629 │                                                              
- ┃  Create finding from this    Alt+F ┃pp.js   500  1666 │─ Response ───────────────────────────────────────────────────
- ┃  Add as evidence to…               ┃=hexe   200  1703 │                                                              
- ┃────────────────────────────────────┃        200  1740 │                                                              
- ┃  Copy URL                          ┃                  │                                                              
- ┃  Copy as curl command              ┃                  │                                                              
- ┃  Copy as HTTP request              ┃                  │                                                              
- ┃────────────────────────────────────┃                  │                                                              
- ┃  Highlight                       ▸ ┃                  │                                                              
- ┃  Comment…                        c ┃                  │                                                              
- ┃  Delete…                       Del ┃                  │                         Loading #11…                         
- ┃────────────────────────────────────┃                  │                                                              
- ┃  Columns and sort…        Shift+F6 ┃                  │                                                              
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                  │                                                              
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      200  1370 │                                                              
+▸┃    Peek                            v ┃=/ac… 302  1407 │                                                              
+ ┃──────────────────────────────────────┃rs/42 404  1444 │                                                              
+ ┃  ↦ Send to Recast             Ctrl+R ┃.js   500  1481 │                                                              
+ ┃  ↦ Send to Ritual              Alt+I ┃exe   200  1518 │                                                              
+ ┃  ↦ Send to Transmuter        loading ┃      200  1555 │                                                              
+ ┃  ↦ Send to Scry (request)    loading ┃=/ac… 302  1592 │                                                              
+ ┃  ↦ Send to Scry (response)   loading ┃rs/42 404  1629 │                                                              
+ ┃    Create finding from this    Alt+F ┃.js   500  1666 │─ Response ───────────────────────────────────────────────────
+ ┃    Add as evidence to…               ┃exe   200  1703 │                                                              
+ ┃──────────────────────────────────────┃      200  1740 │                                                              
+ ┃  □ Copy URL                          ┃                │                                                              
+ ┃  □ Copy as curl command              ┃                │                                                              
+ ┃  □ Copy as HTTP request              ┃                │                                                              
+ ┃──────────────────────────────────────┃                │                                                              
+ ┃    Highlight                       ▸ ┃                │                                                              
+ ┃    Comment…                        c ┃                │                                                              
+ ┃  − Delete…                       Del ┃                │                         Loading #11…                         
+ ┃──────────────────────────────────────┃                │                                                              
+ ┃    Columns and sort…        Shift+F6 ┃                │                                                              
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

@@ -13,7 +13,7 @@ expression: app.screen()
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                              No request selected                              
-  Bench          │                                                              │                          Select one in HTTP history                           
+  Bench          │                                                              │                             Select one in Traffic                             
   Recast       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
   Ritual       0 │                                                              │                                                                               
   Scanner      0 │                                                              │                                                                               
@@ -33,7 +33,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                             No response selected                              
-                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                             Select one in Traffic                             
                  │                                                              │                                                                               
   Apprentice   0 │                                                              │                                                                               
   ○ off          │                                                              │                                                                               
@@ -46,4 +46,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  Select bytes and Cast Settings decodes them. Press . to pivot on them.                                                                                         
  [ OK ]  [ Don't show again ]                                                                                any key carries on · ^P palette › Don't show again 
- HTTP history │ Intercept off            / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^G go to · ^P palette · Space menu
+ HTTP history │ Intercept off                                                 ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

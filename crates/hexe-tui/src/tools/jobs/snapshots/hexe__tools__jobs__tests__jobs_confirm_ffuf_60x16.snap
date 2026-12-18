@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 1121
+assertion_line: 1157
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -15,7 +15,7 @@ expression: app.screen()
  ┃  Add to scope adds the host · nothing runs             ┃ 
  ┃   Tab, Enter runs it · A adds to scope · Esc cancels   ┃ 
  ┃                                                        ┃ 
- ┃        [ Run ]   [ Add to scope ]   [ Cancel ]         ┃ 
+ ┃  [ Run ]   [ Edit… ]   [ Add to scope ]   [ Cancel ]   ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
                                                             
  Jobs › Run ffuf? │ Intercept off

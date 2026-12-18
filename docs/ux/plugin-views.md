@@ -1,6 +1,6 @@
 # Plugin tabs: UX spec (TV3, TV4, TV5)
 
-Status: spec for review, 2026-11-27. Inputs: `docs/arch/tabs-and-views.md` §1 (D2, D3) and §6.4–6.7 (approved, not redesigned here), `shell.md` (lens L1–L25, classic Part 2, shared Part 3), `theme.md` §3 and §5, `interaction.md` §7–§8, `menu-layout.md`, the Extensions tab (`tools/extensions/`).
+Status: spec for review, 2026-11-27. Inputs: `docs/arch/tabs-and-views.md` §1 (D2, D3) and §6.4–6.7 (approved, not redesigned here), `shell.md` (lens L1–L25, shared Part 3), `theme.md` §3 and §5, `interaction.md` §7–§8, `menu-layout.md`, the Extensions tab (`tools/extensions/`).
 
 Phase tags: **[TV3]** read-only tab (list + detail example, no events), **[TV4]** events, actions, keys, mouse, **[TV5]** runtime add/remove, layout persistence, Rhai views.
 
@@ -18,11 +18,8 @@ The plugin's text can never imitate hexe's chrome: the marker, the plugin name a
 
 | Place | Form |
 |---|---|
-| Classic tab bar | ` ◇ Host notes ` (padded like every label; marker + 1 space + title). Inactive `text_muted` (marker too), active `accent_fg` on `accent`, bold; 16 colours reverse + bold; `none` reverse + bold. The marker alone tells it apart in every colour mode. |
-| Classic strip (§3.1) | first item `◇ <plugin id>` in `text_muted`: the owner's name, always visible while the tab is active |
-| Classic status bar, left | `◇ <plugin>: <Title> › <Pane>`. Give-way: drop `<plugin>: `, then `› <Pane>`, never the marker |
 | Lens context line | chip ` ◇ Title ` (`active_tab()`) when no rail; with a rail the chip still shows (a place has no lens, `shell.md` L7 item 1); crumb `<plugin id>` (`text_muted`). Under a hinted lens the chip is the lens and the view item is `◇ Title` (§7) |
-| Lens status line, left | same form as classic status bar |
+| Lens status line, left | `◇ <plugin>: <Title> › <Pane>`. Give-way: drop `<plugin>: `, then `› <Pane>`, never the marker |
 | Palette | row title `Go to <Title>` (the existing form), category column `Plugin · <plugin>`, category glyph `◇` leads the row in `text_muted`. Plugin action rows: `<label>`, category `Plugin · <plugin>`; palette search matches the plugin id |
 | Help overlay | one section per active plugin tab: heading `◇ <plugin> · <Title>` in `text_muted` bold; rows are the view's actions with live keys (§5.5); a trailing muted line `Keys suggested by <plugin>` precedes any row whose key is only a suggestion |
 | Navigation menu, Space menu | `◇ ` leads the row (§7) |
@@ -35,20 +32,7 @@ Colour-mode fallbacks: 16 colours and `none` keep the marker and the `plugin id`
 
 ## 3. Layout
 
-### 3.1 Classic [TV3]
-
-```
- tab bar
- strip:   ◇ <plugin id> · <model status>                    [ Action ] [ Action ] [ ⋯ ]
- panes    (1–4, the view's split)
- status bar
-```
-
-- The **strip** is one row (like the sub-tab strips of `shell.md` §2.1). Left: `◇ <plugin id>` (`text_muted`), then ` · ` (`border`) and the model's one-line status (`text`, spans by role; sanitised; truncates with `…` to a minimum of 12 cells before it drops). Right: action buttons (§5.2). If the model has neither status nor actions the strip still shows `◇ <plugin id>` so the owner is always on screen.
-- Panes: the view's `split`. Rows/cols percentages go through `PaneSet`; clamping to minimum pane size, the narrow auto-stack and the gutters (drag, `layout.pane_grow`/`pane_shrink`/`split_toggle`) are the existing rules. Focus: thick `border_focus` border on exactly one pane, `▸ ` and the pane title in `accent` bold, as `theme.md` §5. Focus order is declaration order; `{focus.next}` / `{focus.prev}` move along it.
-- Rows given to panes at 80×24: 24 − tab bar − strip − status = 21. A stacked view below 5 content rows per pane (4 panes at 60×16) shows **one pane at a time** (the focused one) with the title meta `pane 2 of 4 · {focus.next}`; the strip and status stay.
-
-### 3.2 Lens [TV3]
+### 3.1 Lens [TV3] (the classic layout went with the classic shell, ST0)
 
 ```
  context line   ◇ Host notes   host-notes · <model status>                    5 hosts
@@ -60,14 +44,15 @@ Colour-mode fallbacks: 16 colours and `none` keep the marker and the `plugin id`
 
 - Frameless, per `shell.md` L5/L6: a header rule per pane, `─` `border` unfocused, `━` `border_focus` with `▸ Title` bold `accent` focused; meta in `text_muted`; the 16-colour and `none` cues are the L6/§5.1 ones (the `▸` and `━` are the second signal).
 - **Width levels:** <100 one column, every pane stacked (percentages kept as row shares); 100–149 the view's own split; ≥150 rail (17) + the view's split in the rest. A plugin tab is a place, so the rail draws with no active item (the chip names it); a hinted view sits under its lens and the rail marks that lens.
-- **Too short:** same one-pane-at-a-time rule as classic (§3.1) below 4 content rows per pane (60×16 with 3+ panes).
+- Panes: the view's `split`. Rows/cols percentages go through `PaneSet`; clamping to minimum pane size, the narrow auto-stack and the gutters (drag, `layout.pane_grow`/`pane_shrink`/`split_toggle`) are the existing rules. Focus order is declaration order; `{focus.next}` / `{focus.prev}` move along it.
+- **Too short:** below 4 content rows per pane (60×16 with 3+ panes) the view shows **one pane at a time** (the focused one) with the title meta `pane 2 of 4 · {focus.next}`; the context and status lines stay.
 - The context line's **give-way** order (first dropped first): the model's status; crumb `<plugin id>`; action chips from the right (the `[ ⋯ ]` more chip stays last); the count. The chip and the count never drop. The status is a unit: it is shortened with `…` to 12 cells before it drops.
 - **Count**: row count of the first List/Table pane (`text` bold; `N+` when clamped; ` of M` never, plugins don't filter here); none when the first pane is Text/KeyValue.
 - Pane meta: List/Table `N rows` (`N+ rows` clamped), Text `42%` once scrolled, KeyValue none.
 
 ## 4. Widgets [TV3]
 
-Common: each pane draws inside the standard pane chrome (classic border / lens rule). Pane **title** from the declaration/model (sanitised, ≤24 chars); meta as above. Every span is `StyledSpan { text, role }`. Text is shown through the existing escape model: control, bidi and zero-width characters appear as `\xNN` / `\u{…}` in the `escape` token (`warn` + underline); `\t` expands to the next 4-column stop; `\n` inside a cell or list span is shown as the escape `\n` (rows are the model's unit, a span never breaks a row). An unknown role draws as `plain`.
+Common: each pane draws inside the standard pane chrome (the lens rule). Pane **title** from the declaration/model (sanitised, ≤24 chars); meta as above. Every span is `StyledSpan { text, role }`. Text is shown through the existing escape model: control, bidi and zero-width characters appear as `\xNN` / `\u{…}` in the `escape` token (`warn` + underline); `\t` expands to the next 4-column stop; `\n` inside a cell or list span is shown as the escape `\n` (rows are the model's unit, a span never breaks a row). An unknown role draws as `plain`.
 
 **Row structure [TV4, QA-2540].** A row's text (a list row, a table cell) cannot imitate the row's own structure. Two rules, both the escape model's "show what is there":
 
@@ -97,7 +82,7 @@ No new token. In `none` mode `ok`/`warn`/`error`/`code` cannot be told apart by 
 - One row, one line; a row is a sequence of spans. No wrapping; the row ends in `…` at the pane's inner width (a span cut in the middle keeps its role).
 - Marker column 0: `▸ ` on the selected row, two spaces otherwise (the Extensions/History rule). Focused pane: `selection_fg` on `selection`, `▸` bold `accent`. Unfocused pane: the `selection` stays, `▸` in `text_muted`; 16 colours/`none`: no reverse when unfocused, `▸` only (`theme.md` §5.1). Hover: `hover` bg / underline (E5).
 - Exactly one selected row once the model has rows (row 0 on first model; kept by row index across model updates, clamped).
-- Position cue: the pane meta `N rows`; when rows exceed the pane, the selected position `12/340` right-aligned on the bottom border (classic) or the rule (lens), `text_muted`. No scrollbar.
+- Position cue: the pane meta `N rows`; when rows exceed the pane, the selected position `12/340` right-aligned on the rule, `text_muted`. No scrollbar.
 
 ### 4.3 Table
 
@@ -207,9 +192,8 @@ Keyboard parity: arrows/PageUp/PageDown/Home/End (the `[list]` context) move the
 - **Place by default (D2).** Navigation menu (`shell.go_menu`): a muted `Plugins` heading after the `Extensions` row in the right column, then one row per plugin tab: `◇ <Title>` (`text`) and the plugin id right-aligned in `text_muted`. **No letter** (a plugin title cannot be guaranteed a unique letter; same reason as §5.2): the row is reached by arrows/Tab, click or Enter. Up to 4 rows; more show a last row `+N more` that opens the palette. At 60×16 the block gives way after `Learn`, as a whole, the heading going with it; the palette still lists every plugin tab as `Go to <Title>`.
 - **Space menu**: when a plugin tab is active, a last group `◇ <plugin>` listing that view's actions (no letters, §5.2); other tabs: no plugin rows.
 - **Rail**: a place is not in the rail; no count, no bench item. A `lens_hint` view does not change the rail's count for that lens.
-- **Hinted view.** `lens_hint = "Traffic"` (or Held, Map, Findings, Signals, Jobs, Apprentice) adds the item `◇ Title` **last** in that lens's view switcher (`shell.md` L7 item 2; `active_subtab()` when active, `text_muted` otherwise; state markers none). Selecting it runs the same `Go to <Title>` action, so the keymap and palette have one route. In it: chip = the lens (no rail) or nothing (rail names the lens); switcher group; then crumb `<plugin id>`; filter prompt **none** (plugin models are not filterable by hexe); count as §3.2. Give-way: after the switcher collapses to the active view (a `◇` view collapses with the rest), the plugin crumb goes before any built-in crumb. An unknown `lens_hint` is ignored (the view is a place) and noted in Extensions (§8).
-- **Classic shell**: tab appended after the 16 built-ins; the tab bar's `‹ ›` window and the wheel stepping apply unchanged; `tab.select.N` never targets a plugin tab (it numbers built-ins only). Plugin tabs are reached by Next/Previous tab, click, palette (`Go to <Title>`), and the navigation menu's `Plugins` block (also in classic; same rows).
-- **Sizes.** 60×16: one pane at a time (§3.1), strip/context line: marker + status only (buttons give way to `[ ⋯ ]`). 80×24: mockups below. ≥150 lens: rail 17 + body.
+- **Hinted view.** `lens_hint = "Traffic"` (or Held, Map, Findings, Signals, Jobs, Apprentice) adds the item `◇ Title` **last** in that lens's view switcher (`shell.md` L7 item 2; `active_subtab()` when active, `text_muted` otherwise; state markers none). Selecting it runs the same `Go to <Title>` action, so the keymap and palette have one route. In it: chip = the lens (no rail) or nothing (rail names the lens); switcher group; then crumb `<plugin id>`; filter prompt **none** (plugin models are not filterable by hexe); count as §3.1. Give-way: after the switcher collapses to the active view (a `◇` view collapses with the rest), the plugin crumb goes before any built-in crumb. An unknown `lens_hint` is ignored (the view is a place) and noted in Extensions (§8).
+- **Sizes.** 60×16: one pane at a time (§3.1), context line: marker + status only (buttons give way to `[ ⋯ ]`). 80×24: mockups below. ≥150 lens: rail 17 + body.
 
 ## 8. Extensions tab additions [TV3 views list, TV4 keys, TV5 refused/reloads]
 
@@ -237,23 +221,6 @@ Two more blocks in the detail pane, **after `surfaces`, before `views`**, same l
 ## 9. Mockups
 
 Elided rows are marked `⋮`; the real frame is 24 rows, panes fill the gap. Plugin `host-notes`, view `hosts` titled `Host notes`. Focused pane drawn thick. Active tab/lens chip is an accent block (not drawn).
-
-### 9.1 List + detail, classic, 80×24 [TV3]
-
-```
-‹ Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  ◇ Host notes
- ◇ host-notes · 5 hosts, 2 flagged                            [ Refresh ] [ Add note ] [ ⋯ ]
-┏━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━┓╭─ Notes ─────────────────────────────────────────────╮
-┃▸ api.shop.test               3 ┃│ host     api.shop.test                              │
-┃  www.shop.test               1 ┃│ scope    in scope                                    │
-┃  cdn.shop.test               0 ┃│ notes    3                                           │
-┃  admin.shop.test             2 ┃│                                                      │
-┃  mail.shop.test              0 ┃│ 1  token in the URL of /v1/export                    │
-┃                                ┃│ 2  CORS allows any origin                            │
-┃                                ┃│ 3  old build id leaks in /health                     │
-⋮                                                                      (rows 11–21 empty)
- ◇ host-notes: Host notes › Hosts │ Intercept off            ↵ open · ⋯ actions · ^P palette
-```
 
 ### 9.2 List + detail, lens, 80×24 (<100: stacked) [TV3]
 
@@ -286,37 +253,6 @@ Elided rows are marked `⋮`; the real frame is 24 rows, panes fill the gap. Plu
 ```
 
 (The rail names no active lens: this is a place. The two panes are the 40/60 split; the gutter is draggable.)
-
-### 9.4 Table pane (classic, 120 wide excerpt) [TV3]
-
-```
- ◇ host-notes · 5 hosts, 2 flagged                                    [ Refresh ] [ Add note ] [ ⋯ ]
-┏━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  Host              Open ports   Last seen         Owner                          Flag +1 cols ┃
-┃▸ api.shop.test     3            2026-11-27 09:14  platform                       yes           ┃
-┃  www.shop.test     1            2026-11-27 09:02  web                            –             ┃
-┃  admin.shop.test   2            2026-11-26 17:40  platform                       yes           ┃
-```
-
-At 80 cols the same table drops `Owner` (`+1 cols` in the header's last cell); the first column never drops.
-
-### 9.5 Error pane, classic, 80×24 [TV3]
-
-```
-‹ Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  ◇ Host notes
- ◇ host-notes
-╭─ Host notes ─────────────────────────────────────────────────────────────────────────╮
-│                                                                                      │
-│ ✗ host-notes failed                                                                  │
-│ panic: index out of bounds: the len is 3 but the index is 7                          │
-│                                                                                      │
-│ {plugin_view.reload} reloads it · {extensions.show} opens Extensions                 │
-│ [ Reload plugin ]  [ Open Extensions ]                                               │
-⋮
- ◇ host-notes: Host notes │ Intercept off                            ⋯ · ^P palette
-```
-
-(Placeholders resolve to live key labels; unbound ones read the palette route, `shell.md` hint rule 2. The frame is the body, not a pane: one plain border, since nothing inside it is focusable but the two buttons.)
 
 ### 9.6 Waiting (excerpt: strip and top of the list) [TV3]
 

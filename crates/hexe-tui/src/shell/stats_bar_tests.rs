@@ -258,20 +258,6 @@ fn one_sample_per_second_and_no_redraw_while_nothing_changes() {
 }
 
 #[test]
-fn the_classic_shell_has_no_bar() {
-    let f = feed();
-    let mut app = bar_app(120, 30, &f);
-    app.classic();
-    assert!(!row0(&app).contains("intercept"), "{}", row0(&app));
-    let lens = {
-        let mut a = bar_app(120, 30, &f);
-        a.lens();
-        a
-    };
-    assert!(row0(&lens).starts_with(" intercept off │ held 0 │ 0.0 Mb/s"));
-}
-
-#[test]
 fn intercept_click_and_ctrl_t_toggle_and_held_opens_the_queue() {
     let f = feed();
     let mut app = bar_app(120, 30, &f);
@@ -661,4 +647,51 @@ async fn the_count_follows_passive_and_active_notices() {
         row0(&app)
     );
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// Playtest A3 "everywhere": a findings menu with more rows than fit draws
+/// a bar on its frame; a drag shows the last rows and brings the selection
+/// along, and the release opens nothing.
+#[test]
+fn a_long_findings_menu_has_a_bar_that_drags() {
+    let mut app = open_menu(80, 24);
+    let many: Vec<IssueSummary> = (0..40)
+        .map(|n| {
+            summary(
+                100 - n,
+                &format!("Finding number {n}"),
+                Severity::Low,
+                n % 2 == 0,
+                None,
+            )
+        })
+        .collect();
+    app.state.findings_menu_put_rows(many);
+    app.settle();
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                HitTarget::ScrollBar(b) => Some((*r, **b)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no bar:\n{}", app.screen()))
+    };
+    let (track, b) = bar(&app);
+    assert_eq!((b.total, b.offset), (40, 0));
+    insta::assert_snapshot!("a3_findings_menu_bar_80x24", app.screen());
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    app.drag((track.x, track.y + t.pos), (track.x, 23));
+    let (_, end) = bar(&app);
+    assert_eq!(end.offset + end.view, end.total, "the last page");
+    let m = menu(&app);
+    assert!(m.selected >= m.top, "the selection came along");
+    assert_eq!(
+        m.view,
+        crate::shell::findings_menu::View::List,
+        "nothing opened"
+    );
 }

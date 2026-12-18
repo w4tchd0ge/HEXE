@@ -37,4 +37,4 @@
                                                       │
                                                       │
                                                       │
- Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu
+ Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

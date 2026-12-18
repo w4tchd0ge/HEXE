@@ -168,3 +168,25 @@ when = "insertion-inside"
 [[tour.step]]
 anchors = ["region:inside strip", "region:insertion legend"]
 words = "The Inside row lists fields inside an encoded value. A chip's legend shows the decoded path; its checks are the carrier's, encoded for you. {insertion.inside} jumps there."
+
+# Playtest G2 (`map.md` §26 tutorial checklist): the typed Edit command
+# dialog, first open. The one modal a card shows over (`tour.md` §11).
+[[tour]]
+id = "edit-command"
+title = "Edit command"
+when = "edit-command"
+[[tour.step]]
+anchors = ["region:edit command preview", "region:edit command group", "region:edit command raw"]
+words = "The Command line is exactly what will run; click a flag there to jump to its field. Headers fold; anything without a field goes in Raw arguments (no shell). Nothing runs until you confirm."
+
+# Playtest E9 (`proxy-history.md` tutorial checklist): the first time
+# Traffic › proxy's filter field opens. Look only: words stay a search,
+# terms narrow; typing status:4xx lights the 4xx chip. No tutorial chapter
+# teaches the language, so no `covered_by`.
+[[tour]]
+id = "traffic-filter"
+title = "Filter"
+when = "traffic-filter"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name."

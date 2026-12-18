@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
-assertion_line: 368
+assertion_line: 392
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -16,7 +16,7 @@ expression: screen
                             No WebSocket messages yet                           
              Open a page that uses WebSockets through 127.0.0.1:8080            
                   Shift+F10 menu · intercept WebSocket messages                 
-                            Alt+Shift+H HTTP history                            
+                           Alt+Shift+H Traffic › proxy                          
                                                                                 
                                                                                 
                                                                                 
@@ -26,4 +26,4 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
- 0/0 │ Intercept off    / filter · F8 mode · ^G go to · ^P palette · Space menu
+ 0/0 │ Intercept off  / filter · t direction · m type · ^P palette · Space menu

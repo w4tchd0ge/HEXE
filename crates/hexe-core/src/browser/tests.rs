@@ -90,6 +90,7 @@ fn spec_for(h: &Harness, profile: &Path, url: &str) -> args::ArgsSpec {
         extra_flags: vec![],
         extra_disable_features: vec![],
         start_url: url.into(),
+        bridge_port: None,
     }
 }
 
@@ -350,20 +351,91 @@ async fn run_and_watch(
     (peers, readable, members)
 }
 
-async fn startup_and_idle(wait: Duration) {
+/// A bridge handler for the browser tests: a fixed status, nothing else.
+struct TestBridge;
+
+impl crate::bridge::server::Handler for TestBridge {
+    async fn status(&self) -> serde_json::Value {
+        serde_json::json!({ "project": "b-test" })
+    }
+
+    async fn handle(
+        &self,
+        _req: crate::bridge::protocol::Request,
+    ) -> Result<crate::bridge::server::Answer, crate::bridge::server::Failure> {
+        Err(crate::bridge::server::Failure::new(
+            crate::bridge::protocol::ErrorCode::Internal,
+            "not in this test",
+        ))
+    }
+}
+
+/// Hexglass for one test browser: a bridge on loopback, the extension and
+/// `bridge.json` in `profile`, and the bridge on the listener's list of
+/// HEXE's own ports (as the engine does).
+async fn hexglass(h: &Harness, profile: &Path) -> crate::bridge::server::BridgeListener {
+    let secret = crate::bridge::auth::Secret::generate().unwrap();
+    let bridge = crate::bridge::server::BridgeListener::start(
+        crate::bridge::server::BridgeConfig {
+            secret: secret.clone(),
+            extension_id: super::extension::EXTENSION_ID.into(),
+        },
+        Arc::new(TestBridge),
+    )
+    .await
+    .unwrap();
+    super::extension::install(
+        profile,
+        bridge.local_addr().port(),
+        &secret,
+        &super::extension::Shortcuts::default(),
+    )
+    .unwrap();
+    h.listener.set_other_listeners(vec![bridge.local_addr()]);
+    bridge
+}
+
+/// T2 (note §11), optionally with Hexglass loaded (`docs/design/hexglass.md`
+/// §4: the egress guarantees are re-run with the extension).
+async fn startup_and_idle(wait: Duration, with_hexglass: bool) {
     let Some(found) = browser_or_skip("b_idle") else {
         return;
     };
     let mut h = harness(scope_of(&["shop.test"]), true).await;
     let prof = profile::prepare_project(&h.project).unwrap();
-    let argv = test_argv(&spec_for(&h, &prof.path, super::START_URL), false);
+    let mut spec = spec_for(&h, &prof.path, super::START_URL);
+    let bridge = if with_hexglass {
+        let b = hexglass(&h, &prof.path).await;
+        spec.bridge_port = Some(b.local_addr().port());
+        Some(b)
+    } else {
+        None
+    };
+    let argv = test_argv(&spec, false);
     let (peers, readable, members) =
         run_and_watch(&found.path, argv, prof.browser_tmp(), wait).await;
     let listener = format!("127.0.0.1:{}", h.addr().port());
+    let bridge_addr = bridge
+        .as_ref()
+        .map(|b| b.local_addr().to_string())
+        .unwrap_or_else(|| listener.clone());
     let foreign: Vec<_> = peers
         .iter()
-        .filter(|p| !unconnected(p) && !p.ends_with(&listener))
+        .filter(|p| !unconnected(p) && !p.ends_with(&listener) && !p.ends_with(&bridge_addr))
         .collect();
+    if let Some(b) = &bridge {
+        let c = b.counters();
+        let n = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
+        eprintln!(
+            "b_idle: Hexglass sessions {}, refused upgrades {}, refused handshakes {}",
+            n(&c.sessions),
+            n(&c.refused_upgrade),
+            n(&c.refused_auth)
+        );
+        assert!(n(&c.sessions) >= 1, "Hexglass connected and authenticated");
+        assert_eq!(n(&c.refused_upgrade), 0);
+        assert_eq!(n(&c.refused_auth), 0);
+    }
     eprintln!(
         "b_idle: {members} processes, {readable} readable; socket peers {peers:?}; \
          refused {:?}",
@@ -491,13 +563,27 @@ async fn b_probe_background_requests() {
 
 #[tokio::test]
 async fn b_startup_and_idle_nothing_leaves() {
-    startup_and_idle(idle()).await;
+    startup_and_idle(idle(), false).await;
+}
+
+/// T2 with Hexglass loaded: it connects to its bridge directly (the bypass),
+/// authenticates, and adds no request of its own: an unpacked extension with
+/// no `update_url` makes no update call (measured on Chromium 156).
+#[tokio::test]
+async fn b_startup_and_idle_with_hexglass_nothing_leaves() {
+    startup_and_idle(idle(), true).await;
+}
+
+#[tokio::test]
+#[ignore = "60 s idle with Hexglass (note §11 T2); run with --ignored"]
+async fn b_startup_and_long_idle_with_hexglass_nothing_leaves() {
+    startup_and_idle(Duration::from_secs(60), true).await;
 }
 
 #[tokio::test]
 #[ignore = "60 s idle (note §11 T2); run with --ignored"]
 async fn b_startup_and_long_idle_nothing_leaves() {
-    startup_and_idle(Duration::from_secs(60)).await;
+    startup_and_idle(Duration::from_secs(60), false).await;
 }
 
 #[tokio::test]
@@ -651,6 +737,16 @@ async fn browse_for(browser: &Path, argv: Vec<OsString>, tmpdir: PathBuf, wait: 
 /// so the harness can see it.
 #[tokio::test]
 async fn b_webrtc_sends_no_udp_around_the_proxy() {
+    webrtc_case(false).await;
+}
+
+/// The same with Hexglass loaded (`docs/design/hexglass.md` §4).
+#[tokio::test]
+async fn b_webrtc_sends_no_udp_around_the_proxy_with_hexglass() {
+    webrtc_case(true).await;
+}
+
+async fn webrtc_case(with_hexglass: bool) {
     let Some(found) = browser_or_skip("b_webrtc") else {
         return;
     };
@@ -691,9 +787,21 @@ async fn b_webrtc_sends_no_udp_around_the_proxy() {
     let wait = Duration::from_secs(6);
 
     let prof = profile::prepare_throwaway().unwrap();
-    let argv = test_argv(&spec_for(&h, &prof.path, &url), false);
+    let mut spec = spec_for(&h, &prof.path, &url);
+    let bridge = if with_hexglass {
+        let b = hexglass(&h, &prof.path).await;
+        spec.bridge_port = Some(b.local_addr().port());
+        Some(b)
+    } else {
+        None
+    };
+    let argv = test_argv(&spec, false);
     browse_for(&found.path, argv, prof.browser_tmp(), wait).await;
     let managed = packets.load(Ordering::SeqCst);
+    if let Some(b) = &bridge {
+        let sessions = b.counters().sessions.load(Ordering::Relaxed);
+        assert!(sessions >= 1, "Hexglass was loaded and connected");
+    }
 
     let dir = tempfile::Builder::new()
         .prefix("hexe-ctl-")
@@ -880,6 +988,16 @@ async fn type_in_omnibox(
 /// Debug pages are enabled in `Local State` for the test only.
 #[tokio::test]
 async fn b_typing_in_the_omnibox_sends_nothing() {
+    typing_case(false).await;
+}
+
+/// The same with Hexglass loaded (`docs/design/hexglass.md` §4).
+#[tokio::test]
+async fn b_typing_in_the_omnibox_sends_nothing_with_hexglass() {
+    typing_case(true).await;
+}
+
+async fn typing_case(with_hexglass: bool) {
     let Some(found) = browser_or_skip("b_typing") else {
         return;
     };
@@ -893,11 +1011,23 @@ async fn b_typing_in_the_omnibox_sends_nothing() {
 
     let prof = profile::prepare_throwaway().unwrap();
     profile::seed_file(&prof.path.join("Local State"), &debug).unwrap();
-    let argv = test_argv(&spec_for(&h, &prof.path, "about:blank"), false);
+    let mut spec = spec_for(&h, &prof.path, "about:blank");
+    let bridge = if with_hexglass {
+        let b = hexglass(&h, &prof.path).await;
+        spec.bridge_port = Some(b.local_addr().port());
+        Some(b)
+    } else {
+        None
+    };
+    let argv = test_argv(&spec, false);
     let Some(seeded) = type_in_omnibox(&found.path, argv, &prof.browser_tmp(), &h, &words).await
     else {
         panic!("the omnibox debug page could not be driven");
     };
+    if let Some(b) = &bridge {
+        let sessions = b.counters().sessions.load(Ordering::Relaxed);
+        assert!(sessions >= 1, "Hexglass was loaded and connected");
+    }
 
     let dir = tempfile::Builder::new()
         .prefix("hexe-ctl-")
@@ -938,4 +1068,164 @@ async fn b_typing_in_the_omnibox_sends_nothing() {
         .filter(|(host, _, _)| !SEEDED_RESIDUE.contains(&host.as_str()))
         .collect();
     assert!(leaked.is_empty(), "typing sent requests: {leaked:?}");
+}
+
+/// Hexglass end to end (`docs/design/hexglass.md` §12 BX2, BX3): its menu
+/// says `● HEXE · <project>` once HEXE's first `status` arrived (the round
+/// trip), draws its fourteen rows with the page rows disabled for a reason,
+/// and Chrome holds the four commands of the manifest; a page's own
+/// WebSocket to the bridge port reaches it directly (the bypass) and is
+/// refused before the upgrade (its Origin is the page's), so the bridge
+/// keeps one session and counts the refusal.
+#[tokio::test]
+async fn b_hexglass_menu_connects_and_a_page_is_refused() {
+    let Some(found) = browser_or_skip("b_hexglass") else {
+        return;
+    };
+    let mut h = harness(scope_of(&["127.0.0.1"]), true).await;
+    let prof = profile::prepare_throwaway().unwrap();
+    let bridge = hexglass(&h, &prof.path).await;
+    let port = bridge.local_addr().port();
+    let html = format!(
+        "<!doctype html><title>ws</title><script>\
+         const ws = new WebSocket('ws://127.0.0.1:{port}/');\
+         ws.onopen = () => {{ document.title = 'open'; }};\
+         ws.onclose = () => {{ document.title = 'closed'; }};\
+         </script>"
+    );
+    let origin = page_origin(html).await;
+    let mut spec = spec_for(&h, &prof.path, "about:blank");
+    spec.bridge_port = Some(port);
+    let argv = test_argv(&spec, false);
+    let mut cdp = Cdp::spawn(&found.path, argv, &prof.browser_tmp());
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let menu = format!(
+        "chrome-extension://{}/ui/menu.html",
+        super::extension::EXTENSION_ID
+    );
+    let t = cdp
+        .call(
+            "Target.createTarget",
+            serde_json::json!({ "url": menu }),
+            None,
+        )
+        .await;
+    let tid = t["result"]["targetId"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let a = cdp
+        .call(
+            "Target.attachToTarget",
+            serde_json::json!({ "targetId": tid, "flatten": true }),
+            None,
+        )
+        .await;
+    let sid = a["result"]["sessionId"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let eval = |js: &str| serde_json::json!({ "expression": js, "awaitPromise": true, "returnByValue": true });
+    let mut status = String::new();
+    for _ in 0..40 {
+        let r = cdp
+            .call(
+                "Runtime.evaluate",
+                eval(
+                    "(document.getElementById('state')?.textContent ?? '') + ' ' + \
+                     (document.getElementById('head')?.textContent ?? '')",
+                ),
+                Some(&sid),
+            )
+            .await;
+        status = r["result"]["result"]["value"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        if status.starts_with("● ") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    // The rows, and the reason of a page row (the menu opened as a tab is
+    // its own extension page: `not a web page`).
+    let rows = cdp
+        .call(
+            "Runtime.evaluate",
+            eval(
+                "JSON.stringify([...document.querySelectorAll('button.row')].map(b => \
+                 [b.dataset.row, b.getAttribute('aria-disabled'), b.title]))",
+            ),
+            Some(&sid),
+        )
+        .await;
+    let rows: Vec<(String, String, String)> =
+        serde_json::from_str(rows["result"]["result"]["value"].as_str().unwrap_or("[]"))
+            .unwrap_or_default();
+    // What Chrome made of the manifest's `commands` (the footer's truth).
+    let commands = cdp
+        .call(
+            "Runtime.evaluate",
+            eval(
+                "chrome.commands.getAll().then(cs => JSON.stringify(cs.map(c => [c.name, c.shortcut])))",
+            ),
+            Some(&sid),
+        )
+        .await;
+    let commands: Vec<(String, String)> = serde_json::from_str(
+        commands["result"]["result"]["value"]
+            .as_str()
+            .unwrap_or("[]"),
+    )
+    .unwrap_or_default();
+    // The page tries the bridge from its own origin.
+    let page = format!("http://127.0.0.1:{}/", origin.port());
+    cdp.call(
+        "Target.createTarget",
+        serde_json::json!({ "url": page }),
+        None,
+    )
+    .await;
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    cdp.close().await;
+    let c = bridge.counters();
+    let n = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
+    eprintln!(
+        "b_hexglass: menu {status:?}, rows {rows:?}, commands {commands:?}; sessions {}, \
+         refused upgrades {}, refused handshakes {}",
+        n(&c.sessions),
+        n(&c.refused_upgrade),
+        n(&c.refused_auth)
+    );
+    assert_eq!(status, "● HEXE · b-test");
+    assert_eq!(rows.len(), 14, "{rows:?}");
+    let row = |id: &str| rows.iter().find(|r| r.0 == id).cloned().unwrap_or_default();
+    assert_eq!(row("held").1, "false", "{rows:?}");
+    assert_eq!(row("recast").1, "true", "{rows:?}");
+    assert_eq!(row("recast").2, "not a web page", "{rows:?}");
+    let names: Vec<&str> = commands.iter().map(|c| c.0.as_str()).collect();
+    for want in ["_execute_action", "intercept", "recast", "scope"] {
+        assert!(names.contains(&want), "{commands:?}");
+    }
+    // A fresh profile takes the manifest's suggested keys (BX3 spike, V on
+    // Chromium 156; a kept profile may keep older ones: the footer says so).
+    assert!(
+        commands.contains(&("_execute_action".to_owned(), "Alt+G".to_owned())),
+        "{commands:?}"
+    );
+    assert_eq!(n(&c.sessions), 1, "the page did not become a session");
+    assert!(
+        n(&c.refused_upgrade) >= 1,
+        "the page reached the bridge and was refused"
+    );
+    assert_eq!(n(&c.refused_auth), 0);
+    // The page itself, on another loopback port, still came through the
+    // listener: only the bridge's port is bypassed.
+    let xs = h.exchanges();
+    assert!(
+        xs.iter().any(|x| x.target.port == origin.port()),
+        "the page was proxied: {:?}",
+        xs.iter().map(|x| &x.target).collect::<Vec<_>>()
+    );
+    bridge.shutdown().await;
 }

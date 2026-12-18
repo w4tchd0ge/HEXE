@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="tools-run-menu">
+<title>tools-run-menu</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM45 19h9v19h-9zM135 19h378v19h-378zM360 95h360v114h-360zM360 209h9v19h-9zM711 209h9v19h-9zM360 228h720v19h-720zM360 247h288v19h-288zM1071 247h9v19h-9zM360 266h720v38h-720zM360 304h360v152h-360zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M54 19h81v19h-81zM0 76h513v19h-513zM369 209h342v19h-342zM648 247h423v19h-423z"/>
+<path fill="#ff8c42" d="M0 19h45v19h-45z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM517 19h1v76h-1zM522 47h9v1h-9zM594 47h486v1h-486zM405 66.5h27v9.5h-27zM405 85.5h27v9.5h-27zM720 180h360v1h-360zM369 199h342v1h-342zM369 256h270v1h-270zM369 313h342v1h-342zM517 456h1v209h-1z"/>
+<path fill="#6cb6ff" d="M432 66.5h9v9.5h-9zM432 85.5h9v9.5h-9z"/>
+<path fill="#8f96a3" d="M486 11.875h9v7.125h-9zM315 16.625h171v2.375h-171zM49 665h1v19h-1z"/>
+<path fill="#e8b339" d="M441 66.5h9v9.5h-9zM441 85.5h9v9.5h-9z"/>
+<path fill="#f47067" d="M450 66.5h9v9.5h-9zM450 85.5h9v9.5h-9z"/>
+<path fill="#ff8c42" d="M363 103h3v345h-3zM363 103h354v3h-354zM714 103h3v125h-3zM642 236h3v60h-3zM642 236h435v3h-435zM1074 236h3v60h-3zM642 293h435v3h-435zM714 304h3v144h-3zM363 445h354v3h-354z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">186</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:58</text>
+<text x="9" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Map</text>
+<text x="45" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="63" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">surface</text>
+<text x="144" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">scope 1</text>
+<text x="225" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">creds</text>
+<text x="324" y="33" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">in scope hide:404</text>
+<text x="495" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">1</text>
+<text x="531" y="33" textLength="198" lengthAdjust="spacingAndGlyphs" font-weight="bold">9000 http on 127.0.0.1</text>
+<text x="909" y="33" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">service · in scope</text>
+<text x="27" y="52" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Host, service, path</text>
+<text x="369" y="52" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Req Status Sev.</text>
+<text x="540" y="52" textLength="45" lengthAdjust="spacingAndGlyphs">Facts</text>
+<text x="9" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">●</text>
+<text x="27" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▼</text>
+<text x="45" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">127.0.0.1</text>
+<text x="378" y="71" textLength="18" lengthAdjust="spacingAndGlyphs">20</text>
+<text x="540" y="71" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Tags</text>
+<text x="0" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▸</text>
+<text x="45" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▼</text>
+<text x="63" y="90" textLength="81" lengthAdjust="spacingAndGlyphs">9000 http</text>
+<text x="378" y="90" textLength="18" lengthAdjust="spacingAndGlyphs">20</text>
+<text x="540" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Note</text>
+<text x="81" y="109" textLength="9" lengthAdjust="spacingAndGlyphs">/</text>
+<text x="108" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="729" y="109" textLength="225" lengthAdjust="spacingAndGlyphs">· Server header · claimed</text>
+<text x="81" y="128" textLength="72" lengthAdjust="spacingAndGlyphs">/account</text>
+<text x="171" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="387" y="128" textLength="144" lengthAdjust="spacingAndGlyphs">Include in scope</text>
+<text x="693" y="128" textLength="9" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="720" y="128" textLength="189" lengthAdjust="spacingAndGlyphs">:58 UTC · 20 requests</text>
+<text x="81" y="147" textLength="54" lengthAdjust="spacingAndGlyphs">/admin</text>
+<text x="153" y="147" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="387" y="147" textLength="162" lengthAdjust="spacingAndGlyphs">Exclude from scope</text>
+<text x="693" y="147" textLength="9" lengthAdjust="spacingAndGlyphs">e</text>
+<text x="720" y="147" textLength="90" lengthAdjust="spacingAndGlyphs">rt · proxy</text>
+<text x="63" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▼</text>
+<text x="81" y="166" textLength="63" lengthAdjust="spacingAndGlyphs">/api/v1</text>
+<text x="387" y="166" textLength="162" lengthAdjust="spacingAndGlyphs">Remove from scope…</text>
+<text x="720" y="166" textLength="45" lengthAdjust="spacingAndGlyphs">0.0.1</text>
+<text x="99" y="185" textLength="36" lengthAdjust="spacingAndGlyphs">cart</text>
+<text x="153" y="185" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">POST</text>
+<text x="387" y="185" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#737a86">Undo scope change</text>
+<text x="567" y="185" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#737a86">nothing to undo</text>
+<text x="99" y="204" textLength="54" lengthAdjust="spacingAndGlyphs">export</text>
+<text x="171" y="204" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="216" y="204" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">?fmt ?from</text>
+<text x="720" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">s</text>
+<text x="99" y="223" textLength="54" lengthAdjust="spacingAndGlyphs">orders</text>
+<text x="171" y="223" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="369" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="387" y="223" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">Run</text>
+<text x="693" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▸</text>
+<text x="720" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">s</text>
+<text x="81" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▼</text>
+<text x="99" y="242" textLength="45" lengthAdjust="spacingAndGlyphs">users</text>
+<text x="387" y="242" textLength="252" lengthAdjust="spacingAndGlyphs">Show these requests in Traff</text>
+<text x="117" y="261" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="144" y="261" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="648" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="666" y="261" textLength="162" lengthAdjust="spacingAndGlyphs" font-weight="bold">ffuf: common paths</text>
+<text x="945" y="261" textLength="117" lengthAdjust="spacingAndGlyphs" font-weight="bold">not installed</text>
+<text x="99" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▶</text>
+<text x="117" y="280" textLength="18" lengthAdjust="spacingAndGlyphs">42</text>
+<text x="153" y="280" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET PUT DELETE</text>
+<text x="387" y="280" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#737a86">Copy URL</text>
+<text x="612" y="280" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#737a86">for</text>
+<text x="666" y="280" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#737a86">ffuf: raft-small directories</text>
+<text x="945" y="280" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#737a86">not installed</text>
+<text x="117" y="299" textLength="36" lengthAdjust="spacingAndGlyphs">9001</text>
+<text x="171" y="299" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="387" y="299" textLength="108" lengthAdjust="spacingAndGlyphs">Copy address</text>
+<text x="81" y="318" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#737a86">/backup</text>
+<text x="162" y="318" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#737a86">unseen · ffuf import 2</text>
+<text x="81" y="337" textLength="108" lengthAdjust="spacingAndGlyphs">/favicon.ico</text>
+<text x="207" y="337" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="387" y="337" textLength="207" lengthAdjust="spacingAndGlyphs">Expand everything below</text>
+<text x="693" y="337" textLength="9" lengthAdjust="spacingAndGlyphs">*</text>
+<text x="81" y="356" textLength="54" lengthAdjust="spacingAndGlyphs">/login</text>
+<text x="153" y="356" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">POST</text>
+<text x="387" y="356" textLength="198" lengthAdjust="spacingAndGlyphs">Collapse the whole map</text>
+<text x="81" y="375" textLength="63" lengthAdjust="spacingAndGlyphs">/search</text>
+<text x="162" y="375" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">GET</text>
+<text x="207" y="375" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">?page ?q ?sort</text>
+<text x="387" y="375" textLength="180" lengthAdjust="spacingAndGlyphs">Show discovered URLs</text>
+<text x="63" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▶</text>
+<text x="81" y="394" textLength="63" lengthAdjust="spacingAndGlyphs">/static</text>
+<text x="162" y="394" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2 files</text>
+<text x="387" y="394" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-weight="bold">Edit</text>
+<text x="387" y="413" textLength="45" lengthAdjust="spacingAndGlyphs">Tags…</text>
+<text x="387" y="432" textLength="45" lengthAdjust="spacingAndGlyphs">Note…</text>
+<text x="9" y="679" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Map</text>
+<text x="63" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="774" y="679" textLength="297" lengthAdjust="spacingAndGlyphs" font-weight="bold">ffuf: common paths: not installed</text>
+</g>
+</svg>

@@ -45,7 +45,7 @@ use crate::theme::file::ThemeOverrides;
 use crate::theme::ThemeChoice;
 #[allow(unused_imports)] // consumed by the external editor (C4)
 pub use editors::{EditorChoice, EditorContext, EditorOrigin, EditorsConfig};
-pub use settings::{ApprenticeConfig, ApprenticeConfirm, OracleBackend, OracleConfig};
+pub use settings::{ApprenticeConfig, ApprenticeConfirm, OracleBackend, OracleConfig, OracleSel};
 pub use settings::{ClipboardBackend, ClipboardConfig};
 pub use settings::{KeyLabels, MouseConfig, Settings};
 #[allow(unused_imports)] // the whole [section] types, for settings UIs (J2)
@@ -498,13 +498,37 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
             ),
         });
     }
-    if crate::shell::Shell::parse(&settings.ui.shell).is_none() {
+    // ST0: the removed classic shell is read without a warning (one start
+    // notice says it, `AppState::classic_shell_notice`).
+    if crate::shell::Shell::parse(&settings.ui.shell).is_none()
+        && settings.ui.shell != crate::shell::REMOVED_CLASSIC
+    {
         warnings.push(ConfigWarning {
             file: config_path.clone(),
             message: format!(
                 "[ui] shell `{}` is not {}; using lens",
                 settings.ui.shell,
                 crate::shell::SHELL_VALUES
+            ),
+        });
+    }
+    if crate::tools::traffic_layout::TrafficLayout::parse(&settings.ui.traffic_layout).is_none() {
+        warnings.push(ConfigWarning {
+            file: config_path.clone(),
+            message: format!(
+                "[ui] traffic_layout `{}` is not {}; using auto",
+                settings.ui.traffic_layout,
+                crate::tools::traffic_layout::LAYOUT_VALUES
+            ),
+        });
+    }
+    if crate::tools::recast::layout::RecastLayout::parse(&settings.ui.recast_layout).is_none() {
+        warnings.push(ConfigWarning {
+            file: config_path.clone(),
+            message: format!(
+                "[ui] recast_layout `{}` is not {}; using auto",
+                settings.ui.recast_layout,
+                crate::tools::recast::layout::LAYOUT_VALUES
             ),
         });
     }

@@ -1,60 +1,33 @@
-//! Target rendering: the strip, the site map tree with its filter bar,
-//! Contents, the message panes, the scope rule list and the modals.
+//! Target rendering outside the Map (ST0.c): the scope rule list,
+//! Credentials, the URL table's frame and the modals.
 //! Pure functions of the tool's state; they record hit regions and layout
 //! notes only.
 
-use hexe_core::history::SortDir;
 use hexe_core::scope::ScopeRule;
-use hexe_core::sitemap::{ScopeMark, SiteMap};
 use ratatui::layout::{Alignment, Constraint, Layout, Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use ratatui::Frame;
 
-use super::actions::{TargetCmd, TreeToggle};
+use super::actions::TargetCmd;
 use super::creds::{row_cells, CredField};
 use super::scope::{rule_count, rule_text, Field, EVERY_HOST};
-use super::{
-    Modal, Target, View, CONTENTS, CREDS, CREDS_PANES, MAP_PANES, REQUEST, RESPONSE, RULES,
-    SCOPE_PANES, SLOT_CONTENTS, SLOT_CREDS, SLOT_RULES, SLOT_TREE, TREE,
-};
+use super::{Modal, Target, View, CREDS, CREDS_PANES, RULES, SCOPE_PANES, SLOT_CREDS, SLOT_RULES};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
-use crate::shell::context_line::{self as cl, ContextLine, Count, FilterSlot, QuickChip};
+use crate::shell::context_line::{ContextLine, Count};
 use crate::shell::lens::{Lens, LensView};
-use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::tools::deck::{self, Slot};
-use crate::tools::proxy::actions::HistoryColumn;
-use crate::tools::proxy::columns::{self, PREFIX};
-use crate::tools::proxy::render::{empty_state, padded, row_line, truncation_caveat};
-use crate::tools::proxy::table::sort_column;
+use crate::tools::proxy::columns;
+use crate::tools::proxy::render::{empty_state, padded};
 use crate::tools::recast::render::{input_spans, place};
 use crate::tools::tab::TabId;
-use crate::tools::{
-    border, fill_marked, note_pane_gutters, pane_block, Filled, RenderCx, ToolView, STACK_BELOW,
-};
+use crate::tools::{border, fill_marked, pane_block, Filled, RenderCx, ToolView, STACK_BELOW};
 
-/// Chips of the site map filter bar (`clear` follows while active).
-const CHIPS: [TreeToggle; 3] = [
-    TreeToggle::InScope,
-    TreeToggle::Hide404,
-    TreeToggle::HideStatic,
-];
-
-/// The empty map's headline, also shown in Contents then (§14 #4).
-const NO_HOSTS: &str = "No hosts yet";
-
-/// The scope pane's header once the project folder is gone (QA-CQ4-T1),
-/// in place of `Saved to <path>`.
-pub(super) const SCOPE_NOT_SAVED: &str = "Not saved · project folder is gone: reopen the project";
-
-/// The filter field's placeholder.
-const FILTER_PLACEHOLDER: &str = "host or path";
-
-/// The filter text keeps at least this many cells before chips drop.
-const MIN_TEXT: u16 = 14;
+/// [`SCOPE_NOT_SAVED`] on the lens shell's header rule, which it shares
+/// with the title (QA-2747: whole at 80 columns).
+pub(super) const SCOPE_NOT_SAVED_LENS: &str = "Not saved · folder gone: reopen project";
 
 /// Widest modal.
 const MODAL_MAX_WIDTH: u16 = 64;
@@ -65,138 +38,38 @@ fn split(area: Rect) -> (Rect, Rect) {
     (strip, body)
 }
 
-/// Site map slots inside the view's `body` (target.md §2, T5): from 80
-/// columns the tree on the left and Contents above the message panes,
-/// which sit side by side from 80 cells, are stacked below that, and
-/// become one deck when a stacked pane would get fewer than 4 content
-/// rows. Below 80 columns: the tree on top and a detail deck of Contents,
-/// Request and Response below.
-#[cfg(test)]
-pub fn map_slots(body: Rect) -> Vec<Slot> {
-    map_slots_in(body, Shell::Classic)
-}
-
-/// `map_slots` for `shell`'s chrome: under the lens shell each pane to
-/// the right of another gives its first cell to the `│` separator.
-pub fn map_slots_in(body: Rect, shell: Shell) -> Vec<Slot> {
-    if body.width < STACK_BELOW {
-        let [top, bottom] =
-            Layout::vertical([Constraint::Percentage(45), Constraint::Percentage(55)]).areas(body);
-        return vec![
-            Slot::single(top, TREE),
-            Slot::deck(bottom, &[CONTENTS, REQUEST, RESPONSE]),
-        ];
-    }
-    let mut cols: [Rect; 2] =
-        Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)]).areas(body);
-    shell.carve_cols(&mut cols);
-    let [left, right] = cols;
-    let [contents, bottom] =
-        Layout::vertical([Constraint::Percentage(45), Constraint::Percentage(55)]).areas(right);
-    let mut slots = vec![Slot::single(left, TREE), Slot::single(contents, CONTENTS)];
-    if right.width >= STACK_BELOW {
-        let mut rr: [Rect; 2] =
-            Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
-                .areas(bottom);
-        shell.carve_cols(&mut rr);
-        let [req, resp] = rr;
-        slots.extend([Slot::single(req, REQUEST), Slot::single(resp, RESPONSE)]);
-    } else if deck::too_short(bottom.height, 2) {
-        slots.push(Slot::deck(bottom, &[REQUEST, RESPONSE]));
-    } else {
-        let [req, resp] =
-            Layout::vertical([Constraint::Percentage(50), Constraint::Percentage(50)])
-                .areas(bottom);
-        slots.extend([Slot::single(req, REQUEST), Slot::single(resp, RESPONSE)]);
-    }
-    slots
-}
-
-/// Pane rectangles of the shown view inside the tool's `area`, in
-/// reading order; a deck's hidden members get an empty rectangle.
 /// The Services view's panes. With the URL table open (L6) the pane that
 /// holds it gets more room: 60 % beside the tree from 160 columns, 62 %
 /// in the tree's place from 80; below 80 they stack as usual.
-fn services_rects(t: &Target, body: Rect, shell: Shell) -> Vec<Rect> {
+fn services_rects(t: &Target, body: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
     if t.services.urls.is_none() || body.width < STACK_BELOW {
-        return t.services_panes.rects_in(body, shell);
+        return t.services_panes.rects_in(body, geo);
     }
-    let pcts = if super::services::urls_wide_at(body.width, shell.is_lens()) {
-        [40, 60]
-    } else {
-        [62, 38]
-    };
+    // UA2: the table always takes the tree's place (never beside it).
+    let pcts = [62, 38];
     let mut rects = Layout::horizontal([
         Constraint::Percentage(pcts[0]),
         Constraint::Percentage(pcts[1]),
     ])
     .split(body)
     .to_vec();
-    shell.carve_cols(&mut rects);
+    geo.carve_cols(&mut rects);
     rects
 }
 
-/// Pane rectangles of the shown view inside the tool's `area` (classic
-/// chrome; see [`pane_rects_in`]).
+/// Pane rectangles of the shown view inside the tool's `area`, flush
+/// (see [`pane_rects_in`]).
 pub fn pane_rects(t: &Target, area: Rect) -> Vec<Rect> {
-    pane_rects_in(t, area, Shell::Classic)
+    pane_rects_in(t, area, crate::shell::Geometry::Flush)
 }
 
 /// [`pane_rects`] for `shell`'s chrome.
-pub fn pane_rects_in(t: &Target, area: Rect, shell: Shell) -> Vec<Rect> {
+pub fn pane_rects_in(t: &Target, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
     let (_, body) = split(area);
     match t.view {
-        View::Scope | View::Credentials | View::Graph => vec![body],
-        View::Services => services_rects(t, body, shell),
-        View::SiteMap => {
-            deck::member_rects(&t.map_panes, &map_slots_in(body, shell), MAP_PANES.len())
-        }
-    }
-}
-
-/// The deck holding `pane`, if it is in one.
-fn deck_of(slots: &[Slot], pane: usize) -> Option<&Slot> {
-    slots
-        .iter()
-        .find(|s| s.is_deck() && s.members.contains(&pane))
-}
-
-/// The block of `pane`: its own, or its deck's with every member title.
-#[allow(clippy::too_many_arguments)] // pane state plus the lens caveat mark
-fn slot_block<'a>(
-    t: &Target,
-    pane: usize,
-    title: &'a str,
-    caveat: bool,
-    rect: Rect,
-    deck: Option<&Slot>,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) -> crate::tools::PaneBlock<'a> {
-    let focused = focused(t, View::SiteMap, pane, cx);
-    let Some(slot) = deck else {
-        return crate::tools::pane_block_marked(title, focused, caveat, cx.theme);
-    };
-    let titles: Vec<deck::Title> = slot
-        .members
-        .iter()
-        .map(|&m| deck::Title {
-            pane: m,
-            full: pane_title(t, m, cx.theme.shell.is_lens()),
-            short: MAP_PANES.get(m).map_or("", |s| s.title).to_owned(),
-        })
-        .collect();
-    deck::block(&titles, pane, focused, rect, hits, cx.theme, |m| {
-        Action::Target(TargetCmd::ShowPane(u8::try_from(m).unwrap_or(u8::MAX)))
-    })
-}
-
-/// The full title of a site map pane.
-fn pane_title(t: &Target, pane: usize, lens: bool) -> String {
-    match pane {
-        TREE => tree_title(t),
-        CONTENTS => contents_title(t),
-        p => message_title(t, p, lens),
+        View::Scope | View::Credentials => vec![body],
+        // ST0.c: off the Map, these views show the open URL table.
+        View::Services | View::SiteMap | View::Graph => services_rects(t, body, geo),
     }
 }
 
@@ -209,67 +82,30 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let (strip, body) = split(area);
+    let (_, body) = split(area);
     // Lens (U2): the strip's row is the context line (the Map lens's
     // views).
-    if !cx.theme.shell.is_lens() {
-        render_strip(t, strip, frame, hits, cx.theme);
-    }
-    let shell = cx.theme.shell;
-    let rects = pane_rects_in(t, area, shell);
+    let geo = cx.theme.shell.geometry();
+    let rects = pane_rects_in(t, area, geo);
     for (pane, rect) in rects.iter().enumerate() {
         if rect.area() > 0 {
             hits.push(*rect, HitTarget::Pane { tool: index, pane });
         }
     }
-    // Split pane resize: only the Services view is a plain `services_panes`
-    // layout; the URL-table variant, the SiteMap deck and the single-pane
-    // views are not PaneSet-driven, so they get no gutter.
-    if t.view == View::Services && t.services.urls.is_none() {
-        note_pane_gutters(hits, index, &t.services_panes, body, shell);
-    }
+    // ST0.c: no gutter here; the Map's tree │ card is Target's one split.
     match t.view {
-        View::SiteMap => {
-            let slots = map_slots_in(body, shell);
-            for (pane, rect) in rects.iter().enumerate() {
-                if rect.area() == 0 {
-                    continue;
-                }
-                let deck = deck_of(&slots, pane);
-                match pane {
-                    TREE => render_tree(t, index, *rect, frame, hits, cx),
-                    CONTENTS => render_contents(t, index, *rect, deck, frame, hits, cx),
-                    p => render_message(t, index, p, *rect, deck, frame, hits, cx),
-                }
-            }
-            // Lens: `│` between the tree and the right column, and between
-            // Request and Response when they sit side by side.
-            let shown: Vec<Rect> = slots.iter().map(|s| s.rect).collect();
-            for (i, a) in shown.iter().enumerate() {
-                for b in shown.iter().skip(i + 1) {
-                    if b.x > a.x && b.x == a.right().saturating_add(1) {
-                        crate::shell::draw_separator(frame.buffer_mut(), *a, *b, cx.theme);
-                    }
-                }
-            }
-        }
         View::Scope => {
             if let Some(r) = rects.first() {
                 render_rules(t, index, *r, frame, hits, cx);
             }
         }
-        View::Services => {
+        View::Services | View::SiteMap | View::Graph => {
             super::services::render::render(t, index, body, &rects, frame, hits, cx);
             crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
         }
         View::Credentials => {
             if let Some(r) = rects.first() {
                 render_creds(t, index, *r, frame, hits, cx);
-            }
-        }
-        View::Graph => {
-            if let Some(r) = rects.first() {
-                super::graph::render(t, index, *r, frame, hits, cx);
             }
         }
     }
@@ -279,7 +115,7 @@ pub fn render(
         let hidden = matches!(m, Modal::Path(_)) && t.origins.is_some();
         if !hidden {
             let (_, body) = split(area);
-            render_modal(m, &t.scans.nmap, body, frame, hits, cx);
+            render_modal(m, &t.scans.nmap, index, body, frame, hits, cx);
         }
     }
 }
@@ -287,6 +123,7 @@ pub fn render(
 /// Draws an open modal over a view the caller drew (U8: the surface view).
 pub(super) fn render_modal_only(
     t: &Target,
+    index: TabId,
     area: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -296,7 +133,7 @@ pub(super) fn render_modal_only(
         let hidden = matches!(m, Modal::Path(_)) && t.origins.is_some();
         if !hidden {
             let (_, body) = split(area);
-            render_modal(m, &t.scans.nmap, body, frame, hits, cx);
+            render_modal(m, &t.scans.nmap, index, body, frame, hits, cx);
         }
     }
 }
@@ -305,982 +142,28 @@ fn focused(t: &Target, view: View, pane: usize, cx: &RenderCx) -> bool {
     cx.show_focus && t.modal.is_none() && t.view == view && t.panes().focus() == pane
 }
 
-/// ` Site map `, ` Services 4 ` and ` Scope 3 ` (counts left out at 0),
-/// the shown one in the active style.
-fn render_strip(t: &Target, area: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
-    let rules = rule_count(t.scope());
-    let hosts = t.services.hosts().len();
-    let creds = t.creds.refs.len();
-    // Count suffix (left out at zero).
-    let suffix = |n: usize| {
-        if n == 0 {
-            String::new()
-        } else {
-            format!(" {n}")
-        }
-    };
-    let full = [
-        (
-            View::SiteMap,
-            " Site map ".to_owned(),
-            TargetCmd::ShowSiteMap,
-        ),
-        (
-            View::Services,
-            format!(" Services{} ", suffix(hosts)),
-            TargetCmd::ShowServices,
-        ),
-        (
-            View::Scope,
-            format!(" Scope{} ", suffix(rules)),
-            TargetCmd::ShowScope,
-        ),
-        (
-            View::Credentials,
-            format!(" Credentials{} ", suffix(creds)),
-            TargetCmd::ShowCredentials,
-        ),
-        (View::Graph, " Graph ".to_owned(), TargetCmd::ShowGraph),
-    ];
-    // QA-1245: on a narrow strip the full labels overflow and the last tab
-    // (Graph) would never draw. When they will not fit, use short labels so
-    // every view — Graph included — stays visible and clickable.
-    let full_cells: usize = full
-        .iter()
-        .map(|(_, l, _)| columns::cells(l) + 1)
-        .sum::<usize>()
-        .saturating_sub(1);
-    let short = [
-        (View::SiteMap, " Map ".to_owned(), TargetCmd::ShowSiteMap),
-        (
-            View::Services,
-            format!(" Svc{} ", suffix(hosts)),
-            TargetCmd::ShowServices,
-        ),
-        (
-            View::Scope,
-            format!(" Scope{} ", suffix(rules)),
-            TargetCmd::ShowScope,
-        ),
-        (
-            View::Credentials,
-            format!(" Creds{} ", suffix(creds)),
-            TargetCmd::ShowCredentials,
-        ),
-        (View::Graph, " Graph ".to_owned(), TargetCmd::ShowGraph),
-    ];
-    let tabs = if full_cells > usize::from(area.width) {
-        short
-    } else {
-        full
-    };
-    let mut x = area.x;
-    let end = area.x + area.width;
-    for (view, label, cmd) in tabs {
-        if x >= end {
-            break;
-        }
-        let style = if t.view == view {
-            theme.active_subtab()
-        } else {
-            theme.muted()
-        };
-        let w = u16::try_from(columns::cells(&label)).unwrap_or(u16::MAX);
-        let r = Rect::new(x, area.y, w.min(end - x), 1);
-        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Target(cmd))));
-        x = x.saturating_add(w).saturating_add(1);
-    }
-}
-
 // ---- lens context line ----------------------------------------------------
 
-/// Target's lens context line (U2, shell.md L7, L13): the Map lens with its
-/// five views, and in Site map and Services the filter (prompt, text or
-/// field) and the quick-filter chips that the classic filter bar holds,
-/// plus the count (hosts, scope rules, credentials).
-pub(super) fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
+/// Target's context line off the Map (U2, shell.md L7, L13): the Map lens
+/// with its views and the count (URLs of the open table, scope rules,
+/// credentials). The Map's own line is `surface_render::context_line`.
+pub(super) fn context_line<'a>(t: &'a Target, _cx: &RenderCx) -> ContextLine<'a> {
     let view = match t.view {
         View::SiteMap | View::Services | View::Graph => LensView::Surface,
         View::Scope => LensView::Scope,
         View::Credentials => LensView::Creds,
     };
     let mut line = ContextLine::lens(Lens::Map, Some(view));
-    let key = |pane: usize| {
-        cx.labels
-            .primary_compact(&Action::Search, &super::base_chain(t, pane))
-            .unwrap_or_else(|| "/".to_owned())
-    };
-    let field = |f: &'a crate::tools::proxy::filter::LineInput| cl::Field::Line(f);
-    match t.view {
-        View::SiteMap => {
-            let filter = &t.tree.filter;
-            let key = key(TREE);
-            line.filter = Some(match &t.filter {
-                Some(f) => FilterSlot::Editing {
-                    prefix: format!("{key} "),
-                    input: field(f),
-                    placeholder: FILTER_PLACEHOLDER,
-                    focused: focused(t, View::SiteMap, TREE, cx),
-                },
-                None if !filter.text.trim().is_empty() => FilterSlot::Active {
-                    key,
-                    text: columns::clean(&filter.text),
-                },
-                None => FilterSlot::Idle { key },
-            });
-            line.chips = CHIPS
-                .iter()
-                .map(|c| {
-                    // `scope` is also a view's name on this line (U2
-                    // review): the chip says what it keeps.
-                    let label = match c {
-                        TreeToggle::InScope => "in scope",
-                        _ => chip_label(*c),
-                    };
-                    QuickChip::filter(
-                        label,
-                        filter.is_on(*c),
-                        Action::Target(TargetCmd::Filter(*c)),
-                    )
-                })
-                .collect();
-            if filter.is_active() {
-                line.chips.push(QuickChip::command(
-                    chip_label(TreeToggle::Clear),
-                    Action::Target(TargetCmd::Filter(TreeToggle::Clear)),
-                ));
-            }
-            let map = t.tree.map();
-            let hosts = map
-                .roots()
-                .iter()
-                .filter(|r| map.node(**r).is_some_and(|n| n.is_requested()))
-                .count();
-            line.count = Some(Count::of(hosts as u64, "hosts"));
-        }
+    line.count = Some(match t.view {
         // Lens (UA1, MAP-01): the open URL table holds its own filter and
-        // chips; the line counts its URLs, not the Services tree's hosts.
-        View::Services if t.services.urls.is_some() => {
-            line.count = Some(Count::of(t.services.table_urls().len() as u64, "URLs"));
+        // chips; the line counts its URLs.
+        View::SiteMap | View::Services | View::Graph => {
+            Count::of(t.services.table_urls().len() as u64, "URLs")
         }
-        View::Services => {
-            super::services::render::context_parts(t, &mut line, &key(super::SVC_TREE), cx);
-        }
-        View::Scope => {
-            let n = rule_count(t.scope()) as u64;
-            line.count = Some(Count::of(n, "rules"));
-        }
-        View::Credentials => {
-            line.count = Some(Count::of(t.creds.refs.len() as u64, "credentials"));
-        }
-        View::Graph => {}
-    }
+        View::Scope => Count::of(rule_count(t.scope()) as u64, "rules"),
+        View::Credentials => Count::of(t.creds.refs.len() as u64, "credentials"),
+    });
     line
-}
-
-// ---- site map ---------------------------------------------------------------
-
-fn tree_title(t: &Target) -> String {
-    // `◌`-only origins (found by a tool, never requested) are not hosts
-    // of the history yet (L6 QA).
-    let map = t.tree.map();
-    let hosts = map
-        .roots()
-        .iter()
-        .filter(|r| map.node(**r).is_some_and(|n| n.is_requested()))
-        .count();
-    match hosts {
-        0 => "Site map".to_owned(),
-        1 => "Site map · 1 host".to_owned(),
-        n => format!("Site map · {n} hosts"),
-    }
-}
-
-/// The tree's bottom-border line: `No rules · all in scope` or the mark
-/// legend (dropped below 24 cells), then, if the map hit a bound,
-/// `Truncated at N items` (the map is full and stopped growing) or `Long
-/// paths cut` (one path was too deep or long; the rest is complete), in
-/// the shorter form `Map full` / `Paths cut`, or not at all, as room
-/// allows. The legend comes first and always stays (QA-63).
-pub(super) fn tree_note(
-    map: &SiteMap,
-    unconstrained: bool,
-    width: u16,
-    theme: &Theme,
-) -> Option<Line<'static>> {
-    let mut spans: Vec<Span<'static>> = if map.is_empty() {
-        Vec::new()
-    } else if unconstrained {
-        vec![Span::styled("No rules · all in scope", theme.muted())]
-    } else if width >= 24 {
-        let ok = Style::default().fg(theme.ok);
-        vec![
-            Span::styled("●", ok),
-            Span::styled(" in scope · ", theme.muted()),
-            Span::styled("○", ok),
-            Span::styled(" partly", theme.muted()),
-        ]
-    } else {
-        Vec::new()
-    };
-    let forms: Vec<(String, Style)> = if map.is_truncated() {
-        let warn = Style::default().fg(theme.warn);
-        vec![
-            (format!("Truncated at {} items", map.len()), warn),
-            ("Map full".to_owned(), warn),
-        ]
-    } else if map.is_clipped() {
-        vec![
-            ("Long paths cut".to_owned(), theme.muted()),
-            ("Paths cut".to_owned(), theme.muted()),
-        ]
-    } else {
-        Vec::new()
-    };
-    // `border::draw_line` keeps 3 cells free at each end.
-    let room = usize::from(width.saturating_sub(6));
-    let used: usize = spans.iter().map(Span::width).sum();
-    let sep = if spans.is_empty() { 0 } else { 3 };
-    if let Some((text, style)) = forms
-        .into_iter()
-        .find(|(t, _)| used + sep + columns::cells(t) <= room)
-    {
-        if sep > 0 {
-            spans.push(Span::styled(" · ", theme.muted()));
-        }
-        spans.push(Span::styled(text, style));
-    }
-    (!spans.is_empty()).then(|| Line::from(spans))
-}
-
-fn render_tree(
-    t: &Target,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let title = tree_title(t);
-    let block = pane_block(&title, focused(t, View::SiteMap, TREE, cx), theme);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    let chain = t.pane_chain(TREE);
-    let tree = &t.tree;
-    let map = tree.map();
-
-    // Bottom border (T6): "no rules" while no rule is enabled, else the
-    // mark legend; then a bound note where it fits (QA-63).
-    let unconstrained = tree.view().is_unconstrained();
-    let note = if theme.shell.is_lens() {
-        // Lens: the note shares the header rule with the title, so it gets
-        // the rule's free run, and a legend that does not fit whole is left
-        // out rather than cut to a bare `● in` (U1).
-        let room = border::rule_room(rect, frame.buffer_mut());
-        tree_note(map, unconstrained, room.saturating_add(6), theme)
-            .filter(|n| n.width() <= usize::from(room))
-    } else {
-        tree_note(map, unconstrained, rect.width, theme)
-    };
-    if let Some(n) = note {
-        border::draw_line(&n, rect, frame.buffer_mut(), theme);
-    }
-
-    if let Some(e) = tree.error() {
-        empty_state(
-            &["Site map unavailable".to_owned(), columns::clean(e)],
-            inner,
-            frame,
-            theme,
-        );
-        return;
-    }
-    if map.is_empty() && t.filter.is_none() {
-        if !tree.loaded() && tree.busy() {
-            empty_state(&["Loading site map…".to_owned()], inner, frame, theme);
-            return;
-        }
-        // A line that does not fit with a 1-cell gutter on each side breaks
-        // before its placeholder: `Browse through` / `{listener}` (§14 #3).
-        let fill = |l: &str| fill_marked(l, &chain, &cx.labels, &cx.values);
-        let room = usize::from(inner.width.saturating_sub(2));
-        let mut lines: Vec<Filled> = Vec::new();
-        for l in MAP_PANES[TREE].empty {
-            let whole = fill(l);
-            match l.split_once(" {") {
-                Some((head, tail)) if columns::cells(&whole.text) > room => {
-                    lines.push(fill(head));
-                    lines.push(fill(&format!("{{{tail}")));
-                }
-                _ => lines.push(whole),
-            }
-        }
-        empty_state(&lines, inner, frame, theme);
-        return;
-    }
-    let content = padded(inner, theme);
-    // Lens (U2): the filter lives in the context line.
-    let bar_rows = u16::from(!theme.shell.is_lens());
-    if content.height < 1 + bar_rows || content.width < 8 {
-        return;
-    }
-    let body = Rect {
-        y: content.y + bar_rows,
-        height: content.height - bar_rows,
-        ..content
-    };
-    if bar_rows > 0 {
-        let bar = Rect {
-            height: 1,
-            ..content
-        };
-        render_filter_bar(t, bar, frame, hits, cx, &chain);
-    }
-    hits.note(index, SLOT_TREE, LayoutNote::Area(body));
-    let rows = tree.rows();
-    if rows.is_empty() {
-        let hosts = map.roots().len();
-        let s = if hosts == 1 { "" } else { "s" };
-        let search = cx
-            .labels
-            .primary_full(&Action::Search, &chain)
-            .unwrap_or_else(|| "/".to_owned());
-        let clear = cx
-            .labels
-            .primary_full(
-                &Action::Target(TargetCmd::Filter(TreeToggle::Clear)),
-                &chain,
-            )
-            .unwrap_or_else(|| "x".to_owned());
-        empty_state(
-            &[
-                "No matching items".to_owned(),
-                format!("{hosts} host{s} hidden by the filter"),
-                format!("{search} edit · {clear} clear filters"),
-            ],
-            body,
-            frame,
-            theme,
-        );
-        return;
-    }
-    let constrained = !tree.view().is_unconstrained();
-    for k in 0..body.height {
-        let i = tree.offset() + usize::from(k);
-        let Some(row) = rows.get(i) else { break };
-        let Some(node) = map.node(row.id) else {
-            continue;
-        };
-        let r = Rect {
-            y: body.y + k,
-            height: 1,
-            ..body
-        };
-        let row_no = u64::try_from(i).unwrap_or(u64::MAX);
-        hits.push(
-            r,
-            HitTarget::Row {
-                tool: index,
-                pane: TREE,
-                row: row_no,
-            },
-        );
-        let selected = tree.selected() == Some(i);
-        let base = if selected {
-            theme.selected()
-        } else {
-            Style::default().fg(theme.text)
-        };
-        let tint = |c| theme.tint(base, c, selected);
-        let mut spans: Vec<Span> = Vec::with_capacity(8);
-        spans.push(Span::styled(
-            if selected { "▸" } else { " " },
-            tint(theme.accent).add_modifier(Modifier::BOLD),
-        ));
-        let (mark, mark_style) = match (constrained, node.scope) {
-            (false, _) => (" ", base),
-            (true, ScopeMark::In) => ("●", tint(theme.ok)),
-            (true, ScopeMark::Partial) => ("○", tint(theme.ok)),
-            (true, ScopeMark::Out) => (" ", base),
-        };
-        spans.push(Span::styled(mark, mark_style));
-        let indent = usize::from(row.depth).min(usize::from(body.width / 3)) * 2;
-        spans.push(Span::styled(" ".repeat(indent + 1), base));
-        let arrow = match (row.has_children, row.expanded) {
-            (true, true) => "▼",
-            (true, false) => "▶",
-            (false, _) => " ",
-        };
-        let arrow_x = body.x + 3 + u16::try_from(indent).unwrap_or(0);
-        spans.push(Span::styled(arrow, tint(theme.text_muted)));
-        spans.push(Span::styled(" ", base));
-        // L6: a URL a tool found and nothing requested yet is `◌`.
-        let requested = node.is_requested();
-        let count = if requested {
-            node.stats.requests.to_string()
-        } else {
-            "◌".to_owned()
-        };
-        let params = !node.stats.params.is_empty();
-        let used = 3 + indent + 2;
-        let room = usize::from(body.width)
-            .saturating_sub(used)
-            .saturating_sub(columns::cells(&count) + 1)
-            .saturating_sub(usize::from(params));
-        let out = constrained && node.scope == ScopeMark::Out;
-        let label_style = match (node.is_origin(), out || !requested) {
-            (_, true) => tint(theme.text_muted),
-            (true, false) => base.add_modifier(Modifier::BOLD),
-            (false, false) => base,
-        };
-        let (label, label_style) = if node.label().is_empty() && !node.is_origin() {
-            ("/".to_owned(), tint(theme.text_muted))
-        } else {
-            (columns::clean(node.label()), label_style)
-        };
-        let label = columns::fit(&label, u16::try_from(room).unwrap_or(u16::MAX));
-        let label_w = columns::cells(&label);
-        spans.push(Span::styled(label, label_style));
-        if params {
-            spans.push(Span::styled("?", tint(theme.text_muted)));
-        }
-        let gap = usize::from(body.width)
-            .saturating_sub(used + label_w + usize::from(params) + columns::cells(&count));
-        spans.push(Span::styled(" ".repeat(gap), base));
-        spans.push(Span::styled(count, tint(theme.text_muted)));
-        frame.render_widget(Paragraph::new(Line::from(spans)), r);
-        if row.has_children && arrow_x < body.x + body.width {
-            hits.push(
-                Rect::new(arrow_x, r.y, 1, 1),
-                HitTarget::Button(Box::new(Action::Target(TargetCmd::ToggleRow(row_no)))),
-            );
-        }
-    }
-}
-
-fn chip_label(c: TreeToggle) -> &'static str {
-    match c {
-        TreeToggle::InScope => "scope",
-        TreeToggle::Hide404 => "hide:404",
-        TreeToggle::HideStatic => "hide:static",
-        TreeToggle::Clear => "clear",
-    }
-}
-
-fn render_filter_bar(
-    t: &Target,
-    bar: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-    chain: &[crate::keymap::Context],
-) {
-    let theme = cx.theme;
-    let filter = &t.tree.filter;
-    let mut chips: Vec<TreeToggle> = CHIPS.to_vec();
-    let clear = filter.is_active().then_some(TreeToggle::Clear);
-    let width = |v: &[TreeToggle]| -> u16 {
-        v.iter()
-            .chain(clear.iter())
-            .map(|c| u16::try_from(chip_label(*c).len()).unwrap_or(0) + 1)
-            .sum()
-    };
-    while !chips.is_empty() && width(&chips).saturating_add(MIN_TEXT) > bar.width {
-        chips.pop();
-    }
-    let cw = width(&chips).min(bar.width);
-    let mut x = bar.x + bar.width - cw;
-    for c in chips.iter().chain(clear.iter()) {
-        let label = chip_label(*c);
-        x = x.saturating_add(1);
-        let w = u16::try_from(label.len())
-            .unwrap_or(0)
-            .min((bar.x + bar.width).saturating_sub(x));
-        let style = if *c == TreeToggle::Clear {
-            Style::default().fg(theme.key).add_modifier(Modifier::BOLD)
-        } else if filter.is_on(*c) {
-            Style::default()
-                .fg(theme.key)
-                .add_modifier(Modifier::BOLD | Modifier::REVERSED)
-        } else {
-            theme.muted()
-        };
-        let r = Rect::new(x, bar.y, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(
-            r,
-            HitTarget::Button(Box::new(Action::Target(TargetCmd::Filter(*c)))),
-        );
-        x = x.saturating_add(w);
-    }
-    let text_area = Rect {
-        width: bar.width.saturating_sub(cw),
-        ..bar
-    };
-    hits.push(text_area, HitTarget::Button(Box::new(Action::Search)));
-    let line = match &t.filter {
-        Some(f) => {
-            let prefix = "Filter: ";
-            let room = usize::from(text_area.width)
-                .saturating_sub(prefix.len() + 1)
-                .max(1);
-            let chars: Vec<char> = f.text().chars().collect();
-            let start = f.caret().saturating_sub(room);
-            let shown: String = chars.iter().skip(start).take(room).collect();
-            let before: String = chars
-                .get(start..f.caret().min(chars.len()))
-                .unwrap_or_default()
-                .iter()
-                .collect();
-            let caret_x = prefix.len() + columns::cells(&columns::clean(&before));
-            if focused(t, View::SiteMap, TREE, cx) {
-                let x = text_area.x + u16::try_from(caret_x).unwrap_or(0);
-                if x < text_area.x + text_area.width {
-                    frame.set_cursor_position(Position::new(x, text_area.y));
-                }
-            }
-            let mut spans = vec![
-                Span::styled(prefix, theme.accented()),
-                Span::styled(columns::clean(&shown), Style::default().fg(theme.text)),
-            ];
-            if f.text().is_empty() {
-                spans.push(Span::styled(FILTER_PLACEHOLDER, theme.muted()));
-            }
-            Line::from(spans)
-        }
-        None if !filter.text.trim().is_empty() => Line::from(vec![
-            Span::styled("Filter: ", theme.muted()),
-            Span::styled(
-                columns::fit(
-                    &columns::clean(&filter.text),
-                    text_area.width.saturating_sub(8),
-                ),
-                Style::default().fg(theme.text),
-            ),
-        ]),
-        None => {
-            let key = cx
-                .labels
-                .primary_compact(&Action::Search, chain)
-                .unwrap_or_default();
-            Line::from(vec![
-                Span::styled(
-                    key,
-                    Style::default().fg(theme.key).add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(" filter…", theme.muted()),
-            ])
-        }
-    };
-    frame.render_widget(Paragraph::new(line), text_area);
-}
-
-// ---- contents ---------------------------------------------------------------
-
-/// Contents columns at `width` cells: `# Method URL Status`, then Length,
-/// MIME and Took while they fit; URL takes the rest.
-fn contents_columns(
-    width: u16,
-    id_digits: u16,
-    sorted: HistoryColumn,
-) -> Vec<(HistoryColumn, u16)> {
-    let avail = width.saturating_sub(PREFIX);
-    let min = |c: HistoryColumn| -> u16 {
-        let base = match c {
-            HistoryColumn::Id => id_digits.max(2),
-            HistoryColumn::Url => 10,
-            _ => 6,
-        };
-        if c == sorted {
-            base.max(u16::try_from(c.header().len()).unwrap_or(0) + 1)
-        } else {
-            base
-        }
-    };
-    let mut shown = vec![
-        HistoryColumn::Id,
-        HistoryColumn::Method,
-        HistoryColumn::Url,
-        HistoryColumn::Status,
-    ];
-    let cost = |cols: &[HistoryColumn]| -> u16 {
-        cols.iter().map(|c| min(*c)).sum::<u16>()
-            + u16::try_from(cols.len().saturating_sub(1)).unwrap_or(0)
-    };
-    for c in [
-        HistoryColumn::Length,
-        HistoryColumn::Mime,
-        HistoryColumn::Duration,
-    ] {
-        let mut with = shown.clone();
-        with.push(c);
-        if cost(&with) > avail {
-            break;
-        }
-        shown = with;
-    }
-    let spare = avail.saturating_sub(cost(&shown));
-    shown
-        .iter()
-        .map(|c| {
-            let w = min(*c);
-            (
-                *c,
-                if *c == HistoryColumn::Url {
-                    w + spare
-                } else {
-                    w
-                },
-            )
-        })
-        .collect()
-}
-
-fn contents_title(t: &Target) -> String {
-    match (t.contents.node(), t.contents.matched()) {
-        (Some(_), Some(1)) => "Contents · 1 request".to_owned(),
-        (Some(_), Some(n)) => format!("Contents · {n} requests"),
-        _ => "Contents".to_owned(),
-    }
-}
-
-/// The selected item's aggregates in one line: status classes, MIME
-/// kinds, parameter names.
-fn info_line(t: &Target, width: u16, theme: &Theme) -> Option<Line<'static>> {
-    let id = t.tree.selected_id()?;
-    let node = t.tree.map().node(id)?;
-    let s = &node.stats;
-    let mut spans: Vec<Span> = Vec::new();
-    for c in s.status.classes() {
-        let fg = match c {
-            2 => theme.ok,
-            3 => theme.info,
-            4 => theme.warn,
-            5 => theme.danger,
-            _ => theme.text_muted,
-        };
-        spans.push(Span::styled(format!("{c}xx "), Style::default().fg(fg)));
-    }
-    if s.status.has_other() {
-        spans.push(Span::styled("err ", Style::default().fg(theme.danger)));
-    }
-    let kinds: Vec<&str> = s.mime.kinds().map(|k| k.as_str()).collect();
-    if !kinds.is_empty() {
-        spans.push(Span::styled(
-            format!("· {} ", kinds.join(" ")),
-            theme.muted(),
-        ));
-    }
-    if !s.params.is_empty() {
-        let names: Vec<String> = s
-            .params
-            .iter()
-            .map(|p| format!("?{}", columns::clean(p)))
-            .collect();
-        let more = if s.params_truncated { " …" } else { "" };
-        spans.push(Span::styled(
-            format!("· {}{more}", names.join(" ")),
-            Style::default().fg(theme.text),
-        ));
-    }
-    let text: String = spans.iter().map(|s| s.content.as_ref()).collect();
-    if columns::cells(&text) > usize::from(width) {
-        // Cut the last span to fit.
-        let mut out: Vec<Span> = Vec::new();
-        let mut used = 0usize;
-        for sp in spans {
-            let w = columns::cells(&sp.content);
-            if used + w <= usize::from(width) {
-                used += w;
-                out.push(sp);
-            } else {
-                let room = u16::try_from(usize::from(width).saturating_sub(used)).unwrap_or(0);
-                if room > 1 {
-                    out.push(Span::styled(columns::fit(&sp.content, room), sp.style));
-                }
-                break;
-            }
-        }
-        return Some(Line::from(out));
-    }
-    Some(Line::from(spans))
-}
-
-#[allow(clippy::too_many_arguments)]
-fn render_contents(
-    t: &Target,
-    index: TabId,
-    rect: Rect,
-    deck: Option<&Slot>,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let title = contents_title(t);
-    let block = slot_block(t, CONTENTS, &title, false, rect, deck, hits, cx);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    let chain = t.pane_chain(CONTENTS);
-    let table = &t.contents;
-    if table.node().is_none() && t.tree.map().is_empty() {
-        // Nothing to select yet (§14 #4).
-        empty_state(&[NO_HOSTS.to_owned()], inner, frame, theme);
-        return;
-    }
-    // L6 QA: a `◌` node has no rows to list.
-    let unrequested = t
-        .tree
-        .selected_id()
-        .and_then(|id| t.tree.map().node(id))
-        .is_some_and(|n| !n.is_requested());
-    if unrequested {
-        empty_state(
-            &[
-                "Not requested yet · found by ffuf".to_owned(),
-                "Send it to Recast from Services › URLs".to_owned(),
-            ],
-            inner,
-            frame,
-            theme,
-        );
-        return;
-    }
-    if table.node().is_none() {
-        let lines: Vec<Filled> = MAP_PANES[CONTENTS]
-            .empty
-            .iter()
-            .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
-            .collect();
-        empty_state(&lines, inner, frame, theme);
-        return;
-    }
-    let content = padded(inner, theme);
-    if content.height < 3 || content.width < 10 {
-        return;
-    }
-    let bar = Rect {
-        height: 1,
-        ..content
-    };
-    let header = Rect {
-        y: content.y + 1,
-        height: 1,
-        ..content
-    };
-    let body = Rect {
-        y: content.y + 2,
-        height: content.height - 2,
-        ..content
-    };
-    if let Some(line) = info_line(t, bar.width, theme) {
-        frame.render_widget(Paragraph::new(line), bar);
-    }
-    hits.note(index, SLOT_CONTENTS, LayoutNote::Area(body));
-    let id_digits = (table.offset()..table.offset() + u64::from(body.height))
-        .filter_map(|i| table.row(i))
-        .map(|r| r.id.0.to_string().len())
-        .max()
-        .unwrap_or(2);
-    let (sorted, dir) = table.sort();
-    let cols = contents_columns(content.width, u16::try_from(id_digits).unwrap_or(2), sorted);
-    // Header (click sorts).
-    let hstyle = Style::default()
-        .fg(theme.text_muted)
-        .add_modifier(Modifier::BOLD);
-    let mut x = header.x + PREFIX;
-    let mut spans = vec![Span::raw(" ".repeat(usize::from(PREFIX)))];
-    for (i, (c, w)) in cols.iter().enumerate() {
-        if i > 0 {
-            spans.push(Span::raw(" "));
-            x += 1;
-        }
-        let arrow = match (*c == sorted, dir) {
-            (true, SortDir::Asc) => "▲",
-            (true, SortDir::Desc) => "▼",
-            _ => "",
-        };
-        let style = if *c == sorted {
-            hstyle.fg(theme.text)
-        } else {
-            hstyle
-        };
-        spans.push(Span::styled(
-            columns::pad(
-                &format!("{}{arrow}", c.header()),
-                *w,
-                columns::right_aligned(*c),
-            ),
-            style,
-        ));
-        if sort_column(*c).is_some() {
-            hits.push(
-                Rect::new(x, header.y, *w, 1),
-                HitTarget::Button(Box::new(Action::Target(TargetCmd::SortBy(*c)))),
-            );
-        }
-        x += w;
-    }
-    frame.render_widget(Paragraph::new(Line::from(spans)), header);
-    if let Some(e) = table.error() {
-        empty_state(
-            &["Contents unavailable".to_owned(), columns::clean(e)],
-            body,
-            frame,
-            theme,
-        );
-        return;
-    }
-    match table.matched() {
-        None => {
-            empty_state(&["Loading…".to_owned()], body, frame, theme);
-            return;
-        }
-        Some(0) => {
-            empty_state(&["No requests here".to_owned()], body, frame, theme);
-            return;
-        }
-        Some(_) => {}
-    }
-    for k in 0..body.height {
-        let i = table.offset() + u64::from(k);
-        if table.matched().is_some_and(|m| i >= m) {
-            break;
-        }
-        let r = Rect {
-            y: body.y + k,
-            height: 1,
-            ..body
-        };
-        hits.push(
-            r,
-            HitTarget::Row {
-                tool: index,
-                pane: CONTENTS,
-                row: i,
-            },
-        );
-        let line = match table.row(i) {
-            Some(row) => row_line(row, table.selected() == Some(i), &cols, theme),
-            None => Line::styled("  …", theme.muted()),
-        };
-        frame.render_widget(Paragraph::new(line), r);
-    }
-}
-
-/// `Response · 200 · 89 B` (classic). Under the lens shell (U4, shell.md
-/// L18) a header never repeats the bytes under it: the status only while
-/// the response's line 1 is scrolled off screen.
-fn message_title(t: &Target, pane: usize, lens: bool) -> String {
-    let base = if pane == REQUEST {
-        "Request"
-    } else {
-        "Response"
-    };
-    let Some(l) = t.selected_record() else {
-        return base.to_owned();
-    };
-    let msg = if pane == REQUEST {
-        Some(&l.record.request)
-    } else {
-        l.record.response.as_ref()
-    };
-    let Some(msg) = msg else {
-        return base.to_owned();
-    };
-    let mut parts = vec![base.to_owned()];
-    let status_shown = !lens || l.response.as_ref().is_some_and(|e| !e.at_top());
-    if pane == RESPONSE && status_shown {
-        if let Some(s) = l.record.summary.status {
-            parts.push(s.to_string());
-        }
-    }
-    parts.push(columns::size(msg.len() as u64));
-    parts.join(" · ")
-}
-
-#[allow(clippy::too_many_arguments)]
-fn render_message(
-    t: &Target,
-    index: TabId,
-    pane: usize,
-    rect: Rect,
-    deck: Option<&Slot>,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let is_focused = focused(t, View::SiteMap, pane, cx);
-    let title = message_title(t, pane, theme.shell.is_lens());
-    let record = t.selected_record();
-    let editor = record.and_then(|l| {
-        if pane == REQUEST {
-            Some(&l.request)
-        } else {
-            l.response.as_ref()
-        }
-    });
-    let full = record.and_then(|l| {
-        if pane == REQUEST {
-            Some(l.record.request.len())
-        } else {
-            l.record.response.as_ref().map(|m| m.len())
-        }
-    });
-    let caveat = editor.is_some_and(|ed| {
-        let own: Vec<String> = full.and_then(truncation_caveat).into_iter().collect();
-        border::has_caveat(&ed.status(), &own)
-    });
-    let block = slot_block(t, pane, &title, caveat, rect, deck, hits, cx);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    let chain = t.pane_chain(pane);
-    if let (Some(ed), Some(_)) = (editor, record) {
-        let content = Rect {
-            x: inner.x.saturating_add(1),
-            width: inner.width.saturating_sub(1),
-            ..inner
-        };
-        let view = ed.render(content, frame.buffer_mut(), theme, is_focused);
-        if is_focused {
-            if let Some(pos) = view.cursor {
-                frame.set_cursor_position(pos);
-            }
-        }
-        hits.note(index, pane, LayoutNote::Editor(view));
-        border::editor_status(
-            &ed.status(),
-            full.and_then(truncation_caveat),
-            is_focused,
-            rect,
-            frame.buffer_mut(),
-            hits,
-            theme,
-        );
-        return;
-    }
-    let selected = t.contents.selected_id();
-    let lines: Vec<Filled> = match (selected, record) {
-        (Some(_), Some(_)) => vec!["No response".into(), "Only the request was recorded".into()],
-        (Some(id), None) if t.load_error.as_ref().is_some_and(|(e, _)| *e == id) => vec![
-            format!("Cannot show {id}").into(),
-            columns::clean(t.load_error.as_ref().map_or("", |(_, e)| e.as_str())).into(),
-        ],
-        (Some(id), None) => vec![format!("Loading {id}…").into()],
-        (None, _) => MAP_PANES
-            .get(pane)
-            .map(|s| {
-                s.empty
-                    .iter()
-                    .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
-                    .collect()
-            })
-            .unwrap_or_default(),
-    };
-    empty_state(&lines, inner, frame, theme);
 }
 
 // ---- scope ------------------------------------------------------------------
@@ -1347,10 +230,19 @@ fn render_rules(
     let theme = cx.theme;
     let scope = t.scope();
     let n = rule_count(scope);
-    let title = match (scope.include.len(), scope.exclude.len()) {
+    let warning = SCOPE_NOT_SAVED_LENS;
+    let mut title = match (scope.include.len(), scope.exclude.len()) {
         (0, 0) => "Scope".to_owned(),
         (i, e) => format!("Scope · {i} include · {e} exclude"),
     };
+    // QA-2747: under the lens the rule sheds the counts (the list shows the
+    // rules) before it would cut the warning.
+    if t.project_gone
+        && t.scope_path.is_some()
+        && columns::cells(&title) + columns::cells(warning) + 9 > usize::from(rect.width)
+    {
+        title = "Scope".to_owned();
+    }
     let block = pane_block(&title, focused(t, View::Scope, RULES, cx), theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
@@ -1359,10 +251,7 @@ fn render_rules(
         // QA-CQ4-T1: once the project folder is gone the scope is not
         // saved anywhere; the header must not name a path as if it were.
         let line = if t.project_gone {
-            Line::from(Span::styled(
-                SCOPE_NOT_SAVED,
-                Style::default().fg(theme.danger),
-            ))
+            Line::from(Span::styled(warning, Style::default().fg(theme.danger)))
         } else {
             Line::from(Span::styled(
                 format!("Saved to {}", columns::clean(p)),
@@ -1453,6 +342,9 @@ fn render_rules(
             .map(|(i, r)| L::Rule(inc + i, r)),
     );
     let head = Style::default().fg(theme.text).add_modifier(Modifier::BOLD);
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(lines.len() as u64, u64::from(body.height));
+    let row_w = body.width.saturating_sub(u16::from(bar));
     for (k, l) in lines
         .iter()
         .skip(t.rules.offset)
@@ -1462,6 +354,7 @@ fn render_rules(
         let r = Rect {
             y: body.y + u16::try_from(k).unwrap_or(0),
             height: 1,
+            width: row_w,
             ..body
         };
         let line = match l {
@@ -1495,6 +388,23 @@ fn render_rules(
             );
         }
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, RULES),
+        lines.len() as u64,
+        t.rules.offset as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
+}
+
+/// The lines of the scope rule list: two headings, a blank, the rules and
+/// the note or warning under an empty or disabled include list.
+pub(super) fn rule_lines(scope: &hexe_core::scope::Scope) -> usize {
+    let note = scope.include.is_empty() || scope.is_empty();
+    rule_count(scope) + 3 + usize::from(note)
 }
 
 // ---- credentials (S6) -------------------------------------------------------
@@ -1617,9 +527,11 @@ fn render_creds(
     } else {
         body
     };
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(refs.len() as u64, u64::from(body.height));
     // Columns: label, kind, user, secret, hosts (the rest). Narrow
     // widths drop hosts first, then the kind.
-    let w = body.width;
+    let w = body.width.saturating_sub(u16::from(bar));
     let label_w: u16 = if w >= 70 { 22 } else { 16 };
     let kind_w: u16 = if w >= 54 { 10 } else { 0 };
     let who_w: u16 = if w >= 70 { 20 } else { 14 };
@@ -1665,6 +577,7 @@ fn render_creds(
         let row = Rect {
             y: body.y + u16::try_from(k - offset).unwrap_or(0),
             height: 1,
+            width: w,
             ..body
         };
         let selected = t.creds.list.selected == Some(k);
@@ -1710,6 +623,16 @@ fn render_creds(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, CREDS),
+        refs.len() as u64,
+        offset as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The credential form: one row per field, help, keys, buttons.
@@ -1855,7 +778,7 @@ fn modal_frame(
 }
 
 /// [`modal_frame`] at most `max_w` cells wide.
-fn modal_frame_w(
+pub(super) fn modal_frame_w(
     title: &str,
     area: Rect,
     rows: u16,
@@ -1907,13 +830,16 @@ fn buttons(
     hits: &mut HitMap,
     theme: &Theme,
 ) {
-    buttons_with(confirm, "Cancel", inner, y, frame, hits, theme);
+    buttons_with(confirm, "Cancel", true, inner, y, frame, hits, theme);
 }
 
-/// [`buttons`] with the cancel button named `cancel` (`Skip all`).
+/// [`buttons`] with the cancel button named `cancel` (`Skip all`) and the
+/// confirm button drawn disabled unless `enabled`.
+#[allow(clippy::too_many_arguments)] // a drawing helper: area, frame, hits, theme
 fn buttons_with(
     confirm: &str,
     cancel: &str,
+    enabled: bool,
     inner: Rect,
     y: u16,
     frame: &mut Frame,
@@ -1937,10 +863,14 @@ fn buttons_with(
             .unwrap_or(0)
             .min((inner.x + inner.width).saturating_sub(x));
         let r = Rect::new(x, y, w, 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(text.clone(), theme.button(false, i == 0))),
-            r,
-        );
+        let style = if i == 0 && !enabled {
+            Style::default()
+                .fg(theme.text_disabled)
+                .add_modifier(Modifier::DIM)
+        } else {
+            theme.button(false, i == 0)
+        };
+        frame.render_widget(Paragraph::new(Span::styled(text.clone(), style)), r);
         hits.push(r, HitTarget::ReleaseButton(Box::new(action)));
         x = x.saturating_add(w).saturating_add(gap);
     }
@@ -2218,6 +1148,133 @@ fn render_scan_form(
     );
 }
 
+/// Cells of the rule names' column in the "Remove…" form.
+const REMOVE_NAME_W: u16 = 24;
+
+/// The Map's "Remove…" form (playtest J2): the five rules (`▸` on the
+/// selected one, the filter rule greyed with its reason when no filter is
+/// on), the selected rule's field, the live count or the inline error,
+/// what stays, the keys and `[ Remove ]  [ Cancel ]`.
+fn render_remove_form(
+    f: &super::remove_form::RemoveForm,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    use super::remove_form::{Count, Rule, KEYS, STAYS, TITLE};
+    let rules = u16::try_from(Rule::ALL.len()).unwrap_or(5);
+    // Blank, rules, blank, field, count, stays, keys, blank, buttons.
+    let rows = rules + 8;
+    let inner = modal_frame_w(TITLE, area, rows, SCAN_MAX_WIDTH, frame, hits, theme);
+    if inner.height < rows || inner.width < 30 {
+        return;
+    }
+    let row = |i: u16| Rect::new(inner.x + 2, inner.y + i, inner.width.saturating_sub(4), 1);
+    for (k, rule) in Rule::ALL.iter().enumerate() {
+        let r = row(1 + u16::try_from(k).unwrap_or(0));
+        let selected = *rule == f.rule;
+        let why = f.disabled(*rule);
+        let base = if why.is_some() {
+            Style::default().fg(theme.text_disabled)
+        } else if selected {
+            theme.selected()
+        } else {
+            Style::default().fg(theme.text)
+        };
+        let note = match (*rule, why) {
+            (_, Some(why)) => why.to_owned(),
+            (Rule::View, None) => f.view_text(),
+            _ => rule.note().to_owned(),
+        };
+        let name_w = usize::from(REMOVE_NAME_W);
+        let name = columns::fit(rule.name(), REMOVE_NAME_W);
+        let pad = name_w.saturating_sub(columns::cells(&name));
+        let room = r.width.saturating_sub(2 + REMOVE_NAME_W);
+        let line = Line::from(vec![
+            Span::styled(if selected { "▸ " } else { "  " }, base),
+            Span::styled(format!("{name}{}", " ".repeat(pad)), base),
+            Span::styled(
+                columns::fit(&note, room),
+                if selected || why.is_some() {
+                    base
+                } else {
+                    theme.muted()
+                },
+            ),
+        ]);
+        frame.render_widget(Paragraph::new(line).style(base), r);
+        if let Ok(k) = u8::try_from(k) {
+            hits.push(
+                r,
+                HitTarget::Button(Box::new(Action::Target(TargetCmd::FormField(k)))),
+            );
+        }
+    }
+    let y = rules + 2;
+    let r = row(y);
+    let label_w: u16 = 9;
+    match (f.rule.field(), f.input()) {
+        (Some((label, placeholder)), Some(input)) => {
+            frame.render_widget(
+                Paragraph::new(Span::styled(label, theme.accented())),
+                Rect {
+                    width: label_w,
+                    ..r
+                },
+            );
+            let field = Rect {
+                x: r.x + label_w,
+                width: r.width.saturating_sub(label_w),
+                ..r
+            };
+            input_line(input, field, true, Some(placeholder), frame, theme);
+        }
+        _ => frame.render_widget(
+            Paragraph::new(Span::styled(
+                columns::fit("This rule needs no text", r.width),
+                theme.muted(),
+            )),
+            r,
+        ),
+    }
+    let (text, bad) = f.count_line();
+    let style = if bad {
+        Style::default().fg(theme.danger)
+    } else if matches!(f.count, Count::Known { .. }) {
+        Style::default().fg(theme.text).add_modifier(Modifier::BOLD)
+    } else {
+        theme.muted()
+    };
+    frame.render_widget(
+        Paragraph::new(Span::styled(
+            columns::fit(&columns::clean(&text), r.width),
+            style,
+        )),
+        row(y + 1),
+    );
+    frame.render_widget(
+        Paragraph::new(Span::styled(columns::fit(STAYS, r.width), theme.muted())),
+        row(y + 2),
+    );
+    frame.render_widget(
+        Paragraph::new(Span::styled(columns::fit(KEYS, r.width), theme.muted())),
+        row(y + 3),
+    );
+    // QA J2: drawn disabled while there is an error or no count (still a
+    // click target: the press says why nothing happens).
+    buttons_with(
+        "Remove",
+        "Cancel",
+        f.can_remove(),
+        inner,
+        inner.y + inner.height - 1,
+        frame,
+        hits,
+        theme,
+    );
+}
+
 /// Widest the `Edit command…` modal gets (M2).
 const ARGS_MAX_WIDTH: u16 = 100;
 
@@ -2445,6 +1502,7 @@ fn render_origins(
     buttons_with(
         &format!("Add {k}"),
         "Skip all",
+        true,
         inner,
         inner.y + inner.height - 1,
         frame,
@@ -2456,6 +1514,7 @@ fn render_origins(
 fn render_modal(
     m: &Modal,
     nmap: &super::scan::Nmap,
+    index: TabId,
     area: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -2465,8 +1524,18 @@ fn render_modal(
     match m {
         Modal::Cred(form) => render_cred_form(form, area, frame, hits, theme),
         Modal::Args(editor) => render_args_editor(editor, area, frame, hits, theme),
+        Modal::Edit(dialog) => super::edit_command_render::render(
+            dialog,
+            index,
+            super::SLOT_EDIT_FIELDS,
+            area,
+            frame,
+            hits,
+            cx,
+        ),
         Modal::Scan(form) => render_scan_form(form, nmap, area, frame, hits, theme),
         Modal::Origins(ask) => render_origins(ask, area, frame, hits, theme),
+        Modal::Remove(form) => render_remove_form(form, area, frame, hits, theme),
         Modal::Rule(form) => {
             // Blank, 5 fields, blank, help, keys, blank, buttons.
             let inner = modal_frame(&form.title(), area, 11, frame, hits, theme);

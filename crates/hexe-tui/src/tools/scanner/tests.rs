@@ -233,12 +233,6 @@ pub(super) fn draw_tool(tool: &Scanner, w: u16, h: u16) -> String {
     draw_tool_in(tool, w, h, Theme::dark())
 }
 
-/// [`draw_tool`] under the classic shell (framed panes). ST0.b:
-/// classic-only, delete with the classic shell.
-pub(super) fn draw_tool_classic(tool: &Scanner, w: u16, h: u16) -> String {
-    draw_tool_in(tool, w, h, crate::testkit::classic_theme())
-}
-
 fn draw_tool_in(tool: &Scanner, w: u16, h: u16, theme: Theme) -> String {
     let km = match Keymap::defaults() {
         Ok(k) => k,

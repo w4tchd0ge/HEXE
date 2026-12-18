@@ -1182,10 +1182,6 @@ impl ToolView for PluginTab {
         }
     }
 
-    fn has_context_menu(&self) -> bool {
-        self.fault.is_none() && (self.has_actions() || self.copy_what().is_some())
-    }
-
     fn context_menu(&self, _at: &MenuTarget) -> Option<Menu> {
         if self.fault.is_some() || self.model.is_none() {
             return None;
@@ -1292,7 +1288,25 @@ impl ToolView for PluginTab {
         }
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, _wheel: &Action, _cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
+        // A3: a text or key/value pane's bar is in lines: it shows line
+        // `to` at the top.
+        if let (false, Some((to, _))) = (
+            self.selectable(pane),
+            crate::ui::kit::scrollbar::asked(wheel),
+        ) {
+            if let Some(st) = self.state.get(pane) {
+                let max = self.max_pos(pane, st.rows, st.cols);
+                let to = Pos {
+                    line: usize::try_from(to).unwrap_or(usize::MAX),
+                    sub: 0,
+                };
+                if let Some(st) = self.state.get_mut(pane) {
+                    st.pos = to.min(max);
+                }
+            }
+            return;
+        }
         if self.selectable(pane) {
             // The wheel moves the window, not the selection.
             let len = self.pane(pane).map_or(0, PaneModel::len);

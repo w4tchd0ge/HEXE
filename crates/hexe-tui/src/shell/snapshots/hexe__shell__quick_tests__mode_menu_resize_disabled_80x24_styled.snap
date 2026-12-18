@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 998
+assertion_line: 983
 expression: a.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -15,24 +15,24 @@ expression: a.styled()
     · 0-6 border@selection | 6-13 border@selection b | 13-65 border@selection | 65-70 border@selection b | 70-79 border@selection
    18 GET    api.example.com  /static/app.js                     500  1666
     · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   17 PO┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓29
-    · 3-5 border | 6-8 border b | 8-10 border_focus@surface | 10-15 accent@surface b | 15-72 border_focus@surface | 72-74 border
-   16 GE┃                                                              ┃92
-    · 3-5 border | 6-8 border b | 8-72 border_focus@surface | 72-74 border
-   15 GE┃▸ Insertion points   show where a payload can go           F9 ┃55
-    · 3-5 border | 6-8 border b | 8-9 border_focus@surface | 9-11 text@selection b | 11-12 accent@selection bu | 12-30 selection_fg@selection b | 30-71 text_muted@selection b | 71-72 border_focus@surface | 72-74 border
-   14 GE┃  Mark rows          pick several, act on all                 ┃18
-    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-12 accent@surface bu | 12-30 text@surface | 30-71 text_muted@surface | 71-72 border_focus@surface | 72-74 border
-   13 PO┃  Resize panes       one pane here · open the exchange        ┃81
-    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-12 text_disabled@surface u | 12-71 text_disabled@surface | 71-72 border_focus@surface | 72-74 border
-   12 GE┃  Intercept          hold requests · now off               ^T ┃44
-    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-13 text@surface | 13-14 accent@surface bu | 14-30 text@surface | 30-71 text_muted@surface | 71-72 border_focus@surface | 72-74 border
-   11 GE┃                                                              ┃07
-    · 3-5 border | 6-8 border b | 8-72 border_focus@surface | 72-74 border
-   10 GE┃  Esc leaves any mode                                         ┃70
-    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-71 text_muted@surface | 71-72 border_focus@surface | 72-74 border
-    9 PO┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛33
-    · 4-5 border | 6-8 border b | 8-72 border_focus@surface | 72-74 border
+   17 PO┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓629
+    · 3-5 border | 6-8 border b | 8-10 border_focus@surface | 10-15 accent@surface b | 15-71 border_focus@surface | 71-74 border
+   16 GE┃                                                             ┃592
+    · 3-5 border | 6-8 border b | 8-71 border_focus@surface | 71-74 border
+   15 GE┃▸ Insertion points   show where a payload can go          F9 ┃555
+    · 3-5 border | 6-8 border b | 8-9 border_focus@surface | 9-11 text@selection b | 11-12 accent@selection bu | 12-30 selection_fg@selection b | 30-70 text_muted@selection b | 70-71 border_focus@surface | 71-74 border
+   14 GE┃  Mark rows          pick several, act on all                ┃518
+    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-12 accent@surface bu | 12-30 text@surface | 30-70 text_muted@surface | 70-71 border_focus@surface | 71-74 border
+   13 PO┃  Resize panes       one pane here · peek or exchange        ┃481
+    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-12 text_disabled@surface u | 12-70 text_disabled@surface | 70-71 border_focus@surface | 71-74 border
+   12 GE┃  Intercept          hold requests · now off              ^T ┃444
+    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-13 text@surface | 13-14 accent@surface bu | 14-30 text@surface | 30-70 text_muted@surface | 70-71 border_focus@surface | 71-74 border
+   11 GE┃                                                             ┃407
+    · 3-5 border | 6-8 border b | 8-71 border_focus@surface | 71-74 border
+   10 GE┃  Esc leaves any mode                                        ┃370
+    · 3-5 border | 6-8 border b | 8-11 border_focus@surface | 11-70 text_muted@surface | 70-71 border_focus@surface | 71-74 border
+    9 PO┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛333
+    · 4-5 border | 6-8 border b | 8-71 border_focus@surface | 71-74 border
     8 GET    www.example.com  /static/app.js                     500  1296
     · 4-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
     7 GET    www.example.com  /api/v1/users/42                   ERR

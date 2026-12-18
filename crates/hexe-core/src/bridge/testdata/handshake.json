@@ -1,0 +1,10 @@
+{
+  "comment": "Shared by crates/hexe-core/src/bridge/auth.rs and browser/hexglass/test/protocol.test.mjs. Bytes are hex.",
+  "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "nonce": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+  "client_nonce": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+  "client_label": "hexe-bridge-v1 client",
+  "server_label": "hexe-bridge-v1 server",
+  "client_mac": "1f019362a43d0cc2401a53ec2bc44e1cda5d5af7d6c3fc75e2f86b617cf46280",
+  "server_mac": "5b134bbf3df9868193766036019c247df6f839d5d1d5f852689d263c5947fbf7"
+}

@@ -647,6 +647,25 @@ pub enum EngineNotice {
         kind: PathKind,
     },
     /// Reply to
+    /// [`EngineHandle::save_part`](super::EngineHandle::save_part)
+    /// (playtest E7): the path written and its size, or why nothing was.
+    FileSaved {
+        /// The request this answers.
+        request: RequestId,
+        /// What happened.
+        result: crate::app::save_file::SaveResult,
+    },
+    /// Reply to
+    /// [`EngineHandle::decode_view`](super::EngineHandle::decode_view)
+    /// (playtest E6): a message's decoded view, `None` if the work was
+    /// lost. A tool asked for it explicitly, as for a record.
+    DecodedView {
+        /// The request this answers.
+        request: RequestId,
+        /// Head as received, body decoded.
+        view: Option<Box<hexe_core::http::decode::DecodedView>>,
+    },
+    /// Reply to
     /// [`EngineHandle::ritual_check_file`](super::EngineHandle::ritual_check_file):
     /// the file's size in bytes, or why it cannot be a wordlist.
     RitualFile {
@@ -764,6 +783,10 @@ pub enum EngineNotice {
     },
     /// Job notices were missed; re-list and re-read the shown output.
     JobsResync,
+    /// A tool check that a card or menu answered without (its probe ran
+    /// past the wait) is done: views that show tool availability ask again
+    /// (QA-2979: the Map host card's rows read "checking…" until then).
+    ToolsChecked,
     /// Reply to a [`PluginsApi`](super::plugins::PluginsApi) call (I2): the
     /// loaded plugins, or why not (worded for a toast).
     Plugins {
@@ -909,6 +932,19 @@ pub enum EngineNotice {
     /// The managed browser (Q10): a plan to confirm, why it cannot run, its
     /// running numbers, its end.
     Browser(super::browser::BrowserNotice),
+    /// Hexglass asks the TUI to go to a place (`hexe.go`, BX3): the app
+    /// moves (or answers `busy`) and replies on the request's channel.
+    BrowserGo(Box<super::bridge::GoRequest>),
+    /// Hexglass sets intercept (`intercept.set`, BX4): the app runs its own
+    /// `Ctrl+T` path (or answers `busy`) and replies with the result.
+    BrowserIntercept(Box<super::bridge::InterceptAsk>),
+    /// Hexglass asks to add a host to scope (`scope.add_host`, BX4): Target
+    /// asks the operator; the app replies at once and the decision follows.
+    BrowserScope(Box<super::bridge::ScopeAsk>),
+    /// Hexglass sends a page, link or form to HEXE (`traffic.show`,
+    /// `recast.open`, `ritual.open`, BX5): the app selects the row or opens
+    /// a preloaded tab (never sent), or answers `busy`.
+    BrowserSend(Box<super::bridge::SendAsk>),
     /// The example project (Q7): the shop is up, the session is recorded,
     /// or something degraded. Delivered, not coalesced.
     Example(super::example::ExampleUpdate),

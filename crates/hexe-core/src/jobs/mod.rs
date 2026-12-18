@@ -122,8 +122,9 @@ pub use model::{
     parse_decision, redact_bytes, redact_command_line, redact_cut_tail, redact_spec, redact_str,
     redacted_command, vet, vet_hosts, BoxFuture, JobEvent, JobId, JobImport, JobMeta, JobRecord,
     JobRecorder, JobRequest, JobScope, JobSecret, JobSession, JobState, JobSummary, LiveRecorder,
-    OutputLine, OutputPage, RecorderFactory, Redaction, ScopeOverride, StoredSpec, Stream,
-    MIN_SCRUB, OUTPUT_FILE, RECORDER, RECORDER_SHOWN, REDACTED, REQUEST_FILE,
+    MapEntry, MapFiled, OutputLine, OutputPage, RecorderFactory, Redaction, ScopeOverride,
+    StoredSpec, Stream, MAX_FILED_ORIGINS, MIN_SCRUB, OUTPUT_FILE, RECORDER, RECORDER_SHOWN,
+    REDACTED, REQUEST_FILE,
 };
 pub(crate) use model::{from_micros, nse_secret_key, to_micros};
 pub use progress::{parse_progress, JobLive, JobProgress, LIVE_INTERVAL, LIVE_MAX_CHARS};

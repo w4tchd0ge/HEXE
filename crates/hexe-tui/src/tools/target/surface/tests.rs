@@ -252,7 +252,8 @@ pub(crate) fn mock_target() -> Target {
             .iter()
             .map(|d| (d.origin.clone(), d.path.clone())),
     );
-    t.lens = true;
+    // As if a frame drew the tab: live traffic rebuilds the rows.
+    t.drawn = true;
     t.surface_refresh();
     t
 }
@@ -262,7 +263,7 @@ pub(crate) fn mock_target() -> Target {
 pub(crate) fn empty_target() -> Target {
     let mut t = Target::default();
     t.tree.set_map(SiteMap::new());
-    t.lens = true;
+    t.drawn = true;
     t.surface_refresh();
     t
 }
@@ -518,7 +519,6 @@ fn folders_and_the_tree_are_capped() {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     // Open the host, the service and the folder.
     t.command_for_test(TargetCmd::ExpandAll);
@@ -548,7 +548,6 @@ fn hostile_labels_are_escaped_and_cut() {
     );
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     t.command_for_test(TargetCmd::ExpandAll);
     for r in t.surface.rows() {
@@ -618,7 +617,6 @@ fn a_hundred_thousand_hosts_refresh_in_bounded_time() {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     let start = Instant::now();
     t.surface_refresh();
     let took = start.elapsed();
@@ -848,29 +846,11 @@ fn show_in_traffic_narrows_the_logger_to_the_path() {
 fn the_minimap_marks_findings_and_scrolls_on_click() {
     let mut a = lens_app(mock_on_cart(), 80, 16);
     // A clipped tree draws the minimap in the last column.
-    let target = a.find(|t| {
-        matches!(t, crate::hit::HitTarget::Button(b)
-            if matches!(**b, Action::Target(TargetCmd::MapScrollTo(_))))
-    });
+    // It is the tree's scroll bar (playtest A3).
+    let target = a.find(|t| t.scroll_bar().is_some());
     a.click(target.0, target.1 + 6);
     a.settle();
     assert!(a.screen().contains("▀"), "{}", a.screen());
-}
-
-#[test]
-fn the_classic_shell_keeps_site_map_and_services() {
-    let mut s = match Keymap::defaults() {
-        Ok(k) => AppState::new(k),
-        Err(e) => panic!("{e}"),
-    };
-    s.theme_inputs.shell = Shell::Classic;
-    s.theme = s.theme.with_shell(Shell::Classic);
-    s.tools[ToolId::Target.index()] = Box::new(mock_target());
-    let mut a = App::with_state(s, 120, 40);
-    a.act(Action::SelectTab(ToolId::Target.tab()));
-    a.settle();
-    assert!(a.screen().contains("Site map"), "{}", a.screen());
-    assert!(!a.screen().contains("Host, service, path"));
 }
 
 // ---- QA review (U8): cost probes and regressions ------------------------------
@@ -904,7 +884,6 @@ mod qa_perf {
             .include(ScopeRule::host("*.corp.test").unwrap());
         t.tree.on_scope(ScopeView::new(Arc::new(sc), true), None);
         t.services.set_data(hs, ss);
-        t.lens = true;
         let w = Work::start();
         t.surface_refresh();
         eprintln!("assets100k first refresh cpu {:?}", w.cpu());
@@ -926,7 +905,6 @@ mod qa_perf {
         }
         let mut t = Target::default();
         t.tree.set_map(map);
-        t.lens = true;
         t
     }
 
@@ -1058,7 +1036,6 @@ fn many_scanned_hosts_in_scope_rebuild_in_linear_time() {
         .include(ScopeRule::host("*.corp.test").unwrap());
     t.tree.on_scope(ScopeView::new(Arc::new(sc), true), None);
     t.services.set_data(hs, ss);
-    t.lens = true;
     let w = Work::start();
     t.surface_refresh();
     let first = w.cpu();
@@ -1113,7 +1090,6 @@ fn the_first_open_stays_under_sixty_rows_with_many_in_scope_hosts() {
         .include(ScopeRule::host("*.corp.test").unwrap());
     t.tree.on_scope(ScopeView::new(Arc::new(sc), true), None);
     t.services.set_data(hs, ss);
-    t.lens = true;
     t.surface_refresh();
     let n = t.surface.rows().len();
     assert!(n < SEED_ROWS, "{n} rows");
@@ -1171,12 +1147,17 @@ fn a_run_row_from_a_stale_menu_never_fires_at_another_service() {
     );
 }
 
+mod bx3;
 mod card;
 mod card_wake;
 mod card_world;
 mod cert_names;
+mod groups;
 mod methods;
 mod offthread;
+mod remove;
+mod remove_form;
+mod st0d;
 mod u8_qa;
 mod ua1;
 mod ua2;

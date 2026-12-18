@@ -97,6 +97,33 @@ pub fn check(path: &Path) -> Result<(), &'static str> {
     }
 }
 
+/// Largest file [`count_lines`] reads (bytes).
+pub const MAX_COUNTED: u64 = 32 * 1024 * 1024;
+
+/// How many lines the file at `path` has (a last line without a line
+/// break counts), or `None` when it cannot be read or is larger than
+/// [`MAX_COUNTED`]. Blocks: call it off the UI thread.
+pub fn count_lines(path: &Path) -> Option<u64> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_COUNTED {
+        return None;
+    }
+    let mut file = std::fs::File::open(path).ok()?.take(MAX_COUNTED);
+    let mut buf = vec![0u8; 64 * 1024];
+    let (mut lines, mut last) = (0u64, b'\n');
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        let chunk = buf.get(..n)?;
+        lines += chunk.iter().filter(|b| **b == b'\n').count() as u64;
+        last = chunk.last().copied().unwrap_or(last);
+    }
+    Some(lines + u64::from(last != b'\n'))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -135,6 +162,14 @@ mod tests {
         );
         assert_eq!(first_file(std::slice::from_ref(&missing)), None);
         assert_eq!(check(&file), Ok(()));
+        // G2: counted, a last line without a break included.
+        assert_eq!(count_lines(&file), Some(1));
+        std::fs::write(&file, "a\nb").unwrap();
+        assert_eq!(count_lines(&file), Some(2));
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(count_lines(&file), Some(0));
+        assert_eq!(count_lines(&missing), None);
+        assert_eq!(count_lines(dir.path()), None);
         // QA-144: a missing file and a directory are refused with a reason.
         assert_eq!(check(&missing), Err("no file at that path"));
         assert_eq!(check(dir.path()), Err("it is a directory, not a file"));

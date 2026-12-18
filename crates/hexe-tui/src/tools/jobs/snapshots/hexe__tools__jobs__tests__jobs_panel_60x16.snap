@@ -1,16 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 1447
+assertion_line: 1449
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  Jobs ▾ tools  scans                                 6 jobs 
 ━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #   Action          Target           Exit  
-   ■ cancelled   #4  nmap            10.0.0.0/24      —     
-   ✗ failed      #3  subfinder       example.com      1     
-   ✗ timed out   #2  ffuf            https://app.tes… sig 15
- ▸ ✓ done        #1  nmap            10.0.0.1         0     
+   Status        #   Action          Target          Exit   
+   ■ cancelled   #4  nmap            10.0.0.0/24     —     │
+   ✗ failed      #3  subfinder       example.com     1     █
+   ✗ timed out   #2  ffuf            https://app.te… sig 15█
+ ▸ ✓ done        #1  nmap            10.0.0.1        0     █
 ─ Output ───────────────────────────────────────────────────
   Output   Results   #1 nmap · done · 4 lines · 10.0.0.1    
  $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1             

@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hexe_core::jobs::{JobRecord, OutputPage, Stream};
+use hexe_core::jobs::{JobMeta, JobRecord, OutputPage, Stream};
 use hexe_core::tools::{AlwaysAllow, AlwaysConfirm, Discovery};
 
 use super::form::FormFocus;
@@ -15,6 +15,7 @@ use crate::keymap::KeyChord;
 use crate::testkit::{assert_screen, App};
 use crate::tools::Modal as _;
 
+mod g23;
 mod text;
 
 /// Records calls; request ids count up from 1.
@@ -456,11 +457,8 @@ fn results_keep_the_tunnel_and_count_dropped_hits() {
         if h >= 40 {
             assert!(screen.contains("443/tcp  ssl/http nginx"), "{screen}");
         }
-        assert!(
-            screen.contains("Imported into Target › Services"),
-            "{screen}"
-        );
-        assert!(screen.contains("[ Show in Services ]"), "{screen}");
+        assert!(screen.contains("Imported into Map › surface"), "{screen}");
+        assert!(screen.contains("[ Show in Map ]"), "{screen}");
         assert_screen!(app, "jobs_results_l1");
     }
     // An ffuf run's dropped hits: one counted row, not a result.
@@ -512,6 +510,42 @@ fn the_form_shows_the_exact_command_before_anything_runs() {
     assert_eq!(sent[0].meta.hosts, ["10.0.0.5"]);
     assert_eq!(sent[0].meta.parser.as_ref().map(|p| p.id()), Some("nmap"));
     assert!(j.form.is_none(), "the form closes once it runs");
+}
+
+/// QA-2980: nmap at `host:port` scans that port. The confirmation's
+/// command, its scope line, the job's target and the argv that runs agree;
+/// a URL is refused in the form instead of being scanned as a bare host.
+#[test]
+fn an_nmap_target_port_is_in_the_argv_the_confirm_shows_qa2980() {
+    let (mut j, port, reqs) = review_of(Arc::new(AlwaysAllow), "127.0.0.1:18881");
+    let d = dialog(&reqs).expect("the command is shown first");
+    assert_eq!(d.message[0], "nmap -sV -T4 -p 18881 -oX - 127.0.0.1");
+    assert_eq!(d.message[1], "In scope: 127.0.0.1:18881");
+    let what = j.questions.answer(d.id).expect("asked");
+    let mut cx = ToolCx::default();
+    j.answered(what, Some(&port), &mut cx);
+    let sent = port.submitted.borrow();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        sent[0].spec.to_string(),
+        d.message[0],
+        "what runs is what was shown"
+    );
+    assert_eq!(
+        sent[0].spec.args,
+        ["-sV", "-T4", "-p", "18881", "-oX", "-", "127.0.0.1"]
+    );
+    assert_eq!(sent[0].meta.target, "127.0.0.1:18881");
+    drop(sent);
+    let (j, port, reqs) = review_of(Arc::new(AlwaysAllow), "http://127.0.0.1:18881/");
+    assert!(dialog(&reqs).is_none(), "a URL is not reviewed for nmap");
+    assert!(port.submitted.borrow().is_empty());
+    let error = j
+        .form
+        .as_ref()
+        .and_then(|f| f.error.clone())
+        .unwrap_or_default();
+    assert!(error.starts_with("nmap takes host[:port]"), "{error}");
 }
 
 /// QA-310: a path-only include (no host) does not put a typed target in
@@ -1900,18 +1934,18 @@ fn results_say_the_import_and_show_in_services_goes_there() {
         "{screen}"
     );
     assert!(screen.contains("(-oG)"), "the reason in full: {screen}");
-    assert!(!screen.contains("Show in Services"), "{screen}");
+    assert!(!screen.contains("Show in Map"), "{screen}");
     assert!(screen.lines().any(|l| l.contains("! done")), "{screen}");
 
     let mut app = results_of(imported_row(4, 2));
     let screen = app.screen();
     assert!(
-        screen.contains("Imported into Target › Services as job #4 nmap · 2 new hosts · 9"),
+        screen.contains("Imported into Map › surface as job #4 nmap · 2 new hosts"),
         "{screen}"
     );
     // The lens status line writes the hint in lower case.
-    assert!(screen.contains("s services"), "status hint: {screen}");
-    let (x, y) = app.find_text("[ Show in Services ]");
+    assert!(screen.contains("s Map"), "status hint: {screen}");
+    let (x, y) = app.find_text("[ Show in Map ]");
     app.click(x + 2, y);
     assert_eq!(app.active(), ToolId::Target);
     // The lens draws the hosts and their services on Map › surface.
@@ -2375,6 +2409,29 @@ fn hostile_live_lines_are_drawn_escaped() {
 // ---- HEXE's browser (Q10, note §11 T9) -----------------------------------
 
 fn browser_plan() -> crate::engine::browser::BrowserPlanView {
+    let mut plan = browser_plan_flat();
+    // Hexglass's three flags, as core groups them.
+    let argv = plan.argv.clone();
+    let start = argv.find(" --disable-extensions-except=").unwrap();
+    let end = argv.find(" http://hexe/").unwrap();
+    plan.grouped = hexe_core::browser::args::GroupedArgv {
+        text: format!("{}{}", &argv[..start], &argv[end..]),
+        group: Some(hexe_core::browser::args::ArgvGroup {
+            label: "Hexglass 0.1".into(),
+            flags: argv[start + 1..end].split(' ').map(String::from).collect(),
+            at: start,
+        }),
+    };
+    plan
+}
+
+fn browser_plan_flat() -> crate::engine::browser::BrowserPlanView {
+    let mut plan = browser_plan_raw();
+    plan.grouped.text = plan.argv.clone();
+    plan
+}
+
+fn browser_plan_raw() -> crate::engine::browser::BrowserPlanView {
     crate::engine::browser::BrowserPlanView {
         id: 3,
         browser: "/usr/lib/chromium/chromium · Chromium 156.0.8078.79 built on Debian".into(),
@@ -2385,6 +2442,7 @@ fn browser_plan() -> crate::engine::browser::BrowserPlanView {
                 Chromium shows a flag warning bar"
             .into(),
         scope: "refused (3 include rules)".into(),
+        extension: "Hexglass 0.1 · channel 127.0.0.1:41874".into(),
         warnings: vec![
             "/usr/bin/chromium is a launcher script that adds flags of its own; HEXE starts \
              the browser binary directly"
@@ -2394,8 +2452,14 @@ fn browser_plan() -> crate::engine::browser::BrowserPlanView {
                --user-data-dir=/home/u/.local/share/hexe/projects/acme/browser/profile \
                --proxy-server=http://127.0.0.1:41873 \
                --ignore-certificate-errors-spki-list=q83vEjRWeJA= --disable-quic \
-               '--proxy-bypass-list=<-loopback>' http://hexe/"
+               --disable-extensions-except=/home/u/.local/share/hexe/projects/acme/browser/profile/hexglass \
+               --load-extension=/home/u/.local/share/hexe/projects/acme/browser/profile/hexglass \
+               '--proxy-bypass-list=<-loopback>;127.0.0.1:41874' http://hexe/"
             .into(),
+        grouped: hexe_core::browser::args::GroupedArgv {
+            text: String::new(),
+            group: None,
+        },
     }
 }
 
@@ -2433,6 +2497,49 @@ fn browser_confirm_dialog_shows_the_whole_argv() {
         assert!(screen.contains("Launch"), "{screen}");
         assert_screen!(app, "browser_confirm");
     }
+}
+
+/// `docs/ux/browser.md` "Hexglass flags as one group": the token stands in
+/// for the three flags (no `Extension` row, no scroll at 80x24); `x` and a
+/// click on the token show them (the body then scrolls with the group row
+/// in view) and hide them again; Launch works either way.
+#[test]
+fn browser_confirm_groups_hexglass_flags() {
+    use crate::engine::browser::BrowserNotice;
+    let mut app = App::sized(80, 24);
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.notice(EngineNotice::Browser(BrowserNotice::Planned(Box::new(
+        browser_plan(),
+    ))));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("[Hexglass 0.1 · 3 flags ▸]"), "{screen}");
+    assert!(!screen.contains("Extension"), "{screen}");
+    assert!(!screen.contains("--load-extension"), "{screen}");
+    assert!(!screen.contains('▼'), "the collapsed argv fits: {screen}");
+    assert!(screen.contains("x flags"), "{screen}");
+    app.keys("x");
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("▾ Hexglass 0.1"), "{screen}");
+    assert!(screen.contains("--load-extension="), "{screen}");
+    assert_screen!(app, "browser_confirm_group_open");
+    // A click on the token closes it again.
+    let at = app.find(|t| {
+        matches!(t, crate::hit::HitTarget::ReleaseButton(a)
+            if **a == Action::DialogExpandGroup)
+    });
+    app.click(at.0, at.1);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("[Hexglass 0.1 · 3 flags ▸]"), "{screen}");
+    // Without Hexglass the `Extension` row says why, and nothing groups.
+    let mut flat = browser_plan_flat();
+    flat.extension = "off ([browser] extension = false)".into();
+    let d = super::browser::plan_dialog(&flat);
+    assert!(d.message.iter().any(|m| m.starts_with("Extension off")));
+    assert_eq!(d.group_expanded(), None);
+    assert!(!d.keys.contains("flags"));
 }
 
 #[test]
@@ -2621,9 +2728,12 @@ fn browser_strip_says_upstream_is_unverified() {
 #[test]
 fn browser_confirm_dialog_warns_about_a_branded_build() {
     use crate::engine::browser::BrowserNotice;
-    let mut plan = browser_plan();
+    // Chrome never loads Hexglass, so nothing groups.
+    let mut plan = browser_plan_flat();
     plan.browser = "/opt/google/chrome/chrome · Google Chrome 156.0.8078.79".into();
     plan.warnings = vec![hexe_core::browser::locate::branded_warning("Google Chrome")];
+    // D12: Google Chrome ignores --load-extension; the line says why.
+    plan.extension = hexe_core::browser::launch::EXTENSION_ON_CHROME.into();
     let mut app = App::sized(80, 24);
     app.act(Action::SelectTab(ToolId::Tools.tab()));
     app.notice(EngineNotice::Browser(BrowserNotice::Planned(Box::new(
@@ -2632,6 +2742,7 @@ fn browser_confirm_dialog_warns_about_a_branded_build() {
     app.settle();
     let screen = app.screen();
     assert!(screen.contains("Branded build"), "{screen}");
+    assert!(screen.contains("unavailable on Chrome"), "{screen}");
     assert_screen!(app, "browser_confirm_branded");
 }
 
@@ -2971,7 +3082,10 @@ fn a_wide_cidr_is_called_out_and_cancel_is_the_default() {
                 "Not in scope: 127.0.0.1/0 · runs only if you confirm (recorded)"
             );
         }
-        assert!(d.extras.is_empty(), "no Add to scope for a block");
+        assert!(
+            d.extras.iter().all(|x| x.label != "Add to scope"),
+            "no Add to scope for a block"
+        );
         assert!(port.submitted.borrow().is_empty());
         // Enter alone cancels.
         let mut copy = d.clone();
@@ -3140,12 +3254,20 @@ fn the_empty_state_does_not_advertise_tools_that_are_not_installed() {
 fn the_out_of_scope_review_offers_add_to_scope_and_runs_nothing() {
     let (mut j, port, reqs) = review_of(Arc::new(AlwaysConfirm), "127.0.0.1");
     let d = dialog(&reqs).expect("the review").clone();
-    assert_eq!(d.extras.len(), 1);
-    assert_eq!(d.extras[0].label, "Add to scope");
+    // PT-G2.3: `Edit command…` first, then `Add to scope`.
+    let labels: Vec<&str> = d.extras.iter().map(|x| x.label.as_str()).collect();
+    assert_eq!(labels, ["Edit…", "Add to scope"]);
+    // The four buttons fit: the review can be confirmed at 80×24 and 60×16.
+    for (w, h) in [(80, 24), (60, 16)] {
+        assert!(
+            crate::ui::overlay::dialog_fits(&d, Rect::new(0, 0, w, h)),
+            "{w}×{h}"
+        );
+    }
     assert_eq!(d.keys, "Tab, Enter runs it · A adds to scope · Esc cancels");
     assert_eq!(d.selected, Button::Cancel);
     let mut cx = ToolCx::default();
-    j.on_dialog_extra(d.id, 0, &mut cx);
+    j.on_dialog_extra(d.id, 1, &mut cx);
     let reqs = cx.take_requests();
     assert!(
         matches!(reqs.as_slice(), [AppRequest::IncludeHost(h)] if h == "127.0.0.1"),
@@ -3157,9 +3279,13 @@ fn the_out_of_scope_review_offers_add_to_scope_and_runs_nothing() {
     );
     assert!(port.submitted.borrow().is_empty(), "nothing ran");
     assert!(j.form.is_some(), "the form stays for the next review");
-    // An in-scope review has no such button.
+    // An in-scope review has no such button (only `Edit command…`).
     let (_, _, reqs) = review_of(Arc::new(AlwaysAllow), "127.0.0.1");
-    assert!(dialog(&reqs).expect("the review").extras.is_empty());
+    let extras = &dialog(&reqs).expect("the review").extras;
+    assert!(
+        extras.iter().all(|x| x.label != "Add to scope"),
+        "{extras:?}"
+    );
 }
 
 /// CQ-6 (review): a custom `[tools.<id>]` the registry has no entry for
@@ -3469,4 +3595,245 @@ fn i2_a_tls_result_row_lists_names_and_issues_by_severity() {
         hostile,
     ))));
     assert!(!shown.contains('\u{1b}'), "{shown}");
+}
+
+/// A Jobs-form ffuf job whose results were filed into the Map (playtest
+/// F4): three URLs on a new service, one origin kept in the job.
+fn filed_row(id: i64) -> JobSummary {
+    let mut r = row(id, JobState::Done, "ffuf", "https://app.example/FUZZ");
+    r.results = 4;
+    r.import = Some(hexe_core::jobs::JobImport::Filed(
+        hexe_core::jobs::MapFiled {
+            urls: 3,
+            services: 1,
+            services_new: 1,
+            hosts_new: 1,
+            skipped: 1,
+            skipped_origins: vec![hexe_core::assets::OriginCount {
+                origin: "evil.example:80".into(),
+                urls: 1,
+            }],
+            entry: Some(hexe_core::jobs::MapEntry {
+                host: "app.example".into(),
+                port: Some(443),
+            }),
+            ..Default::default()
+        },
+    ));
+    r
+}
+
+/// Jobs with `r` selected and its Results shown, in an app of `w`×`h`.
+fn results_app(r: JobSummary, w: u16, h: u16) -> App {
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let mut j = Jobs {
+        clock: at(1_700_000_000 + 600),
+        ..Jobs::default()
+    };
+    notice(&mut j, changed(r.clone()), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::Results), Some(&port));
+    let rec = JobRecord {
+        summary: r,
+        argv_redacted: vec!["ffuf".into()],
+        output: Vec::new(),
+        parsed: Vec::new(),
+        transcript: Vec::new(),
+        spec: None,
+    };
+    notice(
+        &mut j,
+        EngineNotice::Jobs {
+            request: u64::try_from(port.calls().len()).unwrap_or(0),
+            result: Ok(JobsReply::Record(Box::new(rec))),
+        },
+        Some(&port),
+    );
+    let mut app = App::sized(w, h);
+    app.install(Box::new(j));
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.settle();
+    app
+}
+
+/// Playtest F4: Results says what went into the Map and `[ Show in Map ]`
+/// (click, `s`, Enter on Results, the row menu) goes back to its row.
+#[test]
+fn f4_filed_results_say_so_and_show_in_map_goes_there() {
+    let app = results_app(filed_row(6), 120, 30);
+    let screen = app.screen();
+    assert!(
+        screen.contains("In the Map · 3 URLs · 1 new host · 1 new service"),
+        "{screen}"
+    );
+    assert!(screen.contains("evil.example:80 (1)"), "{screen}");
+    let mut app = results_app(filed_row(6), 120, 30);
+    let (x, y) = app.find_text("[ Show in Map ]");
+    app.click(x + 2, y);
+    assert_eq!(app.active(), ToolId::Target);
+    let mut app = results_app(filed_row(6), 120, 30);
+    app.keys("s");
+    assert_eq!(app.active(), ToolId::Target);
+    let mut app = results_app(filed_row(6), 120, 30);
+    app.act(Action::FocusNext);
+    app.act(Action::Confirm);
+    assert_eq!(app.active(), ToolId::Target);
+    // The request names the row: the service on its host.
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let mut j = Jobs::default();
+    notice(&mut j, changed(filed_row(6)), Some(&port));
+    let mut cx = ToolCx::default();
+    j.handle_with(&Action::Jobs(JobsCmd::ShowInServices), Some(&port), &mut cx);
+    let reqs = cx.take_requests();
+    assert!(
+        reqs.iter().any(|r| matches!(r, AppRequest::ShowGraphNode(n)
+            if **n == hexe_core::graph::NodeId::Service { host: "app.example".into(), port: 443 })),
+        "{reqs:?}"
+    );
+    // A job that filed nothing has the row disabled and says so.
+    let mut j = Jobs::default();
+    notice(
+        &mut j,
+        changed(row(7, JobState::Done, "ffuf", "x")),
+        Some(&port),
+    );
+    let mut cx = ToolCx::default();
+    j.handle_with(&Action::Jobs(JobsCmd::ShowInServices), Some(&port), &mut cx);
+    assert_eq!(
+        toasts(&cx.take_requests()),
+        ["This job put nothing in the Map"]
+    );
+}
+
+/// Playtest F4: the filed Results head at 80×24 and wide.
+#[test]
+fn f4_jobs_results_filed_snapshots() {
+    let app = results_app(filed_row(6), 80, 24);
+    assert_screen!(app, "jobs_results_f4_filed");
+    let app = results_app(filed_row(6), 160, 45);
+    assert_screen!(app, "jobs_results_f4_filed");
+}
+
+/// Playtest F4: a Map card's job row opens that job: selected, Output
+/// shown, the table focused; one the list lacks says so; one asked for
+/// before the list came is selected when it does.
+#[test]
+fn f4_show_job_selects_that_job_with_its_output() {
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let mut j = Jobs::default();
+    for id in 1..=3 {
+        notice(
+            &mut j,
+            changed(row(id, JobState::Done, "ffuf", "x")),
+            Some(&port),
+        );
+    }
+    j.loaded = true;
+    act(&mut j, Action::Jobs(JobsCmd::Results), Some(&port));
+    let mut cx = ToolCx::default();
+    assert!(crate::tools::ToolView::receive(
+        &mut j,
+        &AppRequest::ShowJob(JobId(2)),
+        &mut cx
+    ));
+    assert_eq!(j.selected, Some(JobId(2)));
+    assert_eq!(j.lower, Lower::Output);
+    assert_eq!(j.panes.focus(), TABLE);
+    let mut cx = ToolCx::default();
+    crate::tools::ToolView::receive(&mut j, &AppRequest::ShowJob(JobId(42)), &mut cx);
+    assert_eq!(
+        toasts(&cx.take_requests()),
+        ["Job #42 is not in the Jobs list"]
+    );
+    assert_eq!(j.selected, Some(JobId(2)));
+    // Before the first list: asked for, then selected when it lands.
+    let mut j = Jobs::default();
+    let mut cx = ToolCx::default();
+    j.show_job(JobId(3), Some(&port), &mut cx);
+    assert_eq!(j.want, Some(JobId(3)));
+    let list = EngineNotice::Jobs {
+        request: u64::try_from(port.calls().len()).unwrap_or(0),
+        result: Ok(JobsReply::List(vec![
+            row(3, JobState::Done, "ffuf", "x"),
+            row(2, JobState::Done, "ffuf", "x"),
+        ])),
+    };
+    notice(&mut j, list, Some(&port));
+    assert_eq!(j.selected, Some(JobId(3)));
+    assert_eq!(j.want, None);
+}
+
+// ---- PT-G2.2: subfinder's All sources checkbox (user decision B5) ------------
+
+/// PT-G2.2: subfinder in Run a tool shows `[x] All sources (slower)`,
+/// ticked by default (`-all` in the command); a click clears it and the
+/// command shown first has no `-all`; Space ticks it again.
+#[test]
+fn g22_subfinder_all_sources_is_a_visible_checkbox_ticked_by_default() {
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let review = |j: &mut Jobs| {
+        let reqs = act(j, Action::Confirm, Some(&port));
+        let d = dialog(&reqs).expect("the command is shown first");
+        let shown = d.message[0].clone();
+        j.questions.answer(d.id);
+        shown
+    };
+    let mut j = Jobs::default();
+    act(&mut j, Action::Jobs(JobsCmd::New), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::FormTool(2)), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::FormField(1)), Some(&port));
+    type_in(&mut j, "example.com");
+    assert!(j.form.as_ref().unwrap().all_sources);
+    assert_eq!(review(&mut j), "subfinder -d example.com -all -oJ -silent");
+    // The click: focus and clear.
+    act(&mut j, Action::Jobs(JobsCmd::FormCheck), Some(&port));
+    let f = j.form.as_ref().unwrap();
+    assert!(!f.all_sources);
+    assert_eq!(f.focus, super::form::FormFocus::AllSources);
+    assert_eq!(review(&mut j), "subfinder -d example.com -oJ -silent");
+    // Space ticks it again.
+    act(
+        &mut j,
+        Action::Key(KeyChord::new(Mods::NONE, Key::Char(' '))),
+        Some(&port),
+    );
+    assert!(j.form.as_ref().unwrap().all_sources);
+    assert_eq!(review(&mut j), "subfinder -d example.com -all -oJ -silent");
+    // Another tool has no checkbox: the click is a no-op there.
+    act(&mut j, Action::Jobs(JobsCmd::FormTool(0)), Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::FormCheck), Some(&port));
+    assert!(j.form.as_ref().unwrap().all_sources);
+    assert_ne!(
+        j.form.as_ref().unwrap().focus,
+        super::form::FormFocus::AllSources
+    );
+}
+
+/// PT-G2.2: the checkbox by keys and mouse in the app, at 80×24 and wide.
+#[test]
+fn g22_snapshot_subfinder_form() {
+    for (w, h) in [(80, 24), (160, 45)] {
+        let mut app = App::sized(w, h);
+        app.act(Action::SelectTab(ToolId::Tools.tab()));
+        app.keys("n");
+        // The chip (the empty state's line names subfinder too).
+        let (x, y) = app.find_text("subfinder   sslscan");
+        app.click(x + 1, y);
+        let (x, y) = app.find_text("Target");
+        app.click(x + 12, y);
+        app.type_text("example.com");
+        let screen = app.screen();
+        assert!(screen.contains("Sources"), "{screen}");
+        assert!(screen.contains("[x] All sources (slower)"), "{screen}");
+        assert!(!screen.contains("Wordlist"), "{screen}");
+        // A click on the checkbox clears it and shows its help.
+        let (x, y) = app.find_text("[x] All sources");
+        app.click(x + 1, y);
+        let screen = app.screen();
+        assert!(screen.contains("[ ] All sources (slower)"), "{screen}");
+        assert!(
+            screen.contains("-all asks every passive source"),
+            "{screen}"
+        );
+        assert_screen!(app, "jobs_form_subfinder");
+    }
 }

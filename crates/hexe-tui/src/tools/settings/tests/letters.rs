@@ -71,31 +71,21 @@ fn a_letter_opens_its_section_and_focuses_the_settings() {
 
 #[test]
 fn from_the_navigation_menu_the_next_key_is_a_section_letter() {
-    for lens in [false, true] {
-        let dir = dir_with(None);
-        let (mut app, _f) = app_on(dir.path(), 100, 30);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        // From another tool, then fields focus in Settings remembered.
-        open(&mut app, SectionId::Proxy);
-        app.act(Action::SelectTab(ToolId::Proxy.tab()));
-        app.settle();
-        app.keys("ctrl+g");
-        assert!(
-            matches!(app.state.overlay, Some(Overlay::Quick(_))),
-            "lens {lens}"
-        );
-        app.keys("e");
-        assert_eq!(app.active(), ToolId::Settings, "lens {lens}");
-        assert_eq!(app.chain(), SECTIONS_CHAIN, "lens {lens}");
-        app.keys("c");
-        assert_eq!(focused_title(&app), "Clipboard", "lens {lens}");
-        assert_eq!(app.chain(), FIELDS_CHAIN, "lens {lens}");
-    }
+    let dir = dir_with(None);
+    let (mut app, _f) = app_on(dir.path(), 100, 30);
+    app.lens();
+    // From another tool, then fields focus in Settings remembered.
+    open(&mut app, SectionId::Proxy);
+    app.act(Action::SelectTab(ToolId::Proxy.tab()));
+    app.settle();
+    app.keys("ctrl+g");
+    assert!(matches!(app.state.overlay, Some(Overlay::Quick(_))), "lens");
+    app.keys("e");
+    assert_eq!(app.active(), ToolId::Settings, "lens");
+    assert_eq!(app.chain(), SECTIONS_CHAIN, "lens");
+    app.keys("c");
+    assert_eq!(focused_title(&app), "Clipboard", "lens");
+    assert_eq!(app.chain(), FIELDS_CHAIN, "lens");
 }
 
 #[test]

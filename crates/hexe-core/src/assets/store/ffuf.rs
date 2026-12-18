@@ -36,11 +36,11 @@ use crate::tools::{parse_ffuf_json, redact_ffuf_command_line, FfufReport};
 pub const FFUF_SOURCE: &str = "ffuf import";
 
 /// `(canonical host, port)` → the TCP service a URL there belongs to.
-type ServiceMap = HashMap<(String, u16), i64>;
+pub(super) type ServiceMap = HashMap<(String, u16), i64>;
 
 /// Every TCP service by each of its host's addresses and validated names
 /// (the oldest service wins a shared name).
-fn service_map(tx: &Transaction<'_>) -> AssetsResult<ServiceMap> {
+pub(super) fn service_map(tx: &Transaction<'_>) -> AssetsResult<ServiceMap> {
     let rows: Vec<(i64, i64, i64)> = {
         let mut stmt =
             tx.prepare("SELECT id, host, port FROM services WHERE proto = 'tcp' ORDER BY id")?;

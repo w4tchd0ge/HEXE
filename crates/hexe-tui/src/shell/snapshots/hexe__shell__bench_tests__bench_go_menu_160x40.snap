@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/shell/bench_tests.rs
-assertion_line: 138
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
@@ -14,26 +13,26 @@ expression: app.screen()
   Jobs         0 │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
                  │                                  ┃  Lenses                     Tools and pages         ┃                                                     
                  │                                  ┃▸ Traffic              –     Recast                  ┃    No request selected                              
-  Bench          │                                  ┃  Held                 0     Ritual                  ┃Select one in HTTP history                           
+  Bench          │                                  ┃  Held                 0     Ritual                  ┃   Select one in Traffic                             
   Recast       0 │                                  ┃  Map                  0     Transmuter              ┃trl+R Recast · Alt+I Ritual                          
   Ritual       0 │                                  ┃  Findings             –     Scry                    ┃                                                     
   Scanner      0 │                                  ┃  Signals              0     v HEXE's browser        ┃                                                     
-                 │                                  ┃  Jobs                 0     Settings                ┃                                                     
-                 │                                  ┃  Apprentice           0     Extensions              ┃                                                     
+                 │                                  ┃  Jobs                 0     Dashboard               ┃                                                     
+                 │                                  ┃  Apprentice           0     Settings                ┃                                                     
+                 │                                  ┃                             Extensions              ┃                                                     
+                 │                        No traffic┃  Learn                                              ┃                                                     
+                 │             Point your browser at┃  k Start the tutorial       Bench                   ┃                                                     
+                 │     Get the CA certificate at htt┃  b Practice tasks           1 Recast               0┃─────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles ┃  w Open example project     2 Ritual               0┃                                                     
+                 │         Select a row · . pivots t┃                             3 Scanner              0┃                                                     
                  │                                  ┃                                                     ┃                                                     
-                 │                        No traffic┃  Learn                      Bench                   ┃                                                     
-                 │             Point your browser at┃  k Start the tutorial       1 Recast               0┃                                                     
-                 │     Get the CA certificate at htt┃  b Practice tasks           2 Ritual               0┃─────────────────────────────────────────────────────
-                 │                   Ctrl+T toggles ┃  w Open example project     3 Scanner              0┃                                                     
-                 │         Select a row · . pivots t┃                                                     ┃                                                     
                  │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
-                 │                                                              │                                                                               
                  │                                                              │                             No response selected                              
-                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                             Select one in Traffic                             
   Apprentice   0 │                                                              │                                                                               
   ○ off          │                                                              │                                                                               
                  │                                                              │                                                                               

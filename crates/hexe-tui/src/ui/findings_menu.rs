@@ -121,9 +121,22 @@ pub fn render(
         )]),
         max,
     );
-    match m.view {
+    let shown = match m.view {
         View::List => render_list(state, m, inner, frame, hits),
         View::Detail => render_detail(state, m, inner, frame),
+    };
+    // A3: the list's or the detail's scroll bar, on the right border.
+    if let Some((total, top)) = shown {
+        crate::ui::kit::scrollbar::overlay(
+            rect,
+            inner,
+            0,
+            total,
+            top,
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
     }
 }
 
@@ -161,18 +174,19 @@ fn hints(state: &AppState, m: &FindingsMenu) -> String {
     parts.join(&format!(" {dot} "))
 }
 
-/// The list rows, or the empty or loading state.
+/// The list rows, or the empty or loading state; the rows and the first
+/// one shown, when there are rows.
 fn render_list(
     state: &AppState,
     m: &FindingsMenu,
     inner: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
-) {
+) -> Option<(usize, usize)> {
     let theme = &state.theme;
     let buf = frame.buffer_mut();
     if inner.height == 0 || inner.width == 0 {
-        return;
+        return None;
     }
     if m.rows.is_empty() {
         let lines = if m.loaded {
@@ -193,7 +207,7 @@ fn render_list(
             );
             y = y.saturating_add(1);
         }
-        return;
+        return None;
     }
     let visible = usize::from(inner.height);
     let top = m.top.min(m.rows.len().saturating_sub(visible));
@@ -209,6 +223,7 @@ fn render_list(
         buf.set_line(inner.x, y, &line, inner.width);
         hits.push(rect, HitTarget::MenuRow { level: 0, row: i });
     }
+    Some((m.rows.len(), top))
 }
 
 /// One list row: `▸•HIGH  active   title…   host/path`.
@@ -407,10 +422,16 @@ fn message_lines(msg: &HttpMessage, state: &AppState, cols: u16) -> Vec<Line<'st
     out
 }
 
-/// The detail view, from its scroll position.
-fn render_detail(state: &AppState, m: &FindingsMenu, inner: Rect, frame: &mut Frame) {
+/// The detail view, from its scroll position; its lines and the first one
+/// shown.
+fn render_detail(
+    state: &AppState,
+    m: &FindingsMenu,
+    inner: Rect,
+    frame: &mut Frame,
+) -> Option<(usize, usize)> {
     if inner.height == 0 || inner.width < 3 {
-        return;
+        return None;
     }
     let cols = inner.width.saturating_sub(2);
     let lines = detail_lines(state, m, cols);
@@ -425,4 +446,5 @@ fn render_detail(state: &AppState, m: &FindingsMenu, inner: Rect, frame: &mut Fr
         let y = inner.y + u16::try_from(i).unwrap_or(0);
         buf.set_line(inner.x.saturating_add(1), y, line, cols);
     }
+    Some((lines.len(), top))
 }

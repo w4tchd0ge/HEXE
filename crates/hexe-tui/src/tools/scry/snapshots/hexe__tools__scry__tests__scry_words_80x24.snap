@@ -26,4 +26,4 @@ expression: app.screen()
                                         │                                       
                                         │                                       
                                         │                                       
- Scry │ Intercept off ✓ 2 differences · A… · ^G go to · ^P palette · Space menu
+ Scry             ✓ 2 differences · Alt+→ steps through · ^G go to · ^P palette

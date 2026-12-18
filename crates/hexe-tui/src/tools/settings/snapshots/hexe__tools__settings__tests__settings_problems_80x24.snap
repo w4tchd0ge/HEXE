@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 557
+assertion_line: 648
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ ▸   Problems   2 │┃ ▸ ! config.toml:4  unknown key `mouse.colour` ignored    ┃
-│   Proxy          │┃   ! config.toml:2  [ui] theme `sepia` is not auto, graph…┃
-│   Scope          │┃                                                          ┃
-│   Browser        │┃                                                          ┃
-│   Display     •1 │┃                                                          ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃ config.toml:4 · Enter goes to Mouse › mouse.colour ──────┃
-│   Keymap         │┃ unknown key `mouse.colour` ignored                       ┃
-│ ── read-only ──  │┃                                                          ┃
-└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off ! Config: config.toml: unknown key `mouse.colour` ig…
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ▸   Problems     2█│ ▸ ! config.toml:4  unknown key `mouse.colour` ignored     
+   Proxy           █│   ! config.toml:2  [ui] theme `sepia` is not auto, graphi…
+   Scope           █│                                                           
+   Browser         █│                                                           
+   Display       •1█│                                                           
+   Mouse           █│                                                           
+   Clipboard       █│                                                           
+   Render          █│                                                           
+   Oracle          █│                                                           
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial       │                                                           
+   Logging          │ config.toml:4 · Enter goes to Mouse › mouse.colour ───────
+   Keymap           │ unknown key `mouse.colour` ignored                        
+ ── read-only ──    │                                                           
+ Settings ! Config: config.toml: unknown … · ^G go to · ^P palette · M-; menu

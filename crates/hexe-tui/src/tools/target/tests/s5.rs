@@ -36,13 +36,7 @@ fn services() -> Target {
 }
 
 fn select_key(t: &mut Target, key: Key) {
-    let i = t
-        .services
-        .rows()
-        .iter()
-        .position(|r| r.key == key)
-        .unwrap_or_else(|| panic!("{key:?} not shown"));
-    t.services.select(i);
+    super::s3::select_svc_key(t, key);
 }
 
 /// The Services Target with 443/tcp (`ssl/http` on 192.0.2.10, named
@@ -186,7 +180,13 @@ fn example_request_opens_a_recast_tab_and_sends_nothing() {
         .calls()
         .iter()
         .any(|c| matches!(c, Call::JobsSubmit(..) | Call::AssetsReplay(_))));
-    // 80/tcp: plain http, no default port in Host.
+    // 80/tcp: plain http, no default port in Host (open here: the Map
+    // hides closed ports).
+    let (hosts, mut svcs) = fixture::data();
+    for s in svcs.iter_mut().filter(|s| s.id == ServiceId(11)) {
+        s.state = "open".into();
+    }
+    t.services.set_data(hosts, svcs);
     select_key(&mut t, Key::Service(ServiceId(11)));
     let reqs = act(&mut t, &api, Action::SendToRecast);
     let [AppRequest::Run(run)] = reqs.as_slice() else {
@@ -199,23 +199,6 @@ fn example_request_opens_a_recast_tab_and_sends_nothing() {
     select_key(&mut t, Key::Service(ServiceId(10)));
     let reqs = act(&mut t, &api, Action::SendToRecast);
     assert_eq!(toasts(&reqs), ["Not an HTTP service"]);
-}
-
-#[test]
-fn ctrl_r_in_the_real_app_opens_recast_without_sending() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut t = on_tls();
-    t.services_panes.set_focus(SVC_TREE);
-    let mut app = classic_app_with(t, 120, 40);
-    app.keys("ctrl+r");
-    // L7: the template is built by the engine, absent in this harness;
-    // what matters here is that nothing is sent and the tool stays.
-    assert!(
-        app.toast().contains("engine is still starting"),
-        "{}",
-        app.toast()
-    );
-    assert_eq!(app.active(), ToolId::Target, "never switches tools");
 }
 
 // ---- the menu -----------------------------------------------------------------
@@ -453,7 +436,8 @@ mod svc_menu_reason {
 fn results_load_show_escaped_and_refresh_when_a_job_ends() {
     let api = Fake::default();
     let mut t = on_tls();
-    t.sync(Some(&api), Instant::now());
+    // ST0.c: the Map loads them when the service's `r` menu opens.
+    super::s3::r_menu(&mut t, Some(&api));
     assert!(api.calls().contains(&Call::AssetsResults(TLS_SVC)));
     // While loading, the URLs row says so.
     assert_eq!(
@@ -562,6 +546,10 @@ fn results_load_show_escaped_and_refresh_when_a_job_ends() {
         urls: None,
     };
     notice(&mut t, &api, EngineNotice::JobChanged(Box::new(job)));
+    // ST0.c: dropped at once; the Map reads them again when the service's
+    // `r` menu next opens.
+    assert_eq!(t.services.results(TLS_SVC), None);
+    super::s3::r_menu(&mut t, Some(&api));
     assert!(api.calls().contains(&Call::AssetsResults(TLS_SVC)));
 }
 
@@ -851,143 +839,6 @@ fn tls_finding_is_prefilled_and_created_without_a_confirm() {
     assert_eq!(same.draft("tester").title, draft.title);
 }
 
-#[test]
-fn alt_f_in_services_records_the_tls_result() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut t = on_tls();
-    t.services.set_results(TLS_SVC, results());
-    t.services_panes.set_focus(SVC_TREE);
-    let mut app = classic_app_with(t, 120, 40);
-    app.keys("alt+f");
-    assert!(
-        !app.toast().contains("Nothing to record"),
-        "{}",
-        app.toast()
-    );
-    assert_eq!(app.active(), ToolId::Target, "never switches tools");
-}
-
-// ---- mouse and snapshots ---------------------------------------------------------
-
-#[test]
-fn the_detail_buttons_and_the_menu_work_by_mouse() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut t = on_tls();
-    t.services.set_results(TLS_SVC, results());
-    let mut app = classic_app_with(t, 120, 40);
-    let (x, y) = app.find_text(svc_render::TLS_FINDING_BUTTON);
-    app.click(x + 2, y);
-    assert!(!app
-        .screen()
-        .contains("Create a finding from this TLS result?"));
-    assert!(
-        !app.toast().contains("Nothing to record"),
-        "{}",
-        app.toast()
-    );
-    // Right click on the service row: the S5 rows are there, once each.
-    let (x, y) = app.find_text("443/tcp");
-    app.right_click(x, y);
-    let screen = app.screen();
-    assert!(
-        screen.contains("Send example request to Recast"),
-        "{screen}"
-    );
-    assert!(!screen.contains("Run scan profile"), "{screen}");
-    let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
-        panic!("no menu");
-    };
-    let labels: Vec<&str> = m.entries().iter().map(Entry::label).collect();
-    // The tool's own finding row replaces the app's pair (no duplicate).
-    assert_eq!(
-        labels
-            .iter()
-            .filter(|l| l.starts_with("Create finding"))
-            .count(),
-        1,
-        "{labels:?}"
-    );
-    assert!(!labels.contains(&"Add as evidence to…"), "{labels:?}");
-    assert!(labels.contains(&TLS_ROW), "{labels:?}");
-}
-
-#[test]
-fn snapshots_s5() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = on_tls();
-        t.services.set_observations(TLS_SVC, Vec::new());
-        t.services.set_results(TLS_SVC, results());
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        assert!(!app.screen().contains('\u{1b}'));
-        assert_screen!(app, "target_services_s5_tls");
-        let mut t = on_tls();
-        t.services.set_results(TLS_SVC, results());
-        select_key(
-            &mut t,
-            Key::Group(TLS_SVC, crate::tools::target::services::Group::Urls),
-        );
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        assert_screen!(app, "target_services_s5_urls");
-    }
-}
-
-/// On 443/tcp with a replay of its hits running.
-fn replaying(api: &Fake) -> Target {
-    let mut t = on_tls();
-    t.services.set_results(TLS_SVC, results());
-    *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("www.example").unwrap());
-    let reqs = act(&mut t, api, Action::Target(TargetCmd::ServicesReplayHits));
-    let id = dialog(&reqs).id;
-    answer(&mut t, api, id, true);
-    assert!(t.services.is_replaying(TLS_SVC));
-    t
-}
-
-/// §15.14 #10: the common menu (no ffuf, no sslscan yet), the replay
-/// confirm with skipped and over-cap lines, and a replay in flight, at
-/// the smallest size.
-#[test]
-fn snapshots_s5_80x24() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut t = on_tls();
-    t.services.set_results(TLS_SVC, Results::default());
-    t.services_panes.set_focus(SVC_TREE);
-    let mut app = classic_app_with(t, 80, 24);
-    app.keys("alt+m");
-    app.settle();
-    assert_screen!(app, "target_services_s5_menu_empty");
-
-    let api = Fake::default();
-    let mut t = on_tls();
-    many_hits(&mut t, &api, 600);
-    let reqs = act(&mut t, &api, Action::Target(TargetCmd::ServicesReplayHits));
-    let d = dialog(&reqs).clone();
-    let mut app = classic_app_with(t, 80, 24);
-    app.request(AppRequest::Confirm(Box::new(d)));
-    app.settle();
-    assert_screen!(app, "target_services_s5_replay_confirm");
-
-    // In flight: the URLs row and its detail, then the menu.
-    let api = Fake::default();
-    let mut t = replaying(&api);
-    select_key(
-        &mut t,
-        Key::Group(TLS_SVC, crate::tools::target::services::Group::Urls),
-    );
-    t.services_panes.set_focus(SVC_TREE);
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    assert_screen!(app, "target_services_s5_replaying");
-    let mut t = replaying(&api);
-    t.services_panes.set_focus(SVC_TREE);
-    let mut app = classic_app_with(t, 80, 24);
-    app.keys("alt+m");
-    app.settle();
-    assert_screen!(app, "target_services_s5_replaying_menu");
-}
 // ---- playtest I2 / I3: certificate names and the hosts-file copies -----------
 
 /// [`results`] whose certificate has `subject` and `alt` names.

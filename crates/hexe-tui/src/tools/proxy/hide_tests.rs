@@ -90,30 +90,18 @@ const KEPT: [i64; 5] = [1, 2, 3, 11, 12];
 /// unanswered request stay, and the count says how many of how many.
 #[test]
 fn a_fresh_view_hides_the_default_list_and_keeps_scripts() {
-    // ST0.b: classic-only, delete with the classic shell (the classic bar's half; the lens line is the_lens_line_shows_the_chip_and_the_count)
     let all = asset_rows();
     let fake = Fake::default();
     let p = fresh("", &all, &fake);
     let f = &p.table.filter;
     assert_eq!(f.hide, HideSet::DEFAULT);
     assert!(f.hides() && f.is_active() && !f.narrowed_by_hand());
-    assert!(!f.hide_static, "the static toggle is not what hides them");
+    assert!(
+        !f.query().hide_static,
+        "the static toggle is not what hides them"
+    );
     assert_eq!(shown(&p), KEPT);
     assert_eq!((p.table.matched(), p.table.total()), (Some(5), Some(12)));
-
-    // Classic: the chip is on and the title names the classes.
-    let mut state = crate::testkit::classic_state(state_with(p));
-    let (screen, _) = draw(&mut state, 100, 30);
-    assert!(
-        screen.contains("HTTP history · 5 of 12 · hiding images, media, CSS, fonts, source maps"),
-        "{screen}"
-    );
-    assert!(screen.contains("5xx  hide:assets hide:static"), "{screen}");
-    assert!(!screen.contains("clear"), "the chip is its own off switch");
-    assert!(screen.contains("app.js") && !screen.contains("app.js.map"));
-    assert!(!screen.contains("site.css") && !screen.contains("logo.svg"));
-    // No snapshot of the classic bar (it is going away; the lens line has
-    // one below).
 }
 
 /// The lens shell: the `assets` chip on the context line, the honest count.
@@ -133,45 +121,6 @@ fn the_lens_line_shows_the_chip_and_the_count() {
         "the chip is its own off switch: {line}"
     );
     insta::assert_snapshot!("lens_hide_list_80x24", screen);
-}
-
-/// `[proxy] history_hide`: another list, and the empty one.
-#[test]
-fn the_config_list_replaces_the_default() {
-    // ST0.b: classic-only, delete with the classic shell (the classic history title)
-    let all = asset_rows();
-    let fake = Fake::default();
-    let p = fresh("[proxy]\nhistory_hide = [\"script\"]\n", &all, &fake);
-    assert_eq!(p.table.filter.hide, HideSet::of([HideClass::Script]));
-    assert_eq!(shown(&p), [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-
-    // Empty: nothing hidden, no chip, not a filter.
-    let fake = Fake::default();
-    let p = fresh("[proxy]\nhistory_hide = []\n", &all, &fake);
-    assert!(p.table.filter.hide.is_empty() && !p.table.filter.is_active());
-    assert_eq!(shown(&p).len(), 12);
-    let mut state = state_with(p);
-    let (lens, _) = draw(&mut state, 100, 30);
-    assert!(!lens.contains("assets"), "no chip: {lens}");
-    let mut state = crate::testkit::classic_state(state);
-    let (screen, _) = draw(&mut state, 100, 30);
-    assert!(!screen.contains("assets"), "{screen}");
-    assert!(screen.contains("HTTP history · 12 "), "{screen}");
-
-    // An unknown class is an error that names the choices.
-    let err = crate::config::from_sources(
-        std::path::Path::new("/nonexistent/hexe-test"),
-        &crate::config::Sources {
-            config: Some("[proxy]\nhistory_hide = [\"images\"]\n".to_owned()),
-            keymap: None,
-            theme: None,
-        },
-    )
-    .map(|_| ())
-    .unwrap_err()
-    .to_string();
-    assert!(err.contains("unknown class \"images\""), "{err}");
-    assert!(err.contains("sourcemap"), "{err}");
 }
 
 /// A reload: a changed list is applied at once (and asks again); the same
@@ -202,56 +151,6 @@ fn a_changed_list_applies_and_the_same_list_keeps_the_toggle() {
     assert!(!off.set_hide_list(HideSet::NONE));
 }
 
-/// By key (the action, as the palette or a bound key runs it): off shows
-/// every row, on hides them again; `clear` turns it off with the rest and
-/// the chip stays to turn it back on.
-#[test]
-fn the_action_turns_the_list_off_and_on_for_the_session() {
-    // ST0.b: classic-only, delete with the classic shell (the classic chip and title)
-    let all = asset_rows();
-    let fake = Fake::default();
-    let mut p = fresh("", &all, &fake);
-    let toggle = Action::History(HistoryAction::Filter(FilterToggle::HideList));
-    assert_eq!(toggle.id(), "history.filter.hide_list");
-
-    let mut cx = ToolCx::default();
-    p.handle_with(&toggle, Some(&fake), &mut cx);
-    serve(&mut p, &fake, &all);
-    assert_eq!(shown(&p).len(), 12, "everything is back");
-    assert!(!p.table.filter.is_active());
-    assert_eq!(p.table.matched(), Some(12));
-
-    p.handle_with(&toggle, Some(&fake), &mut cx);
-    serve(&mut p, &fake, &all);
-    assert_eq!(shown(&p), KEPT);
-
-    // It composes with the text filter …
-    p.table.set_text("/static", Instant::now());
-    p.table.flush_text(Some(&fake));
-    serve(&mut p, &fake, &all);
-    assert_eq!(shown(&p), [3]);
-    // … and `clear` shows every row; the list is kept for the chip.
-    act(
-        &mut p,
-        &fake,
-        Action::History(HistoryAction::Filter(FilterToggle::Clear)),
-    );
-    serve(&mut p, &fake, &all);
-    assert_eq!(shown(&p).len(), 12);
-    assert_eq!(p.table.filter.hide, HideSet::DEFAULT);
-    let mut state = state_with(p);
-    let (lens, _) = draw(&mut state, 100, 30);
-    let line = lens.lines().nth(1).unwrap_or_default();
-    assert!(
-        line.contains("assets") && !line.contains("● assets"),
-        "{lens}"
-    );
-    let mut state = crate::testkit::classic_state(state);
-    let (screen, _) = draw(&mut state, 100, 30);
-    assert!(screen.contains("hide:assets"), "{screen}");
-    assert!(!screen.contains("hiding"), "{screen}");
-}
-
 /// The toast says which classes came or went (the chip is one word).
 #[test]
 fn the_toggle_says_what_it_shows_or_hides() {
@@ -259,7 +158,6 @@ fn the_toggle_says_what_it_shows_or_hides() {
     let fake = Fake::default();
     let p = fresh("", &all, &fake);
     let mut app = App::with_state(state_with(p), 100, 30);
-    app.classic();
     let toggle = Action::History(HistoryAction::Filter(FilterToggle::HideList));
     app.act(toggle.clone()).settle();
     assert_eq!(
@@ -270,32 +168,36 @@ fn the_toggle_says_what_it_shows_or_hides() {
     assert_eq!(app.toast(), "Hiding images, media, CSS, fonts, source maps");
 }
 
-/// By mouse, in both shells: a click on the chip runs the same action.
+/// By mouse: a click on the chip runs the same action.
 #[test]
 fn a_click_on_the_chip_toggles_the_list() {
     let all = asset_rows();
     let toggle = Action::History(HistoryAction::Filter(FilterToggle::HideList));
-    for (lens, label) in [(false, "hide:assets"), (true, " assets")] {
-        let fake = Fake::default();
-        let p = fresh("", &all, &fake);
-        let mut app = App::with_state(state_with(p), 100, 30);
-        if lens {
-            app.lens();
-        } else {
-            app.classic();
-        }
-        let (x, y) = app.find_text(label);
-        assert_eq!(
-            app.hits().hit(x + 2, y),
-            Some(&HitTarget::Button(Box::new(toggle.clone()))),
-            "{label}"
-        );
-        app.click(x + 2, y).settle();
-        assert!(app.toast().starts_with("Showing images"), "{}", app.toast());
-        let (x, y) = app.find_text(label);
-        app.click(x + 2, y).settle();
-        assert!(app.toast().starts_with("Hiding images"), "{}", app.toast());
-    }
+    let label = " assets";
+    let fake = Fake::default();
+    let p = fresh("", &all, &fake);
+    // Wide enough that the off chip stays beside the `assets:no` text.
+    let mut app = App::with_state(state_with(p), 160, 30);
+    app.lens();
+    let (x, y) = app.find_text(label);
+    assert_eq!(
+        app.hits().hit(x + 2, y),
+        Some(&HitTarget::Button(Box::new(toggle.clone()))),
+        "{label}"
+    );
+    app.click(x + 2, y).settle();
+    assert!(app.toast().starts_with("Showing images"), "{}", app.toast());
+    // PT-E9.1: the filter line now reads `assets:no`, so the chip is found
+    // by its trailing space.
+    let (x, y) = app.find_text(" assets ");
+    assert_eq!(
+        app.hits().hit(x + 2, y),
+        Some(&HitTarget::Button(Box::new(toggle.clone()))),
+        "{}",
+        app.screen()
+    );
+    app.click(x + 2, y).settle();
+    assert!(app.toast().starts_with("Hiding images"), "{}", app.toast());
 }
 
 /// Nothing recorded yet: the onboarding empty state, not "hidden by the

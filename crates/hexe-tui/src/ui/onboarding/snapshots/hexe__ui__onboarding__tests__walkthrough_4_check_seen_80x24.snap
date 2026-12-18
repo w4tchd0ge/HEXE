@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/tests.rs
+assertion_line: 84
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -13,8 +14,8 @@ expression: screen
 ┃ ✓ Browser   first request seen · shop.test                                   ┃
 ┃ … HTTPS     Waiting for an https:// page                                     ┃
 ┃                                                                              ┃
-┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you ┃
-┃ test. The palette reopens this walkthrough.                                  ┃
+┃ Requests show up in Traffic. Set the scope in Map › scope before you test.   ┃
+┃ The palette reopens this walkthrough.                                        ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

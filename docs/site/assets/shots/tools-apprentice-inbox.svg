@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="tools-apprentice-inbox">
+<title>tools-apprentice-inbox</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM108 19h9v19h-9zM180 19h333v19h-333zM522 19h558v19h-558zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M117 19h63v19h-63z"/>
+<path fill="#ff8c42" d="M0 19h108v19h-108z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM517 19h1v646h-1z"/>
+<path fill="#8f96a3" d="M486 7.125h9v11.875h-9zM315 16.625h171v2.375h-171zM499 665h1v19h-1z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.1</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">233</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:59</text>
+<text x="9" y="33" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Apprentice</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="126" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">inbox</text>
+<text x="189" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">thread</text>
+<text x="261" y="33" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">activity</text>
+<text x="351" y="33" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">cage</text>
+<text x="405" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">memory</text>
+<text x="531" y="33" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Nothing selected</text>
+<text x="9" y="52" textLength="351" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">your pentest data never leaves this box</text>
+<text x="9" y="71" textLength="369" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">temporary project · handoffs are not kept</text>
+<text x="9" y="109" textLength="135" lengthAdjust="spacingAndGlyphs" font-weight="bold">No handoffs yet</text>
+<text x="9" y="128" textLength="477" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Recipes, notes and requests the Apprentice hands over</text>
+<text x="9" y="147" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">land here.</text>
+<text x="9" y="166" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">^Sh-A opens the window.</text>
+<text x="9" y="185" textLength="396" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Autonomous runs: palette › Tier 3 run panel.</text>
+<text x="9" y="679" textLength="126" lengthAdjust="spacingAndGlyphs">Apprentice off</text>
+<text x="144" y="679" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Example project · changes are not kept</text>
+<text x="513" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="1035" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

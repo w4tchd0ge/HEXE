@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+assertion_line: 226
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -15,14 +16,14 @@ expression: app.screen()
                                  No traffic yet                                 
 ━ Apprentice · main ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  #23                                                                     
- Task  #2 jwt audit                                                      started
-   brief  check how the JWT is validated                                        
-   Started by the main agent. It runs at the same tier; its sends wait here lik…
-   [ Dismiss ]                                                                  
- Memory  MEMORY.md                                                       written
-   size  33 B → 111 B                                                           
-   lines  +7 −0  · version (d95113a34f75)  · by main                            
-   Review, revert or delete it in the lens memory view.                         
-   [ Dismiss ]                                                                  
+ Task  #2 jwt audit                                                     started│
+   brief  check how the JWT is validated                                       │
+   Started by the main agent. It runs at the same tier; its sends wait here li…│
+   [ Dismiss ]                                                                 │
+ Memory  MEMORY.md                                                      written█
+   size  33 B → 111 B                                                          █
+   lines  +7 −0  · version (d95113a34f75)  · by main                           █
+   Review, revert or delete it in the lens memory view.                        █
+   [ Dismiss ]                                                                 █
  > ask the Apprentice · main…                                                   
  Apprentice │ Intercept off     Enter send · ^G go to · ^P palette · M-; menu

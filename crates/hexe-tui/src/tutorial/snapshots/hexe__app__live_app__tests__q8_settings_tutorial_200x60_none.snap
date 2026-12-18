@@ -61,6 +61,16 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-97 text | 187-199 text_muted
                  │                          │   [x] assets hides page assets · click it to show them                                                                                       shown 0 of 3
     · 17-45 border | 48-100 text | 187-199 text_muted
+                 │                          │   [x] Try status:4xx or since:5m in the filter                                                                                               shown 0 of 3
+    · 17-45 border | 48-92 text | 187-199 text_muted
+                 │                          │   [x] The browser moved you · nothing sent                                                                                                   shown 0 of 3
+    · 17-45 border | 48-88 text | 187-199 text_muted
+                 │                          │   [x] The Command line is exactly what will run                                                                                              shown 0 of 3
+    · 17-45 border | 48-93 text | 187-199 text_muted
+                 │                          │   [x] Drag the peek's rule to resize it                                                                                                      shown 0 of 3
+    · 17-45 border | 48-85 text | 187-199 text_muted
+                 │                          │   [x] Drag the response rule to resize                                                                                                       shown 0 of 3
+    · 17-45 border | 48-84 text | 187-199 text_muted
                  │                          │
     · 17-45 border
                  │                          │   [ Start the tutorial ]
@@ -71,16 +81,6 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-66 accent
                  │                          │   [ Reset tutorial progress ]
     · 17-45 border | 48-75 accent
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
                  │                          │
     · 17-45 border
                  │                          │
@@ -121,5 +121,5 @@ expression: app.styled_at(depth)
     · 4-9 text | 17-45 border | 46-77 text
   Intercept off  │                          │ Unset by default · set in config.toml:2 · applies now · [ Reset ]
     · 2-15 text | 17-45 border | 46-101 text_muted | 102-111 accent
- Settings › Tutorial │ Intercept off                                                         Right next · F8 mode · Left prev · Enter values · Del reset · ^Q quit · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-10 accent@surface b | 10-93 text_muted@surface | 93-99 key@surface b | 99-104 text@surface | 104-106 border@surface | 106-109 key@surface b | 109-114 text@surface | 114-116 border@surface | 116-121 key@surface b | 121-126 text@surface | 126-128 border@surface | 128-134 key@surface b | 134-141 text@surface | 141-143 border@surface | 143-147 key@surface b | 147-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface
+ Settings › Tutorial │ Intercept off                                                         Right next · Left prev · Enter values · Del reset · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-10 accent@surface b | 10-93 text_muted@surface | 93-99 key@surface b | 99-104 text@surface | 104-106 border@surface | 106-111 key@surface b | 111-116 text@surface | 116-118 border@surface | 118-124 key@surface b | 124-131 text@surface | 131-133 border@surface | 133-137 key@surface b | 137-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface

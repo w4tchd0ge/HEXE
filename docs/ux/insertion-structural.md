@@ -89,14 +89,12 @@ At 80×24 the strip costs one content row; the legend keeps its row (the editor 
 the same height as today minus one, and the pane's `INSERTION` mark moves into the
 status line if the pane is under 8 rows).
 
-## 3. Lens and classic
+## 3. Lens
 
 - **Lens shell:** the strip sits under the pane's text, inside the header-rule frame
   of the request pane; the rule shows `INSERTION · N + M points` (value + structural),
   the count never dropped. The status line names the mode as today and, with a
   structural point hot, its label.
-- **Classic:** same strip, same position, inside the pane border (rounded, thick
-  accent when focused). No new frame.
 - Narrow (< 100) lens one-column: the strip is the compact `Structural ▸ N` form.
 
 ## 4. Legend text

@@ -205,7 +205,11 @@ fn enter_or_a_click_on_the_empty_new_project_row_creates_the_date_named_project(
     };
     // Keyboard: down to the last row, Enter.
     let mut p = Prompt::new(&config(), info());
-    assert!(p.state.theme.shell.is_lens(), "the prompt is a lens screen");
+    assert_eq!(
+        p.state.theme.shell,
+        crate::shell::Shell::Lens,
+        "the prompt is a lens screen"
+    );
     let (screen, _) = draw(&p, 80, 24);
     assert!(
         screen.contains(&format!(

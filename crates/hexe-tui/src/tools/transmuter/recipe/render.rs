@@ -209,13 +209,13 @@ pub(in crate::tools::transmuter) fn render(
     if area.width < 20 || area.height < 4 {
         return;
     }
-    let shell = cx.theme.shell;
+    let geo = cx.theme.shell.geometry();
     let form = Form::of(area.width);
     // The state's tree is this form's (its resizes kept) unless the width
     // just changed form: then the new form's default until the layout
     // feedback swaps it in.
     let fitted = if form == v.shape() {
-        v.panes().fit(area, shell)
+        v.panes().fit(area, geo)
     } else {
         tree(
             form,
@@ -225,7 +225,7 @@ pub(in crate::tools::transmuter) fn render(
                 RECIPE
             },
         )
-        .fit(area, shell)
+        .fit(area, geo)
     };
     let modal = v.modal_open();
     for (pane, rect) in fitted.rects.iter().enumerate() {
@@ -233,7 +233,7 @@ pub(in crate::tools::transmuter) fn render(
             hits.push(*rect, HitTarget::Pane { tool: index, pane });
         }
     }
-    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects(), shell);
+    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
     let focus = v.panes().focus();
     for (pane, rect) in fitted.rects.iter().enumerate() {
         if rect.width < 4 || rect.height < 2 {
@@ -277,7 +277,7 @@ fn rule_buttons(
     hits: &mut HitMap,
     theme: &Theme,
 ) {
-    let inset = crate::tools::rule_end_inset(theme);
+    let inset = crate::tools::RULE_END_INSET;
     let mut x = rect.right().saturating_sub(inset);
     for (text, action, active) in buttons.iter().rev() {
         // Padded a cell each side, so they read apart on the rule.
@@ -1533,7 +1533,6 @@ fn draw_output(
     let title = output_title(v);
     // Rule buttons, right to left order of the list: the state buttons,
     // then the view chips.
-    let lens = theme.shell.is_lens();
     let mut buttons: Vec<(String, Box<Action>, bool)> = Vec::new();
     if v.running_for().is_some() || v.baking() {
         buttons.push(("cancel".to_owned(), Box::new(rc(RecipeCmd::Cancel)), false));
@@ -1559,11 +1558,7 @@ fn draw_output(
         buttons.push(("final".to_owned(), click(Click::Final), false));
     }
     let hex = v.out_view() == OutView::Hex;
-    let (t, h) = if lens {
-        ("text", "hex")
-    } else {
-        ("Text", "Hex")
-    };
+    let (t, h) = ("text", "hex");
     let state_buttons = buttons.len();
     buttons.push((t.to_owned(), click(Click::OutputHex(false)), !hex));
     buttons.push((h.to_owned(), click(Click::OutputHex(true)), hex));
@@ -1571,7 +1566,7 @@ fn draw_output(
     // them), then the title is cut; the state buttons stay.
     let buttons_w =
         |b: &[(String, Box<Action>, bool)]| -> u16 { b.iter().map(|(t, _, _)| width(t) + 2).sum() };
-    let chrome_w = 6 + crate::tools::rule_end_inset(theme);
+    let chrome_w = 6 + crate::tools::RULE_END_INSET;
     if width(&title) + buttons_w(&buttons) + chrome_w > rect.width {
         buttons.truncate(state_buttons);
     }

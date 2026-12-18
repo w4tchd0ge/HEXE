@@ -43,6 +43,7 @@ mod engine;
 pub mod group;
 mod group_cast;
 pub mod marks;
+pub mod method;
 mod paste;
 mod persist;
 pub(crate) use persist::bounded::with_entry_budget;

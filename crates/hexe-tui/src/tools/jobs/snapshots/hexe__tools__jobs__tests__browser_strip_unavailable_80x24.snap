@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 2485
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- 0/0 │ Intercept off ! HEXE's browser can… · ^G go to · ^P palette · Space menu
+ 0/0          ! HEXE's browser cannot start · see Tools · ^G go to · ^P palette

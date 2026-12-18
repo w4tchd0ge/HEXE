@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 183
 expression: shell
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -32,5 +33,5 @@ expression: shell
 
 
 
- HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu
-    · 1-29 default | 34-35 default b | 36-44 default | 45-47 default b | 48-55 default | 56-58 default b | 59-68 default | 69-74 default b | 75-79 default
+ Traffic │ Intercept off      ^T intercept · ^G go to · ^P palette · Space menu
+    · 1-8 default b | 9-24 default | 30-32 default b | 33-44 default | 45-47 default b | 48-55 default | 56-58 default b | 59-68 default | 69-74 default b | 75-79 default

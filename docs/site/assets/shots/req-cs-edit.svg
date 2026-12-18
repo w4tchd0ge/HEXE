@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 760" width="1080" height="760" role="img" aria-label="req-cs-edit">
+<title>req-cs-edit</title>
+<rect width="1080" height="760" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM72 19h9v19h-9zM270 19h810v19h-810zM216 285h648v19h-648zM216 304h18v19h-18zM846 304h18v19h-18zM216 323h648v95h-648zM216 418h18v19h-18zM315 418h549v19h-549zM216 437h648v38h-648zM0 741h1080v19h-1080z"/>
+<path fill="#33415a" d="M81 19h189v19h-189zM441 57h45v19h-45zM297 190h216v19h-216zM873 418h45v19h-45z"/>
+<path fill="#ff8c42" d="M0 19h72v19h-72zM9 38h72v19h-72zM234 418h81v19h-81z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM819 55h153v1h-153zM544 57h1v228h-1zM0 66h9v1h-9zM162 66h216v1h-216zM531 66h9v1h-9zM549 66h9v1h-9zM648 66h432v1h-432zM864 427h9v1h-9zM1071 427h9v1h-9zM544 475h1v266h-1z"/>
+<path fill="#8f96a3" d="M468 7.125h9v11.875h-9zM315 16.625h153v2.375h-153zM477 16.625h18v2.375h-18zM220 741h1v19h-1zM364 741h1v19h-1z"/>
+<path fill="#d8dce3" d="M234 321h612v1h-612z"/>
+<path fill="#ff8c42" d="M219 293h3v174h-3zM219 293h6v3h-6zM351 293h510v3h-510zM858 293h3v174h-3zM219 464h642v3h-642z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">180</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:56</text>
+<text x="9" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Recast</text>
+<text x="72" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="90" y="33" textLength="171" lengthAdjust="spacingAndGlyphs" font-weight="bold">1 POST /api/v1/cart</text>
+<text x="279" y="33" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">to</text>
+<text x="306" y="33" textLength="189" lengthAdjust="spacingAndGlyphs">http://127.0.0.1:9000</text>
+<text x="9" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">[ Cast ]</text>
+<text x="711" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Group… ]</text>
+<text x="819" y="52" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">[ Cast Settings ]</text>
+<text x="990" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ + New ]</text>
+<text x="18" y="71" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Request · 306 B</text>
+<text x="387" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">brief</text>
+<text x="450" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="495" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="567" y="71" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Response</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="36" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="81" y="90" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/v1/cart HTTP/1.1</text>
+<text x="18" y="109" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2 Host: 127.0.0.1:9000</text>
+<text x="18" y="128" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0</text>
+<text x="18" y="166" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4 Accept: */*</text>
+<text x="18" y="185" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5 Proxy-Connection: Keep-Alive</text>
+<text x="18" y="204" textLength="495" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="18" y="223" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7 Content-Type: application/json</text>
+<text x="18" y="242" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8 Content-Length: 45</text>
+<text x="747" y="242" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">No response yet</text>
+<text x="18" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">9</text>
+<text x="657" y="261" textLength="306" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Appears after you send the request</text>
+<text x="9" y="280" textLength="432" lengthAdjust="spacingAndGlyphs" fill="#4a505c">10 {&quot;sku&quot;:&quot;A-1001&quot;,&quot;qty&quot;:3,&quot;coupon&quot;:&quot;WELCOME10&quot;}</text>
+<text x="234" y="299" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Edit decoded</text>
+<text x="234" y="318" textLength="144" lengthAdjust="spacingAndGlyphs">{&quot;theme&quot;:&quot;dark&quot;}</text>
+<text x="234" y="356" textLength="306" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">encodes back through base64-decode</text>
+<text x="549" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">↔</text>
+<text x="567" y="356" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">base64-encode</text>
+<text x="234" y="375" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">replaces with</text>
+<text x="369" y="375" textLength="216" lengthAdjust="spacingAndGlyphs">eyJ0aGVtZSI6ImRhcmsifQ==</text>
+<text x="234" y="432" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Apply ]</text>
+<text x="333" y="432" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Cancel ]</text>
+<text x="882" y="432" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">sel</text>
+<text x="927" y="432" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">req</text>
+<text x="972" y="432" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c">resp</text>
+<text x="1026" y="432" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c">opts</text>
+<text x="234" y="451" textLength="243" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter applies · Esc cancels</text>
+<text x="873" y="451" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#4a505c">30 · cookie.value prefs</text>
+<text x="864" y="470" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">h0In0=</text>
+<text x="558" y="489" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▸</text>
+<text x="576" y="489" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#4a505c">base64-decode {&quot;theme&quot;:&quot;light&quot;}</text>
+<text x="882" y="489" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#4a505c">17 B · nothing left</text>
+<text x="702" y="508" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">to decode</text>
+<text x="702" y="546" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Edit decoded ]</text>
+<text x="864" y="546" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Transmute… ]</text>
+<text x="702" y="565" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Copy decoded ]</text>
+<text x="576" y="603" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Body 3</text>
+<text x="702" y="603" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#4a505c">sku = A-1001</text>
+<text x="702" y="622" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">qty = 3</text>
+<text x="702" y="641" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c">coupon = WELCOME10</text>
+<text x="576" y="660" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Cookies 2</text>
+<text x="702" y="660" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">sid = demo-0001</text>
+<text x="702" y="679" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#4a505c">prefs = eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="576" y="698" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Headers 7</text>
+<text x="702" y="698" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Host · User-Agent · Accept ·</text>
+<text x="702" y="717" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Proxy-Connection · Cookie · Content-Type</text>
+<text x="702" y="736" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#4a505c">· Content-Length</text>
+<text x="9" y="755" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Recast</text>
+<text x="72" y="755" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Cast Settings</text>
+<text x="234" y="755" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="378" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="396" y="755" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+</g>
+<rect x="378" y="304" width="2" height="19" fill="#d8dce3" shape-rendering="crispEdges"/>
+</svg>

@@ -414,13 +414,8 @@ impl TabRegistry {
         }
     }
 
-    /// The registered tabs in tab-bar order: built-ins, then plugin tabs in
-    /// the order they were registered.
-    pub fn iter_ordered(&self) -> Entries<'_> {
-        self.slots.iter().flatten()
-    }
-
-    /// Where the tab sits in the tab bar (its place in
+    #[cfg(test)]
+    /// Where the tab sits in the tab order (its place in
     /// [`TabRegistry::iter_ordered`]).
     pub fn position(&self, id: TabId) -> Option<usize> {
         self.get(id)?;
@@ -431,6 +426,12 @@ impl TabRegistry {
                 .filter(|s| s.is_some())
                 .count(),
         )
+    }
+
+    /// The registered tabs in tab-bar order: built-ins, then plugin tabs in
+    /// the order they were registered.
+    pub fn iter_ordered(&self) -> Entries<'_> {
+        self.slots.iter().flatten()
     }
 
     /// The tab after (`forward`) or before `from`, in tab-bar order,
@@ -986,105 +987,6 @@ mod tests {
 #[cfg(test)]
 mod app_tests {
     use super::*;
-    use crate::action::Action;
-    use crate::hit::HitTarget;
-    use crate::keymap::Context;
-    use crate::testkit::App;
-    use crate::tools::{PaneSet, PaneSpec, Split};
-
-    const PANES: &[PaneSpec] = &[PaneSpec {
-        title: "Probe",
-        context: Context::List,
-        empty: &["probe"],
-        hints: &[],
-    }];
-
-    #[derive(Debug)]
-    struct Probe(PaneSet);
-
-    impl ToolView for Probe {
-        fn id(&self) -> ToolId {
-            ToolId::Extensions
-        }
-        fn panes(&self) -> &PaneSet {
-            &self.0
-        }
-        fn panes_mut(&mut self) -> &mut PaneSet {
-            &mut self.0
-        }
-    }
-
-    /// The app with slot 16 registered then removed and slot 17 live.
-    fn app_with_hole(w: u16) -> (App, TabId, TabId) {
-        let mut app = App::sized(w, 30);
-        let mut add = |view: &str| -> TabId {
-            let key = match TabKey::plugin("demo", view) {
-                Ok(k) => k,
-                Err(e) => panic!("{e}"),
-            };
-            let probe = Box::new(Probe(PaneSet::new(PANES, Split::Rows(&[100]))));
-            let desc = ToolId::Extensions.desc().clone();
-            match app.state.tools.register_with(key, desc, probe) {
-                Ok(id) => id,
-                Err(e) => panic!("{e}"),
-            }
-        };
-        let gone = add("gone");
-        let live = add("live");
-        assert!(app.state.tools.unregister(gone).is_some());
-        app.act(Action::SelectTab(TabId(0)));
-        (app, gone, live)
-    }
-
-    #[test]
-    fn the_tab_bar_names_plugin_tabs_by_slot_and_skips_the_hole() {
-        // ST0.b: classic-only, delete with the classic shell
-        let (mut app, gone, live) = app_with_hole(400);
-        app.classic();
-        assert!(app
-            .hits()
-            .regions()
-            .iter()
-            .all(|(_, t)| *t != HitTarget::Tab(gone)));
-        let at = app.find(|t| *t == HitTarget::Tab(live));
-        app.click(at.0, at.1);
-        assert_eq!(app.state.active, live, "a click selects the slot");
-        // A stale or never-used slot does nothing.
-        app.act(Action::SelectTab(gone));
-        assert_eq!(app.state.active, live);
-        app.act(Action::SelectTab(TabId(999)));
-        assert_eq!(app.state.active, live);
-        // Next/previous walk the bar's order, skipping the hole, wrapping.
-        app.act(Action::TabNext);
-        assert_eq!(app.state.active, TabId(0));
-        app.act(Action::TabPrev);
-        assert_eq!(app.state.active, live);
-        app.act(Action::TabPrev);
-        assert_eq!(app.state.active.slot(), ToolId::ALL.len() - 1);
-        app.act(Action::TabNext);
-        assert_eq!(app.state.active, live);
-    }
-
-    #[test]
-    fn an_overflowing_tab_bar_keeps_a_plugin_tab_after_a_hole_visible() {
-        // ST0.b: classic-only, delete with the classic shell
-        let (mut app, _gone, live) = app_with_hole(80);
-        app.classic();
-        app.act(Action::SelectTab(live));
-        assert_eq!(app.state.active, live);
-        // The strip counts positions (slot 17 is position 16), so the
-        // active plugin tab is on screen and the first tab scrolled away.
-        let at = app.find(|t| *t == HitTarget::Tab(live));
-        assert_eq!(at.1, 0);
-        assert!(app
-            .hits()
-            .regions()
-            .iter()
-            .all(|(_, t)| *t != HitTarget::Tab(TabId(0))));
-        app.click(at.0, at.1);
-        assert_eq!(app.state.active, live);
-    }
-
     #[test]
     fn a_hostile_tab_name_is_refused_with_short_printable_text() {
         let hostile = format!("plugin:{}\u{202e}\u{1b}[2J\u{0}é/v", "x".repeat(10_000));

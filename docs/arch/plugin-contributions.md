@@ -32,6 +32,8 @@ D1–D6 are the brief's. D7–D12 were found while reading the code; section 4 e
 
 ## 2. Agents
 
+> **Process note (2026-12-13):** the `qa-engineer`, `ux-engineer` and `qa-tester` agents named in this plan were retired by the harness change in `docs/design/decisions.md`. Read their rows as the checks each phase needs (fresh-eyes review where the diff is risky, UX review via the `hexe-tui-design` skill, a real-app run via `drive-the-tui`); one owner builds each item and checks it against `CLAUDE.md` "Definition of done".
+
 | Agent | What it is for | Phases |
 |---|---|---|
 | `implementation-engineer` | Builds one `PC` item: code, unit tests, doc touch-ups, tutorial steps | every phase |
@@ -431,7 +433,7 @@ impl Registrar<'_> { pub fn oracle_provider(&self, p: Arc<dyn OracleProvider>) -
 
 Recommendation (D1): **(b) inside `PC7`, (a) as `PC8`, (c) not now.**
 
-**Fetch contract (b).** A script never waits. Effect `#{ kind: "fetch", id: 7, request: #{ method, url, headers, body } }` from a user-triggered answer, or a request map returned by an `oracle_*` function. Hexe checks the host against the granted `net:` list (exact match, redirects not followed), sends through its own client (never the proxy listener, no cookies, 5 s timeout, 2 MiB answer cap, 60 requests a minute per plugin), and calls `fn on_fetch(id, response)` later, under the normal budget. Fetches are **not** target traffic: a host that is in the project's scope is refused for `net:` (`in scope · use send`), so fetch cannot be used to reach a target around scope, rate limits or the request budget. Every fetch is a line in the Extensions activity log.
+**Fetch contract (b).** A script never waits. Effect `#{ kind: "fetch", id: 7, request: #{ method, url, headers, body } }` from a user-triggered answer, or a request map returned by an `oracle_*` function. Hexe checks the host against the granted `net:` list (exact match, redirects not followed), sends through its own client (never the proxy listener, no cookies, 5 s timeout, 2 MiB answer cap, 60 requests a minute per plugin), and calls `fn on_fetch(id, response)` later, under the normal budget. Fetches are **not** target traffic: a host that is in the project's scope is refused for `net:` (`in scope · use send`), so fetch cannot be used to reach a target around scope, rate limits or the request budget. The same holds for addresses (QA-3014): a name is resolved once, every address it resolves to is checked, and hexe dials the checked address (no second resolution); loopback, link-local, private, shared, unique-local, unspecified, multicast and broadcast addresses are refused unless the grant names that IP literally; in-scope IPs and hexe's own listeners always are. Every fetch is a line in the Extensions activity log.
 
 **Process contract (a), outline.** Newline-delimited JSON-RPC 2.0 (the Apprentice MCP server's framing and 1 MiB line cap, `hexe_core::apprentice::protocol`), hexe is the client. Methods mirror the Rhai functions one to one (`views`, `view`, `on_view_event`, `settings`, `commands`, `run_command`, `oracle_*`, …), so the corpus of Rhai contracts is the protocol's test plan. Per-call timeout, then kill. Details are a design note at the start of `PC8`.
 

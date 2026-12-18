@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="an-active-cookie">
+<title>an-active-cookie</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM81 19h999v19h-999zM144 228h450v152h-450zM144 380h936v19h-936zM144 399h441v19h-441zM1071 399h9v19h-9zM144 418h936v38h-936zM144 456h9v19h-9zM576 456h504v19h-504zM144 475h936v57h-936zM576 532h504v133h-504zM0 608h540v57h-540zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M441 38h45v19h-45zM909 38h45v19h-45zM585 399h486v19h-486zM153 456h423v19h-423z"/>
+<path fill="#4d2e12" d="M144 209h81v19h-81z"/>
+<path fill="#ff8c42" d="M0 19h81v19h-81z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM166 19h1v19h-1zM544 38h1v190h-1zM0 47h9v1h-9zM162 47h216v1h-216zM531 47h9v1h-9zM549 47h9v1h-9zM783 47h126v1h-126zM1071 47h9v1h-9zM153 370h432v1h-432zM153 446h423v1h-423zM153 484h423v1h-423zM544 532h1v133h-1zM585 579h486v1h-486z"/>
+<path fill="#8f96a3" d="M477 7.125h9v11.875h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM148 665h1v19h-1zM292 665h1v19h-1z"/>
+<path fill="#d8dce3" d="M81 93h54v1h-54zM162 93h36v1h-36zM252 93h36v1h-36zM342 93h9v1h-9zM90 112h126v1h-126zM144 131h396v1h-396zM36 150h9v1h-9zM108 169h432v1h-432zM36 188h135v1h-135zM297 226h216v1h-216z"/>
+<path fill="#ff8c42" d="M147 236h3v288h-3zM147 236h6v3h-6zM432 236h159v3h-159zM588 236h3v144h-3zM579 388h3v269h-3zM579 388h498v3h-498zM1074 388h3v269h-3zM147 521h6v3h-6zM495 521h81v3h-81zM579 654h498v3h-498z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">156</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:53</text>
+<text x="9" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Traffic</text>
+<text x="81" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="99" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">‹ back</text>
+<text x="180" y="33" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">#6</text>
+<text x="207" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="225" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">proxy</text>
+<text x="279" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="297" y="33" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">17:52:59 UTC</text>
+<text x="18" y="52" textLength="63" lengthAdjust="spacingAndGlyphs">Request</text>
+<text x="90" y="52" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 287 B</text>
+<text x="387" y="52" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">brief</text>
+<text x="450" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">raw</text>
+<text x="495" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">hex</text>
+<text x="567" y="52" textLength="72" lengthAdjust="spacingAndGlyphs">Response</text>
+<text x="648" y="52" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 890 B · 0 ms</text>
+<text x="918" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">raw</text>
+<text x="963" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">hex</text>
+<text x="1008" y="52" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">render</text>
+<text x="0" y="71" textLength="540" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">derived · this host also has 9000 tcp open · q seen 3 times…</text>
+<text x="567" y="71" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">1 HTTP/1.1</text>
+<text x="666" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">200</text>
+<text x="702" y="71" textLength="18" lengthAdjust="spacingAndGlyphs">OK</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">1</text>
+<text x="36" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb" font-weight="bold">GET</text>
+<text x="72" y="90" textLength="63" lengthAdjust="spacingAndGlyphs">/search</text>
+<text x="135" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">?</text>
+<text x="144" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">q</text>
+<text x="153" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="162" y="90" textLength="36" lengthAdjust="spacingAndGlyphs">hexe</text>
+<text x="198" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&amp;</text>
+<text x="207" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">sort</text>
+<text x="243" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="252" y="90" textLength="36" lengthAdjust="spacingAndGlyphs">name</text>
+<text x="288" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&amp;</text>
+<text x="297" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">page</text>
+<text x="333" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="342" y="90" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="360" y="90" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">HTTP/1.1</text>
+<text x="567" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2</text>
+<text x="585" y="90" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Server</text>
+<text x="639" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="657" y="90" textLength="81" lengthAdjust="spacingAndGlyphs">shopd/2.4</text>
+<text x="18" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2</text>
+<text x="36" y="109" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Host</text>
+<text x="72" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="90" y="109" textLength="126" lengthAdjust="spacingAndGlyphs">127.0.0.1:9000</text>
+<text x="567" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">3</text>
+<text x="585" y="109" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Date</text>
+<text x="621" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="639" y="109" textLength="261" lengthAdjust="spacingAndGlyphs">Wed, 18 Nov 2026 13:46:10 GMT</text>
+<text x="18" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">3</text>
+<text x="36" y="128" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">User-Agent</text>
+<text x="126" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="144" y="128" textLength="396" lengthAdjust="spacingAndGlyphs">Mozilla/5.0 (X11; Linux x86_64) Firefox/131.</text>
+<text x="567" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">4</text>
+<text x="585" y="128" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Type</text>
+<text x="693" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="711" y="128" textLength="216" lengthAdjust="spacingAndGlyphs">text/html; charset=utf-8</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="567" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">5</text>
+<text x="585" y="147" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Length</text>
+<text x="711" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="729" y="147" textLength="27" lengthAdjust="spacingAndGlyphs">581</text>
+<text x="18" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">4</text>
+<text x="36" y="166" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Accept</text>
+<text x="90" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="108" y="166" textLength="432" lengthAdjust="spacingAndGlyphs">text/html,application/xhtml+xml,application/xml;</text>
+<text x="567" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">6</text>
+<text x="585" y="166" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">X-Content-Type-Options</text>
+<text x="783" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="801" y="166" textLength="63" lengthAdjust="spacingAndGlyphs">nosniff</text>
+<text x="36" y="185" textLength="135" lengthAdjust="spacingAndGlyphs">q=0.9,*/*;q=0.8</text>
+<text x="567" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">7</text>
+<text x="585" y="185" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Security-Policy</text>
+<text x="792" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="810" y="185" textLength="261" lengthAdjust="spacingAndGlyphs">default-src 'none'; style-src</text>
+<text x="18" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">5</text>
+<text x="36" y="204" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Proxy-Connection</text>
+<text x="180" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="198" y="204" textLength="90" lengthAdjust="spacingAndGlyphs">Keep-Alive</text>
+<text x="585" y="204" textLength="495" lengthAdjust="spacingAndGlyphs">'self'; img-src 'self'; base-uri 'none'; form-action 's</text>
+<text x="18" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">6</text>
+<text x="36" y="223" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Cookie</text>
+<text x="90" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="108" y="223" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">sid</text>
+<text x="135" y="223" textLength="99" lengthAdjust="spacingAndGlyphs">=demo-0001;</text>
+<text x="243" y="223" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">prefs</text>
+<text x="288" y="223" textLength="225" lengthAdjust="spacingAndGlyphs">=eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="585" y="223" textLength="252" lengthAdjust="spacingAndGlyphs">elf'; frame-ancestors 'none'</text>
+<text x="18" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">7</text>
+<text x="162" y="242" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">cookie.value · 9 checks match</text>
+<text x="18" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">8</text>
+<text x="171" y="261" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-weight="bold">Saved Casts</text>
+<text x="594" y="261" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-style="italic">!doctype html&gt;</text>
+<text x="171" y="280" textLength="297" lengthAdjust="spacingAndGlyphs">Byte range %00–%ff · 256 requests</text>
+<text x="594" y="280" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">html</text>
+<text x="639" y="280" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">lang</text>
+<text x="675" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="684" y="280" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">&quot;en&quot;</text>
+<text x="720" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="171" y="299" textLength="369" lengthAdjust="spacingAndGlyphs">Byte range 0x00–0xff (raw) · 256 requests</text>
+<text x="594" y="299" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">head</text>
+<text x="630" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="171" y="318" textLength="369" lengthAdjust="spacingAndGlyphs">Printable ASCII (0x20–0x7e) · 95 requests</text>
+<text x="594" y="318" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">meta</text>
+<text x="639" y="318" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">charset</text>
+<text x="702" y="318" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="711" y="318" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">&quot;utf-8&quot;</text>
+<text x="774" y="318" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="171" y="337" textLength="288" lengthAdjust="spacingAndGlyphs">Special characters · 28 requests</text>
+<text x="594" y="337" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">title</text>
+<text x="639" y="337" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="648" y="337" textLength="207" lengthAdjust="spacingAndGlyphs">Search · Acme demo shop</text>
+<text x="855" y="337" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&lt;/</text>
+<text x="873" y="337" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">title</text>
+<text x="918" y="337" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="171" y="356" textLength="270" lengthAdjust="spacingAndGlyphs">Numbers 0–999 · 1,000 requests</text>
+<text x="594" y="356" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">link</text>
+<text x="639" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">rel</text>
+<text x="666" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="675" y="356" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">&quot;stylesheet&quot;</text>
+<text x="792" y="356" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">href</text>
+<text x="828" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">=</text>
+<text x="837" y="356" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">&quot;/static/site.css&quot;</text>
+<text x="999" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="594" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">/</text>
+<text x="603" y="375" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb">head</text>
+<text x="639" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">&gt;</text>
+<text x="171" y="394" textLength="171" lengthAdjust="spacingAndGlyphs">New Cast from file…</text>
+<text x="171" y="413" textLength="81" lengthAdjust="spacingAndGlyphs">New Cast…</text>
+<text x="585" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="603" y="413" textLength="360" lengthAdjust="spacingAndGlyphs" font-weight="bold">Database error text after an unbalanced…</text>
+<text x="1035" y="413" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">med</text>
+<text x="171" y="432" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#737a86">Ask Apprentice…</text>
+<text x="333" y="432" textLength="243" lengthAdjust="spacingAndGlyphs" fill="#737a86">off · Ctrl+Shift+A opens it</text>
+<text x="603" y="432" textLength="360" lengthAdjust="spacingAndGlyphs">Template-engine error text after an unb…</text>
+<text x="1035" y="432" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">med</text>
+<text x="603" y="451" textLength="360" lengthAdjust="spacingAndGlyphs">XML-parser error text after an unbalanc…</text>
+<text x="1035" y="451" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">med</text>
+<text x="153" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="171" y="470" textLength="243" lengthAdjust="spacingAndGlyphs" font-weight="bold">Checks for cookie.value · 9</text>
+<text x="567" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▸</text>
+<text x="603" y="470" textLength="360" lengthAdjust="spacingAndGlyphs">Stack trace or file path disclosed afte…</text>
+<text x="1035" y="470" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">med</text>
+<text x="603" y="489" textLength="360" lengthAdjust="spacingAndGlyphs">Reflected input: unencoded syntax chara…</text>
+<text x="1035" y="489" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">low</text>
+<text x="171" y="508" textLength="162" lengthAdjust="spacingAndGlyphs">Checks with recipe</text>
+<text x="513" y="508" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">none</text>
+<text x="567" y="508" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▸</text>
+<text x="603" y="508" textLength="324" lengthAdjust="spacingAndGlyphs">Input reflected in a response header</text>
+<text x="1035" y="508" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">low</text>
+<text x="162" y="527" textLength="324" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter starts at once · scope checked</text>
+<text x="603" y="527" textLength="135" lengthAdjust="spacingAndGlyphs">Reflected input</text>
+<text x="1026" y="527" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">info</text>
+<text x="603" y="546" textLength="351" lengthAdjust="spacingAndGlyphs">Unhandled boundary input (server error)</text>
+<text x="1026" y="546" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">info</text>
+<text x="558" y="565" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">20</text>
+<text x="603" y="565" textLength="360" lengthAdjust="spacingAndGlyphs">Response does not depend on the session…</text>
+<text x="1026" y="565" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#f47067" font-weight="bold">info</text>
+<text x="558" y="584" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">21</text>
+<text x="558" y="603" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">22</text>
+<text x="603" y="603" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#737a86">Blind injection (ou…</text>
+<text x="801" y="603" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#737a86">needs Oracle · opens Settings</text>
+<text x="9" y="622" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Structural</text>
+<text x="108" y="622" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▸</text>
+<text x="126" y="622" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">6</text>
+<text x="603" y="622" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#737a86">Server fetches a UR…</text>
+<text x="801" y="622" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#737a86">needs Oracle · opens Settings</text>
+<text x="9" y="641" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Inside</text>
+<text x="81" y="641" textLength="99" lengthAdjust="spacingAndGlyphs">prefs&gt;theme</text>
+<text x="603" y="641" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#737a86">Value travels (cana…</text>
+<text x="801" y="641" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#737a86">needs Oracle · opens Settings</text>
+<text x="9" y="660" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">cookie.value</text>
+<text x="135" y="660" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">sid=demo-0001</text>
+<text x="279" y="660" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">8/9</text>
+<text x="9" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Traffic</text>
+<text x="81" y="679" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Menu</text>
+<text x="162" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="306" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="324" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+<text x="738" y="679" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter run</text>
+<text x="828" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="846" y="679" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Esc close</text>
+<text x="936" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="954" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">^Sh-P palette</text>
+</g>
+</svg>

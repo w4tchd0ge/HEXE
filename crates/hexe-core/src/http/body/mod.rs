@@ -30,7 +30,7 @@ mod detect;
 mod json;
 mod markup;
 
-pub use detect::detect;
+pub use detect::{detect, detect_with};
 
 use super::multipart::{parse_multipart, Multipart};
 use super::parse::{parse_params, trim_line_breaks, BodyParamFormat, ParsedMessage};

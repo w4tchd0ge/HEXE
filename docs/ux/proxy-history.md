@@ -128,8 +128,7 @@ session. The Logger (Traffic › `all`) opens the same way (the user's answer
 of 2026-12-13); Target's contents table keeps `#` ascending. Everything below that says "the newest end" means the top under
 the default order and the bottom under `#` ascending; `Home`/`g` reach the
 newest row under the default order, `End`/`G` under `#` ascending. The
-order is on screen: the lens list's header reads `#▼` (the classic table
-marks its sorted column as before), and the help overlay's history group
+order is on screen: the list's header reads `#▼`, and the help overlay's history group
 starts with `Newest first: Move to top is the newest request, Move to
 bottom the oldest` while the Proxy history is the place.
 
@@ -541,7 +540,7 @@ Fold into later items (in addition to §11 #15–#20, which stay open):
 
 ## 13. The hide list (playtest B8, user decision 2026-12-12)
 
-Proxy history (Traffic › `proxy`, and the classic Proxy › HTTP history)
+Proxy history (Traffic › `proxy`)
 opens with a default filter that hides responses that are rarely worth
 reading: **images (SVG included), audio and video, CSS, fonts and source
 maps. Scripts stay visible**, and so do HTML, JSON and every request that
@@ -553,8 +552,8 @@ before.
 
 | Toggle | Action | Hides | Default |
 |---|---|---|---|
-| `assets` (`hide:assets` in the classic bar) | `history.filter.hide_list` | the list in `[proxy] history_hide`; default `image`, `media`, `css`, `font`, `sourcemap` | **on** in Proxy history; no list (and no chip) in the Logger |
-| `static` (`hide:static`) | `history.filter.hide_static` | images, fonts, CSS, **scripts**, media — unchanged | off |
+| `assets` | `history.filter.hide_list` | the list in `[proxy] history_hide`; default `image`, `media`, `css`, `font`, `sourcemap` | **on** in Proxy history; no list (and no chip) in the Logger |
+| `static` | `history.filter.hide_static` | images, fonts, CSS, **scripts**, media — unchanged | off |
 
 Making `static` itself configurable would have changed what the existing
 toggle does for the people who use it (it would stop hiding scripts), so it
@@ -571,17 +570,12 @@ never from a body — and a row without a response is never hidden.
 
 **On screen.**
 
-- The chip, being on, outlasts the idle chips when the line is short. In
-  the lens line it stands after `scope` (idle chips give way in line
-  order, so turned off it is the last of them to go); in the classic bar
-  first after the status group (that bar drops from the right):
-  `2xx 3xx 4xx 5xx  static scope ● assets` (lens; `●` marks a chip that
-  is on) /
-  `2xx 3xx 4xx 5xx  hide:assets hide:static params scope mime:all`
-  (classic; at 80 cells `mime:all` gives way). On: `key` fg, bold,
-  reverse, as every chip.
-- The count is the filter's: `19 of 20 flows` / `HTTP history · 19 of
-  20`; when nothing is hidden it reads `20 flows`. The list alone brings
+- The chip, being on, outlasts the idle chips when the line is short. On
+  the context line it stands after `scope` (idle chips give way in line
+  order, so turned off it is the last of them to go):
+  `2xx 3xx 4xx 5xx  static scope ● assets` (`●` marks a chip that
+  is on). On: `key` fg, bold, reverse, as every chip.
+- The count is the filter's: `19 of 20 flows`; when nothing is hidden it reads `20 flows`. The list alone brings
   no `clear` chip (its own chip turns it off; `clear` appears, as before,
   once the user narrows the list).
 - **In words, from 120 columns (QA-2901).** The lens list's own context
@@ -594,9 +588,8 @@ never from a body — and a row without a response is never hidden.
   list is on, not over the empty lines (they name the classes themselves),
   not in a list shorter than ten rows, and not below 120 columns, where
   every row is needed.
-- The chip is one word, so the classes are named where there is room: the
-  classic title reads `HTTP history · 19 of 20 · hiding images, media, CSS,
-  fonts, source maps` when it fits; toggling toasts `Showing images, media,
+- The chip is one word, so the classes are named where there is room:
+  toggling toasts `Showing images, media,
   CSS, fonts, source maps` / `Hiding …`; and when every row is hidden the
   empty lines add `assets hidden: images, media, CSS, fonts, source maps`
   above `{nav.search} edit · {history.filter.clear} clear filters`.
@@ -642,10 +635,217 @@ in the query and in memory alike (`a.map#x?y` is a map).
 
 Follow-up: a per-project list.
 
+## 14. Traffic layout (playtest E3)
+
+**What it is.** Where Traffic shows the selected exchange beside its list.
+One choice for Traffic › `proxy` (this view) and Traffic › `all` (the
+Logger), `[ui] traffic_layout`:
+
+| Layout | Under 100 columns | From 100 columns |
+|---|---|---|
+| `auto` (default, the behaviour before E3) | the list; `{traffic.peek}` opens the peek under it | list │ exchange column |
+| `side` ("side by side") | list │ exchange column | list │ exchange column |
+| `bottom` ("pair at the bottom") | the list over the pair | the list over the pair |
+
+- **The exchange column** is U5's (`shell.md` L3, L4): request above
+  response, heights split evenly. Under 100 columns (`side` only) the
+  columns take the two-column widths; where the 44/36 drag minimums do
+  not both fit (under 81 cells) the list starts at half (39 │ 40 at 80)
+  and the divider moves while each column keeps 20 cells.
+- **The pair** is the exchange under the list: request │ response side by
+  side, each its own pane and rule, stacked (request above response) below
+  80 columns, exactly like an opened exchange. It is focusable like the
+  exchange column: `Tab` reaches it, `{traffic.peek}` focuses it, `Enter`
+  opens the exchange over the whole body, `Esc` goes back. With no exchange
+  header above it (the context line spans the list), the request rule
+  carries the selected row's comment (QA-1623) in its free run. Default
+  height: the body halved, the odd row to the list (list 11 / pair 10 at
+  80×24).
+- **The peek** (the `auto` layout under 100 columns) is unchanged: brief or
+  raw, read-only, never focused, default height as before (U4).
+- **Opened exchange** (`Enter`) is the same in every layout.
+- Changing the layout keeps the selection. Leaving a layout whose exchange
+  had focus for the `auto` peek puts focus on the list (the peek never takes
+  it), and the viewers show raw again, as when an opened exchange closes.
+
+**Choosing it.**
+- Palette and keys: `traffic.layout_next` ("Traffic layout: next", auto →
+  side → bottom → auto), `traffic.layout_auto`, `traffic.layout_side`,
+  `traffic.layout_bottom`. **All ship unbound** (suggestions in
+  `keybindings.md` §3.11). The change shows at once on both Traffic views,
+  toasts `Traffic layout: pair at the bottom`, and is saved as `[ui]
+  traffic_layout` (the J5 writer, force; a quiet reload follows). In a
+  tutorial chapter, the Settings preview or the example project it holds
+  for the session only and the toast reads `Traffic: <layout> · this session`. A failed write
+  says `Traffic layout not saved · this session only` (warn).
+- Mouse: Settings › Display › **Traffic layout** (`auto`/`side`/`bottom`,
+  applies at once like every Display row), and the palette by click.
+- Node: the `Split "Traffic layout"` node carries the four actions (tree
+  schema below), so the help overlay and ST3's dispatcher see them.
+
+**The divider (boundary 0, every layout).**
+
+| Form | Divider | Drag axis | Default | Minimums |
+|---|---|---|---|---|
+| exchange column | the `│` between list and column | columns | L3 widths; half under 81 | list 44, exchange 36; under 81 cells 20 each (halved below 41) |
+| pair | the pair's top rule row (request and response rules) | rows | half | list 5 rows (header + 4), pair 4 rows (rule + 3) |
+| peek | the peek's rule row | rows | U4 (≤ 10 content rows) | list 5, peek 4 (rule + 3) |
+
+- **Mouse:** drag the divider (a rule's runs of `─`/`━` fill: the title,
+  meta and the view switch stay clickable, `HitMap::trim_rule_gutters`).
+  The pair also has the request │ response divider (boundary 1: the `│`
+  side by side, the response's rule stacked), resized like an opened
+  exchange's (they share `[layout.<tool>] ratio`'s second number).
+- **Keyboard:** Resize panes (`{mode.resize}`, the Mode menu), arrows move
+  the active divider 2 cells (`Shift`: 8), `Tab` the next one, `0` resets
+  it; or `{layout.pane_grow}` / `{layout.pane_shrink}` grow or shrink the
+  focused side (the list, or the exchange/pair across boundary 0; request
+  or response in an opened exchange). At a minimum the mode says `at
+  minimum` (L23).
+- **Persisted:** the column ratio stays `[layout.<tool>] ratio`'s third
+  number (U5); the stacked share (pair and peek alike, percent of the body
+  height) is the **fourth** (`0` in the third means the column default).
+  Applied at startup; a reset removes it. Every percent move changes the
+  height by at least one row, so tall terminals never stick.
+- **At 80×24** (21 body rows): pair = list 11 rows (header + 10) and the
+  pair 10 (rule + 9 content rows, request 40 │ response 39 cells); side =
+  list 39 │ exchange 40. **At 160×45** (42 body rows): pair = list 21, pair
+  21; side and auto = rail │ list 62 │ 79.
+
+**Not changed:** WebSockets (`sockets`) keeps its peek-sized message pane;
+the Map's card preview keeps its own peek; Recast has its own layout choice,
+request │ response by default (the Recast half of E3, `recast.md` §2.1).
+
+### 14.1 Tree schema (rule 10) [E3]
+
+The layout's slice of Traffic's tree (`crates/hexe-tui/src/tools/
+traffic_layout.rs`, built every frame by both Traffic views and placed in
+the layout map; the list rows and message panes keep their own drawing
+until Traffic is ported). Format of `semantic-tree.md` §17; pinned by
+`tree__traffic__<layout>` snapshots in `tools/proxy/snapshots/`.
+
+```text
+Window "HEXE"                                                    #root
+└─ Lens(traffic) "Traffic" = "proxy" | "all"   ctx=proxy | logger  #traffic
+   └─ Split "Traffic layout" = "auto · side by side" | "auto · peek" | "side by side" | "pair at the bottom"
+        {traffic.layout_next, traffic.layout_auto, traffic.layout_side, traffic.layout_bottom}   #layout
+      ├─ List "Traffic list" [focusable, focused?, hidden in an opened exchange] ctx=history   #list
+      ├─ Splitter "Divider" = "48%" | "48% · default" | "not drawn" [hidden?]
+      │    {mode.resize, layout.pane_grow, layout.pane_shrink}            #divider
+      └─ Region "Exchange" [focusable, focused?, expanded when opened, hidden when nothing shows]
+           | "Peek" [read-only] {traffic.peek}                          #exchange
+```
+
+- **Keys:** fixed slots; no domain id (rows join under `#list` when the
+  list is ported, `…/traffic/layout/list/history:42`).
+- **Target-controlled text:** none in this slice (labels and values are
+  HEXE's).
+- **Actions and exposure:** every action is `agent=never`: a layout or a
+  divider move is saved to `config.toml`. Nothing here sends traffic or
+  touches scope.
+
+## 15. The filter language (playtest E9 phase 1, E2; user decision 2026-12-13)
+
+Traffic › `proxy` and Traffic › `all` read one filter language
+(`hexe_core::history::filter_lang`; proposal
+`docs/design/proposals/playtest-E9-filter-language.md`). Plain words stay a
+substring search over URL, host and headers, so nothing typed before E9 means
+anything new; a word is a term only when the part before its first `:` names a
+field.
+
+| Field | Values | Example |
+|---|---|---|
+| `host` | exact (case-insensitive) or a `*` glob, a list is any of | `host:*.example.com`, `host:a.test,b.test` |
+| `port` | number, range, comparison | `port:8000..8999`, `port:>1024` |
+| `path` | a path prefix starting with `/` | `path:/api` |
+| `method` | methods (upper-cased; `=` keeps the case) | `method:POST,PUT`, `method:=get` |
+| `status` | code, class, range, comparison | `status:4xx`, `status:400..499`, `status:>=500` |
+| `mime` | `html json script xml css text image binary form font media empty` | `mime:json` |
+| `source` (`tool`) | a tool or an external tool's name | `source:recast,ffuf` |
+| `scan` | a scan task's id | `scan:q-…` |
+| `scope`, `params` | `yes` / `no` | `scope:yes`, `params:no` |
+| `static` | `yes` hides images, fonts, CSS, scripts, media | `static:yes` |
+| `assets` | `yes` / `no`: the hide list on or off (§13) | `assets:no` |
+| `since` | a duration: `s m h d w`, summed | `since:5m`, `since:1h30m` |
+| `last` | the newest N matching rows (1 to 1,000,000) | `last:500` |
+
+- `-term` and `NOT term` leave rows out (`-status:404`, `NOT host:cdn.test`,
+  `-(method:GET path:/static)`); `-word` is the text `-word`. A negated term
+  keeps rows it cannot decide (`-status:404` keeps rows without a response).
+- `"quoted values"` hold spaces and `:` (`\"` is a quote inside).
+- Two terms are an AND, also two of one field (`status:4xx status:404`);
+  `a,b` is the any-of. `( … )` groups. `OR` / `|` parse but are refused with
+  `OR is not available yet` until phase 2 (as are `size:`, `time:`, `ext:`,
+  `url:`, `title:`, `req*`, `resp*`, `param:`, `tag:`, `note:`, `dedupe:`).
+- `since:` slides: the list is counted again every 10 s, so rows that grew too
+  old leave it. `last:N` is an id bound over the rows matching everything else.
+
+**The text is the one state (decision 3).** Each chip writes or removes its
+term and lights when the text has it: `2xx`…`5xx` → `status:4xx` (two chips →
+`status:4xx,5xx`), `static` → `static:yes`, `scope` → `scope:yes`, `params` →
+`params:yes`, `mime:` cycle → `mime:json`, `assets` → `assets:no` (the hide
+list is on by default without a term; turning it back on removes the term;
+after `clear` it writes `assets:yes`). The Logger's source chips write one
+`source:proxy,recast` term. Typing `status:4xx` lights the `4xx` chip. A chip
+acts on what the list shows: while the typed text has an error, the chip edits
+the last good text and replaces the typed one.
+
+**E2: the last minutes and the newest rows.** `history.filter.since`
+(`since:5m`) and `history.filter.last` (`last:500`) toggle their terms. They
+are rows of the Space menu's Find group (`last 5 minutes`, `newest 500`;
+disabled `in Traffic` elsewhere), palette rows, and chips on the context line
+while set (`since:5m`, `last:500`; a click removes the term). No chord
+(keybindings.md §3.11).
+
+**The note row.** While the typed text cannot be used, the list's first row
+says why and the list keeps the last good result:
+
+```
+ ✗ 4x9  status: expected 404, 4xx, 400..499 or >=500
+```
+
+The mark is `danger` bold (the marked text underlined), the message
+`text_muted`; a click on the row opens the filter field. While the field is
+open and the word at the caret starts a field name, the row offers the
+completions (`Tab completes status:  static:`, key from the live keymap for
+`focus.next`); `Tab` (the field's own, like the save prompt's) or
+`history.filter.complete` (palette, unbound) completes the first, a click
+completes the one clicked (`history.filter.complete_with`, not bindable). A
+near-miss field (`stat:4xx`) works as text and the row says
+`stat: is not a field and is searched as text · did you mean status:?`.
+
+### 15.1 Tree schema (rule 10) [E9]
+
+The Traffic surface is not yet built from the tree (ST5); these are the nodes
+its builder adds for the filter line. Keys after `#`, actions in `{}`; `«…»`
+is target-written text.
+
+```text
+Place(traffic) "Traffic"                                   ctx=history
+├─ SearchBox "Filter" = text [invalid?, focused?] {nav.search, history.filter.complete, history.filter.clear}   #filter
+│    state invalid carries the error's byte span and message (description)
+├─ Status "Filter note" = "✗ 4x9 · status: expected …" | «stat: is not a field …»   #filter-note
+│  └─ MenuItem "status:" {history.filter.complete_with}      #complete:status   (one per completion)
+├─ ToolBar "Quick filters"                                  #chips
+│  ├─ ToggleButton "4xx" [checked?] {history.filter.4xx}    #chip:4xx   (2xx 3xx 5xx alike)
+│  ├─ ToggleButton "static" | "scope" | "assets" | "params" | "mime:json" [checked?] {history.filter.*}
+│  ├─ ToggleButton "since:5m" [checked] {history.filter.since}   #chip:since   (while set)
+│  └─ ToggleButton "last:500" [checked] {history.filter.last}    #chip:last    (while set)
+└─ List "Requests" …                                        (unchanged; host and title «…»)
+```
+
+The filter text is the user's (`Origin::User`); a filter written by a pivot
+carries host and path text from traffic and is escaped as target text. None of
+these actions sends traffic or changes scope.
+
 ## Tutorial checklist
 - Main tutorial:  none — the Traffic chapter's steps point at `/api/v1/export`, `/api/v1/cart`, `/api/v1/users/42` and `/search?q=hexe`, none of them hidden. Its "clear the filter" step (`filter shows all`) holds once nothing the user set narrows the list, with the hide list on or off (clicking `clear` turns the list off too; un-clicking `5xx` leaves it on; both complete the step). Chapters and steps **restore with `history.filter.reset`**, not `clear`, so a chapter never starts with the list switched off by an earlier restore: in the example project the list hides one row (`/static/site.css`) and the line reads `19 of 20 flows` unless the user turned the list off. The Look around card says "the requests" instead of a number while rows are hidden (`{n}` is filled only when the list shows every row)
-- First visit:    none — Traffic has no first-visit tour (the main tutorial teaches it), so the chip is taught by the live tip below, which also reaches users who chose `Live tips only`
+- First visit:    `traffic-filter` (E9; `when = "traffic-filter"`): the first time Traffic › proxy's filter field opens, one look-only card at the context line: "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name." (Pinned to `global`: unpinned, the list context left `focus.next` without a key and the card fell back to the palette route.) No `covered_by` (no chapter teaches the language). Before E9: none — the main tutorial teaches the list, and the `assets` chip is taught by the live tip below
+- Live tip:       `filter-terms` (E9, `moment = "filter-plain-text"`): the first time Traffic › proxy is filtered by words alone, the field closed · "The filter also reads terms: host:example.com status:4xx -method:GET since:5m" (short: "Try status:4xx or since:5m in the filter"). Look only, no key. The builder half of the proposal's tip (`{filter.builder}`) waits for E9 phase 3.
 - Live tip:       `assets-hidden` (`moment = "assets-hidden"`): the first time Traffic › proxy shows rows hidden by the hide list alone · "assets hides images, CSS, fonts and media here · click the chip to show them" (short: "assets hides page assets · click it to show them"). Look only: it names a click on a chip that changes what is listed, nothing else; no key in the text (the toggle ships unbound). At most three showings, never after `Don't show again`, not during the tutorial
+- Live tip (E3):  `peek-resize` (`moment = "peek-opened"`): the first time a Traffic peek opens · "Drag the peek's rule to resize it · layouts: {traffic.layout_next}" (short: "Drag the peek's rule to resize it"). Look only; at most three showings
 - Practice:       none
+- Last card/help: none new for E9 phase 1 (`filter.builder` is phase 3)
+- Last card/help: traffic.layout_next — switches the Traffic layout (auto, side by side, pair at the bottom); unbound, palette and Settings › Display (E3)
 - Last card/help: history.filter.hide_list — turns Proxy history's hide list off and on (never a hard-coded key; it ships unbound)
-- Data and test:  `assets/tutorial/tips.toml` (`assets-hidden`), `Moment::AssetsHidden`, `chapters.toml` restores; `tutorial::live_tests::rows_hidden_by_the_list_bring_the_assets_tip`, the every-moment-has-one-tip and fits-one-line tests, and the headless tutorial run (`tutorial::headless_tests`)
+- Data and test:  E9: `assets/tutorial/tours.toml` (`traffic-filter`), `tips.toml` (`filter-terms`), `TourWhen::TrafficFilter`, `Moment::FilterPlainText`, `tutorial::live_tests::a_plain_text_filter_brings_the_terms_tip`, `the_filter_field_brings_its_tour`; E3: `tips.toml` (`peek-resize`), `Moment::PeekOpened`, `tutorial::live_tests::the_first_peek_brings_the_resize_tip`; `assets/tutorial/tips.toml` (`assets-hidden`), `Moment::AssetsHidden`, `chapters.toml` restores; `tutorial::live_tests::rows_hidden_by_the_list_bring_the_assets_tip`, the every-moment-has-one-tip and fits-one-line tests, and the headless tutorial run (`tutorial::headless_tests`)

@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
-assertion_line: 560
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
-   Host, service, path                                          Req Status Sev. 
+   Host, service, path   No rules · all in scope                Req Status Sev. 
 ▸  ▼ big.test                                                    40 ▄▄▄▄▄▄      
      ▼ 443 https                                                 40 ▄▄▄▄▄▄      
          /p0  GET                                                 1 ▄▄▄▄▄▄      

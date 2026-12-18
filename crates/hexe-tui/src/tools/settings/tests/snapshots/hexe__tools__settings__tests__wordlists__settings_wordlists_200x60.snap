@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/wordlists.rs
+assertion_line: 182
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
-┌ Sections ──────────────┐┏ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy                │┃ ▸ common                   /nonexistent/seclists/Discovery/Web-Content/common.txt ! not found                                                                              ┃
-│   Scope                │┃   raft-small-directories   /nonexistent/raft-small-directories.txt ! not found                                                                                             ┃
-│   Browser              │┃   + add wordlist                                                                                                                                                           ┃
-│   Display              │┃                                                                                                                                                                            ┃
-│   Mouse                │┃                                                                                                                                                                            ┃
-│   Clipboard            │┃                                                                                                                                                                            ┃
-│   Render               │┃                                                                                                                                                                            ┃
-│   Oracle               │┃                                                                                                                                                                            ┃
-│   Apprentice           │┃                                                                                                                                                                            ┃
-│   Scanner              │┃                                                                                                                                                                            ┃
-│   Jobs                 │┃                                                                                                                                                                            ┃
-│   Findings             │┃                                                                                                                                                                            ┃
-│   Target               │┃                                                                                                                                                                            ┃
-│ ▸ Wordlists          2 │┃                                                                                                                                                                            ┃
-│   Startup              │┃                                                                                                                                                                            ┃
-│     Tutorial           │┃                                                                                                                                                                            ┃
-│   Logging              │┃                                                                                                                                                                            ┃
-│   Keymap               │┃                                                                                                                                                                            ┃
-│ ── read-only ──        │┃                                                                                                                                                                            ┃
-│   Editors              │┃                                                                                                                                                                            ┃
-│     Tools              │┃                                                                                                                                                                            ┃
-│     Actions            │┃                                                                                                                                                                            ┃
-│     Project            │┃                                                                                                                                                                            ┃
-│   Files                │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃ [wordlists] common ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┃
-│                        │┃ A text file, one word per line · Enter edits the path, Del removes it                                                                                                      ┃
-│                        │┃ used by ffuf: common paths (http.ffuf.common)                                                                                                                              ┃
-└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Wordlists │ 127.0.0.1:8080 · Intercept off                                                                                        Enter edit · Del remove · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ Settings ▾ / filter…                                                                                                                                                                 
+                 │─ Sections ───────────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │   Proxy                  │ ▸ common                   /nonexistent/seclists/Discovery/Web-Content/common.txt ! not found                                                             
+  Held         0 │   Scope                  │   raft-small-directories   /nonexistent/raft-small-directories.txt ! not found                                                                            
+  Map          0 │   Browser                │   + add wordlist                                                                                                                                          
+  Findings     – │   Display                │                                                                                                                                                           
+  Signals      0 │   Mouse                  │                                                                                                                                                           
+  Jobs         0 │   Clipboard              │                                                                                                                                                           
+                 │   Render                 │                                                                                                                                                           
+                 │   Oracle                 │                                                                                                                                                           
+  Bench          │   Apprentice             │                                                                                                                                                           
+  Recast       0 │   Scanner                │                                                                                                                                                           
+  Ritual       0 │   Jobs                   │                                                                                                                                                           
+  Scanner      0 │   Findings               │                                                                                                                                                           
+                 │   Target                 │                                                                                                                                                           
+                 │ ▸ Wordlists            2 │                                                                                                                                                           
+                 │   Startup                │                                                                                                                                                           
+                 │     Tutorial             │                                                                                                                                                           
+                 │   Logging                │                                                                                                                                                           
+                 │   Keymap                 │                                                                                                                                                           
+                 │ ── read-only ──          │                                                                                                                                                           
+                 │   Editors                │                                                                                                                                                           
+                 │     Tools                │                                                                                                                                                           
+                 │     Actions              │                                                                                                                                                           
+                 │     Project              │                                                                                                                                                           
+                 │   Files                  │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+  Apprentice   0 │                          │                                                                                                                                                           
+  ○ off          │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+  Proxy          │                          │                                                                                                                                                           
+  ○ 127.0.0.1    │                          │ [wordlists] common ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    :8080        │                          │ A text file, one word per line · Enter edits the path, Del removes it                                                                                     
+  Intercept off  │                          │ used by ffuf: common paths (http.ffuf.common)                                                                                                             
+ Settings › Wordlists │ Intercept off                                                                                  Enter edit · Del remove · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

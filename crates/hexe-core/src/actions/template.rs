@@ -5,7 +5,8 @@
 //! braces. Parsing refuses unknown placeholders, unterminated braces,
 //! control characters and two placeholders with nothing between them
 //! (`{host}{port}`: the boundary between two values would be the values'
-//! to choose). Rendering never splits or adds elements: whatever the
+//! to choose; `{origin}{path}` is the one pair allowed, `{path}` starting
+//! with `/`). Rendering never splits or adds elements: whatever the
 //! values are, element *n* of the template is argv entry *n*.
 
 use std::fmt;
@@ -39,6 +40,11 @@ pub enum Placeholder {
     /// scheme's default (80 for http, 443 for https), so a `Host` header
     /// built from it never carries `:443` (L5).
     Origin,
+    /// `{path}`: the folder a run starts in, `/` by default; `Run again
+    /// from here…` on a found URL sets its folder (playtest F3). Starts
+    /// and ends with `/` ([`super::valid_run_path`]), so `{origin}{path}`
+    /// is a URL on the same origin.
+    Path,
     /// `{wordlist}`: the path of the action's named wordlist.
     Wordlist,
     /// `{output_file}`: kept literal; the job manager puts a path in the
@@ -50,12 +56,13 @@ pub enum Placeholder {
 
 impl Placeholder {
     /// Every placeholder, for docs and error messages.
-    pub const ALL: [Placeholder; 11] = [
+    pub const ALL: [Placeholder; 12] = [
         Self::Host,
         Self::Ip,
         Self::Port,
         Self::Scheme,
         Self::Origin,
+        Self::Path,
         Self::Wordlist,
         Self::OutputFile,
         Self::Creds(CredField::User),
@@ -72,6 +79,7 @@ impl Placeholder {
             Self::Port => "port",
             Self::Scheme => "scheme",
             Self::Origin => "origin",
+            Self::Path => "path",
             Self::Wordlist => "wordlist",
             Self::OutputFile => "output_file",
             Self::Creds(CredField::User) => "creds.user",
@@ -174,7 +182,11 @@ impl Element {
                     };
                     if !lit.is_empty() {
                         parts.push(Part::Lit(std::mem::take(&mut lit)));
-                    } else if matches!(parts.last(), Some(Part::Value(_))) {
+                    } else if matches!(parts.last(), Some(Part::Value(prev))
+                        // F3: `{path}` starts and ends with `/`, so it is its
+                        // own separator after `{origin}`.
+                        if !(*prev == Placeholder::Origin && ph == Placeholder::Path))
+                    {
                         return Err(err(
                             at,
                             "two placeholders need literal text between them".into(),

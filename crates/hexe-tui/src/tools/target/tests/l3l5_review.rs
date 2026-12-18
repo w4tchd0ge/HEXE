@@ -11,7 +11,6 @@ use hexe_core::tools::AlwaysAllow;
 use super::s3::*;
 use super::*;
 use crate::dialog::Dialog;
-use crate::menu::MenuTarget;
 use crate::tools::target::args::{ArgsEditor, ArgsOutcome};
 use crate::tools::target::services::fixture;
 
@@ -77,82 +76,6 @@ fn a_on_a_ptr_named_host_asks_and_add_both_takes_the_name_in() {
     assert_eq!(t.services.scope_gap(&h), None);
 }
 
-#[test]
-fn a_on_a_certificate_named_host_can_add_the_address_only() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let api = Fake::default();
-    let mut t = named_host(&api, "cert.example", HostnameSource::Cert);
-    let d = asked(&cmd(&mut t, &api, TargetCmd::IncludeHost));
-    assert_eq!(d.title, "Also put cert.example in scope?");
-    assert_eq!(
-        d.message[0],
-        "From a certificate · unverified · tools target it"
-    );
-    // `Address only` is the extra button.
-    let mut cx = cx_at(Instant::now());
-    t.on_dialog_extra_with(d.id, 0, Some(&api), &mut cx);
-    let hosts = includes(&api);
-    assert!(hosts.iter().any(|h| h.contains("192.0.2.50")), "{hosts:?}");
-    assert!(
-        !hosts.iter().any(|h| h.contains("cert.example")),
-        "{hosts:?}"
-    );
-    // The detail names the gap and how to close it; `a` asks again.
-    notice(&mut t, &api, EngineNotice::ScopeChanged);
-    let (h, _) = t.services.selection();
-    let h = h.unwrap().clone();
-    assert_eq!(t.services.scope_gap(&h).as_deref(), Some("cert.example"));
-    let d = asked(&cmd(&mut t, &api, TargetCmd::IncludeHost));
-    assert_eq!(d.title, "Also put cert.example in scope?");
-    // Cancel changes nothing.
-    let before = includes(&api);
-    let mut cx = cx_at(Instant::now());
-    t.on_dialog_with(d.id, false, Some(&api), &mut cx);
-    assert_eq!(includes(&api), before);
-    let app = super::classic_app_with(t, 120, 30);
-    assert!(
-        app.screen().contains("so runs ask · a adds it"),
-        "{}",
-        app.screen()
-    );
-    assert!(
-        app.screen().contains("cert.example not in scope · tools"),
-        "{}",
-        app.screen()
-    );
-    // With the scope chip on, the list says why the host is hidden.
-    let mut t = named_host(&api, "cert.example", HostnameSource::Cert);
-    *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("192.0.2.50").unwrap());
-    notice(&mut t, &api, EngineNotice::ScopeChanged);
-    t.services.filter.in_scope = true;
-    assert_eq!(t.services.hidden_by_name_gap(), 1);
-    // The gap line tells the user to clear the scope filter to reach them
-    // (L12: `turn off scope to pick them`), since they are hidden. Rendered
-    // wide so the one-line note is not cut to the tree pane.
-    let app = super::classic_app_with(t, 200, 40);
-    assert!(
-        app.screen().contains("turn off scope to pick them"),
-        "{}",
-        app.screen()
-    );
-    // QA-209: at 80x24 the note wraps over two rows instead of being cut, so
-    // the "turn off scope to pick them" hint is still readable in full.
-    let mut t = named_host(&api, "cert.example", HostnameSource::Cert);
-    *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("192.0.2.50").unwrap());
-    notice(&mut t, &api, EngineNotice::ScopeChanged);
-    t.services.filter.in_scope = true;
-    let app = super::classic_app_with(t, 80, 24);
-    let screen = app.screen();
-    assert!(
-        screen.contains("address in scope, not the name"),
-        "{screen}"
-    );
-    assert!(
-        screen.contains("turn off scope to pick them"),
-        "cut at 80 cols:\n{screen}"
-    );
-}
-
 /// A user or scan name is still added without a question.
 #[test]
 fn a_user_name_is_added_without_asking() {
@@ -172,7 +95,7 @@ fn a_user_name_is_added_without_asking() {
 fn copy_rows_name_the_address_and_the_name() {
     let api = Fake::default();
     let mut t = named_host(&api, "ptr.example", HostnameSource::Ptr);
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = super::s3::r_menu(&mut t, Some(&api));
     let labels: Vec<String> = m.entries().iter().map(|e| e.label().to_owned()).collect();
     assert!(labels.contains(&"Copy address".to_owned()), "{labels:?}");
     assert!(

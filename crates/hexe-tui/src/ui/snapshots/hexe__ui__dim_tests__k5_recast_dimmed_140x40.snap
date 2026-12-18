@@ -1,0 +1,84 @@
+---
+source: crates/hexe-tui/src/ui/dim_tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-140 text@surface
+ Recast ▾ 1 GET /a  to https://a.test:443
+    · 0-1 @accent | 1-8 accent_fg@accent b | 8-9 text_muted@surface | 9-10 @selection | 10-19 selection_fg@selection b | 19-20 @surface | 20-23 text_muted@surface | 23-140 text@surface
+ [ Cast ]  [ GET ▾ ]                                                                               [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent_fg@accent b | 11-139 accent
+━ ▸ Request · 33 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ──────────────────────────────────────────────────────────
+    · 0-1 border_focus | 2-11 accent b | 12-18 text_muted | 19-52 border_focus | 53-58 text_muted | 59-60 @selection | 60-64 selection_fg@selection b | 65-68 text_muted | 69-70 border_focus | 70-72 border | 73-81 text_muted | 82-140 border
+  1 GET /a HTTP/1.1                                                   │
+    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-10 http.path | 11-19 http.version | 70-71 border
+  2 Host: a.test                                                      │
+    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-16 http.header_value | 70-71 border
+  3                                                                   │
+    · 2-3 text_muted | 70-71 border
+  4                                                                   │
+    · 2-3 text_muted | 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │                           No response yet
+    · 70-71 border | 98-113 text_muted b
+                                                                      │                 Appears after you send the request
+    · 70-71 border | 88-122 text_muted
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+                                                                      │
+    · 70-71 border
+ Recast │ Intercept off                                   ✓ Sent to Recast #1 · Alt+Shift+R shows it ↗ · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-58 text_muted@surface | 58-103 ok@surface bu | 103-105 border@surface | 105-108 key@surface b | 108-114 text@surface | 114-116 border@surface | 116-119 key@surface b | 119-127 text@surface | 127-129 border@surface | 129-133 key@surface b | 133-140 text@surface

@@ -14,7 +14,7 @@
   Ritual       0 │                                                              │
   Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                        ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Alt+I Ritual
                  │                                        ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
                  │                                        ┃                                                                                  ┃
@@ -43,7 +43,7 @@
                  │                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
                  │                                                              │
                  │                                                              │                                                 No response selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                                              │
                  │                                                              │
                  │                                                              │

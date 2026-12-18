@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1943
+assertion_line: 2024
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
- 4/20 │ Intercept off            ^R recast · ^G go to · ^P palette · M-; menu
+ 4/20 │ Intercept off  1:1       ^R recast · Esc back · ^P palette · M-; menu

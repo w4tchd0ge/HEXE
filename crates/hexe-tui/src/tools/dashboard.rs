@@ -56,10 +56,19 @@ pub static DESCRIPTOR: crate::tools::descriptor::TabDescriptor = {
             "Dashboard",
             Action::SelectTab(ToolId::Dashboard.tab()),
         ),
+        // QA-2767: the navigation menu's row, first of the app's own pages
+        // (ties keep tab order, so it leads Settings and Extensions).
+        PaletteEntry::new(
+            GoList::Pages,
+            4,
+            "Dashboard",
+            Action::SelectTab(ToolId::Dashboard.tab()),
+        ),
+        // QA-2767: named like the other places of the App group.
         PaletteEntry::new(
             GoList::AppLens,
             0,
-            "event log",
+            "dashboard",
             Action::SelectTab(ToolId::Dashboard.tab()),
         ),
         PaletteEntry::new(

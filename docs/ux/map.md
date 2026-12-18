@@ -20,8 +20,8 @@ focus, context line, peek), L10 to L12 (rail, Space menu, status line), L18
   Target chords stay as built (`a e u r i n x / .` and the tree keys).
 - **Header rule L18:** a header never repeats the bytes under it. The card's
   request preview is headed `#id · source · time of day`, not the request line.
-- The classic shell is untouched. Everything here is `[ui] shell = "lens"`;
-  under classic the five Target views stay as they are until U7.
+- The lens shell is the only shell (ST0): the five old Target views
+  (Site map, Services, Graph) are the Map's surface; Scope and Creds stay.
 
 ---
 
@@ -459,7 +459,8 @@ Undo scope change), **Run ▸** (a service: its matching actions, disabled rows
 with their reason, `! intrusive` kept; exactly `RunRows::group`), **Show in
 Traffic**, **Copy** (address, host:port, URL, name: the existing rule that
 copies the address, the tool name and never a PTR name), **Expand / Collapse**,
-**Show discovered URLs** (an HTTP service). Everything in the menu is an
+**Show discovered URLs** (an HTTP service, or any service once it has URLs:
+ST0.d). Everything in the menu is an
 `Action` and in the palette.
 
 **Mark rows (L22).** The Map's tree does **not** take marks in v1: the mode row
@@ -486,6 +487,8 @@ refuses" case, with the existing copy.
 | Pane | Hints in order (action → verb) |
 |---|---|
 | tree | `nav.confirm` open · `target.scope.include` include · `target.scope.exclude` exclude · `target.run_action` run · `map.show_in_traffic` traffic · `graph.pivot_open` pivot · `nav.search` filter · `map.peek` peek |
+| tree, a batch running (ST0.d) | `target.services.stop_batch` **stop batch** first, then the tree's hints |
+| tree, a service with a finding source (ST0.d) | the tree's hints with `findings.create_from` finding after `run` |
 | tree, peek open (under 100) | `map.peek` **close peek** (kept, like `v close peek`) · `nav.confirm` open · `target.run_action` run |
 | card | `nav.confirm` **follows the selected row**: `run` on a Next row, `why` on a disabled one, `open` on a node, request, finding, `+N more` or URLs row, `retry` on the error state · `map.reveal_value` reveal (on a masked row, once bound) · `nav.cancel` back · `map.show_in_traffic` traffic · `graph.pivot_open` pivot |
 | preview pane | `nav.confirm` open exchange · `nav.cancel` back · `view.raw` raw |
@@ -596,7 +599,8 @@ rows; items marked **(gap)** need the additions of section 15.
 tool results such as SMB signing, scripts count; the existing detail data of
 `target.md` §15.4), `URLs N` (HTTP only: `412 found · 3 new`, `Enter` opens the
 discovered-URL table), `Findings N`, `Credentials N`, `Jobs N` (`#9 nxc: smb
-enumeration  Nov 17 10:30 · done`, `Enter` opens it in Jobs), `Next`, `Seen`.
+enumeration  Nov 17 10:30 · done`, `Enter` opens that job in Jobs, selected
+with its Output shown; F4), `Next`, `Seen`.
 Credentials are host-level today (gap G11); they show with a muted `on host`
 until a service-level result exists.
 
@@ -659,8 +663,9 @@ per action; it is the Run ▸ menu laid out on the card, **never a second runner
   match body.json.value`).
 - **Disabled with its reason** (gap G9): an action that cannot run draws
   `text_disabled` with the reason as its note: `needs nmap · not installed`,
-  `needs nmap · not checked yet`, `needs credentials`, `excluded · tools never
-  run`. `Enter` or a click on it toasts the reason and runs nothing. `none`
+  `needs nmap · checking…` (the tool check is still running; the card is
+  asked again when it is done, QA-2979), `needs credentials`, `excluded · tools
+  never run`. `Enter` or a click on it toasts the reason and runs nothing. `none`
   colour: the reason text is the cue.
 - **Out of scope, not excluded (as built, U9 fix round; decided: it matches
   the rest of the app):** the row stays **runnable** and carries the muted
@@ -1415,7 +1420,8 @@ the card lands. Sections per kind:
   SMBv1 and the validity line `valid CORP\admin · 2 shares readable` (G11:
   stored per service by S7), Scripts, State, Seen), URLs (`412 found · N
   answered 2xx`, `Enter` opens the discovered-URL table), Findings (on the
-  port), Credentials (host-level, muted `on host`), Jobs (by `service_id`),
+  port), Credentials (host-level, muted `on host`), Jobs (by `service_id`, and
+  since F4 every job whose URLs, TLS or SMB results are filed under it),
   Next.
 - **Endpoint:** Requests (newest last, 25; `+N more` opens Traffic), Params
   (`taxonomy name values` over the shown requests, `3 values: 3 · 0 · -3`),
@@ -1427,7 +1433,7 @@ the card lands. Sections per kind:
 **G9.** `Pivot.disabled: Option<String>` and `OrchestrateTarget.class`
 (`ActionClass`, from the registry). The card's Orchestrate rows list **every**
 matching action: a missing tool is disabled `needs <tool> · not installed`, an
-unprobed one `needs <tool> · not checked yet`, a credential action with no
+unprobed one `needs <tool> · checking…` (re-asked when the check ends), a credential action with no
 credential for the host `needs credentials`, every action on an **excluded**
 host `excluded · tools never run`. An **out-of-scope (not excluded)** host keeps
 its rows runnable: the ordinary run asks the scope-override question first (the
@@ -1731,6 +1737,717 @@ tree (`HIDDEN`). Today's code draws these as card lines with the existing
 `HitTarget::Row` of the card pane (no new hit-target kind); they port with
 the card's tree builder in Phase ST.
 
+## 22. As built: removing from the Map (playtest J1; 2026-12-13)
+
+"Users can delete single entries and whole hosts." `map.remove` acts on the
+selected tree row: a host (with its services, paths and what scans found), a
+service, or a path with everything below it. `map.restore` is the one undo.
+Both are in the palette and in the row's menu (`Remove from the Map ▸` with
+`This row…`, `Entries by rule…`, `Restore last removal`); neither has a default chord (`keybindings.md` §3.11).
+
+**It always asks.** A destructive dialog (the shared one: `Cancel` is the
+default, `Y` or the trigger's chord confirms, the button acts on release):
+
+```
+┏ Remove host shop.acme.test? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Goes with 4 services, 21 paths and their scan results            ┃
+┃ Captured traffic stays in Traffic, untouched                     ┃
+┃ It comes back when a scan or a new request finds it              ┃
+┃ Undo: Map menu › Remove from the Map › Restore…                  ┃
+┃                              [ Remove ]  [ Cancel ]              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- Title by kind: `Remove host <name>?`, `Remove service <port name> of
+  <host>?`, `Remove <path> from the Map?`. Names are escaped and cut (40
+  cells), never the reason a dialog grows.
+- First line, the children: services and paths of a host, paths of a service,
+  `the N paths below it` of a path (`Nothing is below it` for a leaf); counted
+  from the site map in memory, `50,000+` at the cap. ` and their scan
+  results` only when a scan or import reported the row.
+- The next three lines are fixed copy: the traffic stays, how it comes back,
+  the undo.
+
+**What it does** (engine, off the UI thread; `hexe_core::assets::RemoveTarget`):
+the asset rows go (host, addresses, names, services, observations, discovered
+URLs, TLS and SMB results; jobs keep their row and output and lose only the
+pointer), and one rule per name is stored: "requests up to history id N to
+this host / port / path are not on the Map". History is not touched, so
+Traffic, search and findings keep everything. A request made later has a
+larger id and brings the row back; a scan re-reports it (the scan file whose
+hosts were removed imports again instead of reading `already imported`).
+Then the hosts, the extras and the site map are read again.
+
+**The undo** is one level and lasts while the project is open: the removed
+rows are kept on the store's connection. `Restore last removal` is greyed
+(`nothing was removed`) until a removal took something. A restore is refused
+whole when something it would put back exists again (`Not restored · cannot
+restore · some of it came back since it was removed`).
+
+**Stored removals (batch 3 fix round).** The rules outlive the session, so
+`map.restore_removed` (**Restore removed entries…**: the Map menu's `Remove
+from the Map ▸`, the palette; no default chord) lists them: one row per
+removal, newest first (at most 500), naming its first rule, how many more
+it filed and when (`shop.acme.test +2 · 2026-12-13 14:02`; host and path
+escaped and cut), then `Restore all · N rules`. A row lifts that removal
+(`map.lift_removal`), the last row lifts all; the captured traffic shows on
+the Map again and the hosts and map are read again (`Restored · 3 rules
+lifted · the captured traffic shows again`). Asset rows a removal deleted
+come back only from a re-import or new traffic (the import guard was lifted
+at removal). Lifting drops the session's one undo. The list is a menu: keys
+and mouse as every menu. With nothing stored: `Nothing to restore · no
+removal is stored`. The J1 dialog's last line and the J2 form say where
+Restore lives (cut to fit 80 columns): the dialog `Undo: Map menu › Remove
+from the Map › Restore…`, the form `Captured traffic stays · Map menu ›
+Remove from the Map › Restore…`; that submenu holds both Restore last removal
+(this session) and Restore removed entries… (any time).
+
+**Copy.** Toasts: `Removed <row> · 1 host, 4 services, 12 found URLs ·
+Restore last removal undoes it`; `Nothing to remove · <row> is already gone`;
+`Restored the last removal · …`; `Nothing to restore · nothing was removed`;
+`Not removed · <reason>`; without a project `Not removed · no project is
+open`.
+
+**Limits (as built).** The world (the Graph view, a card opened from
+Traffic) leaves the removed traffic out as the tree does: it reads the rules
+with every asset sync and rebuilds when they change, so the undo brings the
+traffic back (batch 3 integration). What reads history directly still lists
+it: a card's request rows and a pivot to a host's requests. A method row
+removes its whole path. Rules are bounded
+(200,000; the oldest path rules go first).
+
+### 22.1 Tree schema (rule 10)
+
+```text
+Tree "Map"                                                   #map/tree
+└─ TreeItem «shop.acme.test» (host | service | path)         #map/{host}[:{port}[{path}]]
+     {…existing actions…,
+      map.remove   (opens Dialog #map/remove; sends: nothing; writes: project;
+                    agent exposure: Never),
+      map.restore  (disabled: nothing was removed; writes: project; agent: Never),
+      map.restore_removed (opens Menu #map/removals; writes: nothing; agent: Never)}
+
+Menu "removals"                                              #map/removals
+├─ MenuItem «host +N · when» {map.lift_removal(at)}   (host/path target text)
+└─ MenuItem "Restore all · N rules" {map.lift_removal(all)}  (writes: project)
+
+Dialog "Remove host «shop.acme.test»?"                       #map/remove
+├─ Paragraph "Goes with 4 services, 21 paths…"           (counts are HEXE's)
+├─ Paragraph ×3 (traffic stays · comes back · restore)
+├─ Button "Remove" [destructive] {nav.confirm}               #map/remove/confirm
+└─ Button "Cancel" [default]     {nav.cancel}                #map/remove/cancel
+```
+
+The row label in the title is target-controlled text (`Origin::Target`,
+escaped); every other word is HEXE's. Neither action is reachable through
+the agent surface (they change the project). No new `HitTarget` kind: the
+menu rows and the dialog buttons are the shared ones.
+
+## 23. As built: Remove… by rule (playtest J2; 2026-12-13)
+
+"`remove all`, and remove by regex / status code / search string."
+`map.remove_matching` opens a form over the Map. It is in the palette and in
+every row's menu (`Remove from the Map ▸` › `Entries by rule…`) and has no default chord
+(`keybindings.md` §3.11).
+
+```
+┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   Everything              every host, service and entry              ┃
+┃   Shown by the filter     no filter is on                            ┃
+┃ ▸ By status code          404 · 403 404 · 500-599 · 4xx              ┃
+┃   By text in the path     case does not matter                       ┃
+┃   By regex over the path  as typed · (?i) ignores case               ┃
+┃                                                                      ┃
+┃ Codes › 404 403▏                                                     ┃
+┃ removes 214 of 1,930 entries                                         ┃
+┃ Captured traffic stays · Map menu › Remove from the Map › Restore…   ┃
+┃ ↑↓ rule · type to narrow · Enter removes · Esc cancels               ┃
+┃                      [ Remove ]   [ Cancel ]                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **An entry** is one path of one service: a requested path, or a URL a
+  tool found. The total is every entry on the Map.
+- **Rules.** `Everything` (hosts and services too); `Shown by the filter`
+  (the Map's filter text and chips as they stand when the form opens; greyed
+  with `no filter is on` without one; the row then reads the filter back);
+  `By status code` (codes, ranges and classes, separated by spaces or
+  commas; an entry matches when any response to it, or its found URL, had
+  one); `By text in the path` (case-insensitive); `By regex over the path`
+  (the `regex` crate hexe-core already uses: linear time, no backtracking,
+  size-limited). Each of the three typed rules keeps its own text.
+- **The count is live**: each change is counted by the engine off the UI
+  thread (`counting…`, then `removes 214 of 1,930 entries`, `matches none of
+  1,930 entries`, `removes all …`). The answer to an older text is dropped.
+  The entries are indexed once and the index is kept until the history or
+  the assets move, so typing costs one linear match per key.
+- **Errors are inline** on the count line in the danger colour, and such a
+  rule is never sent: `40 is not a status code (100 to 599)`, the regex
+  engine's own reason for a bad pattern.
+- **Enter / `[ Remove ]`** acts only on a count that is on screen (`Wait for
+  the count · then Enter removes`; `Nothing matches · nothing to remove`).
+  The form is the confirmation: it shows the number before anything goes.
+  The engine reads the entries again at that moment and removes what the
+  rule names then.
+- **What goes** is what J1 removes for a path (§22): the found URLs, and a
+  rule that keeps the older traffic off the Map. Hosts and services stay
+  unless the rule is `Everything`. One undo for the whole removal
+  (`map.restore`); captured traffic is not deleted.
+- Mouse: click a rule row, the buttons; the field has the keys.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Open the form | palette `Remove entries from the Map…` | row menu `Remove from the Map ▸` › `Entries by rule…` |
+| Pick a rule | `↑` / `↓`, `Tab` / `Shift+Tab` | click its row |
+| Type the codes, text or pattern | type | |
+| Remove what the count shows | `Enter` | `[ Remove ]` |
+| Leave | `Esc` | `[ Cancel ]`, click outside |
+
+### 23.1 Tree schema (rule 10)
+
+```text
+Dialog "Remove from the Map"                                 #map/remove-form
+├─ RadioGroup "Rule"                                         #map/remove-form/rule
+│  ├─ Radio "Everything"                                     …/everything
+│  ├─ Radio "Shown by the filter" (disabled: no filter is on) …/view
+│  ├─ Radio "By status code" [selected]                      …/status
+│  ├─ Radio "By text in the path"                            …/text
+│  └─ Radio "By regex over the path"                         …/regex
+├─ TextInput "Codes" | "Text" | "Regex" (the user's text)     #map/remove-form/field
+├─ Status "removes 214 of 1,930 entries" | error (live)       #map/remove-form/count
+├─ Button "Remove" {nav.confirm} (disabled until a count > 0) #map/remove-form/confirm
+└─ Button "Cancel" {nav.cancel}                              #map/remove-form/cancel
+Opened by map.remove_matching on #map/tree and every TreeItem
+  (sends: nothing; writes: project; agent exposure: Never).
+```
+
+Every word in the form is HEXE's or the user's own; a regex error is the
+engine's text about the user's pattern (escaped). No target-controlled text
+is drawn. No new `HitTarget` kind.
+
+### Tutorial checklist: Remove… by rule (playtest J2, 2026-12-13)
+
+- Main tutorial:  none (the example project is the tutorial's ground; no step removes from it)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (`map.remove_matching` is in the palette and the row menu; no chord to list)
+- Data and test:  not needed
+
+## 24. As built: host groups by open ports (playtest H1; 2026-12-13)
+
+"Imported nmap results group hosts into `Open Ports Identified` and `No Open
+Ports Identified`." Once at least one scanned host has no open port (and another host has
+one), the Map's host list is two groups, each a header row with its count:
+
+```
+  ▼ Open Ports Identified  3 hosts
+● ▶ shop.acme.test  192.0.2.10 · 4 services                  23 ▄▄▄▄▄▄
+● ▶ fs01.corp.acme.test  192.0.2.20 · 3 services
+  ▶ No Open Ports Identified  2 hosts
+```
+
+- **Which group.** A scanned host is in `No Open Ports Identified` when none
+  of its services is open (all closed or filtered, or none reported) and no
+  traffic reached it. Every other host, a host known only from traffic
+  included, is in `Open Ports Identified`.
+- **When.** With no such host, or with nothing but such hosts, there is one
+  group and no header: the list is as before. Hosts nmap reported down are not stored at all (the import
+  counts them), so they are in neither group.
+- **Collapsed by default.** `No Open Ports Identified` starts closed, `Open
+  Ports Identified` open. A header opens and closes like any row
+  (`target.expand` / `target.collapse`, the arrow, a double click; its menu
+  has the one row `Expand group` / `Collapse group`). The state is kept with
+  the tree's other expansions (the session), over rebuilds and new imports.
+  A closed header keeps its count; with a header selected the status line
+  names the key: `expand group` or `collapse group` (batch 3 fix round).
+- **Filters and sort.** The filter text, the chips and the sort apply inside
+  each group. The count is of the hosts that pass the filter; a group none
+  of whose hosts pass draws no header; a text filter shows both groups open
+  so a match is never hidden behind a closed header.
+- A header is not a host: no card, no scope or run action, nothing to
+  remove (`Select a host, service or path first`). Hosts keep their indent
+  (the headers are dividers that fold, not a deeper tree level), so every
+  host row reads as it did.
+- The Jobs result view lists open ports, not hosts, so it has no groups.
+
+No new action and no new binding.
+
+### 24.1 Tree schema (rule 10)
+
+```text
+Tree "Map"                                                   #map/tree
+├─ Group "Open Ports Identified" (count: 3) [expanded]       #map/group/open
+│    {target.expand, target.collapse}
+│  └─ TreeItem «host» …                                      (as §21.1)
+└─ Group "No Open Ports Identified" (count: 2) [collapsed]   #map/group/no-open
+     {target.expand, target.collapse}
+   └─ TreeItem «host» …
+```
+
+The header words and counts are HEXE's (trusted). The groups exist only
+while both have a reason to (see "When"); otherwise hosts are the tree's
+direct children.
+
+### Tutorial checklist: host groups (playtest H1, 2026-12-13)
+
+- Main tutorial:  none (the example project has no scanned host without an open port, so no header is drawn there)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (no new action)
+- Data and test:  not needed
+
+## 25. As built: subfinder from a certificate name (playtest I4; 2026-12-13)
+
+"Subject and Altnames can be sent to a new `Subfinder Scan` from the context
+menu." A certificate name row of the Map card (I2/I3) has a fourth menu row,
+under a separator: **`Find subdomains of <domain>…`** (`map.find_subdomains`;
+palette `Find subdomains of the selected certificate name…`; no default
+chord, `keybindings.md` §3.11).
+
+- **It opens the form and runs nothing** (rule 9). HEXE goes to Tools and
+  opens Run a tool with subfinder chosen and the domain in the target field
+  (selected, so typing replaces it). The form's own review, scope check and
+  `[ Run ]` confirmation are the only way it starts. The toast says so:
+  `subfinder is ready in Run a tool · nothing has run`.
+- **The domain.** A wildcard's `*.` is dropped; then the registrable domain
+  as far as HEXE can tell: the last two labels, or three under a short
+  built-in table of second-level suffixes (`shop.co.uk`). HEXE carries no
+  public suffix list, so the row names the domain it will fill in and the
+  form shows it again before anything runs; the user can edit it there.
+- **Refused**, greyed with the reason and never reaching the form: a name
+  that is not a plain host name, as I3 refuses it (`not a host name ·
+  refused`; spaces, quotes, shell characters, a leading `-`), a wildcard
+  whose rest is not one, an address (`an address has no subdomains`), a
+  single label (`not a domain`). The refusal toast (`No subdomain search ·
+  <reason>`) never echoes the name.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Open the subfinder form for the selected name | menu key › row; palette | right click the name › row |
+
+### 25.1 Tree schema (rule 10)
+
+```text
+ListItem «*.acme.test» (certificate name; Origin::Target)     #map/card/cert/{n}
+  {…I3's copies…,
+   map.find_subdomains "Find subdomains of acme.test…"
+     (disabled: not a host name · refused | an address has no subdomains |
+      not a domain; sends: nothing; opens Dialog #jobs/run-form;
+      agent exposure: Never)}
+```
+
+The name and the domain in the row's label are target-controlled text (the
+scanned server's certificate): escaped, and only a validated host name is
+ever shown or passed on.
+
+### Tutorial checklist: subfinder from a certificate name (playtest I4, 2026-12-13)
+
+- Main tutorial:  none (the example project refuses external tools and has no TLS result)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (the action is in the palette and the name's menu; no chord to list)
+- Data and test:  not needed
+
+## 26. As built: Edit command, typed (playtest G2 phase 1; 2026-12-14)
+
+"Edit command should be a dialog with the tool's options, not a list of
+words." The run confirm's `[ Edit command… ]` (`E`, or a click) opens a
+typed dialog for an action whose definition declares
+`[[actions.options]]` (`docs/CONFIG.md`); phase 1 ships them for ffuf
+(both built-in lists) and the per-service nmap NSE actions (SSH, FTP,
+LDAP, RDP, MS SQL, MySQL); phase 2 adds sslscan and nxc (§26.2). Every other action, and a saved edit whose
+fixed part no longer matches the definition, keeps the list editor
+(§15.20). Proposal: `docs/design/proposals/playtest-G2-edit-command.md`.
+
+```
+┏ Edit command · ffuf: common paths · www.example:443 ━━━━━━━━━━━━━━━━━━━━┓
+┃ ── ▾ Wordlist ──────────────────────────────────────────────────────── ┃
+┃   List [common (4.7k lines)   ▾]  Extensions [.php,.bak      ]         ┃
+┃ ── ▾ Filter ────────────────────────────────────────────────────────── ┃
+┃▎ [x] Auto-calibrate (-ac)  Match codes [ffuf's default ]               ┃
+┃▎ Hide codes [404       ] ↺  Hide sizes [          ]  Hide words [    ] ┃
+┃ ── ▸ Speed · 1 changed ─────────────────────────────────────────────── ┃
+┃ ── ▾ Crawl ─────────────────────────────────────────────────────────── ┃
+┃   [ ] Recursion  Depth [  ]  [ ] Follow redirects (-r)                 ┃
+┃ ── Raw arguments (anything else) ───────────────────────────────────── ┃
+┃ [-H "X-Test: 1"                                                      ] ┃
+┃ Hide codes: Status codes to hide: 404 · 400-499.                       ┃
+┃ ── Command ─────────────────────────────────────────────────────────── ┃
+┃ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/share/seclists/…    ┃
+┃ (wrapped, never cut)                                                   ┃
+┃      [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]             ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **Fields** are packed left to right, as many to a row as fit, under
+  group headers (`▾` open, `▸` folded; a folded header counts its changed
+  fields). Kinds: checkbox `[x]`, choice `[value ▾]` (a menu; `←`/`→`
+  cycle), number, list (`404,500`), text, and the wordlist (`common (4.7k
+  lines)`: counts are short with a dot, sizes are counted off the UI
+  thread when the run is prepared). A changed field has `▎` in the gutter
+  and `↺` after it (a click puts its default back).
+- **Validation is inline and live**: the first problem is the message line
+  in the danger colour (`✗ Threads: "4x" is not a whole number`), the
+  field's brackets and label turn red, the buttons row counts problems,
+  and Save / Once go to the first bad field instead of closing. Values
+  are literal: a typed `{` never becomes a placeholder.
+- **Raw arguments** hold every word no field claims, split as a shell
+  would split them but with no shell (quotes and `\`; an unclosed quote is
+  a problem). Leaving the field moves known flags into their fields
+  (`-t 7` becomes Threads 7); unknown ones stay verbatim. The tool's edit
+  rules apply to the whole command, Raw included (`-input-cmd` is refused
+  with the reason).
+- **Command** is exactly the argv that will run, word for word the command
+  the confirm shows next (the same rendering: program path, real target,
+  output path with `XXXXXX`, session and credential markers), wrapped and
+  never cut. The words of the focused field are bold in the accent colour;
+  fixed words are muted; a click on a word focuses its field. While a
+  field has a problem the last good command stays, muted, marked `last
+  good command`.
+- **Buttons**: `Reset` forgets a saved edit and goes back to the
+  definition; `Save for project` keeps the argv for this project (as the
+  list editor did; nothing changed = the saved edit is forgotten); `Once`
+  uses it for this run only (the confirm then says `Edited command (this run
+  only)`); `Cancel` / `Esc` goes back to the confirm.
+  Every one goes back to the run confirm: nothing runs from the dialog
+  (rule 9), and the confirm's scope check stays.
+- **Small windows**: at 80×24 the fields scroll above the pinned message,
+  command and buttons (the view follows the focus; the wheel scrolls).
+  Below that, one field a row; a window too small for two rows says
+  `Make the window larger to edit the command · Esc goes back`. (The
+  proposal's list-editor fallback for small windows was not needed.)
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Open | run confirm `E` / `Edit command…` | `[ Edit command… ]` |
+| Next / previous field | `Tab` / `Shift+Tab`, `↓` / `↑`, `Enter` on a field | click the field |
+| Tick a checkbox | `Space` | click it |
+| Pick a choice or list | `Space` opens the menu, `←` / `→` cycle | click it, pick a row |
+| Type a value | type (`Home`, `End`, `Ctrl+W` as in every field) | |
+| Put one field back | `edit_command.reset_field` (palette) | `↺` |
+| Next / previous group | `edit_command.next_group` / `prev_group` (palette) | |
+| Fold the group | `edit_command.fold_group` (palette) | click the header |
+| To Raw arguments | `edit_command.focus_raw` (palette) | click it |
+| Jump from a word of the command | | click the word |
+| Save for project / Once / Reset / Cancel | `edit_command.apply` / `once` / `reset_all` / `cancel`; on a button or checkbox `s`, `o`, `r`, `c`; `Enter` in Raw saves; `Esc` | the buttons |
+| Scroll the fields | the focus moves the view | wheel |
+
+The `edit_command.*` actions have no default chord (`keybindings.md`
+§3.11); they are in the palette and the help overlay while the dialog is
+open.
+
+### 26.1 Tree schema (rule 10)
+
+Target has no tree builder yet (Phase ST ports it), so the dialog is a
+modal of the Target tab like §23's form; this is its schema for the port.
+
+```text
+Dialog "Edit command · «label» · «target»"                   #target/edit-command
+├─ Group "Wordlist" [expanded|collapsed] {edit_command.fold_group}
+│  │                                                         #target/edit-command/group/{n}
+│  ├─ ComboBox "List" (value: "common (4.7k lines)")          …/field/{option id}
+│  ├─ TextInput "Extensions" (the user's text)               …/field/{option id}
+│  └─ …
+├─ Group "Filter" …
+│  ├─ CheckBox "Auto-calibrate (-ac)" [checked]
+│  ├─ TextInput "Hide codes" [changed] [invalid: «reason»] {edit_command.reset_field}
+│  └─ …
+├─ TextInput "Raw arguments" (the user's text) {edit_command.focus_raw}
+│                                                            #target/edit-command/raw
+├─ Status "«problem» | «help»"                                #target/edit-command/message
+├─ Status "Command" (the argv, words; stale while invalid)   #target/edit-command/preview
+├─ Button "Reset" {edit_command.reset_all}
+├─ Button "Save for project" {edit_command.apply} (disabled while invalid)
+├─ Button "Once" {edit_command.once} (disabled while invalid)
+└─ Button "Cancel" {edit_command.cancel}
+Opened by the run confirm's "Edit command…" (sends: nothing; every button
+  returns to the run confirm; writes: project on Save/Reset;
+  agent exposure: Never).
+```
+
+Target-controlled text: the host name in the title and the command (from
+scans and traffic), wordlist names and paths (configuration), and
+definition text from a user `[[actions]]` file (labels, help): all escaped
+before drawing. No new `HitTarget` kind (`Button` and `ReleaseButton`
+carrying `TargetCmd::Edit*`).
+
+### Tutorial checklist: Edit command, typed (playtest G2, 2026-12-14)
+
+- Main tutorial:  none (the example project refuses external tools; no run confirm there)
+- First visit:    tour `edit-command` (one card lighting the Command line, the first group header and Raw arguments), when the dialog is first open; this modal is the one a card may show over (`tour.md` §11 note, `ToolView::modal_hosts_cards`)
+- Live tip:       `edit-command` on the first open: "The Command line shows exactly what will run · nothing runs until you confirm"
+- Practice:       none
+- Last card/help: none on the last card (it lists only keys a chapter taught); the help overlay and palette list `edit_command.*` while the dialog is open
+- Data and test:  `tours.toml` `edit-command`, `tips.toml` `edit-command`; anchors `region:edit command preview|group|raw`; the headless tour test opens the dialog (`headless_tests.rs`)
+
+### 26.2 Phase 2: sslscan, nxc and subfinder (PT-G2.2; 2026-12-15)
+
+The same dialog, more definitions (data in `actions.default.toml`, one
+identical set of fields per tool):
+
+- **sslscan** (all nine actions: TLS, the STARTTLS ones, RDP). Groups
+  `Protocols` (a choice: `All (sslscan default)`, `TLS only`, one version
+  only from TLS 1.3 down to SSLv2), `Certificate` (`Full certificate`,
+  `OCSP stapling`, `Signature algorithms`), `Skip checks` (Heartbleed,
+  renegotiation, compression, fallback SCSV, key exchange groups),
+  `Connection` (`SNI name`, `IP version`, `Timeout`, `Connect timeout`,
+  `Pause ms`). sslscan reads its target only as its last argument, so the
+  fields and Raw arguments go **before** `{host}:{port}` (`options_before`,
+  `docs/CONFIG.md`): `sslscan --no-colour --xml=- --tlsall --sni-name=vhost.example www.example:443`.
+  An SNI name is a host the run names, so the confirm scope-checks it like
+  the target (a name outside the scope asks, and the override is logged);
+  one that looks like a path is refused by the edit rules, as every typed
+  path is.
+- **nxc** (all seven SMB actions). Group `Connection`: `Timeout`, `SMB
+  timeout`, `Jitter` (`2` or `1-3` seconds), `No SMBv1 (--no-smbv1)`; they
+  follow the fixed command (`nxc smb 192.0.2.10 --port 445 -u '' -p ''
+  --timeout 30`). The edit rules still refuse `-x`, `-M`, `--sam` and the
+  rest in Raw arguments.
+- **subfinder** is not a service action, so it has no Edit command here; the
+  Run a tool form (Jobs, and the Map's `Find subdomains of …`) shows `[x]
+  All sources (slower)` (`-all`, ticked by default, user decision B5;
+  `docs/ux/jobs.md` §4). Its typed dialog is the Run a tool confirm's
+  `Edit command…` (PT-G2.3, `docs/ux/jobs.md` §4.1).
+
+Keys, mouse, buttons, validation and the preview are §26's; nothing new to
+bind. Tree schema: §26.1 (the fields are `CheckBox`, `ComboBox` and
+`TextInput` nodes as there).
+
+### Tutorial checklist: Edit command phase 2 (PT-G2.2, 2026-12-15)
+
+- Main tutorial:  none (the example project refuses external tools)
+- First visit:    none (the `edit-command` tour of §26 covers the dialog for every tool)
+- Live tip:       none (the `edit-command` tip of §26 is the same for every tool)
+- Practice:       none
+- Last card/help: none (no new action)
+- Data and test:  not needed; regression core `actions/options/tests.rs` (sslscan and nxc defaults, `options_before`, proptests), `tools/target/tests/g2.rs` (sslscan and nxc dialogs, preview = argv, snapshots at 80×24 and 120×40)
+
+## 27. As built: job results into the Map (playtest F4; 2026-12-14)
+
+"Only nmap output is imported into the Map; Jobs-form ffuf and subfinder
+results never reach it; the card's job rows open the Jobs lens, not that
+job." Now every finished (`done`) job's parsed results are filed into the
+Map when it ends, wherever it was started (`AssetStore::file_job_results`,
+off the UI thread, in one transaction; nmap jobs keep their own scan import,
+L1):
+
+- **ffuf URLs by origin**, as the ffuf report import files them: under the
+  TCP service whose host owns the URL's address or validated name on its
+  port. An origin no service matches becomes a host and a service (source
+  `ffuf job`) only when its host is one the job was pointed at; any other
+  origin (a redirect target, a made-up URL) stays in the job and is named.
+- **subfinder names** that validate and are at or under a domain the job ran
+  on become hosts (name source `job`, no scan: they are never in the `No Open
+  Ports Identified` group, §24). A name the Map already has gains the job's
+  link, not a second host.
+- **sslscan and nxc results** go under the Map's service on their host:port;
+  without one they stay in the job (`kept in this job only`).
+- **Scope** (user decision 2026-12-15): results enter the Map even for a
+  host out of scope or excluded. Filing never reads or changes the scope and
+  never sends anything; such rows show muted with their markers (§3.6: `×`
+  excluded, no mark for out of scope) under the header's legend (§28), and
+  every action on them goes through the ordinary scope check (out of scope
+  asks first, excluded is refused). The job's own scope gate (confirm, queue
+  and start, QA-530) is unchanged. The nmap import was not part of the
+  decision and keeps its behaviour.
+- **Idempotent**: filing a job again (`JobManager::file_in_map`) finds what is
+  there; nothing is duplicated. Every record keeps its job: URLs, TLS and SMB
+  rows by their job, hosts through `job_hosts` (schema v11).
+- **The card** lists those jobs: a service's `Jobs` adds every job that filed
+  there; a host's card gets a `Jobs` section (the jobs that filed it).
+  `Enter` or a click on a job row opens that job in Jobs (selected, Output
+  shown). Jobs › Results says what went in and offers `[ Show in Map ]`
+  (`jobs.show_in_services`, `s`; row menu), which selects the first service or
+  host filed.
+- **Live**: a job that filed hosts, names or services reloads the Map's
+  hosts at once (as an nmap import does); one that filed only URLs refreshes
+  the paths. A host only a job filed reads `Sources job` (not `nmap`); a
+  job named by its tool alone reads `#1 subfinder`, not `subfinder: subfinder`.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Open a card's job in Jobs | `Enter` on the job row | click the row |
+| Back from a job to the Map | `s`, `Enter` on Results, menu | `[ Show in Map ]`, row menu |
+
+No new action and no new binding.
+
+### 27.1 Tree schema (rule 10)
+
+```text
+Section "Jobs" (count: N)                                     #map/card/jobs
+└─ ListItem "#12 ffuf: ffuf  Dec 14 10:02 · done"             #map/card/job/{id}
+     {nav.confirm "Open job #12 in Jobs" (sends: nothing; opens
+      #jobs/table/{id} with #jobs/lower Output; agent exposure: Free)}
+Jobs › Results head (Jobs lens)
+└─ Button "[ Show in Map ]" {jobs.show_in_services}           #jobs/lower/show-in-map
+     (disabled: nothing in the Map; sends: nothing; agent exposure: Free)
+```
+
+The job label and tool are HEXE's or the user's; the skipped origins in the
+Results line are validated host:port or host names from tool output
+(target-controlled; escaped).
+
+### Tutorial checklist: job results into the Map (playtest F4, 2026-12-14)
+
+- Main tutorial:  none (the example project refuses external tools, so no job finishes there)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (no new action; `jobs.show_in_services` is listed already)
+- Data and test:  not needed; regression `crates/hexe-core/tests/f4_results_to_map.rs`, `assets/tests_f4.rs`, the card and Jobs tests
+
+## 28. As built: the classic Services behaviours on the Map (ST0.d, QA-2776; 2026-12-15)
+
+User decision 2026-12-14: the four Services behaviours the lens Map lost
+with the classic shell come back on the Map.
+
+1. **A batch follows the Map's filter.** `Run action on matching services…`
+   (`target.services.batch`, palette) runs on the scanned services the Map's
+   own `/` filter and `in scope` chip show (words, `name:`), collapsed hosts
+   and those past the row cap included. The pick list's title names that
+   filter (`Run on 5 shown · filter name:http in scope`); `hide:404` and
+   `hide:static` hide paths, not services, so they are not named. A filter
+   typed but not built yet is never guessed at: `The Map is updating · try
+   again`. `No service shown` offers `{target.filter.clear}`. The Services
+   chips (`open`, `closed`, `filtered`) have no Map twin: the Map never shows
+   a closed port (2026-11-20).
+2. **Hint line.** While a batch runs, the tree's hints lead with
+   `{target.services.stop_batch} stop batch` (every width, the peek open
+   too). On a service whose results can make a finding (weak TLS, SMB) the
+   line offers `{findings.create_from} finding` after `run`.
+3. **`Show discovered URLs`** is on the row menu for an HTTP service and for
+   any other service once it has URLs (an SMB port's ffuf hits); the card's
+   `URLs` section is listed for any service with URLs (core
+   `graph::card`), `Enter` or a click opens the table.
+4. **Scope legend and `Paths cut`.** The tree's column header carries the
+   classic bottom note after its title: `No rules · all in scope` (no rule
+   enabled) or `● in scope · ○ partly` (`*` / `o` with plain glyphs), then
+   `Long paths cut` or `Paths cut` when one path was too deep or long for
+   the map. All `text_muted`. What does not fit is left out whole, the path
+   note first in its short form; where the legend does not fit beside the
+   title (the tree column beside the card, 100 cells and up), the title
+   `Host, service, path` gives way to it (the rows name themselves); a lone
+   `Paths cut` is kept when not even the legend fits. A full map keeps its own cap row (`Map
+   full`), so the header does not repeat it.
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Batch on what the Map shows | `/` filter, `{target.services.batch}` (palette) | click the filter prompt; palette row |
+| Stop the batch | `{target.services.stop_batch}` (hint) | click the `stop batch` hint; `r` menu's first row |
+| Finding from a service's results | `{findings.create_from}` (hint) | click the `finding` hint |
+| A non-HTTP service's URLs | menu row, card `URLs` row + `Enter` | right-click › Show discovered URLs; click the card row |
+
+No new action and no new binding.
+
+### 28.1 Tree schema (rule 10)
+
+The Map has no tree builder yet (ST5 ports it); these are the nodes it will
+carry for ST0.d.
+
+```text
+Header "Host, service, path"                                  #map/tree/header
+└─ Text "● in scope · ○ partly · Paths cut" (role: legend; HEXE's text,
+     trusted; no action)                                      #map/tree/header/note
+Status hints (tree focused)                                   #map/status/hints
+├─ Button "stop batch" {target.services.stop_batch}           (while a batch runs;
+│    sends: cancels the batch's queued and running jobs; agent exposure: none)
+└─ Button "finding" {findings.create_from}                    (a service with a finding
+     source; sends: nothing, opens the finding form; agent exposure: Free)
+ListItem service row                                          #map/tree/service/{host}/{port}
+  menu: MenuItem "Show discovered URLs" {target.urls.open}    (HTTP, or any service
+     with URLs; sends: nothing; agent exposure: Free)
+Palette row "Run action on matching services…" {target.services.batch}
+     (acts on the Map filter's shown services; sends: nothing until the
+      confirm; agent exposure: none)
+```
+
+The legend is HEXE's own text. The URL rows it opens are tool output
+(target-controlled; escaped, as built in L6).
+
+### Tutorial checklist: the classic Services behaviours (ST0.d, 2026-12-15)
+
+- Main tutorial:  none (the example project runs no tool, so no batch, finding source or discovered URL exists there)
+- First visit:    none (the legend explains the scope marks the Map tour already shows)
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (no new action; `target.services.batch`, `target.services.stop_batch`, `findings.create_from`, `target.urls.open` are listed already)
+- Data and test:  not needed; regression `tools/target/tests/l10.rs` (batch on the Map filter, `stop batch` hint), `tests/s2.rs`, `tests/s7_ux.rs` (finding hint, URLs row), `tests/g1_polish.rs` (the note), `surface/tests/st0d.rs` (header at 80×24 and 200×60), core `graph/card_tests.rs`
+
+
+## 29. As built: the nmap scan's typed fields and run from here (playtest H2, F3; PT-G2.3; 2026-12-15)
+
+**H2.** "Scan with nmap…" keeps its four profiles (`Quick (top 1000)`,
+`All TCP ports`, `Scripts + versions`, `UDP top 100`) and its confirm gets
+`Edit command…` (`e`, the first extra). It opens §26's typed dialog with
+the nmap fields of the Run a tool form (`docs/ux/jobs.md` §4.1:
+`Detection`, `Speed`, `Ports`, `Discovery and output`), read back from the
+profile's arguments (`Scripts + versions` ticks `Default set (-sC)` and
+`Service versions`; `UDP top 100` picks `UDP top 100 (root)`). The targets
+are the form's and are not editable here. The preview is nmap's command
+for those targets; `Once` (or `Enter` in Raw arguments) shows the confirm
+again with that command, `Edited for this run only`, and the root and slow
+warnings recomputed from the arguments (`-O`, `-sS`, `-sU` need root;
+`-p-` and `-sU` are slow). `Reset` is the profile's arguments; `Esc` goes
+back to the confirm unchanged. No `Save for project`: profiles are not
+saved per project. `-sC` is allowed here because the `Scripts` profile
+offers it (typed into Raw arguments it is read back as that profile); in a
+service action's dialog an added `-sC` is still refused (§26).
+
+**F3.** `{path}`, the folder a run starts in, joins `{origin}`: the
+built-in ffuf actions run `-u {origin}{path}FUZZ` (`/` by default, so
+nothing changes for a plain run). `Run again from here…` on a found URL in
+Jobs › Results (`docs/ux/jobs.md` §4.2) prepares the job's own action on
+its service with the URL's folder and opens this dialog first, with a
+`Target` row above the fields:
+
+```
+── Target ───────────────────────────────────────────────────────────
+  Start in [/admin/                                        ]
+── Matching ─────────────────────────────────────────────────────────
+  …
+── Command ──────────────────────────────────────────────────────────
+/usr/bin/ffuf -u https://www.example/admin/FUZZ -w /lists/common.txt …
+```
+
+`Start in` is focused and is the one editable part of the target (the
+origin is the service's). It is checked as you type (starts and ends with
+`/`, no empty, `.` or `..` folder, URL path characters only, no `?`, `#`
+or braces, 512 characters at most); a bad one is the line's problem and
+blocks `Once` / `Save`. `Once` and `Save` prepare the run again from the
+folder typed (a run from a folder always shows its confirm and never
+offers "don't ask again"); `Reset` resets the command, not the folder;
+`Esc` shows the confirm of the run as prepared. A click on the row
+focuses it. An action whose command has no `{path}` (a user action, an
+edited command without it) is refused with `this command has no {path}:
+it cannot start from a folder`.
+
+### 29.1 Tree schema (rule 10)
+
+```text
+Dialog "Edit command · <action> · <service>"                  #map/edit
+├─ Group "Target" (F3, only when started from a folder)       #map/edit/target
+│  └─ TextInput "Start in" (the user's text; validated)       #map/edit/target/path
+├─ (the fields, Raw arguments, preview and buttons of §26.1)
+Dialog "Run nmap: <profile>?"                                 #map/scan/confirm
+└─ Button "Edit command…" {e}                                 …/edit
+   └─ opens Dialog "Edit command · <profile> · <targets>" (§26.1 nodes, no "Save")
+```
+
+The dialog edits and sends nothing; agent exposure as §26.1 (the run
+confirm stays outside the agent surface).
+
+### Tutorial checklist: nmap's typed fields and run from here (H2, F3, 2026-12-15)
+
+- Main tutorial:  none (the example project refuses external tools)
+- First visit:    none (the `edit-command` tour of §26 covers the dialog, from every confirm)
+- Live tip:       none (the `edit-command` tip of §26)
+- Practice:       none
+- Last card/help: none (`jobs.run_from_here` is listed in `[jobs]`; the dialog's actions are §26's)
+- Data and test:  not needed; regression `tools/target/tests/g23.rs` (H2 and F3: preview = confirm = submitted command, Esc, snapshots at 80×24 and 160×45), core `actions/tests/f3.rs`, `actions/forms/tests.rs`
+
 ## Tutorial checklist
 
 - Main tutorial:  chapter Map (**built [U9]**, `tour.md` §7 "Chapter Map": as written below, with the example project's words for steps 3, 4 and 6; reserved in `tour.md` §1; added to the script with U9, open question 6), after chapter 3 step 3 (which already says "it has its own short tour"). Steps, each `Lit · Words · completes when`:
@@ -1786,3 +2503,13 @@ selected URL's detail, as at 80 and 120 columns.
 - Practice:       none.
 - Last card/help: none (the palette lists `target.services.copy_hosts_line`, `target.services.copy_hosts_command` and `map.copy_cert_name`; no key is named).
 - Data and test:  not needed; regression `tools/target/surface/tests/cert_names.rs` (the preview by keys and mouse at 160×45 and 80×24, `+N more`, the focus cue).
+
+### Tutorial checklist: removing from the Map (playtest J1, 2026-12-13)
+
+- Behaviour: §22 (`map.remove` asks and removes a host, service or path; `map.restore` is the one undo; captured traffic stays).
+- Main tutorial:  none (the tutorial removes nothing from its example project; a learner who did would lose the rows later steps light).
+- First visit:    none.
+- Live tip:       none (the dialog says what stays and how the row comes back).
+- Practice:       none.
+- Last card/help: none (the palette lists `map.remove` and `map.restore`; no key is named).
+- Data and test:  not needed; regression `tools/target/surface/tests/remove.rs` (dialog by keys and mouse at 80×24 and 160×45, the menu rows, the undo), core `assets/tests_remove.rs`.

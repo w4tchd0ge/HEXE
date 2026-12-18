@@ -333,39 +333,11 @@ pub fn render(
     }
     if two {
         if let (Some(l), Some(d)) = (lay.list, lay.detail) {
-            if theme.shell.is_lens() {
-                crate::shell::draw_separator(frame.buffer_mut(), l, d, theme);
-            } else if d.x > 0 {
-                // Classic draws no lens separators: the lens's own.
-                let buf = frame.buffer_mut();
-                for y in l.y..l.bottom() {
-                    buf.set_string(d.x - 1, y, "│", Style::default().fg(theme.border));
-                }
-            }
+            crate::shell::draw_separator(frame.buffer_mut(), l, d, theme);
         }
     }
-    // The classic shell has no context line: the lens draws its own on its
-    // first row (the views, `N new`, the filter) with the tier as a crumb,
-    // since the classic status line names the pane, not the tier (§9).
-    if !theme.shell.is_lens() {
-        if let Some(l) = lay.list.filter(|_| !lens_opened_alone(lens)) {
-            let mut line = context_line(lens, cx);
-            // The tab bar names the tool: no chip, and the short tier
-            // words, so the view switcher keeps its room (UX review).
-            line.rail = true;
-            line.crumbs.push(crate::shell::context_line::Crumb {
-                text: tier_short(lens),
-                action: Some(Action::Apprentice(Cmd::View(LensTab::Cage))),
-            });
-            let row = Rect { height: 1, ..l };
-            let _ = crate::shell::context_line::render(&line, row, frame.buffer_mut(), hits, theme);
-        }
-    }
-}
-
-/// The detail is opened full width (under 100 cells): it owns row 0.
-fn lens_opened_alone(lens: &ApprenticeLens) -> bool {
-    lens.view == LensTab::Inbox && lens.opened && !lens.level.has_exchange()
+    // The lens draws its own context line on its first row (the views,
+    // `N new`, the filter) with the tier as a crumb (§9).
 }
 
 // ---------------------------------------------------------------------------
@@ -827,14 +799,17 @@ fn draw_memory(
     let lines = memory_lines(lens, area.width);
     let h = usize::from(area.height);
     let top = lens.mem_top.min(lines.len().saturating_sub(h));
+    // A3: the rows end one cell before the bar while the view scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(lines.len() as u64, h as u64);
+    let row_w = area.width.saturating_sub(u16::from(bar));
     for (i, l) in lines.iter().enumerate().skip(top).take(h) {
         let y = area.y + u16::try_from(i - top).unwrap_or(0);
-        let rect = Rect::new(area.x, y, area.width, 1);
+        let rect = Rect::new(area.x, y, row_w, 1);
         if l.marked && (cx.show_focus || !theme.reverse_states()) {
             buf.set_style(rect, theme.selected());
         }
         let mut spans = vec![Span::raw(if l.marked { "▸" } else { " " })];
-        let mut room = area.width.saturating_sub(1);
+        let mut room = row_w.saturating_sub(1);
         for s in &l.segs {
             if room == 0 {
                 break;
@@ -848,11 +823,21 @@ fn draw_memory(
             };
             spans.push(Span::styled(cut, st));
         }
-        buf.set_line(area.x, y, &Line::from(spans), area.width);
+        buf.set_line(area.x, y, &Line::from(spans), row_w);
         if let Some(a) = &l.action {
             hits.push(rect, HitTarget::Button(Box::new(a.clone())));
         }
     }
+    // A3: the view's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        area,
+        (index, LIST),
+        lines.len() as u64,
+        top as u64,
+        buf,
+        hits,
+        theme,
+    );
 }
 
 /// The lens thread view's switcher row (AP6 §16.7): one click target per
@@ -998,6 +983,16 @@ fn draw_inbox(
         }
         return;
     }
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(
+        lens.rows.len() as u64,
+        u64::from(area.height.saturating_sub(1)),
+    );
+    let full = area;
+    let area = Rect {
+        width: area.width.saturating_sub(u16::from(bar)),
+        ..area
+    };
     let (what_w, state_w, age_w) = inbox_cols(area.width);
     // Column header (`text_muted`), as the Traffic list.
     let mut head = format!("{}{}", " ".repeat(usize::from(MARK)), pad("Kind", KIND));
@@ -1016,7 +1011,11 @@ fn draw_inbox(
     hits.note(index, BODY_SLOT, LayoutNote::Area(rows));
     let h = usize::from(rows.height);
     let at = lens.sel_index().unwrap_or(0);
-    let top = if h > 0 && at >= h { at + 1 - h } else { 0 };
+    let top = if h > 0 {
+        crate::ui::kit::scrollbar::follow_top(at, h)
+    } else {
+        0
+    };
     let focused = cx.show_focus && !lens.detail_focused();
     let dot = if theme.glyphs == Glyphs::Plain {
         "*"
@@ -1105,6 +1104,20 @@ fn draw_inbox(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column; it moves the
+    // selection, as the view follows it (`scroll_pane`).
+    crate::ui::kit::scrollbar::pane(
+        Rect {
+            width: full.width,
+            ..rows
+        },
+        (index, LIST),
+        lens.rows.len() as u64,
+        top as u64,
+        buf,
+        hits,
+        theme,
+    );
 }
 
 /// `s` padded (or cut) to `w` cells.
@@ -1348,6 +1361,11 @@ fn draw_thread(
     let lines = &lens.thread_lines;
     let h = usize::from(area.height);
     let top = thread_top(lens, lines.len(), h);
+    // The bar's cell stays free while the thread scrolls (scroll-bar.md §2).
+    let bar = u16::from(crate::ui::kit::scrollbar::needed(
+        lines.len() as u64,
+        h as u64,
+    ));
     let focused = cx.show_focus;
     for (i, l) in lines.iter().enumerate().skip(top).take(h) {
         let y = area.y + u16::try_from(i - top).unwrap_or(0);
@@ -1380,7 +1398,8 @@ fn draw_thread(
         }
         let mut room = area
             .width
-            .saturating_sub(l.indent + if l.prompt { 2 } else { 0 });
+            .saturating_sub(l.indent + if l.prompt { 2 } else { 0 })
+            .saturating_sub(bar);
         for s in &l.segs {
             if room == 0 {
                 break;
@@ -1406,6 +1425,16 @@ fn draw_thread(
             );
         }
     }
+    // A3: the thread's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        area,
+        (index, LIST),
+        lines.len() as u64,
+        top as u64,
+        buf,
+        hits,
+        theme,
+    );
 }
 
 // ---- activity --------------------------------------------------------------
@@ -1542,11 +1571,15 @@ fn draw_activity(
         );
         return;
     }
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(
+        rows.len() as u64,
+        u64::from(area.height.saturating_sub(1)),
+    );
+    let row_w = area.width.saturating_sub(u16::from(bar));
     // Time 8, tool 16, result 16, the detail takes the rest.
     let (tool_w, result_w) = (16u16, 16u16);
-    let detail_w = area
-        .width
-        .saturating_sub(1 + 8 + 2 + tool_w + 2 + 2 + result_w);
+    let detail_w = row_w.saturating_sub(1 + 8 + 2 + tool_w + 2 + 2 + result_w);
     let head = format!(
         " {}  {}  {}  {}",
         pad("Time", 8),
@@ -1577,8 +1610,18 @@ fn draw_activity(
         if let Some((w, t)) = &r.result {
             spans.push(Span::styled(ellipsize(w, result_w), tone(theme, *t)));
         }
-        buf.set_line(body.x, y, &Line::from(spans), body.width);
+        buf.set_line(body.x, y, &Line::from(spans), row_w);
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, LIST),
+        rows.len() as u64,
+        top as u64,
+        buf,
+        hits,
+        theme,
+    );
 }
 
 // ---- cage ------------------------------------------------------------------
@@ -1834,9 +1877,12 @@ fn draw_cage(
     let lines = cage_lines(lens, area.width);
     let h = usize::from(area.height);
     let top = lens.cage_top.min(lines.len().saturating_sub(h));
+    // A3: the rows end one cell before the bar while the view scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(lines.len() as u64, h as u64);
+    let row_w = area.width.saturating_sub(u16::from(bar));
     for (i, segs) in lines.iter().enumerate().skip(top).take(h) {
         let y = area.y + u16::try_from(i - top).unwrap_or(0);
-        let mut room = area.width.saturating_sub(1);
+        let mut room = row_w.saturating_sub(1);
         let mut spans = vec![Span::raw(" ")];
         for s in segs {
             if room == 0 {
@@ -1854,8 +1900,18 @@ fn draw_cage(
             }
             spans.push(Span::styled(cut, st));
         }
-        buf.set_line(area.x, y, &Line::from(spans), area.width);
+        buf.set_line(area.x, y, &Line::from(spans), row_w);
     }
+    // A3: the view's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        area,
+        (index, LIST),
+        lines.len() as u64,
+        top as u64,
+        buf,
+        hits,
+        theme,
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -2168,6 +2224,16 @@ fn draw_detail(
             }
         }
     }
+    // A3: the detail's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, DETAIL),
+        lines.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// `s` split after `cells` cells.

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 895
+assertion_line: 902
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: app.screen()
                 [ ] Body only                                                   
  Grep · extract                                                                 
                 + Add extract · start|end or /regex/                            
- Ritual │ Intercept off       M-Right view · ^G go to · ^P palette · M-; menu
+ Ritual │ Intercept off     M-Right view · ^N new tab · ^P palette · M-; menu

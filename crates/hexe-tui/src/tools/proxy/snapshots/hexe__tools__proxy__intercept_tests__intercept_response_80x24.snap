@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
-assertion_line: 1446
+assertion_line: 1445
 expression: screen
 ---
  intercept on │ held 3 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0             
@@ -26,4 +26,4 @@ expression: screen
  ▸  2 ← 302     http://example.com/login                                22:13:22
     3 → GET     http://example.com/static/app.js                        22:13:23
                                                                                 
- Held │ Intercept on · 3 pending           · ^G go to · ^P palette · M-; menu
+ Held │ Intercept on · 3 pending  1:1           ^F forward · ^D drop · ^G go to

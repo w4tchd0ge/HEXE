@@ -124,27 +124,6 @@ impl ServiceFilter {
         !self.text.trim().is_empty() || self.open || self.closed || self.filtered || self.in_scope
     }
 
-    /// The text and the chips that are on, as one line (`name:http scope
-    /// open`; empty with no filter): the L10 pick list's title.
-    pub fn describe(&self) -> String {
-        let mut parts: Vec<&str> = Vec::new();
-        let text = self.text.trim();
-        if !text.is_empty() {
-            parts.push(text);
-        }
-        for (on, chip) in [
-            (self.in_scope, "scope"),
-            (self.open, "open"),
-            (self.closed, "closed"),
-            (self.filtered, "filtered"),
-        ] {
-            if on {
-                parts.push(chip);
-            }
-        }
-        parts.join(" ")
-    }
-
     /// Applies a toggle (`Clear` resets everything, text included).
     pub fn toggle(&mut self, t: ServiceToggle) {
         match t {
@@ -356,14 +335,6 @@ pub struct Services {
 /// From this many columns the URL table opens in the detail pane, beside
 /// the tree; below it, it takes the tree's place.
 pub const URLS_WIDE: u16 = 160;
-
-/// Whether a body `width` cells wide puts the URL table beside the tree.
-/// Never under the lens shell (UA2): there the table always takes the
-/// tree's place, as at 80 and 120 columns, so the Map's left column is
-/// the table at every width, never the classic Services tree.
-pub fn urls_wide_at(width: u16, lens: bool) -> bool {
-    !lens && width >= URLS_WIDE
-}
 
 /// The pane the URL table is drawn in: the detail pane when `wide`, else
 /// the tree's.
@@ -782,15 +753,19 @@ impl Services {
         self.imports = imports;
     }
 
-    /// Caches observations (tests).
-    #[cfg(test)]
-    pub fn set_observations(&mut self, id: ServiceId, obs: Vec<Observation>) {
-        self.observations.insert(id, obs);
-    }
-
     /// Loads the selected service's observations, and the job results of
     /// the selected and every expanded service, if they are not cached.
     pub fn sync(&mut self, api: Option<&dyn TargetApi>) {
+        self.sync_with(api, true);
+    }
+
+    /// [`Services::sync`] for the selected (on the Map: pinned) service
+    /// and the open URL table only, not every URLs row of the tree.
+    pub fn sync_selected(&mut self, api: Option<&dyn TargetApi>) {
+        self.sync_with(api, false);
+    }
+
+    fn sync_with(&mut self, api: Option<&dyn TargetApi>, rows: bool) {
         let Some(api) = api else { return };
         let mut want: Vec<ServiceId> = Vec::new();
         if let Some(t) = &self.urls {
@@ -801,7 +776,7 @@ impl Services {
                 want.push(s);
             }
         }
-        for r in &self.rows {
+        for r in self.rows.iter().filter(|_| rows) {
             if let Key::Group(s, Group::Urls) = r.key {
                 if !want.contains(&s) {
                     want.push(s);
@@ -988,26 +963,6 @@ impl Services {
             .words
             .iter()
             .all(|w| hay.contains(w.as_str()) || svc.contains(w.as_str()))
-    }
-
-    /// Every service the filter and chips show (L10 "Run action on
-    /// matching services…"), with its host, in tree order, whether or not
-    /// its host is collapsed.
-    pub fn shown_services(&self) -> Vec<(Host, Service)> {
-        let needle = Needle::new(&self.filter.text);
-        let mut out = Vec::new();
-        for h in self.hosts.iter() {
-            if self.filter.in_scope && text::host_scope(h, &self.scope) != ScopeStatus::InScope {
-                continue;
-            }
-            let hay = host_haystack(h);
-            for s in self.services_of(h.id) {
-                if self.passes(&needle, &hay, s) {
-                    out.push((h.clone(), s.clone()));
-                }
-            }
-        }
-        out
     }
 
     /// The row of the selection, or of the nearest item above it.

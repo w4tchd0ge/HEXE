@@ -309,6 +309,12 @@ impl Target {
                 };
                 run_pivot(action, cx);
             }
+            // QA-2979: a tool still being looked for says why it waits;
+            // the card is asked again when the check ends.
+            Act::Disabled(why) if why.ends_with(hexe_core::graph::TOOL_CHECKING) => cx.toast(
+                format!("{} · the row updates when done", sentence(&why)),
+                ToastLevel::Info,
+            ),
             Act::Disabled(why) => cx.toast(sentence(&why), ToastLevel::Info),
             Act::Traffic | Act::MoreRequests => self.command(TargetCmd::MapShowInTraffic, api, cx),
             Act::MoreFindings => run_id("findings.show", cx),
@@ -316,7 +322,8 @@ impl Target {
                 self.sync_pins();
                 self.command(TargetCmd::UrlsOpen, api, cx);
             }
-            Act::Job => run_id("lens.jobs", cx),
+            // Playtest F4: that job, selected, its output shown.
+            Act::Job(id) => cx.request(AppRequest::ShowJob(hexe_core::jobs::JobId(id))),
             // MAP-03: the row unfolds its whole command under it (or
             // says the file recorded none); `Enter` again folds it.
             Act::Import => {
@@ -595,6 +602,7 @@ impl Target {
             ViewCmd::Brief => self.card.peek.view = PeekView::Brief,
             ViewCmd::Raw => self.card.peek.view = PeekView::Raw,
             ViewCmd::Hex => cx.toast(crate::tools::peek::PEEK_HEX_TOAST, ToastLevel::Info),
+            ViewCmd::Decoded => cx.toast(crate::tools::decoded::PEEK_TOAST, ToastLevel::Info),
             ViewCmd::Peek => return false,
         }
         true
@@ -689,7 +697,7 @@ impl Target {
                             | Act::MoreRequests
                             | Act::MoreFindings
                             | Act::Urls
-                            | Act::Job
+                            | Act::Job(_)
                             | Act::Canary(_)
                             | Act::Edit(_)
                             | Act::Names { .. }

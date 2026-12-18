@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                                             │
     :8080        │                                                                                                             │
   Intercept off  │                                                                                                             │
- Ritual › Template │ Intercept off  Ln 9, Col 15 · 214/245 B   JSON · ascii · CRLF        M-A add point · F8 mode · F4 start · M-Right view · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu
+ Ritual › Template │ Intercept off  Ln 9, Col 15 · 214/245 B   JSON · ascii · CRLF        M-A add point · F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

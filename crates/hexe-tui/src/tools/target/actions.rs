@@ -4,7 +4,6 @@
 //! with its live binding (`docs/ux/target.md` §7).
 
 use crate::action::Category;
-use crate::tools::proxy::actions::HistoryColumn;
 
 /// A site map filter toggle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -182,14 +181,10 @@ pub enum TargetCmd {
     /// not bindable: the rows are per service; reach them from the palette
     /// with [`TargetCmd::RunAction`]).
     RunEntry(u16),
-    /// Sort Contents by a column (header click; not bindable).
-    SortBy(HistoryColumn),
     /// Expand or collapse tree row `n` (arrow click; not bindable).
     ToggleRow(u64),
     /// Focus field `n` of the open form (click; not bindable).
     FormField(u8),
-    /// Show and focus pane `n` of a deck (title click; not bindable).
-    ShowPane(u8),
     /// Select rule `n` and enable or disable it (box click; not bindable).
     RuleToggleAt(u64),
     /// Show the Services view (S2).
@@ -330,6 +325,7 @@ pub enum TargetCmd {
     MapFocusCard,
     /// Scroll the Map tree so row `n` sits mid-view (a minimap cell's
     /// click; not bindable).
+    #[allow(dead_code)] // the minimap is a scroll bar since playtest A3
     MapScrollTo(u64),
     /// Map lens (U9): back one node in the card's breadcrumb trail.
     MapBack,
@@ -347,9 +343,58 @@ pub enum TargetCmd {
     /// Map lens (playtest I3): copy the selected certificate name of the
     /// card (copies only).
     MapCopyCertName,
+    /// Map lens (playtest I4): open the Run a tool form for subfinder on
+    /// the selected certificate name's domain (never runs it).
+    MapFindSubdomains,
+    /// Map lens (playtest J1): remove the selected host, service or path
+    /// from the Map (asks first; captured traffic stays in history).
+    MapRemove,
+    /// Map lens (playtest J1): put back what the last removal took.
+    MapRestore,
+    /// Map lens (playtest J2): open "Remove…" (everything, the filter's
+    /// entries, by status code, by text or regex over the path).
+    MapRemoveMatching,
+    /// Map lens (playtest J1/J2 follow-up): list the stored removals (they
+    /// outlive the session) to restore one or all.
+    MapRestoreRemoved,
+    /// A row of that list: lift the removal filed at this time (`None`:
+    /// every one). Not bindable; the list's rows run it.
+    MapLiftRemoval(Option<i64>),
     /// Read the standing node's card again after it failed (the error
     /// state's click; not bindable, `nav.confirm` does it by key).
     MapCardRetry,
+    /// Edit command (playtest G2): save the typed command for the project
+    /// and go back to the run confirm with it (never runs it).
+    EditApply,
+    /// Edit command: use the typed command for this run only (back to the
+    /// run confirm; nothing saved).
+    EditOnce,
+    /// Edit command: put the focused field back to its default.
+    EditResetField,
+    /// Edit command: back to the action's own command (forgets the saved
+    /// edit).
+    EditResetAll,
+    /// Edit command: focus the next group's first field.
+    EditNextGroup,
+    /// Edit command: focus the previous group's first field.
+    EditPrevGroup,
+    /// Edit command: fold or unfold the focused field's group.
+    EditFoldGroup,
+    /// Edit command: focus `Raw arguments`.
+    EditFocusRaw,
+    /// Edit command: back to the run confirm, nothing changed.
+    EditCancel,
+    /// Edit command: a click on field `n` (`n` = the option count is Raw
+    /// arguments): focus it; a checkbox toggles, a choice opens its menu.
+    /// Not bindable.
+    EditClick(u16),
+    /// Edit command: a click on group header `n`: fold or unfold it. Not
+    /// bindable.
+    EditFoldAt(u16),
+    /// Edit command: a click on field `n`'s `↺`: its default. Not bindable.
+    EditResetAt(u16),
+    /// Edit command: choice `n` of the open field's menu. Not bindable.
+    EditPick(u16),
 }
 
 impl TargetCmd {
@@ -443,6 +488,20 @@ impl TargetCmd {
             Self::MapForward,
             Self::MapRevealValue,
             Self::MapCopyCertName,
+            Self::MapFindSubdomains,
+            Self::MapRemove,
+            Self::MapRestore,
+            Self::MapRemoveMatching,
+            Self::MapRestoreRemoved,
+            Self::EditApply,
+            Self::EditOnce,
+            Self::EditResetField,
+            Self::EditResetAll,
+            Self::EditNextGroup,
+            Self::EditPrevGroup,
+            Self::EditFoldGroup,
+            Self::EditFocusRaw,
+            Self::EditCancel,
         ]
     }
 
@@ -643,11 +702,7 @@ impl TargetCmd {
                 )
             }
             Self::ServicesShowImport(_) => {
-                return (
-                    "mouse.target_services_show_import",
-                    "Show in Services",
-                    C::Mouse,
-                )
+                return ("mouse.target_services_show_import", "Show in Map", C::Mouse)
             }
             Self::UrlsOpen => ("target.urls.open", "Show discovered URLs"),
             Self::UrlsBack => ("target.urls.back", "Back from URLs to services"),
@@ -709,6 +764,15 @@ impl TargetCmd {
             Self::MapCrumb(_) => return ("mouse.map_crumb", "Go to a Map card crumb", C::Mouse),
             Self::MapRevealValue => ("map.reveal_value", "Reveal a masked value on the Map card"),
             Self::MapCopyCertName => ("map.copy_cert_name", "Copy the selected certificate name"),
+            Self::MapFindSubdomains => (
+                "map.find_subdomains",
+                "Find subdomains of the selected certificate name…",
+            ),
+            Self::MapRemove => ("map.remove", "Remove from the Map…"),
+            Self::MapRestore => ("map.restore", "Restore the last removal from the Map"),
+            Self::MapRemoveMatching => ("map.remove_matching", "Remove entries from the Map…"),
+            Self::MapRestoreRemoved => ("map.restore_removed", "Restore removed entries…"),
+            Self::MapLiftRemoval(_) => ("map.lift_removal", "Restore a removed entry"),
             Self::MapRevealAt(_) => {
                 return (
                     "mouse.map_reveal",
@@ -719,14 +783,30 @@ impl TargetCmd {
             Self::MapCardRetry => {
                 return ("mouse.map_card_retry", "Read the Map card again", C::Mouse)
             }
-            Self::SortBy(_) => return ("mouse.target_sort", "Sort contents", C::Mouse),
             Self::ToggleRow(_) => return ("mouse.target_toggle", "Expand or collapse", C::Mouse),
             Self::FormField(_) => return ("mouse.target_field", "Focus field", C::Mouse),
             Self::ScanProfile(_) => {
                 return ("mouse.target_scan_profile", "Pick scan profile", C::Mouse)
             }
             Self::ArgsReset => return ("mouse.target_args_reset", "Reset the command", C::Mouse),
-            Self::ShowPane(_) => return ("mouse.target_pane", "Show pane", C::Mouse),
+            Self::EditApply => ("edit_command.apply", "Edit command: save for the project"),
+            Self::EditOnce => ("edit_command.once", "Edit command: use for this run only"),
+            Self::EditResetField => ("edit_command.reset_field", "Edit command: reset the field"),
+            Self::EditResetAll => (
+                "edit_command.reset_all",
+                "Edit command: back to the action's command",
+            ),
+            Self::EditNextGroup => ("edit_command.next_group", "Edit command: next group"),
+            Self::EditPrevGroup => ("edit_command.prev_group", "Edit command: previous group"),
+            Self::EditFoldGroup => ("edit_command.fold_group", "Edit command: fold the group"),
+            Self::EditFocusRaw => ("edit_command.focus_raw", "Edit command: raw arguments"),
+            Self::EditCancel => ("edit_command.cancel", "Edit command: cancel"),
+            Self::EditClick(_) => return ("mouse.edit_command_field", "Focus field", C::Mouse),
+            Self::EditFoldAt(_) => return ("mouse.edit_command_fold", "Fold the group", C::Mouse),
+            Self::EditResetAt(_) => {
+                return ("mouse.edit_command_reset", "Reset the field", C::Mouse)
+            }
+            Self::EditPick(_) => return ("mouse.edit_command_pick", "Pick a value", C::Mouse),
             Self::RuleToggleAt(_) => {
                 return (
                     "mouse.target_rule_toggle",
@@ -749,9 +829,9 @@ mod tests {
         let all = TargetCmd::all();
         let ids: HashSet<_> = all.iter().map(|c| c.meta().0).collect();
         assert_eq!(ids.len(), all.len());
-        assert!(all
-            .iter()
-            .all(|c| c.meta().0.starts_with("target.") || c.meta().0.starts_with("map.")));
+        assert!(all.iter().all(|c| c.meta().0.starts_with("target.")
+            || c.meta().0.starts_with("map.")
+            || c.meta().0.starts_with("edit_command.")));
         assert!(all.iter().all(|c| c.meta().2 != Category::Mouse));
         assert!(!all.contains(&TargetCmd::ToggleRow(0)), "not bindable");
         assert!(

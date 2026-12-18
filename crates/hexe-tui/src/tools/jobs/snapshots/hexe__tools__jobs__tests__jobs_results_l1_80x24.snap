@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 464
+assertion_line: 461
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -17,13 +17,13 @@ expression: app.screen()
 ─ Results ──────────────────────────────────────────────────────────────────────
   Output   Results   #4 nmap · done · 0 lines · 192.0.2.10                      
  $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10                               
- Imported into Target › Services as job #4 nmap · 2 new hosts · 5 services      
- [ Show in Services ]                                                           
+ Imported into Map › surface as job #4 nmap · 2 new hosts · 5 services          
+ [ Show in Map ]                                                                
  7 results                                                                      
- host   198.51.100.5 scanme.example                                             
- port   198.51.100.5 22/tcp  ssh OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13             
- port   198.51.100.5 80/tcp  http Apache httpd 2.4.7                            
- port   198.51.100.5 9929/tcp  nping-echo Nping echo                            
- host   192.0.2.10                                                              
- port   192.0.2.10 443/tcp  ssl/http nginx                                      
- 1/1 │ Intercept off  s services · F8 mode · ^G go to · ^P palette · Space menu
+ host   198.51.100.5 scanme.example                                            █
+ port   198.51.100.5 22/tcp  ssh OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13            █
+ port   198.51.100.5 80/tcp  http Apache httpd 2.4.7                           █
+ port   198.51.100.5 9929/tcp  nping-echo Nping echo                           █
+ host   192.0.2.10                                                             █
+ port   192.0.2.10 443/tcp  ssl/http nginx                                     │
+ 1/1 │ Intercept off   s Map · r again · Enter output · ^P palette · Space menu

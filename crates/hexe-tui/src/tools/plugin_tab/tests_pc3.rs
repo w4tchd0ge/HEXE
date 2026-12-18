@@ -429,24 +429,6 @@ fn a_hostile_title_draws_no_rule_and_no_second_marker() {
 /// every cue still a word.
 #[test]
 fn plain_glyphs_and_no_colour_keep_every_cue_a_word() {
-    use crate::theme::Depth;
-    // The detail inside its frame: ST0.b: classic-only, delete with the
-    // classic shell (this half; the palette and Space menu below are not).
-    let mut app = on_extensions(80, 24);
-    app.classic();
-    app.plain_glyphs();
-    app.settle();
-    let screen = app.screen();
-    // The status line still holds the toast said before the switch.
-    let body: String = screen.lines().filter(|l| l.ends_with('│')).collect();
-    assert!(!body.contains('◇') && !body.contains('✗'), "{screen}");
-    assert!(
-        body.contains("* scan") && body.contains("x Bad!"),
-        "{screen}"
-    );
-    assert!(screen.contains("refused"), "{screen}");
-    assert_screen!(app, "pc3_extensions_plain");
-    insta::assert_snapshot!("pc3_extensions_styled_none", app.styled_at(Depth::None));
     let mut app = app_with(80, 24, sample());
     app.plain_glyphs();
     app.act(Action::CommandPalette);
@@ -606,9 +588,7 @@ fn faulted_loading_and_refused_commands_say_so() {
 
 #[test]
 fn a_done_answer_toasts_and_effects_are_carried_out() {
-    // ST0.a: lens differs — the lens status line never shows the running plugin command (`running ◇ acme.oast: Scan hosts`, PC3 §12.4) (QA-2752)
     let mut app = app_with(120, 40, sample());
-    app.classic();
     // A run the app knows of, as if the engine had taken it.
     app.state
         .plugin_cmds
@@ -750,41 +730,6 @@ fn copy_command_key_copies_the_two_keymap_lines() {
         copied.as_deref(),
         Some("[plugincmd-acme-oast]\nscan = \"f5\"")
     );
-}
-
-/// UX review: the Extensions block at 60×16 too (missing snapshot), and
-/// U3/U6: no line runs to the pane's right border and no wrapped part
-/// starts back at its left edge.
-#[test]
-fn the_extensions_block_keeps_its_gutter_and_padding() {
-    // ST0.b: classic-only, delete with the classic shell (the detail pane's frame)
-    for (w, h) in [(120, 40), (80, 24), (60, 16)] {
-        let mut app = on_extensions(w, h);
-        app.classic();
-        if (w, h) == (60, 16) {
-            assert_screen!(app, "pc3_extensions");
-        }
-        let screen = app.screen();
-        // The detail pane's lines, from `commands` to the end of the pane.
-        let detail: Vec<&str> = screen
-            .lines()
-            .skip_while(|l| !l.contains("│commands"))
-            .map_while(|l| l.rsplit('│').nth(1).filter(|_| l.ends_with('│')))
-            .collect();
-        let start = 0;
-        assert!(!detail.is_empty(), "{screen}");
-        for line in detail.iter().skip(start + 1) {
-            if line.trim().is_empty() {
-                break;
-            }
-            assert!(
-                line.starts_with("         "),
-                "{w}x{h} gutter: {line:?}\n{screen}"
-            );
-            assert!(line.ends_with(' '), "{w}x{h} padding: {line:?}\n{screen}");
-        }
-        assert!(detail[start].ends_with(' '), "{screen}");
-    }
 }
 
 /// Acceptance 13: at most three refused rows, then `+N more refused`.

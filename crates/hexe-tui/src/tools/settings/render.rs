@@ -466,7 +466,7 @@ pub fn render(
     let deck = area.width < STACK_BELOW;
     let mut rects = crate::tools::ToolView::pane_rects(t, area);
     if !deck {
-        cx.theme.shell.carve_cols(&mut rects);
+        cx.theme.shell.geometry().carve_cols(&mut rects);
         crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
     }
     let focus = t.focus();
@@ -509,19 +509,20 @@ pub fn render(
         let inner = block.inner(rect);
         frame.render_widget(block, rect);
         if pane == SECTIONS {
-            render_sections(t, index, inner, rect.bottom(), focused, frame, hits, cx);
+            render_sections(t, index, inner, focused, deck, frame, hits, cx);
+            if deck {
+                // Full width: the bar has its track and the rule its cue.
+                let total = t.section_list().len();
+                let top = t.sec_scroll.min(total);
+                let below = total
+                    .saturating_sub(top)
+                    .saturating_sub(usize::from(inner.height));
+                scroll_cue(rect, top, below, frame, cx.theme);
+            }
+            // QA A3: beside the divider the bar is the cue, no `↓ N`.
         } else {
-            render_fields(
-                t,
-                index,
-                inner,
-                rect.bottom(),
-                focused,
-                deck,
-                frame,
-                hits,
-                cx,
-            );
+            let (above, below) = render_fields(t, index, inner, focused, deck, frame, hits, cx);
+            scroll_cue(rect, above, below, frame, cx.theme);
         }
     }
     // PC2 §18.4: the list and map editor, over the Settings pane.
@@ -530,6 +531,41 @@ pub fn render(
             super::plugin_render::draw_editor(t, *pane, frame, hits, cx.theme);
         }
     }
+}
+
+/// U2 (ST0): what a pane's list hides, on its header rule, right-aligned
+/// in the rule's free run and muted: `↑ N above · ↓ N more`, else
+/// `↓ N more`, else the short `↑ N ↓ N` / `↓ N` (the narrow Sections
+/// pane), else nothing (never over the title, never cut). Plain glyphs:
+/// `^` and `v`.
+fn scroll_cue(rect: Rect, above: usize, below: usize, frame: &mut Frame, theme: &Theme) {
+    use crate::shell::glyphs::Glyph;
+    let g = theme.glyphs;
+    let down = (below > 0).then(|| format!("{} {below} more", g.glyph(Glyph::MoreBelow)));
+    let up = (above > 0).then(|| format!("{} {above} above", g.glyph(Glyph::MoreAbove)));
+    let room = crate::tools::border::rule_room(rect, frame.buffer_mut());
+    let both = match (&up, &down) {
+        (Some(u), Some(d)) => Some(format!("{u} · {d}")),
+        _ => None,
+    };
+    let short_down = (below > 0).then(|| format!("{} {below}", g.glyph(Glyph::MoreBelow)));
+    let short_up = (above > 0).then(|| format!("{} {above}", g.glyph(Glyph::MoreAbove)));
+    let short_both = match (&short_up, &short_down) {
+        (Some(u), Some(d)) => Some(format!("{u} {d}")),
+        _ => None,
+    };
+    let Some(text) = [both, down, up, short_both, short_down, short_up]
+        .into_iter()
+        .flatten()
+        .find(|t| width(t) <= room)
+    else {
+        return;
+    };
+    crate::tools::border::draw_in_rule(
+        &Line::styled(text, theme.muted()),
+        rect,
+        frame.buffer_mut(),
+    );
 }
 
 /// `Mouse · [mouse]` plus `· restart` / `· read-only`.
@@ -612,8 +648,8 @@ fn render_sections(
     t: &Settings,
     index: TabId,
     inner: Rect,
-    bottom: u16,
     focused: bool,
+    deck: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
     cx: &RenderCx,
@@ -627,7 +663,6 @@ fn render_sections(
     // only while the list has focus (the keys are live only then).
     let keys = t.section_keys(cx.labels.keymap);
     let h = usize::from(inner.height);
-    let more = list.len().saturating_sub(t.sec_scroll + h);
     let problems = t.problems();
     let worst_error = problems.iter().any(|p| p.error);
     for (n, entry) in list.iter().enumerate().skip(t.sec_scroll).take(h) {
@@ -763,35 +798,27 @@ fn render_sections(
             _ => {}
         }
     }
-    // The cue sits on the pane's bottom border; a pane without one (the
-    // lens shell) has no row for it: never draw over the status line.
-    if more > 0 && inner.height > 0 && inner.bottom() < bottom {
-        let y = inner.y + inner.height;
-        // PC2 §18.1: plugin sections among the hidden rows are named.
-        let hidden_plugins = list
-            .iter()
-            .skip(t.sec_scroll + h)
-            .filter(|r| matches!(r, SectionRow::Plugin(_)))
-            .count();
-        let text = if hidden_plugins > 0 {
-            format!(
-                " ↓ {more} more · {} {hidden_plugins} ",
-                crate::ui::kit::form::PLUGIN_MARK
-            )
+    // A3: the list's scroll bar, over its last column.
+    // QA A3: beside the pane divider the track would read as a double
+    // rule, so only the thumb is drawn (the deck's full-width list keeps
+    // its track).
+    crate::ui::kit::scrollbar::pane_as(
+        inner,
+        (index, SECTIONS),
+        (
+            list.len() as u64,
+            u64::from(inner.height),
+            t.sec_scroll as u64,
+        ),
+        frame.buffer_mut(),
+        hits,
+        theme,
+        if deck {
+            crate::ui::kit::scrollbar::Look::Pane
         } else {
-            format!(" ↓ {more} more ")
-        };
-        let w = if hidden_plugins > 0 { width(&text) } else { 14 };
-        let cue = Rect::new(inner.x, y, inner.width.min(w), 1);
-        frame.render_widget(Paragraph::new(Line::styled(text, theme.muted())), cue);
-        // A click on the cue shows the end of the list (§18.13, QA-2702).
-        hits.push(
-            cue,
-            HitTarget::Button(Box::new(crate::action::Action::Settings(
-                crate::tools::settings::actions::SettingsCmd::SectionsEnd,
-            ))),
-        );
-    }
+            crate::ui::kit::scrollbar::Look::ThumbOnly
+        },
+    );
 }
 
 /// The banner lines above the rows (§8.1, §8.2, §11.2).
@@ -867,13 +894,12 @@ fn render_fields(
     t: &Settings,
     index: TabId,
     inner: Rect,
-    bottom: u16,
     focused: bool,
     deck: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
     cx: &RenderCx,
-) {
+) -> (usize, usize) {
     let theme = cx.theme;
     // Banners, pinned above the rows.
     let banners = banner(t, inner.width.saturating_sub(2), theme);
@@ -1039,18 +1065,16 @@ fn render_fields(
             }
         }
     }
-    // UX §16.8 #2: the same overflow cue as the Sections pane, on the
-    // bottom border, when lines are hidden below.
-    let below = lines
-        .len()
-        .saturating_sub(top + usize::from(rows_area.height));
-    if below > 0 && rows_area.height > 0 && inner.bottom() < bottom {
-        let text = format!(" ↓ {below} more ");
-        frame.render_widget(
-            Paragraph::new(Line::styled(text, theme.muted())),
-            Rect::new(inner.x, inner.y + inner.height, inner.width.min(14), 1),
-        );
-    }
+    // A3: the rows' scroll bar, over their last column.
+    crate::ui::kit::scrollbar::pane(
+        rows_area,
+        (index, FIELDS),
+        lines.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
     if footer_h > 0 {
         let fy = rows_area.y + rows_area.height;
         let f = Rect::new(inner.x, fy, inner.width, footer_h);
@@ -1064,6 +1088,8 @@ fn render_fields(
             draw_footer(t, f, deck, frame, hits, theme, &cx.labels);
         }
     }
+    let shown = usize::from(rows_area.height);
+    (top, lines.len().saturating_sub(top).saturating_sub(shown))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1357,7 +1383,7 @@ fn draw_row(
             let dotted = s.dotted();
             let (val, set) = t.value(s);
             let broken = t.broken_key().as_deref() == Some(dotted.as_str());
-            let not_listed = matches!((s.kind, t.canonical(s)), (Kind::Enum(cs), Some(v)) if !cs.iter().any(|c| c.value == v));
+            let not_listed = matches!((s.kind, t.canonical(s)), (Kind::Enum(cs), Some(v)) if !cs.iter().any(|c| c.value == v) && !registered_provider(t, s, &v));
             let (m, mfg) = if t.pending(s) {
                 ("…", theme.text)
             } else if t.project_override(s).is_some() {
@@ -1526,6 +1552,13 @@ fn hint_text(t: &Settings, s: &Setting) -> Option<String> {
     }
 }
 
+/// True when `v` is the `[oracle] backend` value of a provider a plugin
+/// registered (PC7): listed, though not one of the built-in choices.
+fn registered_provider(t: &Settings, s: &Setting, v: &str) -> bool {
+    super::is_oracle_backend(s)
+        && super::provider_label(&t.oracle_providers, v).is_some_and(|(_, ok)| ok)
+}
+
 /// The value widget's pieces (text, style, click action).
 #[allow(clippy::too_many_arguments)]
 fn widget(
@@ -1556,15 +1589,33 @@ fn widget(
                 .as_deref()
                 .filter(|v| !choices.iter().any(|c| c.value == *v));
             let _ = v;
+            // PC7: a plugin's Oracle provider shows its title, marked
+            // `◇`; one that is not there says so in the warning colour.
+            let provider = off_list
+                .filter(|_| super::is_oracle_backend(s))
+                .and_then(|v| super::provider_label(&t.oracle_providers, v));
+            let off_text = match (&provider, off_list) {
+                (Some((label, true)), _) => {
+                    let chip = if set {
+                        base.patch(theme.active_subtab())
+                    } else {
+                        base.fg(theme.text_muted).add_modifier(Modifier::BOLD)
+                    };
+                    Some((format!("[{label}]"), chip))
+                }
+                (Some((label, false)), _) => Some((format!("[{label}]"), base.fg(theme.warn))),
+                (None, Some(v)) => Some((format!("[{}]", model::escape(v)), base.fg(theme.warn))),
+                (None, None) => None,
+            };
             // Chips when they fit; else the cycler.
             let n = u16::try_from(choices.len()).unwrap_or(u16::MAX);
             let chips_w: u16 = choices.iter().map(|c| width(c.value)).sum::<u16>()
                 + 2 * n.saturating_sub(1)
                 + 2
-                + off_list.map_or(0, |v| width(&model::escape(v)) + 4);
+                + off_text.as_ref().map_or(0, |(t, _)| width(t) + 2);
             if chips_w <= room {
-                if let Some(v) = off_list {
-                    out.push((format!("[{}]", model::escape(v)), base.fg(theme.warn), None));
+                if let Some((text, style)) = off_text {
+                    out.push((text, style, None));
                     out.push(("  ".to_owned(), base, None));
                 }
                 for (ci, c) in choices.iter().enumerate() {
@@ -1591,17 +1642,16 @@ fn widget(
                     }
                 }
             } else {
-                let v = now.unwrap_or_default();
+                let v = match &provider {
+                    Some((label, _)) => label.clone(),
+                    None => model::escape(&now.unwrap_or_default()),
+                };
                 out.push((
                     "‹ ".to_owned(),
                     base.fg(theme.accent),
                     Some(Action::Settings(SettingsCmd::StepAt(row, false))),
                 ));
-                out.push((
-                    ellipsize(&model::escape(&v), room.saturating_sub(4)),
-                    st,
-                    None,
-                ));
+                out.push((ellipsize(&v, room.saturating_sub(4)), st, None));
                 out.push((
                     " ›".to_owned(),
                     base.fg(theme.accent),

@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1900
+assertion_line: 1907
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 POST /api/login ↻  to https://shop.test:443                                                    attempts 1 ↻ 
- [ Cancel ]                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+ [ Cancel ]  [ POST ▾ ]                                                        [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────── ↻ Sending · Esc cancels ─
   1 POST /api/login HTTP/1.1                                │                                                           
   2 Host: shop.test                                         │                                                           
@@ -42,4 +42,4 @@ expression: screen
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Recast › Request │ Intercept off  1:1         Esc cancel · F8 mode · M-. next tab · ^G go to · ^P palette · M-; menu
+ Recast › Request │ Intercept off  1:1         Esc cancel · M-. next tab · F8 mode · ^G go to · ^P palette · M-; menu

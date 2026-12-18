@@ -750,6 +750,116 @@ fn a_disabled_row_toasts_its_reason_and_runs_nothing() {
         .any(|r| matches!(r, AppRequest::Toast(s, _) if s == "Needs nmap · not installed")));
 }
 
+/// QA-2979: a row whose tool is still being looked for says why it waits,
+/// and the end of the check asks the card again (no service selection
+/// needed), so the row becomes runnable without a restart or a detour.
+#[test]
+fn a_row_still_checking_says_why_and_the_check_asks_again_qa2979() {
+    let mut t = mock_target();
+    select(&mut t, "shop.acme.test");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let mut c = host_card(&t);
+    for s in &mut c.sections {
+        for r in &mut s.rows {
+            if let CardRow::Next(p) = r {
+                if p.disabled.is_some() {
+                    *p = p
+                        .clone()
+                        .disabled(format!("needs nmap · {}", hexe_core::graph::TOOL_CHECKING));
+                }
+            }
+        }
+    }
+    t.card_land_for_test(c);
+    t.surface_panes.set_focus(SURF_CARD);
+    select_line(&mut t, |l| text_of(l).contains("nmap: service scan"));
+    let reqs = requests(&mut t, &Action::Confirm);
+    assert!(orchestrated(&reqs).is_none());
+    assert!(
+        reqs.iter().any(|r| matches!(r, AppRequest::Toast(s, _)
+            if s == "Needs nmap · checking… · the row updates when done")),
+        "{reqs:?}"
+    );
+    let api = Fake::default();
+    let mut cx = ToolCx::default();
+    t.on_notice(
+        &crate::engine::EngineNotice::ToolsChecked,
+        Some(&api),
+        &mut cx,
+    );
+    assert!(
+        api.calls().iter().any(|c| matches!(c, Call::EntityCard(_))),
+        "the card is asked again: {:?}",
+        api.calls()
+    );
+}
+
+/// QA-3001: the card answered while the tool check ran is shown with its
+/// rows runnable once the check ends, with no input between: the
+/// `ToolsChecked` notice asks again, the answer lands live, and the
+/// card's own tick applies it if it was parked.
+#[test]
+fn the_tools_checked_answer_shows_without_input_qa3001() {
+    use crate::tools::Lifecycle;
+    let mut t = mock_target();
+    select(&mut t, "shop.acme.test");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let ready = host_card(&t);
+    let mut checking = ready.clone();
+    for s in &mut checking.sections {
+        for r in &mut s.rows {
+            if let CardRow::Next(p) = r {
+                *p = p
+                    .clone()
+                    .disabled(format!("needs nmap · {}", hexe_core::graph::TOOL_CHECKING));
+            }
+        }
+    }
+    t.card_land_for_test(checking);
+    let shows_checking = |t: &Target| {
+        lines(t)
+            .iter()
+            .any(|l| text_of(l).contains(hexe_core::graph::TOOL_CHECKING))
+    };
+    assert!(shows_checking(&t));
+    let api = Fake::default();
+    let start = Instant::now();
+    let mut cx = ToolCx::at(None, start);
+    t.on_notice(
+        &crate::engine::EngineNotice::ToolsChecked,
+        Some(&api),
+        &mut cx,
+    );
+    let (request, key) = t.card.pending.clone().expect("the card is asked again");
+    let answer = crate::engine::EngineNotice::Entity {
+        request,
+        result: Ok(crate::engine::graph::EntityReply::Card {
+            entity: key,
+            card: Box::new(wrap_old(&ready)),
+        }),
+    };
+    t.on_notice(&answer, Some(&api), &mut cx);
+    // No key, no click: only the tool's own deadlines run.
+    let mut now = start;
+    for _ in 0..20 {
+        if !shows_checking(&t) {
+            break;
+        }
+        let Some(due) = t.deadline() else { break };
+        now = due.max(now);
+        let mut cx = ToolCx::at(None, now);
+        t.on_tick(now, &mut cx);
+    }
+    assert!(
+        !shows_checking(&t),
+        "{:?}",
+        lines(&t).iter().map(text_of).collect::<Vec<_>>()
+    );
+    assert!(now.duration_since(start) < Duration::from_secs(2));
+}
+
 #[test]
 fn send_rows_open_a_tab_and_never_send() {
     let mut t = mock_target();
@@ -849,6 +959,102 @@ fn clicks_select_rows_run_actions_and_open_the_preview() {
     assert!(target(&a).card.exchange);
 }
 
+/// QA-2984: with the tree focused (the host row just selected), a left
+/// click on the card's first column of a Services row selects that row
+/// and moves the focus to the card, and a click on a Next row runs it (the
+/// confirmation); the column left of the splitter is the tree's, so a
+/// click there keeps the tree's focus and hints. Clicks go through the
+/// app's event path (`process_event`, hit map of the drawn frame), as a
+/// terminal's do.
+#[test]
+fn card_rows_take_left_clicks_from_their_first_column_qa2984() {
+    use crate::hit::HitTarget;
+    use crate::keymap::Context;
+    let mut a = app_on("shop.acme.test", 160, 45, host_card);
+    target_mut(&mut a)
+        .surface_panes
+        .set_focus(super::super::super::SURF_TREE);
+    redraw(&mut a);
+    assert_eq!(a.chain().first(), Some(&Context::MapTree));
+    let card_row = |h: Option<&HitTarget>| {
+        matches!(
+            h,
+            Some(HitTarget::Row {
+                pane: SURF_CARD,
+                ..
+            })
+        )
+    };
+    // The card's first column on the `80 http` row (the tree lists the
+    // service too: the card's copy is the one on a card row).
+    let screen = a.screen();
+    let (x, y) = screen
+        .lines()
+        .enumerate()
+        .find_map(|(y, l)| {
+            let y = u16::try_from(y).ok()?;
+            let x = (0..160).find(|x| card_row(a.hits().hit(*x, y)))?;
+            let card: String = l.chars().skip(usize::from(x)).collect();
+            card.trim_start_matches([' ', '▸'])
+                .starts_with("80 http")
+                .then_some((x, y))
+        })
+        .expect("a card row reads 80 http");
+    assert!(
+        matches!(a.hits().hit(x - 1, y), Some(HitTarget::PaneGutter { .. })),
+        "the splitter is left of the card"
+    );
+    let tree = a.hits().hit(x - 2, y).cloned();
+    assert!(
+        matches!(
+            tree,
+            Some(
+                HitTarget::Pane { pane: 0, .. }
+                    | HitTarget::Row { pane: 0, .. }
+                    | HitTarget::ScrollBar(_)
+            )
+        ),
+        "the tree's column ends at the splitter: {tree:?}"
+    );
+    // A click on the tree's empty column keeps the tree's focus (what
+    // the report saw); it selects no other node.
+    let (ex, ey) = a.find(|h| matches!(h, HitTarget::Pane { pane: 0, .. }));
+    let (ex, ey) = (ex + 2, ey + 30);
+    assert!(matches!(
+        a.hits().hit(ex, ey),
+        Some(HitTarget::Pane { pane: 0, .. })
+    ));
+    a.click(ex, ey);
+    a.settle();
+    assert_eq!(a.chain().first(), Some(&Context::MapTree), "a tree click");
+    a.click(x, y);
+    a.settle();
+    assert_eq!(a.chain().first(), Some(&Context::MapCard));
+    let t = target(&a);
+    assert!(
+        t.card
+            .selected_line()
+            .is_some_and(|l| text_of(l).starts_with("80 http")),
+        "{:?}",
+        t.card.selected_line()
+    );
+    // A Next row runs on a click: the target the drawn frame put under its
+    // text fires the ordinary Run path (whose scope confirm the engine
+    // answers; `an_out_of_scope_target_reaches_the_ordinary_scope_confirm`).
+    let (nx, ny) = a.find_text("sslscan: protocols");
+    let hit = a.hits().hit(nx, ny).cloned();
+    assert!(card_row(hit.as_ref()), "{hit:?}");
+    let at = crate::action::MouseAt {
+        column: nx,
+        row: ny,
+        target: hit,
+        mods: Default::default(),
+    };
+    let reqs = requests(target_mut(&mut a), &Action::Click(at));
+    let fired = orchestrated(&reqs).expect("the click runs the row");
+    assert_eq!(fired.service.port, 443);
+}
+
 // ---- splitter -------------------------------------------------------------------
 
 #[test]
@@ -867,7 +1073,6 @@ fn the_splitter_drags_resizes_by_key_and_persists() {
     // A saved Map split comes back; a classic four-pane ratio is not read
     // as one.
     let mut t = mock_target();
-    t.lens = true;
     t.resizable_mut().apply_split(None, Some(&[40, 60, 0]));
     assert_eq!(t.surface_pct, Some(40));
     let mut c = Target::default();
@@ -1836,4 +2041,49 @@ fn an_unfolded_import_stays_in_view_on_a_narrow_card() {
         "sel {sel} + {under} under, offset {}",
         t.card.offset
     );
+}
+
+/// Playtest F4: a job row opens that job in Jobs, by `Enter` and by a
+/// click; the row keys by the job, so two rows of one tool stay apart.
+#[test]
+fn f4_a_job_row_opens_that_job_in_jobs() {
+    let mut t = mock_target();
+    select(&mut t, "445 smb");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let c = smb_card(&t);
+    t.card_land_for_test(c);
+    t.surface_panes.set_focus(SURF_CARD);
+    select_line(&mut t, |l| text_of(l).contains("#9"));
+    let reqs = requests(&mut t, &Action::Confirm);
+    assert!(
+        reqs.iter()
+            .any(|r| matches!(r, AppRequest::ShowJob(hexe_core::jobs::JobId(9)))),
+        "{reqs:?}"
+    );
+    // The mouse: one click on the row opens it (a button row).
+    let mut a = app_on("445 smb", 160, 45, smb_card);
+    let (x, y) = a.find_text("#9");
+    a.click(x, y);
+    a.settle();
+    assert_eq!(a.active(), ToolId::Tools, "{}", a.screen());
+}
+
+/// Playtest F4: the service card with its Jobs row, 80×24 (the whole
+/// card) and wide.
+#[test]
+fn f4_service_card_with_a_job_row_snapshots() {
+    let mut t = mock_target();
+    select(&mut t, "445 smb");
+    let mut a = lens_app(t, 80, 24);
+    a.keys("v");
+    a.settle();
+    land(&mut a, smb_card);
+    a.keys("v enter");
+    a.settle();
+    assert!(a.screen().contains("#9"), "{}", a.screen());
+    assert_screen!(a, "map_card_f4_job_row");
+    let a = app_on("445 smb", 200, 60, smb_card);
+    assert!(a.screen().contains("#9"), "{}", a.screen());
+    assert_screen!(a, "map_card_f4_job_row");
 }

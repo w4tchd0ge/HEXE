@@ -154,12 +154,6 @@ list, `Enter` opens it and `Esc` goes back. The command palette is
 `?`. These keys are the current defaults; the default layout is still being
 settled (see [`docs/KEYBINDINGS.md`](docs/KEYBINDINGS.md)).
 
-Prefer tabs and frames? The **classic shell** is still there: set
-Settings › Display › Shell to `classic`, or `[ui] shell = "classic"` in
-`config.toml` (it applies at once). It has a tool tab bar (`Ctrl+.`/`Ctrl+,`
-to switch tools), sub-tab strips and framed panes, and the same tools, keys
-and menus.
-
 The tools:
 
 - **Proxy** — the MITM proxy's HTTP history, the intercept queue
@@ -188,7 +182,7 @@ The tools:
   thread.
 
 Most surfaces are fully mouse-driven as well: click lenses in the rail, the
-context line's views and chips (or the classic tab bar), list rows and
+context line's views and chips, list rows and
 splitters; right-click (or `Alt+M`) for context menus; drag to select;
 wheel to scroll.
 

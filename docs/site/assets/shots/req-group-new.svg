@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="req-group-new">
+<title>req-group-new</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM72 19h9v19h-9zM216 19h864v19h-864zM243 247h594v114h-594zM243 361h180v19h-180zM486 361h351v19h-351zM243 380h594v38h-594zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M81 19h135v19h-135zM441 57h45v19h-45z"/>
+<path fill="#ff8c42" d="M0 19h72v19h-72zM9 38h72v19h-72zM423 361h63v19h-63z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM544 57h1v190h-1zM0 65h9v3h-9zM180 65h198v3h-198zM531 65h9v3h-9zM549 66h9v1h-9zM648 66h432v1h-432zM544 418h1v247h-1z"/>
+<path fill="#8f96a3" d="M486 9.5h9v9.5h-9zM315 16.625h171v2.375h-171zM148 665h1v19h-1zM697 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M246 255h3v155h-3zM246 255h6v3h-6zM315 255h519v3h-519zM831 255h3v155h-3zM246 407h588v3h-588z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">129</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:59</text>
+<text x="9" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Recast</text>
+<text x="72" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="90" y="33" textLength="117" lengthAdjust="spacingAndGlyphs" font-weight="bold">1 POST /login</text>
+<text x="225" y="33" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2 POST /api/v1/cart</text>
+<text x="414" y="33" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">to</text>
+<text x="441" y="33" textLength="189" lengthAdjust="spacingAndGlyphs">http://127.0.0.1:9000</text>
+<text x="9" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">[ Cast ]</text>
+<text x="711" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Group… ]</text>
+<text x="819" y="52" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Cast Settings ]</text>
+<text x="990" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ + New ]</text>
+<text x="18" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▸</text>
+<text x="36" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Request</text>
+<text x="108" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">· 295 B</text>
+<text x="387" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">brief</text>
+<text x="450" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="495" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="567" y="71" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Response</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="36" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="81" y="90" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/login HTTP/1.1</text>
+<text x="18" y="109" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2 Host: 127.0.0.1:9000</text>
+<text x="18" y="128" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0</text>
+<text x="18" y="166" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4 Accept: text/html,application/xhtml+xml,application/xml;</text>
+<text x="36" y="185" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">q=0.9,*/*;q=0.8</text>
+<text x="18" y="204" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5 Proxy-Connection: Keep-Alive</text>
+<text x="18" y="223" textLength="441" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6 Content-Type: application/x-www-form-urlencoded</text>
+<text x="18" y="242" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7 Content-Length: 18</text>
+<text x="18" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8</text>
+<text x="261" y="261" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Group</text>
+<text x="18" y="280" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">9 user=ada&amp;pass=demo</text>
+<text x="252" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="270" y="299" textLength="162" lengthAdjust="spacingAndGlyphs">Add POST /login to</text>
+<text x="459" y="299" textLength="90" lengthAdjust="spacingAndGlyphs" font-weight="bold">New group…</text>
+<text x="558" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▾</text>
+<text x="270" y="318" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Name</text>
+<text x="378" y="318" textLength="63" lengthAdjust="spacingAndGlyphs">Group 1</text>
+<text x="270" y="337" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mode</text>
+<text x="378" y="337" textLength="216" lengthAdjust="spacingAndGlyphs">sequence, one connection</text>
+<text x="603" y="337" textLength="9" lengthAdjust="spacingAndGlyphs">▾</text>
+<text x="837" y="356" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">e yet</text>
+<text x="270" y="375" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Nothing is sent.</text>
+<text x="423" y="375" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Add ]</text>
+<text x="504" y="375" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Cancel ]</text>
+<text x="837" y="375" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#4a505c">nd the request</text>
+<text x="9" y="679" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Recast</text>
+<text x="72" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Group</text>
+<text x="162" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="297" y="679" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Ln 1, Col 1 · 0/295 B</text>
+<text x="513" y="679" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Form · ascii · CRLF</text>
+<text x="711" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="729" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+</g>
+<rect x="36" y="76" width="2" height="19" fill="#d8dce3" shape-rendering="crispEdges"/>
+</svg>

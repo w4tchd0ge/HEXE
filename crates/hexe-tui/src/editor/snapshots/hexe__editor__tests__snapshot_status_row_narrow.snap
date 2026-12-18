@@ -1,19 +1,19 @@
 ---
 source: crates/hexe-tui/src/editor/tests.rs
-assertion_line: 402
+assertion_line: 447
 expression: "format!(\"--- chunked, selection ---\\n{chunked}--- read-only, LF ---\\n{read_only_lf}--- 5 rows: no status ---\\n{short}\")"
 ---
 --- chunked, selection ---
-  1 HTTP/1.1 200 OK
-    · 2-3 text | 4-12 http.version+sel | 13-16 http.status_2xx b | 17-19 http.reason
-  2 Content-Type: application/json
-    · 2-3 muted | 4-16 http.header_name | 16-17 http.header_separator | 18-34 http.header_value
-  3 Transfer-Encoding: chunked
-    · 2-3 muted | 4-21 http.header_name | 21-22 http.header_separator | 23-30 http.header_value
-  4
-    · 2-3 muted
-  5 7
-    · 2-3 muted | 4-5 plain
+  1 HTTP/1.1 200 OK                  █
+    · 2-3 text | 4-12 http.version+sel | 13-16 http.status_2xx b | 17-19 http.reason | 37-38 text
+  2 Content-Type: application/json   █
+    · 2-3 muted | 4-16 http.header_name | 16-17 http.header_separator | 18-34 http.header_value | 37-38 text
+  3 Transfer-Encoding: chunked       █
+    · 2-3 muted | 4-21 http.header_name | 21-22 http.header_separator | 23-30 http.header_value | 37-38 text
+  4                                  │
+    · 2-3 muted | 37-38 muted
+  5 7                                │
+    · 2-3 muted | 4-5 plain | 37-38 muted
 1:9 · 8 B sel   Chunked body · framin…
     · 0-3 muted | 4-5 muted | 6-7 muted | 8-9 muted | 10-13 muted | 16-23 warn | 24-28 warn | 29-30 warn | 31-38 warn
 cursor at (12, 0)

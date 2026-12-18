@@ -23,6 +23,8 @@
 //!   `extra_flags` rules;
 //! - [`args`]: the command line;
 //! - [`profile`]: the profile directory and its seed;
+//! - [`extension`]: Hexglass, HEXE's own extension, written into the profile
+//!   at every launch (`docs/design/hexglass.md` §4);
 //! - [`policy`]: the per-request rule table, self-traffic list and pages;
 //! - [`listener`]: the managed listener (loopback, ephemeral, no tunnel);
 //! - [`process`]: the tracked child (process group, stderr, terminate).
@@ -31,6 +33,7 @@
 //! private NSS database (§4.2) and macOS/Windows are later steps.
 
 pub mod args;
+pub mod extension;
 pub mod guard;
 pub mod launch;
 pub mod listener;
@@ -128,6 +131,9 @@ pub struct BrowserSettings {
     pub extra_flags: Vec<String>,
     /// Merged into the single `--disable-features`.
     pub extra_disable_features: Vec<String>,
+    /// Load Hexglass and start its bridge with the browser (on by default;
+    /// `false` gives Q10's argv with `--disable-extensions`).
+    pub extension: bool,
 }
 
 impl Default for BrowserSettings {
@@ -138,6 +144,7 @@ impl Default for BrowserSettings {
             block_out_of_scope: false,
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
+            extension: true,
         }
     }
 }

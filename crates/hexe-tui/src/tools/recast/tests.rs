@@ -862,7 +862,10 @@ fn deferred_highlighting_is_ticked_by_the_app_timer() {
     }
     r.handle(&key('x'), &mut cx());
     assert!(active_ui(&r).request.highlight_pending());
-    assert!(r.deadline().is_some_and(|d| d >= now + TICK_EVERY));
+    // The highlight timer (the edit also starts the change marks' diff off
+    // the UI thread, whose poll joins the deadline: lens Q3).
+    assert!(r.tick_due.is_some_and(|d| d >= now + TICK_EVERY));
+    assert!(r.deadline().is_some());
     std::thread::sleep(Duration::from_millis(350));
     r.on_tick(std::time::Instant::now(), &mut cx());
     // (Typing paused long enough: the timer re-highlights and disarms.)
@@ -1083,12 +1086,6 @@ fn draw_tool(r: &Recast, w: u16, h: u16) -> String {
     draw_tool_in(r, w, h, crate::theme::Theme::dark())
 }
 
-/// [`draw_tool`] under the classic shell (framed panes). ST0.b:
-/// classic-only, delete with the classic shell.
-fn draw_tool_classic(r: &Recast, w: u16, h: u16) -> String {
-    draw_tool_in(r, w, h, crate::testkit::classic_theme())
-}
-
 fn draw_tool_in(r: &Recast, w: u16, h: u16, theme: crate::theme::Theme) -> String {
     let km = match Keymap::defaults() {
         Ok(k) => k,
@@ -1117,7 +1114,7 @@ fn draw_tool_in(r: &Recast, w: u16, h: u16, theme: crate::theme::Theme) -> Strin
     screen_text(term.backend().buffer())
 }
 
-fn no_values() -> super::super::Values<'static> {
+pub(crate) fn no_values() -> super::super::Values<'static> {
     super::super::Values {
         listener: "",
         config_dir: "",
@@ -1282,45 +1279,6 @@ fn snapshot_empty_state() {
     }
 }
 
-/// UX 1 (P0.3): an attempt both hooks and variables changed says both on
-/// the request border, widest form that fits first.
-#[tokio::test]
-async fn snapshot_hooks_and_variables_both_applied() {
-    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
-    let attempt = |hooks: &[&str]| {
-        let mut r = one_tab();
-        begin(&mut r);
-        let written = active(&r).request().clone();
-        let mut item = HistoryItem::new(SystemTime::UNIX_EPOCH, target(443), written.clone());
-        item.response = Some(HttpMessage::response(RESPONSE_BYTES.as_bytes().to_vec()));
-        item.hooks = hooks.iter().map(|h| (*h).to_owned()).collect();
-        item.written = Some(written.clone());
-        // The request between the variables and the hooks: kept only
-        // when the variables changed it.
-        item.unhooked = Some(written);
-        complete_with(&mut r, item);
-        r
-    };
-    let r = attempt(&["pentest"]);
-    let widest = draw_tool_classic(&r, 200, 40);
-    assert!(
-        widest.contains("hook pentest + {{variables}} applied on cast · sent bytes in Logger"),
-        "{widest}"
-    );
-    let wide = draw_tool_classic(&r, 120, 40);
-    assert!(
-        wide.contains("hook pentest + vars applied on cast"),
-        "{wide}"
-    );
-    insta::assert_snapshot!("recast_hooks_and_vars_120x40", wide);
-    insta::assert_snapshot!("recast_hooks_and_vars_80x24", draw_tool_classic(&r, 80, 24));
-    let several = draw_tool_classic(&attempt(&["pentest", "a", "b"]), 200, 40);
-    assert!(
-        several.contains("pentest and 2 hooks + {{variables}} applied on cast"),
-        "{several}"
-    );
-}
-
 /// QA-2452 (lens shell): "hook X applied on cast" is on the request's own
 /// rule, not only in the status line; it keeps the hook's id at 120
 /// columns and narrows (never vanishes) at 80 and 60.
@@ -1372,6 +1330,98 @@ fn withheld_attempt(
     r
 }
 
+/// ST0 review: the attempt notes the deleted classic border tests pinned
+/// (P0.3, QA-2452, QA-2431), on the lens request rule and status line:
+/// several hooks are counted, hooks and filled variables are named
+/// together, and a withheld cast that was also downgraded keeps both.
+#[tokio::test]
+async fn lens_attempt_notes_count_hooks_name_vars_and_keep_a_downgrade() {
+    let attempt = |hooks: &[&str]| {
+        let mut r = one_tab();
+        begin(&mut r);
+        let written = active(&r).request().clone();
+        let mut item = HistoryItem::new(SystemTime::UNIX_EPOCH, target(443), written.clone());
+        item.response = Some(HttpMessage::response(RESPONSE_BYTES.as_bytes().to_vec()));
+        item.hooks = hooks.iter().map(|h| (*h).to_owned()).collect();
+        item.written = Some(written.clone());
+        item.unhooked = Some(written);
+        complete_with(&mut r, item);
+        r
+    };
+    let rule = |screen: &str| {
+        screen
+            .lines()
+            .find(|l| l.contains("brief  raw  hex"))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let one = draw(&lens(attempt(&["pentest"])), 200, 50);
+    assert!(
+        rule(&one).contains("hook pentest + vars applied on cast"),
+        "{one}"
+    );
+    let several = draw(&lens(attempt(&["pentest", "a", "b"])), 200, 50);
+    assert!(
+        rule(&several).contains("pentest and 2 hooks + vars applied on cast"),
+        "{several}"
+    );
+    use hexe_core::vars::WithheldWhy as W;
+    let both = lens(withheld_attempt(&["token"], Some(W::HostOutOfScope), |i| {
+        i.downgraded_h2 = true;
+    }));
+    // Room for both on the rule; less, the status line keeps `+1 note`.
+    let wide = draw(&both, 200, 50);
+    assert!(
+        rule(&wide).contains("! {{token}} not filled · sent as HTTP/1.1"),
+        "{wide}"
+    );
+    let narrow = draw(&both, 120, 40);
+    let status = narrow.lines().last().unwrap_or_default();
+    assert!(
+        status.contains("! {{token}} not filled · +1 note"),
+        "{narrow}"
+    );
+    assert!(rule(&narrow).contains("not filled"), "{narrow}");
+}
+
+/// ST0 review (QA-2764): the lens is the only shell, so a view key never
+/// says the removed `[ui] shell = "lens"` advice, and it switches the view
+/// also while the terminal is too small to draw the tool (no first-frame
+/// flag gates it any more): the switch shows once the terminal grows.
+#[test]
+fn a_view_key_never_asks_for_the_lens_shell() {
+    use crate::tools::peek::MsgView;
+    let view = |app: &crate::testkit::App| {
+        app.state
+            .tools
+            .get(ToolId::Recast.index())
+            .and_then(|t| t.as_any())
+            .and_then(|a| a.downcast_ref::<Recast>())
+            .map(|r| r.req_view)
+    };
+    let mut app = crate::testkit::App::with_state(app_with(one_tab()), 80, 24);
+    app.settle();
+    for (w, h, cmd, want) in [
+        (80, 24, crate::action::ViewCmd::Hex, MsgView::Hex),
+        (50, 10, crate::action::ViewCmd::Raw, MsgView::Raw),
+        (50, 10, crate::action::ViewCmd::Hex, MsgView::Hex),
+    ] {
+        app.resize(w, h).settle();
+        app.act(Action::View(cmd)).settle();
+        assert!(
+            !app.toast().contains("shell") && !app.toast().contains("shown"),
+            "{w}x{h}: {}\n{}",
+            app.toast(),
+            app.screen()
+        );
+        assert_eq!(view(&app), Some(want), "{w}x{h}");
+    }
+    // Before any frame too: a fresh app switches at once.
+    let mut fresh = crate::testkit::App::with_state(app_with(one_tab()), 80, 24);
+    fresh.act(Action::View(crate::action::ViewCmd::Hex));
+    assert_eq!(view(&fresh), Some(MsgView::Hex));
+}
+
 fn lens(r: Recast) -> AppState {
     let mut s = app_with(r);
     let shell = crate::shell::Shell::Lens;
@@ -1381,9 +1431,9 @@ fn lens(r: Recast) -> AppState {
 }
 
 /// QA-2431: a cast that left `{{name}}`s as typed says so on the request
-/// border (classic) and the request rule (lens), widest form that fits
-/// first, `and N more` for several, with the reason the attempt recorded
-/// (never today's scope). Lens: the rule is half the width, so at 60
+/// rule, widest form that fits first, `and N more` for several, with the
+/// reason the attempt recorded (never today's scope). The rule is half
+/// the width, so at 60
 /// columns it shows at least `! vars not filled · scope`, and what to do is
 /// in the status line while the request pane has the focus.
 #[tokio::test]
@@ -1391,13 +1441,12 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
     use hexe_core::vars::WithheldWhy as W;
     let attempt = |withheld: &[&str], why| withheld_attempt(withheld, why, |_| {});
     let r = attempt(&["token"], Some(W::HostOutOfScope));
-    // ST0.b: classic-only, delete with the classic shell (the framed halves).
-    let classic = draw_tool_classic(&r, 120, 40);
+    // The request rule is half the width: drawn at twice the width.
+    let wide = draw_tool(&r, 240, 40);
     assert!(
-        classic.contains("! {{token}} not filled · host not in scope"),
-        "{classic}"
+        wide.contains("! {{token}} not filled · host not in scope"),
+        "{wide}"
     );
-    insta::assert_snapshot!("recast_withheld_vars_120x40", classic);
     for (why, says) in [
         (
             Some(W::NoScopeRule),
@@ -1414,17 +1463,17 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
         // An attempt recorded before the reason was kept.
         (None, "! {{token}} not filled "),
     ] {
-        let screen = draw_tool_classic(&attempt(&["token"], why), 120, 40);
+        let screen = draw_tool(&attempt(&["token"], why), 240, 40);
         assert!(screen.contains(says), "{why:?}: {screen}");
     }
     let three = attempt(&["token", "base", "ua"], Some(W::NoScopeRule));
-    let several = draw_tool_classic(&three, 160, 40);
+    let several = draw_tool(&three, 320, 40);
     assert!(
         several.contains("! {{token}} and 2 more not filled · no scope rule"),
         "{several}"
     );
     // Narrower, the reason goes first, the names stay.
-    let several = draw_tool_classic(&three, 120, 40);
+    let several = draw_tool(&three, 240, 40);
     assert!(
         several.contains("! {{token}} and 2 more not filled "),
         "{several}"
@@ -1462,48 +1511,6 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
     // UX-02-03: beside the fixed anchor cluster 120 columns keep the
     // shortest whole form.
     assert!(statuses[0].contains("{{token}} not filled"), "{all}");
-}
-
-/// The withheld note comes first and the attempt's other note is kept: a
-/// cast that was both downgraded and withheld shows both when they fit,
-/// `· +1 note` when they do not.
-#[tokio::test]
-async fn snapshot_a_downgraded_and_withheld_cast_keeps_both_notes() {
-    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
-    use hexe_core::vars::WithheldWhy as W;
-    let r = withheld_attempt(&["token"], Some(W::HostOutOfScope), |i| {
-        i.downgraded_h2 = true;
-    });
-    let wide = draw_tool_classic(&r, 160, 40);
-    assert!(
-        wide.contains("! {{token}} not filled · host not in scope · sent as HTTP/1.1"),
-        "{wide}"
-    );
-    insta::assert_snapshot!("recast_withheld_and_downgraded_160x40", wide);
-    let narrow = draw_tool_classic(&r, 100, 40);
-    assert!(narrow.contains("not filled"), "{narrow}");
-    assert!(
-        narrow.contains("· +1 note") || narrow.contains("· sent as HTTP/1.1"),
-        "{narrow}"
-    );
-    // A hook, and filled variables, are kept the same way.
-    let hooked = withheld_attempt(&["token"], Some(W::NoScopeRule), |i| {
-        i.hooks = vec!["auth".to_owned()];
-        i.written = Some(i.request.clone());
-    });
-    let screen = draw_tool_classic(&hooked, 160, 40);
-    assert!(
-        screen.contains("! {{token}} not filled · no scope rule · hook auth applied"),
-        "{screen}"
-    );
-    let filled = withheld_attempt(&["token"], Some(W::NoScopeRule), |i| {
-        i.written = Some(i.request.clone());
-    });
-    let screen = draw_tool_classic(&filled, 160, 40);
-    assert!(
-        screen.contains("! {{token}} not filled · no scope rule · vars applied"),
-        "{screen}"
-    );
 }
 
 /// Mouse parity: the withheld note is a click target that runs
@@ -1577,7 +1584,7 @@ async fn the_withheld_note_is_a_click_target_for_variables() {
 #[test]
 fn withheld_notes_fit_and_escape_the_name() {
     use hexe_core::vars::WithheldWhy as W;
-    let caveats = super::render::withheld_caveats;
+    let caveats = super::model::withheld_caveats;
     let forms = caveats(&["a\u{202e}b".to_owned()], Some(W::NoScopeRule)).unwrap();
     assert!(!forms.iter().any(|f| f.contains('\u{202e}')), "{forms:?}");
     let long = "n".repeat(64);
@@ -1598,7 +1605,7 @@ fn withheld_notes_fit_and_escape_the_name() {
     );
     assert!(caveats(&[], None).is_none());
     // The status line's forms: the short one fits 80 columns, none is cut.
-    let detail = super::render::withheld_detail(&["token".to_owned()], Some(W::HostOutOfScope));
+    let detail = super::model::withheld_detail(&["token".to_owned()], Some(W::HostOutOfScope));
     assert_eq!(
         detail[0],
         "{{token}} not filled: add a scope include rule, or move it to a [target] table"
@@ -1608,9 +1615,9 @@ fn withheld_notes_fit_and_escape_the_name() {
         "{{token}} not filled · add a scope rule or a [target] table"
     );
     assert!(crate::ui::width(&detail[1]) <= 80);
-    let detail = super::render::withheld_detail(&[long, "x".to_owned()], Some(W::NoScopeRule));
+    let detail = super::model::withheld_detail(&[long, "x".to_owned()], Some(W::NoScopeRule));
     assert!(detail[0].contains("move them to"), "{detail:?}");
-    assert!(super::render::withheld_detail(&[], None).is_empty());
+    assert!(super::model::withheld_detail(&[], None).is_empty());
 }
 
 #[tokio::test]
@@ -1913,41 +1920,6 @@ async fn snapshot_error() {
     insta::assert_snapshot!("recast_error_120x40", draw(&s, 120, 40));
 }
 
-#[tokio::test]
-async fn snapshot_history_title() {
-    // ST0.b: classic-only, delete with the classic shell (the request title's `3/7`; the lens shows the attempts on the context line)
-    let mut r = one_tab();
-    for n in 0..7 {
-        begin(&mut r);
-        complete(&mut r, RESPONSE_BYTES, 80 + n);
-    }
-    for _ in 0..4 {
-        r.handle(&Action::RecastHistoryPrev, &mut cx());
-    }
-    let s = app_with(r);
-    let screen = draw(&crate::testkit::classic_state(s), 120, 40);
-    assert!(screen.contains("Request · 3/7"), "{screen}");
-    insta::assert_snapshot!("recast_history_3_of_7_120x40", screen);
-}
-
-#[test]
-fn snapshot_tab_strip_overflow() {
-    // ST0.b: classic-only, delete with the classic shell (the tab strip)
-    let mut r = Recast::default();
-    for n in 0..15 {
-        send_to(&mut r, &format!("/page/{n}"), 80);
-    }
-    r.handle(&Action::RecastSelectTab(7), &mut cx());
-    let s = crate::testkit::classic_state(app_with(r));
-    let screen = draw(&s, 120, 40);
-    let strip = screen.lines().nth(1).unwrap_or_default().to_owned();
-    assert!(strip.starts_with("‹ "), "{strip}");
-    assert!(strip.contains(" 8 GET /page/7 "), "{strip}");
-    assert!(strip.contains(" › + "), "{strip}");
-    insta::assert_snapshot!("recast_tab_overflow_120x40", screen);
-    insta::assert_snapshot!("recast_tab_overflow_80x24", draw(&s, 80, 24));
-}
-
 #[test]
 fn snapshot_dialogs() {
     let mut r = one_tab();
@@ -1980,7 +1952,8 @@ fn mouse_hits_resolve_to_recast_actions() {
     if let Err(e) = term.draw(|f| hits = crate::ui::render(&s, f)) {
         panic!("{e}");
     }
-    let shown = |want: HitTarget| hits.regions().iter().any(|(_, t)| *t == want);
+    // As the pointer meets them (bar and panes are tree nodes, ST3).
+    let shown = |want: HitTarget| hits.lowered().any(|(_, t)| *t == want);
     let button = |a: Action| HitTarget::Button(Box::new(a));
     // Labels: press selects, double click renames, middle click closes.
     assert!(shown(HitTarget::Label {
@@ -2678,19 +2651,6 @@ fn identical_tab_titles_get_a_query_hint() {
     send_to(&mut r, "/a?b", 80);
     let titles = strip_titles(r.set.tabs(), 24, 10);
     assert!(!titles[0].contains('\u{1b}'), "{titles:?}");
-    // On screen.
-    let mut r = Recast::default();
-    for i in 0..2 {
-        send_to(&mut r, &format!("/echo?i={i}"), 80);
-    }
-    // ST0.b: classic-only, delete with the classic shell (the tab strip).
-    let strip = draw_tool_classic(&r, 120, 30)
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .to_owned();
-    assert!(strip.contains(" 1 GET /echo?i=0 "), "{strip}");
-    assert!(strip.contains(" 2 GET /echo?i=1 "), "{strip}");
 }
 
 /// UX request 7: status-bar hints per recast.md section 8.
@@ -2826,70 +2786,6 @@ fn toasts_fit_44_cells_with_any_labels() {
         super::super::fill_placeholders(&closed_toast(TabId(3)), &chain, &legacy, &no_values()),
         "Closed Recast #3 · Alt+Shift+T reopens"
     );
-}
-
-/// UX requests 3 and 4: the target bar teaches Ctrl+L, the request title
-/// says `draft`, sizes read `1,234 B`.
-#[tokio::test]
-async fn target_bar_titles_and_sizes() {
-    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
-    let mut r = Recast::default();
-    r.handle(&Action::RecastNewTab, &mut cx());
-    let screen = draw_tool_classic(&r, 100, 30);
-    let bar = screen.lines().nth(1).unwrap_or_default();
-    assert!(bar.contains("not set · Ctrl+L or click to set it"), "{bar}");
-    assert!(bar.trim_end().ends_with("^L edit"), "{bar}");
-    let r = one_tab();
-    let screen = draw_tool_classic(&r, 100, 30);
-    let bar = screen.lines().nth(1).unwrap_or_default();
-    assert!(bar.contains("https://shop.test:443"), "{bar}");
-    assert!(bar.trim_end().ends_with("^L edit"), "{bar}");
-
-    assert_eq!(bytes_label(0), "0 B");
-    assert_eq!(bytes_label(97), "97 B");
-    assert_eq!(bytes_label(1234), "1,234 B");
-    assert_eq!(bytes_label(5_242_880), "5,242,880 B");
-
-    let mut r = one_tab();
-    begin(&mut r);
-    complete(&mut r, RESPONSE_BYTES, 9);
-    // After a send the tab shows the entry; an edit makes a draft based
-    // on it.
-    let label = history_label(active(&r), active_ui(&r));
-    assert_eq!(label.as_deref(), Some("1/1"));
-    let mut c = cx();
-    r.handle(&named(Key::End), &mut c);
-    r.handle(&key('!'), &mut c);
-    let label = history_label(active(&r), active_ui(&r));
-    assert_eq!(label.as_deref(), Some("draft (from 1/1)"));
-    let screen = draw_tool_classic(&r, 120, 30);
-    assert!(screen.contains("Request · draft (from 1/1)"), "{screen}");
-    assert!(!screen.contains("forked"), "{screen}");
-}
-
-/// UX request 2: both editors wrap and draw their status in the bottom
-/// border, so no content row is lost.
-#[tokio::test]
-async fn editors_wrap_and_draw_status_in_the_border() {
-    // ST0.b: classic-only, delete with the classic shell (status in the bottom border)
-    let mut r = one_tab();
-    begin(&mut r);
-    complete(&mut r, RESPONSE_BYTES, 9);
-    let ui = active_ui(&r);
-    for ed in [&ui.request, &ui.response] {
-        let o = ed.options();
-        assert!(o.wrap && !o.show_status, "{o:?}");
-    }
-    assert!(ui.response.options().read_only);
-    let screen = draw_tool_classic(&r, 80, 24);
-    let bottom = screen.lines().last().unwrap_or_default();
-    assert!(
-        bottom.contains("Ln 1, Col 1") || bottom.contains("1:1"),
-        "{bottom}"
-    );
-    assert!(bottom.contains("read-only"), "{bottom}");
-    // Wrapped: the long JSON body line is not clipped with `›`.
-    assert!(!screen.contains('›'), "{screen}");
 }
 
 /// QA-19, end to end: a raw paste naming an odd port guesses plain HTTP,
@@ -3214,44 +3110,6 @@ fn fixed() -> Vec<u8> {
         .into_bytes()
 }
 
-#[test]
-fn a_stale_content_length_shows_and_is_fixed_only_on_request() {
-    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
-    let mut r = stale_tab();
-    let screen = draw_tool_classic(&r, 140, 24);
-    assert!(
-        screen.contains("! Content-Length 3 ≠ body 17 · M-K fixes"),
-        "{screen}"
-    );
-    assert_eq!(r.hints(), REQUEST_LENGTH_HINTS);
-    insta::assert_snapshot!("recast_length_mismatch_140x24", screen);
-    // Narrower, a shorter form keeps the key (C5 UX review #3). QA-196: the
-    // position drops its byte counts first, so an even fuller caveat with
-    // the `M-K fixes` key survives at 80 columns.
-    let narrow = draw_tool_classic(&r, 80, 24);
-    assert!(narrow.contains("! Length 3 ≠ 17 · M-K fixes"), "{narrow}");
-    // Never fixed behind the user's back: the bytes are as sent to Recast.
-    assert_eq!(active(&r).request().as_bytes(), STALE);
-
-    // Alt+K from the response pane fixes the request, one undo step.
-    r.panes.set_focus(RESPONSE);
-    assert_eq!(r.handle(&Action::FixContentLength, &mut cx()), Handled::Yes);
-    assert_eq!(active(&r).request().as_bytes(), &fixed()[..]);
-    assert_eq!(active_ui(&r).request.message().as_bytes(), &fixed()[..]);
-    assert!(!draw_tool_classic(&r, 120, 30).contains("Content-Length 3"));
-    assert_eq!(r.hints(), RESPONSE_HINTS);
-    // Again: nothing to fix, and it says so.
-    let mut c = cx();
-    r.handle(&Action::FixContentLength, &mut c);
-    assert_eq!(
-        toasts(&c.take_requests()),
-        ["Content-Length already matches the body"]
-    );
-    r.panes.set_focus(REQUEST);
-    r.handle(&Action::Undo, &mut cx());
-    assert_eq!(active(&r).request().as_bytes(), STALE);
-}
-
 /// QA-197: a request written as `HTTP/2` that went on the wire as HTTP/1.1
 /// is shown as its downgraded bytes once the send is the entry on screen;
 /// the request border says so instead of letting the version change look
@@ -3309,18 +3167,19 @@ fn the_fix_on_send_switch_is_per_tab_shown_and_saved() {
         ["Content-Length is fixed on cast · this tab"]
     );
     assert!(active(&r).options().update_content_length);
-    // B7: off is the marked state now (the lens names it on the rule).
+    // B7: off is the marked state now (the lens names it on the rule: the
+    // title says so, and the cue is the `! ` warning, QA-2759).
+    let off = draw_tool(&stale_tab(), 260, 30);
     assert!(
-        draw_tool(&stale_tab(), 120, 30).contains("Request · 81 B · length as written"),
-        "off is named in the title"
+        off.contains("length as written"),
+        "off is named in the title: {off}"
     );
-    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
-    let screen = draw_tool_classic(&r, 120, 30);
+    let off = draw_tool(&stale_tab(), 120, 30);
+    assert!(off.contains("! Length 3≠17"), "{off}");
+    let screen = draw_tool(&r, 120, 30);
     assert!(!screen.contains("length as written"), "{screen}");
-    assert!(
-        screen.contains("Length 3 → 17 on cast · menu: Auto length"),
-        "{screen}"
-    );
+    // QA-2759: the short form keeps `on cast`.
+    assert!(screen.contains("Length 3 → 17 on cast"), "{screen}");
     // The switch shows the fix; it does not apply it before the send.
     assert_eq!(active(&r).request().as_bytes(), STALE);
     assert_eq!(r.hints(), REQUEST_HINTS);
@@ -3394,52 +3253,6 @@ fn tab_with(raw: &[u8]) -> Recast {
     r
 }
 
-/// The request pane's bottom border row (side by side: the left half).
-fn request_border(screen: &str) -> String {
-    screen
-        .lines()
-        .find(|l| l.starts_with('┗'))
-        .map(|l| l.chars().take_while(|c| *c != '┛').collect())
-        .unwrap_or_default()
-}
-
-#[test]
-fn narrow_borders_keep_the_fix_key_longest() {
-    // ST0.b: classic-only, delete with the classic shell (the framed borders' titles and caveats)
-    // C5 UX review #3: shorter forms before any cut, the key last to go.
-    let mut r = tab_with(
-        b"POST /api/login HTTP/1.1\r\nHost: shop.test\r\n\r\n{\"user\":\"alice\",\"pass\":\"xx\"}",
-    );
-    // B7: by default the border promises the fix instead of warning.
-    let border = request_border(&draw_tool_classic(&r, 140, 24));
-    assert!(
-        border.contains("Length 28 added on cast · menu: Auto length") && !border.contains('!'),
-        "{border}"
-    );
-    length_as_written(&mut r);
-    let screen = draw_tool_classic(&r, 80, 24);
-    let border = request_border(&screen);
-    assert!(border.contains("! No length · M-K"), "{border}");
-    insta::assert_snapshot!("recast_length_missing_80x24", screen);
-    // A little wider, the key keeps its verb.
-    let border = request_border(&draw_tool_classic(&r, 100, 24));
-    assert!(border.contains("! No length · M-K fixes"), "{border}");
-    // Wide enough: the full copy.
-    let wide = request_border(&draw_tool_classic(&r, 140, 24));
-    assert!(
-        wide.contains("! No Content-Length · body 28 B · M-K fixes"),
-        "{wide}"
-    );
-    // Stale value at 80 columns. QA-196: the position drops its byte counts
-    // before the caveat is cut, so the short form with its `M-K fixes` key
-    // fits even here.
-    r = stale_tab();
-    let border = request_border(&draw_tool_classic(&r, 80, 24));
-    assert!(border.contains("! Length 3 ≠ 17 · M-K fixes"), "{border}");
-    let border = request_border(&draw_tool_classic(&r, 100, 24));
-    assert!(border.contains("! Length 3 ≠ 17 · M-K fixes"), "{border}");
-}
-
 #[test]
 fn length_caveats_narrow_longest_first() {
     use hexe_core::http::{DeclaredLength, LengthMismatch};
@@ -3506,10 +3319,10 @@ fn length_caveats_narrow_longest_first() {
 /// repeated one both get the cue, and the fix does what it says.
 #[test]
 fn the_cast_cue_says_how_to_keep_the_length_as_written() {
-    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
     let raw = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice";
     let mut r = tab_with(raw);
-    let screen = draw_tool_classic(&r, 200, 24);
+    // The lens request rule is half the width: whole at 260 cells.
+    let screen = draw_tool(&r, 260, 24);
     assert!(
         screen.contains("Content-Length 3 → 10 on cast · menu: Auto length keeps it as written"),
         "{screen}"
@@ -3517,7 +3330,8 @@ fn the_cast_cue_says_how_to_keep_the_length_as_written() {
     // The row it names is in the request's menu, ticked.
     assert_eq!(crate::tools::border::KEEP_LENGTH_ROW, "Auto length");
     // Narrower: the switch is still named before the bare forms.
-    let border = request_border(&draw_tool_classic(&r, 140, 24));
+    // (The lens has no bottom border: the cue is on the Request rule.)
+    let border = draw_tool(&r, 180, 24);
     assert!(
         border.contains("Length 3 → 10 on cast · menu: Auto length"),
         "{border}"
@@ -3531,9 +3345,9 @@ fn the_cast_cue_says_how_to_keep_the_length_as_written() {
     // Repeated lengths: the cue says one is left, and one is.
     let dup = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\nContent-Length: 99\r\n\r\nuser=alice";
     let mut r = tab_with(dup);
-    let screen = draw_tool_classic(&r, 200, 24);
+    let screen = draw_tool(&r, 200, 24);
     assert!(
-        screen.contains("Content-Length → one, 10 on cast · menu: Auto length"),
+        screen.contains("Length → one, 10 on cast · menu: Auto length"),
         "{screen}"
     );
     let id = active(&r).id();
@@ -3546,7 +3360,7 @@ fn the_cast_cue_says_how_to_keep_the_length_as_written() {
     // An unusual `Transfer-Encoding` spelling: no cue, nothing rewritten.
     let te = b"POST /a HTTP/1.1\r\nHost: shop.test\r\nContent-Length: 3\r\nTransfer-Encoding : chunked\r\n\r\n4\r\nuser\r\n0\r\n\r\n";
     let mut r = tab_with(te);
-    assert!(!draw_tool_classic(&r, 200, 24).contains("on cast"));
+    assert!(!draw_tool(&r, 200, 24).contains("on cast"));
     let id = active(&r).id();
     r.fix_length_before_send(id);
     assert_eq!(active_ui(&r).request.message().as_bytes(), te);
@@ -3568,8 +3382,7 @@ fn the_default_fix_leaves_bodiless_chunked_and_http2_requests_alone() {
         let id = active(&r).id();
         r.fix_length_before_send(id);
         assert_eq!(active_ui(&r).request.message().as_bytes(), raw);
-        // ST0.a: lens differs — the status line's short cue drops `on cast`, QA-2759
-        let screen = draw_tool_classic(&r, 140, 24);
+        let screen = draw_tool(&r, 140, 24);
         assert!(!screen.contains("on cast"), "{screen}");
         assert_eq!(r.hints(), REQUEST_HINTS);
     }
@@ -3577,17 +3390,17 @@ fn the_default_fix_leaves_bodiless_chunked_and_http2_requests_alone() {
 
 #[test]
 fn http2_requests_need_no_content_length() {
-    // ST0.a: lens differs — the status line picks the shortest length cue (`Length 3→17` at 120 cells, never the switch), QA-2759
     // QA C5 low finding: HTTP/2 frames the body, so a missing length is
     // normal there; a wrong one still warns.
     let r = tab_with(b"POST /a HTTP/2\r\nHost: shop.test\r\n\r\nuser=alice");
-    assert!(!draw_tool_classic(&r, 140, 24).contains("Content-Length"));
+    assert!(!draw_tool(&r, 140, 24).contains("Content-Length"));
     assert_eq!(r.hints(), REQUEST_HINTS);
     let mut r =
         tab_with(b"POST /a HTTP/2\r\nHost: shop.test\r\nContent-Length: 3\r\n\r\nuser=alice");
-    assert!(draw_tool_classic(&r, 140, 24).contains("Length 3 → 10 on cast"));
+    assert!(draw_tool(&r, 140, 24).contains("Length 3 → 10 on cast"));
     length_as_written(&mut r);
-    assert!(draw_tool_classic(&r, 140, 24).contains("! Content-Length 3 ≠ body 10"));
+    let screen = draw_tool(&r, 200, 24);
+    assert!(screen.contains("! Content-Length 3 ≠ body 10"), "{screen}");
     assert_eq!(r.hints(), REQUEST_LENGTH_HINTS);
 }
 
@@ -4129,6 +3942,15 @@ mod brief_u4;
 #[path = "bar_tests.rs"]
 mod bar_q2;
 
+#[path = "method_tests.rs"]
+mod method_k1;
+
+#[path = "decoded_tests.rs"]
+mod decoded_e6;
+
+#[path = "save_tests.rs"]
+mod save_e7;
+
 #[path = "settings_tests.rs"]
 mod settings_q4;
 
@@ -4143,6 +3965,12 @@ mod scry_lens;
 
 #[path = "pivot_tests.rs"]
 mod pivot_eg5;
+
+#[path = "tree_tests.rs"]
+mod tree_st2;
+
+#[path = "layout_tests.rs"]
+mod layout_e3;
 
 /// AP6 §17: an Apprentice title is marked in the strip, restored by the
 /// action, and the operator's rename locks the tab; nothing is scheduled
@@ -4269,7 +4097,6 @@ async fn a_response_kept_by_reference_is_read_back_from_its_history_row() {
     let mut again = Recast::default();
     again.restore(saved);
     let mut app = App::with_state(app_with(again), 120, 40);
-    app.classic();
     assert!(
         app.screen().contains("body in Traffic #"),
         "{}",

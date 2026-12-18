@@ -821,3 +821,33 @@ fn help_notes_a_multiplexer_grab() {
     assert!(screen.contains("zellij takes some Ctrl keys"), "{screen}");
     assert!(screen.contains("(zellij)"), "{screen}");
 }
+
+/// Playtest A3 "everywhere": a terminal list taller than its window has a
+/// bar on the frame; a drag shows the end and brings the cursor along
+/// without counting as a choice.
+#[test]
+fn a3_the_terminal_list_has_a_bar_that_drags() {
+    let mut app = first_start(60, 16, KITTY_TMUX);
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                crate::hit::HitTarget::ScrollBar(b) => Some((*r, **b)),
+                _ => None,
+            })
+    };
+    let Some((track, b)) = bar(&app) else {
+        panic!("no bar:\n{}", app.screen());
+    };
+    insta::assert_snapshot!("a3_terminal_bar_60x16", app.screen());
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    let moved = choice(&app).moved;
+    app.drag((track.x, track.y + t.pos), (track.x, 15));
+    let (_, end) = bar(&app).unwrap_or_else(|| panic!("no bar"));
+    assert_eq!(end.offset + end.view, end.total);
+    assert_eq!(choice(&app).moved, moved, "a drag is not a choice");
+    assert!(matches!(app.state.overlay, Some(Overlay::Terminal(_))));
+}

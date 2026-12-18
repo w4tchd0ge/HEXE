@@ -338,6 +338,20 @@ pub fn render(
             r,
         );
     }
+    // A3: the body's scroll bar, on the right border beside its text
+    // rows (the cues below keep their own cells).
+    if l.scrolls {
+        crate::ui::kit::scrollbar::overlay(
+            l.rect,
+            Rect::new(l.inner.x, y0, l.inner.width, l.text_rows),
+            0,
+            l.lines.len(),
+            usize::from(scroll),
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
+    }
     // The scroll cues, in cells no body text is ever drawn in: the row
     // under the text and the column right of it.
     let below = fit.max_scroll.saturating_sub(scroll);

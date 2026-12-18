@@ -2,9 +2,7 @@
 //! Pure: it reads the tab's cached model and state, writes cells and
 //! records hit regions and layout notes; no I/O, no clock.
 //!
-//! Row 0 is the tab's own: the classic **strip** (`◇ <plugin id> · status`,
-//! the view's action buttons at the right) or, under the lens shell, its
-//! context line (`◇ Title`, the plugin id, the status, the buttons, the
+//! Row 0 is the tab's own: the lens context line (`◇ Title`, the plugin id, the status, the buttons, the
 //! row count). Below it the body: the error pane while the plugin is
 //! faulted, the loading text before the first model, else one pane per
 //! declared pane.
@@ -46,8 +44,6 @@ const MEASURED_ROWS: usize = 200;
 const MAX_LABEL: u16 = 24;
 /// The fewest cells a status keeps before it is dropped whole.
 const MIN_STATUS: u16 = 12;
-/// Content rows a stacked pane needs, classic; below it one pane shows.
-const MIN_ROWS_CLASSIC: u16 = 5;
 /// The same under the lens shell.
 const MIN_ROWS_LENS: u16 = 4;
 /// Lines of fault text the error pane shows.
@@ -73,11 +69,7 @@ pub(super) fn render(
     };
     // The tab's own row: who owns the view (first-visit tours light it).
     hits.name(strip, crate::tutorial::anchor::Region::PluginStrip);
-    if cx.theme.shell.is_lens() {
-        context_row(tab, strip, frame, hits, cx);
-    } else {
-        strip_row(tab, strip, frame, hits, cx);
-    }
+    context_row(tab, strip, frame, hits, cx);
     if body.is_empty() {
         return;
     }
@@ -271,66 +263,6 @@ fn fit_status(status: &[Cell], room: u16) -> Vec<Cell> {
         return Vec::new();
     }
     text::fit(status, room)
-}
-
-/// The classic strip: `◇ <plugin id>` (always), then the status, and the
-/// action buttons at the right. The buttons give way before the status
-/// loses its last [`MIN_STATUS`] cells; `[ ⋯ ]` stays.
-fn strip_row(tab: &PluginTab, row: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    let theme = cx.theme;
-    let bar = Style::default().bg(theme.surface).fg(theme.text);
-    frame.render_widget(Block::default().style(bar), row);
-    let owner = ellipsize(&format!(" {} {}", marker(theme), tab.plugin()), row.width);
-    let used = width(&owner);
-    let mut spans = vec![Span::styled(owner, bar.fg(theme.text_muted))];
-    let status = status_cells(tab, cx);
-    let sep = " · ";
-    // What the status keeps at least, with its separator and one cell
-    // before the buttons. While the plugin is not answering the notice
-    // (and the way out it names) goes first: the buttons cannot run
-    // anyway, and `[ ⋯ ]` stays.
-    let least = if tab.is_waiting() {
-        text::width(&status)
-    } else {
-        text::width(&status).min(MIN_STATUS)
-    };
-    let keep = if status.is_empty() {
-        0
-    } else {
-        least.saturating_add(width(sep)).saturating_add(1)
-    };
-    let for_buttons = row
-        .width
-        .saturating_sub(used)
-        .saturating_sub(keep)
-        .saturating_sub(1);
-    let buttons = buttons(tab, for_buttons, theme);
-    let mut right = row.right();
-    if !buttons.is_empty() {
-        right = draw_buttons(
-            &buttons,
-            row,
-            row.right().saturating_sub(1),
-            bar,
-            frame,
-            hits,
-            theme,
-        );
-    }
-    let room = right
-        .saturating_sub(row.x)
-        .saturating_sub(used)
-        .saturating_sub(width(sep) + 1);
-    let status = fit_status(&status, room);
-    if !status.is_empty() {
-        spans.push(Span::styled(sep, bar.fg(theme.border)));
-        spans.extend(text::spans(&status, bar, theme, false));
-    }
-    let left = Rect {
-        width: right.saturating_sub(row.x),
-        ..row
-    };
-    frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), left);
 }
 
 /// The row count the lens context line ends in: the first list or table.
@@ -650,24 +582,19 @@ fn error_pane(
 /// Under the lens shell below 100 cells the panes stack; a stack whose
 /// panes would be too short shows one pane at a time.
 fn pane_rects(tab: &PluginTab, body: Rect, cx: &RenderCx) -> (Vec<Rect>, bool, bool) {
-    let shell = cx.theme.shell;
-    let lens = shell.is_lens();
-    let narrow = lens && cx.level == Level::One;
+    let geo = cx.theme.shell.geometry();
+    let narrow = cx.level == Level::One;
     let n = tab.pane_count();
     let mut rects = if narrow {
-        tab.stacked.fit(body, shell).rects
+        tab.stacked.fit(body, geo).rects
     } else {
-        tab.panes().rects_in(body, shell)
+        tab.panes().rects_in(body, geo)
     };
     rects.resize(n, Rect::default());
     let stacked = rects
         .windows(2)
         .any(|w| matches!(w, [a, b] if a.x == b.x && a.y != b.y));
-    let (chrome, min) = if lens {
-        (1, MIN_ROWS_LENS)
-    } else {
-        (2, MIN_ROWS_CLASSIC)
-    };
+    let (chrome, min) = (1, MIN_ROWS_LENS);
     let short = rects.iter().any(|r| r.height.saturating_sub(chrome) < min);
     if stacked && short && n > 1 {
         let focus = tab.panes().focus();
@@ -691,7 +618,6 @@ fn panes(
     let theme = cx.theme;
     let (rects, solo, narrow) = pane_rects(tab, body, cx);
     let focus = tab.panes().focus();
-    let lens = theme.shell.is_lens();
     for (i, rect) in rects.iter().copied().enumerate() {
         if rect.is_empty() {
             continue;
@@ -754,11 +680,7 @@ fn panes(
         let mut block = pane_block(&title, focused, theme);
         if let Some(cue) = cue {
             let line = Line::styled(cue, theme.muted()).alignment(Alignment::Right);
-            block = if lens {
-                block.title(line)
-            } else {
-                block.title_bottom(line)
-            };
+            block = block.title(line);
         }
         frame.render_widget(block, rect);
         pane_body(tab, index, i, inner, focused, frame, hits, cx);
@@ -774,12 +696,11 @@ fn panes(
                 hits,
                 index,
                 body,
-                &tab.stacked.fit(body, theme.shell).gutter_rects(),
-                theme.shell,
+                &tab.stacked.fit(body, theme.shell.geometry()).gutter_rects(),
             );
         } else {
             // The view's own split. The one-pane form has no gutter.
-            note_pane_gutters(hits, index, tab.panes(), body, theme.shell);
+            note_pane_gutters(hits, index, tab.panes(), body);
         }
     }
 }
@@ -901,8 +822,14 @@ fn pane_body(
                 tab, index, i, columns, rows, inner, body, focused, frame, hits, cx,
             );
         }
-        PaneModel::Text { lines, .. } => text_pane(tab, i, lines, body, frame, cx),
-        PaneModel::KeyValue { pairs, .. } => key_value(tab, i, pairs, body, frame, cx),
+        PaneModel::Text { lines, .. } => {
+            text_pane(tab, i, lines, body, frame, cx);
+            wrapped_bar(tab, index, i, lines.len(), body, frame, hits, theme);
+        }
+        PaneModel::KeyValue { pairs, .. } => {
+            key_value(tab, i, pairs, body, frame, cx);
+            wrapped_bar(tab, index, i, pairs.len(), body, frame, hits, theme);
+        }
         // Handled above; a variant a newer core adds draws the same way.
         _ => notice(
             inner,
@@ -957,6 +884,11 @@ fn list(
     let shown = usize::from(body.height);
     let top = tab.list_top(i, rows.len(), shown);
     let sel = tab.selected(i);
+    // The bar's cell stays free while the list scrolls (scroll-bar.md §2).
+    let bar = u16::from(crate::ui::kit::scrollbar::needed(
+        rows.len() as u64,
+        shown as u64,
+    ));
     for (n, row) in rows.iter().enumerate().skip(top).take(shown) {
         let rect = Rect {
             y: body.y.saturating_add(u16::try_from(n - top).unwrap_or(0)),
@@ -965,7 +897,10 @@ fn list(
         };
         let selected = n == sel;
         let (base, mark, lit) = row_styles(selected, focused, theme);
-        let cells = text::fit(&text::row_cells(row), body.width.saturating_sub(2));
+        let cells = text::fit(
+            &text::row_cells(row),
+            body.width.saturating_sub(2).saturating_sub(bar),
+        );
         let mut spans = vec![Span::styled(mark_text(selected), mark)];
         spans.extend(text::spans(&cells, base, theme, lit));
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), rect);
@@ -978,6 +913,16 @@ fn list(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, i),
+        rows.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The widths a table's columns get in `avail` cells and how many of the
@@ -1097,9 +1042,12 @@ fn table(
                 .fold(header.min(MAX_COL), u16::max)
         })
         .collect();
-    // The marker column, and under the classic shell one cell kept free
-    // before the right border (the lens pane has no border to touch).
-    let pad = if theme.shell.is_lens() { 0 } else { 1 };
+    // The marker column, and the scroll bar's cell while the rows do not
+    // fit (the bar covers the last cell; a cut column keeps its `…`).
+    let pad = u16::from(crate::ui::kit::scrollbar::needed(
+        rows.len() as u64,
+        u64::from(body.height),
+    ));
     let (widths, dropped) = table_widths(&natural, inner.width.saturating_sub(2 + pad));
     let gap = || Span::raw(" ".repeat(usize::from(GAP)));
 
@@ -1157,6 +1105,16 @@ fn table(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, i),
+        rows.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// Read-only text, word-wrapped, from the tab's scroll position.
@@ -1195,6 +1153,40 @@ fn text_pane(
         }
         skip = 0;
     }
+}
+
+/// A3: the scroll bar of a text or key/value pane, in the right padding
+/// cell beside `body` (the text never reaches it), in lines (pairs): the
+/// last screenful starts at the line of the furthest position.
+#[allow(clippy::too_many_arguments)] // one draw call per bar, all inputs
+fn wrapped_bar(
+    tab: &PluginTab,
+    index: TabId,
+    i: usize,
+    len: usize,
+    body: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let end = tab.max_pos(i, body.height, body.width).line;
+    let at = tab.pos(i, body.height, body.width);
+    // A single line taller than the pane has no line to move to: no bar
+    // (the wheel and the keys scroll its rows).
+    let view = len.saturating_sub(end).max(1);
+    crate::ui::kit::scrollbar::pane_with_view(
+        Rect {
+            width: body.width.saturating_add(1),
+            ..body
+        },
+        (index, i),
+        len as u64,
+        view as u64,
+        at.line as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The label and value column widths of a key/value pane `cols` cells

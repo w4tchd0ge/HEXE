@@ -71,10 +71,6 @@ impl HistoryColumn {
         Self::Tool,
     ];
 
-    /// Columns shown at every width.
-    pub const REQUIRED: [HistoryColumn; 5] =
-        [Self::Id, Self::Method, Self::Host, Self::Url, Self::Status];
-
     /// Optional columns, highest priority first: at narrow widths they are
     /// dropped from the end of this list.
     pub const BY_PRIORITY: [HistoryColumn; 8] = [
@@ -159,6 +155,10 @@ pub enum FilterToggle {
     InScope,
     /// Cycle the MIME filter (all, HTML, JSON, …).
     MimeNext,
+    /// Only rows from the last five minutes (`since:5m`; playtest E2).
+    Since,
+    /// Only the newest rows (`last:500`; playtest E2).
+    Last,
     /// Clear every filter, including the text.
     Clear,
     /// Back to how the view opens: every filter the user set is cleared
@@ -169,7 +169,7 @@ pub enum FilterToggle {
 
 impl FilterToggle {
     /// Every toggle, in palette order.
-    pub const ALL: [FilterToggle; 11] = [
+    pub const ALL: [FilterToggle; 13] = [
         Self::Status(StatusClass::Success),
         Self::Status(StatusClass::Redirect),
         Self::Status(StatusClass::ClientError),
@@ -179,6 +179,8 @@ impl FilterToggle {
         Self::HasParams,
         Self::InScope,
         Self::MimeNext,
+        Self::Since,
+        Self::Last,
         Self::Clear,
         Self::Reset,
     ];
@@ -223,7 +225,16 @@ pub enum HistoryAction {
     /// Lens shell (U3, QA-1667): scroll so this row (index in the list) is
     /// in view, the selection unchanged (a minimap cell's click; not
     /// bindable, like the intercept queue's item buttons).
+    #[allow(dead_code)] // the minimap is a scroll bar since playtest A3
     ScrollTo(u64),
+    /// Completes the filter field's half-typed field name (playtest E9):
+    /// the first field it can be.
+    Complete,
+    /// Completes the half-typed field name with [`Field::ALL`] entry `n`
+    /// (a click on the filter note's suggestion; not bindable).
+    ///
+    /// [`Field::ALL`]: hexe_core::history::filter_lang::Field::ALL
+    CompleteWith(u8),
 }
 
 impl HistoryAction {
@@ -252,6 +263,7 @@ impl HistoryAction {
                 .into_iter()
                 .map(Self::ToggleColumn),
         );
+        v.push(Self::Complete);
         v.push(Self::CrumbMenu);
         v.extend(super::lens_list::FOLDABLE.into_iter().map(Self::Unfold));
         v.extend(super::lens_list::FOLDABLE.into_iter().map(Self::CopyFolded));
@@ -330,6 +342,14 @@ impl HistoryAction {
                 "Toggle history filter: only in scope",
             ),
             Self::Filter(F::MimeNext) => ("history.filter.mime_next", "Cycle history MIME filter"),
+            Self::Filter(F::Since) => (
+                "history.filter.since",
+                "Toggle history filter: last 5 minutes (since:5m)",
+            ),
+            Self::Filter(F::Last) => (
+                "history.filter.last",
+                "Toggle history filter: newest 500 (last:500)",
+            ),
             Self::Filter(F::Clear) => ("history.filter.clear", "Clear history filters"),
             Self::Filter(F::Reset) => (
                 "history.filter.reset",
@@ -399,6 +419,14 @@ impl HistoryAction {
                 _ => ("history.copy_folded", "Copy folded value"),
             },
             Self::ScrollTo(_) => ("history.scroll_to", "Scroll history to a row"),
+            Self::Complete => (
+                "history.filter.complete",
+                "Complete the filter's field name",
+            ),
+            Self::CompleteWith(_) => (
+                "history.filter.complete_with",
+                "Complete the filter with a field",
+            ),
         }
     }
 }
@@ -514,7 +542,7 @@ impl InterceptCmd {
             Self::ForwardAll => ("proxy.forward_all", "Forward all intercepted messages"),
             Self::ToggleResponses => ("proxy.intercept_responses", "Toggle intercepting responses"),
             Self::ShowIntercept => ("proxy.show_intercept", "Go to Proxy intercept"),
-            Self::ShowHistory => ("proxy.show_history", "Go to Proxy HTTP history"),
+            Self::ShowHistory => ("proxy.show_history", "Go to Traffic › proxy"),
             Self::ShowWebSockets => ("proxy.show_websockets", "Go to Proxy WebSockets history"),
             Self::ToggleWsToServer => (
                 "proxy.intercept_ws_to_server",
@@ -566,13 +594,6 @@ mod tests {
         assert_eq!(ids.len(), all.len());
         for a in &all {
             assert!(a.meta().0.starts_with("history."));
-        }
-        for c in HistoryColumn::ALL {
-            assert_eq!(
-                HistoryColumn::REQUIRED.contains(&c),
-                !HistoryColumn::BY_PRIORITY.contains(&c),
-                "{c:?}"
-            );
         }
     }
 }

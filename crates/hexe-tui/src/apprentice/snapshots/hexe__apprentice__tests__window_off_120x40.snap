@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -13,7 +14,7 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                      No request selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                 Ctrl+R Recast · Alt+I Ritual                 
                                                          │                                                              
                                                          │                                                              

@@ -25,4 +25,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────────────────────────
  Select bytes and Cast Settings decodes them. Press . to pivot on them.         
  [ OK ]  [ Don't show again ]                     ^P palette › Don't show again 
- HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu
+ Traffic │ Intercept off      ^T intercept · ^G go to · ^P palette · Space menu

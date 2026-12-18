@@ -642,6 +642,18 @@ pub fn load_rhai_with(
     let has_settings = has_fn("settings", 0);
     let has_settings_changed = has_fn("on_settings_changed", 1);
     let has_commands = has_fn("commands", 0);
+    let has_oracle = has_fn("oracle_providers", 0);
+    if has_oracle {
+        if let Some((f, n)) = super::rhai_oracle::FUNCTIONS
+            .iter()
+            .find(|(f, n)| !has_fn(f, *n))
+        {
+            return Err(PluginError::Script {
+                id: meta.id,
+                reason: format!("script defines oracle_providers() but no {f} with {n} arguments"),
+            });
+        }
+    }
     // A script that names no store function is handed no store, so it
     // reads no file and lists none.
     let uses_store = ["store_get", "store_set", "store_available"]
@@ -663,6 +675,7 @@ pub fn load_rhai_with(
     }
     if !(has_operations
         || has_commands
+        || has_oracle
         || has_inspect
         || has_on_request
         || has_on_response
@@ -677,7 +690,7 @@ pub fn load_rhai_with(
             reason: "script defines none of inspect(msg) / on_request(req) / \
                      on_response(req, resp) / context_menu(cx) / detect(req) / \
                      graph() / on_graph_change(changes) / graph_pivots(entity) / views() / \
-                     operations() / commands()"
+                     operations() / commands() / oracle_providers()"
                 .to_owned(),
         });
     }
@@ -702,6 +715,7 @@ pub fn load_rhai_with(
         has_settings,
         has_settings_changed,
         has_commands,
+        has_oracle,
         uses_store,
         graph,
         manifest_settings: settings,
@@ -727,6 +741,8 @@ struct RhaiPlugin {
     has_settings_changed: bool,
     /// `commands()` and `run_command(id, cx)` (PC3).
     has_commands: bool,
+    /// `oracle_providers()` and the four other provider functions (PC7).
+    has_oracle: bool,
     /// The source names `store_get`, `store_set` or `store_available`.
     uses_store: bool,
     graph: super::rhai_graph::GraphFns,
@@ -856,6 +872,9 @@ impl Plugin for RhaiPlugin {
                     }
                 })?;
             registrar.command(Arc::new(provider))?;
+        }
+        if self.has_oracle {
+            super::rhai_oracle::register(registrar, &self.script)?;
         }
         Ok(())
     }

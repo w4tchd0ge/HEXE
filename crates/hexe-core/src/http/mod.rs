@@ -32,6 +32,7 @@ mod h2;
 mod message;
 pub mod multipart;
 pub mod parse;
+pub mod save;
 mod span;
 pub mod token;
 
@@ -40,7 +41,8 @@ pub use body::{
     Detection, DetectionSource, SkipReason, TokenizeStatus,
 };
 pub use decode::{
-    decode_body, BodyDecodeError, DecodeLimits, DecodeStatus, DecodeStep, DecodedBody,
+    decode_body, decoded_view, BodyDecodeError, DecodeLimits, DecodeStatus, DecodeStep,
+    DecodedBody, DecodedView,
 };
 pub use display::{DisplayOptions, DisplayPos, Glyph, GlyphKind, Glyphs, LineIndex};
 pub use message::{BodyMut, DeclaredLength, HttpMessage, LengthMismatch};

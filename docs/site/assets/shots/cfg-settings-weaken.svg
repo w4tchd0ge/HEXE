@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="cfg-settings-weaken">
+<title>cfg-settings-weaken</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM90 19h990v19h-990zM279 247h522v133h-522zM279 380h306v19h-306zM675 380h126v19h-126zM279 399h522v19h-522zM0 665h1080v19h-1080z"/>
+<path fill="#ff8c42" d="M0 19h90v19h-90zM585 380h90v19h-90z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM486 9.5h9v9.5h-9zM315 16.625h171v2.375h-171zM238 38h1v627h-1zM0 47h9v1h-9zM99 47h135v1h-135zM243 47h9v1h-9zM405 47h675v1h-675zM9 408h18v1h-18zM126 408h18v1h-18zM504 617h576v1h-576zM454 665h1v19h-1zM598 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M282 255h3v155h-3zM282 255h6v3h-6zM639 255h159v3h-159zM795 255h3v155h-3zM282 407h516v3h-516z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">intercept off</text>
+<text x="153" y="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">held 0</text>
+<text x="234" y="14" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0.0 Mb/s</text>
+<text x="522" y="14" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ram 147 MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18:53</text>
+<text x="9" y="33" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Settings</text>
+<text x="90" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">/</text>
+<text x="126" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">filter…</text>
+<text x="18" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Sections</text>
+<text x="261" y="52" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Proxy · [proxy]</text>
+<text x="9" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▸</text>
+<text x="27" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Proxy</text>
+<text x="81" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">↻</text>
+<text x="207" y="71" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">•1</text>
+<text x="270" y="71" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Listen address</text>
+<text x="468" y="71" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#4a505c">127.0.0.1:8080</text>
+<text x="1008" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ip:port</text>
+<text x="27" y="90" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Scope</text>
+<text x="270" y="90" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept on start</text>
+<text x="468" y="90" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ ] off</text>
+<text x="27" y="109" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Browser</text>
+<text x="252" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▸</text>
+<text x="270" y="109" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Verify upstream TLS • [x] on</text>
+<text x="927" y="109" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#4a505c">restart to apply</text>
+<text x="27" y="128" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Display</text>
+<text x="270" y="128" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">History hides</text>
+<text x="468" y="128" textLength="306" lengthAdjust="spacingAndGlyphs" fill="#4a505c">image, media, css, font, sourcemap</text>
+<text x="936" y="128" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">comma-separated</text>
+<text x="27" y="147" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Mouse</text>
+<text x="27" y="166" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Clipboard</text>
+<text x="27" y="185" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Render</text>
+<text x="27" y="204" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Oracle</text>
+<text x="27" y="223" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Apprentice</text>
+<text x="27" y="242" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Scanner</text>
+<text x="27" y="261" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Jobs</text>
+<text x="297" y="261" textLength="333" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Stop verifying upstream certificates?</text>
+<text x="27" y="280" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Findings</text>
+<text x="27" y="299" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Target</text>
+<text x="306" y="299" textLength="450" lengthAdjust="spacingAndGlyphs">hexe then accepts any certificate from the servers</text>
+<text x="27" y="318" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Wordlists</text>
+<text x="306" y="318" textLength="450" lengthAdjust="spacingAndGlyphs">you test, which hides man-in-the-middle attacks on</text>
+<text x="27" y="337" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Startup</text>
+<text x="306" y="337" textLength="216" lengthAdjust="spacingAndGlyphs">you. Off is the default.</text>
+<text x="45" y="356" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Tutorial</text>
+<text x="207" y="356" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">•1</text>
+<text x="369" y="356" textLength="351" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Tab, Enter stop verifying · Esc cancels</text>
+<text x="27" y="375" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Logging</text>
+<text x="27" y="394" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Keymap</text>
+<text x="396" y="394" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#f47067">[ Stop verifying ]</text>
+<text x="585" y="394" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Cancel ]</text>
+<text x="36" y="413" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">read-only</text>
+<text x="27" y="432" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Editors</text>
+<text x="45" y="451" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Tools</text>
+<text x="45" y="470" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Actions</text>
+<text x="45" y="489" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Project</text>
+<text x="27" y="508" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Files</text>
+<text x="252" y="622" textLength="243" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[proxy] upstream_tls_verify</text>
+<text x="252" y="641" textLength="423" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Verify the certificates of the servers you test</text>
+<text x="252" y="660" textLength="567" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Default off · set in config.toml:5 · restart · [ Reset to off ]</text>
+<text x="9" y="679" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Settings</text>
+<text x="90" y="679" textLength="351" lengthAdjust="spacingAndGlyphs" fill="#4a505c">› Stop verifying upstream certificates?</text>
+<text x="468" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept off</text>
+<text x="612" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="630" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example</text>
+</g>
+</svg>

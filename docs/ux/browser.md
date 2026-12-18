@@ -15,7 +15,15 @@ decisions at its end). This page is what the build shows.
 - **Confirm dialog, every launch** (the argv-review pattern): `Browser`
   (path · version), `Proxy` (`127.0.0.1:<port> (this browser only)`),
   `Profile` (path · kept / throwaway), `Trust` (the project's CA, key pin,
-  flag warning bar), `Outside scope`, `!` warning lines — **`upstream
+  flag warning bar), `Outside scope`, `Extension` (Hexglass, BX2,
+  `docs/design/hexglass.md` §4: `Hexglass 0.1 · channel 127.0.0.1:<port>`,
+  one row at 60 columns so the argv stays in view at 80×24; or why it is not
+  loaded: `off ([browser] extension = false)`, `unavailable on Chrome
+  (ignores --load-extension) · use Chromium`, `unavailable · control channel
+  did not start · see the log`; no line when the engine sends none). The
+  `Extension` line is text inside the confirm dialog's existing message node,
+  not a new node or action, and HEXE wrote all of it (no target-controlled
+  text), `!` warning lines — **`upstream
   certificates are not verified — errors will not show` first and in `warn`**
   when `[proxy] upstream_tls_verify = false` (QA-1773; the default since
   playtest B1, so the line and the strip's note show on every
@@ -205,6 +213,93 @@ decisions at its end). This page is what the build shows.
 
 Works in both shells (the Tools tool is the Jobs lens).
 
+## Confirm dialog: Hexglass flags as one group (BX3 follow-up, user decision 2026-12-13)
+
+**Problem.** Since BX2 the 80×24 launch dialog (test fixture argv) scrolls its argv (`▼`): the
+`Extension` message row plus the three Hexglass flags
+(`--disable-extensions-except=`, `--load-extension=`, and the longer `--proxy-bypass-list=`, each
+carrying the profile path or channel) cost about 6 rows, and the dialog had none spare. (The
+real argv also holds the 26 fixed flags and scrolls at 80×24 anyway; the review scroll, `▼` and
+"confirmable only while shown in full" stay as they are. This change only stops Hexglass from
+making it worse, and keeps the fixture argv on one screen.)
+
+**Fix: one expandable group row, nothing hidden.**
+- Core's argv builder tags the three Hexglass flags (they are already pushed together,
+  `args.rs`) as a **group** of HEXE's own flags: `ArgvGroup { label: "Hexglass 0.1", flags }`.
+  The guard still checks the full argv; the group is presentation only, and only exact
+  members of HEXE's own set group (a user's extra flag never does).
+- In the `$` block the group draws as one token, `[Hexglass 0.1 · 3 flags ▸]`, in the argv's
+  place. **Expanded** (`▾`) it is replaced by the three exact flags, wrapped like any others
+  (hanging indent), and the dialog keeps the group row in view.
+- Expand and collapse: a click on the token, or `{dialog.expand_group}` (new, context the
+  dialog's own; suggested chord `x`, listed on `keybindings.md` §3.11, no default decided).
+  The dialog's key line becomes `Enter launches it · Esc cancels · x flags` (44 cells, fits).
+  Both open and closed state are the same dialog `Action`; Launch works in either.
+- The `Extension` message row **goes while Hexglass is loaded** (the group names it). It stays
+  for `off (...)`, `unavailable on Chrome ...` and `unavailable · control channel did not
+  start` (no flags to group: the argv carries `--disable-extensions`), at one row each.
+- Tree: the dialog's message node gains a child `Disclosure "Hexglass 0.1 · 3 flags"
+  [expanded?] {dialog.expand_group}`; its label is HEXE's text, no target text.
+
+80×24, collapsed (the argv is back to the pre-BX2 seven rows; no `▼`):
+
+```
+           ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+           ┃  Browser /usr/lib/chromium/chromium · Chromium         ┃
+           ┃  156.0.8078.79 built on Debian                         ┃
+           ┃  Proxy 127.0.0.1:41873 (this browser only)             ┃
+           ┃  Profile                                               ┃
+           ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃
+           ┃  ile · kept with the project                           ┃
+           ┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    ┃
+           ┃  profile only (key pin) · Chromium shows a flag        ┃
+           ┃  warning bar                                           ┃
+           ┃  Outside scope refused (3 include rules)               ┃
+           ┃  ! /usr/bin/chromium is a launcher script that adds    ┃
+           ┃  flags of its own; HEXE starts the browser binary      ┃
+           ┃  directly                                              ┃
+           ┃  $ /usr/bin/setpriv --pdeathsig KILL --                ┃
+           ┃    /usr/lib/chromium/chromium --user-data-dir=/home/   ┃
+           ┃    u/.local/share/hexe/projects/acme/browser/profile   ┃
+           ┃    --proxy-server=http://127.0.0.1:41873               ┃
+           ┃    --ignore-certificate-errors-spki-list=q83vEjRWeJA=  ┃
+           ┃     --disable-quic [Hexglass 0.1 · 3 flags ▸]          ┃
+           ┃    http://hexe/                                        ┃
+           ┃       Enter launches it · Esc cancels · x flags        ┃
+           ┃                [ Launch ]   [ Cancel ]                 ┃
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+Expanded: the token becomes `▾ Hexglass 0.1` and the three flags, so the body is about 7 rows
+longer and scrolls (`▼`) with the group row scrolled into view; Collapse returns to the above.
+
+60×16 (already scrolling before BX2 because of the warning and Trust rows; unchanged in kind):
+the group is one row lower in the scroll, `▼` shows, and the key line still names `x flags`,
+which works from any scroll position (it expands and scrolls the group into view).
+
+```
+ ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ ┃  Browser /usr/lib/chromium/chromium · Chromium         ┃
+─┃  156.0.8078.79 built on Debian                         ┃─
+ ┃  Proxy 127.0.0.1:41873 (this browser only)             ┃
+ ┃  Profile                                               ┃
+ ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃
+ ┃  ile · kept with the project                           ┃
+ ┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    ┃
+─┃  profile only (key pin) · Chromium shows a flag        ┃─
+ ┃  warning bar                                           ┃
+ ┃  Outside scope refused (3 include rules)               ┃
+ ┃  ! /usr/bin/chromium is a launcher script that adds    ┃
+ ┃  flags of its own; HEXE starts the browser binary    ▼┃
+ ┃       Enter launches it · Esc cancels · x flags        ┃
+ ┃                [ Launch ]   [ Cancel ]                 ┃
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+Rows to change: the two `browser_confirm_*` snapshots, a new expanded-state snapshot at 80×24,
+a test that the group lists exactly the argv's Hexglass flags, and the `browser.md` Surfaces
+text for `Extension` above (loaded: shown as the group; not loaded: the row as before).
+
 ## Not yet (follow-ups)
 
 - A proxy-status chip for the second listener; a `listener:browser` Logger
@@ -222,4 +317,5 @@ Works in both shells (the Tools tool is the Jobs lens).
 - Practice:       in the example project, open HEXE's browser and add a refused host to scope · hint: the `N refused` segment on the Tools strip · done when: the host is in the project scope (`Scope::host_in_scope`) · since playtest B2 (refusing is off by default) the task and the live tip above only arise with `Refuse out of scope` on, so the task first has the user turn it on in Settings › Browser
 - Last card/help: browser.launch — opens HEXE's own browser through its own listener, after the confirm dialog (never a hard-coded key; it has no chord of its own: the last card's button, the navigation menu row `HEXE's browser` (letter `v`, provisional, `keybindings.md` §3.11) and the palette reach it)
 - Pages (D1/D2/D3): none — the block, error, landing and search pages are drawn inside the browser, not in the TUI; they carry their own instructions (`What you can do`) and no key, anchor or action of HEXE's, so no step, tour, tip or last-card row applies. The existing out-of-scope live tip and practice task above already lead to Add to scope
+- Hexglass (BX2): none · the `Extension` line is a plain text row of the confirm dialog (no key, button, anchor or action of its own), and the popup inside the browser (`connecting…` until the first result, then `connected · <project>` or `not connected · <reason>` with a muted hint `Open it from HEXE: navigation menu › HEXE's browser, or Open HEXE's browser… in the command palette`, and `Ping HEXE`) is drawn by the browser, not the TUI, so it has no tutorial step, tour, tip or last-card row. The HEXE menu and its shortcuts (BX3, `docs/ux/hexglass.md`) bring their own tutorial checklist
 - Data and test:  **owed** (QA-1938): no "HEXE's browser is running" moment or "host in scope" practice check exists in the tutorial data yet, so the Tools tour, the refusal tip and the practice task are not built; the example project should open on the demo shop's address (`PlanInput::start_url` exists, not wired)

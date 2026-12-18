@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 475
+assertion_line: 566
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Mouse · [mouse] · read-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ !   Problems   1 │┃ ✗ config.toml:2:16: invalid string                       ┃
-│   Proxy          │┃   The file does not parse, so hexe will not rewrite it.  ┃
-│   Scope          │┃   Showing the last good settings, read-only.             ┃
-│   Browser        │┃                                                          ┃
-│   Display        │┃   [ Copy path ]                                          ┃
-│ ▸ Mouse       •1 │┃                                                          ┃
-│   Clipboard      │┃   Double-click      400 ms                       50–2000 ┃
-│   Render         │┃ ▸ Scroll lines    • 5 lines                        1–100 ┃
-│   Oracle         │┃   Hover highlight   [x] on                               ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃ [mouse] scroll_lines ────────────────────────────────────┃
-│   Keymap         │┃ Lines scrolled per mouse-wheel notch                     ┃
-│ ── read-only ──  │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
-└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off ✗ Config not reloaded: config.toml:2:16: invalid str…
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Mouse · [mouse] · read-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ !   Problems     1█│ ✗ config.toml:2:16: invalid string                        
+   Proxy           █│   The file does not parse, so hexe will not rewrite it.   
+   Scope           █│   Showing the last good settings, read-only.              
+   Browser         █│                                                           
+   Display         █│   [ Copy path ]                                           
+ ▸ Mouse         •1█│                                                           
+   Clipboard       █│   Double-click      400 ms                        50–2000 
+   Render          █│ ▸ Scroll lines    • 5 lines                         1–100 
+   Oracle          █│   Hover highlight   [x] on                                
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial       │                                                           
+   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
+   Keymap           │ Lines scrolled per mouse-wheel notch                      
+ ── read-only ──    │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+ Settings ✗ Config not reloaded: config.t… · ^G go to · ^P palette · M-; menu

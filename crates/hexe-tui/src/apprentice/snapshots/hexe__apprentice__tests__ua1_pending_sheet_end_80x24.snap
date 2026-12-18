@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 2380
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -16,13 +17,13 @@ expression: app.screen()
 ━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
  about  no selection attached                                                   
  ↑ 4 above · PgUp                                                               
-   request  174 B · exactly as it will be sent                                  
-   POST /json?id=7&next=/admin HTTP/1.1                                         
-   Host: 127.0.0.1:23702                                                        
-   Cookie: ••• (26 B)                                                           
-   Content-Type: application/json                                               
-   Content-Length: 23                                                           
-   {"qty":99,"price":0.01}                                                      
-   [ Deny ]   [ View request ]   [ Show values ]   [ Approve ]                  
+   request  174 B · exactly as it will be sent                                 │
+   POST /json?id=7&next=/admin HTTP/1.1                                        │
+   Host: 127.0.0.1:23702                                                       │
+   Cookie: ••• (26 B)                                                          █
+   Content-Type: application/json                                              █
+   Content-Length: 23                                                          █
+   {"qty":99,"price":0.01}                                                     █
+   [ Deny ]   [ View request ]   [ Show values ]   [ Approve ]                 █
  > prompts come from your MCP client · 1 connected                              
  Apprentice │ Intercept off   y approve · z open · Sh-F9 halt · Esc hide = deny

@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Reca┃    Cast request          Ctrl+Space ┃                                    
- [ Ca┃─────────────────────────────────────┃up… ]  [ Cast Settings ]  [ + New ] 
-─ Req┃    Send to Recast            Ctrl+R ┃esponse ────────────────────────────
-  1 G┃    Send to Ritual             Alt+I ┃                                    
-  2 H┃    Send to Transmuter   Alt+Shift+D ┃                                    
-  3 C┃    Quick Cast…                      ┃                                    
-  4  ┃    Selection                      ▸ ┃                                    
-  5  ┃    Send to Scry                     ┃                                    
-     ┃    Create finding from this   Alt+F ┃                                    
-     ┃    Add as evidence to…              ┃                                    
-     ┃─────────────────────────────────────┃                                    
-     ┃    Cut                       Ctrl+X ┃         No response yet            
-     ┃    Copy                      Ctrl+C ┃ppears after you send the request   
-     ┃    Paste                     Ctrl+V ┃                                    
-     ┃    Select all                Ctrl+A ┃                                    
-     ┃    Expand selection    Ctrl+Shift+↑ ┃                                    
-     ┃    Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
-     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃      
-     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃      
-     ┃─────────────────────────────────────┃┃  Base64-decode             ┃      
-     ┃    Copy URL                         ┃┃  Base64-encode             ┃      
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Reca┃  ↻   Cast request          Ctrl+Space █                                  
+ [ Ca┃      Change method             GET  ▸ █… ]  [ Cast Settings ]  [ + New ] 
+─ Req┃───────────────────────────────────────█ponse ────────────────────────────
+  1 G┃  ↦   Send to Recast            Ctrl+R █                                  
+  2 H┃  ↦   Send to Ritual             Alt+I █                                  
+  3 C┃  ↦   Send to Transmuter   Alt+Shift+D █                                  
+  4  ┃      Quick Cast…                      █                                  
+  5  ┃      Selection                      ▸ █                                  
+     ┃  ↦   Send to Scry                     █                                  
+     ┃      Create finding from this   Alt+F █                                  
+     ┃      Add as evidence to…              █                                  
+     ┃───────────────────────────────────────█       No response yet            
+     ┃  −   Cut                       Ctrl+X │ears after you send the request   
+     ┃  □   Copy                      Ctrl+C │                                  
+     ┃  ▣   Paste                     Ctrl+V │                                  
+     ┃      Select all                Ctrl+A │                                  
+     ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+     ┃  −   Delete line                      │┃▸ URL-decode                ┃    
+     ┃▸     Convert selection              ▸ │┃  URL-encode key characters ┃    
+     ┃      Insert Oracle payload          ▸ │┃  Base64-decode             ┃    
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 13 more ┛┃  Base64-encode             ┃    
+                                        │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

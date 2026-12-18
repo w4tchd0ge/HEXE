@@ -45,12 +45,14 @@ mod access;
 pub mod capability;
 pub mod command;
 mod detectors;
+pub mod fetch;
 pub mod grants;
 pub mod graph;
 pub mod graph_driver;
 mod host;
 mod intern;
 pub mod manifest;
+pub mod oracle;
 pub mod package;
 mod registry;
 pub mod rhai_bridge;
@@ -66,6 +68,7 @@ pub mod faulty;
 mod rhai_commands;
 mod rhai_fields;
 mod rhai_ops;
+mod rhai_oracle;
 mod rhai_views;
 
 #[cfg(test)]
@@ -91,6 +94,7 @@ pub use graph::{
 };
 pub use graph_driver::{GraphDriver, GraphOrigin, Submission};
 pub use host::{LoadedPlugin, PendingRegister, PluginHost, PluginState, PluginView, Registered};
+pub use oracle::{OracleCx, OracleProvider, OracleProviderInfo, OracleProviderMeta};
 pub use registry::op_namespace;
 pub use registry::{
     discover_all_points_with_builtins, DetectedPoints, GraphStats, GraphSystemEntry, GraphWake,
@@ -147,10 +151,16 @@ pub use surface::{
 /// ([`PluginRegistry::gate`]): additive (a defaulted trait method, new
 /// types), so a 1.0 to 1.5 plugin loads and behaves as before. A bare
 /// `.rhai` script is API 1.2 forever (design D9) and holds no capability.
+/// 1.7 (PC7) added Oracle providers ([`Registrar::oracle_provider`],
+/// [`OracleProvider`], [`Surface::Oracle`]), the host-performed fetch
+/// ([`fetch`]) and the Rhai functions `oracle_providers()`,
+/// `oracle_register`, `oracle_payload`, `oracle_poll` and `oracle_parse`:
+/// additive (a new registrar call, a new surface), so a 1.0 to 1.6 plugin
+/// loads and behaves as before.
 /// Bump the major on a breaking change (a trait method removed or made
 /// required, a boundary type reshaped); bump the minor on a purely additive
 /// change.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 6 };
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 7 };
 
 /// A plugin-boundary version: `major.minor`, independent of the crate semver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

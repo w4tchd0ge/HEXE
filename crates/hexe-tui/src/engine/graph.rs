@@ -37,8 +37,14 @@ pub struct GraphApi<'a> {
 /// bounds then).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityReply {
+    // QA-2773 (ST0.c): the Graph view was this read's one caller; the
+    // engine API and its tests stay (the agent surface may use it).
+    #[allow(dead_code)]
     /// [`GraphApi::entity_focus`].
     Focus(Box<EntityFocus>),
+    // QA-2773 (ST0.c): the Graph view was this read's one caller; the
+    // engine API and its tests stay (the agent surface may use it).
+    #[allow(dead_code)]
     /// [`GraphApi::entity_roots`].
     Roots {
         /// Entry nodes.
@@ -126,6 +132,9 @@ impl<'a> GraphApi<'a> {
         (request, task)
     }
 
+    // QA-2773 (ST0.c): the Graph view was this read's one caller; the
+    // engine API and its tests stay (the agent surface may use it).
+    #[allow(dead_code)]
     /// Focuses a ref: view, neighbours, pivots, enrichment, facets and the
     /// card facts the Graph view shows.
     pub fn entity_focus(&self, entity: EntityRef) -> RequestId {
@@ -137,6 +146,9 @@ impl<'a> GraphApi<'a> {
         .0
     }
 
+    // QA-2773 (ST0.c): the Graph view was this read's one caller; the
+    // engine API and its tests stay (the agent surface may use it).
+    #[allow(dead_code)]
     /// Entry nodes: one per host entity.
     pub fn entity_roots(&self) -> RequestId {
         self.spawn(false, move |ctx| async move {
@@ -398,21 +410,32 @@ pub(super) const ORCHESTRATION_WAIT: std::time::Duration = std::time::Duration::
 /// then cached — the same probe the Run ▸ menu uses). `None` when no action is
 /// loaded, so a host/service node falls back to the generic nav pivot. A
 /// probe still running after [`ORCHESTRATION_WAIT`] keeps running on its own
-/// task (it fills the cache for the next ask); this answer uses the cache.
+/// task (it fills the cache for the next ask); this answer uses the cache,
+/// and [`EngineNotice::ToolsChecked`] follows when the probe ends, so the
+/// card asks again (QA-2979: its rows stayed "not checked yet").
 async fn build_orchestration(inner: &Arc<super::Inner>) -> Option<Orchestration> {
     let registry = inner.actions.registry();
     if registry.actions().is_empty() {
         return None;
     }
     let tools: Vec<_> = registry.tools().cloned().collect();
-    let probe = {
+    let mut probe = {
         let inner = Arc::clone(inner);
         let tools = tools.clone();
         tokio::spawn(async move { inner.actions.tool_availability(tools).await })
     };
-    let availability = match tokio::time::timeout(ORCHESTRATION_WAIT, probe).await {
+    let availability = match tokio::time::timeout(ORCHESTRATION_WAIT, &mut probe).await {
         Ok(Ok(a)) => a,
-        _ => inner.actions.cached_availability(&tools),
+        Ok(Err(_)) => inner.actions.cached_availability(&tools),
+        Err(_) => {
+            let ui = inner.ui.clone();
+            tokio::spawn(async move {
+                if probe.await.is_ok() {
+                    ui.deliver(EngineNotice::ToolsChecked).await;
+                }
+            });
+            inner.actions.cached_availability(&tools)
+        }
     };
     Some(Orchestration::new(registry, availability))
 }

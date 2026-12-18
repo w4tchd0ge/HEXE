@@ -7,7 +7,10 @@
 //! 1. **Here**: one group per context of the chain, innermost first
 //!    (`History table`, `List`, …), plus the built-in groups that apply
 //!    (the editor's caret keys, Proxy history's mouse paths, the Target
-//!    legend).
+//!    legend). Over a view drawn from the semantic tree (Recast), one
+//!    group per node of the focus path instead, deepest first (`Recast ·
+//!    Request`): the node's own actions, then its context's bindings
+//!    (`semantic-tree.md` §7, ST3).
 //! 2. **Global**, split by category (`Global · Navigation`, …).
 //! 3. **Notes**: mouse gestures and terminal caveats (the kitty protocol,
 //!    macOS Option-as-Meta, no-colour mode).
@@ -211,10 +214,7 @@ pub struct Source<'a> {
     pub project: Option<ProjectLine>,
     /// The terminal profile's notes (Q9).
     pub terminal: TerminalNote,
-    /// The lens shell is drawn: its own actions (the peek, the view
-    /// switches, U4) are listed; under the classic shell they do nothing
-    /// and are left out.
-    pub lens: bool,
+
     /// The plugin tab under the overlay, if the active tab is one (TV4):
     /// its section leads the overlay.
     pub plugin: Option<PluginHelp>,
@@ -222,6 +222,13 @@ pub struct Source<'a> {
     /// above the `Elsewhere` rule (they are global keys); `None` when
     /// there is nothing to list.
     pub commands: Option<PluginHelp>,
+    /// The action ids each quick menu draws now, by its keymap context
+    /// (QA-2767): a menu letter of a row the menu does not draw does
+    /// nothing, so it is not listed. `None`: list every declared key.
+    pub quick_drawn: Option<Vec<(Context, HashSet<&'static str>)>>,
+    /// The focus path's node groups, deepest first (ST3, §7): when not
+    /// empty, the Here section is grouped by node, not by context.
+    pub nodes: Vec<crate::dispatch::NodeGroup>,
 }
 
 /// The help section of the plugin tab on screen (`plugin-views.md`
@@ -314,6 +321,10 @@ fn here_row(
                 live.push(*chord);
                 continue;
             }
+            // QA-3006: a twin with the same title (`Go to Recast`, R13)
+            // won the chord; it is live under the twin's own row, so an
+            // aside here would only name this row again.
+            Some(other) if other.title() == action.title() => continue,
             Some(other) => {
                 // The innermost level binding it is the one that won.
                 let at = levels(chain)
@@ -360,6 +371,71 @@ fn here_row(
     })
 }
 
+/// The first level of `src`'s chain (then `global`) that declares the
+/// action called `name`, with that action and its chords there.
+fn declared_on_chain<'k>(
+    src: &Source<'k>,
+    name: &str,
+) -> Option<(Context, &'k Action, &'k [KeyChord])> {
+    levels(&src.chain).find_map(|level| {
+        src.labels
+            .keymap
+            .declared_in(level)
+            .into_iter()
+            .find(|(a, _)| a.id() == name)
+            .map(|(a, chords)| (level, a, chords))
+    })
+}
+
+/// The Here groups of a view drawn from the tree (§7): one per node of
+/// the focus path in [`crate::dispatch::View::node_groups`]' order, titled
+/// along the path (`Recast · Request`): the node's own actions with their
+/// live keys, then the bindings its context declares. A node's own action
+/// is listed under it only; a row listed in an earlier group is not
+/// repeated.
+fn node_groups(
+    src: &Source,
+    order: &HashMap<&'static str, usize>,
+    shown: &mut HashSet<(&'static str, KeyChord)>,
+) -> Vec<Group> {
+    let mut out = Vec::new();
+    // A node's own action is listed under that node (the first group that
+    // offers it), never under a context that also declares it.
+    let mut listed: HashSet<&'static str> = HashSet::new();
+    let own: Vec<Vec<(Context, &Action, &[KeyChord])>> = src
+        .nodes
+        .iter()
+        .map(|node| {
+            node.actions
+                .iter()
+                .filter_map(|name| declared_on_chain(src, name.as_str()))
+                .filter(|(_, action, _)| !hidden(action) && listed.insert(action.id()))
+                .collect()
+        })
+        .collect();
+    for (node, own) in src.nodes.iter().zip(own) {
+        let mut rows = Vec::new();
+        for (level, action, chords) in own {
+            rows.extend(here_row(src, level, action, chords, shown));
+        }
+        if let Some(ctx) = node.context {
+            for (action, chords) in declared_sorted(src, ctx, order) {
+                if listed.insert(action.id()) {
+                    rows.extend(here_row(src, ctx, action, chords, shown));
+                }
+            }
+        }
+        if !rows.is_empty() {
+            out.push(Group {
+                title: node.title.clone(),
+                section: Section::Here,
+                rows,
+            });
+        }
+    }
+    out
+}
+
 /// A row's title for `action` bound at `ctx`: the action title, narrowed
 /// where one context binding reaches only part of that context. `[proxy]`
 /// covers HTTP history too, but Fix Content-Length acts only on an
@@ -385,10 +461,28 @@ fn declared_sorted<'k>(
         .declared_in(ctx)
         .into_iter()
         .filter(|(a, _)| !hidden(a))
-        .filter(|(a, _)| src.lens || !matches!(a, Action::View(_)))
+        .filter(|(a, _)| {
+            src.quick_drawn.as_ref().is_none_or(|drawn| {
+                drawn
+                    .iter()
+                    .find(|(c, _)| *c == ctx)
+                    .is_none_or(|(_, ids)| ids.contains(a.id()) || menu_mechanics(a))
+            })
+        })
         .collect();
     v.sort_by_key(|(a, _)| order.get(a.id()).copied().unwrap_or(usize::MAX));
     v
+}
+
+/// A quick menu's own keys (move, jump columns, open or close it): live
+/// whatever rows the menu draws.
+fn menu_mechanics(a: &Action) -> bool {
+    use crate::shell::quick_menu::ShellCmd;
+    a.is_navigation_primitive()
+        || matches!(
+            a,
+            Action::Shell(ShellCmd::ColumnNext | ShellCmd::ColumnPrev | ShellCmd::SpaceMenu)
+        )
 }
 
 /// Rank of a category among the global groups: application, navigation
@@ -600,6 +694,10 @@ fn mouse_group() -> Group {
             Row::keys("Select text", &["Drag"]),
             Row::keys("Open the context menu", &["Right click"]),
             Row::keys("Scroll the pane under the pointer", &["Wheel"]),
+            Row::keys(
+                "Scroll with a scroll bar",
+                &["Drag the thumb", "Click the track"],
+            ),
             Row::keys("Close an overlay", &["Click outside"]),
             Row::note("Hold Shift to use your terminal's own selection and middle-click paste"),
         ],
@@ -665,6 +763,64 @@ fn terminal_group(src: &Source) -> Group {
     }
 }
 
+/// The section "HEXE's browser" (BX3, `docs/ux/hexglass.md` §3.3), from the
+/// live keymap: the four Chrome shortcuts, then the menu letters in the
+/// popup's reading order. These keys work in the browser, never here.
+fn browser_groups(src: &Source) -> Vec<Group> {
+    use crate::glass::{GlassCmd, Row as GlassRow, Shortcut};
+    let keys_of = |ctx: Context, cmd: GlassCmd| -> Vec<KeyText> {
+        src.labels
+            .keymap
+            .declared(ctx, &cmd.into())
+            .iter()
+            .map(|c| KeyText::plain(&src.labels.full(c)))
+            .collect()
+    };
+    let mut shortcuts = vec![Row::note(crate::glass::HELP_NOTE)];
+    for s in Shortcut::ALL {
+        let cmd = GlassCmd::Shortcut(s);
+        let keys = keys_of(Context::Browser, cmd);
+        shortcuts.push(Row {
+            title: format!("{} (in HEXE's browser)", crate::glass::shortcut_title(s)),
+            keys: if keys.is_empty() {
+                vec![KeyText::word("no key")]
+            } else {
+                keys
+            },
+            aside: None,
+            note: None,
+        });
+    }
+    let letters = GlassRow::ALL
+        .into_iter()
+        .map(|r| {
+            let keys = keys_of(Context::BrowserMenu, GlassCmd::Row(r));
+            Row {
+                title: r.name().to_owned(),
+                keys: if keys.is_empty() {
+                    vec![KeyText::word("no key")]
+                } else {
+                    keys
+                },
+                aside: None,
+                note: None,
+            }
+        })
+        .collect();
+    vec![
+        Group {
+            title: "HEXE's browser".to_owned(),
+            section: Section::Notes,
+            rows: shortcuts,
+        },
+        Group {
+            title: "HEXE's browser · menu letters".to_owned(),
+            section: Section::Notes,
+            rows: letters,
+        },
+    ]
+}
+
 /// Every group, in display order (see the module docs).
 pub fn groups(src: &Source) -> Vec<Group> {
     let order = palette_order();
@@ -693,6 +849,10 @@ pub fn groups(src: &Source) -> Vec<Group> {
         });
     }
 
+    // ST3 (§7): over a view drawn from the tree, its nodes' groups lead
+    // and stand for their contexts.
+    out.extend(node_groups(src, &order, &mut shown));
+    let by_node: Vec<Context> = src.nodes.iter().filter_map(|n| n.context).collect();
     // Here (J1 UX review, shell spec §7.2): the tool's own contexts
     // innermost first, then their built-ins, then the generic widget
     // contexts, then the editor's caret keys. The `Here:` breadcrumb keeps
@@ -714,7 +874,7 @@ pub fn groups(src: &Source) -> Vec<Group> {
         chain_levels
             .iter()
             .copied()
-            .filter(|c| *c != Context::Global)
+            .filter(|c| *c != Context::Global && !by_node.contains(c))
     };
     for level in chain_only().filter(|c| !c.is_generic()) {
         here_level(level, &mut out);
@@ -764,6 +924,7 @@ pub fn groups(src: &Source) -> Vec<Group> {
     out.push(start_group());
     out.push(mouse_group());
     out.push(terminal_group(src));
+    out.extend(browser_groups(src));
 
     // PC3: the plugin commands, the last section above the `Elsewhere`
     // rule (they are `[global]` keys, live in every pane; UX review U4),
@@ -792,16 +953,14 @@ pub fn groups(src: &Source) -> Vec<Group> {
     }
 
     // Elsewhere: every other context, as declared.
-    // The rail exists under the lens shell only (U5).
-    let shown_here = |c: &Context| src.lens || *c != Context::Rail;
     // Every context there is now: the built-in ones and the live plugin
     // views' (which declare nothing here; see above).
+    // The remote contexts have their own section above (BX3).
     for ctx in src
         .labels
         .keymap
         .contexts()
-        .filter(|c| !has(*c))
-        .filter(shown_here)
+        .filter(|c| !has(*c) && !c.is_remote())
     {
         let rows: Vec<Row> = declared_sorted(src, ctx, &order)
             .into_iter()
@@ -1007,6 +1166,8 @@ impl Help {
                     return Outcome::Close;
                 }
             }
+            // A3: the body's scroll bar was dragged or paged.
+            Action::ScrollTo { offset, .. } => self.scroll = (*offset).min(self.max_scroll),
             // The wheel scrolls the body only, never from the backdrop.
             Action::Scroll { at, dir } if at.target == Some(HitTarget::Overlay) => match dir {
                 ScrollDir::Up => self.scroll_by(-wheel),

@@ -162,8 +162,8 @@ HEXE can surface the posture in its connection GUI, but per the operator's final
 behind a persistent red warning + a typed per-session confirm — and there is **no global
 "require fail-closed" lock**. **So I1 is operator-waivable per host, by informed choice — not a
 silent gap.** Finalized GUI
-behaviour in [`familiar-connection-gui.md`](familiar-connection-gui.md); ready for
-`ux-engineer` + `implementation-engineer`.
+behaviour in [`familiar-connection-gui.md`](familiar-connection-gui.md); ready to
+build as an ordinary checklist item (UX spec first).
 
 **Lesser posture note:** the host persists engagement data (findings, possibly creds) at rest
 between runs on its own disk. Say if you want encrypt-at-rest or wipe-on-disconnect.

@@ -16,7 +16,7 @@ fn listening_and_hint_rows_in_c16_and_none() {
         (Depth::C16, "sc3d_listening_120x30_c16"),
         (Depth::None, "sc3d_listening_120x30_none"),
     ] {
-        let mut app = lens_app_with(listening(), 120, 30, false);
+        let mut app = lens_app_with(listening(), 120, 30);
         app.settle();
         let styled = app.styled_at(depth);
         assert!(
@@ -39,7 +39,7 @@ fn late_chip_in_c16_and_none_at_120_and_80() {
         (Depth::C16, 80, 24, "sc3d_late_80x24_c16"),
         (Depth::None, 80, 24, "sc3d_late_80x24_none"),
     ] {
-        let mut app = lens_app_with(late(), w, h, false);
+        let mut app = lens_app_with(late(), w, h);
         app.settle();
         let styled = app.styled_at(depth);
         assert!(styled.contains("1 late"), "{name}: title legend:\n{styled}");

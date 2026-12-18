@@ -1,15 +1,16 @@
 //! Drawing Cast Settings: the pane (rule with its views, the rows with a
-//! muted label column, the cursor) and its two dialogs (Edit decoded,
-//! Transmute…). Pure: reads state, writes the frame and hit regions.
+//! muted label column, the cursor). Its two dialogs (Edit decoded,
+//! Transmute…) are tree nodes drawn by the form role ([`super::form`]).
+//! Pure: reads state, writes the frame and hit regions.
 
-use ratatui::layout::{Position, Rect};
+use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
 use super::actions::CastSettingsCmd;
-use super::{Cell, Dialog, EditDialog, Pane, Picker, Preview, Row, Subject, Tone, View};
+use super::{Cell, Row, Tone, View};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
@@ -22,12 +23,22 @@ pub const LABEL_CELLS: u16 = 11;
 /// Hit target `pane` index of the Cast Settings pane in its host.
 pub const PANE: usize = 2;
 
-/// Everything the pane needs to draw besides its state.
-pub struct Ctx<'a, 'b> {
-    /// The host's subject.
-    pub subject: &'a Subject<'b>,
-    /// The live key that reveals insertion points (`F9`).
-    pub points_key: Option<&'a str>,
+/// What the pane shows (ST2: its host's model derives it, so the draw
+/// reads no state): the view, its rows, the cursor's row and the scroll.
+#[derive(Debug, Clone)]
+pub struct PaneView {
+    /// The view shown.
+    pub view: View,
+    /// Its rows.
+    pub rows: Vec<Row>,
+    /// The cursor's row, when the pane has focus.
+    pub cursor: Option<usize>,
+    /// The first row shown (before the cursor is kept in view).
+    pub scroll: usize,
+}
+
+/// Everything the pane needs to draw besides what it shows.
+pub struct Ctx<'a> {
     /// The pane has focus (draw `━ ▸`).
     pub focused: bool,
     /// The host tool's tab (for the pane's hit target).
@@ -39,8 +50,8 @@ pub struct Ctx<'a, 'b> {
 
 /// Draws the pane into `rect`.
 pub fn pane(
-    p: &Pane,
-    cx: &Ctx<'_, '_>,
+    p: &PaneView,
+    cx: &Ctx<'_>,
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -56,7 +67,7 @@ pub fn pane(
             pane: PANE,
         },
     );
-    let view = p.view(cx.subject);
+    let view = p.view;
     let full: Vec<(&str, Action, bool)> = View::ALL
         .iter()
         .map(|v| (v.label(), Action::CastSettings(v.cmd()), *v == view))
@@ -97,8 +108,8 @@ pub fn pane(
         );
         return;
     }
-    let rows = p.rows(view, cx.subject, cx.points_key, None);
-    let cursor = p.cursor_row(&rows).filter(|_| cx.focused);
+    let rows = &p.rows;
+    let cursor = p.cursor;
     let label_w = rows
         .iter()
         .map(|r| width(&r.label))
@@ -332,349 +343,4 @@ fn tone(c: &Cell, theme: &Theme) -> Style {
             Style::default().fg(c).add_modifier(Modifier::BOLD)
         }
     }
-}
-
-/// Draws the open dialog over `area` (the whole Recast area): the screen
-/// underneath dims, clicks there are swallowed.
-/// `enter` is the live label of the key that adds the picked operation in
-/// Transmute… (`Enter`).
-pub fn dialog(
-    p: &Pane,
-    area: Rect,
-    enter: &str,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    let Some(d) = &p.dialog else {
-        return;
-    };
-    frame
-        .buffer_mut()
-        .set_style(area, Style::default().fg(theme.border));
-    hits.push(area, HitTarget::Backdrop);
-    match d {
-        Dialog::Edit(e) => edit_dialog(e, area, frame, hits, theme),
-        Dialog::Transmute(t) => picker(t, area, enter, frame, hits, theme),
-    }
-}
-
-fn frame_box(
-    title: &str,
-    area: Rect,
-    w: u16,
-    h: u16,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) -> Rect {
-    let rect = crate::tools::recast::render::place(area, w, h);
-    frame.render_widget(Clear, rect);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Thick)
-        .border_style(Style::default().fg(theme.border_focus))
-        .title(Span::styled(format!(" {title} "), theme.accented()))
-        .style(Style::default().bg(theme.surface).fg(theme.text));
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    hits.push(rect, HitTarget::Overlay);
-    inner
-}
-
-fn line_at(inner: Rect, row: u16, line: Line<'_>, frame: &mut Frame) {
-    if row >= inner.height {
-        return;
-    }
-    let r = Rect::new(inner.x + 1, inner.y + row, inner.width.saturating_sub(2), 1);
-    frame.render_widget(Paragraph::new(line), r);
-}
-
-/// Buttons on `row`, left-aligned; each a release button.
-fn buttons(
-    inner: Rect,
-    row: u16,
-    items: &[(&str, Action, bool, bool)],
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    if row >= inner.height {
-        return;
-    }
-    let mut x = inner.x + 1;
-    for (label, action, default, enabled) in items {
-        let text = format!("[ {label} ]");
-        let w = width(&text).min(inner.right().saturating_sub(x));
-        if w == 0 {
-            break;
-        }
-        let style = if !*enabled {
-            Style::default().fg(theme.text_disabled)
-        } else {
-            theme.button(false, *default)
-        };
-        let r = Rect::new(x, inner.y + row, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(text, style)), r);
-        hits.push(r, HitTarget::ReleaseButton(Box::new(action.clone())));
-        x = x.saturating_add(w).saturating_add(2);
-    }
-}
-
-fn field(
-    input: &crate::tools::recast::input::LineInput,
-    inner: Rect,
-    row: u16,
-    frame: &mut Frame,
-    theme: &Theme,
-) {
-    if row >= inner.height {
-        return;
-    }
-    let fw = inner.width.saturating_sub(2);
-    let base = Style::default()
-        .fg(theme.text)
-        .bg(theme.bg)
-        .add_modifier(Modifier::UNDERLINED);
-    let (spans, caret) = crate::tools::recast::render::input_spans(input, fw, base, theme);
-    let fr = Rect::new(inner.x + 1, inner.y + row, fw, 1);
-    frame.render_widget(Paragraph::new(Line::from(spans)), fr);
-    frame.set_cursor_position(Position::new(fr.x.saturating_add(caret), fr.y));
-}
-
-fn edit_dialog(e: &EditDialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
-    let w = area.width.saturating_sub(4).min(72);
-    let inner = frame_box("Edit decoded", area, w, 10, frame, hits, theme);
-    if inner.height == 0 {
-        return;
-    }
-    let through: Vec<String> = e
-        .layers
-        .layers
-        .iter()
-        .take(e.depth + 1)
-        .map(|l| match l.encode {
-            Some(enc) => format!("{} ↔ {}", l.decode.id(), enc.id()),
-            None => format!("{} (one-way)", l.decode.id()),
-        })
-        .collect();
-    field(&e.input, inner, 0, frame, theme);
-    line_at(
-        inner,
-        2,
-        Line::styled(
-            format!("encodes back through {}", through.join(" › ")),
-            theme.muted(),
-        ),
-        frame,
-    );
-    let room = usize::from(inner.width.saturating_sub(16));
-    let preview = match e.preview() {
-        Ok(b) => Line::from(vec![
-            Span::styled("replaces with  ", theme.muted()),
-            Span::styled(
-                hexe_core::transmuter::selection::escape_display(&b, room),
-                Style::default().fg(theme.text),
-            ),
-        ]),
-        Err(msg) => Line::styled(msg, Style::default().fg(theme.warn)),
-    };
-    line_at(inner, 3, preview, frame);
-    if let Some(err) = &e.error {
-        line_at(
-            inner,
-            4,
-            Line::styled(err.clone(), Style::default().fg(theme.danger)),
-            frame,
-        );
-    }
-    let ok = e.preview().is_ok();
-    buttons(
-        inner,
-        inner.height.saturating_sub(2),
-        &[
-            (
-                "Apply",
-                Action::CastSettings(CastSettingsCmd::Apply),
-                true,
-                ok,
-            ),
-            ("Cancel", Action::Cancel, false, true),
-        ],
-        frame,
-        hits,
-        theme,
-    );
-    line_at(
-        inner,
-        inner.height.saturating_sub(1),
-        Line::styled("Enter applies · Esc cancels", theme.muted()),
-        frame,
-    );
-}
-
-fn picker(
-    t: &Picker,
-    area: Rect,
-    enter: &str,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    let w = area.width.saturating_sub(4).min(76);
-    let h = area.height.saturating_sub(2).clamp(8, 20);
-    let inner = frame_box("Transmute selection", area, w, h, frame, hits, theme);
-    if inner.height < 4 {
-        return;
-    }
-    // The chain strip: each step a click target that removes it.
-    let mut x = inner.x + 1;
-    let y = inner.y;
-    if t.chain.is_empty() {
-        frame.render_widget(
-            Paragraph::new(Span::styled("pick an operation", theme.muted())),
-            Rect::new(x, y, inner.width.saturating_sub(2), 1),
-        );
-    }
-    for (i, step) in t.chain.iter().enumerate() {
-        if i > 0 {
-            let sep = " › ";
-            frame.render_widget(
-                Paragraph::new(Span::styled(sep, theme.muted())),
-                Rect::new(x, y, width(sep).min(inner.right().saturating_sub(x)), 1),
-            );
-            x = x.saturating_add(width(sep));
-        }
-        let text = step.id();
-        let wd = width(text).min(inner.right().saturating_sub(x));
-        if wd == 0 {
-            break;
-        }
-        let r = Rect::new(x, y, wd, 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(
-                text,
-                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
-            )),
-            r,
-        );
-        hits.push(
-            r,
-            HitTarget::Button(Box::new(Action::CastSettings(CastSettingsCmd::DropStep(i)))),
-        );
-        x = x.saturating_add(wd);
-    }
-    field(&t.filter, inner, 1, frame, theme);
-    // The list.
-    let list_rows = inner.height.saturating_sub(7);
-    let matches = t.matches();
-    let pick = t.pick.min(matches.len().saturating_sub(1));
-    let top = pick.saturating_sub(usize::from(list_rows).saturating_sub(1));
-    for (k, op) in matches
-        .iter()
-        .enumerate()
-        .skip(top)
-        .take(usize::from(list_rows))
-    {
-        let row = 2 + u16::try_from(k - top).unwrap_or(0);
-        let r = Rect::new(inner.x + 1, inner.y + row, inner.width.saturating_sub(2), 1);
-        let text = format!("{:<24} {}", op.id(), op.title());
-        let style = if k == pick {
-            theme.on_selection(Style::default().fg(theme.selection_fg))
-        } else {
-            Style::default().fg(theme.text)
-        };
-        frame.render_widget(
-            Paragraph::new(Span::styled(ellipsize(&text, r.width), style)),
-            r,
-        );
-        let index = hexe_core::transmuter::Transform::CATALOG
-            .iter()
-            .position(|c| c == op)
-            .unwrap_or(0);
-        hits.push(
-            r,
-            HitTarget::Button(Box::new(Action::CastSettings(CastSettingsCmd::PickOp(
-                index,
-            )))),
-        );
-    }
-    if matches.is_empty() {
-        line_at(
-            inner,
-            2,
-            Line::styled("no operation matches", theme.muted()),
-            frame,
-        );
-    }
-    // The preview.
-    let prow = inner.height.saturating_sub(4);
-    let room = usize::from(inner.width.saturating_sub(4)) / 2;
-    let before = hexe_core::transmuter::selection::escape_display(&t.input, room);
-    let after = match &t.preview {
-        Preview::Empty => Span::styled("", theme.muted()),
-        Preview::Pending(_) => Span::styled("previewing…", theme.muted()),
-        Preview::Ready(Ok(b)) => Span::styled(
-            format!(
-                "{}   {} B → {} B",
-                hexe_core::transmuter::selection::escape_display(b, room),
-                t.input.len(),
-                b.len()
-            ),
-            Style::default().fg(theme.text),
-        ),
-        Preview::Ready(Err(e)) => Span::styled(e.clone(), Style::default().fg(theme.warn)),
-    };
-    line_at(
-        inner,
-        prow,
-        Line::from(vec![
-            Span::styled(before, Style::default().fg(theme.text)),
-            Span::styled(" → ", theme.muted()),
-            after,
-        ]),
-        frame,
-    );
-    let ok = t.result().is_some();
-    let actions: Vec<(&str, Action, bool, bool)> = if t.read_only {
-        vec![
-            (
-                "Copy result",
-                Action::CastSettings(CastSettingsCmd::Apply),
-                true,
-                ok,
-            ),
-            ("Open in Transmuter", Action::SendToTransmuter, false, true),
-            ("Cancel", Action::Cancel, false, true),
-        ]
-    } else {
-        vec![
-            (
-                "Apply",
-                Action::CastSettings(CastSettingsCmd::Apply),
-                true,
-                ok,
-            ),
-            ("Cancel", Action::Cancel, false, true),
-        ]
-    };
-    buttons(
-        inner,
-        inner.height.saturating_sub(2),
-        &actions,
-        frame,
-        hits,
-        theme,
-    );
-    // Applying is `[ Apply ]` only (QA review): Enter adds the picked
-    // operation, never applies.
-    line_at(
-        inner,
-        inner.height.saturating_sub(1),
-        Line::styled(
-            format!("type to filter · ↑↓ pick · {enter} adds · Backspace removes last"),
-            theme.muted(),
-        ),
-        frame,
-    );
 }

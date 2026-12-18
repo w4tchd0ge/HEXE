@@ -17,4 +17,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────
  F1 lists the keys here.                                    
  [ OK ]  [ Don't show again ]         ^P › Don't show again 
- HTTP history │ Intercept off           / filter · ^G go to
+ HTTP history │ Intercept off       ^T intercept · ^G go to

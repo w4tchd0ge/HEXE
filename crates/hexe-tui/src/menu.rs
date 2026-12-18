@@ -100,6 +100,10 @@ pub struct Item {
     /// SC8.a). A word, so it reads in 16 colours and without colour; the
     /// label gives way to it.
     pub cue: Option<&'static str>,
+    /// The row's icon (playtest K6), drawn in the menu's icon column when
+    /// `[ui] menu_icons` is on. [`Self::new`] reads it from the action's
+    /// verb ([`icons::for_action`]); [`Self::icon`] replaces it.
+    pub icon: Option<icons::MenuIcon>,
 }
 
 impl Item {
@@ -109,6 +113,7 @@ impl Item {
         let title = action.title();
         let label = title.split(" (").next().unwrap_or(title).to_owned();
         Self {
+            icon: icons::for_action(&action),
             action,
             label,
             disabled: None,
@@ -121,6 +126,13 @@ impl Item {
             says: None,
             cue: None,
         }
+    }
+
+    /// Sets or removes the row's icon ([`Self::icon`]).
+    #[allow(dead_code)] // for menus whose verb the action id does not say
+    pub fn icon(mut self, icon: Option<icons::MenuIcon>) -> Self {
+        self.icon = icon;
+        self
     }
 
     /// Sets the row's cue word ([`Self::cue`]).
@@ -203,13 +215,29 @@ pub struct Submenu {
     /// A muted word in the right column before `▸` (the insertion
     /// dropdown's armed recipe, TX-T9).
     pub note: Option<String>,
+    /// The row's icon (K6): read from the label's verb (`Send to`, `Copy
+    /// as`), as an item's is read from its action.
+    pub icon: Option<icons::MenuIcon>,
 }
 
 impl Submenu {
     /// A submenu of `entries`.
     pub fn new(label: impl Into<String>, entries: Vec<Entry>) -> Self {
+        let label = label.into();
+        // The label as an id: `Send to` reads as `send_to`.
+        let slug: String = label
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '_'
+                }
+            })
+            .collect();
         Self {
-            label: label.into(),
+            icon: icons::for_id(&slug),
+            label,
             entries: clean(entries),
             disabled: None,
             note: None,
@@ -1166,6 +1194,14 @@ impl Menu {
                 }
                 Outcome::Open
             }
+            // A3: a level's scroll bar pages it as its `▾ n more` cue does.
+            Action::ScrollTo { part, offset, view } => {
+                self.keep_levels(*part);
+                if let Some(l) = self.levels.get_mut(*part) {
+                    l.page(*offset, *view);
+                }
+                Outcome::Open
+            }
             Action::ContextMenuAt(at) => match at.target {
                 Some(HitTarget::MenuRow { .. } | HitTarget::Overlay) => Outcome::Open,
                 _ => Outcome::Reopen(at.clone()),
@@ -1504,5 +1540,6 @@ pub fn pivot_entries(pivots: Option<&[hexe_core::graph::Pivot]>) -> Vec<Entry> {
     out
 }
 
+pub mod icons;
 #[cfg(test)]
 pub(crate) mod tests;

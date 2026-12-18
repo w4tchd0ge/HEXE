@@ -2,51 +2,51 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: c16
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-5 text_muted@surface | 5-44 border_focus@surface | 44-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
- Reca┃    Cast request          Ctrl+Space ┃
-    · 0-1 @surface r | 1-5 accent@surface br | 5-10 border_focus@surface | 10-32 text@surface | 32-43 key@surface | 43-80 border_focus@surface
- [ Ca┃─────────────────────────────────────┃up… ]  [ Cast Settings ]  [ + New ]
-    · 1-5 accent br | 5-6 border_focus@surface | 6-43 border@surface | 43-44 border_focus@surface | 44-79 accent
-─ Req┃    Send to Recast            Ctrl+R ┃esponse ────────────────────────────
-    · 0-1 border | 2-5 text | 5-10 border_focus@surface | 10-36 text@surface | 36-43 key@surface | 43-44 border_focus@surface | 44-51 text | 52-80 border
-  1 G┃    Send to Ritual             Alt+I ┃
-    · 2-3 text_muted | 4-5 http.method br | 5-10 border_focus@surface | 10-37 text@surface | 37-43 key@surface | 43-44 border_focus@surface
-  2 H┃    Send to Transmuter   Alt+Shift+D ┃
-    · 2-3 text_muted | 4-5 http.header_name r | 5-10 border_focus@surface | 10-31 text@surface | 31-43 key@surface | 43-44 border_focus@surface
-  3 C┃    Quick Cast…                      ┃
-    · 2-3 text_muted | 4-5 http.header_name r | 5-10 border_focus@surface | 10-43 text@surface | 43-44 border_focus@surface
-  4  ┃    Selection                      ▸ ┃
-    · 2-3 text_muted | 4-5 r | 5-10 border_focus@surface | 10-41 text@surface | 41-43 key@surface | 43-44 border_focus@surface
-  5  ┃    Send to Scry                     ┃
-    · 2-3 text_muted | 5-10 border_focus@surface | 10-43 text@surface | 43-44 border_focus@surface
-     ┃    Create finding from this   Alt+F ┃
-    · 5-10 border_focus@surface | 10-37 text@surface | 37-43 key@surface | 43-44 border_focus@surface
-     ┃    Add as evidence to…              ┃
-    · 5-10 border_focus@surface | 10-43 text@surface | 43-44 border_focus@surface
-     ┃─────────────────────────────────────┃
-    · 5-6 border_focus@surface | 6-43 border@surface | 43-44 border_focus@surface
-     ┃    Cut                       Ctrl+X ┃         No response yet
-    · 5-10 border_focus@surface | 10-36 text@surface | 36-43 key@surface | 43-44 border_focus@surface | 53-68 text b
-     ┃    Copy                      Ctrl+C ┃ppears after you send the request
-    · 5-10 border_focus@surface | 10-36 text@surface | 36-43 key@surface | 43-44 border_focus@surface | 44-77 text_muted
-     ┃    Paste                     Ctrl+V ┃
-    · 5-10 border_focus@surface | 10-36 text@surface | 36-43 key@surface | 43-44 border_focus@surface
-     ┃    Select all                Ctrl+A ┃
-    · 5-10 border_focus@surface | 10-36 text@surface | 36-43 key@surface | 43-44 border_focus@surface
-     ┃    Expand selection    Ctrl+Shift+↑ ┃
-    · 5-10 border_focus@surface | 10-30 text@surface | 30-43 key@surface | 43-44 border_focus@surface
-     ┃    Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 5-10 border_focus@surface | 10-43 text@surface | 43-74 border_focus@surface
-     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃
-    · 5-6 border_focus@surface | 6-43 text@surface br | 43-45 border_focus@surface | 45-73 text@surface br | 73-74 border_focus@surface
-     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃
-    · 5-10 border_focus@surface | 10-41 text@surface | 41-43 key@surface | 43-47 border_focus@surface | 47-73 text@surface | 73-74 border_focus@surface
-     ┃─────────────────────────────────────┃┃  Base64-decode             ┃
-    · 5-6 border_focus@surface | 6-43 border@surface | 43-47 border_focus@surface | 47-73 text@surface | 73-74 border_focus@surface
-     ┃    Copy URL                         ┃┃  Base64-encode             ┃
-    · 5-10 border_focus@surface | 10-43 text@surface | 43-47 border_focus@surface | 47-73 text@surface | 73-74 border_focus@surface
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 5-34 border_focus@surface | 34-43 text_muted@surface | 43-74 border_focus@surface
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-5 text_muted@surface | 5-46 border_focus@surface | 46-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ Reca┃  ↻   Cast request          Ctrl+Space █
+    · 0-1 @surface r | 1-5 accent@surface br | 5-8 border_focus@surface | 8-12 text_muted@surface | 12-34 text@surface | 34-45 key@surface | 45-80 text@surface
+ [ Ca┃      Change method             GET  ▸ █… ]  [ Cast Settings ]  [ + New ]
+    · 1-5 accent br | 5-12 border_focus@surface | 12-38 text@surface | 38-45 text_muted@surface | 45-46 text@surface | 46-79 accent
+─ Req┃───────────────────────────────────────█ponse ────────────────────────────
+    · 0-1 border | 2-5 text | 5-6 border_focus@surface | 6-45 border@surface | 45-46 text@surface | 46-51 text | 52-80 border
+  1 G┃  ↦   Send to Recast            Ctrl+R █
+    · 2-3 text_muted | 4-5 http.method br | 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 text@surface
+  2 H┃  ↦   Send to Ritual             Alt+I █
+    · 2-3 text_muted | 4-5 http.header_name r | 5-8 border_focus@surface | 8-12 text_muted@surface | 12-39 text@surface | 39-45 key@surface | 45-46 text@surface
+  3 C┃  ↦   Send to Transmuter   Alt+Shift+D █
+    · 2-3 text_muted | 4-5 http.header_name r | 5-8 border_focus@surface | 8-12 text_muted@surface | 12-33 text@surface | 33-45 key@surface | 45-46 text@surface
+  4  ┃      Quick Cast…                      █
+    · 2-3 text_muted | 4-5 r | 5-12 border_focus@surface | 12-46 text@surface
+  5  ┃      Selection                      ▸ █
+    · 2-3 text_muted | 5-12 border_focus@surface | 12-43 text@surface | 43-45 key@surface | 45-46 text@surface
+     ┃  ↦   Send to Scry                     █
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-46 text@surface
+     ┃      Create finding from this   Alt+F █
+    · 5-12 border_focus@surface | 12-39 text@surface | 39-45 key@surface | 45-46 text@surface
+     ┃      Add as evidence to…              █
+    · 5-12 border_focus@surface | 12-46 text@surface
+     ┃───────────────────────────────────────█       No response yet
+    · 5-6 border_focus@surface | 6-45 border@surface | 45-46 text@surface | 53-68 text b
+     ┃  −   Cut                       Ctrl+X │ears after you send the request
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface | 46-77 text_muted
+     ┃  □   Copy                      Ctrl+C │
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface
+     ┃  ▣   Paste                     Ctrl+V │
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface
+     ┃      Select all                Ctrl+A │
+    · 5-12 border_focus@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface
+     ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 5-12 border_focus@surface | 12-32 text@surface | 32-45 key@surface | 45-46 border@surface | 46-76 border_focus@surface
+     ┃  −   Delete line                      │┃▸ URL-decode                ┃
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-45 text@surface | 45-46 border@surface | 46-47 border_focus@surface | 47-75 text@surface br | 75-76 border_focus@surface
+     ┃▸     Convert selection              ▸ │┃  URL-encode key characters ┃
+    · 5-6 border_focus@surface | 6-45 text@surface br | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
+     ┃      Insert Oracle payload          ▸ │┃  Base64-decode             ┃
+    · 5-12 border_focus@surface | 12-43 text@surface | 43-45 key@surface | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 13 more ┛┃  Base64-encode             ┃
+    · 5-35 border_focus@surface | 35-45 text_muted@surface | 45-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
+                                        │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 40-41 border | 46-76 border_focus@surface
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it
     · 0-1 @surface | 1-8 accent@surface b | 8-37 text_muted@surface | 37-80 ok@surface b

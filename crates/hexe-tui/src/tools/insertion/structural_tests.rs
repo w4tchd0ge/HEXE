@@ -36,23 +36,6 @@ fn view(app: &App) -> &InsertionView {
 }
 
 #[test]
-fn the_strip_shows_the_families_in_request_order() {
-    // ST0.b: classic-only, delete with the classic shell
-    for (w, h) in [(80, 24), (120, 40)] {
-        let mut app = App::sized(w, h);
-        app.classic();
-        revealed(&mut app);
-        let screen = app.screen();
-        assert!(screen.contains("method"), "{screen}");
-        assert!(screen.contains("+header"), "{screen}");
-        if w >= 120 {
-            assert!(screen.contains("+member ×2"), "{screen}");
-        }
-        assert_screen!(app, "insertion_structural_strip_classic");
-    }
-}
-
-#[test]
 fn the_strip_in_the_lens_shell_and_its_compact_form() {
     let mut app = App::sized(160, 45);
     app.lens();

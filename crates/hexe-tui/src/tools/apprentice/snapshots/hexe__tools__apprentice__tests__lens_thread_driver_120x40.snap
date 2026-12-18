@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 1005
+assertion_line: 1008
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                        ◆ temporary 
@@ -42,4 +42,4 @@ expression: app.screen()
                                                                                                                         
                                                                                                                         
                                                                                                                         
- Tier 1 read-only · local │ Intercept off        Enter open · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
+ Tier 1 read-only · local │ Intercept off   Enter open · M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu

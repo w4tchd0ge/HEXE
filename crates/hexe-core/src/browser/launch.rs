@@ -11,11 +11,36 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::args::{self, ArgsSpec};
+use super::extension;
 use super::locate::{self, Build, Env, Found};
 use super::process::{self, LaunchSpec, Running};
 use super::profile::{self, Prepared};
 use super::{BrowserSettings, ProfileMode, START_URL};
+use crate::bridge::auth::Secret;
 use crate::project::ProjectDir;
+
+/// Hexglass's bridge, already listening when the plan is made: the argv
+/// names its port and `bridge.json` carries its secret.
+#[derive(Debug, Clone)]
+pub struct BridgeSeed {
+    /// The bridge's port on `127.0.0.1`.
+    pub port: u16,
+    /// The per-launch secret.
+    pub secret: Secret,
+    /// The manifest's Chrome shortcuts (from the `[browser]` keymap context).
+    pub shortcuts: extension::Shortcuts,
+}
+
+/// The `Extension` line on Google Chrome (D12): branded Chrome ignores
+/// `--load-extension` since Chrome 137, so the browser starts without it.
+pub const EXTENSION_ON_CHROME: &str =
+    "unavailable on Chrome (ignores --load-extension) · use Chromium";
+
+/// The `Extension` line when the bridge did not start (the log says why).
+pub const EXTENSION_NO_BRIDGE: &str = "unavailable · control channel did not start · see the log";
+
+/// The `Extension` line with `[browser] extension = false`.
+pub const EXTENSION_OFF: &str = "off ([browser] extension = false)";
 
 /// What the plan needs besides the settings.
 #[derive(Debug, Clone)]
@@ -44,6 +69,8 @@ pub struct PlanInput {
     /// `[proxy] upstream_tls_verify = false` (the default): upstream certificates are not
     /// checked, so the pin would hide every certificate error (QA-1773).
     pub upstream_unverified: bool,
+    /// Hexglass's bridge (`None`: not started, or `[browser] extension = false`).
+    pub bridge: Option<BridgeSeed>,
 }
 
 /// The warning shown when upstream certificates are not verified
@@ -117,12 +144,29 @@ pub struct LaunchPlan {
     /// Warning lines (branded build, newer than tested, launcher bypassed,
     /// settings reset, empty scope).
     pub warnings: Vec<String>,
+    /// The `Extension` line: Hexglass and its control channel, or why not.
+    pub extension: String,
+    /// Hexglass is installed in the profile and named in the argv (the
+    /// caller keeps the bridge only then).
+    pub extension_loaded: bool,
 }
 
 impl LaunchPlan {
     /// The argv as one shell-quoted line (shown in full, never cut).
     pub fn argv_display(&self) -> String {
         args::display(&self.program, &self.args)
+    }
+
+    /// The argv for the confirm dialog with Hexglass's flags as one group
+    /// (`docs/ux/browser.md`, "Hexglass flags as one group"): presentation
+    /// only, the guard checked [`Self::args`] whole.
+    pub fn argv_grouped(&self) -> args::GroupedArgv {
+        let group = if self.extension_loaded {
+            args::hexglass_group(&self.profile.path, &self.args)
+        } else {
+            None
+        };
+        args::display_grouped(&self.program, &self.args, group)
     }
 
     /// The `Browser` line: path and version.
@@ -171,8 +215,12 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
         exclude_rules,
         start_url,
         upstream_unverified,
+        bridge,
     } = input;
     super::guard::check_extra_flags(&settings.extra_flags)?;
+    if settings.extension {
+        super::guard::check_extra_flags_with_extension(&settings.extra_flags)?;
+    }
     super::guard::check_extra_features(&settings.extra_disable_features)?;
     let binary = settings.binary.clone();
     let env2 = env.clone();
@@ -227,6 +275,8 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
     if scope_empty {
         warnings.push(scope_empty_warning(excluded));
     }
+    let (extension, bridge_port) =
+        install_extension(&settings, &found.build, bridge, &prepared.path).await;
     let setpriv = find_setpriv();
     let spec = ArgsSpec {
         profile: prepared.path.clone(),
@@ -239,8 +289,18 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
         } else {
             start_url
         },
+        bridge_port,
     };
-    let (program, args) = args::command_line(&found.path, setpriv.as_deref(), &spec)?;
+    let (program, args) = match args::command_line(&found.path, setpriv.as_deref(), &spec) {
+        Ok(cl) => cl,
+        Err(why) => {
+            // No launch: the bridge.json just written holds a dead secret.
+            let profile = prepared.path.clone();
+            let _ =
+                tokio::task::spawn_blocking(move || extension::remove_bridge_file(&profile)).await;
+            return Err(why);
+        }
+    };
     let scope = if scope_empty && excluded {
         "no scope set · everything but excluded hosts is proxied and recorded (add a scope \
          rule to narrow it)"
@@ -278,7 +338,60 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
         ),
         scope,
         warnings,
+        extension,
+        extension_loaded: bridge_port.is_some(),
     })
+}
+
+/// Writes Hexglass into the profile when it is on and can load; the
+/// `Extension` line and the bridge port for the argv (`None`: not loaded,
+/// and a stale copy with an old secret is removed).
+async fn install_extension(
+    settings: &BrowserSettings,
+    build: &Build,
+    bridge: Option<BridgeSeed>,
+    profile: &std::path::Path,
+) -> (String, Option<u16>) {
+    let refused = if !settings.extension {
+        Some(EXTENSION_OFF.to_owned())
+    } else if *build == Build::Branded("Google Chrome") {
+        Some(EXTENSION_ON_CHROME.to_owned())
+    } else if bridge.is_none() {
+        Some(EXTENSION_NO_BRIDGE.to_owned())
+    } else if extension::dir(profile).to_string_lossy().contains(',') {
+        Some("unavailable · the profile path contains a comma".to_owned())
+    } else {
+        None
+    };
+    let profile = profile.to_path_buf();
+    let (Some(seed), None) = (bridge, &refused) else {
+        let _ = tokio::task::spawn_blocking(move || {
+            let dir = extension::dir(&profile);
+            if std::fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+        })
+        .await;
+        return (refused.unwrap_or_default(), None);
+    };
+    let port = seed.port;
+    let written = tokio::task::spawn_blocking(move || {
+        extension::install(&profile, port, &seed.secret, &seed.shortcuts)
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r.map_err(|e| e.to_string()));
+    match written {
+        Ok(_) => (
+            format!(
+                "{} {} · channel 127.0.0.1:{port}",
+                extension::NAME,
+                extension::VERSION
+            ),
+            Some(port),
+        ),
+        Err(e) => (format!("unavailable · could not write it: {e}"), None),
+    }
 }
 
 #[cfg(all(test, unix))]
@@ -314,7 +427,110 @@ mod tests {
             exclude_rules: 0,
             start_url: String::new(),
             upstream_unverified: false,
+            bridge: None,
         }
+    }
+
+    fn seed() -> BridgeSeed {
+        BridgeSeed {
+            port: 42001,
+            secret: Secret::from_bytes([3; 32]),
+            shortcuts: extension::Shortcuts::default(),
+        }
+    }
+
+    /// Hexglass (`docs/design/hexglass.md` §4): on by default, written into
+    /// the profile with `bridge.json`, the pair and the bypass in the argv.
+    #[tokio::test]
+    async fn the_extension_is_installed_and_named() {
+        assert!(BrowserSettings::default().extension);
+        let bin = tempfile::tempdir().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.bridge = Some(seed());
+        let p = plan(i).await.unwrap();
+        assert!(p.extension_loaded);
+        assert_eq!(p.extension, "Hexglass 0.1 · channel 127.0.0.1:42001");
+        let dir = p.profile.path.join("hexglass");
+        let argv = p.argv_display();
+        assert!(
+            argv.contains(&format!("--load-extension={}", dir.display())),
+            "{argv}"
+        );
+        assert!(
+            argv.contains("'--proxy-bypass-list=<-loopback>;127.0.0.1:42001'"),
+            "{argv}"
+        );
+        assert!(!argv.contains("--disable-extensions "), "{argv}");
+        let bridge = std::fs::read_to_string(dir.join("bridge.json")).unwrap();
+        assert!(bridge.contains("42001") && bridge.contains(&"03".repeat(32)));
+        assert!(dir.join("manifest.json").is_file());
+    }
+
+    /// `[browser] extension = false`: Q10's argv, no files, a stale copy
+    /// (with an old secret) removed.
+    #[tokio::test]
+    async fn extension_off_is_q10s_argv() {
+        let bin = tempfile::tempdir().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let proj = project(&tmp);
+        let mut i = input(env.clone(), proj.clone(), BrowserSettings::default());
+        i.bridge = Some(seed());
+        let on = plan(i).await.unwrap();
+        let dir = on.profile.path.join("hexglass");
+        assert!(dir.join("bridge.json").is_file());
+        drop(on);
+        let off = BrowserSettings {
+            extension: false,
+            ..BrowserSettings::default()
+        };
+        let mut i = input(env.clone(), proj.clone(), off);
+        i.bridge = Some(seed());
+        let p = plan(i).await.unwrap();
+        assert!(!p.extension_loaded);
+        assert_eq!(p.extension, EXTENSION_OFF);
+        let argv = p.argv_display();
+        assert!(argv.contains(" --disable-extensions "), "{argv}");
+        assert!(
+            argv.contains("'--proxy-bypass-list=<-loopback>' "),
+            "{argv}"
+        );
+        assert!(!argv.contains("hexglass"), "{argv}");
+        assert!(!dir.exists(), "the stale copy and its secret are gone");
+        // No bridge (it did not start): the same argv, and the line says why.
+        let mut i = input(env, proj, BrowserSettings::default());
+        i.bridge = None;
+        let p = plan(i).await.unwrap();
+        assert!(!p.extension_loaded);
+        assert_eq!(p.extension, EXTENSION_NO_BRIDGE);
+        assert!(!p.argv_display().contains("hexglass"));
+    }
+
+    /// D12: Google Chrome ignores `--load-extension`; it starts without it
+    /// and the line says so.
+    #[tokio::test]
+    async fn google_chrome_says_why_there_is_no_extension() {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = tempfile::tempdir().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let chrome = bin.path().join("google-chrome");
+        std::fs::write(&chrome, "#!/bin/sh\necho 'Google Chrome 156.0.1.2'\n").unwrap();
+        std::fs::set_permissions(&chrome, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let env = Env {
+            path: Some(bin.path().as_os_str().to_owned()),
+            has_display: true,
+            is_root: false,
+            home: None,
+        };
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.bridge = Some(seed());
+        let p = plan(i).await.unwrap();
+        assert_eq!(p.browser.build, Build::Branded("Google Chrome"));
+        assert!(!p.extension_loaded);
+        assert_eq!(p.extension, EXTENSION_ON_CHROME);
+        assert!(p.argv_display().contains(" --disable-extensions "));
     }
 
     /// QA-1773: with upstream verification off the dialog says so.

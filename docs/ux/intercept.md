@@ -17,16 +17,16 @@ proxy holds wait in a queue. The user edits, forwards or drops them one at
 a time, in any order. Nothing leaves until the user acts, or turns
 intercept off, which releases everything.
 
-## 2. Placement (decision 2: sub-tabs, confirmed)
+## 2. Placement (decision 2)
 
-Proxy has two **views** on a sub-tab strip in the first body row:
-`Intercept N` and `HTTP history`. This is a conventional layout, and it keeps one
+The queue is the **Held** lens (`shell.md`; the crumb `proxy <listener>`,
+the count `N pending`), beside Traffic, which shows the history. It is one
 place for queue state. A pop-up pane over other tools would steal focus
 from whatever the user is typing (a Recast edit, a filter) and would
 break the "exactly one focused pane" rule.
 
 - **No auto-switch, no focus steal.** A queued message updates the
-  `Intercept N` badge (`warn`, bold, when the view is not shown), the
+  Held count, the
   status bar's `N pending` (every tool), and from other tools a toast
   (§9). A "bring to front on intercept" behaviour can come later as opt-in
   config. It is not in v1.
@@ -35,17 +35,15 @@ break the "exactly one focused pane" rule.
   layout-independent letters, and free in every context. They are what the
   toast names, so they must work from any tool. The near miss
   `Alt+I` (Send to Ritual) only opens a Ritual tab and never sends,
-  so it is harmless. Titles: `Go to Proxy intercept`, `Go to Proxy HTTP
-  history` (as built).
-- Mouse: a press on a sub-tab label shows that view (as built). **Change:**
-  the status bar's `N pending` segment becomes clickable and runs
+  so it is harmless. Titles: `Go to Proxy intercept`, `Go to Traffic ›
+  proxy` (as built).
+- Mouse: the status bar's `N pending` segment is clickable and runs
   `proxy.show_intercept` (§12 #9), so the mouse reaches the queue from
   any tool.
 
 ## 3. Layout
 
 ```
- Intercept 2   HTTP history                                  ← sub-tab strip (§3.1)
  [ Forward ] [ Drop ] [ Forward all ]  [ Intercept is on ] [ Responses off ]
 ┏ ▸ Intercept · request 1 of 2 · edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ → POST http://example.com/login · from 127.0.0.1:50001 · 22:13:21         ┃  ← info line
@@ -64,16 +62,6 @@ break the "exactly one focused pane" rule.
 - 80×24: the message pane gets 13–15 rows. 60×16: toolbar drops
   `Responses`, then `Forward all` (both stay in the palette). 200×60: the
   editor gets the height, and Pending stays as tall as its rows. All checked.
-
-### 3.1 Sub-tab strip style (change)
-
-Sub-tabs (Proxy views, Recast tabs, later Ritual attacks) are one
-level below tools and share **one** style (`theme.md` §5, "Active
-sub-tab"): `selection_fg` on `selection`, bold. 16 colours and `none`: bold
-plus underline, because reverse is reserved for the active tool and the
-selected row. As built, Proxy's active sub-tab is `accent_fg` on `accent`.
-Two stacked accent bars (the Proxy tool tab directly above the `Intercept`
-sub-tab) flatten the hierarchy, and Recast already uses `selection`.
 
 ## 4. Toolbar
 
@@ -239,7 +227,7 @@ Budget: ≤ 44 cells measured with the longest labels (kitty), `shell.md` §5.
 | Toggle intercept | Ctrl+T | toolbar, (status bar later) |
 | Pick another pending item | ↑/↓ in Pending | click a row |
 | Edit | type in the editor | click, drag, double/triple-click |
-| Show intercept | Alt+Shift+I | sub-tab label, status `N pending` (§12 #9) |
+| Show intercept | Alt+Shift+I | Go menu `Held` row, status `N pending` (§12 #9) |
 | Send to Recast / Ritual, Copy URL / curl | Ctrl+R / Alt+I, palette | E3 context menu (fold) |
 
 ## 11. Decisions log

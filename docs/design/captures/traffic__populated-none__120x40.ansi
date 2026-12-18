@@ -18,7 +18,7 @@
 [1m [0m   6 [0m[1mGET   [0m /search?q=hexe&sort=name&page=1   [0m[1m200[0m  2844 │                                                              [0m
 [1m [0m   5 [0m[1mGET   [0m /account                          [0m[1m200[0m   441 │                                                              [0m
 [1m [0m   4 [0m[1mPOST  [0m /login                            [0m[1m302[0m   217 │                                                              [0m
-[1m [0m   2 [0m[1mGET   [0m /static/app.js                    [0m[1m200[0m  3784 │─ Response · 156 B · 56 ms ────────────────[0m[1;4m raw [0m hex  render ─[0m
+[1m [0m   2 [0m[1mGET   [0m /static/app.js                    [0m[1m200[0m  3784 │─ Response · 156 B · 56 ms ───────[0m[1;4m raw [0m decoded  hex  render ─[0m
 [1m [0m   1 [0m[1mGET   [0m /                                 [0m[1m200[0m   481 │  1 HTTP/1.1 [0m[1m201[0m Created                                      [0m
                                                          │  2 Server: shopd/2.4                                         [0m
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m
@@ -37,4 +37,4 @@
                                                          │                                                              [0m
                                                          │                                                              [0m
  assets hides 1: images, media, CSS, fonts, source maps  │                                                              [0m
- 10/19 │ Intercept off   [0m[1mEnter[0m open · [0m[1mF8[0m mode · [0m[1m^R[0m recast · [0m[1mM-I[0m ritual · [0m[1mF9[0m points · [0m[1m^G[0m go to · [0m[1m^P[0m palette · [0m[1mSpace[0m menu [0m
+ 10/19 │ Intercept off   [0m[1mEnter[0m open · [0m[1m^R[0m recast · [0m[1mM-I[0m ritual · [0m[1mF9[0m points · [0m[1m.[0m pivot · [0m[1m^G[0m go to · [0m[1m^P[0m palette · [0m[1mSpace[0m menu [0m

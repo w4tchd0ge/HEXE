@@ -1100,8 +1100,8 @@ nothing either, and it is often pasted traffic); see open question 4.
 the user will look for them together. This shifts every later tool's
 number by one; with the Alt removal the `Alt+N` tool numbers go anyway,
 so it is no extra keymap break if both land together (open question 1).
-Width: 15 tools need about 145 columns for the full tab bar; below that
-the overflow window applies (`shell.md` §2).
+Under the lens shell the tool is reached through its lens and the Go to
+menu (`shell.md` L20), so its position costs no tab-bar width.
 
 ---
 

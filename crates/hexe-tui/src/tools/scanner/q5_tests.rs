@@ -555,16 +555,11 @@ fn snapshot_task_list_80x24_and_120x40() {
     insta::assert_snapshot!("q5_tasks_120x40", super::tests::draw_tool(&tool, 120, 40));
 }
 
-pub(super) fn lens_app_with(tool: Scanner, w: u16, h: u16, lens: bool) -> App {
+pub(super) fn lens_app_with(tool: Scanner, w: u16, h: u16) -> App {
     let mut app = App::sized(w, h);
     app.install(Box::new(tool));
     app.act(Action::SelectTab(ToolId::Scanner.tab()));
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    app.lens();
     app
 }
 
@@ -578,7 +573,7 @@ fn with_form(edit: impl FnOnce(&mut RerunForm)) -> Scanner {
 
 #[test]
 fn snapshot_rerun_form_lens_80x24_mock_4() {
-    let mut app = lens_app_with(with_form(|_| {}), 80, 24, true);
+    let mut app = lens_app_with(with_form(|_| {}), 80, 24);
     app.settle();
     insta::assert_snapshot!("q5_form_lens_80x24", app.screen());
 }
@@ -589,7 +584,7 @@ fn snapshot_rerun_form_changed_fields() {
         f.max = "5".into();
         f.focus = Field::MaxRequests;
     };
-    let mut app = lens_app_with(with_form(edit), 80, 24, true);
+    let mut app = lens_app_with(with_form(edit), 80, 24);
     app.settle();
     insta::assert_snapshot!("q5_form_changed_80x24", app.screen());
     insta::assert_snapshot!(
@@ -604,17 +599,17 @@ fn snapshot_rerun_form_changed_fields() {
         f.max = "60".into();
         f.calibrate = false;
     });
-    let mut wide = lens_app_with(wide, 120, 40, true);
+    let mut wide = lens_app_with(wide, 120, 40);
     wide.settle();
     insta::assert_snapshot!("q5_form_lens_120x40", wide.screen());
 }
 
 #[test]
-fn snapshot_rerun_form_classic_80x24_with_a_dropdown() {
-    let mut app = lens_app_with(with_form(|f| f.focus = Field::Point), 80, 24, false);
+fn snapshot_rerun_form_80x24_with_a_dropdown() {
+    let mut app = lens_app_with(with_form(|f| f.focus = Field::Point), 80, 24);
     app.act(Action::Confirm);
     app.settle();
-    insta::assert_snapshot!("q5_form_picker_classic_80x24", app.screen());
+    insta::assert_snapshot!("q5_form_picker_80x24", app.screen());
 }
 
 // ---------------------------------------------------------------------------
@@ -629,7 +624,7 @@ fn form_open(app: &App) -> bool {
 
 #[test]
 fn keys_open_the_form_and_its_buttons_close_it() {
-    let mut app = lens_app_with(q5_tool(), 80, 24, true);
+    let mut app = lens_app_with(q5_tool(), 80, 24);
     app.keys("shift+r");
     assert!(form_open(&app), "shift+r opens the form");
     assert!(app.screen().contains("Rerun scan"));
@@ -651,7 +646,7 @@ fn keys_open_the_form_and_its_buttons_close_it() {
 
 #[test]
 fn clicks_focus_fields_open_dropdowns_and_pick() {
-    let mut app = lens_app_with(with_form(|_| {}), 80, 24, true);
+    let mut app = lens_app_with(with_form(|_| {}), 80, 24);
     let (x, y) = app.find_text("Shared cookies");
     app.click(x, y);
     assert!(
@@ -680,7 +675,7 @@ fn clicks_focus_fields_open_dropdowns_and_pick() {
 /// field is part of the form, not a label to select first).
 #[test]
 fn a_click_on_a_dropdown_row_opens_its_picker() {
-    let mut app = lens_app_with(with_form(|_| {}), 80, 24, true);
+    let mut app = lens_app_with(with_form(|_| {}), 80, 24);
     let (x, y) = app.find_text("Recipe");
     app.click(x, y);
     let screen = app.screen();
@@ -689,7 +684,7 @@ fn a_click_on_a_dropdown_row_opens_its_picker() {
 
 #[test]
 fn the_right_click_menu_offers_the_task_actions() {
-    let mut app = lens_app_with(q5_tool(), 120, 40, true);
+    let mut app = lens_app_with(q5_tool(), 120, 40);
     let (x, y) = app.find_text("▸   1 ✓ Reflected");
     app.right_click(x, y).settle();
     let actions = match &app.state.overlay {
@@ -943,7 +938,7 @@ fn a_reloaded_task_with_issues_says_its_rows_are_in_traffic() {
         "{screen}"
     );
     // A click on the line opens the rows in Traffic.
-    let mut app = lens_app_with(q5_tool(), 80, 24, false);
+    let mut app = lens_app_with(q5_tool(), 80, 24);
     let (x, y) = app.find_text("Open them");
     app.click(x, y);
     assert_eq!(app.active(), ToolId::Logger, "{}", app.screen());
@@ -1029,18 +1024,16 @@ fn the_parent_reference_stays_whole_and_point_keeps_its_gap() {
 /// with the intercept state and its keys from the live keymap.
 #[test]
 fn the_form_status_line_reads_like_mock_4() {
-    for lens in [true, false] {
-        let mut app = lens_app_with(with_form(|_| {}), 80, 24, lens);
-        app.settle();
-        let screen = app.screen();
-        let status = screen.lines().last().unwrap_or_default().to_owned();
-        assert!(status.starts_with(" Rerun scan │"), "{status}");
-        assert!(status.contains("Intercept"), "{status}");
-        assert!(status.contains("next field"), "{status}");
-        assert!(status.contains(" run"), "{status}");
-        assert!(status.contains("Esc cancel"), "{status}");
-        assert!(!status.contains("Scanner ›"), "{status}");
-    }
+    let mut app = lens_app_with(with_form(|_| {}), 80, 24);
+    app.settle();
+    let screen = app.screen();
+    let status = screen.lines().last().unwrap_or_default().to_owned();
+    assert!(status.starts_with(" Rerun scan │"), "{status}");
+    assert!(status.contains("Intercept"), "{status}");
+    assert!(status.contains("next field"), "{status}");
+    assert!(status.contains(" run"), "{status}");
+    assert!(status.contains("Esc cancel"), "{status}");
+    assert!(!status.contains("Scanner ›"), "{status}");
 }
 
 /// The Bench has one Scanner row with the task count, however many tasks
@@ -1051,7 +1044,7 @@ fn the_bench_has_one_scanner_row_and_the_tool_lists_the_rerun() {
     use crate::tools::Marks;
     let tool = q5_tool();
     assert_eq!(tool.bench_count(), 4);
-    let mut app = lens_app_with(q5_tool(), 160, 40, true);
+    let mut app = lens_app_with(q5_tool(), 160, 40);
     app.settle();
     let screen = app.screen();
     let rail: Vec<String> = screen
@@ -1112,7 +1105,7 @@ fn an_edited_target_stays_visible_with_its_scope_and_mark() {
             f.env.scope = scope;
             f.focus = Field::Target;
         });
-        let mut app = lens_app_with(tool, 80, 24, true);
+        let mut app = lens_app_with(tool, 80, 24);
         app.settle();
         let screen = app.screen();
         let row = target_row(&screen);
@@ -1130,7 +1123,7 @@ fn an_edited_target_stays_visible_with_its_scope_and_mark() {
         f.env.scope = ScopeState::Out;
         f.focus = Field::Target;
     });
-    let mut app = lens_app_with(tool, 80, 24, true);
+    let mut app = lens_app_with(tool, 80, 24);
     app.settle();
     let row = target_row(&app.screen());
     assert!(row.contains("out of scope"), "{row}");

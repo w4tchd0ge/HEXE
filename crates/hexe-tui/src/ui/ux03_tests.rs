@@ -27,7 +27,9 @@ fn anchor_xs(app: &App) -> Vec<Option<u16>> {
 }
 
 /// (a) The three anchors sit at the same x with no toast, a short toast,
-/// a long toast, a link toast and the start-up note, at every width.
+/// a long toast, a link toast and the start-up note, at every width. QA-2737
+/// (ST0.b1): except where a toast of at most 48 cells would be cut: it then
+/// shows whole and the cluster gives way (`Space menu` first).
 #[test]
 fn a_toast_never_moves_an_anchor() {
     for (w, h) in [(80, 24), (100, 30), (120, 40), (160, 45)] {
@@ -44,7 +46,16 @@ fn a_toast_never_moves_an_anchor() {
         for text in toasts {
             app.request(AppRequest::ToastWithKeys(text.clone(), ToastLevel::Info));
             app.settle();
-            assert_eq!(anchor_xs(&app), base, "{w}: {text}\n{}", app.screen());
+            let shown = app.state.toast.as_ref().map(|t| t.text.clone());
+            let last = app.screen().lines().last().unwrap_or_default().to_owned();
+            if anchor_xs(&app) != base {
+                let shown = shown.unwrap_or_default();
+                assert!(
+                    unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 48
+                        && last.contains(&shown),
+                    "{w}: {text} moved an anchor and is not whole: {last}"
+                );
+            }
             app.state.toast = None;
             app.state.dirty = true;
             app.settle();

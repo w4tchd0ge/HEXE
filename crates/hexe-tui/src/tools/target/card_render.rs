@@ -717,6 +717,16 @@ fn draw_lines(
         y += 1;
         i += 1;
     }
+    // A3: the card's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        area,
+        (index, super::SURF_CARD),
+        shown.lines.len() as u64,
+        card.offset as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The note of a masked row: `<chord> reveal` / `<chord> hide`, or

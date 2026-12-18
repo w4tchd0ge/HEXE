@@ -344,18 +344,6 @@ pub fn is_self_traffic_request(host: &str, path: &[u8]) -> bool {
     })
 }
 
-/// True if an enabled exclude rule of `scope` matches this request (its
-/// host, port, protocol and path, as the scope reads every URL).
-fn excluded(scope: &Scope, target: &Target, request: &HttpMessage) -> bool {
-    let path = String::from_utf8_lossy(request.path().unwrap_or(b"/"));
-    scope.url_status(&UrlParts::new(
-        target.scheme,
-        &target.host,
-        target.port,
-        &path,
-    )) == ScopeStatus::Excluded
-}
-
 /// The rule table (module docs) for a request to `target`. Case 1 (host
 /// `hexe`) is answered by the proxy before any hook runs.
 pub fn decide(
@@ -364,6 +352,25 @@ pub fn decide(
     own: &OwnListeners,
     target: &Target,
     request: &HttpMessage,
+) -> Verdict {
+    decide_path(
+        scope,
+        block_out_of_scope,
+        own,
+        target,
+        request.path().unwrap_or(b"/"),
+    )
+}
+
+/// [`decide`] for a request to `target` with request-line path `path`
+/// (the rule never reads more of a request): Hexglass's `scope.check`
+/// answers what this browser would do with a URL without a request.
+pub fn decide_path(
+    scope: &Scope,
+    block_out_of_scope: bool,
+    own: &OwnListeners,
+    target: &Target,
+    path: &[u8],
 ) -> Verdict {
     if own.reached_by_host(&target.host, target.port) {
         return Verdict::Refuse(Refusal::OwnPort);
@@ -374,20 +381,22 @@ pub fn decide(
     }
     // Case 4 before the scope: the browser's own background traffic is
     // never forwarded, in scope or not (see the module docs).
-    if is_self_traffic_request(&target.host, request.path().unwrap_or(b"/")) {
+    if is_self_traffic_request(&target.host, path) {
         return Verdict::Refuse(Refusal::SelfTraffic);
     }
-    if scope.request_in_scope(target, request) {
+    if scope.target_in_scope(target, path) {
         return Verdict::Allow;
     }
+    let text = String::from_utf8_lossy(path);
+    let url = UrlParts::new(target.scheme, &target.host, target.port, &text);
     // Case 6 (QA-2904): an exclude rule binds this browser whatever the
     // out-of-scope switch says, with or without an include rule.
-    if excluded(scope, target, request) {
+    if scope.url_status(&url) == ScopeStatus::Excluded {
         return Verdict::Refuse(Refusal::Excluded);
     }
     // No scope is not a refusal (2026-11-20): with no include rule every
     // site, this machine and the local network included, is allowed.
-    if block_out_of_scope && !scope.request_in_scope_or_everything(target, request) {
+    if block_out_of_scope && !scope.in_scope_or_everything(&url) {
         return Verdict::Refuse(Refusal::OutOfScope);
     }
     Verdict::Allow
@@ -737,6 +746,12 @@ impl ManagedHooks {
     fn blocks(&self) -> bool {
         self.block.load(Ordering::Relaxed)
     }
+
+    /// What this rule would do now with a request to `target` and `path`
+    /// ([`decide_path`] with the live scope, switch and own listeners).
+    pub fn verdict_for(&self, target: &Target, path: &[u8]) -> Verdict {
+        decide_path(&self.scope.get(), self.blocks(), &self.own, target, path)
+    }
 }
 
 /// The message of a connect-time refusal (HEXE's `403` error page).
@@ -1055,6 +1070,40 @@ mod tests {
             decide(&excludes, true, &own, &https("admin.test"), &r),
             Verdict::Refuse(Refusal::Excluded)
         );
+    }
+
+    /// BX4: `decide_path` (Hexglass's `scope.check`) answers exactly as
+    /// `decide` for the same request line, for every case of the table.
+    #[test]
+    fn decide_path_is_decide_without_a_request() {
+        let shop = scoped("shop.test");
+        let excl = Scope::new().exclude(ScopeRule::host("admin.test").unwrap());
+        let own = OwnListeners::default();
+        own.set(vec![sa("127.0.0.1:8080")]);
+        for path in ["/", "/x?a=1", "/../admin"] {
+            let r = HttpMessage::request(
+                format!("GET {path} HTTP/1.1\r\nHost: x\r\n\r\n").into_bytes(),
+            );
+            for s in [&shop, &excl, &Scope::new()] {
+                for block in [false, true] {
+                    for t in [
+                        https("shop.test"),
+                        https("cdn.example"),
+                        https("admin.test"),
+                        https("update.googleapis.com"),
+                        at("127.0.0.1", 8080),
+                        at("169.254.169.254", 80),
+                    ] {
+                        let p = r.path().unwrap_or(b"/").to_vec();
+                        assert_eq!(
+                            decide_path(s, block, &own, &t, &p),
+                            decide(s, block, &own, &t, &r),
+                            "{t:?} {path} {block}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// Playtest B2 / QA-2904 (user decision 2026-12-13): an exclude rule

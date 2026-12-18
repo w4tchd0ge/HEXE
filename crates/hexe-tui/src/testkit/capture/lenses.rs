@@ -95,14 +95,6 @@ fn map_creds(app: &mut App) {
     app.act(LensView::Creds.action());
 }
 
-fn services_classic(app: &mut App) {
-    app.classic();
-    app.install(Box::new(
-        crate::tools::target::tests::services_host_selected(),
-    ));
-    app.act(Action::SelectTab(ToolId::Target.tab()));
-}
-
 fn findings_empty(app: &mut App) {
     app.act(Lens::Findings.go_action());
 }
@@ -206,12 +198,6 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("map", "row-menu", "map-menu", map_menu),
         sc("map", "scope", "map-scope", map_scope),
         sc("map", "creds", "map-creds", map_creds),
-        sc(
-            "target",
-            "services-classic",
-            "target-services-classic",
-            services_classic,
-        ),
         sc("findings", "empty", "findings", findings_empty),
         sc("findings", "list", "findings", findings_list),
         sc("findings", "detail-evidence", "findings", findings_detail),

@@ -37,4 +37,4 @@
 ─ Pending · 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
  ▸  1 ← 200     http://example.com/a                                                                            22:13:21
 
- Held │ Intercept on · 1 pending  1:1   Content-Type says Text, body …  ^F forward · ^G go to · ^P palette · M-; menu
+ Held │ Intercept on · 1 pending  1:1   Content-Type says T…  ^F forward · ^D drop · ^G go to · ^P palette · M-; menu

@@ -12,11 +12,11 @@ use hexe_core::sitemap::ScopeView;
 use super::*;
 use crate::dialog::Button;
 use crate::engine::actions::ActionsReply;
-use crate::menu::{Entry, MenuTarget};
+use crate::menu::Entry;
 use crate::tools::target::scan::{self, Nmap};
 use crate::tools::target::services::fixture;
 
-const NMAP: &str = "/usr/bin/nmap";
+pub(super) const NMAP: &str = "/usr/bin/nmap";
 
 fn rule(spec: &str) -> ScopeRule {
     ScopeRule::host(spec).unwrap()
@@ -24,7 +24,7 @@ fn rule(spec: &str) -> ScopeRule {
 
 /// The fixture hosts on the Services view, with `scope` as the engine's
 /// and the tree's.
-fn services(api: &Fake, scope: Scope) -> Target {
+pub(super) fn services(api: &Fake, scope: Scope) -> Target {
     *api.scope.borrow_mut() = scope.clone();
     let mut t = Target {
         view: View::Services,
@@ -39,7 +39,7 @@ fn services(api: &Fake, scope: Scope) -> Target {
     t
 }
 
-fn lab_scope() -> Scope {
+pub(super) fn lab_scope() -> Scope {
     Scope::new()
         .include(rule("192.0.2.0/24"))
         .include(rule("app.test"))
@@ -55,7 +55,7 @@ fn form(t: &Target) -> &scan::ScanForm {
     }
 }
 
-fn dialogs(reqs: &[AppRequest]) -> Vec<&crate::dialog::Dialog> {
+pub(super) fn dialogs(reqs: &[AppRequest]) -> Vec<&crate::dialog::Dialog> {
     reqs.iter()
         .filter_map(|r| match r {
             AppRequest::Confirm(d) => Some(d.as_ref()),
@@ -91,7 +91,12 @@ fn present() -> Availability {
     }
 }
 
-fn answer(t: &mut Target, api: &Fake, d: &crate::dialog::Dialog, yes: bool) -> Vec<AppRequest> {
+pub(super) fn answer(
+    t: &mut Target,
+    api: &Fake,
+    d: &crate::dialog::Dialog,
+    yes: bool,
+) -> Vec<AppRequest> {
     let mut cx = cx_at(Instant::now());
     t.on_dialog_with(d.id, yes, Some(api), &mut cx);
     cx.take_requests()
@@ -114,7 +119,10 @@ fn the_form_starts_with_the_scope_hosts_and_says_what_it_skipped() {
     assert!(!warn);
     assert_eq!(line, "From scope · 4 include rules · 2 left out: *.corp.test (wildcard), 198.51.100.0/30 (has an excluded address)");
     // nmap is looked up as the form opens.
-    assert_eq!(api.calls(), vec![Call::Presence("nmap".to_owned())]);
+    assert_eq!(
+        super::tree_calls(&api),
+        vec![Call::Presence("nmap".to_owned())]
+    );
     assert_eq!(f.selected().name, "Quick (top 1000)");
 }
 
@@ -406,15 +414,10 @@ fn the_udp_profile_warns_without_root() {
 // ---- Rescan host ▸ --------------------------------------------------------------------------
 
 fn select_host(t: &mut Target, id: i64) {
-    let i = t
-        .services
-        .rows()
-        .iter()
-        .position(|r| {
-            r.key == crate::tools::target::services::Key::Host(hexe_core::assets::HostId(id))
-        })
-        .unwrap();
-    t.services.select(i);
+    super::s3::select_svc_key(
+        t,
+        crate::tools::target::services::Key::Host(hexe_core::assets::HostId(id)),
+    );
 }
 
 fn rescan(m: &crate::menu::Menu) -> &crate::menu::Submenu {
@@ -432,7 +435,7 @@ fn the_host_menu_rescans_the_host_with_each_profile() {
     let api = Fake::default();
     let mut t = services(&api, lab_scope());
     select_host(&mut t, 1);
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = super::s3::r_menu(&mut t, Some(&api));
     let sub = rescan(&m);
     let rows: Vec<(String, Option<&str>)> = sub
         .entries
@@ -466,7 +469,7 @@ fn rescan_rows_say_when_nmap_is_missing_and_still_explain() {
     let mut t = services(&api, lab_scope());
     t.scans.nmap = Nmap::Missing("brew install nmap".to_owned());
     select_host(&mut t, 2);
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = super::s3::r_menu(&mut t, Some(&api));
     let sub = rescan(&m);
     assert!(sub
         .entries
@@ -491,8 +494,13 @@ fn the_view_menu_and_the_palette_offer_scan_with_nmap() {
         view: View::Services,
         ..Target::default()
     };
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-    assert_eq!(m.entries()[0].label(), "Scan with nmap…");
+    // The lens's Space menu (no Services view menu: nothing selected
+    // opens no row menu) and the palette.
+    use crate::tools::LensData as _;
+    assert_eq!(
+        t.space_tool_rows().first(),
+        Some(&(Action::Target(TargetCmd::ServicesScan), "scan with nmap…"))
+    );
     assert!(TargetCmd::all().contains(&TargetCmd::ServicesScan));
     assert_eq!(TargetCmd::ServicesScan.meta().0, "target.services.scan");
     // From the Site map view it switches to Services.
@@ -515,48 +523,6 @@ fn empty_app(w: u16, h: u16) -> App {
     );
     app.settle();
     app
-}
-
-#[test]
-fn the_empty_state_has_both_buttons_and_n_opens_the_form() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut app = empty_app(w, h);
-        app.classic();
-        let screen = app.screen();
-        // The two buttons are the way to act; the old text lines that
-        // repeated them are gone (L1/L4).
-        assert!(!screen.contains("Scan with nmap · n"), "{screen}");
-        assert!(!screen.contains("Or run nmap from Tools"), "{screen}");
-        assert!(!screen.contains("hosts land here"), "{screen}");
-        assert!(
-            screen.contains("[ Scan with nmap… ]  [ Import scan… ]"),
-            "{screen}"
-        );
-        assert_screen!(app, "target_l9_empty");
-        app.keys("n");
-        assert!(app.screen().contains(scan::NO_INCLUDE), "{}", app.screen());
-        assert_screen!(app, "target_l9_scan_form");
-        app.keys("esc");
-        // The button opens it too.
-        let (x, y) = app.find_text("[ Scan with nmap… ]");
-        app.click(x + 2, y);
-        assert!(app.screen().contains("Scan with nmap"), "{}", app.screen());
-        assert!(app.screen().contains("-sC -sV"), "{}", app.screen());
-        // A click on a profile row picks it; Cancel closes the form.
-        let (px, py) = app.find_text("All TCP ports");
-        app.click(px, py);
-        assert!(app.screen().contains("▸ All TCP ports"), "{}", app.screen());
-        let (cx, cy) = app.find_text("[ Cancel ]");
-        app.click(cx + 2, cy);
-        assert!(!app.screen().contains("[ Review ]"), "{}", app.screen());
-    }
-    // A narrow pane stacks the buttons.
-    let mut app = empty_app(60, 16);
-    app.classic();
-    let screen = app.screen();
-    assert!(screen.contains("[ Scan with nmap… ]"), "{screen}");
-    assert!(screen.contains("[ Import scan… ]"), "{screen}");
 }
 
 /// QA-370: while the Scan with nmap… form is open, the empty state behind
@@ -611,24 +577,6 @@ fn snapshots_the_form_and_the_confirm() {
         assert_screen!(app, "target_l9_confirm");
         app.keys("esc");
         assert!(!app.screen().contains("Run nmap"), "{}", app.screen());
-    }
-}
-
-#[test]
-fn snapshots_the_rescan_menu() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut app = lab_app(w, h);
-        app.classic();
-        let (x, y) = app.find_text("192.0.2.10");
-        app.click(x, y);
-        app.right_click(x, y);
-        let (rx, ry) = app.find_text("Rescan host");
-        app.click(rx + 1, ry);
-        let screen = app.screen();
-        assert!(screen.contains("-sV -T4 --top-ports 1000"), "{screen}");
-        assert!(screen.contains("UDP top 100 (root)"), "{screen}");
-        assert_screen!(app, "target_l9_rescan_menu");
     }
 }
 

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
+assertion_line: 98
+expression: screen
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
+   #▲ Method Path                                Status  Size      Type  Time   
+▸  11 POST   /api/v1/cart                           201   193 ▎    json  0 ms  ▀
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01 500   264 ▎    text  0 ms  ▀
+   13 GET    /admin                                 401   216 ▎    html  0 ms  ▀
+   14 GET    /search?q=%3Cscript%3E&sort=price      200  2852 ███  html  0 ms  ▀
+   15 PUT    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
+   16 DELETE /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
+   17 GET    /favicon.ico                           404   182 ▎    html  0 ms  ▀
+   18 GET    /api/v1/orders                         200  2299 ██▍  json  0 ms  ▀
+   19 GET    /account                               200   441 ▌    html  0 ms  ▀
+   20 GET    /search?q=shoes&sort=name&page=2       200  2844 ███  html  0 ms  ▀
+─ Request · 275 B ──── brief  raw  hex ─│─ Response · 193 B ─ raw  hex  render ─
+  1 POST /api/v1/cart HTTP/1.1         █│  1 HTTP/1.1 201 Created              █
+  2 Host: 127.0.0.1:9000               █│  2 Server: BaseHTTP/0.6 Python/3.13.1█
+  3 User-Agent: Mozilla/5.0 (X11; Linux█│    8                                 █
+     x86_64) Firefox/131.0             █│  3 Date: Wed, 18 Nov 2026 13:46:10 GM█
+  4 Accept: */*                        █│    T                                 █
+  5 Proxy-Connection: Keep-Alive       ││  4 Content-Type: application/json    █
+  6 Cookie: sid=c0ffee1234             ││  5 Content-Length: 24                │
+  7 Content-Type: application/json     ││  6 Server: shopd/2.4                 │
+  8 Content-Length: 45                 ││  7                                   │
+ 11/20       Traffic: pair at the bottom · this session · ^G go to · ^P palette

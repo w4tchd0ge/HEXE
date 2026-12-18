@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="req-qc-new">
+<title>req-qc-new</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM72 19h9v19h-9zM216 19h864v19h-864zM198 209h684v19h-684zM198 228h126v19h-126zM684 228h198v19h-198zM198 247h684v19h-684zM198 266h126v19h-126zM684 266h198v19h-198zM198 285h684v152h-684zM198 437h252v19h-252zM513 437h369v19h-369zM198 456h684v19h-684zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M81 19h135v19h-135zM441 57h45v19h-45zM162 76h36v19h-36z"/>
+<path fill="#ff8c42" d="M0 19h72v19h-72zM9 38h72v19h-72zM450 437h63v19h-63z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM477 7.125h9v11.875h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM544 57h1v152h-1zM0 66h9v1h-9zM162 66h216v1h-216zM531 66h9v1h-9zM549 66h9v1h-9zM648 66h432v1h-432zM544 475h1v190h-1zM175 665h1v19h-1zM319 665h1v19h-1z"/>
+<path fill="#d8dce3" d="M324 245h360v1h-360zM324 283h360v1h-360z"/>
+<path fill="#ff8c42" d="M201 217h3v250h-3zM201 217h6v3h-6zM450 217h429v3h-429zM876 217h3v250h-3zM201 464h678v3h-678z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">intercept off</text>
+<text x="153" y="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">held 0</text>
+<text x="234" y="14" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0.0 Mb/s</text>
+<text x="522" y="14" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ram 196 MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18:56</text>
+<text x="9" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Recast</text>
+<text x="72" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="90" y="33" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">1 GET /search</text>
+<text x="225" y="33" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#4a505c">to http://127.0.0.1:9000</text>
+<text x="9" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">[ Cast ]</text>
+<text x="711" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Group… ]</text>
+<text x="819" y="52" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Cast Settings ]</text>
+<text x="990" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ + New ]</text>
+<text x="18" y="71" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Request · 287 B</text>
+<text x="387" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">brief</text>
+<text x="450" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="495" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="567" y="71" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Response</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="36" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="72" y="90" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/search?q=hexe&amp;sort=name&amp;page=1 HTTP/1.1</text>
+<text x="18" y="109" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2 Host: 127.0.0.1:9000</text>
+<text x="18" y="128" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0</text>
+<text x="18" y="166" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4 Accept: text/html,application/xhtml+xml,application/xml;</text>
+<text x="36" y="185" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">q=0.9,*/*;q=0.8</text>
+<text x="18" y="204" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5 Proxy-Connection: Keep-Alive</text>
+<text x="18" y="223" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6 Cookie: sid=demo-0</text>
+<text x="216" y="223" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">New Cast</text>
+<text x="297" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">→</text>
+<text x="315" y="223" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">127.0.0.1:9000</text>
+<text x="18" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7</text>
+<text x="216" y="242" textLength="36" lengthAdjust="spacingAndGlyphs">Name</text>
+<text x="324" y="242" textLength="99" lengthAdjust="spacingAndGlyphs">Test values</text>
+<text x="18" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8</text>
+<text x="216" y="261" textLength="72" lengthAdjust="spacingAndGlyphs">Payloads</text>
+<text x="324" y="261" textLength="72" lengthAdjust="spacingAndGlyphs">‹ list ›</text>
+<text x="216" y="280" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Items</text>
+<text x="324" y="280" textLength="207" lengthAdjust="spacingAndGlyphs">value-1,value-2,value-3</text>
+<text x="216" y="299" textLength="54" lengthAdjust="spacingAndGlyphs">Insert</text>
+<text x="324" y="299" textLength="99" lengthAdjust="spacingAndGlyphs">‹ replace ›</text>
+<text x="216" y="318" textLength="72" lengthAdjust="spacingAndGlyphs">Encoding</text>
+<text x="324" y="318" textLength="99" lengthAdjust="spacingAndGlyphs">‹ context ›</text>
+<text x="216" y="337" textLength="54" lengthAdjust="spacingAndGlyphs">Encode</text>
+<text x="324" y="337" textLength="36" lengthAdjust="spacingAndGlyphs">none</text>
+<text x="378" y="337" textLength="198" lengthAdjust="spacingAndGlyphs">‹ + url-encode-key › [</text>
+<text x="576" y="337" textLength="9" lengthAdjust="spacingAndGlyphs">−</text>
+<text x="585" y="337" textLength="9" lengthAdjust="spacingAndGlyphs">]</text>
+<text x="216" y="356" textLength="36" lengthAdjust="spacingAndGlyphs">Save</text>
+<text x="324" y="356" textLength="126" lengthAdjust="spacingAndGlyphs">‹ don't save ›</text>
+<text x="882" y="375" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">e request</text>
+<text x="216" y="394" textLength="387" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">3 requests · first: value-1 · last: value-3</text>
+<text x="216" y="413" textLength="423" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Comma-separated · \, is a comma, \\ a backslash</text>
+<text x="216" y="432" textLength="423" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter next field · Shift+Tab back · Esc cancels</text>
+<text x="450" y="451" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Run ]</text>
+<text x="540" y="451" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Cancel ]</text>
+<text x="9" y="679" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Recast</text>
+<text x="72" y="679" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">› New Cast</text>
+<text x="189" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept off</text>
+<text x="333" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="351" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example</text>
+</g>
+<rect x="531" y="266" width="2" height="19" fill="#d8dce3" shape-rendering="crispEdges"/>
+</svg>

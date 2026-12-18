@@ -11,7 +11,7 @@
                             No WebSocket messages yet
              Open a page that uses WebSockets through 127.0.0.1:8080
                   Shift+F10 menu · intercept WebSocket messages
-                            Alt+Shift+H HTTP history
+                           Alt+Shift+H Traffic › proxy
 
 
 
@@ -21,4 +21,4 @@
 
 
 
- Traffic │ Intercept off        Enter open · ^G go to · ^P palette · Space menu
+ Traffic │ Intercept off          / filter · ^G go to · ^P palette · Space menu

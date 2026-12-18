@@ -1,10 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1478
+assertion_line: 1482
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Signals ▾ oracle ▾  │ Interactions 4  Payloads 2                               
+ Signals ▾ oracle ▾  │ Payloads 2 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]      
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ━ ▸ Payloads · 2 ━━━━━━━━━━━━ Shift+drag selects text for your terminal's copy ━
  Custom data: bad-data                                                          

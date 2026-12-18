@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 662
+assertion_line: 660
 expression: app.screen()
 ---
-‹  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice      
-┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ────────────────────────────────────────────┐
-┃▸ ● ENABLED  Demo                          ┃│Demo                                                 │
-┃                                           ┃│id       hexe.demo                                   │
-┃                                           ┃│version  1.0  api      1.0                           │
-┃                                           ┃│source   native  state    ENABLED                    │
-┃                                           ┃│surfaces settings                                    │
-┃                                           ┃│settings 1 field · open                              │
-┃                                           ┃│stored   project 12 keys · 3.4 KiB · user 0 keys     │
-┃                                           ┃│         [ Delete project… ]  [ Delete user… ]       │
-┃                                           ┃│                                                     │
-┃                                           ┃│Demo sample                                          │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└─────────────────────────────────────────────────────┘
- Extensions │ 127.0.0.1:8080 · Intercept off   l load · e enable · x unload · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Extensions ▾                                                                                       
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
+▸ ● ENABLED  Demo                            │Demo                                                  
+                                             │id       hexe.demo                                    
+                                             │version  1.0  api      1.0                            
+                                             │source   native  state    ENABLED                     
+                                             │surfaces settings                                     
+                                             │settings 1 field · open                               
+                                             │stored   project 12 keys · 3.4 KiB · user 0 keys      
+                                             │         [ Delete project… ]  [ Delete user… ]        
+                                             │                                                      
+                                             │Demo sample                                           
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+ Extensions │ Intercept off       l load · e enable · x unload · ^G go to · ^P palette · Space menu

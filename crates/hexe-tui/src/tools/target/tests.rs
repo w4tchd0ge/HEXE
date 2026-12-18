@@ -12,8 +12,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use hexe_core::history::{
-    EntryTimings, Highlight, HistoryCursor, HistoryId, HistoryOutcome, HistoryQuery, HistoryRecord,
-    HistorySummary, HistoryTally, MimeKind, ToolSource,
+    EntryTimings, Highlight, HistoryCursor, HistoryId, HistoryOutcome, HistoryQuery,
+    HistorySummary, MimeKind, ToolSource,
 };
 use hexe_core::http::HttpMessage;
 use hexe_core::net::Scheme;
@@ -27,7 +27,6 @@ use crate::engine::EngineNotice;
 use crate::keymap::chord::Key;
 use crate::keymap::{KeyChord, Mods};
 use crate::testkit::{assert_screen, App, RealEngine};
-use crate::tools::proxy::table::NodeFilter;
 use crate::tools::tab::TabId;
 use crate::tools::Modal as _;
 use crate::tools::{AppRequest, Handled, Lifecycle, ToolCx, ToolId};
@@ -114,26 +113,34 @@ fn loaded() -> Target {
     t
 }
 
-/// The visible rows: indent, `+`/`-` for collapsed/expanded, the label.
+/// The Map's visible rows: indent, `+`/`-` for collapsed/expanded, the
+/// label.
 fn outline(t: &Target) -> Vec<String> {
-    t.tree
+    t.surface
         .rows()
         .iter()
         .map(|r| {
-            let n = t.tree.map().node(r.id).unwrap();
             let arrow = match (r.has_children, r.expanded) {
                 (true, true) => "- ",
                 (true, false) => "+ ",
                 _ => "  ",
             };
-            format!("{}{arrow}{}", "  ".repeat(usize::from(r.depth)), n.label())
+            format!("{}{arrow}{}", "  ".repeat(usize::from(r.depth)), r.label)
         })
         .collect()
 }
 
-fn selected_label(t: &Target) -> String {
-    let id = t.tree.selected_id().unwrap();
-    t.tree.map().node(id).unwrap().label().to_owned()
+/// The calls but the Map's own (its extras, U8): what the site map asked.
+fn tree_calls(api: &Fake) -> Vec<Call> {
+    let mut calls = api.calls();
+    calls.retain(|c| *c != Call::SurfaceExtras);
+    calls
+}
+
+/// The scope mark of the Site-map node labelled `label`.
+fn mark(t: &Target, label: &str) -> ScopeMark {
+    let id = node_labelled(t, label);
+    t.tree.map().node(id).unwrap().scope
 }
 
 // ---- fake engine ------------------------------------------------------------
@@ -203,6 +210,16 @@ pub(crate) enum Call {
     JobsList,
     /// U8: the surface extras were asked for.
     SurfaceExtras,
+    /// Playtest J1: a Map removal.
+    AssetsRemove(Vec<hexe_core::assets::RemoveTarget>),
+    /// Playtest J1: the restore of the last removal.
+    AssetsRestore,
+    AssetsRemovals,
+    AssetsLift(Option<i64>),
+    /// Playtest J2: a "Remove…" rule was counted.
+    RemoveCount(hexe_core::surface::entries::EntrySpec),
+    /// Playtest J2: a "Remove…" rule was run.
+    RemoveMatching(hexe_core::surface::entries::EntrySpec),
 }
 
 #[derive(Default)]
@@ -245,7 +262,7 @@ impl Fake {
     }
 }
 
-impl HistoryApi for Fake {
+impl crate::tools::proxy::HistoryApi for Fake {
     fn query(&self, q: HistoryQuery, _at: Option<HistoryCursor>) -> RequestId {
         self.push(Call::Query(q))
     }
@@ -359,6 +376,24 @@ impl TargetApi for Fake {
             (false, Some(ids)) => self.push(Call::AssetsReplaySome(service, ids)),
             (false, None) => self.push(Call::AssetsReplay(service)),
         }
+    }
+    fn assets_remove(&self, targets: Vec<hexe_core::assets::RemoveTarget>) -> RequestId {
+        self.push(Call::AssetsRemove(targets))
+    }
+    fn assets_restore(&self) -> RequestId {
+        self.push(Call::AssetsRestore)
+    }
+    fn assets_removals(&self) -> RequestId {
+        self.push(Call::AssetsRemovals)
+    }
+    fn assets_lift_removals(&self, removed_us: Option<i64>) -> RequestId {
+        self.push(Call::AssetsLift(removed_us))
+    }
+    fn assets_remove_count(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId {
+        self.push(Call::RemoveCount(spec))
+    }
+    fn assets_remove_matching(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId {
+        self.push(Call::RemoveMatching(spec))
     }
     fn assets_stop_replay(&self, service: hexe_core::assets::ServiceId) -> bool {
         self.push(Call::AssetsStopReplay(service));
@@ -533,202 +568,93 @@ fn notice(t: &mut Target, api: &Fake, n: EngineNotice) -> Vec<AppRequest> {
     cx.take_requests()
 }
 
-/// Selects the row whose label is `label`.
-fn select(t: &mut Target, label: &str) {
-    let i = t
-        .tree
-        .rows()
+/// The Site-map node labelled `label` (first in tree order).
+pub(super) fn node_labelled(t: &Target, label: &str) -> hexe_core::sitemap::NodeId {
+    let map = t.tree.map();
+    let mut stack: Vec<_> = map.roots().iter().rev().copied().collect();
+    while let Some(id) = stack.pop() {
+        let Some(n) = map.node(id) else { continue };
+        if n.label() == label {
+            return id;
+        }
+        stack.extend(n.children().iter().rev().copied());
+    }
+    panic!("{label} not on the map: {:?}", outline(t))
+}
+
+/// Selects Site-map node `id` as the lens does: on the Map's surface tree
+/// (built here with every node open), the path row of its origin and path,
+/// or an origin's service row, so the verbs act on it through the pins.
+pub(super) fn map_select(t: &mut Target, id: hexe_core::sitemap::NodeId) {
+    let map = t.tree.map();
+    let origin = map.origin_of(id).cloned().expect("an origin");
+    let path = map.path(id);
+    let root = map.node(id).is_some_and(|n| n.is_origin());
+    t.surface_open_all();
+    // A node inside a folded chain (`map.md` §3.2) is the chain's row: the
+    // row of the deepest node below it.
+    let folded = format!("{path}/");
+    let rows = t.surface.rows();
+    let on = |r: &super::surface::Row, exact: bool| match (&r.at, r.kind) {
+        (Some(at), _) if !root => {
+            (if exact {
+                at.path == path
+            } else {
+                at.path.starts_with(&folded)
+            }) && at.origins.contains(&origin)
+        }
+        (None, super::surface::RowKind::Service(..)) if root && exact => {
+            r.key.as_ref().is_some_and(|k| {
+                k.port == Some(origin.port)
+                    && t.surface
+                        .host_key_named(&origin.host)
+                        .is_some_and(|h| h.host == k.host)
+            })
+        }
+        _ => false,
+    };
+    let i = rows
         .iter()
-        .position(|r| t.tree.map().node(r.id).unwrap().label() == label)
-        .unwrap_or_else(|| panic!("{label} not shown: {:?}", outline(t)));
-    t.tree.select(i);
+        .position(|r| on(r, true))
+        .or_else(|| rows.iter().position(|r| on(r, false)))
+        .unwrap_or_else(|| {
+            panic!(
+                "{} {path:?} not on the Map: {:?}",
+                origin.label(),
+                t.surface
+                    .rows()
+                    .iter()
+                    .map(|r| &r.label)
+                    .collect::<Vec<_>>()
+            )
+        });
+    t.surface.select(i);
+    t.sync_pins();
+}
+
+/// Selects the Site-map node labelled `label` on the Map ([`map_select`]).
+fn select(t: &mut Target, label: &str) {
+    let id = node_labelled(t, label);
+    map_select(t, id);
 }
 
 // ---- tree -------------------------------------------------------------------
 
 #[test]
-fn keys_expand_collapse_and_walk_the_tree() {
-    let api = Fake::default();
-    let mut t = loaded();
-    assert_eq!(
-        outline(&t),
-        [
-            "+ https://cdn.test",
-            "+ https://shop.test",
-            "+ http://shop.test:8080"
-        ]
-    );
-    act(&mut t, &api, Action::ScrollDown);
-    act(&mut t, &api, Action::ScrollDown);
-    assert_eq!(selected_label(&t), "https://shop.test");
-    cmd(&mut t, &api, TargetCmd::Expand);
-    assert_eq!(
-        outline(&t),
-        [
-            "+ https://cdn.test",
-            "- https://shop.test",
-            "  + api",
-            "    missing",
-            "  + static",
-            "+ http://shop.test:8080"
-        ]
-    );
-    // Right again goes to the first child, then opens it.
-    cmd(&mut t, &api, TargetCmd::Expand);
-    assert_eq!(selected_label(&t), "api");
-    cmd(&mut t, &api, TargetCmd::Expand);
-    assert!(outline(&t).contains(&"      users".to_owned()));
-    // Left collapses, then goes to the parent.
-    cmd(&mut t, &api, TargetCmd::Collapse);
-    assert!(!outline(&t).contains(&"      users".to_owned()));
-    cmd(&mut t, &api, TargetCmd::Collapse);
-    assert_eq!(selected_label(&t), "https://shop.test");
-    // Enter toggles.
-    act(&mut t, &api, Action::Confirm);
-    assert_eq!(outline(&t).len(), 3);
-    act(&mut t, &api, Action::Confirm);
-    assert_eq!(outline(&t).len(), 6);
-    // Everything below; then collapse it all (selection to the origin).
-    cmd(&mut t, &api, TargetCmd::ExpandAll);
-    assert_eq!(outline(&t).len(), 9);
-    act(&mut t, &api, Action::ScrollBottom);
-    assert_eq!(selected_label(&t), "http://shop.test:8080");
-    act(&mut t, &api, Action::ScrollUp);
-    assert_eq!(selected_label(&t), "app.css");
-    cmd(&mut t, &api, TargetCmd::CollapseAll);
-    assert_eq!(outline(&t).len(), 3);
-    assert_eq!(selected_label(&t), "https://shop.test");
-    act(&mut t, &api, Action::ScrollTop);
-    assert_eq!(selected_label(&t), "https://cdn.test");
-}
-
-#[test]
-fn contents_follow_the_selected_item_and_send_its_rows() {
-    let api = Fake::default();
-    let mut t = loaded();
-    let t0 = Instant::now();
-    select(&mut t, "https://shop.test");
-    cmd(&mut t, &api, TargetCmd::Expand);
-    select(&mut t, "api");
-    t.sync(Some(&api), t0);
-    assert_eq!(
-        t.contents.node(),
-        Some(&NodeFilter {
-            scheme: Scheme::Https,
-            host: "shop.test".into(),
-            port: 443,
-            path: Some("/api".into()),
-        })
-    );
-    // Debounced: the query runs on the tick.
-    let mut cx = cx_at(t0 + Duration::from_secs(1));
-    let now = cx.now();
-    t.tree.tick(now);
-    t.contents.on_tick(now, Some(&api));
-    let _ = cx.take_requests();
-    let count = api
-        .calls()
-        .into_iter()
-        .find_map(|c| match c {
-            Call::Count(q) => Some(q),
-            _ => None,
-        })
-        .expect("counted");
-    assert_eq!(count.host.as_deref(), Some("shop.test"));
-    assert_eq!(count.path_prefix.as_deref(), Some("/api"));
-    assert_eq!((count.scheme, count.port), (Some(Scheme::Https), Some(443)));
-    // Answer the count and the page; select and load the first row.
-    let rows = vec![
-        shop(2, "/api/users?id=1&page=2", 200, MimeKind::Json),
-        shop(3, "/api/login", 302, MimeKind::Html),
-    ];
-    let tally = HistoryTally {
-        matched: 2,
-        total: 7,
-        last_id: Some(HistoryId(7)),
-        position: None,
-    };
-    let id = api.next.get();
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryCount {
-            request: id,
-            result: Ok(tally),
-        },
-    );
-    let page = api.next.get();
-    assert!(page > id, "a page was asked for");
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryPage {
-            request: page,
-            result: Ok(rows.clone()),
-            tally: Some(tally),
-        },
-    );
-    t.map_panes.set_focus(CONTENTS);
-    act(&mut t, &api, Action::ScrollDown);
-    let load = api.next.get();
-    assert_eq!(api.calls().last(), Some(&Call::Load(HistoryId(2))));
-    let rec = HistoryRecord {
-        summary: rows[0].clone(),
-        request: HttpMessage::request(
-            b"GET /api/users?id=1&page=2 HTTP/1.1\r\nHost: shop.test\r\n\r\n".to_vec(),
-        ),
-        response: Some(HttpMessage::response(
-            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{}".to_vec(),
-        )),
-    };
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryRecord {
-            request: load,
-            result: Ok(Some(Box::new(rec))),
-        },
-    );
-    let reqs = act(&mut t, &api, Action::SendToRecast);
-    assert!(
-        matches!(&reqs[..], [AppRequest::SendToRecast { target, .. }] if target.host == "shop.test"),
-        "{reqs:?}"
-    );
-    // H3 UX #6: the loaded row goes to Scry (request or response).
-    {
-        use crate::tools::ComparePart;
-        let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-        for a in [Action::SendToScry, Action::SendResponseToScry] {
-            assert!(m.item(&a).is_some_and(|i| i.disabled.is_none()), "{a:?}");
-        }
-        let req = t.compare_source(ComparePart::Request).unwrap();
-        assert!(req.label.starts_with("Target ") && req.label.ends_with(" · request"));
-        assert!(req.bytes.as_bytes().starts_with(b"GET /api/users"));
-        let resp = t.compare_source(ComparePart::Response).unwrap();
-        assert!(resp.bytes.as_bytes().starts_with(b"HTTP/1.1 200 OK"));
-    }
-    // Enter opens the request; Copy URL in the tree copies the item URL.
-    act(&mut t, &api, Action::Confirm);
-    assert_eq!(t.map_panes.focus(), REQUEST);
-    t.map_panes.set_focus(TREE);
-    let reqs = act(&mut t, &api, Action::CopyUrl);
-    assert!(
-        matches!(&reqs[..], [AppRequest::Copy { text, .. }] if text == "https://shop.test/api"),
-        "{reqs:?}"
-    );
-}
-
-#[test]
 fn filter_text_and_chips() {
     let api = Fake::default();
     let mut t = loaded();
+    t.surface_refresh();
+    let all = outline(&t);
     act(&mut t, &api, Action::Search);
     assert_eq!(
         t.focus_chain(),
         [
             Context::TextInput,
+            Context::MapTree,
             Context::List,
             Context::Sitemap,
+            Context::Services,
             Context::Target
         ]
     );
@@ -736,35 +662,42 @@ fn filter_text_and_chips() {
     // Matches show with what is above them, expanded.
     assert_eq!(
         outline(&t),
-        ["- https://shop.test", "  - api", "      login"]
+        [
+            "- shop.test",
+            "  - 443 https",
+            "    - /api",
+            "        login"
+        ]
     );
     // Esc restores the text the field opened with.
     act(&mut t, &api, Action::Cancel);
-    assert_eq!(outline(&t).len(), 3);
+    assert_eq!(outline(&t), all);
     assert!(t.filter.is_none());
     act(&mut t, &api, Action::Search);
     type_in(&mut t, &api, "shop");
     act(&mut t, &api, Action::Confirm);
     assert_eq!(t.tree.filter.text, "shop", "Enter keeps it");
-    assert_eq!(outline(&t).len(), 2);
+    let o = outline(&t);
+    assert!(o[0].ends_with("shop.test"), "{o:?}");
+    assert!(!o.iter().any(|l| l.ends_with("cdn.test")), "{o:?}");
     cmd(&mut t, &api, TargetCmd::Filter(TreeToggle::Clear));
-    assert_eq!(outline(&t).len(), 3);
+    assert_eq!(outline(&t), all);
     // Hide 404 and static.
-    select(&mut t, "https://shop.test");
-    cmd(&mut t, &api, TargetCmd::Expand);
+    t.surface_open_all();
     cmd(&mut t, &api, TargetCmd::Filter(TreeToggle::Hide404));
-    assert!(!outline(&t).iter().any(|l| l.ends_with("missing")));
+    assert!(!outline(&t).iter().any(|l| l.ends_with("/missing")));
     cmd(&mut t, &api, TargetCmd::Filter(TreeToggle::HideStatic));
     let o = outline(&t);
-    assert!(!o.iter().any(|l| l.ends_with("static")), "{o:?}");
+    assert!(!o.iter().any(|l| l.contains("static")), "{o:?}");
     assert!(
-        !o.iter().any(|l| l.ends_with("cdn.test")),
+        !o.iter().any(|l| l.ends_with("/lib.js")),
         "only a script: {o:?}"
     );
     // With no scope rules the scope chip hides nothing.
     cmd(&mut t, &api, TargetCmd::Filter(TreeToggle::Clear));
+    let open = outline(&t);
     cmd(&mut t, &api, TargetCmd::Filter(TreeToggle::InScope));
-    assert_eq!(outline(&t).len(), 6);
+    assert_eq!(outline(&t), open);
     // With a rule, only in-scope items and those above them.
     let rule = ScopeRule::host("shop.test")
         .unwrap()
@@ -772,7 +705,16 @@ fn filter_text_and_chips() {
         .unwrap();
     api.set_scope(Scope::new().include(rule));
     notice(&mut t, &api, EngineNotice::ScopeChanged);
-    assert_eq!(outline(&t), ["- https://shop.test", "  + api"]);
+    let o = outline(&t);
+    let labels: Vec<&str> = o
+        .iter()
+        .map(|l| l.trim_start_matches([' ', '+', '-']))
+        .collect();
+    assert_eq!(labels[..2], ["shop.test", "443 https"], "{o:?}");
+    assert!(labels.contains(&"/api"), "{o:?}");
+    for gone in ["cdn.test", "/missing", "/static/app.css", "/admin"] {
+        assert!(!labels.contains(&gone), "{gone}: {o:?}");
+    }
 }
 
 #[test]
@@ -837,16 +779,6 @@ fn add_and_exclude_from_the_tree_update_scope_and_marks() {
     assert_eq!(r.port.to_string(), "443");
     assert_eq!(r.path.to_string(), "re:/api(/.*)?", "the item, not /apis");
     // Marks follow: api in, its origin partial, the other origins out.
-    let mark = |t: &Target, l: &str| {
-        let id = t
-            .tree
-            .rows()
-            .iter()
-            .find(|r| t.tree.map().node(r.id).unwrap().label() == l)
-            .unwrap()
-            .id;
-        t.tree.map().node(id).unwrap().scope
-    };
     assert_eq!(mark(&t, "api"), ScopeMark::In);
     assert_eq!(mark(&t, "https://shop.test"), ScopeMark::Partial);
     assert_eq!(mark(&t, "https://cdn.test"), ScopeMark::Out);
@@ -907,23 +839,15 @@ fn scope_edits_without_an_engine_change_nothing() {
 
 #[test]
 fn the_item_menu_lists_scope_actions() {
+    // Nothing on the Map: no row, so no row menu.
+    let empty = Target::default();
+    assert!(empty.context_menu(&MenuTarget::Keyboard).is_none());
     let mut t = loaded();
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-    assert!(
-        !m.item(&Action::Target(TargetCmd::Include))
-            .unwrap()
-            .disabled
-            .is_none(),
-        "nothing selected"
-    );
     select(&mut t, "https://cdn.test");
     let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
     for a in [
         Action::Target(TargetCmd::Include),
-        Action::Target(TargetCmd::IncludeHost),
         Action::Target(TargetCmd::Exclude),
-        Action::Target(TargetCmd::ExcludeHost),
-        Action::CopyUrl,
     ] {
         assert!(m.item(&a).is_some_and(|i| i.disabled.is_none()), "{a:?}");
     }
@@ -936,18 +860,16 @@ fn the_item_menu_lists_scope_actions() {
     let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
     assert_eq!(disabled(&m, TargetCmd::RemoveFromScope), None);
     assert_eq!(disabled(&m, TargetCmd::UndoScope), None);
-    cmd(&mut t, &api, TargetCmd::Expand);
     select(&mut t, "lib.js");
     let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
     assert_eq!(
         disabled(&m, TargetCmd::RemoveFromScope),
         Some("broader rule")
     );
-    select(&mut t, "https://cdn.test");
-    // Contents rows get send and copy-as; the scope view its rule menu.
-    t.map_panes.set_focus(CONTENTS);
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-    assert!(m.item(&Action::SendToRecast).is_some());
+    assert!(m
+        .item(&Action::CopyUrl)
+        .is_some_and(|i| i.disabled.is_none()));
+    // The scope view its rule menu.
     t.view = View::Scope;
     let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
     assert!(m.item(&Action::Target(TargetCmd::Import)).is_some());
@@ -1163,7 +1085,7 @@ fn rows_that_arrive_during_a_rebuild_are_kept() {
     t.on_attach(&mut cx);
     t.tree.request_rebuild(Some(&api));
     let id = api.next.get();
-    assert_eq!(api.calls(), [Call::Rebuild]);
+    assert_eq!(tree_calls(&api), [Call::Rebuild]);
     // Two rows arrive while it is built from the first five.
     let rows = fixture();
     for r in &rows[5..] {
@@ -1182,10 +1104,46 @@ fn rows_that_arrive_during_a_rebuild_are_kept() {
     assert!(!t
         .tree
         .on_map(99, &Ok(Arc::new(SiteMap::new())), Some(&api), now));
-    // History changes in bulk: rebuild.
+    // History changes in bulk: rebuild (the Map asks for its extras
+    // again too).
     api.clear();
     notice(&mut t, &api, EngineNotice::HistoryChanged { total: 3 });
-    assert_eq!(api.calls(), [Call::Rebuild]);
+    assert_eq!(tree_calls(&api), [Call::Rebuild]);
+}
+
+/// ST0.c regression: rows waiting for a shared map (a Map build holds it)
+/// when a copy of the map is asked for (a rescope here; the Map's
+/// discovered endpoints alike) are put into the copy that lands, not
+/// dropped (the tutorial's Map step found `/api/v1/users/42` with GET only).
+#[test]
+fn rows_waiting_for_a_shared_map_reach_the_copy_that_lands() {
+    let api = Fake::default();
+    let mut t = Target::default();
+    let now = Instant::now();
+    let big: Vec<HistorySummary> = (0..=INLINE_RESCOPE as i64)
+        .map(|i| row(i + 1, Scheme::Https, "big.test", 443, &format!("/p{i}")))
+        .collect();
+    t.tree.set_map(map_of(&big, &everything()));
+    let before = t.tree.map().rows();
+    // A Map build holds the map: the live rows wait.
+    let held = t.tree.shared_map();
+    let base = i64::try_from(big.len()).unwrap() + 1;
+    for i in 0..3 {
+        let r = row(base + i, Scheme::Https, "live.test", 443, &format!("/l{i}"));
+        t.tree.on_added(&r, now);
+    }
+    assert_eq!(t.tree.map().rows(), before, "they wait for the build");
+    // A scope change asks the engine for a rescoped copy meanwhile.
+    t.tree.on_scope(everything(), Some(&api));
+    assert_eq!(tree_calls(&api), [Call::Rescope]);
+    let id = api.next.get();
+    let copy = Arc::new(SiteMap::clone(&held));
+    drop(held);
+    assert!(t.tree.on_map(id, &Ok(copy), Some(&api), now));
+    t.tree.tick(now);
+    assert_eq!(t.tree.map().rows(), before + 3);
+    let o = hexe_core::sitemap::Origin::new(Scheme::Https, "live.test", 443);
+    assert!(t.tree.map().locate(&o, "/l2").is_some());
 }
 
 #[test]
@@ -1194,8 +1152,8 @@ fn scope_changes_rescope_small_maps_inline_and_big_ones_on_the_engine() {
     let mut t = loaded();
     *api.scope.borrow_mut() = Scope::new().include(ScopeRule::host("cdn.test").unwrap());
     notice(&mut t, &api, EngineNotice::ScopeChanged);
-    assert!(api.calls().is_empty(), "small: inline");
-    let cdn = t.tree.rows()[0].id;
+    assert!(tree_calls(&api).is_empty(), "small: inline");
+    let cdn = node_labelled(&t, "https://cdn.test");
     assert_eq!(t.tree.map().node(cdn).unwrap().scope, ScopeMark::In);
     // A big map goes to the engine; the copy that comes back is shown.
     let big: Vec<HistorySummary> = (0..=INLINE_RESCOPE as i64)
@@ -1204,7 +1162,7 @@ fn scope_changes_rescope_small_maps_inline_and_big_ones_on_the_engine() {
     t.tree.set_map(map_of(&big, &everything()));
     *api.scope.borrow_mut() = Scope::new();
     notice(&mut t, &api, EngineNotice::ScopeChanged);
-    assert_eq!(api.calls(), [Call::Rescope]);
+    assert_eq!(tree_calls(&api), [Call::Rescope]);
     let id = api.next.get();
     let mut back = SiteMap::clone(&t.tree.shared_map());
     back.rescope(&everything());
@@ -1260,88 +1218,6 @@ fn app_with(t: Target, w: u16, h: u16) -> App {
     app
 }
 
-/// [`app_with`] drawing the classic shell: the Site map, Services and
-/// Graph views, which the lens draws as Map › surface (map.md §1). ST0.b:
-/// classic-only, delete with the classic shell.
-fn classic_app_with(t: Target, w: u16, h: u16) -> App {
-    let mut app = app_with(t, w, h);
-    app.classic();
-    app
-}
-
-#[test]
-fn keymap_keys_reach_the_tree() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(loaded(), 120, 40);
-    app.keys("j j right");
-    assert!(
-        app.screen().contains("▼ https://shop.test"),
-        "{}",
-        app.screen()
-    );
-    app.keys("l l");
-    assert!(app.screen().contains("users"), "{}", app.screen());
-    app.keys("h h h");
-    assert!(
-        app.screen().contains("▶ https://shop.test"),
-        "{}",
-        app.screen()
-    );
-    app.keys("*");
-    assert!(app.screen().contains("app.css"), "{}", app.screen());
-    app.keys("/").type_text("adm").keys("enter");
-    assert!(app.screen().contains("Filter: adm"), "{}", app.screen());
-    assert!(!app.screen().contains("cdn.test"), "{}", app.screen());
-    app.keys("x");
-    assert!(app.screen().contains("cdn.test"), "{}", app.screen());
-}
-
-#[test]
-fn mouse_selects_toggles_and_switches_views() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(loaded(), 120, 40);
-    // The arrow expands without a double click.
-    let (x, y) =
-        app.find(|h| *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ToggleRow(1)))));
-    app.click(x, y);
-    assert!(
-        app.screen().contains("▼ https://shop.test"),
-        "{}",
-        app.screen()
-    );
-    // A double click on a row toggles it.
-    let (x, y) = app.find_text("api");
-    app.dbl(x, y);
-    assert!(app.screen().contains("users"), "{}", app.screen());
-    // A click selects (the marker follows).
-    let (x, y) = app.find_text("missing");
-    app.click(x, y);
-    let line = app
-        .screen()
-        .lines()
-        .nth(usize::from(y))
-        .unwrap_or_default()
-        .to_owned();
-    assert!(line.contains("▸") && line.contains("missing"), "{line}");
-    // Chips and the strip are buttons.
-    let (x, y) = app.find_text("hide:404");
-    app.click(x, y);
-    assert!(!app.screen().contains("missing"), "{}", app.screen());
-    let (x, y) = app.find_text(" Scope ");
-    app.click(x + 1, y);
-    assert!(app.screen().contains("No scope rules"), "{}", app.screen());
-    let (x, y) = app.find_text(" Site map ");
-    app.click(x + 1, y);
-    assert!(
-        app.screen().contains("https://cdn.test"),
-        "{}",
-        app.screen()
-    );
-    // The wheel scrolls without moving the selection.
-    let (x, y) = app.pane(TREE);
-    app.wheel(x, y, 1);
-}
-
 /// A Target on the Services view with the fixture hosts loaded and the first
 /// row (a host) selected (U6: the Space menu's Act group on a host node).
 pub(crate) fn services_host_selected() -> Target {
@@ -1355,8 +1231,36 @@ pub(crate) fn services_host_selected() -> Target {
     t
 }
 
-/// A Target with an expanded tree, a selected item, a Contents page and a
-/// loaded request (driven through the fake), for snapshots.
+/// ST0: the old views' palette ids still lead to the Map's surface, from
+/// another view; nothing draws the old Site map, Services or Graph.
+#[test]
+fn the_old_view_ids_open_the_map_surface() {
+    for id in [
+        "target.show_site_map",
+        "target.show_services",
+        "target.show_graph",
+    ] {
+        let Some(action) = Action::from_id(id) else {
+            panic!("{id} is not an action id");
+        };
+        let mut app = app_with(services_host_selected(), 120, 40);
+        app.act(Action::Target(TargetCmd::ShowScope)).settle();
+        assert!(app.screen().contains("━ ▸ Scope"), "{}", app.screen());
+        app.act(action).settle();
+        let screen = app.screen();
+        assert!(!screen.contains("━ ▸ Scope"), "{id}:\n{screen}");
+        assert!(screen.contains("www.example"), "{id}: the tree:\n{screen}");
+        let on = app.state.tools[ToolId::Target.index()]
+            .as_any()
+            .and_then(|a| a.downcast_ref::<Target>())
+            .is_some_and(Target::surface_on);
+        assert!(on, "{id}: the surface view:\n{screen}");
+    }
+}
+
+/// A Target with a site map under an `/api` scope rule (driven through
+/// the fake), for snapshots: the Map shows it as built, first row selected
+/// (the classic tree's selection this fixture made never reached the Map).
 pub(crate) fn browsing() -> Target {
     let api = Fake::default();
     let mut t = Target::default();
@@ -1374,87 +1278,8 @@ pub(crate) fn browsing() -> Target {
     *api.scope.borrow_mut() = view.scope().clone();
     t.tree.set_map(map_of(&fixture(), &everything()));
     t.tree.on_scope(view, None);
-    select(&mut t, "https://shop.test");
-    cmd(&mut t, &api, TargetCmd::Expand);
-    select(&mut t, "api");
-    cmd(&mut t, &api, TargetCmd::Expand);
-    select(&mut t, "users");
     t.sync(Some(&api), Instant::now());
-    let later = Instant::now() + Duration::from_secs(1);
-    t.contents.on_tick(later, Some(&api));
-    let rows = vec![shop(2, "/api/users?id=1&page=2", 200, MimeKind::Json)];
-    let tally = HistoryTally {
-        matched: 1,
-        total: 7,
-        last_id: Some(HistoryId(7)),
-        position: None,
-    };
-    let id = api.next.get();
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryCount {
-            request: id,
-            result: Ok(tally),
-        },
-    );
-    let page = api.next.get();
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryPage {
-            request: page,
-            result: Ok(rows.clone()),
-            tally: Some(tally),
-        },
-    );
-    t.map_panes.set_focus(CONTENTS);
-    act(&mut t, &api, Action::ScrollDown);
-    let load = api.next.get();
-    let rec = HistoryRecord {
-        summary: rows[0].clone(),
-        request: HttpMessage::request(b"GET /api/users?id=1&page=2 HTTP/1.1\r\nHost: shop.test\r\nAccept: */*\r\n\r\n".to_vec()),
-        response: Some(HttpMessage::response(
-            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 18\r\n\r\n{\"users\":[1,2,3]}\n".to_vec(),
-        )),
-    };
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::HistoryRecord {
-            request: load,
-            result: Ok(Some(Box::new(rec))),
-        },
-    );
-    t.map_panes.set_focus(TREE);
     t
-}
-
-#[test]
-fn snapshots_site_map() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let app = classic_app_with(Target::default(), 80, 24);
-    assert_screen!(app, "target_empty");
-    for (w, h) in [(80, 24), (120, 40)] {
-        let mut app = classic_app_with(browsing(), w, h);
-        app.settle();
-        assert_screen!(app, "target_site_map");
-    }
-}
-
-/// T5: the message deck (80×16) and the detail deck below 80 columns
-/// (79×24, 60×16), showing the last focused member.
-#[test]
-fn snapshots_site_map_decks() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 16), (79, 24), (60, 16)] {
-        let mut t = browsing();
-        t.map_panes.set_focus(REQUEST);
-        t.map_panes.set_focus(TREE);
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        assert_screen!(app, "target_site_map_deck");
-    }
 }
 
 fn with_rules() -> Target {
@@ -1516,21 +1341,24 @@ fn the_scope_header_stops_saying_saved_once_the_project_folder_is_gone() {
     let app = app_with(with_rules(), 80, 24);
     let screen = app.screen();
     assert!(screen.contains("Saved to "), "{screen}");
-    let api = Fake::default();
-    let mut t = with_rules();
-    notice(
-        &mut t,
-        &api,
-        EngineNotice::ProjectGone("Project folder gone (moved?)".into()),
-    );
-    // 120 cells: at 80 the lens Scope rule cuts the note (QA-2747).
-    let app = app_with(t, 120, 40);
-    let screen = app.screen();
-    assert!(!screen.contains("Saved to"), "{screen}");
-    assert!(
-        screen.contains("Not saved · project folder is gone: reopen the project"),
-        "{screen}"
-    );
+    // QA-2747: the lens rule says it in its short form, whole at 80 (the
+    // counts are shed first).
+    for (w, h) in [(120, 40), (80, 24)] {
+        let api = Fake::default();
+        let mut t = with_rules();
+        notice(
+            &mut t,
+            &api,
+            EngineNotice::ProjectGone("Project folder gone (moved?)".into()),
+        );
+        let app = app_with(t, w, h);
+        let screen = app.screen();
+        assert!(!screen.contains("Saved to"), "{w}: {screen}");
+        assert!(
+            screen.contains("Not saved · folder gone: reopen project"),
+            "{w}: {screen}"
+        );
+    }
 }
 
 #[test]
@@ -1766,9 +1594,13 @@ async fn a_broken_scope_file_is_set_aside_with_a_warning() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+mod a3_bar;
 mod g1_fix;
 mod g1_polish;
 mod g1_qa;
+mod g2;
+/// PT-G2.3: H2 (the nmap scan's typed fields) and F3 (run from here).
+mod g23;
 mod graph_view;
 mod l10;
 mod l11;

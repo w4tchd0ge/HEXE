@@ -140,21 +140,16 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    // L6: the URL table takes the detail pane when wide, else the tree's;
-    // never wide under the lens (UA2). The note carries the width the
-    // placement reads ([`super::Services::urls_wide`]), so under the lens
-    // it stays below [`super::URLS_WIDE`] and keys follow the drawing.
-    let wide = super::urls_wide_at(body.width, cx.theme.shell.is_lens());
-    let placed = if wide {
-        body
-    } else {
-        Rect {
-            width: body.width.min(super::URLS_WIDE - 1),
-            ..body
-        }
+    // L6, UA2: the URL table takes the tree's place at every width. The
+    // note carries the width the placement reads
+    // ([`super::Services::urls_wide`]): below [`super::URLS_WIDE`], so the
+    // keys follow the drawing.
+    let placed = Rect {
+        width: body.width.min(super::URLS_WIDE - 1),
+        ..body
     };
     hits.note(index, SLOT_SVC_BODY, LayoutNote::Area(placed));
-    let table = t.services.urls.is_some().then(|| super::url_pane(wide));
+    let table = t.services.urls.is_some().then(|| super::url_pane(false));
     for (pane, rect) in rects.iter().enumerate() {
         if rect.area() == 0 {
             continue;
@@ -258,7 +253,7 @@ fn render_tree(
     }
     let content = padded(inner, theme);
     // Lens (U2): the filter lives in the context line.
-    let bar_rows = u16::from(!theme.shell.is_lens());
+    let bar_rows = 0;
     if content.height < 1 + bar_rows || content.width < 8 {
         return;
     }
@@ -356,6 +351,16 @@ fn render_tree(
             );
         }
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, SVC_TREE),
+        s.rows().len() as u64,
+        s.offset() as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The empty state, then `[ Scan with nmap… ]  [ Import scan… ]`
@@ -713,56 +718,6 @@ fn service_spans(
         push(spans, room, " ", base);
         push(spans, room, &text::esc(&product), muted);
     }
-}
-
-/// The Services view's part of the lens context line (U2): the filter and
-/// its chips (as the classic filter bar holds them) and the host count.
-pub(crate) fn context_parts<'a>(
-    t: &'a Target,
-    line: &mut crate::shell::context_line::ContextLine<'a>,
-    key: &str,
-    cx: &RenderCx,
-) {
-    use crate::shell::context_line::{Count, Field, FilterSlot, QuickChip};
-    let s = &t.services;
-    let filter = &s.filter;
-    line.filter = Some(match &s.field {
-        Some(f) => FilterSlot::Editing {
-            prefix: format!("{key} "),
-            input: Field::Line(f),
-            placeholder: FILTER_PLACEHOLDER,
-            focused: focused(t, SVC_TREE, cx),
-        },
-        None if !filter.text.trim().is_empty() => FilterSlot::Active {
-            key: key.to_owned(),
-            text: text::esc(filter.text.trim()),
-        },
-        None => FilterSlot::Idle {
-            key: key.to_owned(),
-        },
-    });
-    line.chips = CHIPS
-        .iter()
-        .map(|c| {
-            // `scope` is also a view's name on this line (U2 review).
-            let label = match c {
-                ServiceToggle::InScope => "in scope",
-                _ => chip_label(*c),
-            };
-            QuickChip::filter(
-                label,
-                filter.is_on(*c),
-                Action::Target(TargetCmd::ServicesFilter(*c)),
-            )
-        })
-        .collect();
-    if filter.is_active() {
-        line.chips.push(QuickChip::command(
-            chip_label(ServiceToggle::Clear),
-            Action::Target(TargetCmd::ServicesFilter(ServiceToggle::Clear)),
-        ));
-    }
-    line.count = Some(Count::of(s.hosts().len() as u64, "hosts"));
 }
 
 fn render_filter_bar(

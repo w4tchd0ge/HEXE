@@ -136,7 +136,7 @@ fn snapshot_late_200x60() {
 
 #[test]
 fn snapshot_late_and_listening_c16_and_none() {
-    let mut app = lens_app_with(late(), 120, 40, true);
+    let mut app = lens_app_with(late(), 120, 40);
     app.settle();
     insta::assert_snapshot!(
         "sc3ux_late_lens_120x40_c16",
@@ -150,7 +150,6 @@ fn snapshot_late_and_listening_c16_and_none() {
         task(|t| t.listen_until_ms = Some(now_ms() + 90_000)),
         120,
         40,
-        true,
     );
     app.settle();
     insta::assert_snapshot!(

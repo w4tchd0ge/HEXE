@@ -26,7 +26,9 @@
 //!
 //! **Size** ([`content_rows`]): at most [`MAX_ROWS`] content rows; the list
 //! keeps at least [`LIST_MIN`] rows (its header plus four); with fewer than
-//! [`MIN_ROWS`] the peek does not open (`Too short for a peek`).
+//! [`MIN_ROWS`] the peek does not open (`Too short for a peek`). Playtest
+//! E3: its rule is the list/peek divider; a drag or Resize panes sets the
+//! height ([`crate::tools::traffic_layout::list_rows`]).
 //!
 //! **Parts** ([`parts`]): request above response, split by a dashed rule
 //! `┄` (`-` in plain glyphs), each part the rows it needs when both fit;
@@ -169,13 +171,13 @@ impl MsgView {
             ViewCmd::Brief => Some(Self::Brief),
             ViewCmd::Raw => Some(Self::Raw),
             ViewCmd::Hex => Some(Self::Hex),
-            ViewCmd::Peek => None,
+            // The peek toggle; the decoded view is the response's own
+            // switch (`tools::decoded`), handled before this is asked.
+            ViewCmd::Peek | ViewCmd::Decoded => None,
         }
     }
 }
 
-/// The toast for a peek or view switch under the classic shell.
-pub const CLASSIC_TOAST: &str = "Peek and views need [ui] shell = \"lens\"";
 /// The toast for `hex` in the peek (its switch is `brief  raw`).
 pub const PEEK_HEX_TOAST: &str = "The peek shows brief or raw · Enter for hex";
 /// The toast for a view switch with no message view open.
@@ -201,6 +203,7 @@ pub fn space_rows(
             (Action::View(ViewCmd::Brief), "view: brief"),
             (Action::View(ViewCmd::Raw), "view: raw"),
             (Action::View(ViewCmd::Hex), "view: hex"),
+            (Action::View(ViewCmd::Decoded), "view: decoded"),
         ]);
     }
     rows.extend_from_slice(more);
@@ -247,7 +250,7 @@ pub fn apply_view(ed: &mut Editor, view: MsgView) {
 
 /// Numbers the lines of a lens message viewer (U5: the exchange column and
 /// an opened exchange show raw as numbered lines, mocks 1, 2, 5); the peek
-/// and the classic shell's viewers stay unnumbered. True if it changed.
+/// stays unnumbered. True if it changed.
 pub fn number_lines(ed: &mut Editor, on: bool) -> bool {
     let mut opts = ed.options();
     if opts.line_numbers == on {
@@ -310,7 +313,7 @@ pub fn scroll_lines(s: &mut usize, delta: i32, lines: usize) {
 
 /// The lens shell's Traffic state of a history tool (Proxy history,
 /// Logger): the peek, the opened exchange and its request view, the fold
-/// list. Session only; the classic shell ignores it.
+/// list. Session only.
 #[derive(Debug, Clone, Default)]
 pub struct TrafficLens {
     /// The peek under the list.
@@ -324,6 +327,9 @@ pub struct TrafficLens {
     /// The opened exchange's response view (UA2, EDITOR-03): raw or hex
     /// (a Render view, when on, is drawn over it; brief is the request's).
     pub resp_view: MsgView,
+    /// The response shows its decoded view (playtest E6; raw only: hex is
+    /// always the bytes as received).
+    pub resp_decoded: bool,
     /// Brief lines of the opened request scrolled away.
     pub req_scroll: usize,
     /// The history view's body in the last lens frame (the peek's room).
@@ -345,6 +351,12 @@ pub struct TrafficLens {
     /// The brief line counts of the shown exchange (QA-1727): a scroll step
     /// reads them instead of walking the body again.
     pub brief_lines: crate::tools::brief::LineCache,
+    /// Playtest E3: `[ui] traffic_layout`, where the exchange goes.
+    pub layout: crate::tools::traffic_layout::TrafficLayout,
+    /// Playtest E3: the user's list share of the body height in the
+    /// stacked forms (the peek, the pair at the bottom); `None` keeps the
+    /// form's default.
+    pub rows_pct: Option<u16>,
 }
 
 /// Where the lens history view's parts go.
@@ -361,6 +373,53 @@ pub struct LensRects {
     /// U5: the exchange column beside the list (two and three columns):
     /// `request` above `response` in it, heights split evenly.
     pub column: Option<Rect>,
+    /// Playtest E3: the pair under the list (rules included): `request` │
+    /// `response` in it, stacked when narrow.
+    pub below: Option<Rect>,
+}
+
+/// `body` split into request and response at `pct` % of the first: side by
+/// side when `cols` (the response after a one-cell separator), else
+/// stacked. An empty request is a zero rect at `none`.
+fn pair(body: Rect, pct: u16, cols: bool, none: Rect) -> [Rect; 2] {
+    let pct = pct.min(100);
+    let [mut req, mut resp] = if cols {
+        let left =
+            u16::try_from(u32::from(body.width) * u32::from(pct) / 100).unwrap_or(body.width);
+        [
+            Rect {
+                width: left,
+                ..body
+            },
+            Rect {
+                x: body.x + left,
+                width: body.width - left,
+                ..body
+            },
+        ]
+    } else {
+        let top =
+            u16::try_from(u32::from(body.height) * u32::from(pct) / 100).unwrap_or(body.height);
+        [
+            Rect {
+                height: top,
+                ..body
+            },
+            Rect {
+                y: body.y + top,
+                height: body.height - top,
+                ..body
+            },
+        ]
+    };
+    if cols && resp.width > 0 {
+        resp.x += 1;
+        resp.width -= 1;
+    }
+    if req.area() == 0 {
+        req = none;
+    }
+    [req, resp]
 }
 
 impl TrafficLens {
@@ -375,66 +434,41 @@ impl TrafficLens {
         cols: bool,
         level: crate::shell::levels::Level,
     ) -> LensRects {
+        use crate::tools::traffic_layout::{self as tl, Form};
         let none = Rect {
             height: 0,
             width: 0,
             ..body
         };
+        let only_list = LensRects {
+            list: body,
+            peek: None,
+            request: none,
+            response: none,
+            column: None,
+            below: None,
+        };
         if self.exchange {
-            let pct = req_pct.min(100);
-            let [mut req, mut resp] = if cols {
-                let left = u16::try_from(u32::from(body.width) * u32::from(pct) / 100)
-                    .unwrap_or(body.width);
-                [
-                    Rect {
-                        width: left,
-                        ..body
-                    },
-                    Rect {
-                        x: body.x + left,
-                        width: body.width - left,
-                        ..body
-                    },
-                ]
-            } else {
-                let top = u16::try_from(u32::from(body.height) * u32::from(pct) / 100)
-                    .unwrap_or(body.height);
-                [
-                    Rect {
-                        height: top,
-                        ..body
-                    },
-                    Rect {
-                        y: body.y + top,
-                        height: body.height - top,
-                        ..body
-                    },
-                ]
-            };
-            if cols && resp.width > 0 {
-                resp.x += 1;
-                resp.width -= 1;
-            }
-            if req.area() == 0 {
-                req = none;
-            }
+            let [request, response] = pair(body, req_pct, cols, none);
             return LensRects {
                 list: none,
-                peek: None,
-                request: req,
-                response: resp,
-                column: None,
+                request,
+                response,
+                ..only_list
             };
         }
-        // U5 (L3, L4): from 100 cells the exchange column previews the
-        // selected row beside the list, request above response.
-        if level.has_exchange() {
-            let (list, col) = crate::shell::levels::columns(level, body, self.list_pct);
-            if col.width > 0 {
+        match self.layout.form(level) {
+            // U5 (L3, L4): the exchange column previews the selected row
+            // beside the list, request above response; E3: at every width
+            // with `side`.
+            Form::Side => {
+                let (list, col) = tl::side_columns(level, body, self.list_pct);
+                if col.width == 0 {
+                    return only_list;
+                }
                 let top = col.height / 2;
-                return LensRects {
+                LensRects {
                     list,
-                    peek: None,
                     request: Rect { height: top, ..col },
                     response: Rect {
                         y: col.y + top,
@@ -442,25 +476,56 @@ impl TrafficLens {
                         ..col
                     },
                     column: Some(col),
-                };
+                    ..only_list
+                }
             }
-        }
-        match self.peek.open.then(|| split(body)).flatten() {
-            Some((list, peek)) => LensRects {
-                list,
-                peek: Some(peek),
-                request: none,
-                response: none,
-                column: None,
+            // E3: the pair under the list, request │ response (stacked
+            // when narrow) at the opened exchange's ratio.
+            Form::Bottom => match tl::stack(body, Form::Bottom, self.rows_pct) {
+                Some((list, lower)) => {
+                    let [request, response] = pair(lower, req_pct, cols, none);
+                    LensRects {
+                        list,
+                        request,
+                        response,
+                        below: Some(lower),
+                        ..only_list
+                    }
+                }
+                None => only_list,
             },
-            None => LensRects {
-                list: body,
-                peek: None,
-                request: none,
-                response: none,
-                column: None,
+            Form::Peek => match self
+                .peek
+                .open
+                .then(|| tl::stack(body, Form::Peek, self.rows_pct))
+                .flatten()
+            {
+                Some((list, peek)) => LensRects {
+                    list,
+                    peek: Some(peek),
+                    ..only_list
+                },
+                None => only_list,
             },
         }
+    }
+
+    /// The form the layout takes at the last frame's width level.
+    pub fn form(&self) -> crate::tools::traffic_layout::Form {
+        self.layout.form(self.level)
+    }
+
+    /// True while the pair sits under the list (E3: the bottom layout,
+    /// no exchange opened over it).
+    pub fn pair_shown(&self) -> bool {
+        self.layout == crate::tools::traffic_layout::TrafficLayout::Bottom && !self.exchange
+    }
+
+    /// True when an exchange sits beside or under the list at the last
+    /// frame's width (the side form or the pair): the message viewers
+    /// number their lines and keep their views (U5).
+    pub fn has_exchange(&self) -> bool {
+        self.form() != crate::tools::traffic_layout::Form::Peek
     }
 
     /// True while the exchange column previews beside the list (last
@@ -485,10 +550,11 @@ impl TrafficLens {
     }
 }
 
-/// The splitters of a lens history view (U5): the list/exchange `│`
-/// (boundary 0) beside the exchange column, or an opened exchange's
-/// request/response divider (boundary 1: the `│` side by side, the
-/// response's rule stacked). The peek has none.
+/// The splitters of a lens history view (U5, E3): the list/exchange
+/// divider (boundary 0) — the `│` beside the exchange column, the peek's
+/// rule or the pair's top rule — and the request/response divider of an
+/// opened exchange or the pair (boundary 1: the `│` side by side, the
+/// response's rule stacked).
 pub fn lens_gutters(r: &LensRects, _area: Rect) -> Vec<(usize, Rect)> {
     let mut out = Vec::new();
     if let Some(col) = r.column {
@@ -497,16 +563,19 @@ pub fn lens_gutters(r: &LensRects, _area: Rect) -> Vec<(usize, Rect)> {
         }
         return out;
     }
+    if let Some(lower) = r.peek.or(r.below).filter(|l| l.height > 0) {
+        out.push((0, Rect { height: 1, ..lower }));
+        if r.peek.is_some() {
+            return out;
+        }
+    }
     let (req, resp) = (r.request, r.response);
     if req.area() > 0 && resp.area() > 0 {
-        let shell = crate::shell::Shell::Lens;
+        let geo = crate::shell::Geometry::Drawn;
         if req.y == resp.y {
-            out.push((1, shell.vgutter(req, resp)));
+            out.push((1, geo.vgutter(req, resp)));
         } else {
-            out.push((
-                1,
-                Rect::new(req.x, shell.hgutter_y(req, resp), req.width, 1),
-            ));
+            out.push((1, Rect::new(req.x, geo.hgutter_y(req, resp), req.width, 1)));
         }
     }
     out
@@ -585,7 +654,17 @@ pub fn resize_list(
 ) -> Option<u16> {
     let col = r.column?;
     let cols = r.list.width.saturating_add(1).saturating_add(col.width);
-    Some(crate::shell::levels::resize(level, cols, pct, delta))
+    Some(crate::tools::traffic_layout::side_resize(
+        level, cols, pct, delta,
+    ))
+}
+
+/// The stacked share after dragging the peek's or the pair's top rule
+/// `delta` rows in the laid-out `r` (E3); `None` without either.
+pub fn resize_rows(r: &LensRects, traffic: &TrafficLens, delta: i32) -> Option<u16> {
+    let lower = r.peek.or(r.below)?;
+    let h = r.list.height.saturating_add(lower.height);
+    crate::tools::traffic_layout::resize_rows(h, traffic.form(), traffic.rows_pct, delta)
 }
 
 /// The lens list's hints beside the exchange column (mock 1: `Enter open
@@ -623,14 +702,15 @@ pub const RENDERING_EXCHANGE_HINTS: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::Cancel, "back").kept(),
 ];
 
-/// Why Resize panes has nothing to move in a history view (U4): under the
-/// lens the list is one pane and the peek keeps its size; only an opened
-/// exchange's request │ response is a split.
-pub fn no_split_reason(lens: bool, traffic: &TrafficLens) -> &'static str {
-    match (lens, traffic.peek.open) {
-        (true, true) => "the peek keeps its size · open the exchange",
-        (true, false) => "one pane here · open the exchange",
-        (false, _) => "one pane here",
+/// Why Resize panes has nothing to move in a history view: the list alone
+/// (the auto layout under 100 cells with the peek closed, or a body too
+/// short for the pair). E3: the peek, the pair and the column all have a
+/// divider.
+pub fn no_split_reason(traffic: &TrafficLens) -> &'static str {
+    if traffic.form() == crate::tools::traffic_layout::Form::Peek {
+        "one pane here · peek or exchange"
+    } else {
+        "one pane here · open the exchange"
     }
 }
 

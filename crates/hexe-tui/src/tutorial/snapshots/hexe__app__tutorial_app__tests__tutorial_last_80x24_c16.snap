@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 612
+assertion_line: 614
 expression: styled
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
@@ -27,8 +27,8 @@ expression: styled
     · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-51 key@surface b | 51-74 text@surface | 74-75 border_focus@surface | 75-79 border
    12┃  v      peek a request or a card    palette inside encoded values  ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-51 key@surface b | 51-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   11┃  Enter  open, and Esc goes back                                    ┃0 ms
-    · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   11┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-50 key@surface b | 50-74 text@surface | 74-75 border_focus@surface | 75-79 border
    10┃                                                                    ┃0 ms
     · 3-5 border | 5-75 border_focus@surface | 75-79 border
     9┃ Left for you: an account you should not be able to read.           ┃0 ms

@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1964
 expression: "draw(&s, 80, 24)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Recast ▾ 1 POST /api/login •  to https://shop.test:443                         
- [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
+ [ Cast ]  [ POST ▾ ]                  [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 145 B ──── brief  raw  hex ─│─ Response ────────────────────────────
-  1 POST /api/login HTTP/1.1!           │                                       
+  1▎POST /api/login HTTP/1.1!           │                                       
   2 Host: shop.test                     │                                       
   3 Content-Type: application/json      │                                       
   4 Content-Length: 27                  │                                       

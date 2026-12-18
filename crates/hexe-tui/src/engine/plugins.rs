@@ -125,7 +125,7 @@ impl PluginRow {
 
 /// What a plugin's hooks produced for one exchange (I2): shown in the
 /// Extensions tab's activity log. All text is from the plugin, not traffic.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PluginActivity {
     /// Which tool observed the exchange.
     pub source: &'static str,
@@ -144,11 +144,41 @@ pub struct PluginActivity {
 }
 
 impl PluginActivity {
+    /// The activity line of one host-performed fetch (PC7): who, what,
+    /// where and how it went (plugin text and a host name only).
+    pub fn fetch(log: &hexe_core::plugin::fetch::FetchLog) -> Self {
+        let outcome = match &log.outcome {
+            Ok(status) => status.to_string(),
+            Err(why) => format!("✗ {why}"),
+        };
+        Self {
+            source: FETCH_SOURCE,
+            notes: vec![format!(
+                "◇ {} fetch {} {} · {outcome}",
+                log.plugin_id, log.method, log.host
+            )],
+            ..Self::default()
+        }
+    }
+
+    /// The activity line of a note about a running Oracle provider (PC7,
+    /// e.g. a cut answer): HEXE's own text naming the plugin.
+    pub fn provider_note(text: &str) -> Self {
+        Self {
+            source: FETCH_SOURCE,
+            notes: vec![text.to_owned()],
+            ..Self::default()
+        }
+    }
+
     /// True if no hook reported anything.
     pub fn is_empty(&self) -> bool {
         self.notes.is_empty() && self.annotations == 0 && self.findings.is_empty()
     }
 }
+
+/// The activity source of a host-performed fetch.
+pub const FETCH_SOURCE: &str = "fetch";
 
 /// What a plugins request produced.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -193,7 +223,7 @@ pub struct PluginsSlot {
     dir: Option<PathBuf>,
     /// Told after every load, enable, disable, unload and contained fault
     /// (TV3: the plugin views follow the set of enabled plugins).
-    changed: Arc<StdMutex<Option<ChangeHook>>>,
+    changed: Arc<StdMutex<Vec<ChangeHook>>>,
     /// The settings and stores service (PC2), once the engine started it.
     settings: std::sync::OnceLock<Arc<super::plugin_settings::SettingsSvc>>,
     /// Directory plugins, grants and what runs (PC6).
@@ -244,9 +274,13 @@ impl PluginsSlot {
         self.settings.get().cloned()
     }
 
-    /// Sets what [`PluginsSlot::changed`] calls. It must return at once.
+    /// Adds a hook [`PluginsSlot::changed`] calls (the views' refresh,
+    /// the Oracle provider's retry). It must return at once.
     pub(super) fn on_change(&self, hook: ChangeHook) {
-        *self.changed.lock().unwrap_or_else(PoisonError::into_inner) = Some(hook);
+        self.changed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(hook);
     }
 
     /// Says the loaded plugins or their state changed.
@@ -332,13 +366,13 @@ pub(super) fn spawn_autoload(slot: &PluginsSlot, ui: NoticeTx) {
     });
 }
 
-/// Calls the change hook, outside its lock.
-fn notify_changed(changed: &StdMutex<Option<ChangeHook>>) {
-    let hook = changed
+/// Calls the change hooks, outside their lock.
+fn notify_changed(changed: &StdMutex<Vec<ChangeHook>>) {
+    let hooks = changed
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
-    if let Some(hook) = hook {
+    for hook in hooks {
         hook();
     }
 }

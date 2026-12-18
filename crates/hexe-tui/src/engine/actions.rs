@@ -38,8 +38,8 @@ use std::time::{Duration, Instant};
 use hexe_core::actions::{
     batch_choices, detect_tools, wordlists, ActionEntry, ActionRegistry, ApprovedAction,
     Availability, BatchChoice, BatchItem, BatchPlan, BatchRefusal, BlockReason, Blocked, CredEnv,
-    EditedArgs, PrepareEnv, PreparedAction, RunOptions, ToolInfo, TrustedActions,
-    VERSION_PROBE_TIMEOUT,
+    EditedArgs, PrepareEnv, PreparedAction, ProjectKey, RunOptions, ToolInfo, TrustStore,
+    TrustedActions, VERSION_PROBE_TIMEOUT,
 };
 use hexe_core::assets::{Host, HostId, Service, ServiceId};
 use hexe_core::creds::CredentialId;
@@ -67,6 +67,9 @@ pub struct WordlistInfo {
     pub path: PathBuf,
     /// Why it cannot be used ([`wordlists::check`]), if it cannot.
     pub problem: Option<&'static str>,
+    /// How many lines it has (counted off the UI thread, files up to
+    /// [`wordlists::MAX_COUNTED`]; `None` past that or unreadable).
+    pub lines: Option<u64>,
 }
 
 /// What the run dialogs need besides the rows (L3/L5), looked up off the
@@ -165,9 +168,16 @@ pub(super) struct ActionsSlot {
     /// [`MISSING_TTL`] has passed, so reopening the menu after installing
     /// one finds it, while a burst of asks probes once).
     missing: StdMutex<HashMap<ToolInfo, (Instant, Availability)>>,
-    /// "Don't ask again" entries, loaded from the manifest on first use.
+    /// "Don't ask again" entries, loaded on first use from the
+    /// machine-local store (PT-L3.0: never from the project folder).
     /// Its lock also serialises the edits' manifest writes.
-    trusted: tokio::sync::Mutex<Option<TrustedActions>>,
+    trusted: tokio::sync::Mutex<Option<TrustState>>,
+    /// The machine-local store (`None` without a data directory: the
+    /// answers then last for the session).
+    trust_store: Option<TrustStore>,
+    /// What loading the trusted set has to tell the user, until
+    /// [`announce_trust`] takes it.
+    trust_notes: StdMutex<Vec<String>>,
     /// Edited commands remembered for the project (L5), loaded on first
     /// use.
     edited: tokio::sync::Mutex<Option<EditedArgs>>,
@@ -176,10 +186,12 @@ pub(super) struct ActionsSlot {
 }
 
 impl ActionsSlot {
-    /// The slot for the project in `project` (`None`: keep them in memory).
-    pub(super) fn new(project: Option<ProjectDir>) -> Self {
+    /// The slot for the project in `project` (`None`: keep them in
+    /// memory), with "don't ask again" kept under `data_dir`.
+    pub(super) fn new(project: Option<ProjectDir>, data_dir: Option<&std::path::Path>) -> Self {
         Self {
             project,
+            trust_store: data_dir.map(TrustStore::in_data_dir),
             ..Self::default()
         }
     }
@@ -388,26 +400,124 @@ impl ActionsSlot {
         }
     }
 
-    /// The trusted set, read from the manifest the first time.
+    /// The trusted set, read from the machine-local store the first time.
     async fn trusted(&self) -> TrustedActions {
         let mut slot = self.trusted.lock().await;
-        if let Some(t) = slot.as_ref() {
-            return t.clone();
+        self.load_trusted(&mut slot).await.set.clone()
+    }
+
+    /// Fills `slot` from the store if it is still empty; its contents.
+    async fn load_trusted<'a>(&self, slot: &'a mut Option<TrustState>) -> &'a mut TrustState {
+        if slot.is_none() {
+            let loaded = match self.project.clone() {
+                Some(dir) => {
+                    let store = self.trust_store.clone();
+                    let (state, notes) =
+                        tokio::task::spawn_blocking(move || load_trust(&dir, store.as_ref()))
+                            .await
+                            .unwrap_or_else(|e| {
+                                tracing::warn!(error = %e, "cannot load the trusted actions; every action asks");
+                                (TrustState::default(), Vec::new())
+                            });
+                    self.trust_notes
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .extend(notes);
+                    state
+                }
+                None => TrustState::default(),
+            };
+            *slot = Some(loaded);
         }
-        let loaded = match self.project.clone() {
-            Some(dir) => tokio::task::spawn_blocking(move || hexe_core::project::read_settings(&dir))
-                .await
-                .map_err(|e| e.to_string())
-                .and_then(|r| r.map_err(|e| e.to_string()))
-                .map(|s| TrustedActions::from_settings(&s))
-                .unwrap_or_else(|e| {
-                    tracing::warn!(error = %e, "cannot read the project's action settings; every action asks");
-                    TrustedActions::new()
-                }),
-            None => TrustedActions::new(),
-        };
-        *slot = Some(loaded.clone());
-        loaded
+        slot.get_or_insert_with(TrustState::default)
+    }
+}
+
+/// The toast for a project whose manifest still carries "don't ask again"
+/// entries (PT-L3.0): they are ignored, never taken over.
+pub const LEGACY_TRUST_NOTICE: &str =
+    "\"Don't ask again\" answers in project.toml are no longer used \u{b7} tool actions ask again";
+
+/// The open project's "don't ask again" entries and where they are saved.
+#[derive(Debug, Clone, Default)]
+struct TrustState {
+    /// The actions that do not ask.
+    set: TrustedActions,
+    /// The project's key in the store (`None`: kept for the session only).
+    key: Option<ProjectKey>,
+}
+
+/// Reads the trusted actions of the project in `dir` from `store`, and
+/// what the user has to be told about it. The manifest is only looked at
+/// for entries of the old kind, which are announced once and never used:
+/// a project received from someone else must not arrive trusted. Blocks.
+fn load_trust(dir: &ProjectDir, store: Option<&TrustStore>) -> (TrustState, Vec<String>) {
+    let mut notes = Vec::new();
+    let key = match ProjectKey::for_dir(dir) {
+        Ok(k) => Some(k),
+        Err(e) => {
+            tracing::warn!(error = %e, "\"don't ask again\" is kept for this session only");
+            None
+        }
+    };
+    let loaded = match (store, &key) {
+        (Some(s), Some(k)) => s.load(k),
+        _ => hexe_core::actions::LoadedTrust::default(),
+    };
+    if let Some(why) = &loaded.warning {
+        tracing::warn!("trusted actions: {why}; every action asks");
+        notes.push(format!("Tool actions ask again \u{b7} {why}"));
+    }
+    let legacy = hexe_core::project::read_settings(dir)
+        .map(|s| hexe_core::actions::trust::legacy_entries(&s))
+        .unwrap_or(0);
+    if legacy > 0 && !loaded.legacy_noticed {
+        tracing::warn!(
+            entries = legacy,
+            "the project manifest's [settings.actions.trusted] is no longer used; \
+             those actions ask again and the table is removed at the next manifest save"
+        );
+        notes.push(LEGACY_TRUST_NOTICE.to_owned());
+        // Said once per project and machine. A store that could not be
+        // read is not written over for this (only an answer replaces it).
+        if let (Some(s), Some(k), None) = (store, &key, &loaded.warning) {
+            if let Err(e) = s.note_legacy(k) {
+                tracing::warn!(error = %e, "the notice will be shown again");
+            }
+        }
+    }
+    (
+        TrustState {
+            set: loaded.trusted,
+            key,
+        },
+        notes,
+    )
+}
+
+/// [`load_trust`] for the tests: the set and the notes.
+#[cfg(test)]
+pub(super) fn load_trust_for_test(
+    dir: &ProjectDir,
+    store: Option<&TrustStore>,
+) -> (TrustedActions, Vec<String>) {
+    let (state, notes) = load_trust(dir, store);
+    (state.set, notes)
+}
+
+/// Loads the trusted actions at engine start and tells the user what that
+/// found (an unreadable store, ignored manifest entries), as warnings.
+pub(super) async fn announce_trust(handle: &EngineHandle) {
+    let slot = &handle.inner.actions;
+    let _ = slot.trusted().await;
+    let notes = std::mem::take(
+        &mut *slot
+            .trust_notes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner),
+    );
+    for note in notes {
+        handle.inner.ui.deliver(EngineNotice::Warning(note)).await;
     }
 }
 
@@ -979,6 +1089,8 @@ async fn prepare_batch(
         // Batches never run with a session (L11).
         session: false,
         record_live: false,
+        // Batches start at the root (F3 is a single run's choice).
+        path: None,
     };
     let problems = wordlist_problems(&setup).await;
     let trusted = slot.trusted().await;
@@ -1087,16 +1199,31 @@ async fn run_context(
     })
     .await
     .unwrap_or_default();
-    RunContext {
-        wordlists: setup
-            .wordlists
-            .iter()
-            .map(|(name, path)| WordlistInfo {
-                name: name.clone(),
-                path: path.clone(),
-                problem: problems.get(name).copied(),
+    let lists: Vec<(String, PathBuf, Option<&'static str>)> = setup
+        .wordlists
+        .iter()
+        .map(|(name, path)| (name.clone(), path.clone(), problems.get(name).copied()))
+        .collect();
+    // G2: the Edit command's wordlist field shows each list's size
+    // (`common (4.7k lines)`), counted on the blocking pool.
+    let infos = tokio::task::spawn_blocking(move || {
+        lists
+            .into_iter()
+            .map(|(name, path, problem)| WordlistInfo {
+                lines: problem
+                    .is_none()
+                    .then(|| wordlists::count_lines(&path))
+                    .flatten(),
+                name,
+                path,
+                problem,
             })
-            .collect(),
+            .collect()
+    })
+    .await
+    .unwrap_or_default();
+    RunContext {
+        wordlists: infos,
         found,
         job_root: handle
             .inner
@@ -1129,31 +1256,27 @@ async fn resolve(name: &str, port: u16) -> Vec<IpAddr> {
     }
 }
 
-/// Records and saves one trusted action; the slot's lock serialises the
-/// manifest writes.
+/// Records one trusted action and saves it in the machine-local store
+/// (never in the project folder); the slot's lock serialises the writes.
 async fn trust(
     slot: &ActionsSlot,
     id: &str,
     fingerprint: &str,
     class: hexe_core::actions::ActionClass,
 ) -> Result<(), String> {
-    let mut current = slot.trusted().await;
     let mut guard = slot.trusted.lock().await;
-    if let Some(t) = guard.as_ref() {
-        current = t.clone();
-    }
+    let state = slot.load_trusted(&mut guard).await;
+    let mut current = state.set.clone();
     if !current.trust(id, fingerprint, class) {
         return Err("cannot remember this action".to_owned());
     }
-    if let Some(dir) = slot.project.clone() {
+    if let (Some(store), Some(key)) = (slot.trust_store.clone(), state.key.clone()) {
         let save = current.clone();
-        tokio::task::spawn_blocking(move || {
-            hexe_core::project::update_settings(&dir, |s| save.write_to(s))
-        })
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| format!("cannot save the project settings: {e}"))?;
+        tokio::task::spawn_blocking(move || store.save(&key, &save))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
     }
-    *guard = Some(current);
+    state.set = current;
     Ok(())
 }

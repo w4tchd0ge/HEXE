@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
-assertion_line: 194
+assertion_line: 192
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Model endpoint    • htt…4/v1                           ┃
-│   Scope          │┃   Model             • qwen                      model id ┃
-│   Browser        │┃   [ Test connection ]                                    ┃
-│   Display        │┃   Allow remote        [ ] off                       asks ┃
-│   Mouse          │┃   Allow plain http    [ ] off                       asks ┃
-│   Clipboard      │┃   CA file             unset · none              path.pem ┃
-│   Render         │┃   Use API key       • [x] on                             ┃
-│   Oracle         │┃   API key           • set                       keychain ┃
-│ ▸ Apprentice  •3 │┃   Answer time         120 s                      10–1800 ┃
-│   Scanner        │┃   Idle timeout        30 s                         5–600 ┃
-│   Jobs           │┃   Rounds per answer   8                             1–32 ┃
-│   Findings       │┃   Answer size         16384 B                4096–262144 ┃
-│   Target         │┃   Tool result size    8192 B                 2048–262144 ┃
-│   Wordlists      │┃   Earlier exchanges   6                             0–64 ┃
-│   Startup        │┃   Context size        32768 B               8192–2097152 ┃
-│     Tutorial     │┃   Project memory      [on]  review  off           1 of 3 ┃
-│   Logging        │┃ ▸ Memory per prompt   8192 B                    0–262144 ┃
-│   Keymap         │┃ [apprentice] memory_context_bytes ───────────────────────┃
-│ ── read-only ──  │┃ MEMORY.md bytes sent with each prompt                    ┃
-│   Editors        │┃ Default 8192 · not in config.toml · applies now          ┃
-└ ↓ 4 more ────────┘┗ ↓ 10 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off      Right more · Left less · Enter edit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Apprentice · [apprentice] ━━━━━ ↑ 5 above · ↓ 10 more ━
+   Proxy           █│   Model endpoint    • http…4/v1                          │
+   Scope           █│   Model             • qwen                       model id│
+   Browser         █│   [ Test connection ]                                    │
+   Display         █│   Allow remote        [ ] off                        asks█
+   Mouse           █│   Allow plain http    [ ] off                        asks█
+   Clipboard       █│   CA file             unset · none               path.pem█
+   Render          █│   Use API key       • [x] on                             █
+   Oracle          █│   API key           • set                        keychain█
+ ▸ Apprentice    •3█│   Answer time         120 s                       10–1800█
+   Scanner         █│   Idle timeout        30 s                          5–600█
+   Jobs            █│   Rounds per answer   8                              1–32█
+   Findings        █│   Answer size         16384 B                 4096–262144█
+   Target          █│   Tool result size    8192 B                  2048–262144│
+   Wordlists       █│   Earlier exchanges   6                              0–64│
+   Startup         █│   Context size        32768 B                8192–2097152│
+     Tutorial      █│   Project memory      [on]  review  off            1 of 3│
+   Logging         █│ ▸ Memory per prompt   8192 B                     0–262144│
+   Keymap           │ [apprentice] memory_context_bytes ────────────────────────
+ ── read-only ──    │ MEMORY.md bytes sent with each prompt                     
+   Editors          │ Default 8192 · not in config.toml · applies now           
+ Settings │ Intercept off      Right more · Left less · ^P palette · M-; menu

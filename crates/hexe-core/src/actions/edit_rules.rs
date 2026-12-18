@@ -160,6 +160,22 @@ fn denied_flags(tool: &str) -> &'static [(&'static str, &'static str)] {
             ("attach", "reads a local file"),
         ],
         "sslscan" => &[("targets", "reads its targets from a file")],
+        // PT-G2.3: the Run a tool form's Raw arguments reach subfinder.
+        "subfinder" => &[
+            ("dL", "reads its domains from a file"),
+            ("list", "reads its domains from a file"),
+            ("o", "writes a file"),
+            ("output", "writes a file"),
+            ("oD", "writes files to a directory"),
+            ("output-dir", "writes files to a directory"),
+            ("config", "reads its options from a file"),
+            ("pc", "reads its provider keys from a file"),
+            ("provider-config", "reads its provider keys from a file"),
+            ("rL", "reads its resolvers from a file"),
+            ("rlist", "reads its resolvers from a file"),
+            ("up", "updates the subfinder binary"),
+            ("update", "updates the subfinder binary"),
+        ],
         "smtp-user-enum" => &[("T", "reads its targets from a file")],
         _ => &[],
     }
@@ -449,9 +465,12 @@ pub(super) fn refused(tool: &str, args: &[String], original: &[String]) -> Optio
             ("nmap", n) if n.starts_with("oX") && n != "oX" && n != "oX-" => {
                 return refuse("the XML output must stay on standard output (-)");
             }
-            // `-sC` (also inside `-sCV`) is `--script default`.
+            // `-sC` (also inside `-sCV`) is `--script default`; one the
+            // definition names itself stays usable (PT-G2.3: the scan
+            // form's `Scripts` profile).
             ("nmap", n)
-                if n.len() <= 8
+                if new
+                    && n.len() <= 8
                     && n.strip_prefix('s').is_some_and(|t| {
                         t.contains('C') && t.bytes().all(|b| b.is_ascii_alphabetic())
                     }) =>
@@ -517,6 +536,7 @@ pub(super) fn unreadable_host(
             .render(|p, _| -> Result<String, ()> {
                 Ok(match p {
                     P::Origin => "https://target.invalid",
+                    P::Path => "/",
                     P::Host => "target.invalid",
                     P::Ip => "192.0.2.1",
                     P::Port => "443",
@@ -551,6 +571,7 @@ pub(super) fn ffuf_template_keyword_in_host(
                 .render(|p, _| -> Result<String, ()> {
                     Ok(match p {
                         P::Origin => "https://\u{1}",
+                        P::Path => "/",
                         P::Scheme => "https",
                         _ => "\u{1}",
                     }

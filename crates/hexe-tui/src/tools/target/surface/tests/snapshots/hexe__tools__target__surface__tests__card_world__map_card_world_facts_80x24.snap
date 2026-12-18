@@ -1,23 +1,22 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
-assertion_line: 1244
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ GET /search ─────────────────────── endpoint · shop.acme.test:443 · in scope ─
-─ Facts ────────────────────────────────────────────────────────────────────────
-  Tags                                                                          
-  Note                                                                          
- Seen        Nov 18 11:06 to Nov 20 15:53 UTC · 3 requests                      
- Sources     proxy · recast                                                     
- Scope       rule *.acme.test                                                   
-─ Requests 3 · GET ─────────────────────────────────────────────────────────────
-  #19  200  1.1 KiB  proxy                                                      
-  #20  200  1.1 KiB  proxy                                                      
-▸ #21  200  1.1 KiB  proxy                                                      
-─ Params 3 ─────────────────────────────────────────────────────────────────────
-  query  q     a                                                  +2 elsewhere  
+─ Facts ───────────────────────────────────────────────────────────────────────█
+  Tags                                                                         █
+  Note                                                                         █
+ Seen        Nov 18 11:06 to Nov 20 15:53 UTC · 3 requests                     █
+ Sources     proxy · recast                                                    █
+ Scope       rule *.acme.test                                                  █
+─ Requests 3 · GET ────────────────────────────────────────────────────────────█
+  #19  200  1.1 KiB  proxy                                                     █
+  #20  200  1.1 KiB  proxy                                                     │
+▸ #21  200  1.1 KiB  proxy                                                     │
+─ Params 3 ────────────────────────────────────────────────────────────────────│
+  query  q     a                                                  +2 elsewhere │
 ─ Peek ───────────────────────────────────────────────────────────  brief  raw ─
                                                                                 
                                                                                 
@@ -26,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

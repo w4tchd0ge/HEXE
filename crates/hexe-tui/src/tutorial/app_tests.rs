@@ -56,18 +56,7 @@ fn find_button(app: &App, cmd: TutorialCmd) -> (u16, u16) {
 }
 
 #[test]
-fn start_runs_chapter_one_and_the_classic_shell_says_why_not() {
-    // ST0.b: classic-only, delete with the classic shell (this half).
-    let mut classic = App::sized(80, 24);
-    classic.classic();
-    classic.act(Action::Tutorial(TutorialCmd::Start));
-    assert!(!classic.state.tutorial.running());
-    assert!(
-        classic.toast().contains("lens shell only"),
-        "{}",
-        classic.toast()
-    );
-
+fn start_runs_chapter_one() {
     let mut app = App::sized(80, 24);
     app.lens();
     app.state.start_example(None, false);
@@ -89,42 +78,6 @@ fn a_gated_action_is_not_run_and_says_not_yet_without_a_toast() {
     // A click on a dimmed control is the same action, gated the same way.
     app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
     assert_eq!(app.active(), crate::tools::ToolId::Proxy);
-    assert_eq!(on(&app), Some((0, 0)));
-}
-
-#[test]
-fn the_wheel_over_the_tab_bar_is_gated_like_its_action() {
-    // QA-1860: the wheel over the classic tab bar ran `TabNext` past the gate.
-    // The classic shell (its tab bar), a step put on screen directly.
-    let wheel = |dir| Action::Scroll {
-        at: crate::action::MouseAt {
-            column: 10,
-            row: 0,
-            target: Some(HitTarget::TabBar),
-            mods: crate::keymap::Mods::NONE,
-        },
-        dir,
-    };
-    // Without a tutorial the wheel switches tools there.
-    let mut plain = App::sized(80, 24);
-    plain.act(wheel(crate::action::ScrollDir::Down));
-    assert_ne!(plain.active(), crate::tools::ToolId::Proxy, "the control");
-    let mut app = App::sized(80, 24);
-    app.state.tutorial.label = Some("tutorial test".into());
-    jump(&mut app, 0, 0);
-    assert!(app.state.tutorial_live());
-    app.act(wheel(crate::action::ScrollDir::Down));
-    assert_eq!(app.active(), crate::tools::ToolId::Proxy, "not run");
-    let refused = app
-        .state
-        .tutorial
-        .runner
-        .as_ref()
-        .and_then(|r| r.step.as_ref())
-        .is_some_and(|s| s.not_yet);
-    assert!(refused, "the `Not yet ·` line is up");
-    app.act(wheel(crate::action::ScrollDir::Up));
-    assert_eq!(app.active(), crate::tools::ToolId::Proxy, "not run");
     assert_eq!(on(&app), Some((0, 0)));
 }
 
@@ -559,8 +512,16 @@ fn mask_ms(s: &str) -> String {
                 i += 1;
             }
             let ms = chars.get(i..i + 3) == Some(&[' ', 'm', 's'][..]);
-            if ms {
-                out.extend(std::iter::repeat_n(' ', i - start - 1));
+            let pad = i - start - 1;
+            let rule = ms && chars.get(i + 3) == Some(&' ') && chars.get(i + 4) == Some(&'─');
+            if rule {
+                // In a pane title the padding joins the rule, so a 2-digit
+                // time under load reads as `· 0 ms ───` too.
+                out.push_str("0 ms ");
+                out.extend(std::iter::repeat_n('─', pad));
+                i += 4;
+            } else if ms {
+                out.extend(std::iter::repeat_n(' ', pad));
                 out.push('0');
             } else {
                 out.extend(&chars[start..i]);
@@ -571,6 +532,14 @@ fn mask_ms(s: &str) -> String {
         i += 1;
     }
     out
+}
+
+/// A pane title's time masks to one width however long the reply took.
+#[test]
+fn mask_ms_keeps_a_title_rule_steady() {
+    assert_eq!(mask_ms("B · 0 ms ───┐"), "B · 0 ms ───┐");
+    assert_eq!(mask_ms("B · 12 ms ──┐"), "B · 0 ms ───┐");
+    assert_eq!(mask_ms("took 345 ms."), "took   0 ms.");
 }
 
 /// The screen and the styled cells at `depth` (colour, 16 colours, none).
@@ -598,8 +567,12 @@ fn shots(app: &mut App, name: &str) {
             Some(p) => s.replace(p.as_str(), &format!(":{}", "N".repeat(p.len() - 1))),
             None => s,
         };
+        // The Traffic preview's `derived ·` line names the port without
+        // the colon (`9001 tcp open`), so both forms are masked.
         let s = match &shop {
-            Some(p) if p.len() == 5 => s.replace(p.as_str(), ":9000"),
+            Some(p) if p.len() == 5 => s
+                .replace(p.as_str(), ":9000")
+                .replace(&format!("{} tcp", &p[1..]), "9000 tcp"),
             _ => s,
         };
         mask_clock(&mask_ms(&s))

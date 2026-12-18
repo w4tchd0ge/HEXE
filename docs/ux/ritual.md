@@ -52,13 +52,14 @@ and the 80×24 / 120×40 renders are good. Nothing is cut that matters;
 the Positions list ellipsises the encoding (`URL (f…`) at 80 columns,
 which is acceptable because the selected row's footer repeats it.
 
-## 3. Tab strip
+## 3. Tabs
 
-As Recast (`recast.md` §3): ` <id> <title><marker> `, title = request
-line or the user's name, cut at 24 cells; `‹ ›` overflow, `+` pinned
-right. Markers: `↻` starting or running, `⏸` paused, `?` waiting for the
+On the context line after `Ritual ▾` (`shell.md` L7), as Recast's
+(`recast.md` §3): ` <id> <title><marker> `, title = request
+line or the user's name, cut at 24 cells; `‹ ›` overflow, `+` after the
+tabs. Markers: `↻` starting or running, `⏸` paused, `?` waiting for the
 out-of-scope confirmation, `✗` rejected or failed. Click selects, double
-click renames (in place, on the strip row: `Rename [field] Enter renames ·
+click renames (in place, on the context line: `Rename [field] Enter renames ·
 Esc cancels`), middle click closes, right click opens Rename / Close / New
 tab. Ids are never reused.
 
@@ -67,8 +68,9 @@ tab with results or a live attack asks first (Cancel default).
 
 ## 4. View strip
 
-`Positions  Payloads  Options  Results N` on the left (the shared sub-tab
-style, `shell.md` §2.1; N = results received), clickable. Right-aligned:
+`Positions  Payloads  Options  Results N` on the left of the row under
+the context line (the shown view `selection`, bold; N = results
+received), clickable. Right-aligned:
 the attack state then its buttons, each with its compact key:
 
 | State | Text | Buttons |

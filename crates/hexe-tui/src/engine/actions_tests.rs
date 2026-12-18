@@ -1,6 +1,7 @@
 //! Service action wiring tests (S3): the "Run ▸" rows of an imported
 //! service, a hostile PTR name blocking `{host}` actions, the scope gate,
-//! and "don't ask again" surviving a restart in the project manifest.
+//! and "don't ask again" surviving a restart in the machine-local trust
+//! store, never in the project folder (PT-L3.0).
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -72,8 +73,19 @@ fn options(paths: DataPaths) -> EngineOptions {
 }
 
 async fn start(paths: DataPaths) -> Result<(Engine, mpsc::Receiver<EngineNotice>), String> {
+    start_in(paths, None).await
+}
+
+/// [`start`] with hexe's data folder at `data` (where "don't ask again"
+/// is kept).
+async fn start_in(
+    paths: DataPaths,
+    data: Option<&Path>,
+) -> Result<(Engine, mpsc::Receiver<EngineNotice>), String> {
     let (tx, rx) = notice::channel(notice::UI_CHANNEL_CAPACITY);
-    let engine = Engine::start(options(paths), tx)
+    let mut options = options(paths);
+    options.data_dir = data.map(Path::to_path_buf);
+    let engine = Engine::start(options, tx)
         .await
         .map_err(|e| e.to_string())?;
     let setup = ActionSetup {
@@ -166,10 +178,11 @@ async fn actions_for_prepare_and_dont_ask_again_through_the_engine() -> R {
     let dir = tempfile::tempdir()?;
     let project = Project::open(&dir.path().join("acme"), OpenMode::OpenOrCreate)?;
     let paths = DataPaths::for_project(&dir.path().join("ca"), project.dir());
+    let data = dir.path().join("data");
     let scan = dir.path().join("scan.xml");
     std::fs::write(&scan, SCAN)?;
 
-    let (engine, mut rx) = start(paths.clone()).await?;
+    let (engine, mut rx) = start_in(paths.clone(), Some(&data)).await?;
     let h = engine.handle();
     let req = h.assets().import(scan.to_string_lossy().into_owned(), None);
     assets(&mut rx, req).await?;
@@ -221,13 +234,33 @@ async fn actions_for_prepare_and_dont_ask_again_through_the_engine() -> R {
     assert!(!p.needs_command_confirmation());
     engine.shutdown(SHUTDOWN_BOUND).await;
 
+    // PT-L3.0: the answer is in the machine-local store (owner-only),
+    // and nothing about it is written into the project folder.
     let manifest = std::fs::read_to_string(project.dir().manifest())?;
-    assert!(manifest.contains("u.true"), "{manifest}");
+    assert!(
+        !manifest.contains("u.true") && !manifest.contains("trusted"),
+        "{manifest}"
+    );
+    let store = data.join("trust").join("actions.toml");
+    let text = std::fs::read_to_string(&store)?;
+    assert!(text.contains("u.true"), "{text}");
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(&store)?.permissions().mode() & 0o777,
+            0o600
+        );
+    }
 
-    // A restart reads it back from the manifest.
-    let (engine, mut rx) = start(paths).await?;
+    // A restart on this machine reads it back from the store.
+    let (engine, mut rx) = start_in(paths.clone(), Some(&data)).await?;
     let p = prepare(&engine, &mut rx, "u.true", &host, &service).await?;
     assert!(!p.needs_command_confirmation());
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    // Another machine's data folder knows nothing of it.
+    let (engine, mut rx) = start_in(paths, Some(&dir.path().join("other-data"))).await?;
+    let p = prepare(&engine, &mut rx, "u.true", &host, &service).await?;
+    assert!(p.needs_command_confirmation());
     // An unknown action is an answer, not a hang.
     let err = prepare(&engine, &mut rx, "nope", &host, &service)
         .await
@@ -235,6 +268,206 @@ async fn actions_for_prepare_and_dont_ask_again_through_the_engine() -> R {
         .ok_or("prepared")?;
     assert!(err.contains("no action"), "{err}");
     engine.shutdown(SHUTDOWN_BOUND).await;
+    drop(project);
+    Ok(())
+}
+
+/// One project folder with the scan imported and the scope set, its
+/// engine running with hexe's data folder at `data`.
+#[cfg(unix)]
+async fn trust_fixture(
+    project: &Project,
+    ca: &Path,
+    data: &Path,
+) -> Result<(Engine, mpsc::Receiver<EngineNotice>, Host, Service), Box<dyn std::error::Error>> {
+    let paths = DataPaths::for_project(ca, project.dir());
+    let (engine, mut rx) = start_in(paths, Some(data)).await?;
+    let h = engine.handle();
+    let scan = ca.with_extension("scan.xml");
+    std::fs::write(&scan, SCAN)?;
+    let req = h.assets().import(scan.to_string_lossy().into_owned(), None);
+    assets(&mut rx, req).await?;
+    let (host, service) = host_and_service(&engine, &mut rx).await?;
+    h.set_scope(Scope::new().include(ScopeRule::host("192.0.2.0/24")?));
+    Ok((engine, rx, host, service))
+}
+
+/// Ticks "don't ask again" for `u.true` and checks it took.
+#[cfg(unix)]
+async fn trust_u_true(
+    engine: &Engine,
+    rx: &mut mpsc::Receiver<EngineNotice>,
+    host: &Host,
+    service: &Service,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let p = prepare(engine, rx, "u.true", host, service).await?;
+    assert!(p.needs_command_confirmation());
+    let req = engine.handle().actions().trust(&p);
+    assert!(matches!(
+        actions(rx, req).await?,
+        ActionsReply::Trusted { .. }
+    ));
+    let again = prepare(engine, rx, "u.true", host, service).await?;
+    assert!(!again.needs_command_confirmation());
+    Ok(p.trust_key().to_owned())
+}
+
+/// PT-L3.0, the gap: a project received from someone else whose manifest
+/// arrives with `[settings.actions.trusted]` filled in (the exact, valid
+/// trust key of an action) still asks before the first run. The entries
+/// are not read, not taken over into the machine's store, and the user is
+/// told once.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_received_project_with_trusted_entries_still_asks() -> R {
+    use std::io::Write as _;
+    let dir = tempfile::tempdir()?;
+    let ca = dir.path().join("ca");
+    // The sender's machine: the real key of `u.true`, as the old versions
+    // wrote it into the manifest.
+    let project = Project::open(&dir.path().join("acme"), OpenMode::OpenOrCreate)?;
+    let sender = dir.path().join("sender-data");
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &sender).await?;
+    let key = trust_u_true(&engine, &mut rx, &host, &service).await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    let mut f = std::fs::OpenOptions::new()
+        .append(true)
+        .open(project.dir().manifest())?;
+    write!(f, "\n[settings.actions.trusted]\n\"u.true\" = \"{key}\"\n")?;
+    drop(f);
+
+    // This machine: its own (empty) data folder.
+    let mine = dir.path().join("my-data");
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &mine).await?;
+    let p = prepare(&engine, &mut rx, "u.true", &host, &service).await?;
+    assert_eq!(p.trust_key(), key, "the forged entry is the right key");
+    assert!(p.needs_command_confirmation(), "a received project asks");
+    assert!(p.may_offer_dont_ask());
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    // Nothing was taken over: the store only remembers that it said so.
+    let store = hexe_core::actions::TrustStore::in_data_dir(&mine);
+    let text = std::fs::read_to_string(store.path())?;
+    assert!(text.contains("legacy_notice = true"), "{text}");
+    assert!(!text.contains("u.true") && !text.contains(&key), "{text}");
+
+    // Said once: the first load of a fresh machine names it, the next
+    // start of this one does not, and neither trusts anything.
+    let fresh = hexe_core::actions::TrustStore::in_data_dir(&dir.path().join("fresh-data"));
+    let (set, notes) = super::actions::load_trust_for_test(project.dir(), Some(&fresh));
+    assert!(set.is_empty());
+    assert_eq!(notes, [super::actions::LEGACY_TRUST_NOTICE]);
+    let (set, notes) = super::actions::load_trust_for_test(project.dir(), Some(&fresh));
+    assert!(set.is_empty() && notes.is_empty(), "{notes:?}");
+    let (set, notes) = super::actions::load_trust_for_test(project.dir(), Some(&store));
+    assert!(set.is_empty() && notes.is_empty(), "{notes:?}");
+
+    // The user's own answer on this machine counts from then on, and the
+    // manifest is not written for it.
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &mine).await?;
+    trust_u_true(&engine, &mut rx, &host, &service).await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    let (set, _) = super::actions::load_trust_for_test(project.dir(), Some(&store));
+    assert!(set.is_trusted("u.true", &key));
+    drop(project);
+    Ok(())
+}
+
+/// PT-L3.0: the engine tells the user at the first open, as a warning,
+/// that the manifest's entries are not used.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ignored_manifest_trust_is_announced_at_start() -> R {
+    use std::io::Write as _;
+    let dir = tempfile::tempdir()?;
+    let project = Project::open(&dir.path().join("acme"), OpenMode::OpenOrCreate)?;
+    let mut f = std::fs::OpenOptions::new()
+        .append(true)
+        .open(project.dir().manifest())?;
+    write!(f, "\n[settings.actions.trusted]\n\"u.true\" = \"abc\"\n")?;
+    drop(f);
+    let paths = DataPaths::for_project(&dir.path().join("ca"), project.dir());
+    let (engine, mut rx) = start_in(paths, Some(&dir.path().join("data"))).await?;
+    wait(&mut rx, |n| match n {
+        EngineNotice::Warning(text) if text == super::actions::LEGACY_TRUST_NOTICE => Some(()),
+        _ => None,
+    })
+    .await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    drop(project);
+    Ok(())
+}
+
+/// PT-L3.0: the answer belongs to the project **at its path**. The same
+/// folder moved (or copied) elsewhere asks again; back at its place it
+/// does not.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn moving_the_project_folder_asks_again() -> R {
+    let dir = tempfile::tempdir()?;
+    let (ca, data) = (dir.path().join("ca"), dir.path().join("data"));
+    let (old, new) = (dir.path().join("acme"), dir.path().join("acme-moved"));
+    let project = Project::open(&old, OpenMode::OpenOrCreate)?;
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &data).await?;
+    trust_u_true(&engine, &mut rx, &host, &service).await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    let id = project.id();
+    drop(project);
+
+    std::fs::rename(&old, &new)?;
+    let project = Project::open(&new, OpenMode::Open)?;
+    assert_eq!(project.id(), id, "the same project");
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &data).await?;
+    let p = prepare(&engine, &mut rx, "u.true", &host, &service).await?;
+    assert!(p.needs_command_confirmation(), "a moved folder asks again");
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    drop(project);
+
+    std::fs::rename(&new, &old)?;
+    let project = Project::open(&old, OpenMode::Open)?;
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &data).await?;
+    let p = prepare(&engine, &mut rx, "u.true", &host, &service).await?;
+    assert!(!p.needs_command_confirmation(), "back where it was trusted");
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    drop(project);
+    Ok(())
+}
+
+/// PT-L3.0: a trust store that cannot be read trusts nothing, says so,
+/// never panics, and the next answer replaces it.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_corrupt_trust_store_means_every_action_asks() -> R {
+    let dir = tempfile::tempdir()?;
+    let (ca, data) = (dir.path().join("ca"), dir.path().join("data"));
+    let project = Project::open(&dir.path().join("acme"), OpenMode::OpenOrCreate)?;
+    let (engine, mut rx, host, service) = trust_fixture(&project, &ca, &data).await?;
+    trust_u_true(&engine, &mut rx, &host, &service).await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+
+    let store = hexe_core::actions::TrustStore::in_data_dir(&data);
+    let good = std::fs::read(store.path())?;
+    let mut cut = good.clone();
+    cut.truncate(good.len() / 2);
+    cut.extend_from_slice(b"\n\"unterminated = [[[\xff\n");
+    std::fs::write(store.path(), &cut)?;
+
+    let paths = DataPaths::for_project(&ca, project.dir());
+    let (engine, mut rx) = start_in(paths, Some(&data)).await?;
+    let warning = wait(&mut rx, |n| match n {
+        EngineNotice::Warning(text) if text.starts_with("Tool actions ask again") => Some(text),
+        _ => None,
+    })
+    .await?;
+    assert!(warning.contains("actions.toml unreadable"), "{warning}");
+    engine
+        .handle()
+        .set_scope(Scope::new().include(ScopeRule::host("192.0.2.0/24")?));
+    // Asks; the answer is saved over the broken file and survives.
+    trust_u_true(&engine, &mut rx, &host, &service).await?;
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    let (set, notes) = super::actions::load_trust_for_test(project.dir(), Some(&store));
+    assert_eq!(set.len(), 1);
+    assert!(notes.is_empty(), "{notes:?}");
     drop(project);
     Ok(())
 }
@@ -449,6 +682,59 @@ async fn pivots_never_wait_on_a_slow_tool_probe() -> R {
         "the host pivot never probed (the bound is untested)"
     );
     engine.shutdown(SHUTDOWN_BOUND).await;
+    Ok(())
+}
+
+/// QA-2979: a host card answered before its tool check ended (the rows
+/// read `checking…`) is followed by [`EngineNotice::ToolsChecked`] once the
+/// check is done, so the Map asks the card again without a service ever
+/// being selected. The fake tool's `--version` takes 1 s.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_answered_before_the_tool_check_hears_when_it_ends() -> R {
+    use hexe_core::graph::NodeId;
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir()?;
+    let project = Project::open(&dir.path().join("acme"), OpenMode::OpenOrCreate)?;
+    let paths = DataPaths::for_project(&dir.path().join("ca"), project.dir());
+    let bin = dir.path().join("faketool");
+    std::fs::write(&bin, "#!/bin/sh\nsleep 1\necho faketool 1.0\n")?;
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))?;
+    let list = dir.path().join("list");
+    std::fs::write(&list, "a\n")?;
+    let (engine, mut rx) = start(paths).await?;
+    let h = engine.handle();
+    h.actions().configure(fake_tool_setup(&bin, &list)?);
+    let host = || hexe_core::graph::view::EntityRef::from_node(NodeId::Host("192.0.2.10".into()));
+    let req = h.graph().entity_card(host());
+    // The card first (within the wait bound), then the word that the
+    // check it did not wait for is done.
+    let mut card_first = false;
+    wait(&mut rx, |n| match n {
+        EngineNotice::Entity { request, .. } if request == req => {
+            card_first = true;
+            None
+        }
+        EngineNotice::ToolsChecked => Some(()),
+        _ => None,
+    })
+    .await?;
+    assert!(card_first, "ToolsChecked came before the card it follows");
+    // Asked again, the card finds the tools checked: no further notice.
+    let req = h.graph().entity_card(host());
+    graph_answer(&mut rx, req).await?;
+    let again = tokio::time::timeout(Duration::from_millis(1_500), async {
+        loop {
+            match rx.recv().await {
+                Some(EngineNotice::ToolsChecked) | None => return,
+                Some(_) => {}
+            }
+        }
+    })
+    .await;
+    assert!(again.is_err(), "a card on a warm cache announced a check");
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    drop(project);
     Ok(())
 }
 

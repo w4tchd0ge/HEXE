@@ -197,6 +197,7 @@ impl AppState {
             error: None,
             kind: PromptKind::Pipe,
             busy: false,
+            quiet: false,
         }));
         self.dirty = true;
     }

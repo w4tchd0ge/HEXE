@@ -34,6 +34,7 @@ third-party code on hostile input), `test_clock.rs` (_test_ work-budget clock).
 | `edits.rs` | Per-project remembered command edits (L5). |
 | `edit_rules.rs` | What an edited command may not do (L5 denylist). |
 | `trust.rs` | "Don't ask again for this action in this project." |
+| `trust_store.rs` | Where those answers live: machine-local `<data>/trust/actions.toml`, keyed by project id and path. |
 | `wordlists.rs` | Auto-detecting common wordlist locations (L3). |
 | `tests.rs`, `tests/creds.rs`, `tests/l5.rs`, `tests/l11.rs`, `tests/qa.rs` | _test_ action registry, creds, L5/L11, S3 injection. |
 

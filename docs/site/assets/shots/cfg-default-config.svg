@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 513" width="756" height="513" role="img" aria-label="cfg-default-config">
+<title>cfg-default-config</title>
+<rect width="756" height="513" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="342" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --print-default-config | head -24</text>
+<text x="9" y="52" textLength="396" lengthAdjust="spacingAndGlyphs"># hexe configuration: the built-in defaults.</text>
+<text x="9" y="71" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="90" textLength="648" lengthAdjust="spacingAndGlyphs"># This file is compiled into hexe and doubles as the reference for every</text>
+<text x="9" y="109" textLength="585" lengthAdjust="spacingAndGlyphs"># key. Print it with `hexe --print-default-config` and save it as</text>
+<text x="9" y="128" textLength="558" lengthAdjust="spacingAndGlyphs"># `config.toml` in your config directory to start customising:</text>
+<text x="9" y="147" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="166" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="45" y="166" textLength="45" lengthAdjust="spacingAndGlyphs">Linux</text>
+<text x="126" y="166" textLength="234" lengthAdjust="spacingAndGlyphs">~/.config/hexe/config.toml</text>
+<text x="450" y="166" textLength="207" lengthAdjust="spacingAndGlyphs">($XDG_CONFIG_HOME/hexe)</text>
+<text x="9" y="185" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="45" y="185" textLength="45" lengthAdjust="spacingAndGlyphs">macOS</text>
+<text x="126" y="185" textLength="414" lengthAdjust="spacingAndGlyphs">~/Library/Application Support/hexe/config.toml</text>
+<text x="9" y="204" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="45" y="204" textLength="63" lengthAdjust="spacingAndGlyphs">Windows</text>
+<text x="126" y="204" textLength="297" lengthAdjust="spacingAndGlyphs">%APPDATA%\hexe\config\config.toml</text>
+<text x="9" y="223" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="242" textLength="576" lengthAdjust="spacingAndGlyphs"># or point hexe at another directory with `--config-dir &lt;path&gt;`.</text>
+<text x="9" y="261" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="280" textLength="666" lengthAdjust="spacingAndGlyphs"># Your file is layered over these defaults: keep only the keys you change.</text>
+<text x="9" y="299" textLength="684" lengthAdjust="spacingAndGlyphs"># Unknown keys are reported as warnings and ignored, so a config written for</text>
+<text x="9" y="318" textLength="684" lengthAdjust="spacingAndGlyphs"># a newer hexe still loads. A value of the wrong type is an error that names</text>
+<text x="9" y="337" textLength="675" lengthAdjust="spacingAndGlyphs"># the file, line and column. hexe watches the directory and applies changes</text>
+<text x="9" y="356" textLength="675" lengthAdjust="spacingAndGlyphs"># on save; a broken edit is reported and the last good config stays active.</text>
+<text x="9" y="375" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="9" y="394" textLength="693" lengthAdjust="spacingAndGlyphs"># Keybindings live in `keymap.toml` and colours in `theme.toml`, next to this</text>
+<text x="9" y="413" textLength="468" lengthAdjust="spacingAndGlyphs"># file. See docs/CONFIG.md for the full description.</text>
+<text x="9" y="451" textLength="36" lengthAdjust="spacingAndGlyphs">[ui]</text>
+<text x="9" y="470" textLength="549" lengthAdjust="spacingAndGlyphs"># How key chords are labelled in the palette, help and menus.</text>
+<text x="9" y="489" textLength="9" lengthAdjust="spacingAndGlyphs">#</text>
+<text x="45" y="489" textLength="90" lengthAdjust="spacingAndGlyphs">&quot;physical&quot;</text>
+<text x="153" y="489" textLength="513" lengthAdjust="spacingAndGlyphs">shifted punctuation as the US key you press: Ctrl+Shift+.</text>
+</g>
+</svg>

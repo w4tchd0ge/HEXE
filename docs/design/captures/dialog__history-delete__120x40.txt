@@ -18,7 +18,7 @@
     6 GET    /search?q=hexe&sor┃                                                        ┃
     5 GET    /account          ┃                  #11 POST /api/v1/cart                 ┃
     4 POST   /login            ┃         It is removed from the project for good        ┃
-    2 GET    /static/app.js    ┃             Del or Y deletes · Esc keeps it            ┃──────────── raw  hex  render ─
+    2 GET    /static/app.js    ┃             Del or Y deletes · Esc keeps it            ┃─── raw  decoded  hex  render ─
     1 GET    /                 ┃                                                        ┃
                                ┃                [ Delete ]   [ Cancel ]                 ┃
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛6:10 GMT

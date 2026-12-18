@@ -58,7 +58,17 @@ run() {
   step names sh scripts/check-names.sh || return
   step fmt cargo fmt --all -- --check || return
   step clippy cargo clippy --workspace --all-targets --locked -- -D warnings || return
-  [ $no_test -eq 1 ] || step test cargo test --workspace --locked "$@"
+  [ $no_test -eq 1 ] || step test cargo test --workspace --locked "$@" || return
+  # Hexglass's JavaScript (docs/design/hexglass.md §9): optional, skipped
+  # with a message when node is absent.
+  if [ $no_test -eq 0 ]; then
+    if command -v node >/dev/null 2>&1; then
+      step js node --test 'crates/hexe-core/src/browser/hexglass/test/*.test.mjs'
+    else
+      summary="$summary
+  js: skipped (no node on PATH)"
+    fi
+  fi
 }
 run "$@"
 

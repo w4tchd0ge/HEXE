@@ -945,7 +945,11 @@ terminals that swallow Alt chords).
   in-scope fetching (`history+live-in-scope`) is a **per-project opt-in**
   (R10), OFF by default and set only in a project's own
   `[settings.render.chromium] images` (global config still warns and falls
-  back to history-only). When a project opts in, an image not in history is
+  back to history-only). The other way round, `binary` is **global config
+  only**: a project's `[settings.render.chromium] binary` is dropped and a
+  warning toast at start says `Project: [settings.render.chromium] binary
+  ignored; set [render.chromium] binary in config.toml` (PT-L3.0: a project
+  received from someone else never names the program hexe starts). When a project opts in, an image not in history is
   fetched live with hexe's own client — GET only, no cookies, scope-checked
   per hop, ≤3 redirects — and counted in a `K live` footer part; it still
   has to pass the magic-byte image check. A project without the opt-in never

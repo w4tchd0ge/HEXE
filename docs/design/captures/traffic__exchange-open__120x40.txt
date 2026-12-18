@@ -1,6 +1,6 @@
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ ‹ back │ #11 · proxy · 13:41:17 UTC                                                    coupon applied twice?
-━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 156 B · 56 ms ───────────── raw  hex  render ─
+━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 156 B · 56 ms ──── raw  decoded  hex  render ─
   1 POST /api/v1/cart HTTP/1.1                              │  1 HTTP/1.1 201 Created
   2 Host: 127.0.0.1:9000                                    │  2 Server: shopd/2.4
   3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- 10/19 │ Intercept off  1:1            ^R recast · F8 mode · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
+ 10/19 │ Intercept off  1:1          ^R recast · M-I ritual · F9 points · Esc back · ^G go to · ^P palette · M-; menu

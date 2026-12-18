@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
-assertion_line: 1005
+assertion_line: 1006
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ shop.acme.test ─────────────────────────────────── 1 new ↓ · host · in scope ─
- Names       shop.acme.test  certificate · claimed · seen in traffic            
- Joined      by name shop.acme.test (certificate · claimed): scan + traffic     
-  Tags       #prod #login-flow                                                  
-  Note       Staging copy of prod.                                              
-             Ask before running ffuf.                                           
- Seen        Nov 18 11:06 to Nov 20 15:53 UTC                                   
- Sources     nmap import scan1.xml · proxy · ffuf                               
- Scope       rule *.acme.test                                                   
-─ Services 4 ───────────────────────────────────────────────────────────────────
-  22  ssh  x                                                                    
-▸ 443  https  x · 23 requests  HIGH                                             
-  8080  http  x                                                                 
- Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu
+ Names       shop.acme.test  certificate · claimed · seen in traffic           │
+ Joined      by name shop.acme.test (certificate · claimed): scan + traffic    █
+  Tags       #prod #login-flow                                                 █
+  Note       Staging copy of prod.                                             █
+             Ask before running ffuf.                                          █
+ Seen        Nov 18 11:06 to Nov 20 15:53 UTC                                  █
+ Sources     nmap import scan1.xml · proxy · ffuf                              █
+ Scope       rule *.acme.test                                                  █
+─ Services 4 ──────────────────────────────────────────────────────────────────█
+  22  ssh  x                                                                   █
+▸ 443  https  x · 23 requests  HIGH                                            █
+  8080  http  x                                                                │
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

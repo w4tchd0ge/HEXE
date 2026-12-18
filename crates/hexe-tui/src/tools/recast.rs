@@ -97,11 +97,15 @@ pub(crate) mod bar;
 pub(crate) mod group;
 pub(crate) mod group_actions;
 pub(crate) mod input;
+pub(crate) mod layout;
+mod method;
+pub(crate) mod model;
 pub(crate) mod render;
 mod settings;
 pub(crate) mod template;
 #[cfg(test)]
 pub(crate) mod tests;
+pub(crate) mod tree;
 pub(crate) mod vars;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -299,6 +303,13 @@ enum Modal {
     },
     /// Waiting for a paste to open as a new tab.
     PasteAsTab,
+    /// A custom request method (playtest K1).
+    Method {
+        /// The tab whose request changes.
+        tab: TabId,
+        /// The method typed.
+        input: LineInput,
+    },
 }
 
 impl Modal {
@@ -306,6 +317,7 @@ impl Modal {
         match self {
             Modal::Rename { .. } => "Rename tab",
             Modal::PasteAsTab => "Paste as new tab",
+            Modal::Method { .. } => "Custom method",
         }
     }
 }
@@ -327,8 +339,13 @@ struct TabUi {
     /// The user cancelled the send in flight; the engine has not confirmed
     /// yet (`Cancelling…`).
     cancelling: bool,
+    /// E6: the response viewer's decoded view.
+    decoded: super::decoded::DecodedPane,
     /// Where the request came from, for a tab opened from a URL (L7).
     template: Option<template::TabTemplate>,
+    /// Where the request came from, for a tab HEXE's browser opened (BX5):
+    /// drawn as the tab's `From the browser` line.
+    browser: Option<crate::engine::bridge::Provenance>,
     /// Q3: why this group member was not sent in the last group cast
     /// (`/login failed`), shown muted in the response pane until the next
     /// cast.
@@ -377,7 +394,9 @@ impl TabUi {
             edited: false,
             forked_from: None,
             cancelling: false,
+            decoded: super::decoded::DecodedPane::default(),
             template: None,
+            browser: None,
             not_sent: None,
             marks_key: None,
             marks_job: None,
@@ -407,7 +426,9 @@ impl TabUi {
         }
         let empty = HttpMessage::response(Vec::new());
         let response = tab.response().unwrap_or(&empty);
-        if !same_bytes(self.response.message(), response) {
+        // E6: a viewer showing the decoded view of this very response is
+        // up to date (its bytes differ from the wire's by design).
+        if !self.decoded.shows(response) && !same_bytes(self.response.message(), response) {
             self.response.set_message(response.clone());
         }
     }
@@ -485,14 +506,14 @@ pub struct Recast {
     /// 0-based history entry (badged in the strip and the pane titles).
     pub(crate) scry_anchor: Option<(TabId, usize)>,
     /// Lens shell (U4): the request pane's view (`brief  raw  hex`; raw by
-    /// default), the brief lines scrolled away, the fold list, and whether
-    /// the last frame was drawn under the lens shell.
+    /// default), the brief lines scrolled away and the fold list.
     pub(crate) req_view: super::peek::MsgView,
     /// Edits applied through Cast Settings this session (Q7 practice).
     pub(crate) settings_edits: usize,
     req_scroll: usize,
+    /// E6: responses show their decoded view (one switch for the tool).
+    pub(crate) resp_decoded: bool,
     fold: hexe_core::http::brief::FoldList,
-    lens: bool,
     /// The brief's line count per tab (QA-1727), cleared when a request's
     /// bytes or the fold list change.
     brief_lines: super::brief::LineCache,
@@ -507,6 +528,9 @@ pub struct Recast {
     pub(crate) group_ui: group::GroupUi,
     /// Q4: the response's share above Cast Settings (§C.1 gutter, 55 %).
     pub(crate) settings_split: SplitPct,
+    /// Playtest E3: `[ui] recast_layout`, how request and response share
+    /// the area (the `PaneSet`'s axis follows it, [`Self::set_layout`]).
+    pub(crate) layout: layout::RecastLayout,
     /// The scope a hand-followed redirect is checked against when there is
     /// no engine (tests).
     #[cfg(test)]
@@ -535,9 +559,6 @@ pub(crate) const APPRENTICE_TITLE_MARK: &str = "~";
 /// What a key that would edit the brief view says (U4): it never edits.
 pub(crate) const BRIEF_READ_ONLY: &str = "Brief is read-only · switched to raw";
 
-/// Layout note: the last frame was drawn under the lens shell (U4).
-pub(crate) const SLOT_LENS: usize = 40;
-
 impl Default for Recast {
     fn default() -> Self {
         Self {
@@ -561,14 +582,15 @@ impl Default for Recast {
             req_view: super::peek::MsgView::Raw,
             settings_edits: 0,
             req_scroll: 0,
+            resp_decoded: false,
             fold: hexe_core::http::brief::FoldList::default(),
-            lens: false,
             brief_lines: super::brief::LineCache::default(),
             settings: crate::tools::cast_settings::Pane::default(),
             group_dialog: None,
             marks: BTreeSet::new(),
             group_ui: group::GroupUi::default(),
             settings_split: SplitPct::new(render::RESPONSE_PCT),
+            layout: layout::RecastLayout::Auto,
             name_due: BTreeMap::new(),
             #[cfg(test)]
             test_scope: None,
@@ -1107,14 +1129,11 @@ impl Recast {
             Entry::Separator,
             Item::new(Action::RecastNewTab).label("New tab").into(),
         ];
-        // Q3 (mouse parity, `recast.md` §B.5): under the lens the item's
-        // group verbs follow (point_at showed that item first). They were
-        // the menu of the rail's item rows until the Bench became one row
-        // per tool.
-        if self.lens {
-            entries.push(Entry::Separator);
-            entries.extend(self.group_menu_entries());
-        }
+        // Q3 (mouse parity, `recast.md` §B.5): the item's group verbs
+        // follow (point_at showed that item first). They were the menu of
+        // the rail's item rows until the Bench became one row per tool.
+        entries.push(Entry::Separator);
+        entries.extend(self.group_menu_entries());
         Menu::new(entries)
     }
 
@@ -1451,6 +1470,29 @@ impl Recast {
                     InputOutcome::Edited | InputOutcome::Ignored => {}
                 }
             }
+            Modal::Method { tab, input } => {
+                let tab = *tab;
+                // Ctrl+W is bound to Close tab; here it deletes a word.
+                if *action == Action::RecastCloseTab {
+                    input.delete_word_back();
+                    return;
+                }
+                match input.handle(action) {
+                    InputOutcome::Commit => {
+                        let method = input.text().trim().to_owned();
+                        // The tab the field was opened for, and only while
+                        // it is still the one shown; a refusal keeps the
+                        // field open with what was typed.
+                        if self.set.active_id() != Some(tab)
+                            || self.set_method(method.as_bytes(), cx)
+                        {
+                            self.modal = None;
+                        }
+                    }
+                    InputOutcome::Cancel => self.modal = None,
+                    InputOutcome::Edited | InputOutcome::Ignored => {}
+                }
+            }
             Modal::PasteAsTab => match action {
                 Action::Paste(text) => {
                     let text = text.clone();
@@ -1611,6 +1653,22 @@ impl ToolView for Recast {
     crate::tools::tutorial_self!();
     crate::tools::sources_self!();
 
+    fn tree(&self) -> Option<crate::dispatch::LensTree> {
+        // Focus as logic, not as drawn: an overlay of the app hides the
+        // focus mark, never the keys' place.
+        let cx = tree::TreeCx {
+            show_focus: true,
+            scope_enforced: true,
+            points_key: None,
+        };
+        let built = tree::build(self, &cx);
+        let place = built.spec.children.into_iter().next()?;
+        Some(crate::dispatch::LensTree {
+            spec: place,
+            resolve: built.resolve,
+        })
+    }
+
     fn focus_chain(&self) -> Vec<Context> {
         if let Some(d) = &self.group_dialog {
             return if d.typing() {
@@ -1623,7 +1681,9 @@ impl ToolView for Recast {
             return chain;
         }
         match &self.modal {
-            Some(Modal::Rename { .. }) => vec![Context::TextInput, Context::Recast],
+            Some(Modal::Rename { .. } | Modal::Method { .. }) => {
+                vec![Context::TextInput, Context::Recast]
+            }
             Some(_) => vec![Context::Recast],
             None if self.target_edit.is_some() => vec![Context::TextInput, Context::Recast],
             None => self.pane_chain(self.panes.focus()),
@@ -1852,9 +1912,23 @@ impl ToolView for Recast {
                         .into(),
                 ]);
             }
+            // K1: the method picker, the request's own method beside it.
+            if let Some(method) = self.method() {
+                let shown = crate::ui::escape::escaped_text(&String::from_utf8_lossy(method));
+                entries.push(Entry::Submenu(
+                    menu::Submenu::new("Change method", self.method_entries())
+                        .note(ellipsize(&shown, 10)),
+                ));
+            }
             entries.push(Entry::Separator);
         }
+        if pane == RESPONSE && tab.response().is_some() {
+            // E6: the decoded view, ticked while it is on.
+            entries.extend(super::decoded::menu_entries(self.resp_decoded));
+        }
         entries.extend(menu::editor_entries(editor, None));
+        // E7: this side's parts, to a file.
+        crate::action::SaveCmd::add_to(&mut entries, pane == RESPONSE);
         if pane == RESPONSE {
             // Scry: mark this response as A, or compare it with A.
             let has = Self::response_index(tab).is_some();
@@ -1907,14 +1981,6 @@ impl ToolView for Recast {
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: super::tab::TabId) -> bool {
-        let lens = hits.notes_for(index).any(|(slot, _)| slot == SLOT_LENS);
-        if lens != self.lens {
-            self.lens = lens;
-            // The brief guard follows the shell (classic shows raw).
-            self.sync_request_views();
-            // Change marks are a lens-shell cue (Q3).
-            self.sync_marks();
-        }
         let Some(id) = self.set.active_id() else {
             return false;
         };
@@ -1958,6 +2024,20 @@ impl ToolView for Recast {
             self.on_transmuted(*request, result, cx);
             return;
         }
+        // E6: the decoded view a tab's response viewer asked for.
+        if let EngineNotice::DecodedView { request, view } = notice {
+            for ui in self.tabs.values_mut() {
+                if ui.decoded.on_decoded(
+                    *request,
+                    view.as_deref(),
+                    Some(&mut ui.response),
+                    usize::MAX,
+                ) {
+                    break;
+                }
+            }
+            return;
+        }
         if let EngineNotice::HistoryRecord { request, result } = notice {
             if self.read_back_done(*request, result) {
                 self.sync_render(cx);
@@ -1987,6 +2067,24 @@ impl ToolView for Recast {
                 self.panes.set_focus(REQUEST);
                 self.arm_tick(cx.now());
                 cx.toast_keys(sent_toast(id), ToastLevel::Success);
+                true
+            }
+            AppRequest::SendFromBrowser { tool, prepared } => {
+                if *tool != crate::engine::bridge::SendTool::Recast {
+                    return false;
+                }
+                let tab =
+                    RecastTab::from_message(prepared.request.clone(), prepared.target.clone());
+                let id = self.open(tab);
+                if let Some(ui) = self.tabs.get_mut(&id) {
+                    ui.browser = Some(prepared.provenance.clone());
+                }
+                self.panes.set_focus(REQUEST);
+                self.arm_tick(cx.now());
+                cx.toast(
+                    format!("Recast #{} · from the browser · not sent", id.0),
+                    ToastLevel::Info,
+                );
                 true
             }
             AppRequest::SendToRecastAs {
@@ -2175,6 +2273,24 @@ impl crate::tools::Sources for Recast {
         "No response yet · send the request first"
     }
 
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // E7: the active tab's request as it stands and the shown response.
+        let tab = self.set.active()?;
+        let request = tab.request();
+        // The request target, for the suggested name (sanitised there).
+        let url = request
+            .as_bytes()
+            .split(|b| *b == b'\r' || *b == b'\n')
+            .next()
+            .and_then(|line| line.split(|b| *b == b' ').nth(1))
+            .map(|t| String::from_utf8_lossy(t).into_owned());
+        Some(crate::app::save_file::SaveSource {
+            request: Some(request.clone()),
+            response: tab.response().cloned(),
+            url,
+        })
+    }
+
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {
         use super::findings::source::{self, FindingSource, SourceExchange};
         use hexe_core::findings::{OriginKind, Side};
@@ -2232,6 +2348,10 @@ impl crate::tools::Sources for Recast {
 }
 
 impl crate::tools::TutorialFacts for Recast {
+    fn panes_stacked_at(&self, width: u16) -> bool {
+        self.active_ui().is_some() && self.layout.stacks_at(width)
+    }
+
     fn tutorial_facts(&self) -> crate::tutorial::check::ToolFacts {
         let Some((tab, ui)) = self.active_ui() else {
             return crate::tutorial::check::ToolFacts::default();
@@ -2389,6 +2509,28 @@ impl crate::tools::Lifecycle for Recast {
     fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, _cx: &mut ToolCx) {
         self.url_template = config.settings.target.url_template;
         self.fold = config.settings.ui.fold_list();
+        self.set_layout(config.settings.ui.recast_layout());
+    }
+}
+
+impl Recast {
+    /// Playtest E3: draws request and response in `layout` from the next
+    /// frame: the `PaneSet`'s axis and whether it stacks when narrow
+    /// follow it; the divider's share is kept.
+    pub(crate) fn set_layout(&mut self, layout: layout::RecastLayout) {
+        use layout::RecastLayout as L;
+        self.layout = layout;
+        let (axis, narrow_stack) = match layout {
+            L::Auto => (Orientation::Cols, true),
+            L::Side => (Orientation::Cols, false),
+            L::Stacked => (Orientation::Rows, true),
+        };
+        // A tab never turned already draws `Cols`: applying the default
+        // leaves it unturned, so a config reload changes nothing there.
+        if self.panes.orientation().unwrap_or(Orientation::Cols) != axis {
+            self.panes.set_orientation(axis);
+        }
+        self.panes.set_narrow_stack(narrow_stack);
     }
 }
 
@@ -2404,11 +2546,19 @@ impl crate::tools::LensData for Recast {
         &'a self,
         cx: &super::RenderCx,
     ) -> crate::shell::context_line::ContextLine<'a> {
-        render::context_line(self, cx)
+        model::context_line(self, cx)
     }
 
     fn strip_row(&self) -> bool {
         true
+    }
+
+    fn recast_layout(&self) -> Option<layout::RecastLayout> {
+        Some(self.layout)
+    }
+
+    fn set_recast_layout(&mut self, layout: layout::RecastLayout) {
+        self.set_layout(layout);
     }
 }
 
@@ -2465,23 +2615,39 @@ impl crate::tools::Resizable for Recast {
         None
     }
 
+    // E3: the arrangement is `[ui] recast_layout`; `[layout.recast]`
+    // keeps the shares only (an old `orientation` there is not read).
     fn split_persist(&self) -> (Option<Orientation>, Option<Vec<u16>>) {
         let ratio = match (self.panes.ratio(), self.settings_split.value()) {
             (r, None) => r.map(<[u16]>::to_vec),
             (_, Some(p)) => Some(self.split_ratio().into_iter().take(2).chain([p]).collect()),
         };
-        (self.panes.orientation(), ratio)
+        (None, ratio)
     }
 
-    fn apply_split(&mut self, orientation: Option<Orientation>, ratio: Option<&[u16]>) {
+    fn apply_split(&mut self, _orientation: Option<Orientation>, ratio: Option<&[u16]>) {
         let n = self.panes.current_ratio().len();
         match ratio {
             Some(r) if r.len() == n + 1 => {
-                self.panes.apply_layout(orientation, r.get(..n));
+                self.panes.apply_layout(None, r.get(..n));
                 self.settings_split.apply(r.get(n).copied());
             }
-            r => self.panes.apply_layout(orientation, r),
+            r => self.panes.apply_layout(None, r),
         }
+    }
+
+    // E3: a turn picks the other fixed layout, through the layout action
+    // (so it is saved as `[ui] recast_layout`).
+    fn toggle_split(&mut self) {
+        let stacked = self.layout == layout::RecastLayout::Stacked;
+        self.set_layout(layout::RecastLayout::turned(stacked));
+    }
+
+    fn turn_command(&self, area: Option<Rect>) -> Option<crate::shell::quick_menu::ShellCmd> {
+        let stacked = area.map_or(self.layout == layout::RecastLayout::Stacked, |a| {
+            self.panes.stacked_at(a)
+        });
+        Some(layout::RecastLayout::turned(stacked).command())
     }
 
     fn reset_split(&mut self, boundary: usize) {
@@ -2500,9 +2666,8 @@ impl crate::tools::Marks for Recast {
 
     fn marks_supported(&self) -> bool {
         // Q3: Mark rows over Recast's items (`shell.md` L22) groups the
-        // marked ones; the shown item is the cursor. Lens-only.
-        self.lens
-            && !self.set.is_empty()
+        // marked ones; the shown item is the cursor.
+        !self.set.is_empty()
             && self.modal.is_none()
             && self.group_dialog.is_none()
             && self.target_edit.is_none()
@@ -2600,7 +2765,7 @@ impl Recast {
 
     /// True while the request pane shows the read-only brief view (lens).
     pub(crate) fn brief_shown(&self) -> bool {
-        self.lens && self.req_view == super::peek::MsgView::Brief
+        self.req_view == super::peek::MsgView::Brief
     }
 
     /// The fold list of the brief view (`[ui] brief_fold_headers`).
@@ -2643,13 +2808,18 @@ impl Recast {
         if self.modal.is_some() || self.target_edit.is_some() {
             return None;
         }
+        if let Action::View(crate::action::ViewCmd::Decoded) = action {
+            self.set_decoded(!self.resp_decoded, cx);
+            return Some(Handled::Yes);
+        }
+        if let Action::ResponseDecoded(on) = action {
+            self.panes.set_focus(RESPONSE);
+            self.set_decoded(*on, cx);
+            return Some(Handled::Yes);
+        }
         if let Action::View(cmd) = action {
             let view = MsgView::of(*cmd)?;
-            if !self.lens {
-                cx.toast(super::peek::CLASSIC_TOAST, ToastLevel::Info);
-            } else {
-                self.set_req_view(view);
-            }
+            self.set_req_view(view);
             return Some(Handled::Yes);
         }
         if !self.brief_shown() || self.panes.focus() != REQUEST {
@@ -2721,6 +2891,7 @@ impl Recast {
 
     /// Shows the active tab's response (full) in the Render view.
     fn sync_render(&mut self, cx: &mut ToolCx) {
+        self.sync_decoded(cx);
         self.read_back(cx);
         let tab = self.set.active();
         let msg = tab.and_then(RecastTab::response).cloned();
@@ -2730,6 +2901,51 @@ impl Recast {
             hexe_core::render::document_url_of(target, request)
         });
         self.render.set_subject_at(msg.as_ref(), url, cx);
+    }
+
+    /// E6: brings the active tab's response viewer in line with the
+    /// decoded-view switch (one switch for the tool, a view per tab).
+    fn sync_decoded(&mut self, cx: &mut ToolCx) {
+        let on = self.resp_decoded;
+        let engine = cx.engine().cloned();
+        let (Some(tab), Some(ui)) = (
+            self.set.active(),
+            self.set.active_id().and_then(|id| self.tabs.get_mut(&id)),
+        ) else {
+            return;
+        };
+        ui.decoded.set(on);
+        ui.decoded.sync(
+            tab.response(),
+            tab.response().is_some().then_some(&mut ui.response),
+            engine.as_ref(),
+            usize::MAX,
+        );
+    }
+
+    /// E6: the response's decoded view on or off, with a word on what
+    /// happened (`view.decoded` toggles it, the rule's switch sets it).
+    fn set_decoded(&mut self, on: bool, cx: &mut ToolCx) {
+        use super::decoded as dv;
+        if self.set.active().and_then(RecastTab::response).is_none() {
+            cx.toast("No response yet · cast the request first", ToastLevel::Info);
+            return;
+        }
+        if on && self.render.rendering() {
+            self.render.run(crate::render_view::RenderCmd::ShowRaw, cx);
+        }
+        self.resp_decoded = on;
+        self.sync_decoded(cx);
+        let nothing = self.active_ui().is_some_and(|(tab, ui)| {
+            tab.response()
+                .is_some_and(|m| ui.decoded.nothing_to_decode(m))
+        });
+        let text = match (on, nothing) {
+            (false, _) => dv::OFF_TOAST,
+            (true, true) => dv::NOTHING_TOAST,
+            (true, false) => dv::ON_TOAST,
+        };
+        cx.toast(text, ToastLevel::Info);
     }
 
     /// QA-2324: the shown response kept only its head in `recast.json`;
@@ -2803,6 +3019,13 @@ impl Recast {
     fn render_action(&mut self, action: &Action, cx: &mut ToolCx) -> Option<Handled> {
         if self.modal.is_some() || self.target_edit.is_some() {
             return None;
+        }
+        // E6: the switch's `raw` is the bytes as received.
+        if matches!(
+            action,
+            Action::Render(crate::render_view::RenderCmd::ShowRaw)
+        ) {
+            self.resp_decoded = false;
         }
         self.sync_render(cx);
         if let Action::Render(cmd) = action {
@@ -3067,6 +3290,14 @@ impl Recast {
             }
             Action::RecastAutoContentLength => {
                 self.toggle_auto_length(cx);
+                Handled::Yes
+            }
+            Action::RecastMethodMenu => {
+                self.open_method_menu(cx);
+                Handled::Yes
+            }
+            Action::RecastSetMethod(pick) => {
+                self.pick_method(*pick, cx);
                 Handled::Yes
             }
             // Only the request is editable, whichever pane has focus.

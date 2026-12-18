@@ -1,24 +1,24 @@
 ---
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
-assertion_line: 598
+assertion_line: 584
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4                                              14:00 
  Traffic ▾ proxy ▾   / ┏ Finding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
-                       ┃ HIGH  Reflected XSS in q                                                                     ┃─
-                       ┃ active · shop.test/search                                                                    ┃ 
-                       ┃ insertion point query:q                                                                      ┃ 
-                       ┃                                                                                              ┃ 
-                       ┃ What Reflected XSS in q means and why it matters.                                            ┃ 
-                       ┃                                                                                              ┃ 
-                       ┃ Request                                                                                      ┃ 
-                       ┃ GET /search?q=%3Cx%3E HTTP/1.1                                                               ┃ 
-                       ┃ Host: shop.test                                                                              ┃ 
-                       ┃                                                                                              ┃ 
-                       ┃                                                                                              ┃ 
-                       ┃                                                                                              ┃ 
-                       ┃ Response                                                                                     ┃ 
-                       ┃ HTTP/1.1 200 OK                                                                              ┃ 
+                       ┃ HIGH  Reflected XSS in q                                                                     █─
+                       ┃ active · shop.test/search                                                                    █ 
+                       ┃ insertion point query:q                                                                      █ 
+                       ┃                                                                                              █ 
+                       ┃ What Reflected XSS in q means and why it matters.                                            █ 
+                       ┃                                                                                              █ 
+                       ┃ Request                                                                                      █ 
+                       ┃ GET /search?q=%3Cx%3E HTTP/1.1                                                               █ 
+                       ┃ Host: shop.test                                                                              █ 
+                       ┃                                                                                              █ 
+                       ┃                                                                                              █ 
+                       ┃                                                                                              █ 
+                       ┃ Response                                                                                     │ 
+                       ┃ HTTP/1.1 200 OK                                                                              │ 
                        ┗ ^R to Recast · Esc back ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
                                                          │                                                              
                      No traffic yet                      │                                                              
@@ -33,7 +33,7 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

@@ -1,0 +1,21 @@
+Window "HEXE" #root
+  Place(recast) "Recast" ctx=recast #recast
+    TabList "Recast tabs" {recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary} #tabs
+      Tab "#1" = «POST /api/v1/cart» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
+    TabPanel "#1" #recast-tab:1
+      EntityRef(host:127.0.0.1) "Target" = «http://127.0.0.1:9000» [focusable] {graph.pivot_open "Pivot (next actions)" navigation agent=read, recast.edit_target "Edit target" secondary} #target
+      Toolbar "Cast bar" #bar
+        Button "Cast" {recast.cast "Cast request" primary} #cast
+        Button "POST ▾" {recast.method_menu "Change method…" secondary} #method
+        Button "Group…" {recast.group_dialog "Group…" secondary} #group
+        Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
+        Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
+      Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
+        RequestView(editable) "Request" = «POST /api/v1/cart HTTP/1.1 · 245 B» [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
+          TabList "View" #view
+            Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
+            Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
+        Splitter "Divider" = "50%" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+        ResponseView "Response" = "not sent" [focusable, read-only] ctx=editor #response
+      Region "Cast Settings" [focusable, hidden] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} ctx=cast_settings #settings

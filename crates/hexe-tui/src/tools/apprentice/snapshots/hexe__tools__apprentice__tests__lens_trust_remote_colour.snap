@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 1904
+assertion_line: 1796
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary
@@ -26,5 +26,5 @@ expression: app.styled_at(depth)
 
 
 
- T1 · remote │ Intercept off               · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-13 text@surface | 13-43 text_muted@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ T1 · remote │ Intercept off            M-Sh-A window · ^P palette · Space menu
+    · 0-1 @surface | 1-13 text@surface | 13-40 text_muted@surface | 40-47 key@surface b | 47-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

@@ -16,22 +16,17 @@ use crate::testkit::App;
 use crate::tools::{context_line_of, ToolId, ToolView};
 
 /// A fresh app at 120x30 with one plugin tab after the 16 built-ins, the
-/// Proxy holding twenty rows and Recast one cast tab, under `lens` (with
-/// Recast shown) or not.
-fn app(lens: bool) -> App {
+/// Proxy holding twenty rows and Recast one cast tab (with Recast
+/// shown).
+fn app() -> App {
     let mut app = App::sized(120, 30);
     app.state.proxy.history = Some(20);
     app.state.tools[ToolId::Proxy.index()] =
         Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
     app.state.tools[ToolId::Recast.index()] =
         Box::new(crate::tools::recast::tests::tab_with_response());
-    if lens {
-        // Recast learns the shell from its own drawn frame.
-        app.lens().act(crate::action::Action::SwitchToRecast);
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    // Recast learns the shell from its own drawn frame.
+    app.lens().act(crate::action::Action::SwitchToRecast);
     let spec = ViewSpec::new(
         ViewId::new("hosts").unwrap(),
         "Host notes",
@@ -97,39 +92,16 @@ fn all_answers(app: &App) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn every_tab_answers_the_lens_questions_as_before() {
-    let got = all_answers(&app(false));
-    let want: [&str; 17] = [
-        r#"Dashboard count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Dashboard ▾]"#,
-        r#"Proxy count=None goes_to_id=true strip_row=true exchange=false act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all  proxy  sockets   / filter…                 2xx 3xx 4xx 5xx  static scope   20 flows]"#,
-        r#"Recast count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200]"#,
-        r#"Ritual count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Ritual ▾ + New tab]"#,
-        r#"Target count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Map) [ Map ▾ surface  scope  creds   / filter…                    in scope hide:404 hide:static   0 hosts]"#,
-        r#"Scanner count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scanner ▾                                                                                 0 issues]"#,
-        r#"Transmuter count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Transmuter ▾ │ panels  recipe]"#,
-        r#"Scry count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scry ▾]"#,
-        r#"Logger count=None goes_to_id=true strip_row=false exchange=false act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all ▾   / filter…            from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause clear…]"#,
-        r#"Findings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Findings) [ Findings ▾]"#,
-        r#"Tools count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans                                                                         0 jobs]"#,
-        r#"Oracle count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Signals) [ Signals ▾ oracle  canary]"#,
-        r#"Canary count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Signals) [ Signals ▾ oracle  canary                                                                0 canaries]"#,
-        r#"Extensions count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Extensions ▾]"#,
-        r#"Settings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Settings ▾ / filter…]"#,
-        r#"Apprentice count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Apprentice) [ Apprentice ▾ inbox  thread  activity  cage  memory]"#,
-        r#"host-notes: Host notes count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Plugin ▾]"#,
-    ];
-    assert_eq!(got, want, "\n{}\n", got.join("\n"));
-}
-
-#[tokio::test]
 async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
-    let got = all_answers(&app(true));
+    let got = all_answers(&app());
     let want: [&str; 17] = [
         r#"Dashboard count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Dashboard ▾]"#,
         r#"Proxy count=None goes_to_id=true strip_row=true exchange=true act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all  proxy  sockets   / filter…                 2xx 3xx 4xx 5xx  static scope   20 flows]"#,
         r#"Recast count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200]"#,
         r#"Ritual count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Ritual ▾ + New tab]"#,
-        r#"Target count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Map) [ Map ▾ surface  scope  creds   / filter…                             hide:404 hide:static   0 hosts]"#,
+        // ST0.c: the Map's Space-menu tool rows (scan, import, …) answer
+        // before a frame too.
+        r#"Target count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=Some(4) line=lens=Some(Map) [ Map ▾ surface  scope  creds   / filter…                             hide:404 hide:static   0 hosts]"#,
         r#"Scanner count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans · 0 tasks]"#,
         r#"Transmuter count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Transmuter ▾ │ panels  recipe]"#,
         r#"Scry count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scry ▾]"#,
@@ -150,7 +122,7 @@ async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
 /// (`lens_data_self!` gives both accessors at once).
 #[tokio::test]
 async fn both_accessors_name_the_same_object() {
-    let mut app = app(true);
+    let mut app = app();
     let mut with = Vec::new();
     for t in app.state.tools.iter_mut() {
         let read = t.lens_data().map(|m| std::ptr::from_ref(m).cast::<()>());

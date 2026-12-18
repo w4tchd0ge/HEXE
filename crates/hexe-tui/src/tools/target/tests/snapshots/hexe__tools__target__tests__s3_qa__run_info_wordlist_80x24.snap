@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
-assertion_line: 579
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path                                          Req Status Sev. 
-▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
-   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
-   ▶ internal.example                                                           
-           ┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
-           ┃                                                        ┃           
-           ┃  hexe ships no wordlists. Add one in Settings ›        ┃           
-           ┃  Wordlists, or this line under [wordlists] in          ┃           
-           ┃  config.toml:                                          ┃           
-           ┃  common = "/path/to/common.txt"                        ┃           
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
+   ▼ www.example  192.0.2.10                                                    
+       22 ssh  OpenSSH 9.7p1                                                    
+▸      443 ┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
+   ▼ 192.0.┃                                                        ┃           
+       25 s┃  hexe ships no wordlists. Add one in Settings ›        ┃           
+       53/u┃  Wordlists, or this line under [wordlists] in          ┃           
+   ▼ No Ope┃  config.toml:                                          ┃           
+   ▶ intern┃  common = "/path/to/common.txt"                        ┃           
            ┃  Saving reloads the config and enables the row ·       ┃           
            ┃  docs/CONFIG.md › [wordlists]                          ┃           
            ┃                Enter copies · Esc closes               ┃           

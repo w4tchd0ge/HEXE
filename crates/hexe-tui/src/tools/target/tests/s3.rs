@@ -71,27 +71,78 @@ fn with_env<T>(policy: &dyn TargetPolicy, trusted: bool, f: impl FnOnce(&Prepare
     })
 }
 
-/// A Services Target with `hosts`/`svcs` and `label`'s row selected,
-/// synced (so the Run rows were asked for).
+/// A Map Target with `hosts`/`svcs` and `label`'s host or service row
+/// selected on the Map's surface tree (every node open), synced and its `r`
+/// menu opened once (so the Run rows were asked for).
 pub(super) fn services_on(api: &Fake, hosts: Vec<Host>, svcs: Vec<Service>, label: &str) -> Target {
     let mut t = Target {
         view: View::Services,
         ..Target::default()
     };
     t.services.set_data(hosts, svcs);
-    let rows = t.services.rows().len();
-    let found = (0..rows).find(|&i| {
-        t.services.select(i);
-        match t.services.selection() {
-            (Some(_), Some(s)) => format!("{}/{}", s.port, s.proto) == label,
-            (Some(h), None) => h.label() == label,
-            _ => false,
-        }
-    });
-    let i = found.unwrap_or_else(|| panic!("{label} not shown"));
-    t.services.select(i);
+    map_pick(&mut t, label);
     t.sync(Some(api), Instant::now());
+    // `r` opened its menu once (what a Run ▸ row answers to, QA-2206).
+    r_menu(&mut t, Some(api));
     t
+}
+
+/// Selects the Map row whose pinned Services selection is `label` (a
+/// host's label or a service's `port/proto`), the rows built with every
+/// node open.
+pub(super) fn map_pick(t: &mut Target, label: &str) {
+    map_pick_where(t, label, |h, s| match (h, s) {
+        (Some(_), Some(s)) => format!("{}/{}", s.port, s.proto) == label,
+        (Some(h), None) => h.label() == label,
+        _ => false,
+    });
+}
+
+/// Selects `key` the lens way: a host or service on its Map row (every
+/// node open; the row pins it). A group row exists only in the Services
+/// model (its details read it): selected there, unpinned.
+pub(super) fn select_svc_key(t: &mut Target, key: crate::tools::target::services::Key) {
+    use crate::tools::target::services::Key;
+    match key {
+        Key::Host(id) => map_pick_where(t, "host", |h, s| {
+            h.is_some_and(|h| h.id == id) && s.is_none()
+        }),
+        Key::Service(id) => map_pick_where(t, "service", |_, s| s.is_some_and(|s| s.id == id)),
+        Key::Group(svc, _) => {
+            t.services.pin(None);
+            let at = |t: &Target, k: Key| t.services.rows().iter().position(|r| r.key == k);
+            if at(t, key).is_none() {
+                let i = at(t, Key::Service(svc)).unwrap_or_else(|| panic!("{svc:?} not shown"));
+                t.services.select(i);
+                t.services.expand();
+            }
+            let i = at(t, key).unwrap_or_else(|| panic!("{key:?} not shown"));
+            t.services.select(i);
+        }
+    }
+}
+
+/// Selects the first Map row (rows built with every node open) whose
+/// pinned Services selection passes `want`; `what` names it in the panic.
+pub(super) fn map_pick_where(
+    t: &mut Target,
+    what: &str,
+    want: impl Fn(Option<&Host>, Option<&Service>) -> bool,
+) {
+    t.surface_open_all();
+    let rows = t.surface.rows().len();
+    let found = (0..rows).find(|&i| {
+        t.surface.select(i);
+        t.sync_pins();
+        let (h, s) = t.services.selection();
+        want(h, s)
+    });
+    let i = found.unwrap_or_else(|| {
+        let rows: Vec<&str> = t.surface.rows().iter().map(|r| r.label.as_str()).collect();
+        panic!("{what} not on the Map: {rows:?}")
+    });
+    t.surface.select(i);
+    t.sync_pins();
 }
 
 /// The request id of the last call matching `want` (the fake numbers
@@ -139,8 +190,15 @@ pub(super) fn answer_rows(
     )
 }
 
-pub(super) fn run_menu(t: &Target) -> Vec<Entry> {
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+/// The menu `r` opens on the selected Map row (its Services menu).
+pub(super) fn r_menu(t: &mut Target, api: Option<&Fake>) -> crate::menu::Menu {
+    t.surface_run_menu(api.map(|a| a as &dyn TargetApi))
+        .unwrap_or_else(|why| panic!("r opens no menu: {why}"))
+}
+
+/// The Run ▸ rows of the menu `r` opens on the selected Map row.
+pub(super) fn run_menu(t: &mut Target, api: &Fake) -> Vec<Entry> {
+    let m = r_menu(t, Some(api));
     match m.entries().first() {
         Some(Entry::Submenu(s)) if s.label == "Run" => s.entries.clone(),
         other => panic!("first row is not Run: {other:?}"),
@@ -198,7 +256,7 @@ fn selecting_a_service_asks_for_its_rows_once() {
     assert_eq!(asked(&api), 1);
     assert!(api.calls().contains(&Call::ActionsFor(ServiceId(12))));
     // Before the answer: Run is disabled, checking.
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = r_menu(&mut t, Some(&api));
     assert_eq!(m.entries()[0].reason(), Some(run::CHECKING));
     t.sync(Some(&api), Instant::now());
     assert_eq!(asked(&api), 1, "same service: not asked again");
@@ -212,7 +270,7 @@ fn run_rows_group_classes_and_explain_disabled_rows() {
     let api = Fake::default();
     let mut t = fixture_on(&api, "443/tcp");
     answer_rows(&mut t, &api, &AlwaysAllow);
-    let rows = run_menu(&t);
+    let rows = run_menu(&mut t, &api);
     let labels: Vec<&str> = rows.iter().map(Entry::label).collect();
     // passive, then active (ffuf, sslscan), then intrusive; separated.
     let sep = |i: usize| matches!(rows[i], Entry::Separator);
@@ -246,7 +304,7 @@ fn a_hostile_name_disables_host_rows_with_the_reason() {
     svcs.push(tls);
     let mut t = services_on(&api, hosts, svcs, "465/tcp");
     answer_rows(&mut t, &api, &AlwaysAllow);
-    let rows = run_menu(&t);
+    let rows = run_menu(&mut t, &api);
     let ssl = row(&rows, "sslscan: protocols");
     assert_eq!(ssl.reason(), Some("unsafe value"));
     // Activating it explains in a dialog and prepares nothing.
@@ -284,7 +342,7 @@ fn no_matching_action_says_so() {
             }),
         },
     );
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = r_menu(&mut t, Some(&api));
     assert_eq!(m.entries()[0].reason(), Some(run::NO_MATCH));
     assert_eq!(run::NO_MATCH, "no action matches this service");
 }
@@ -480,10 +538,26 @@ fn the_palette_entry_opens_the_service_menu_or_says_why_not() {
     };
     assert_eq!(m.entries()[0].label(), "Run");
     assert_eq!(m.target, Some(MenuTarget::Keyboard));
-    // On a host row: say what to select.
+    // On a scanned host's row: its menu (Rescan, Run on its HTTP services).
     let mut t = fixture_on(&api, "192.0.2.10");
     let reqs = cmd(&mut t, &api, TargetCmd::RunAction);
-    assert_eq!(toasts(&reqs), [run::NO_SERVICE_SELECTED]);
+    let [AppRequest::OpenOverlay(o)] = reqs.as_slice() else {
+        panic!("{reqs:?}");
+    };
+    let crate::app::Overlay::Menu(m) = o.as_ref() else {
+        panic!("not a menu");
+    };
+    assert!(
+        m.entries().iter().any(|e| e.label() == "Add host to scope"),
+        "{:?}",
+        m.entries().iter().map(|e| e.label()).collect::<Vec<_>>()
+    );
+    // A traffic-only row has nothing to run on: it says what to select.
+    let mut t = Target::default();
+    t.tree.set_map(map_of(&fixture(), &everything()));
+    select(&mut t, "https://shop.test");
+    let reqs = cmd(&mut t, &api, TargetCmd::RunAction);
+    assert_eq!(toasts(&reqs).len(), 1, "{reqs:?}");
 }
 
 // ---- scope from Services --------------------------------------------------------
@@ -601,34 +675,92 @@ fn an_excluded_host_is_not_included_and_names_only_hosts_skip_ptr() {
     assert_eq!(toasts(&reqs), ["No address to add · add a rule in Scope"]);
 }
 
-/// Keyboard and mouse in the real app (no engine attached): `a` and the
-/// menu reach the Services scope verbs; the menu shows `Run ▸` first.
+/// User decision 2026-12-15 (playtest F4): hosts a job's results filed
+/// that are out of scope or excluded are on the Map, marked (an excluded
+/// host `×`, an out-of-scope one muted without a mark, the header's
+/// legend); showing them changes no scope, and a run on them goes through
+/// the ordinary scope check: out of scope asks first, excluded is refused.
 #[test]
-fn keys_and_mouse_reach_run_and_the_scope_verbs() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
+fn job_hosts_out_of_scope_or_excluded_are_marked_and_ask_first() {
+    use hexe_core::scope::ScopeStatus;
+    use hexe_core::sitemap::ScopeView;
+
     let api = Fake::default();
-    let t = fixture_on(&api, "22/tcp");
-    let mut app = classic_app_with(t, 120, 40);
-    app.keys("a");
-    assert_eq!(app.toast(), "The engine is still starting · try again");
-    let (x, y) = app.find_text("22/tcp");
-    app.right_click(x, y);
-    let screen = app.screen();
-    assert!(screen.contains("Run"), "{screen}");
-    assert!(screen.contains("Add host to scope"), "{screen}");
-    assert!(screen.contains("Exclude host from scope"), "{screen}");
-    app.keys("esc");
-    // The palette entry opens the same menu, at Run.
-    app.act(Action::Target(TargetCmd::RunAction));
-    assert!(
-        app.screen().contains("Undo scope change"),
-        "{}",
-        app.screen()
+    let scope = Scope::new()
+        .include(ScopeRule::host("192.0.2.0/24").unwrap())
+        .exclude(ScopeRule::host("198.51.100.6").unwrap());
+    *api.scope.borrow_mut() = scope.clone();
+    let (mut hosts, mut svcs) = fixture::data();
+    let mut job_host = |id: i64, ip: &str| {
+        let mut h = fixture::host(id, Some(ip), Vec::new());
+        h.addresses = vec![ip.parse().unwrap()];
+        hosts.push(h);
+        svcs.push(fixture::service(id * 10, id, 443, "open", Some("https")));
+    };
+    job_host(50, "198.51.100.5");
+    job_host(51, "198.51.100.6");
+    let mut t = Target {
+        view: View::Services,
+        ..Target::default()
+    };
+    t.tree.on_scope(
+        ScopeView::new(std::sync::Arc::new(scope.clone()), true),
+        Some(&api),
     );
-    app.keys("esc");
-    // The menu row runs the same verb as the key.
-    app.keys("alt+m");
-    let (x, y) = app.find_text("Exclude host from scope");
-    app.click(x, y);
-    assert_eq!(app.toast(), "The engine is still starting · try again");
+    t.services.set_data(hosts, svcs);
+    t.services.set_scope(&scope);
+    t.surface_open_all();
+    let row = |t: &Target, label: &str| {
+        t.surface
+            .rows()
+            .iter()
+            .find(|r| r.label == label)
+            .cloned()
+            .unwrap_or_else(|| panic!("{label} not on the Map"))
+    };
+    let out = row(&t, "198.51.100.5");
+    assert_eq!((out.mark, out.muted), (None, true), "{out:?}");
+    let excluded = row(&t, "198.51.100.6");
+    assert_eq!(excluded.mark, Some(super::super::surface::Mark::Excluded));
+    assert!(excluded.muted);
+    assert!(
+        !api.calls().iter().any(|c| matches!(c, Call::SetScope(_))),
+        "showing them changes no scope"
+    );
+    // Out of scope: the run asks for the override first (Cancel default).
+    map_pick_where(&mut t, "the out-of-scope service", |_, s| {
+        s.is_some_and(|s| s.id == ServiceId(500))
+    });
+    assert_eq!(scope.host_status("198.51.100.5"), ScopeStatus::OutOfScope);
+    r_menu(&mut t, Some(&api));
+    answer_rows(&mut t, &api, &scope);
+    let i = registry_index(&t, "tls.sslscan");
+    cmd(&mut t, &api, TargetCmd::RunEntry(i));
+    let p = prepared(&scope, true, "tls.sslscan", &t);
+    let reqs = deliver_prepared(&mut t, &api, p);
+    let [AppRequest::Confirm(d)] = reqs.as_slice() else {
+        panic!("{reqs:?}");
+    };
+    assert!(d.destructive);
+    assert_eq!(d.selected, crate::dialog::Button::Cancel);
+    assert!(!api
+        .calls()
+        .iter()
+        .any(|c| matches!(c, Call::JobsSubmit(..))));
+    // Excluded: the same check refuses it outright.
+    map_pick_where(&mut t, "the excluded service", |_, s| {
+        s.is_some_and(|s| s.id == ServiceId(510))
+    });
+    let (h, s) = selected(&t);
+    let refused = with_env(&scope, true, |env| {
+        registry().prepare("tls.sslscan", &h, &s, env)
+    });
+    assert!(
+        matches!(
+            refused,
+            Err(ref b) if matches!(b.reason, BlockReason::ScopeDenied { .. })
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(*api.scope.borrow(), scope, "the scope is what it was");
 }

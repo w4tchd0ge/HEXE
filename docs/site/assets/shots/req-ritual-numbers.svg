@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 760" width="1080" height="760" role="img" aria-label="req-ritual-numbers">
+<title>req-ritual-numbers</title>
+<rect width="1080" height="760" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM72 19h9v19h-9zM333 19h747v19h-747zM0 741h1080v19h-1080z"/>
+<path fill="#33415a" d="M81 19h252v19h-252zM99 38h90v19h-90zM9 247h1071v19h-1071z"/>
+<path fill="#ff8c42" d="M0 19h72v19h-72z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1z"/>
+<path fill="#8f96a3" d="M477 7.125h9v11.875h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM76 741h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 65h9v3h-9zM243 65h837v3h-837z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">211</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:57</text>
+<text x="9" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Ritual</text>
+<text x="72" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="90" y="33" textLength="234" lengthAdjust="spacingAndGlyphs" font-weight="bold">1 GET /search?q=hexe&amp;sort…</text>
+<text x="342" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">+</text>
+<text x="9" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Positions</text>
+<text x="108" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" font-weight="bold">Payloads</text>
+<text x="198" y="52" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Options</text>
+<text x="279" y="52" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Results</text>
+<text x="828" y="52" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">10 requests</text>
+<text x="945" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▶</text>
+<text x="963" y="52" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Start ^Enter</text>
+<text x="18" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="71" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Payloads</text>
+<text x="117" y="71" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 10 requests</text>
+<text x="9" y="90" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Payload set</text>
+<text x="18" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Set</text>
+<text x="144" y="109" textLength="90" lengthAdjust="spacingAndGlyphs">‹ 1 of 1 ›</text>
+<text x="18" y="128" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Type</text>
+<text x="144" y="128" textLength="99" lengthAdjust="spacingAndGlyphs">‹ Numbers ›</text>
+<text x="18" y="147" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">From</text>
+<text x="144" y="147" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="18" y="166" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">To</text>
+<text x="144" y="166" textLength="18" lengthAdjust="spacingAndGlyphs">10</text>
+<text x="18" y="185" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Step</text>
+<text x="144" y="185" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="18" y="204" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Base</text>
+<text x="144" y="204" textLength="99" lengthAdjust="spacingAndGlyphs">‹ decimal ›</text>
+<text x="18" y="223" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Min digits</text>
+<text x="144" y="223" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="9" y="242" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Processing, in order</text>
+<text x="9" y="261" textLength="9" lengthAdjust="spacingAndGlyphs">▸</text>
+<text x="36" y="261" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="144" y="261" textLength="162" lengthAdjust="spacingAndGlyphs">Add prefix &quot;test-&quot;</text>
+<text x="144" y="280" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">+ ‹ Add prefix ›</text>
+<text x="9" y="299" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Requests</text>
+<text x="144" y="318" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">10 requests</text>
+<text x="9" y="755" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Ritual</text>
+<text x="90" y="755" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="279" y="755" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Enter</text>
+<text x="342" y="755" textLength="45" lengthAdjust="spacingAndGlyphs">start</text>
+<text x="396" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="414" y="755" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-.</text>
+<text x="468" y="755" textLength="36" lengthAdjust="spacingAndGlyphs">view</text>
+<text x="513" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="531" y="755" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^N</text>
+<text x="558" y="755" textLength="63" lengthAdjust="spacingAndGlyphs">new tab</text>
+<text x="630" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="648" y="755" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">F8</text>
+<text x="675" y="755" textLength="36" lengthAdjust="spacingAndGlyphs">mode</text>
+<text x="720" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="755" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="755" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="755" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="755" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="755" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="755" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">M-;</text>
+<text x="1017" y="755" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

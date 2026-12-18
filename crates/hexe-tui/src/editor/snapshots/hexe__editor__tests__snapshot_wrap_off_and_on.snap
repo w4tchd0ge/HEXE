@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/editor/tests.rs
+assertion_line: 283
 expression: "format!(\"--- wrap off ---\\n{off}--- wrap on ---\\n{on}\")"
 ---
 --- wrap off ---
@@ -10,8 +11,8 @@ expression: "format!(\"--- wrap off ---\\n{off}--- wrap on ---\\n{on}\")"
 
 Ln 1, Col 1 · 0/83 B      No body · CRLF
 --- wrap on ---
-  1 GET /search?q=aaaaaaaaaabbbbbbbbbbcc
-    ccccccccdddddddddd&page=2 HTTP/1.1
+  1 GET /search?q=aaaaaaaaaabbbbbbbbbbc
+    cccccccccdddddddddd&page=2 HTTP/1.1
   2 Host: a
   3
   4

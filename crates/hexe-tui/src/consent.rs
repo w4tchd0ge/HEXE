@@ -225,6 +225,13 @@ impl ConsentDialog {
                 self.scroll_by(-1, fit);
                 Outcome::Open
             }
+            // A3: the body's scroll bar (it scrolls; it presses nothing).
+            Action::ScrollTo { offset, .. } => {
+                self.scroll = u16::try_from(*offset)
+                    .unwrap_or(u16::MAX)
+                    .min(fit.max_scroll);
+                Outcome::Open
+            }
             Action::ScrollDown => {
                 self.scroll_by(1, fit);
                 Outcome::Open

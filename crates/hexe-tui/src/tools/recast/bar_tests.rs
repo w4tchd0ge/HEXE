@@ -195,7 +195,7 @@ fn cast_settings_toggles_by_click_and_key_and_reads_on() {
 #[tokio::test]
 async fn the_attempts_strip_names_every_cast_with_its_status() {
     let r = three_attempts();
-    let strip = render::attempts(active(&r))
+    let strip = super::model::attempts(&r)
         .map(|a| a.items)
         .unwrap_or_default();
     let states: Vec<_> = strip.iter().map(|a| (a.n, a.state, a.active)).collect();
@@ -226,7 +226,7 @@ async fn clicking_an_attempt_steps_back_to_it_and_keys_step_too() {
     app.click(x, 1);
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(0));
     // The shown attempt is underlined in the strip.
-    let strip = render::attempts(active(recast(&app))).map(|a| a.items);
+    let strip = super::model::attempts(recast(&app)).map(|a| a.items);
     assert!(strip.is_some_and(|s| s.first().is_some_and(|a| a.active)));
     app.keys("alt+right");
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(1));

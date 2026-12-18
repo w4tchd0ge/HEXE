@@ -1,0 +1,39 @@
+/* The HEXE menu (BX3, docs/ux/hexglass.md §1.6): HEXE's theme tokens as custom
+ * properties (menu.js sets only validated #rrggbb values), monospace, no external
+ * resources, no animation. */
+:root {
+  --bg: #16141c; --surface: #1e1b26; --text: #e6e1ef; --text_muted: #b3abc4;
+  --text_disabled: #8a8399; --accent: #b48ead; --border: #5a5468; --ok: #7bd88f;
+  --warn: #e0a458; --selection: #2c2836;
+}
+body { font: 13px/1.4 monospace; margin: 0; padding: 6px; width: 78ch; max-width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); }
+#card { border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); padding: 4px 8px; }
+header { font-weight: bold; padding: 2px 0 4px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+.ok { color: var(--ok); }
+.off { color: var(--warn); }
+.hint { color: var(--text_muted); margin: 4px 0; }
+#cols { display: grid; grid-template-columns: 30ch 1fr; gap: 0 1ch; }
+#cols > section + section { border-left: 1px solid var(--border); padding-left: 1ch; }
+h2 { font: inherit; color: var(--text_muted); margin: 4px 0 2px; }
+button.row { display: grid; grid-template-columns: 2ch auto 1fr 3ch; align-items: center; width: 100%; min-height: 24px; font: inherit; color: var(--text); background: transparent; border: 0; padding: 0 2px; text-align: left; cursor: pointer; outline: none; }
+button.row:hover { background: var(--selection); }
+button.row:focus-visible, button.row.focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+button.row .marker { color: var(--accent); }
+button.row .detail { color: var(--text_muted); padding-left: 1ch; white-space: nowrap; overflow: hidden; }
+button.row .detail.zero { color: var(--text_disabled); }
+button.row .letter { text-align: right; color: var(--text_muted); }
+button.row mark, button.row .cell { background: none; color: var(--accent); font-weight: bold; text-decoration: underline; }
+button.row[aria-disabled="true"] .name { color: var(--text_disabled); }
+button.row[aria-disabled="true"] .detail { color: var(--text_disabled); }
+#card.connecting button.row { opacity: 0.6; }
+footer { border-top: 1px solid var(--border); margin-top: 4px; }
+footer p { margin: 2px 0; }
+.keys { display: flex; justify-content: space-between; gap: 1ch; color: var(--text_muted); }
+.keys .note { color: var(--text_disabled); }
+#result.warn { color: var(--warn); }
+#dropped { color: var(--text_disabled); }
+#choices button.row { grid-template-columns: 2ch 3ch auto 1fr; }
+@media (max-width: 60ch) { #cols { grid-template-columns: 1fr; } #cols > section + section { border-left: 0; padding-left: 0; } }
+@media (forced-colors: active) {
+  :root { --bg: Canvas; --surface: Canvas; --text: CanvasText; --text_muted: CanvasText; --text_disabled: GrayText; --accent: Highlight; --border: CanvasText; --ok: CanvasText; --warn: CanvasText; --selection: Canvas; }
+}

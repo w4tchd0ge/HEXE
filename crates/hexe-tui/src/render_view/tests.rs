@@ -13,12 +13,15 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::Terminal;
 
-use super::draw::{body, chips_on_border};
+use super::draw::{body, chips, CHIPS_WIDTH};
 use super::*;
 use crate::hit::HitMap;
 use crate::keymap::{Context, Keymap};
 use crate::testkit::RealEngine;
 use crate::tools::{pane_block, RenderCx, Values};
+
+/// The pane a test's Render view lies in (its scroll bar's owner).
+const OWNER: (crate::tools::tab::TabId, usize) = (crate::tools::tab::TabId(0), 0);
 
 fn response(body: &str) -> HttpMessage {
     HttpMessage::response(
@@ -278,12 +281,12 @@ fn a_long_wrapped_line_scrolls_to_its_end() {
     let mut r = (*ready(vec![], vec!["a notice".into()])).clone();
     r.output = RenderOutput::Text(text(&[&long, "tail"]));
     answer(&mut p, Ok(Arc::new(r)));
-    // The pane is 47 columns wide inside (see `draw`): the 2000-cell line
-    // wraps to 43 rows, after one notice row.
+    // The pane is 47 columns wide inside (see `draw`), 46 beside the scroll
+    // bar (A3): the 2000-cell line wraps to 44 rows, after one notice row.
     let (screen, _) = draw(&p);
     assert!(screen.contains("⚠ a notice"), "{screen}");
-    let rows = super::draw::line_rows(&text(&[&long]).lines[0], 47, false);
-    assert_eq!(rows, 2000usize.div_ceil(47));
+    let rows = super::draw::line_rows(&text(&[&long]).lines[0], 46, false);
+    assert_eq!(rows, 2000usize.div_ceil(46));
     p.scroll_to(false);
     assert_eq!((p.scroll(), p.scroll_row()), (2, 0), "last line");
     p.scroll_by(-1);
@@ -338,77 +341,6 @@ fn rows_wrap_at_words_then_cells() {
             "{i} at {cols}"
         );
     }
-}
-
-/// R9 (non-blocking UI): a render runs on the engine task, never on the draw
-/// path, so drawing a pane whose render is still pending does no render work —
-/// it shows the spinner placeholder and returns at once, regardless of how
-/// large the response body is. We time only the `term.draw` call (the frame
-/// itself, with the keymap/theme context built once up front) over a huge
-/// body and assert the median stays well under the 16 ms frame budget, and
-/// that the pane is still pending after each draw (the draw never waited for
-/// or produced a result).
-#[test]
-fn drawing_a_pending_render_never_blocks_the_frame() {
-    // A large body would be slow to decode/render — but a pending draw only
-    // paints the spinner, so its cost must not depend on the body size.
-    let msg = response(&"<div>x</div>".repeat(50_000));
-    let p = pending_pane(&msg);
-    assert!(p.rendering(), "the render is pending");
-
-    // Build the draw context once (keymap/theme construction is harness setup,
-    // not the draw path we are measuring).
-    let km = Keymap::defaults().unwrap();
-    let theme = crate::theme::Theme::dark();
-    let cx = RenderCx {
-        theme: &theme,
-        labels: crate::keymap::label::Labeler::new(&km, false, crate::config::KeyLabels::Physical),
-        show_focus: true,
-        values: Values {
-            listener: "",
-            config_dir: "",
-            proxy_status: "",
-            cert_url: "",
-            ca_path: "",
-            proxy_down: None,
-        },
-        images: image::ImageCx::default(),
-        level: Default::default(),
-        now: crate::tools::wall_now(),
-        scope_enforced: true,
-    };
-    let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
-
-    let mut times: Vec<Duration> = Vec::with_capacity(64);
-    for _ in 0..64 {
-        let mut hits = HitMap::new();
-        let start = Instant::now();
-        term.draw(|f| {
-            let rect = Rect::new(15, 2, 50, 14);
-            let block = pane_block("Response · 200 · 1 KiB", true, &theme);
-            let inner = block.inner(rect);
-            f.render_widget(block, rect);
-            chips_on_border(&p, rect, f, &mut hits, &theme);
-            if p.rendering() {
-                let content = Rect {
-                    x: inner.x + 1,
-                    width: inner.width - 1,
-                    ..inner
-                };
-                body(&p, content, &[Context::Editor], f, &mut hits, &cx);
-            }
-        })
-        .unwrap();
-        times.push(start.elapsed());
-        // The draw neither started nor awaited a render.
-        assert!(p.rendering(), "still pending after a draw");
-    }
-    times.sort_unstable();
-    let median = times[times.len() / 2];
-    assert!(
-        median < Duration::from_millis(16),
-        "median draw of a pending render was {median:?}, over the 16 ms frame budget"
-    );
 }
 
 #[test]
@@ -502,18 +434,33 @@ fn draw_buf(
         let block = pane_block("Response · 200 · 1 KiB", true, &theme);
         let inner = block.inner(rect);
         f.render_widget(block, rect);
-        chips_on_border(p, rect, f, &mut hits, &theme);
+        chips_on_rule(p, rect, f, &mut hits, &theme);
         if p.rendering() {
             let content = Rect {
                 x: inner.x + 1,
                 width: inner.width - 1,
                 ..inner
             };
-            body(p, content, &[Context::Editor], f, &mut hits, &cx);
+            body(p, content, &[Context::Editor], f, &mut hits, &cx, OWNER);
         }
     })
     .unwrap();
     (term.backend().buffer().clone(), hits)
+}
+
+/// The harness's chips: right-aligned on the pane's header rule, one cell
+/// from its right end (a host tool places them after its title; the
+/// chips themselves are what these tests draw).
+fn chips_on_rule(
+    p: &RenderPane,
+    rect: Rect,
+    frame: &mut ratatui::Frame,
+    hits: &mut HitMap,
+    theme: &crate::theme::Theme,
+) {
+    let right = rect.right().saturating_sub(2);
+    let x = right.saturating_sub(CHIPS_WIDTH);
+    chips(p, x, rect.y, right, frame, hits, theme);
 }
 
 /// Audit D7, R11: after a resize the old encoding stays on screen at its
@@ -739,6 +686,7 @@ fn draw_body(p: &RenderPane, images: image::ImageCx<'_>, w: u16, h: u16) -> Stri
                 f,
                 &mut hits,
                 &cx,
+                OWNER,
             );
         }
     })
@@ -1568,4 +1516,139 @@ fn scrolling_before_the_text_lands_is_kept() {
     assert!(scroll_action(&mut p, &Action::ScrollBottom));
     answer(&mut p, Ok(ready(vec![], vec![])));
     assert_eq!(p.scroll(), 2, "End: the last line");
+}
+
+/// R9 (non-blocking UI): a render runs on the engine task, never on the draw
+/// path, so drawing a pane whose render is still pending does no render work —
+/// it shows the spinner placeholder and returns at once, regardless of how
+/// large the response body is. We time only the `term.draw` call (the frame
+/// itself, with the keymap/theme context built once up front) over a huge
+/// body and assert the median stays well under the 16 ms frame budget, and
+/// that the pane is still pending after each draw (the draw never waited for
+/// or produced a result).
+#[test]
+fn drawing_a_pending_render_never_blocks_the_frame() {
+    // A large body would be slow to decode/render — but a pending draw only
+    // paints the spinner, so its cost must not depend on the body size.
+    let msg = response(&"<div>x</div>".repeat(50_000));
+    let p = pending_pane(&msg);
+    assert!(p.rendering(), "the render is pending");
+
+    // Build the draw context once (keymap/theme construction is harness setup,
+    // not the draw path we are measuring).
+    let km = Keymap::defaults().unwrap();
+    let theme = crate::theme::Theme::dark();
+    let cx = RenderCx {
+        theme: &theme,
+        labels: crate::keymap::label::Labeler::new(&km, false, crate::config::KeyLabels::Physical),
+        show_focus: true,
+        values: Values {
+            listener: "",
+            config_dir: "",
+            proxy_status: "",
+            cert_url: "",
+            ca_path: "",
+            proxy_down: None,
+        },
+        images: image::ImageCx::default(),
+        level: Default::default(),
+        now: crate::tools::wall_now(),
+        scope_enforced: true,
+    };
+    let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
+
+    let mut times: Vec<Duration> = Vec::with_capacity(64);
+    for _ in 0..64 {
+        let mut hits = HitMap::new();
+        let start = Instant::now();
+        term.draw(|f| {
+            let rect = Rect::new(15, 2, 50, 14);
+            let block = pane_block("Response · 200 · 1 KiB", true, &theme);
+            let inner = block.inner(rect);
+            f.render_widget(block, rect);
+            chips_on_rule(&p, rect, f, &mut hits, &theme);
+            if p.rendering() {
+                let content = Rect {
+                    x: inner.x + 1,
+                    width: inner.width - 1,
+                    ..inner
+                };
+                body(&p, content, &[Context::Editor], f, &mut hits, &cx, OWNER);
+            }
+        })
+        .unwrap();
+        times.push(start.elapsed());
+        // The draw neither started nor awaited a render.
+        assert!(p.rendering(), "still pending after a draw");
+    }
+    times.sort_unstable();
+    let median = times[times.len() / 2];
+    assert!(
+        median < Duration::from_millis(16),
+        "median draw of a pending render was {median:?}, over the 16 ms frame budget"
+    );
+}
+
+/// Playtest A3 "everywhere": text taller than the pane gives the bar the
+/// last column (the rows are laid out one cell short); the bar is in
+/// lines and a drag shows line `to` at the top.
+#[test]
+fn a3_long_text_has_a_bar_and_a_drag_scrolls_by_line() {
+    let msg = response("<p>x");
+    let mut p = pending_pane(&msg);
+    let lines: Vec<String> = (0..40)
+        .map(|n| format!("line {n} of the decoded body"))
+        .collect();
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    answer(
+        &mut p,
+        Ok(Arc::new(Rendered {
+            category: Category::Html,
+            renderer: TEXT_ID,
+            renderer_name: "Decoded body",
+            output: RenderOutput::Text(text(&refs)),
+            notes: Vec::new(),
+            build_notes: Vec::new(),
+            alternatives: Vec::new(),
+            decoded_len: 64,
+            width: None,
+        })),
+    );
+    let (screen, hits) = draw(&p);
+    let (track, bar) = hits
+        .regions()
+        .iter()
+        .find_map(|(r, t)| match t {
+            crate::hit::HitTarget::ScrollBar(b) => Some((*r, **b)),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no bar:\n{screen}"));
+    assert_eq!((bar.total, bar.offset), (40, 0));
+    insta::assert_snapshot!("a3_render_text_bar", screen);
+    let wheel = Action::Scroll {
+        at: crate::action::MouseAt {
+            column: track.x,
+            row: track.y,
+            target: Some(crate::hit::HitTarget::ScrollBar(Box::new(
+                crate::hit::ScrollBar {
+                    goto: Some(30),
+                    ..bar
+                },
+            ))),
+            mods: crate::keymap::Mods::default(),
+        },
+        dir: crate::action::ScrollDir::Down,
+    };
+    p.wheel(10, &wheel);
+    assert_eq!((p.scroll(), p.scroll_row()), (30, 0));
+    let (screen, _) = draw(&p);
+    assert!(screen.contains("line 30 of"), "{screen}");
+    // A short text keeps its whole width and draws no bar.
+    let mut short = pending_pane(&msg);
+    answer(&mut short, Ok(ready(vec![], vec![])));
+    let (_, hits) = draw(&short);
+    assert!(!hits
+        .regions()
+        .iter()
+        .any(|(_, t)| matches!(t, crate::hit::HitTarget::ScrollBar(_))));
 }

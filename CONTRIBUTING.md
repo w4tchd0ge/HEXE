@@ -112,20 +112,22 @@ Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`. Commit
 atomically — one logical change per commit. End each commit message with the
 `Co-Authored-By` trailer used in the project's history.
 
-Do **not** tick a checklist box in your own commit: that is QA's call under
-the Definition of Done below.
+Tick a checklist box in the commit that finishes the item, once it meets the
+Definition of done below.
 
 ## Definition of done
 
-An item in `PROJECT_CHECKLIST.md` is done only when every gate is green:
+An item in `PROJECT_CHECKLIST.md` is done when it meets these criteria,
+checked once on the finished work (the full list is in `CLAUDE.md`):
 
-1. **implementation-engineer** builds the item (code + tests + doc touch-ups).
-2. **qa-engineer** reviews the diff — correctness, error handling, panics,
-   UI-thread blocking, spec conformance — and adds or extends tests.
-3. **qa-tester** runs the real app by keyboard **and** mouse, tries to break
-   it, and files issues in `docs/qa/ISSUES.md`.
-4. **ux-engineer** signs off when the item is an interactive surface.
-5. `fmt`/`clippy`/`test` green, tests exist, no open blocker → the box is
-   ticked in `PROJECT_CHECKLIST.md` with the commit hash.
+1. The commit gate is green (`sh .claude/skills/gate/gate.sh`: names, `fmt`,
+   `clippy -D warnings`, tests), the same commands CI runs.
+2. The item's acceptance criteria and its spec are met.
+3. New behaviour has tests; every bug fix has a regression test.
+4. Interactive items: the UX doc has a tree schema and a filled-in tutorial
+   checklist, what that checklist asks for is built, and the tree snapshot
+   and tutorial tests are green.
+5. The real app has been run by keyboard **and** mouse over what changed.
+6. No open blocker for the item in `docs/qa/ISSUES.md`.
 
 A panic must never leave the user's terminal broken.

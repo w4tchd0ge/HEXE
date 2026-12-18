@@ -32,15 +32,18 @@ replacement. In this order:
 
 1. `docs/ux/theme.md`: tokens, palettes, contrast targets, state styles (§5).
 2. `docs/ux/shell.md`: Part 1 the lens shell (grid, width levels, context line,
-   frameless panes, rail, Space menu, status line); Part 2 the classic shell
-   (tab bar, strips, framed panes) until U7; Part 3 shared: status hint rules,
-   toasts, empty-state copy table, palette, dialogs, too-small state.
-3. `docs/ux/interaction.md`: action titles, chords and alternates, mouse model,
+   frameless panes, rail, Space menu, status line); Part 2 the classic shell is
+   historical (removed in ST0); Part 3 shared: status hint rules, toasts,
+   empty-state copy table, palette, dialogs, too-small state.
+3. `docs/arch/semantic-tree.md`: the tree every surface is built from (rule 10);
+   your spec needs a tree schema section.
+4. `docs/ux/interaction.md`: action titles, chords and alternates, mouse model,
    context menus, hover, selection.
-4. `docs/ux/menu-layout.md`: where a new surface attaches (tab, view, drawer,
+5. `docs/ux/menu-layout.md`: where a new surface attaches (tab, view, drawer,
    pivot), mouse-parity matrix, 80×24 / 200×60 behaviour.
-5. The tool's own `docs/ux/<tool>.md` if it exists. If it does not, **write a short
-   one first** (purpose, panes, states, copy, keys, mouse, sizes).
+6. The tool's own `docs/ux/<tool>.md` if it exists. If it does not, write a short
+   one first (purpose, panes, states, copy, keys, mouse, sizes, tree schema), so
+   the decisions are reviewable before code makes them expensive.
 
 If the spec and this skill disagree, the spec wins. If the spec is silent, decide,
 then write the decision into the spec with a `[<item-id>]` tag.
@@ -68,35 +71,41 @@ Answer these in a few lines, ideally in the tool's UX doc:
    first-visit tour step, live tip or practice task does this surface need, and
    what is its anchor (a hit target the render records) and its completion (an
    `Action`)? Write the answer as the **Tutorial checklist** at the end of the
-   tool's UX doc (`none` is valid, empty is not; format in
-   `.claude/agents/ux-engineer.md`, spec in `docs/ux/tour.md`).
+   tool's UX doc (`none` is valid, empty is not; template in §14, spec in
+   `docs/ux/tour.md`).
 
 ## 2. Architecture constraints that shape design
 
-These are hard rules from `CLAUDE.md`; a design that needs to break one is wrong.
+These come from the architecture rules in `CLAUDE.md`; a design that needs to
+break one is a question for the user, not a local call.
 
 - **Rendering is pure** (`fn render(&AppState, &mut Frame)`): no I/O, no clocks
   read during draw, no engine calls. Anything slow arrives as an `EngineNotice`
   and is drawn from state. Animation = state that a tick advances.
 - **Every action is an `Action`**, listed in the palette with its live binding.
-  Never handle raw `KeyEvent`/`MouseEvent` in feature code. A button, a menu row
-  and a key all dispatch the same `Action`.
+  Feature code doesn't handle raw `KeyEvent`/`MouseEvent`; a button, a menu row
+  and a key all dispatch the same `Action`, so rebinding and mouse parity come
+  for free.
+- **The semantic tree drives the surface** (rule 10): a tree builder plus role
+  renderers, no new `HitTarget` kinds, no private focus enum, every action
+  visible on a node. Text a target or plugin wrote is marked untrusted.
 - **Mouse parity.** Rendering records hit regions (`HitMap::push(rect,
   HitTarget::…)`); every clickable thing is also a palette action. Buttons and
   tabs act on press; destructive buttons on release (`HitTarget::ReleaseButton`).
-- **Raw bytes are authoritative.** Never "clean up" content for display: invalid
+- **Raw bytes are authoritative.** Don't "clean up" content for display: invalid
   UTF-8 and C0 controls are `\xNN`, invisible/bidi/zero-width are `\u{…}`
   (`escape` token, underlined). One byte ↔ one glyph; no spoofing.
 - **Send-to-tool never auto-sends.** Design flows so the user sees and confirms
   before anything touches a target; scope prompts and argv review are part of the
   look, not an afterthought.
-- **Never block the UI thread.** If a design needs data that is not in state,
+- **Don't block the UI thread.** If a design needs data that is not in state,
   show a `loading…` row (muted) and fill it from the notice, like the pivot menu.
 
 ## 3. Colour: semantic tokens only
 
-Draw code asks `theme::Theme` for a token; it never writes `Color::Rgb`,
-`Color::Red` or a hex value outside `crates/hexe-tui/src/theme/`. Prefer the
+Draw code asks `theme::Theme` for a token and doesn't write `Color::Rgb`,
+`Color::Red` or a hex value outside `crates/hexe-tui/src/theme/`, so every
+colour stays reachable from `theme.toml`. Prefer the
 style helpers over raw fields: `base()`, `muted()`, `accented()`, `key_label()`,
 `selected()`, `hovered(st)`, `on_selection(st)`, `search_hit(st)`,
 `insertion_mark(st)`, `active_tab()`, `active_subtab()`,
@@ -125,14 +134,14 @@ its pair to the contrast table test, and make it overridable in `theme.toml`.
 
 ## 4. Rules, focus and glyphs
 
-Two shells exist until U7: `[ui] shell = "classic"` (framed panes, tab bar;
-the default) and `"lens"` (frameless panes, context line, rail). Build every
-new surface so it works under both: draw through `tools::pane_block`, never
-your own frame. Specs: `docs/ux/shell.md` (Part 1 = lens, Part 2 = classic).
+There is one shell, the lens shell (the classic shell was removed in ST0,
+CLAUDE.md rule 11). Draw panes through `tools::pane_block` rather than your own
+frame, so chrome stays consistent and themeable. Spec: `docs/ux/shell.md` Part 1.
 
-**Focus is where the pointer is, and nothing else. Exactly one cue on screen.**
+Focus is where the pointer is, and nothing else: exactly one cue on screen, so
+the user never has to search for it.
 
-- **Lens shell.** A pane is a header **rule** row plus content, no frame:
+- **Panes.** A pane is a header **rule** row plus content, no frame:
   `─ Title · meta ─── switch ─`. Focused: the rule is `━` in `border_focus` and
   the title is `▸ Title` in bold accent. Unfocused: `─` in `border`, title in
   `text`. The list has no rule; its cue is the selected row (`▸` in accent on
@@ -142,11 +151,6 @@ your own frame. Specs: `docs/ux/shell.md` (Part 1 = lens, Part 2 = classic).
   only while the rail has focus. Columns are separated by one `│` in `border`
   (it is also the drag handle for resizing). Content has 1 cell of left
   padding, none on the right.
-- **Classic shell.** `tools::pane_block(title, focused, theme)`: focused thick
-  border (`┏━┓`) in `border_focus`, title `▸ Title` in bold accent; unfocused
-  plain border (`┌─┐`) in `border`, title in `text`. Panes touch: the border is
-  the gutter, 1 cell of padding inside. Classic must render exactly as before
-  until U7.
 - Overlays (palette, help, dialogs, Space menu, drawer) own focus; every pane
   underneath draws unfocused. A context menu does not dim.
 - Don't invent new border or rule styles (double, rounded, dashed frames) for
@@ -159,7 +163,7 @@ thing in every tool.
 | Glyph | Meaning | Plain fallback |
 |---|---|---|
 | `▸` | focus marker, selected row, highlighted menu row | n/a |
-| `━` / `─` | focused / unfocused pane rule (lens); thick / plain border (classic) | n/a |
+| `━` / `─` | focused / unfocused pane rule | n/a |
 | `‹ ›` | more tabs off-screen (clickable) / clipped line | n/a |
 | `·` | separator inside one segment (`^F forward · ^D drop`) | n/a |
 | `│` | separator between status segments, deck titles, **lens column separator** | n/a |
@@ -180,12 +184,12 @@ A new glyph must be single-width in every common terminal font (no emoji, no
 Nerd Font icons, no East Asian ambiguous-width symbols), must have a text
 fallback for `none` mode if it carries meaning, and goes into this table and
 into the UX spec's glyph table. Check `color = "none"` and 16 colours: in 16
-colours `border`, `text_muted` and `text_disabled` are all bright black, so
-never let one of them be the only difference between two states.
+colours `border`, `text_muted` and `text_disabled` are all bright black, so one
+of them alone can't tell two states apart.
 
 ## 5. Layout
 
-**Lens shell** (`shell.md` Part 1; brief `docs/design/lens-shell.md`):
+The grid (`shell.md` Part 1; brief `docs/design/lens-shell.md`):
 
 ```
 row 0        context line, one per column (surface)
@@ -210,31 +214,20 @@ row h-1      status line (surface), full width
   never. Editor status (`Ln, Col`, caveat, encoding) lives in the **status
   line** for the focused editor only. Everything on either line is a hit target
   and a palette action.
-- **Space menu**: `Space` in non-text contexts, `F8` (fallback `Alt+;`)
-  everywhere; one letter runs a visible row; `Esc` closes. Rare actions get a
-  leader letter, not a new chord.
+- **Space menu**: `Space` in non-text contexts plus a text-entry chord (see
+  `docs/ux/keybindings.md`; `F8` became the Mode menu in Phase Q); one letter
+  runs a visible row; `Esc` closes. Rare actions get a leader letter, not a new
+  chord.
 - Lens names are working titles kept in one table in code; use them from there.
-
-**Classic shell** (until U7):
-
-```
-row 0        tab bar      (surface)
-rows 1..h-2  body         (the active tool's panes; optional sub-tab strip first)
-row h-1      status bar   (surface)
-```
-
 - **Splits** are per-tool percentages (`Split::Rows` / `Split::Cols`) with
   runtime ratio overrides (`[layout]`). Below 80 columns a `Cols` split becomes
   `Rows` with the same order.
 - **Decks** instead of cramped stacks: if a stacked pane would get fewer than 4
   content rows, put the panes in one slot and show their titles as clickable
-  tabs in the top border (classic) or the rule (lens) (`tools/deck.rs`).
-
-**Both shells:**
-
+  tabs in the rule (`tools/deck.rs`).
 - **Sizes.** 80×24 is the design target. Check 80×24, 120×40, 160×45 and
-  200×60 for the lens shell (60×16 minimum), 80×24 and 200×60 for classic.
-  Below 60×16 show the "terminal too small" state; never draw a broken layout.
+  200×60 (60×16 minimum). Below 60×16 show the "terminal too small" state
+  rather than a broken layout.
 - **Reading order = Tab order:** left to right, then top to bottom (lens: rail,
   list, exchange).
 - **Wide screens earn more columns, not more padding.** Add a column (rail,
@@ -246,7 +239,7 @@ row h-1      status bar   (surface)
   column remains.
 - **Truncate predictably.** Titles shrink in steps (full, short, bare) before the
   rule or border cuts them. Status-line hints give way in the order `shell.md`
-  sets out. Never cut a key label in half; context-line items drop whole.
+  sets out. A key label is never cut in half; context-line items drop whole.
 - **Overlays** (palette, dialogs, menus, help) are centred or anchored to what
   they act on, with a `surface` background and a `border_focus` frame (the
   Space menu: a `━` top edge). A context menu doesn't dim the panes; a modal
@@ -269,13 +262,13 @@ changed. Performance is part of the design, not a later optimisation.
 **How to stay inside them:**
 
 - **Draw only what is visible.** Lists and tables render the visible window from
-  a scroll offset; never build `Line`s for 100 000 rows. Editors lay out only
+  a scroll offset; don't build `Line`s for 100 000 rows. Editors lay out only
   visible lines. Count with caps (`N+`) instead of scanning everything.
 - **No work in render.** Precompute and cache (parsed spans, column widths,
   filtered row indices) in state when the data changes, not every frame.
 - **Optimistic local response.** Selection, focus, scrolling, toggling a filter
   chip and typing in a field update state immediately; the engine catches up.
-  Never make the user wait for a round trip to see their own keypress.
+  The user doesn't wait for a round trip to see their own keypress.
 - **Stream, don't batch.** Long results (history, Ritual results, scan issues,
   job output) appear as they arrive through coalesced `EngineNotice`s. The first
   row is more important than the last.
@@ -310,13 +303,13 @@ user who only uses the mouse must too.
 - **Alternates for chords terminals swallow.** If a default needs kitty
   (`Ctrl+Shift+…`, `Ctrl+.`), ship a fallback that works everywhere and show both
   (primary first) in help and the palette. Avoid `Alt`-only defaults.
-- **Never trap focus.** `Esc` always gets the user out of a mode, overlay or
+- **Don't trap focus.** `Esc` gets the user out of any mode, overlay or
   field. A modal state says it is modal (title, status bar) and how to leave.
 - **Show the key where the action is.** The status bar shows the 3–5 most useful
   keys for the current focus, with the `key` token. Buttons and menu rows show
   their binding at the right. Empty states name the live key with
-  `{action.id}` placeholders, never a hard-coded chord, so a rebinding shows up
-  everywhere.
+  `{action.id}` placeholders rather than a hard-coded chord, so a rebinding
+  shows up everywhere.
 - **Type to act.** Lists with many items support type-to-filter or `/`. The
   palette fuzzy-matches action titles. Fields accept paste.
 - **Mouse parity:** every visible control records a hit region; click focuses
@@ -357,7 +350,7 @@ good config and shows the loader's message as a toast.
   pattern) when a session choice should become config.
 - **Live preview.** A visual setting changes the screen as soon as it is changed
   in Settings, so the user sees the effect before leaving the field.
-- **Never let customisation break legibility.** `Theme::validate()` warns when a
+- **Customisation can't break legibility.** `Theme::validate()` warns when a
   user theme fails a contrast target; layout settings are clamped so a pane can
   never shrink below its minimum; an unbound essential action (`Esc`, quit,
   palette) stays reachable through the palette.
@@ -367,9 +360,9 @@ good config and shows the loader's message as a toast.
 ## 9. Sweet details: the screen answers the hand
 
 Small, immediate reactions are what make HEXE feel alive. Every one of them is
-a state change drawn in the next frame, never a timed animation, and every one
-has a non-colour form. Rule of thumb: **if it can be pressed, it reacts before
-it is pressed; if it was pressed, it shows that it was.**
+a state change drawn in the next frame, not a timed animation, and every one
+has a non-colour form. Rule of thumb: if it can be pressed, it reacts before
+it is pressed; if it was pressed, it shows that it was.
 
 **Hover (pointer over a control).** Built in E5 (`interaction.md` §6, §11):
 `HitTarget::hoverable` is an allow-list, `Theme::hovered(st)` paints the
@@ -392,12 +385,12 @@ it is pressed; if it was pressed, it shows that it was.**
 
 **Finding injection points.** The reveal is one concept with three entries
 (`menu-layout.md` §4): `F9` / `Alt+G`, the pane's context menu or the `Points`
-chip, and **holding Ctrl while moving the pointer over a request pane**.
+chip, and holding Ctrl while moving the pointer over a request pane.
 
 - On reveal, every candidate is drawn as `OverlayKind::Candidate`: brackets
   `[ ]` plus a dim accent underline, so the request suddenly shows where it can
   be probed without changing a byte.
-- The candidate under the pointer or keyboard cursor is **hot**: inverted
+- The candidate under the pointer or keyboard cursor is hot: inverted
   (`insertion_fg` on `insertion`), and the legend row names it in the taxonomy
   (`param.value  id=7`). Moving the pointer moves the hot point in the same
   frame. Marked points carry a leading `+`.
@@ -476,8 +469,8 @@ The terminal is all typography; the words are the interface.
 - **Customisation:** a test that a theme override reaches the new surface and a
   keymap rebinding changes its hint and help line.
 - **Real terminal:** run `hexe` in tmux and `tmux capture-pane -p -e` to check
-  colours, or use the `qa-tester` agent. Gate: `cargo fmt`,
-  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
+  colours and the mouse (the `drive-the-tui` skill has the recipes). Gate:
+  `/gate`.
 
 ## 12. Anti-patterns
 
@@ -494,14 +487,44 @@ The terminal is all typography; the words are the interface.
 
 ## 13. Review checklist
 
+Use it on your own finished surface, or hand it with the diff to a fresh-eyes
+reviewer.
+
 1. Is it obvious what this is and what to do next?
 2. Does every key give feedback in the next frame? Is anything slow off-thread
    and streamed?
-3. Can every action be done by keyboard and by mouse, and is it in the palette?
-4. Same keys, glyphs, colours and words as the other tools?
+3. Can every action be done by keyboard and by mouse (click, drag, wheel,
+   right-click menu), and is it in the palette and help? Nothing hidden without
+   a discoverable path (palette, help, status hint).
+4. Same keys, glyphs, colours, layout and words as the other tools?
 5. Can the user restyle and rebind it through `theme.toml`, `keymap.toml` and
    Settings? Are real preferences config keys?
 6. Does it hold at 80×24 and 200×60, degrade below 60×16, and read in `none`?
-7. Is the UX spec updated, with decisions tagged by item id?
-8. Is the **tutorial checklist** at the end of the UX doc filled in (`none` is
+7. Is the UX spec updated, with decisions tagged by item id, and does it have a
+   tree schema section (rule 10)?
+8. Is the tutorial checklist at the end of the UX doc filled in (`none` is
    valid), built in the same item, and is the tutorial test green?
+
+## 14. Tutorial checklist (template)
+
+Every interactive feature's `docs/ux/<feature>.md` ends with this section,
+filled in (`none` is a valid answer, an empty section is not). It says what the
+tutorial, the first-visit tours, the live tips and the practice list teach about
+the feature, so no new surface is one a newcomer can't find.
+`docs/ux/tour.md` is the tutorial's spec; `docs/design/tutorial.md` the brief.
+
+```
+## Tutorial checklist
+- Main tutorial:  none | chapter N, after step M: <lit> · <words> · <completes when>
+- First visit:    none | <lens or tool>: <step> · <step> · <step>
+- Live tip:       none | <moment> → <one line>
+- Practice:       none | <task> · hint: <hint> · done when: <check>
+- Last card/help: none | <action id> — <what it does> (never a hard-coded key)
+- Data and test:  the steps are in the tutorial data and the tutorial test passes | not needed
+```
+
+Name anchors as hit targets the feature's rendering records, completions as an
+`Action` or one of the fixed state checks (`tour.md` §6.2), and keys as
+`{action.id}` placeholders rather than hard-coded chords: the user decides the
+default keymap in one pass, and suggested chords go on the table in
+`keybindings.md` §3.11.

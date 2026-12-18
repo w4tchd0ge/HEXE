@@ -1,6 +1,6 @@
 //! Shell chrome and the Traffic lens: the list empty and populated, the
 //! peek, the opened exchange, the filter, the status line's states, the
-//! rail, too small, the classic shell, and hostile traffic.
+//! rail, too small, and hostile traffic.
 
 use hexe_core::history::{HistorySummary, MimeKind};
 
@@ -134,17 +134,6 @@ fn too_small(app: &mut App) {
     traffic(app);
 }
 
-fn classic(app: &mut App) {
-    traffic(app);
-    app.classic();
-}
-
-fn classic_recast(app: &mut App) {
-    app.classic();
-    app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
-    app.act(Action::SwitchToRecast);
-}
-
 fn all_logger(app: &mut App) {
     use_state(app, crate::tools::logger::tests::one_selected_state());
     app.act(LensView::All.action());
@@ -272,13 +261,6 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("traffic", "proxy-stopped", "shell-status-bar", stopped),
         sc("traffic", "intercept-on", "shell-status-bar", intercept_on),
         sc_at("traffic", "too-small", "shell-too-small", too_small, SMALL),
-        sc(
-            "traffic",
-            "classic",
-            "proxy-history-classic, shell-tab-bar",
-            classic,
-        ),
-        sc("recast", "classic", "recast-classic", classic_recast),
         sc("traffic", "all-logger", "traffic-all", all_logger),
         sc("traffic", "sockets", "traffic-sockets", sockets),
         sc("traffic", "sockets-empty", "traffic-sockets", sockets_empty),

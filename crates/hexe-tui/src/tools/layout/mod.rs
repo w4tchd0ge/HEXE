@@ -25,7 +25,6 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Layout, Rect};
 
 use super::{Orientation, MIN_PANE_COLS, MIN_PANE_ROWS, STACK_BELOW};
-use crate::shell::Shell;
 use crate::theme::Theme;
 
 /// The id of a tool's only (or default) view in `[layout.<tool>.<view>]`.
@@ -80,6 +79,10 @@ pub struct SplitNode {
     resizable: bool,
     /// Takes a turn.
     turnable: bool,
+    /// A `Cols` axis stacks below [`STACK_BELOW`] columns (the default);
+    /// `false` keeps it side by side at every width (playtest E3, Recast's
+    /// `side` layout).
+    narrow_stack: bool,
     /// The children, in reading order.
     children: Vec<Node>,
 }
@@ -105,6 +108,7 @@ impl SplitNode {
             min_cells: None,
             resizable: true,
             turnable: true,
+            narrow_stack: true,
             children,
         }
     }
@@ -152,7 +156,7 @@ impl SplitNode {
     /// [`STACK_BELOW`] stacks (`panels.md` section 2, rule 1).
     pub fn axis_at(&self, area: Rect) -> Orientation {
         match self.configured_axis() {
-            Orientation::Cols if area.width < STACK_BELOW => Orientation::Rows,
+            Orientation::Cols if self.narrow_stack && area.width < STACK_BELOW => Orientation::Rows,
             a => a,
         }
     }
@@ -481,20 +485,20 @@ impl LayoutTree {
     }
 
     /// Lays the tree out in `area` for `shell`'s chrome.
-    pub fn fit(&self, area: Rect, shell: Shell) -> Fitted {
+    pub fn fit(&self, area: Rect, geo: crate::shell::Geometry) -> Fitted {
         let mut out = Fitted {
             rects: vec![Rect::default(); self.pane_count()],
             ..Fitted::default()
         };
         let mut next = 0;
-        fit_node(&self.root, area, shell, &mut next, &mut out, 0);
+        fit_node(&self.root, area, geo, &mut next, &mut out, 0);
         out
     }
 
     /// Whether `boundary` is a horizontal divider at `area` (a drag is read
     /// along the rows). An unknown boundary reads as horizontal.
     pub fn boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
-        self.fit(area, Shell::Classic)
+        self.fit(area, crate::shell::Geometry::Flush)
             .split_of(boundary)
             .is_none_or(|(s, _)| s.axis == Orientation::Rows)
     }
@@ -516,7 +520,7 @@ impl LayoutTree {
     /// still sums to 100. False when nothing could move (no such or a fixed
     /// split, an empty area).
     pub fn resize(&mut self, boundary: usize, delta_cells: i32, area: Rect) -> bool {
-        let fitted = self.fit(area, Shell::Classic);
+        let fitted = self.fit(area, crate::shell::Geometry::Flush);
         let Some((fit, local)) = fitted.split_of(boundary) else {
             return false;
         };
@@ -720,6 +724,14 @@ impl LayoutTree {
         }
     }
 
+    /// Whether the root's `Cols` axis stacks below [`STACK_BELOW`] columns
+    /// (`true`, the default) or stays side by side at every width.
+    pub fn set_root_narrow_stack(&mut self, on: bool) {
+        if let Some(s) = self.root_split_mut() {
+            s.narrow_stack = on;
+        }
+    }
+
     // ---- snapshots (a drag resizes from its press, no drift) --------------
 
     /// The tree's state as an opaque vector: per split in pre-order its turn
@@ -846,7 +858,7 @@ const MAX_DEPTH: usize = 8;
 fn fit_node(
     node: &Node,
     area: Rect,
-    shell: Shell,
+    geo: crate::shell::Geometry,
     next: &mut usize,
     out: &mut Fitted,
     depth: usize,
@@ -881,7 +893,7 @@ fn fit_node(
             .to_vec();
             let mut carved = parts.clone();
             if axis == Orientation::Cols {
-                shell.carve_cols(&mut carved);
+                geo.carve_cols(&mut carved);
             }
             if s.resizable {
                 for (b, pair) in carved.windows(2).enumerate() {
@@ -891,14 +903,14 @@ fn fit_node(
                             if first.height == 0 || second.height == 0 {
                                 continue;
                             }
-                            let y = shell.hgutter_y(*first, *second);
+                            let y = geo.hgutter_y(*first, *second);
                             Rect::new(first.x, y, first.width.min(second.width), 1)
                         }
                         Orientation::Cols => {
                             if first.width == 0 || second.width == 0 {
                                 continue;
                             }
-                            shell.vgutter(*first, *second)
+                            geo.vgutter(*first, *second)
                         }
                     };
                     out.gutters.push(Gutter {
@@ -917,7 +929,7 @@ fn fit_node(
                 resizable: s.resizable,
             });
             for (child, rect) in s.children.iter().zip(carved) {
-                fit_node(child, rect, shell, next, out, depth + 1);
+                fit_node(child, rect, geo, next, out, depth + 1);
             }
         }
     }

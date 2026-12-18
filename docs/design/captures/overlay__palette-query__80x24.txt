@@ -7,8 +7,8 @@
   ┃  Target: Send example request to Recast                                  ┃s
   ┃  Message: Send to Ritual (selection becomes a pay… Alt+I  Ctrl+I (kitty) ┃s
   ┃  Apprentice: Send the prompt to the Apprenti… Enter in Apprentice prompt ┃s
+  ┃  Message: Save response body to file… (as received)                      ┃s
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛s
-   13 GET    /admin                                   401   216 ▎    html 82 ms
  ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▎    text 69 ms
 ▸● 11 POST   /api/v1/cart                             201   193 ▎    json 56 ms
    10 GET    /api/v1/orders                           200  2299 ██▍  json 43 ms

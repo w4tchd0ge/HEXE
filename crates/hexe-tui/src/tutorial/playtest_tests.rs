@@ -403,7 +403,13 @@ async fn after_the_tutorial_tours_are_few_quiet_and_one_card_each() {
             "params-check-row",
             // SC7: the tutorial's request has no encoded value, so no
             // chapter shows the Inside strip and its card stays.
-            "insertion-inside"
+            "insertion-inside",
+            // G2: the example project runs no external tool, so no
+            // chapter opens the Edit command and its card stays.
+            "edit-command",
+            // PT-E9.1: no chapter teaches the filter language (chapter 2
+            // only clicks the 5xx chip), so the filter field's card stays.
+            "traffic-filter",
         ],
         "the tours a post-tutorial user can still meet"
     );

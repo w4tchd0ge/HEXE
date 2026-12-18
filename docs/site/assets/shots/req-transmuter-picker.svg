@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="req-transmuter-picker">
+<title>req-transmuter-picker</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM108 19h27v19h-27zM207 19h873v19h-873zM234 209h324v19h-324zM234 228h9v19h-9zM549 228h9v19h-9zM234 247h324v418h-324zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M135 19h72v19h-72zM0 57h54v19h-54zM243 228h306v19h-306zM0 380h54v19h-54z"/>
+<path fill="#ff8c42" d="M0 19h108v19h-108z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM130 19h1v19h-1zM0 47h9v1h-9zM135 47h945v1h-945zM243 294h306v1h-306zM243 351h306v1h-306zM0 370h9v1h-9zM558 370h486v1h-486zM1071 370h9v1h-9zM243 408h306v1h-306zM243 446h306v1h-306zM243 484h306v1h-306zM243 560h306v1h-306zM243 617h306v1h-306z"/>
+<path fill="#8f96a3" d="M477 11.875h9v7.125h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM175 665h1v19h-1zM319 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M237 217h3v440h-3zM237 217h318v3h-318zM552 217h3v440h-3zM237 654h318v3h-318z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">224</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:57</text>
+<text x="9" y="33" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Transmuter</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="144" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">panels</text>
+<text x="216" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">recipe</text>
+<text x="18" y="52" textLength="45" lengthAdjust="spacingAndGlyphs">Input</text>
+<text x="72" y="52" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 24 B</text>
+<text x="9" y="71" textLength="36" lengthAdjust="spacingAndGlyphs" font-weight="bold">Text</text>
+<text x="63" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Hex</text>
+<text x="117" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">Decode as</text>
+<text x="207" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▾</text>
+<text x="234" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">Encode as</text>
+<text x="324" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▾</text>
+<text x="351" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">Hash with</text>
+<text x="441" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▾</text>
+<text x="468" y="71" textLength="108" lengthAdjust="spacingAndGlyphs" font-weight="bold">Smart decode</text>
+<text x="9" y="90" textLength="216" lengthAdjust="spacingAndGlyphs">eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="243" y="242" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="261" y="242" textLength="243" lengthAdjust="spacingAndGlyphs" font-weight="bold">URL encode (key characters)</text>
+<text x="261" y="261" textLength="279" lengthAdjust="spacingAndGlyphs">URL encode (all non-unreserved)</text>
+<text x="261" y="280" textLength="243" lengthAdjust="spacingAndGlyphs">URL encode (all characters)</text>
+<text x="261" y="318" textLength="117" lengthAdjust="spacingAndGlyphs">Base64 encode</text>
+<text x="261" y="337" textLength="234" lengthAdjust="spacingAndGlyphs">Base64 encode (no padding)</text>
+<text x="18" y="375" textLength="72" lengthAdjust="spacingAndGlyphs">Output 1</text>
+<text x="99" y="375" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· Base64 decode</text>
+<text x="261" y="375" textLength="144" lengthAdjust="spacingAndGlyphs">Base64url encode</text>
+<text x="1053" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">✕</text>
+<text x="9" y="394" textLength="36" lengthAdjust="spacingAndGlyphs" font-weight="bold">Text</text>
+<text x="63" y="394" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Hex</text>
+<text x="117" y="394" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">Decode as</text>
+<text x="207" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▾</text>
+<text x="261" y="394" textLength="261" lengthAdjust="spacingAndGlyphs">Base64url encode (no padding)</text>
+<text x="558" y="394" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">de</text>
+<text x="9" y="413" textLength="153" lengthAdjust="spacingAndGlyphs">{&quot;theme&quot;:&quot;light&quot;}</text>
+<text x="261" y="432" textLength="117" lengthAdjust="spacingAndGlyphs">Base32 encode</text>
+<text x="261" y="470" textLength="90" lengthAdjust="spacingAndGlyphs">Hex encode</text>
+<text x="261" y="508" textLength="252" lengthAdjust="spacingAndGlyphs">HTML encode (key characters)</text>
+<text x="261" y="527" textLength="261" lengthAdjust="spacingAndGlyphs">HTML encode (key + non-ASCII)</text>
+<text x="261" y="546" textLength="252" lengthAdjust="spacingAndGlyphs">HTML encode (all characters)</text>
+<text x="261" y="584" textLength="234" lengthAdjust="spacingAndGlyphs">Unicode escape (non-ASCII)</text>
+<text x="261" y="603" textLength="279" lengthAdjust="spacingAndGlyphs">Unicode escape (all characters)</text>
+<text x="261" y="641" textLength="72" lengthAdjust="spacingAndGlyphs">Hex dump</text>
+<text x="9" y="679" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Transmuter</text>
+<text x="108" y="679" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Menu</text>
+<text x="189" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="333" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="351" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+<text x="738" y="679" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter run</text>
+<text x="828" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="846" y="679" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Esc close</text>
+<text x="936" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="954" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">^Sh-P palette</text>
+</g>
+</svg>

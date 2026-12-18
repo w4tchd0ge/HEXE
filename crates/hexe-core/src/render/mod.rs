@@ -45,6 +45,7 @@ pub mod pdf;
 /// Feature seam for further PDF engines (R8): `pdf.pdfium`, `pdf.mupdf`.
 #[cfg(any(feature = "render-pdf-pdfium", feature = "render-pdf-mupdf"))]
 pub mod pdf_stub;
+pub mod project_keys;
 pub mod registry;
 pub mod service;
 pub mod svg;

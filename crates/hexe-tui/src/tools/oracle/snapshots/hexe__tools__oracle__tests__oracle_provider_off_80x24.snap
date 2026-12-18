@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Signals ▾ oracle ▾ · ✗ stopped · ◇ example.line-oast is not lo…                
+━ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dns http smtp  payload:all                                                      
+                                                                                
+                                                                                
+                                                                                
+                                 Oracle stopped                                 
+                        ◇ example.line-oast is not loaded                       
+                           Details are in the hexe log                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Interaction ──────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                                                                
+                             No interaction selected                            
+                           Select one in Interactions                           
+                                                                                
+                                                                                
+                                                                                
+ Interactions │ Intercept off · OAST ✗     · ^G go to · ^P palette · Space menu

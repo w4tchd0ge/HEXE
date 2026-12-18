@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope 
-                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
+                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ TLS         TLSv1.0 · TLSv1.2                                                 
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ TLS issue   High Heartbleed                                                   
 ▸ Map          3 │       80 http  nginx · not brows┏ Copy hosts-file line · 20 names for 192.0.2.10 ━━━━━━━━┓rotocol · TLSv1.0                                  

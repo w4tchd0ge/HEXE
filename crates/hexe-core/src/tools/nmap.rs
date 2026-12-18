@@ -51,6 +51,46 @@ use super::{base_args, program_for, HostOs, Tool, ToolOptions, ToolResult};
 /// Default scan arguments (overridable via [`ToolOptions::args`]).
 pub const NMAP_DEFAULT_ARGS: [&str; 4] = ["-sV", "-T4", "--top-ports", "1000"];
 
+/// nmap's default arguments for a target that names its port: the port is
+/// added as `-p <port>` in place of the top ports (QA-2980).
+pub const NMAP_PORT_ARGS: [&str; 2] = ["-sV", "-T4"];
+
+/// The `-p` list the targets name, deduplicated in order; `None` when no
+/// target names a port. Every target names one or none does: nmap scans
+/// the same ports on every host. A port over 65535 is refused.
+fn target_ports(target: &ToolTarget) -> Result<Option<String>, ToolError> {
+    let invalid = |reason| ToolError::InvalidTarget {
+        target: target.values().join(" "),
+        reason,
+    };
+    let ports = target.ports();
+    if ports.iter().all(Option::is_none) {
+        return Ok(None);
+    }
+    let mut out: Vec<u16> = Vec::new();
+    for port in ports {
+        let port = port.ok_or_else(|| {
+            invalid("nmap scans the same ports on every host: give every target its port, or none")
+        })?;
+        let port: u16 = port
+            .parse()
+            .map_err(|_| invalid("a port is a number from 0 to 65535"))?;
+        if !out.contains(&port) {
+            out.push(port);
+        }
+    }
+    let list: Vec<String> = out.iter().map(u16::to_string).collect();
+    Ok(Some(list.join(",")))
+}
+
+/// An nmap argument that chooses which ports to scan.
+fn selects_ports(arg: &str) -> bool {
+    arg.starts_with("-p")
+        || arg == "-F"
+        || arg.starts_with("--top-ports")
+        || arg.starts_with("--port-ratio")
+}
+
 /// Default most hosts in a report.
 pub const MAX_NMAP_HOSTS: usize = 65_536;
 /// Default most ports per host.
@@ -830,7 +870,25 @@ impl Tool for Nmap {
                 reason: "nmap scans IPv4 and IPv6 in separate runs",
             });
         }
-        let mut args = base_args(opts, &NMAP_DEFAULT_ARGS);
+        // QA-2980: a target that names a port scans that port (`-p`), so
+        // what the confirmation shows is what runs.
+        let ports = target_ports(target)?;
+        let defaults: &[&str] = if ports.is_some() {
+            &NMAP_PORT_ARGS
+        } else {
+            &NMAP_DEFAULT_ARGS
+        };
+        let mut args = base_args(opts, defaults);
+        if let Some(ports) = ports {
+            if args.iter().any(|a| selects_ports(a)) {
+                return Err(ToolError::InvalidTarget {
+                    target: target.values().join(" "),
+                    reason: "the target names a port but the nmap arguments choose the ports",
+                });
+            }
+            args.push("-p".to_owned());
+            args.push(ports);
+        }
         if v6 && !args.iter().any(|a| a == "-6") {
             args.insert(0, "-6".to_owned());
         }
@@ -880,11 +938,76 @@ mod tests {
 
     #[test]
     fn command_uses_defaults_and_hosts() {
-        let t = ToolTarget::many(["scanme.example", "http://Web.example:8080/x"]).unwrap();
+        let t = ToolTarget::many(["scanme.example", "http://Web.example/x"]).unwrap();
         let spec = Nmap.command(&t, &ToolOptions::default()).unwrap();
         assert_eq!(
             spec.to_string(),
             "nmap -sV -T4 --top-ports 1000 -oX - scanme.example web.example"
+        );
+    }
+
+    /// QA-2980: a target's `:port` is scanned (`-p`), never dropped for
+    /// the top 1000 ports while the confirmation shows the port.
+    #[test]
+    fn a_target_port_is_the_port_scanned_qa2980() {
+        let cmd = |targets: &[&str], opts: &ToolOptions| {
+            let t = ToolTarget::many(targets.iter().copied()).unwrap();
+            Nmap.command(&t, opts).map(|s| s.to_string())
+        };
+        let none = ToolOptions::default();
+        assert_eq!(
+            cmd(&["127.0.0.1:18881"], &none).unwrap(),
+            "nmap -sV -T4 -p 18881 -oX - 127.0.0.1"
+        );
+        assert_eq!(
+            cmd(
+                &["a.example:443", "https://B.example:8443/x", "c.example:443"],
+                &none
+            )
+            .unwrap(),
+            "nmap -sV -T4 -p 443,8443 -oX - a.example b.example c.example"
+        );
+        assert_eq!(
+            cmd(&["[::1]:22"], &none).unwrap(),
+            "nmap -6 -sV -T4 -p 22 -oX - ::1"
+        );
+        // An empty port is none; a bare IPv6 address has none.
+        assert_eq!(
+            cmd(&["http://a.example:/"], &none).unwrap(),
+            "nmap -sV -T4 --top-ports 1000 -oX - a.example"
+        );
+        assert_eq!(
+            cmd(&["::1"], &none).unwrap(),
+            "nmap -6 -sV -T4 --top-ports 1000 -oX - ::1"
+        );
+        // Every target names its port or none does; a port is a u16.
+        assert!(cmd(&["a.example:80", "b.example"], &none).is_err());
+        assert!(cmd(&["a.example:99999"], &none).is_err());
+        // The user's own arguments: a port is added unless they choose
+        // the ports themselves, which is refused rather than overridden.
+        let own = |args: &[&str]| ToolOptions {
+            args: Some(args.iter().map(|a| (*a).to_owned()).collect()),
+            ..ToolOptions::default()
+        };
+        assert_eq!(
+            cmd(&["10.0.0.5:8080"], &own(&["-sT"])).unwrap(),
+            "nmap -sT -p 8080 -oX - 10.0.0.5"
+        );
+        for chooser in [
+            ["-p", "1-100"],
+            ["-p-", "-sT"],
+            ["--top-ports", "10"],
+            ["-F", "-sT"],
+        ] {
+            assert!(
+                cmd(&["10.0.0.5:8080"], &own(&chooser)).is_err(),
+                "{chooser:?}"
+            );
+        }
+        // Not a port: `-Pn` and a CIDR block.
+        assert_eq!(
+            cmd(&["10.0.0.0/24"], &own(&["-Pn"])).unwrap(),
+            "nmap -Pn -oX - 10.0.0.0/24"
         );
     }
 
@@ -910,7 +1033,7 @@ mod tests {
         let spec = Nmap.command(&t, &ToolOptions::default()).unwrap();
         assert_eq!(
             spec.to_string(),
-            "nmap -6 -sV -T4 --top-ports 1000 -oX - 2001:db8::1"
+            "nmap -6 -sV -T4 -p 8080 -oX - 2001:db8::1"
         );
         // A user's own -6 is not doubled; a v6 range counts.
         let t = ToolTarget::parse("2001:db8::/120").unwrap();

@@ -60,6 +60,29 @@ struct RowText {
     noted: bool,
     /// An enabled row's [`crate::menu::Item::cue`], drawn left of `right`.
     cue: Option<&'static str>,
+    /// The row's icon (K6), drawn in the list's icon column.
+    icon: Option<crate::menu::icons::MenuIcon>,
+}
+
+/// True when a list has an icon column: icons are on and a row has one.
+/// One column for the whole list, so labels stay aligned. A list of two
+/// or more rows that would all carry the same icon (the saved Casts, each
+/// a `↻`) has none: the mark would tell no row from another.
+fn icon_column(entries: &[Entry], on: bool) -> bool {
+    if !on {
+        return false;
+    }
+    let icons: Vec<Option<crate::menu::icons::MenuIcon>> = entries
+        .iter()
+        .filter_map(|e| match e {
+            Entry::Item(i) => Some(i.icon),
+            Entry::Submenu(s) => Some(s.icon),
+            Entry::Header(_) | Entry::Separator => None,
+        })
+        .collect();
+    let any = icons.iter().any(Option::is_some);
+    let same = icons.len() >= 2 && icons.first().is_some_and(|f| icons.iter().all(|i| i == f));
+    any && !same
 }
 
 /// Cells between a row's cue and its right column.
@@ -94,6 +117,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             tagged: i.disabled.is_none() && i.tag.is_some(),
             noted: i.disabled.is_none() && i.tag.is_none() && i.note.is_some(),
             cue: i.cue.filter(|_| i.disabled.is_none()),
+            icon: i.icon,
         },
         Entry::Submenu(s) => RowText {
             label: s.label.clone(),
@@ -106,6 +130,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             tagged: false,
             noted: s.disabled.is_none() && s.note.is_some(),
             cue: None,
+            icon: s.icon,
         },
         Entry::Header(h) => RowText {
             label: h.clone(),
@@ -114,6 +139,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             tagged: false,
             noted: false,
             cue: None,
+            icon: None,
         },
         Entry::Separator => RowText {
             label: String::new(),
@@ -122,19 +148,26 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
             tagged: false,
             noted: false,
             cue: None,
+            icon: None,
         },
     }
 }
 
 /// Width and height a level wants (border included), before clamping.
-fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
+fn size(level: &Level, labels: &Labeler, chain: &[Context], icons: bool) -> (u16, u16) {
+    let icon_w = if icon_column(&level.entries, icons) {
+        crate::menu::icons::COLUMN
+    } else {
+        0
+    };
     let checks = level
         .entries
         .iter()
         .any(|e| matches!(e, Entry::Item(i) if i.checked.is_some()));
     let check_w = if checks { width(CHECK) } else { 0 };
     let wide = wide(&level.entries);
-    let cap = if wide { WIDE_MAX_WIDTH } else { MAX_WIDTH };
+    // The icon column is extra (K6): it never costs a label two cells.
+    let cap = if wide { WIDE_MAX_WIDTH } else { MAX_WIDTH }.saturating_add(icon_w);
     let inner = level
         .entries
         .iter()
@@ -144,6 +177,7 @@ fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
             let gap = if right > 0 { GAP } else { 0 };
             width(FOCUS_MARKER)
                 .saturating_add(check_w)
+                .saturating_add(icon_w)
                 .saturating_add(width(&t.label))
                 .saturating_add(gap)
                 .saturating_add(cue_cells(&t))
@@ -294,10 +328,10 @@ struct Placed {
 /// a separator right above the `▾ n more` cue draws one row less *and*
 /// is one row shorter, so its last row is an item and the cue sits right
 /// under it (QA-137), never under a blank row.
-fn place(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Placed> {
+fn place(menu: &Menu, area: Rect, labels: &Labeler, icons: bool) -> Vec<Placed> {
     let mut out: Vec<Placed> = Vec::new();
     for (i, level) in menu.levels().iter().enumerate() {
-        let mut want = size(level, labels, &menu.chain);
+        let mut want = size(level, labels, &menu.chain, icons);
         if let (0, Some(rows)) = (i, menu.max_rows) {
             want.1 = want.1.min(rows.saturating_add(2));
         }
@@ -362,7 +396,7 @@ fn place(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Placed> {
 /// Rects of every open level, root first (tests).
 #[cfg(test)]
 fn rects(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Rect> {
-    place(menu, area, labels)
+    place(menu, area, labels, false)
         .into_iter()
         .map(|p| p.rect)
         .collect()
@@ -384,7 +418,7 @@ fn menu_area(area: Rect) -> Rect {
 pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let labels = state.labeler();
-    let placed = place(menu, menu_area(area), &labels);
+    let placed = place(menu, menu_area(area), &labels, theme.menu_icons);
     for (li, (level, p)) in menu.levels().iter().zip(placed).enumerate() {
         let rect = p.rect;
         frame.render_widget(Clear, rect);
@@ -431,6 +465,7 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
             .entries
             .iter()
             .any(|e| matches!(e, Entry::Item(i) if i.checked.is_some()));
+        let icons = icon_column(&level.entries, theme.menu_icons);
         let page = p.page;
         let (offset, shown_n) = (page.offset, page.shown);
         overflow_cue(level, li, page, rect, frame, hits, theme);
@@ -464,6 +499,8 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
                 // never a hit target, so a click on it is inert.
                 let indent = usize::from(width(FOCUS_MARKER));
                 let text = format!("{}{}", " ".repeat(indent), h);
+                // A group label starts at the marker column, left of the
+                // icons: it names the rows, it is not one of them.
                 let style = Style::default()
                     .fg(theme.text_muted)
                     .add_modifier(Modifier::BOLD);
@@ -497,7 +534,9 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
             };
             // QA-TX9-T6: the reason gives way before the label does (down
             // to 8 cells); the status line shows it whole when highlighted.
-            let lead = width(FOCUS_MARKER).saturating_add(if checks { width(CHECK) } else { 0 });
+            let lead = width(FOCUS_MARKER)
+                .saturating_add(if checks { width(CHECK) } else { 0 })
+                .saturating_add(if icons { crate::menu::icons::COLUMN } else { 0 });
             let label_need = lead
                 .saturating_add(width(&t.label))
                 .saturating_add(GAP.min(2))
@@ -523,6 +562,20 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
             } else {
                 Span::raw(" ".repeat(usize::from(width(FOCUS_MARKER))))
             }];
+            if icons {
+                // K6: before the check column, so `✓` stays by its label.
+                // One cell and a space; muted, so the label stays the
+                // thing read (a selected or disabled row keeps its style).
+                let style = if selected || !enabled {
+                    Style::default()
+                } else {
+                    Style::default().fg(theme.text_muted)
+                };
+                left.push(match t.icon {
+                    Some(i) => Span::styled(format!("{} ", i.symbol(theme.glyphs)), style),
+                    None => Span::raw(" ".repeat(usize::from(crate::menu::icons::COLUMN))),
+                });
+            }
             if checks {
                 left.push(Span::raw(match t.checked {
                     Some(true) => CHECK.to_owned(),
@@ -580,6 +633,23 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
             }
             hits.push(row, HitTarget::MenuRow { level: li, row: ri });
         }
+        // A3: a list taller than the screen gets a scroll bar on its frame
+        // (its part is the level).
+        crate::ui::kit::scrollbar::overlay(
+            rect,
+            Rect {
+                height: u16::try_from(page.visible)
+                    .unwrap_or(u16::MAX)
+                    .min(inner.height),
+                ..inner
+            },
+            li,
+            level.entries.len(),
+            offset,
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
     }
 }
 
@@ -691,6 +761,26 @@ fn overflow_cue(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// K6 follow-up: a list whose rows would all carry one icon has no
+    /// icon column (the saved Casts); a mixed list keeps it.
+    #[test]
+    fn a_list_of_one_and_the_same_icon_has_no_icon_column() {
+        use crate::action::Action;
+        use crate::menu::Item;
+        let item = |a: Action| Entry::Item(Item::new(a));
+        let casts = [
+            item(Action::QuickCastRun { cast: "a".into() }),
+            item(Action::QuickCastRun { cast: "b".into() }),
+        ];
+        assert!(!icon_column(&casts, true), "every row the same `↻`");
+        assert!(icon_column(&casts[..1], true), "one row keeps its icon");
+        let mixed = [item(Action::Copy), item(Action::Paste(String::new()))];
+        assert!(icon_column(&mixed, true));
+        let some = [item(Action::Copy), item(Action::Undo)];
+        assert!(icon_column(&some, true));
+        assert!(!icon_column(&mixed, false), "switched off");
+    }
 
     #[test]
     fn root_opens_below_the_anchor_and_flips_above_at_the_bottom() {
@@ -859,14 +949,14 @@ mod tests {
         let menu = Menu::new(entries).at(Position::new(0, 0));
         // Six rows of screen: four list rows, the fourth the separator.
         let area = Rect::new(0, 0, 40, 6);
-        let placed = place(&menu, area, &labeler(&km));
+        let placed = place(&menu, area, &labeler(&km), false);
         let p = placed.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.shown, 3);
         assert_eq!(p.page.visible, 4, "pages keep their size");
         assert_eq!(p.rect.height, 5, "three rows and the borders");
         assert_eq!(rects(&menu, area, &labeler(&km)), vec![p.rect]);
         // With room for all, nothing shrinks.
-        let p = place(&menu, Rect::new(0, 0, 40, 12), &labeler(&km));
+        let p = place(&menu, Rect::new(0, 0, 40, 12), &labeler(&km), false);
         assert_eq!(p.first().map(|p| p.rect.height), Some(9));
     }
 
@@ -885,7 +975,7 @@ mod tests {
         assert!(menu.refresh(Menu::new(grown)));
         assert_eq!(menu.under_pointer, Some(6), "follows tool0");
         let area = Rect::new(0, 0, 80, 23);
-        let p = place(&menu, area, &labeler(&km));
+        let p = place(&menu, area, &labeler(&km), false);
         let p = p.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.offset, 0, "nothing scrolled away");
         assert_eq!(p.page.shown, 10, "every row");
@@ -893,7 +983,7 @@ mod tests {
         // Lower down there is room: the pointer row stays under the pointer.
         let mut menu2 = menu.clone();
         menu2.anchor = Some(Position::new(10, 15));
-        let p = place(&menu2, area, &labeler(&km));
+        let p = place(&menu2, area, &labeler(&km), false);
         let p = p.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.shown, 10);
         assert_eq!(p.rect.y + 1 + 6, 15, "tool0 under the pointer");

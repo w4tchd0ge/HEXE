@@ -9,22 +9,13 @@ use crate::app::Overlay;
 use crate::hit::HitTarget;
 use crate::keymap::Keymap;
 use crate::palette::Palette;
-use crate::tools::{ToolId, FOCUS_MARKER};
+use crate::tools::ToolId;
 
 fn state() -> AppState {
     match Keymap::defaults() {
         Ok(k) => AppState::new(k),
         Err(e) => panic!("{e}"),
     }
-}
-
-/// `s` drawing the classic shell. ST0.b: classic-only, delete with the
-/// classic shell.
-fn classic(mut s: AppState) -> AppState {
-    let shell = crate::shell::Shell::Classic;
-    s.theme_inputs.shell = shell;
-    s.theme = s.theme.with_shell(shell);
-    s
 }
 
 fn draw(state: &AppState, w: u16, h: u16) -> (String, HitMap) {
@@ -199,62 +190,6 @@ fn quit_button_is_dangerous_only_when_something_is_held() {
     assert!(!screen.contains("will stop"));
 }
 
-#[test]
-fn narrow_tab_bar_overflow() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    s.apply(Action::SelectTab(ToolId::Scry.tab()));
-    let (screen, hits) = draw(&s, 60, 16);
-    insta::assert_snapshot!("tab_overflow_60x16", screen);
-    let top = screen.lines().next().unwrap_or_default();
-    assert!(top.contains("Scry"), "{top}");
-    assert!(
-        top.starts_with('‹') && top.trim_end().ends_with('›'),
-        "{top}"
-    );
-    assert_eq!(
-        hits.hit(0, 0),
-        Some(&HitTarget::Button(Box::new(Action::TabPrev)))
-    );
-    // Every tool stays visible at its turn.
-    for i in 0..ToolId::ALL.len() {
-        s.apply(Action::SelectTab(TabId(i as u32)));
-        let (screen, _) = draw(&s, 60, 16);
-        let top = screen.lines().next().unwrap_or_default().to_owned();
-        assert!(top.contains(ToolId::ALL[i].title()), "{i}: {top}");
-    }
-}
-
-/// R8: with no gap between padded labels, all 16 tools fit from 144
-/// columns (the width moved with every tool added or renamed: Scry,
-/// the Apprentice AP3, Canary M7, the witch-theme renames, Findings V2,
-/// Oracle `oracle.md` §1), two spaces apart.
-#[test]
-fn all_tools_fit_the_tab_bar_from_128_columns() {
-    // ST0.b: classic-only, delete with the classic shell
-    let s = classic(state());
-    let (screen, _) = draw(&s, 144, 30);
-    let top = screen.lines().next().unwrap_or_default().to_owned();
-    assert!(!top.contains('‹') && !top.contains('›'), "{top}");
-    for t in ToolId::ALL {
-        assert!(top.contains(t.title()), "{top}");
-    }
-    assert!(top.starts_with(" Dashboard  Proxy  Recast "), "{top}");
-    let (screen, _) = draw(&s, 143, 30);
-    let top = screen.lines().next().unwrap_or_default().to_owned();
-    assert!(top.contains('›'), "one column short overflows: {top}");
-    // QA-13a: so all 16 are visible at 144 columns, whichever is active.
-    let mut s = classic(state());
-    for i in 0..ToolId::ALL.len() {
-        s.apply(Action::SelectTab(TabId(i as u32)));
-        let (screen, _) = draw(&s, 144, 40);
-        let top = screen.lines().next().unwrap_or_default().to_owned();
-        for t in ToolId::ALL {
-            assert!(top.contains(t.title()), "{i}: {top}");
-        }
-    }
-}
-
 /// R10: below 80 columns Recast's request and response stack.
 #[test]
 fn recast_stacks_below_80_columns() {
@@ -316,36 +251,6 @@ fn a_menu_is_hidden_over_the_too_small_notice() {
     assert!(big.contains("Copy URL"), "{big}");
 }
 
-#[test]
-fn exactly_one_pane_has_the_focus_marker() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    for _ in 0..3 {
-        let (screen, _) = draw(&s, 120, 40);
-        assert_eq!(screen.matches(FOCUS_MARKER.trim()).count(), 1, "{screen}");
-        s.apply(Action::FocusNext);
-    }
-}
-
-#[test]
-fn panes_under_an_overlay_render_unfocused() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    s.apply(Action::Quit);
-    let (screen, _) = draw(&s, 120, 40);
-    assert_eq!(screen.matches(FOCUS_MARKER.trim()).count(), 0, "{screen}");
-    // The only thick frame is the dialog's.
-    assert_eq!(screen.matches('┏').count(), 1, "{screen}");
-    s.apply(Action::Cancel);
-    s.apply(Action::CommandPalette);
-    let (screen, _) = draw(&s, 120, 40);
-    assert_eq!(screen.matches('┏').count(), 1, "{screen}");
-    // Focus comes back to the same pane when the overlay closes.
-    s.apply(Action::Cancel);
-    let (screen, _) = draw(&s, 120, 40);
-    assert!(screen.contains("▸ HTTP history"), "{screen}");
-}
-
 fn status_line(s: &AppState, w: u16, h: u16) -> String {
     draw(s, w, h)
         .0
@@ -353,64 +258,6 @@ fn status_line(s: &AppState, w: u16, h: u16) -> String {
         .last()
         .unwrap_or_default()
         .to_owned()
-}
-
-#[test]
-fn status_bar_shows_tool_pane_proxy_state_and_live_hints() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    // 160 columns: room for the pane, the listener and every tool hint
-    // (narrower, the pane and the listener give way first, rule 5).
-    let status = status_line(&s, 160, 40);
-    for want in [
-        " Proxy › HTTP history ",
-        "127.0.0.1:8080",
-        "Intercept off",
-        "/ filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette",
-    ] {
-        assert!(status.contains(want), "{want:?} in {status:?}");
-    }
-    assert!(!status.contains("next pane"), "{status}");
-    assert!(!status.contains("proxy > list"), "{status}");
-    // Kitty-only chords are hidden without kitty, shown with it.
-    assert!(!status.contains("^Sh-P"));
-    s.enhanced_keyboard = true;
-    assert!(status_line(&s, 120, 40).ends_with("^Sh-P palette "));
-
-    // The hints follow the focused pane.
-    s.enhanced_keyboard = false;
-    s.apply(Action::FocusNext);
-    let status = status_line(&s, 160, 40);
-    assert!(status.contains(" Proxy › Request "), "{status}");
-    assert!(
-        status.contains("^R Recast · M-I Ritual · ^T intercept"),
-        "{status}"
-    );
-
-    // Recast with no tab: only `^N new tab` (UX recast.md section 8;
-    // nothing to send, no tab to go to). With a tab: send first.
-    s.apply(Action::SwitchToRecast);
-    let status = status_line(&s, 160, 40);
-    assert!(status.contains(" Recast › Request "), "{status}");
-    assert!(
-        status.contains("  ^N new tab · M-M menu · ^Q quit"),
-        "{status}"
-    );
-    assert!(!status.contains("send"), "{status}");
-    s.apply(Action::RecastNewTab);
-    let status = status_line(&s, 120, 40);
-    // No-ALT remap: the compact history hint names its primary. Without kitty
-    // the Ctrl+Shift+. primary is undeliverable, so it falls to the first
-    // deliverable fallback (Alt+Shift+.).
-    assert!(
-        status.contains("^Space cast · M-Sh-. history · M-. next tab"),
-        "{status}"
-    );
-
-    // Dashboard: `? help`.
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    let status = status_line(&s, 120, 40);
-    assert!(status.contains("? help · ^Q quit · ^P palette"), "{status}");
 }
 
 /// QA-13b: `/ filter` only where the shell spec section 4 table offers
@@ -423,7 +270,7 @@ fn filter_hint_only_where_the_hint_table_has_it() {
         (ToolId::Target, "Site map"),
         (ToolId::Target, "Contents"),
         // Scanner (M6) does not filter its results yet; no `/ filter` hint.
-        (ToolId::Logger, "Log"),
+        (ToolId::Logger, "Logger"),
         (ToolId::Findings, "Findings"),
         (ToolId::Tools, "Tools"),
         (ToolId::Oast, "Interactions"),
@@ -434,7 +281,10 @@ fn filter_hint_only_where_the_hint_table_has_it() {
         for _ in 0..s.tools[i].panes().specs().len() {
             let pane = s.tools[i].focused_title();
             let status = status_line(&s, 200, 40);
-            let want = filters.contains(&(*tool, pane));
+            // U5 (ST0): the empty history offers intercept, not a filter
+            // over nothing.
+            let empty_proxy = *tool == ToolId::Proxy && pane == "HTTP history";
+            let want = filters.contains(&(*tool, pane)) && !empty_proxy;
             assert_eq!(
                 status.contains("/ filter"),
                 want,
@@ -446,22 +296,52 @@ fn filter_hint_only_where_the_hint_table_has_it() {
     }
 }
 
+/// QA-2744 (shell.md L3, L12): at 80 columns (the one-column form) Tab
+/// stops only on panes the lens draws, and on each the status line ends
+/// with the pinned tail.
 #[test]
 fn every_pane_keeps_the_palette_hint_at_80_columns() {
-    // ST0.a: lens differs — FocusNext reaches panes the one-column lens does not draw, and there the 80-cell line drops the pinned `^P palette · Space menu` tail
-    let mut s = classic(state());
+    let mut s = state();
     for i in 0..ToolId::ALL.len() {
         s.apply(Action::SelectTab(TabId(i as u32)));
         for _ in 0..s.tools[i].panes().specs().len() {
-            let status = status_line(&s, 80, 24);
-            assert!(status.trim_end().ends_with("^P palette"), "{status:?}");
+            let (screen, hits) = draw(&s, 80, 24);
+            let status = screen
+                .lines()
+                .last()
+                .unwrap_or_default()
+                .trim_end()
+                .to_owned();
+            assert!(
+                status.ends_with("^P palette · Space menu")
+                    || status.ends_with("^P palette · M-; menu"),
+                "{status:?}"
+            );
+            // The focused pane is drawn (where the tool records its panes).
+            let tab = TabId(i as u32);
+            let drawn: Vec<usize> = hits
+                .regions()
+                .iter()
+                .filter_map(|(_, t)| match t {
+                    HitTarget::Pane { tool, pane } if *tool == tab => Some(*pane),
+                    _ => None,
+                })
+                .collect();
+            let focus = s.tools[i].panes().focus();
+            assert!(
+                drawn.is_empty() || drawn.contains(&focus),
+                "{} › pane {focus} focused but not drawn ({drawn:?}):\n{screen}",
+                ToolId::ALL[i].title()
+            );
+            // The frame loop feeds the layout back before the next key.
+            s.drawn(&hits);
             s.apply(Action::FocusNext);
         }
     }
     // Tight: the pin stays, lower-priority hints go first.
-    let s = classic(state());
+    let s = state();
     let status = status_line(&s, 60, 16);
-    assert!(status.trim_end().ends_with("^P palette"), "{status:?}");
+    assert!(status.trim_end().ends_with("^G go to"), "{status:?}");
     assert!(!status.contains("^Q quit"), "{status:?}");
 }
 
@@ -497,35 +377,31 @@ fn overlays_name_themselves_and_mute_the_hints() {
     );
 }
 
-#[test]
-fn a_toast_gets_the_room_of_the_pane_title_and_listener() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    s.apply(Action::ToggleIntercept);
-    let status = status_line(&s, 80, 24);
-    assert!(status.starts_with(" Proxy │ Intercept on "), "{status}");
-    assert!(
-        status.contains("Intercept on · applies once the proxy starts"),
-        "not truncated: {status}"
-    );
-    // With room for the whole toast the listener stays (QA-14); the pane
-    // title still gives way.
-    let status = status_line(&s, 120, 40);
-    assert!(status.contains("127.0.0.1"), "{status}");
-    assert!(!status.contains("HTTP history"), "{status}");
-}
-
+/// QA-2737 (UX-01-06 beats UX-03-01): a toast of at most 48 cells shows
+/// whole at 80 columns; the pane's hints give way to it and the anchors
+/// take what it leaves (`Space menu` first).
 #[test]
 fn toasts_replace_hints() {
-    // ST0.a: lens differs — at 80 cells the toast is cut beside the anchors although UX-01-06 keeps it whole up to 48 cells
-    let mut s = classic(state());
+    let mut s = state();
     s.apply(Action::Copy);
     let status = status_line(&s, 80, 24);
     assert!(
         status.contains("Nothing selected · Ctrl+Q quits"),
         "{status}"
     );
-    assert!(!status.contains("^P palette"));
+    assert!(!status.contains('…'), "not cut: {status}");
+    assert!(
+        !status.contains("F8 mode") && !status.contains("/ filter"),
+        "{status}"
+    );
+    assert!(status.contains("^G go to"), "an anchor stays: {status}");
+    // With room for both the whole cluster keeps its place.
+    let status = status_line(&s, 120, 40);
+    assert!(
+        status.contains("Nothing selected · Ctrl+Q quits")
+            && status.trim_end().ends_with("^P palette · Space menu"),
+        "{status}"
+    );
 }
 
 #[test]
@@ -546,47 +422,44 @@ fn status_hints_are_clickable() {
 }
 
 /// K4: the Oracle indicator shows only when configured, problems at
-/// any width, and a click on it shows the status.
+/// any width, and a click on it shows the status. Under the lens it keeps
+/// its narrow form at every width (shell.md L12, QA-2738: intended).
 #[test]
 fn oracle_indicator_follows_health_and_is_clickable() {
-    // ST0.a: lens differs — the lens never draws the indicator's wide form (OAST ✓ / OAST ✗ unreachable), L12 keeps the classic give-way
     use crate::engine::OastHealth;
-    let mut s = classic(state());
+    let mut s = state();
     assert!(!status_line(&s, 200, 40).contains("OAST"));
     s.oast = OastHealth::Ok;
-    let wide = status_line(&s, 200, 40);
-    assert!(wide.contains("Intercept off · OAST ✓"), "{wide}");
-    assert!(
-        !status_line(&s, 80, 24).contains("OAST"),
-        "Ok hides when narrow"
-    );
+    for (w, h) in [(200, 40), (80, 24)] {
+        assert!(!status_line(&s, w, h).contains("OAST"), "Ok hides at {w}");
+    }
     s.oast = OastHealth::Unreachable {
         since: std::time::SystemTime::UNIX_EPOCH,
         error: "connection refused".into(),
         client: true,
     };
-    let (screen, hits) = draw(&s, 200, 40);
-    let status = screen.lines().last().unwrap_or_default();
-    assert!(status.contains("OAST ✗ unreachable"), "{status}");
-    let col = status
-        .find("OAST ✗")
-        .map(|b| status[..b].chars().count())
-        .unwrap_or_else(|| panic!("{status}"));
-    for dx in 0..18 {
-        let x = u16::try_from(col + dx).unwrap_or(0);
-        assert_eq!(
-            hits.hit(x, 39),
-            Some(&HitTarget::Button(Box::new(Action::Oast(
-                crate::action::OastCmd::Show
-            )))),
-            "cell {dx}: goes to Oracle"
+    for (w, h) in [(200u16, 40u16), (80, 24)] {
+        let (screen, hits) = draw(&s, w, h);
+        let status = screen.lines().last().unwrap_or_default();
+        assert!(
+            status.contains("Intercept off · OAST ✗") && !status.contains("unreachable"),
+            "{w}: {status}"
         );
+        let col = status
+            .find("OAST ✗")
+            .map(|b| status[..b].chars().count())
+            .unwrap_or_else(|| panic!("{status}"));
+        for dx in 0..6 {
+            let x = u16::try_from(col + dx).unwrap_or(0);
+            assert_eq!(
+                hits.hit(x, h - 1),
+                Some(&HitTarget::Button(Box::new(Action::Oast(
+                    crate::action::OastCmd::Show
+                )))),
+                "{w}, cell {dx}: goes to Oracle"
+            );
+        }
     }
-    let narrow = status_line(&s, 80, 24);
-    assert!(
-        narrow.contains("OAST ✗") && !narrow.contains("unreachable"),
-        "{narrow}"
-    );
     s.apply(Action::OastShowStatus);
     let toast = status_line(&s, 120, 40);
     assert!(toast.contains("Oracle unreachable · retrying"), "{toast}");
@@ -750,325 +623,6 @@ fn ellipsize_is_linear_on_zero_width_runs() {
         "{:?}",
         start.cpu()
     );
-}
-
-/// W1: the status bar and empty states follow engine notices.
-fn live(s: &mut AppState, notices: Vec<crate::engine::EngineNotice>) {
-    for n in notices {
-        s.handle_notice(n);
-    }
-    s.toast = None;
-}
-
-fn addr(text: &str) -> std::net::SocketAddr {
-    match text.parse() {
-        Ok(a) => a,
-        Err(e) => panic!("{e}"),
-    }
-}
-
-#[test]
-fn live_engine_state_in_the_status_bar() {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::notice::Snapshot;
-    use crate::engine::{EngineNotice, ListenerState};
-    let mut s = classic(state());
-    live(
-        &mut s,
-        vec![
-            EngineNotice::Listener(ListenerState::Running(addr("127.0.0.1:8181"))),
-            EngineNotice::CaReady {
-                cert_path: "/srv/hexe/ca/hexe-ca-cert.pem".into(),
-            },
-            EngineNotice::Resync(Snapshot {
-                history: 42,
-                pending: 3,
-                intercept: true,
-                dropped: 0,
-            }),
-        ],
-    );
-    let wide = status_line(&s, 200, 40);
-    assert!(
-        wide.contains("│ 127.0.0.1:8181 · Intercept on · 3 pending · 42 logged "),
-        "{wide}"
-    );
-    let narrow = status_line(&s, 80, 24);
-    assert!(narrow.contains("│ Intercept on · 3 pending "), "{narrow}");
-    assert!(!narrow.contains("logged"), "{narrow}");
-    snapshot_both("proxy_live", &s);
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    let (screen, _) = draw(&s, 80, 24);
-    assert!(
-        screen.contains("Proxy listening on 127.0.0.1:8181"),
-        "{screen}"
-    );
-    assert!(
-        screen.contains("CA certificate: http://127.0.0.1:8181/cert"),
-        "{screen}"
-    );
-    assert!(
-        screen.contains("CA file: /srv/hexe/ca/hexe-ca-cert.pem"),
-        "{screen}"
-    );
-}
-
-/// QA-14: a toast keeps the listener and history count when there is
-/// room for both, gives them up when there is not, and never hides
-/// `N pending`.
-#[test]
-fn a_toast_keeps_the_proxy_state_it_has_room_for() {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::notice::Snapshot;
-    use crate::engine::{EngineNotice, ListenerState};
-    use crate::toast::ToastLevel;
-    let mut s = classic(state());
-    live(
-        &mut s,
-        vec![
-            EngineNotice::Listener(ListenerState::Running(addr("127.0.0.1:8181"))),
-            EngineNotice::Resync(Snapshot {
-                history: 42,
-                pending: 3,
-                intercept: true,
-                dropped: 0,
-            }),
-        ],
-    );
-    s.toast("Deleted 1 history item", ToastLevel::Success);
-    let wide = status_line(&s, 140, 30);
-    assert!(
-        wide.contains("127.0.0.1:8181 · Intercept on · 3 pending · 42 logged"),
-        "{wide}"
-    );
-    assert!(wide.contains("Deleted 1 history item"), "{wide}");
-    s.toast(
-        "Sent to Recast #12 · Alt+Shift+R to go there",
-        ToastLevel::Success,
-    );
-    for w in [100u16, 80, 60] {
-        let line = status_line(&s, w, 24);
-        assert!(line.contains("3 pending"), "{w}: {line}");
-        assert!(line.contains("Sent to Recast"), "{w}: {line}");
-    }
-    let line = status_line(&s, 100, 24);
-    assert!(!line.contains("127.0.0.1:8181"), "{line}");
-}
-
-#[test]
-fn a_stopped_proxy_is_shown_at_every_width() {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::{EngineNotice, ListenerState};
-    let mut s = classic(state());
-    live(
-        &mut s,
-        vec![EngineNotice::Listener(ListenerState::Stopped {
-            addr: addr("127.0.0.1:8080"),
-            reason: "port in use".to_owned(),
-        })],
-    );
-    let wide = status_line(&s, 200, 40);
-    assert!(
-        wide.contains("│ Proxy stopped (port in use) · Intercept off "),
-        "{wide}"
-    );
-    let narrow = status_line(&s, 80, 24);
-    assert!(
-        narrow.contains("│ Proxy stopped · Intercept off "),
-        "{narrow}"
-    );
-    snapshot_both("proxy_stopped", &s);
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    let (screen, _) = draw(&s, 120, 40);
-    assert!(
-        screen.contains("Proxy stopped (port in use) · palette: Restart proxy"),
-        "{screen}"
-    );
-}
-
-/// Shell spec section 4, rule 5 (A6 review): the HTTP history with a
-/// running listener and a history count, and the texts of its tool hints
-/// (`^Q quit` and the pinned palette are not tool hints).
-fn give_way_state() -> (AppState, Vec<String>) {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::notice::Snapshot;
-    use crate::engine::{EngineNotice, ListenerState};
-    let mut s = classic(state());
-    live(
-        &mut s,
-        vec![
-            EngineNotice::Listener(ListenerState::Running(addr("127.0.0.1:8181"))),
-            EngineNotice::Resync(Snapshot {
-                history: 42,
-                pending: 0,
-                intercept: false,
-                dropped: 0,
-            }),
-        ],
-    );
-    let tool: Vec<String> = status_bar::hints(&s)
-        .into_iter()
-        .filter(|h| !h.pinned && h.action != Action::Quit)
-        .map(|h| format!("{} {}", h.key, h.verb))
-        .collect();
-    assert!(tool.len() >= 3, "{tool:?}");
-    (s, tool)
-}
-
-/// What the status line at `w` columns shows: the pane, the history
-/// count, the listener, and how many leading tool hints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Row {
-    pane: bool,
-    count: bool,
-    listener: bool,
-    hints: usize,
-}
-
-fn row(pane: bool, count: bool, listener: bool, hints: usize) -> Row {
-    Row {
-        pane,
-        count,
-        listener,
-        hints,
-    }
-}
-
-fn give_way_at(s: &AppState, tool: &[String], w: u16) -> Row {
-    let line = status_line(s, w, 30);
-    Row {
-        pane: line.contains(" Proxy › HTTP history "),
-        count: line.contains("42 logged"),
-        listener: line.contains("127.0.0.1:8181"),
-        hints: tool
-            .iter()
-            .take_while(|h| line.contains(h.as_str()))
-            .count(),
-    }
-}
-
-/// The narrowest width (from 200 down to 61) at which `pred` still holds.
-fn narrowest(s: &AppState, tool: &[String], pred: impl Fn(Row) -> bool) -> u16 {
-    let mut w = 200u16;
-    assert!(
-        pred(give_way_at(s, tool, w)),
-        "{:?}",
-        give_way_at(s, tool, w)
-    );
-    while w > 61 && pred(give_way_at(s, tool, w - 1)) {
-        w -= 1;
-    }
-    w
-}
-
-/// Step 1: `› Pane` is the first thing to go; the count, the listener and
-/// every tool hint stay.
-#[test]
-fn give_way_step_1_the_pane_goes_first() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (s, tool) = give_way_state();
-    let n = tool.len();
-    let w = narrowest(&s, &tool, |r| r.pane);
-    assert_eq!(give_way_at(&s, &tool, w), row(true, true, true, n));
-    assert_eq!(give_way_at(&s, &tool, w - 1), row(false, true, true, n));
-}
-
-/// Step 2: then `N logged`; the listener and every tool hint stay.
-#[test]
-fn give_way_step_2_then_the_history_count() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (s, tool) = give_way_state();
-    let n = tool.len();
-    let w = narrowest(&s, &tool, |r| r.count);
-    assert_eq!(give_way_at(&s, &tool, w), row(false, true, true, n));
-    assert_eq!(give_way_at(&s, &tool, w - 1), row(false, false, true, n));
-}
-
-/// Step 3: then the listener; every tool hint stays.
-#[test]
-fn give_way_step_3_then_the_listener() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (s, tool) = give_way_state();
-    let n = tool.len();
-    let w = narrowest(&s, &tool, |r| r.listener);
-    assert!(w >= 100, "the listener is wide-only: {w}");
-    assert_eq!(give_way_at(&s, &tool, w), row(false, false, true, n));
-    assert_eq!(give_way_at(&s, &tool, w - 1), row(false, false, false, n));
-}
-
-/// Step 4: only then do tool hints drop, lowest priority first; the
-/// highest-priority one is the last to go.
-#[test]
-fn give_way_step_4_then_tool_hints_from_the_lowest_priority_up() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (s, tool) = give_way_state();
-    let n = tool.len();
-    let w = narrowest(&s, &tool, |r| r.hints == n);
-    assert_eq!(give_way_at(&s, &tool, w), row(false, false, false, n));
-    assert_eq!(
-        give_way_at(&s, &tool, w - 1),
-        row(false, false, false, n - 1)
-    );
-    let line = status_line(&s, w - 1, 30);
-    let lowest = tool.last().map_or("", String::as_str);
-    assert!(!line.contains(lowest), "{line}");
-    // At the 60-column minimum the highest-priority hint and the pin stay.
-    let line = status_line(&s, 60, 16);
-    let first = tool.first().map_or("", String::as_str);
-    assert!(line.contains(first), "{line}");
-    assert!(line.trim_end().ends_with("^P palette"), "{line}");
-}
-
-/// Rule 5 with unseen Oracle hits (K5): the indicator outlasts the
-/// count and the listener, and the order holds at every width.
-#[test]
-fn give_way_keeps_unseen_oracle_hits_longest() {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::OastHealth;
-    let (mut s, tool) = give_way_state();
-    s.oast = OastHealth::Ok;
-    s.oast_unseen = 3;
-    let mut hints = 0;
-    for w in 60..=200u16 {
-        let line = status_line(&s, w, 30);
-        let r = give_way_at(&s, &tool, w);
-        assert!(line.contains("OAST"), "{w}: {line}");
-        if w >= 100 && (r.count || r.listener) {
-            assert_eq!(r.hints, tool.len(), "{w}: {line}");
-        }
-        // Below 100 columns there is no count or listener to keep.
-        assert!(
-            w < 100 || !r.pane || r.count,
-            "{w}: the pane goes first: {line}"
-        );
-        assert!(!r.count || r.listener, "{w}: then the count: {line}");
-        assert!(r.hints >= hints, "{w}: a wider row never shows fewer hints");
-        hints = r.hints;
-    }
-}
-
-/// Rule 5 gives way only where that shows more hints: when even the
-/// barest row cannot hold them all and dropping the pane gains nothing,
-/// `› Pane` stays.
-#[test]
-fn give_way_keeps_the_pane_when_dropping_it_gains_no_hint() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(state());
-    s.apply(Action::SwitchToRecast);
-    s.apply(Action::RecastNewTab);
-    let tool: Vec<String> = status_bar::hints(&s)
-        .into_iter()
-        .filter(|h| !h.pinned && h.action != Action::Quit)
-        .map(|h| format!("{} {}", h.key, h.verb))
-        .collect();
-    let line = status_line(&s, 80, 24);
-    // `M-. next tab` does not fit at 80 columns with or without the pane.
-    assert!(line.contains(" Recast › Request "), "{line}");
-    assert!(
-        line.contains("^Space cast · M-Sh-. history · ^P palette"),
-        "{line}"
-    );
-    assert!(!line.contains(tool[2].as_str()), "{line}");
 }
 
 /// J1: the help overlay over Proxy › HTTP history (its chain first).
@@ -1328,66 +882,6 @@ fn picker_hints_read_pick_and_close() {
         let status = screen.lines().last().unwrap_or_default();
         assert!(!status.contains('◆'), "{w}: {status}");
     }
-}
-
-/// `projects.md` §10 #10: `│ ◆ name` in the status bar only below the
-/// tab-bar threshold, only in leftover room ahead of `M-M menu` and `^Q
-/// quit`, never costing a tool hint; a click opens Open project….
-#[test]
-fn project_name_takes_leftover_room_in_the_status_bar() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut s = classic(with_project("acme"));
-    // Wide: the tab bar has it, the status bar does not.
-    let (screen, _) = draw(&s, 200, 40);
-    assert!(screen.lines().next().unwrap_or_default().contains("◆ acme"));
-    assert!(!status_line(&s, 200, 40).contains('◆'), "{screen}");
-    // HTTP history at 120 columns: the pane gives way to the name (QA-68:
-    // it ranks after the tool hints only). At 80, only the leading tool hints
-    // fit either way (M9b: `. pivot` is now one of them), so the name takes
-    // the leftover room beside them without costing a hint.
-    let status = status_line(&s, 120, 40);
-    assert!(status.contains("│ ◆ acme "), "{status}");
-    assert!(!status.contains("› HTTP history"), "{status}");
-    assert!(status_line(&s, 80, 24).contains('◆'));
-    // Below the tab-bar threshold, with room (Dashboard has one hint):
-    // after the middle segment.
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    let (screen, hits) = draw(&s, 120, 40);
-    assert!(!screen.lines().next().unwrap_or_default().contains('◆'));
-    let status = screen.lines().last().unwrap_or_default().to_owned();
-    assert!(status.contains("Intercept off │ ◆ acme "), "{status}");
-    let col = status
-        .find('◆')
-        .map(|b| status[..b].chars().count())
-        .unwrap_or(0);
-    assert_eq!(
-        hits.hit(u16::try_from(col).unwrap_or(0), 39),
-        Some(&HitTarget::Button(Box::new(Action::ProjectOpen)))
-    );
-    // It never costs a tool hint: the same hints with and without it.
-    // `M-M menu` and `^Q quit` only take what it leaves (V0 review #17).
-    let hints = |s: &AppState, w| -> Vec<String> {
-        let line = status_line(s, w, 30);
-        let right = line.rsplit("  ").next().unwrap_or_default().to_owned();
-        right
-            .split(" · ")
-            .map(str::to_owned)
-            .filter(|h| !h.contains("quit") && !h.contains("menu"))
-            .collect()
-    };
-    let mut plain = classic(state());
-    for tool in [ToolId::Dashboard, ToolId::Proxy, ToolId::Recast] {
-        s.apply(Action::SelectTab(tool.tab()));
-        plain.apply(Action::SelectTab(tool.tab()));
-        for w in [80, 90, 100, 110, 124] {
-            assert_eq!(hints(&s, w), hints(&plain, w), "{tool:?} {w}");
-        }
-    }
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    // A long name is cut at 16 cells.
-    s.project.name = "a-very-long-project-name".into();
-    let status = status_line(&s, 124, 40);
-    assert!(status.contains("◆ a-very-long-pro… "), "{status}");
 }
 
 /// `projects.md` §7: the help header names the project and its directory.
@@ -1761,149 +1255,6 @@ fn project_status_item_and_help_header_snapshots() {
     let (screen, _) = draw(&s, 80, 24);
     insta::assert_snapshot!("help_header_project_80x24", screen);
     assert!(screen.contains(" Project acme · ~/"), "{screen}");
-}
-
-/// QA-68: across every tool and every width from 60 to 200 columns, with
-/// and without a running listener and history count, the project name is
-/// never in both bars, and it is in one of them whenever the barest
-/// status row leaves room for it (it outranks the pane, the listener and
-/// the history count, never a tool hint). Before the fix it vanished at
-/// 100 columns, where the wide middle form took its room.
-#[test]
-fn project_name_sweep_never_lost_never_twice() {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::notice::Snapshot;
-    use crate::engine::{EngineNotice, ListenerState};
-    let make = |live_proxy: bool| {
-        let mut s = classic(with_project("acme"));
-        if live_proxy {
-            live(
-                &mut s,
-                vec![
-                    EngineNotice::Listener(ListenerState::Running(addr("127.0.0.1:18937"))),
-                    EngineNotice::Resync(Snapshot {
-                        history: 0,
-                        pending: 0,
-                        intercept: false,
-                        dropped: 0,
-                    }),
-                ],
-            );
-        }
-        s
-    };
-    // V0 review #17: also with a selected history row, which enables the
-    // row menu (`M-M menu`).
-    let selected = || {
-        let mut s = make(true);
-        s.tools[ToolId::Proxy.index()] =
-            Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
-        s.proxy.history = Some(20);
-        s
-    };
-    let mut checked = 0;
-    for mut s in [make(false), make(true), selected()] {
-        for tool in ToolId::ALL {
-            s.apply(Action::SelectTab(tool.tab()));
-            for w in 60..=200u16 {
-                let (screen, _) = draw(&s, w, 30);
-                let tab = screen.lines().next().unwrap_or_default().contains('◆');
-                let status = screen.lines().last().unwrap_or_default().contains('◆');
-                assert!(!(tab && status), "{tool:?} {w}: in both bars\n{screen}");
-                let Some((left, item)) = status_bar::project_room(&s, w) else {
-                    panic!("no project");
-                };
-                if !tab && left >= item {
-                    checked += 1;
-                    assert!(
-                        status,
-                        "{tool:?} {w}: {left} ≥ {item} but not shown\n{screen}"
-                    );
-                }
-            }
-        }
-    }
-    assert!(checked > 100, "the sweep exercised the rule ({checked})");
-    // The QA-68 case: Dashboard with a live listener at 100 columns.
-    let mut busy = make(true);
-    busy.apply(Action::SelectTab(ToolId::Dashboard.tab()));
-    let status = status_line(&busy, 100, 30);
-    assert!(status.contains("│ ◆ acme "), "{status}");
-}
-
-/// The status row up to the first hint (hints sit at least two blank
-/// cells right of the middle segment).
-fn left_of_hints(status: &str) -> String {
-    let body = status.strip_prefix(' ').unwrap_or(status);
-    let left = body.split("  ").next().unwrap_or_default();
-    format!(" {left}")
-}
-
-/// HTTP history with a running listener: twenty rows, one selected or
-/// none, and the project `acme`.
-fn history_with_listener(selected: bool) -> AppState {
-    // ST0.b: classic-only, delete with the classic shell
-    use crate::engine::{EngineNotice, ListenerState};
-    let mut s = classic(with_project("acme"));
-    live(
-        &mut s,
-        vec![EngineNotice::Listener(ListenerState::Running(addr(
-            "127.0.0.1:8080",
-        )))],
-    );
-    s.tools[ToolId::Proxy.index()] = Box::new(if selected {
-        crate::tools::proxy::tests::twenty_rows_one_selected()
-    } else {
-        crate::tools::proxy::tests::twenty_rows()
-    });
-    s.proxy.history = Some(20);
-    s.apply(Action::SelectTab(ToolId::Proxy.tab()));
-    s
-}
-
-/// V0 review #17: `M-M menu` (enabled only with a selected row) never
-/// pushes the project name or anything else left of the hints out: the
-/// row up to the first hint is the same with and without a selection.
-#[test]
-fn a_selection_does_not_change_the_status_row() {
-    // ST0.b: classic-only, delete with the classic shell
-    let plain = history_with_listener(false);
-    let picked = history_with_listener(true);
-    assert!(status_line(&picked, 200, 40).contains("M-M menu"));
-    assert!(!status_line(&plain, 200, 40).contains("M-M menu"));
-    for w in [100, 120, 130] {
-        let a = status_line(&plain, w, 40);
-        let b = status_line(&picked, w, 40);
-        assert_eq!(left_of_hints(&a), left_of_hints(&b), "{w}\n{a}\n{b}");
-    }
-    // The give-way order: the pane, the history count, the listener, then
-    // the name; tool hints last. At 120 columns all six history hints
-    // (M9b added `. pivot`) show and the listener has given way to the
-    // name; it is back from 135 columns, and from 157 the tab bar has the
-    // name (145 before the Apprentice tab, AP3).
-    for s in [&plain, &picked] {
-        let status = status_line(s, 120, 40);
-        assert_eq!(
-            left_of_hints(&status),
-            " Proxy │ Intercept off │ ◆ acme",
-            "{status}"
-        );
-        assert!(status.contains("h highlight · c comment"), "{status}");
-        assert!(!status_line(s, 134, 40).contains("127.0.0.1:8080"));
-        let status = status_line(s, 135, 40);
-        assert_eq!(
-            left_of_hints(&status),
-            " Proxy │ 127.0.0.1:8080 · Intercept off │ ◆ acme",
-            "{status}"
-        );
-        let (screen, _) = draw(s, 157, 40);
-        assert!(screen.lines().next().unwrap_or_default().contains("◆ acme"));
-        assert!(!screen.lines().last().unwrap_or_default().contains('◆'));
-    }
-    // The row menu only takes what the name leaves (M9b: `. pivot` widened
-    // the hints, so M-M menu first has room beside the name at 129 columns).
-    assert!(status_line(&picked, 129, 40).contains("│ ◆ acme  / filter"));
-    assert!(status_line(&picked, 129, 40).contains("M-M menu · ^P palette"));
 }
 
 /// H3 UX #8: `diff` finds Scry's compare, step and send actions.

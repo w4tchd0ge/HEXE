@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 105
 expression: screen
 ---
  intercept on │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0             
@@ -25,4 +26,4 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
- HTTP history Intercept on · applies once… · ^G go to · ^P palette · Space menu
+ HTTP history │ Intercept on       Intercept on · applies once the proxy starts

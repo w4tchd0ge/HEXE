@@ -24,6 +24,8 @@ Each has a recommendation. Section 4 explains the conflicts behind them.
 
 ## 2. Agents
 
+> **Process note (2026-12-13):** the `qa-engineer`, `ux-engineer` and `qa-tester` agents named in this plan were retired by the harness change in `docs/design/decisions.md`. Read their rows as the checks each phase needs (fresh-eyes review where the diff is risky, UX review via the `hexe-tui-design` skill, a real-app run via `drive-the-tui`); one owner builds each item and checks it against `CLAUDE.md` "Definition of done".
+
 | Agent | What it is for | Phases |
 |---|---|---|
 | `implementation-engineer` | Builds one checklist item: code, unit tests, doc touch-ups | 1 to 6, one invocation per phase (per capability group in 6) |

@@ -1,21 +1,20 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 110
 expression: a.screen()
 ---
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go             Act on #19     Find           App          
-  Traffic   20 ▸ recast         / filter       modes…       
-  Held       0   ritual         ; in bodies    bench      0 
-  Map        0   scan points    . pivot        event log    
-  Findings       z cast check   go to id…      extensions   
-  Signals    0   d compare…     palette        , settings   
-  Jobs       0   x transmute…                  variables…   
-  Apprentice 0   v pipe…                       hooks…       
-  views…         copy as…                      projects…    
-                 make finding                  ? keys       
-                                               quit         
-                                                            
-                                               Traffic      
-                                               peek         
+  Traffic   20 ▸ recast         / filter       modes…      █
+  Held       0   ritual         ; in bodies    bench      0█
+  Map        0   scan points    . pivot        l dashboard █
+  Findings       z cast check   go to id…      extensions  █
+  Signals    0   d compare…     palette        , settings  █
+  Jobs       0   x transmute…   last 5 minu…   variables…  █
+  Apprentice 0   v pipe…        newest 500     hooks…      █
+  views…         copy as…                      projects…   █
+                 make finding                  ? keys      █
+                                               quit        █
+                                                           █
+                                               Traffic     │
+                                               peek        │
  Traffic › Space │ Intercept off     letter run · Esc close

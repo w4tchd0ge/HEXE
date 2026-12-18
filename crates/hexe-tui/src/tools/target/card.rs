@@ -236,8 +236,9 @@ pub enum Act {
     MoreFindings,
     /// The discovered-URL table.
     Urls,
-    /// A job (in Jobs).
-    Job,
+    /// A job, by its id: `Enter` opens that job in Jobs, selected with
+    /// its output shown (playtest F4).
+    Job(i64),
     /// An import: `Enter` unfolds its whole command under it (MAP-03).
     Import,
     /// A canary seen here, by its id (EG5 P4): `Enter` opens the Canary
@@ -1586,7 +1587,8 @@ pub fn line_keys(lines: &[Line]) -> Vec<String> {
                     Act::Edit(cmd) => format!("edit\u{1f}{cmd:?}"),
                     Act::CertName { name, .. } => format!("cert\u{1f}{name}"),
                     Act::Names { .. } => "names".to_owned(),
-                    Act::Disabled(_) | Act::Job | Act::Import => format!("row\u{1f}{first}"),
+                    Act::Job(id) => format!("job\u{1f}{id}"),
+                    Act::Disabled(_) | Act::Import => format!("row\u{1f}{first}"),
                 };
                 format!("{section}\u{1f}{what}")
             }
@@ -1627,12 +1629,14 @@ fn pivot_key(p: &Pivot) -> String {
 /// already starts with it (QA-2261).
 fn job_text(tool: &str, label: &str) -> String {
     let (tool, label) = (clean(tool), clean(label));
-    let named = label
-        .get(..tool.len())
-        .is_some_and(|head| head.eq_ignore_ascii_case(&tool))
-        && label
-            .get(tool.len()..)
-            .is_some_and(|rest| rest.starts_with([':', ' ']));
+    // Playtest F4: a Jobs-form job is labelled by its tool alone.
+    let named = label.eq_ignore_ascii_case(&tool)
+        || label
+            .get(..tool.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(&tool))
+            && label
+                .get(tool.len()..)
+                .is_some_and(|rest| rest.starts_with([':', ' ']));
     if tool.is_empty() || named {
         format!(" {label}")
     } else {
@@ -1963,7 +1967,7 @@ fn row_line(
                     Role::Muted,
                 ),
             ],
-            Act::Job,
+            Act::Job(*id),
         ),
         CardRow::Import {
             file,
@@ -2761,6 +2765,16 @@ impl CardState {
         }
     }
 
+    /// The card on screen is the standing node's and lists discovered URLs
+    /// (its `URLs` row, ST0.d: read before the service's results load).
+    pub fn lists_urls(&self) -> bool {
+        self.current()
+            && self
+                .shown
+                .as_ref()
+                .is_some_and(|s| s.lines.iter().any(|l| matches!(l.act(), Some(Act::Urls))))
+    }
+
     /// The selected line.
     pub fn selected_line(&self) -> Option<&Line> {
         let shown = self.shown.as_ref()?;
@@ -3195,5 +3209,24 @@ impl CardState {
             response: record.response.as_ref().map(crate::tools::proxy::viewer),
             record,
         });
+    }
+}
+
+#[cfg(test)]
+mod job_text_tests {
+    use super::job_text;
+
+    /// Playtest F4: a Jobs-form job (label = tool) reads its tool once.
+    #[test]
+    fn a_job_labelled_by_its_tool_names_it_once() {
+        assert_eq!(job_text("subfinder", "subfinder"), " subfinder");
+        assert_eq!(
+            job_text("nxc", "nxc: smb enumeration"),
+            " nxc: smb enumeration"
+        );
+        assert_eq!(
+            job_text("ffuf", "content discovery"),
+            " ffuf: content discovery"
+        );
     }
 }

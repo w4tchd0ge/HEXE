@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
-assertion_line: 266
 expression: c16
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 GET /account  to https://shop.test:443
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-26 text@surface bu | 26-29 text_muted@surface | 29-120 text@surface
- [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 79-119 accent
+ [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-119 accent
 ━ ▸ Request · 102 B · 4 + 6 + 2 points ━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
     · 0-1 border_focus | 2-11 accent b | 12-38 text_muted | 39-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
   1 GET /account?q=1 HTTP/1.1                               │

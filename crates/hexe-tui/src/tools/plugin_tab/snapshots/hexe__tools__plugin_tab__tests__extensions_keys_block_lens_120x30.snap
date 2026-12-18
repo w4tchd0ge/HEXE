@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 3164
+assertion_line: 2684
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -32,4 +32,4 @@ expression: app.screen()
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 
- Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu
+ Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

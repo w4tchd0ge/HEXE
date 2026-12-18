@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 46
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -13,7 +14,7 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                      No request selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                 Ctrl+R Recast · Alt+I Ritual                 
                                                          │                                                              
                                                          │                                                              
@@ -32,7 +33,7 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

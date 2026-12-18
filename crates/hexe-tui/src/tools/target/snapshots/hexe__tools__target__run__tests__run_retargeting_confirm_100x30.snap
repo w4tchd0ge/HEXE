@@ -11,7 +11,7 @@ expression: app.screen()
                      ┃  080 · -H Host: evil.test                              ┃                     
                      ┃  In scope: 192.0.2.10 · hexe cannot check where those  ┃                     
                      ┃  arguments go · runs only if you confirm (recorded)    ┃ selected            
-                     ┃  This exact command runs:                              ┃HTTP history         
+                     ┃  This exact command runs:                              ┃in Traffic           
                      ┃  $ /usr/bin/ffuf -u https://192.0.2.10:8443/FUZZ -x    ┃ Alt+I Ritual        
                      ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                     
                      ┃                                                        ┃                     
@@ -25,7 +25,7 @@ expression: app.screen()
                                                         │                                           
                                                         │                                           
                                                         │           No response selected            
-                                                        │        Select one in HTTP history         
+                                                        │           Select one in Traffic           
                                                         │                                           
                                                         │                                           
                                                         │                                           

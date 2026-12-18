@@ -37,7 +37,8 @@ Rules:
 - **No slashes for "or"** unless both halves really are the same action
   (`Search or filter` is fine; `Up / scroll up` becomes `Move up`).
 - Top-level tool switches use the tool name once A4 has it:
-  `Go to Proxy (tool 3)`, not `Select tab 3`.
+  `Go to Proxy`, not `Select tab 3` (the `(tool N)` suffix went with
+  the classic shell, QA-2767).
 - Categories are the tool that *owns the behavior*. Cross-tool sends
   (`Send to Recast`, `Send to Ritual`, `Send to Scry`, …) go into
   one **Message** category, because they are invoked from any message view.
@@ -428,6 +429,71 @@ Decided in the E1–E3 sign-off review (`3a7a646`):
     (Target › Services `Run ▸`), a letter only moves to the next
     matching row, even when it is the only match. Enter or a click runs
     it. A letter typed to navigate must not queue a scan.
+
+### 8.1 Menu icons (playtest K6, 2026-12-13)
+
+"Context menus get small icons." A menu row may carry an **icon**: one
+cell, in a column of its own right after the `▸` marker; where a list has
+toggles, their `✓` column stays next to the label.
+
+```
+ ▸□ Copy selection              Ctrl+C
+  ▣ Paste                       Ctrl+V
+    Select all                  Ctrl+A
+  ─────────────────────────────────────
+  ↦ Send to Ritual              Ctrl+I
+  ↻ Cast request            Ctrl+Space
+```
+
+| Verb | Icon | Plain | Action ids whose last part starts with |
+|---|---|---|---|
+| copy | `□` | `=` | `copy`, `yank` |
+| paste | `▣` | `"` | `paste` |
+| send to another tool | `↦` | `>` | `send` |
+| save, export, download | `↓` | `v` | `save`, `export`, `download` |
+| delete, remove, clear, drop, cut | `−` | `-` | `delete`, `remove`, `clear`, `drop`, `cut` |
+| filter, search | `≡` | `%` | `filter`, `search`, `find` |
+| run, scan, cast, launch | `↻` | `~` | `scan`, `run`, `rerun`, `cast`, `launch`, `start` |
+| open, go to, show in another tool | `↗` | `^` | `open`, `goto`, `reveal`, `show_in` |
+| add to scope | `●` | `*` | `include`, `add_include` |
+| exclude from scope | `×` | `x` | `exclude`, `add_exclude` |
+
+Rules:
+
+- **A set of verbs, not of actions.** The same mark means the same thing in
+  every menu. An item's icon is read from its action's id: the verb is the
+  first word of the id's last part (`message.copy_url`, `recast.send_to`,
+  `target.scope.include_host`), so a filter chip (`history.filter.2xx`), a
+  view switch (`target.show_scope`) and a plugin's rows get none. A
+  submenu's is read from its label (`Send to`). A menu that wants another
+  mark, or none, sets it (`Item::icon`). Most rows have no icon: an icon on
+  every row would be noise. `↦` is the send mark because `→` already leads
+  the pivot rows' labels.
+- **One cell, never an emoji, never double width.** The glyphs come from
+  the arrow, geometric and mathematical blocks the rest of HEXE's glyphs
+  come from (`shell.md` L15); plain glyphs draw the ASCII column above.
+- **One column.** A list with at least one icon has the column on every
+  row (blank where there is none), so labels stay aligned; a list with no
+  icon has no column. Group headers stay at the marker column.
+- **Colour:** `text_muted` (the label is what is read); a selected row is
+  one style (its band, or reverse video in 16 colours and `none`), a
+  disabled row `text_disabled`. The icon is never the only signal: the
+  label says the same.
+- **Width:** the column costs two cells, and a list with icons may be two
+  cells wider than the cap (58 instead of 56; 98 instead of 96 with
+  run-time reasons), so no label is cut earlier than before.
+- **Keyboard and mouse:** unchanged. The icon cell is part of the row: a
+  click on it runs the row; typed letters still match the label.
+- `[ui] menu_icons = false` removes the column (`docs/CONFIG.md`).
+
+*Tree schema:* `MenuItem` nodes gain nothing an agent or a screen reader
+needs: the icon is decoration of the node's label (not part of the label,
+never read out), chosen by the role renderer from the node's primary
+action. No node, key or action is added.
+
+*Tutorial checklist (K6):* main tutorial none · first visit none · live tip
+none · practice none · last card/help none (the menus are already taught;
+the setting is in Settings › Display) · data and test not needed.
 
 ## 9. E1–E3 sign-off review (at `3a7a646`)
 

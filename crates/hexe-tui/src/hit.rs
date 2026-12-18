@@ -49,12 +49,6 @@ pub enum HitTarget {
     /// A destructive or confirming control: the press is a plain click, the
     /// action fires on left release inside the same target.
     ReleaseButton(Box<Action>),
-    /// A top-level tool tab, by its slot; left press selects it.
-    Tab(TabId),
-    /// The whole tool tab bar row, beneath its tabs, markers and project
-    /// label: clicks on it do nothing, the wheel anywhere on the row
-    /// switches tool (see [`HitMap::wheel_target`]).
-    TabBar,
     /// A sub-tab label (Recast's tab strip): a left press fires `press`,
     /// the second press of a double click fires `double` instead, and a
     /// middle press fires `middle`.
@@ -120,11 +114,99 @@ pub enum HitTarget {
         /// Row within that level.
         row: usize,
     },
+    /// A scroll bar (playtest A3): a press on the thumb starts a drag that
+    /// keeps following the pointer until release, a press on the track
+    /// pages toward it, the wheel scrolls what the bar belongs to. The
+    /// region's rectangle is the track.
+    ScrollBar(Box<ScrollBar>),
     /// The area behind a modal overlay; swallows clicks meant for panes.
     Backdrop,
     /// The body of a modal overlay outside its controls (border, input
     /// line); swallows clicks, takes the wheel.
     Overlay,
+    /// A node of the frame's semantic tree (ST3, `semantic-tree.md` §9):
+    /// recorded from the layout map by a role renderer. What the pointer
+    /// does on it is the node's gesture ([`crate::dispatch::gesture`]),
+    /// resolved from the drawn tree: [`HitMap`]'s readers and the
+    /// [`ClickTracker`] see that gesture in its place ([`HitMap::lower`]);
+    /// a node with no gesture is inert.
+    Node(hexe_core::tree::NodeId),
+}
+
+/// Which way a [`ScrollBar`] scrolls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ScrollAxis {
+    /// Rows: the bar stands in a column.
+    Vertical,
+    /// Columns: the bar lies in a row. The widget draws and drags it; no
+    /// pane records one yet (the editor's sideways scroll is the first
+    /// candidate).
+    #[allow(dead_code)]
+    Horizontal,
+}
+
+/// What a [`ScrollBar`] scrolls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ScrollOwner {
+    /// A pane of a tool, scrolled through
+    /// [`crate::tools::ToolView::scroll_pane`] as the wheel does. `at` is a
+    /// cell inside the scrolled content, for panes that map the pointer
+    /// (several lists, an embedded editor).
+    Pane {
+        /// The tool's tab.
+        tool: TabId,
+        /// Pane index within the tool.
+        pane: usize,
+        /// A cell inside the scrolled content.
+        at: (u16, u16),
+    },
+    /// The overlay on top (help, the palette, a menu level, a dialog),
+    /// which takes [`Action::ScrollTo`]. `part` tells an overlay's lists
+    /// apart (a menu level).
+    Overlay {
+        /// Which of the overlay's scrolling parts.
+        part: usize,
+    },
+}
+
+impl ScrollOwner {
+    /// True when both name the same scrolling thing (a pane's anchor cell
+    /// may move between frames).
+    pub fn same(self, other: ScrollOwner) -> bool {
+        match (self, other) {
+            (
+                ScrollOwner::Pane { tool, pane, .. },
+                ScrollOwner::Pane {
+                    tool: t2, pane: p2, ..
+                },
+            ) => tool == t2 && pane == p2,
+            (a, b) => a == b,
+        }
+    }
+}
+
+/// A scroll bar's model: what it scrolls and where the view stands, in the
+/// owner's own unit (rows, lines, bytes). No row is ever walked: the bar
+/// is drawn and dragged from these three numbers alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ScrollBar {
+    /// What it scrolls.
+    pub owner: ScrollOwner,
+    /// Rows or columns.
+    pub axis: ScrollAxis,
+    /// Size of the whole content.
+    pub total: u64,
+    /// Size of the part in view.
+    pub view: u64,
+    /// Where the view starts.
+    pub offset: u64,
+    /// Set only on the wheel action a drag sends to a pane: the exact
+    /// offset to show (an editor jumps there instead of stepping).
+    pub goto: Option<u64>,
+    /// A minimap (the lens lists' marked column): a press beside the
+    /// thumb brings the view to the pointer and holds it, instead of
+    /// paging toward it.
+    pub jump: bool,
 }
 
 impl HitTarget {
@@ -134,6 +216,11 @@ impl HitTarget {
             HitTarget::Pane { tool, pane }
             | HitTarget::Row { tool, pane, .. }
             | HitTarget::Point { tool, pane, .. } => Some((*tool, *pane)),
+            // A pane's scroll bar lies in its pane.
+            HitTarget::ScrollBar(b) => match &b.owner {
+                ScrollOwner::Pane { tool, pane, .. } => Some((*tool, *pane)),
+                ScrollOwner::Overlay { .. } => None,
+            },
             _ => None,
         }
     }
@@ -164,14 +251,31 @@ impl HitTarget {
             self,
             HitTarget::Button(_)
                 | HitTarget::ReleaseButton(_)
-                | HitTarget::Tab(_)
                 | HitTarget::Label { .. }
                 | HitTarget::Row { .. }
                 | HitTarget::PaletteRow(_)
                 | HitTarget::MenuRow { .. }
                 | HitTarget::Point { .. }
                 | HitTarget::PaneGutter { .. }
+                | HitTarget::ScrollBar(_)
         )
+    }
+
+    /// The scroll bar this target is, if it is one.
+    pub fn scroll_bar(&self) -> Option<&ScrollBar> {
+        match self {
+            HitTarget::ScrollBar(b) => Some(b.as_ref()),
+            _ => None,
+        }
+    }
+
+    /// The exact offset a scroll bar drag asks an embedded view for (see
+    /// [`ScrollBar::goto`]) on `axis`, when this is the target of such a
+    /// wheel action.
+    pub fn scroll_goto(&self, axis: ScrollAxis) -> Option<u64> {
+        self.scroll_bar()
+            .filter(|b| b.axis == axis)
+            .and_then(|b| b.goto)
     }
 
     /// The action a left press on this target fires directly, if any.
@@ -179,7 +283,6 @@ impl HitTarget {
     fn press_action(&self) -> Option<Action> {
         match self {
             HitTarget::Button(a) => Some((**a).clone()),
-            HitTarget::Tab(i) => Some(Action::SelectTab(*i)),
             HitTarget::Label { press, .. } => Some((**press).clone()),
             // Clicking a point selects it and opens its dropdown (UX 4.5).
             HitTarget::Point { index, .. } => Some(Action::InsertionOpenAt(*index)),
@@ -227,8 +330,6 @@ impl fmt::Display for HitTarget {
             HitTarget::Button(a) | HitTarget::ReleaseButton(a) => {
                 write!(f, "button \"{}\"", a.title())
             }
-            HitTarget::Tab(i) => write!(f, "tab {}", i.slot().saturating_add(1)),
-            HitTarget::TabBar => f.write_str("tab bar"),
             HitTarget::Label { press, .. } => write!(f, "label \"{}\"", press.title()),
             HitTarget::Pane { tool, pane } => write!(f, "pane {}.{pane}", tool.slot()),
             HitTarget::PaneGutter { tool, boundary } => {
@@ -246,8 +347,13 @@ impl fmt::Display for HitTarget {
             HitTarget::MenuRow { level, row } => {
                 write!(f, "menu row {} (level {level})", row.saturating_add(1))
             }
+            HitTarget::ScrollBar(b) => match b.axis {
+                ScrollAxis::Vertical => f.write_str("scroll bar"),
+                ScrollAxis::Horizontal => f.write_str("horizontal scroll bar"),
+            },
             HitTarget::Backdrop => f.write_str("backdrop"),
             HitTarget::Overlay => f.write_str("overlay"),
+            HitTarget::Node(id) => write!(f, "node {:016x}", id.0),
         }
     }
 }
@@ -296,6 +402,9 @@ pub struct HitMap {
     /// The focused editor's status for the lens shell's status line (U1,
     /// shell.md L9), recorded by the host pane as it draws.
     editor_status: Option<EditorSegment>,
+    /// Characters selected in a Render view this frame (lens shell: the
+    /// status line says `N ch sel`, QA-2743).
+    render_selection: Option<usize>,
     /// The open overlay lets the wheel through its backdrop to the pane
     /// beneath (the Apprentice window, `apprentice.md` §10).
     wheel_through: bool,
@@ -306,6 +415,13 @@ pub struct HitMap {
     /// backdrop (UX-03-03 #3: a dialog's `Esc close` status hint); pushed
     /// on top by [`HitMap::flush_on_top`] once the overlay is drawn.
     on_top: Vec<(Rect, HitTarget)>,
+    /// The layout map (`docs/arch/semantic-tree.md` §9): which tree node
+    /// each drawn rect belongs to, in draw order. Recorded by the role
+    /// renderers; not hit-tested yet (ST3 resolves the mouse through it).
+    layout: Vec<(Rect, hexe_core::tree::NodeId, crate::ui::roles::Part)>,
+    /// What the pointer does on each [`HitTarget::Node`] region's node
+    /// (ST3): its gesture as the drawn tree resolved it.
+    gestures: std::collections::HashMap<hexe_core::tree::NodeId, HitTarget>,
 }
 
 /// The focused editor's status and its host's caveat forms (longest first),
@@ -359,7 +475,7 @@ impl HitMap {
 
     /// Records `target` over the cells of the one-row `rect` that no control
     /// recorded so far ([`HitTarget::Button`], [`HitTarget::ReleaseButton`],
-    /// [`HitTarget::Tab`], [`HitTarget::Label`]) covers, as one region per
+    /// [`HitTarget::Label`]) covers, as one region per
     /// free run. For the lens shell's stacked splitter, which is a header
     /// rule that also carries the pane's view switch, deck titles and badges
     /// (U1): the controls keep their clicks, the rest of the rule drags.
@@ -370,15 +486,11 @@ impl HitMap {
             return;
         }
         let mut taken: Vec<(u16, u16)> = self
-            .regions
-            .iter()
+            .lowered()
             .filter(|(r, t)| {
                 matches!(
                     t,
-                    HitTarget::Button(_)
-                        | HitTarget::ReleaseButton(_)
-                        | HitTarget::Tab(_)
-                        | HitTarget::Label { .. }
+                    HitTarget::Button(_) | HitTarget::ReleaseButton(_) | HitTarget::Label { .. }
                 ) && r.y <= rect.y
                     && rect.y < r.bottom()
             })
@@ -456,10 +568,83 @@ impl HitMap {
         &self.named
     }
 
+    /// Records that `rect` draws `part` of tree node `node` (the layout
+    /// map, §9). Empty rects are not recorded.
+    pub fn place(
+        &mut self,
+        rect: Rect,
+        node: hexe_core::tree::NodeId,
+        part: crate::ui::roles::Part,
+    ) {
+        if !rect.is_empty() {
+            self.layout.push((rect, node, part));
+        }
+    }
+
+    /// Records that `rect` draws `part` of node `node` and is hit-tested
+    /// as that node ([`HitTarget::Node`]); `gesture` is what the pointer
+    /// does there ([`crate::dispatch::gesture`], or a custom widget's own
+    /// pane), `None` for an inert node. Empty rects are not recorded.
+    pub fn place_node(
+        &mut self,
+        rect: Rect,
+        node: hexe_core::tree::NodeId,
+        part: crate::ui::roles::Part,
+        gesture: Option<HitTarget>,
+    ) {
+        if rect.is_empty() {
+            return;
+        }
+        self.place(rect, node, part);
+        match gesture {
+            // A node's gesture is never another node (no chains to follow).
+            Some(HitTarget::Node(_)) | None => {}
+            Some(g) => {
+                self.gestures.insert(node, g);
+            }
+        }
+        self.push(rect, HitTarget::Node(node));
+    }
+
+    /// `target` as the pointer meets it: a [`HitTarget::Node`] becomes its
+    /// node's gesture (itself, inert, when it has none); anything else is
+    /// itself.
+    pub fn lower<'a>(&'a self, target: &'a HitTarget) -> &'a HitTarget {
+        match target {
+            HitTarget::Node(id) => self.gestures.get(id).unwrap_or(target),
+            t => t,
+        }
+    }
+
+    /// The tree node recorded topmost at a cell, if a node region is the
+    /// topmost region there (mouse → node, §9).
+    #[allow(dead_code)] // agents (ST4); tests
+    pub fn node_at(&self, column: u16, row: u16) -> Option<hexe_core::tree::NodeId> {
+        let p = Position::new(column, row);
+        match self.regions.iter().rev().find(|(r, _)| r.contains(p)) {
+            Some((_, HitTarget::Node(id))) => Some(*id),
+            _ => None,
+        }
+    }
+
+    /// The layout map of this frame, in draw order.
+    #[allow(dead_code)] // the export adapter (ST4); tests
+    pub fn layout(&self) -> &[(Rect, hexe_core::tree::NodeId, crate::ui::roles::Part)] {
+        &self.layout
+    }
+
     /// Every recorded `(rect, target)`, in push order (structural tests;
     /// the Q1 modes read the split gutters and list rows a frame drew).
+    /// Node regions are [`HitTarget::Node`] here; [`HitMap::lowered`]
+    /// gives what the pointer meets.
     pub fn regions(&self) -> &[(Rect, HitTarget)] {
         &self.regions
+    }
+
+    /// Every recorded `(rect, target)` as the pointer meets it (node
+    /// regions lowered to their gestures, [`HitMap::lower`]).
+    pub fn lowered(&self) -> impl DoubleEndedIterator<Item = (Rect, &HitTarget)> + Clone + '_ {
+        self.regions.iter().map(|(r, t)| (*r, self.lower(t)))
     }
 
     /// Records a picture the frame drew or wants (R3): the event loop
@@ -482,6 +667,17 @@ impl HitMap {
         if let Some(seg) = &mut self.editor_status {
             seg.advice = true;
         }
+    }
+
+    /// Records a Render view's selection size for the status line (lens
+    /// shell, QA-2743; the last one drawn wins).
+    pub fn set_render_selection(&mut self, chars: usize) {
+        self.render_selection = Some(chars);
+    }
+
+    /// The Render-view selection size recorded this frame, if any.
+    pub fn render_selection(&self) -> Option<usize> {
+        self.render_selection
     }
 
     /// Gives the status line caveat forms to keep whole
@@ -533,8 +729,7 @@ impl HitMap {
     /// Topmost target containing the cell, if any.
     pub fn hit(&self, column: u16, row: u16) -> Option<&HitTarget> {
         let p = Position::new(column, row);
-        self.regions
-            .iter()
+        self.lowered()
             .rev()
             .find(|(r, _)| r.contains(p))
             .map(|(_, t)| t)
@@ -543,29 +738,23 @@ impl HitMap {
     /// Topmost region containing the cell, with its rectangle.
     pub fn region_at(&self, column: u16, row: u16) -> Option<(Rect, &HitTarget)> {
         let p = Position::new(column, row);
-        self.regions
-            .iter()
-            .rev()
-            .find(|(r, _)| r.contains(p))
-            .map(|(r, t)| (*r, t))
+        self.lowered().rev().find(|(r, _)| r.contains(p))
     }
 
-    /// What the wheel acts on at a cell: [`HitTarget::TabBar`] anywhere on
-    /// the tab bar row (over a tab, a gap, an overflow marker or the
-    /// project label) unless an overlay's backdrop covers it there; the
-    /// pane beneath a button drawn straight onto it (the wheel scrolls what
-    /// is under the pointer); otherwise the topmost target, as for clicks.
+    /// What the wheel acts on at a cell: under an overlay's backdrop that
+    /// lets the wheel through, the pane beneath; the pane beneath a button
+    /// drawn straight onto it (the wheel scrolls what is under the
+    /// pointer); otherwise the topmost target, as for clicks.
     pub fn wheel_target(&self, column: u16, row: u16) -> Option<&HitTarget> {
         let p = Position::new(column, row);
-        let mut above = self.regions.iter().rev().filter(|(r, _)| r.contains(p));
+        let mut above = self.lowered().rev().filter(|(r, _)| r.contains(p));
         let top = above.clone().next().map(|(_, t)| t);
         let bar = above
-            .find(|(_, t)| matches!(t, HitTarget::TabBar | HitTarget::Backdrop))
+            .find(|(_, t)| matches!(t, HitTarget::Backdrop))
             .map(|(_, t)| t);
         match bar {
-            Some(HitTarget::TabBar) => bar,
             // An overlay that lets the wheel through: a pane beneath its
-            // backdrop scrolls (never the tab bar: the wheel moves no focus).
+            // backdrop scrolls (the wheel moves no focus).
             _ if self.wheel_through && top == Some(&HitTarget::Backdrop) => self
                 .hit_beneath_backdrop(column, row)
                 .filter(|t| t.pane().is_some())
@@ -578,14 +767,58 @@ impl HitMap {
                 Some(HitTarget::Button(_) | HitTarget::ReleaseButton(_))
             ) =>
             {
-                let mut beneath = self.regions.iter().rev().filter(|(r, _)| r.contains(p));
+                let mut beneath = self.lowered().rev().filter(|(r, _)| r.contains(p));
                 beneath
                     .nth(1)
                     .map(|(_, t)| t)
                     .filter(|t| t.pane().is_some())
                     .or(top)
             }
+            // A scroll bar: the wheel scrolls what it is drawn on (A3).
+            _ if matches!(top, Some(HitTarget::ScrollBar(_))) => self
+                .lowered()
+                .rev()
+                .filter(|(r, t)| r.contains(p) && !matches!(t, HitTarget::ScrollBar(_)))
+                .map(|(_, t)| t)
+                .next()
+                .or(top),
             _ => top,
+        }
+    }
+
+    /// Records the scroll bars the frame's editors drew (A3): an editor
+    /// has no hit map, so its bar rides on its [`LayoutNote::Editor`] and
+    /// is recorded here, on top of the pane it lies in. A bar that
+    /// something covers (an overlay, a dropdown) is left out. Call once,
+    /// after everything is drawn.
+    pub fn place_editor_bars(&mut self) {
+        let bars: Vec<(Rect, ScrollBar)> = self
+            .notes
+            .iter()
+            .filter_map(|(_, _, n)| match n {
+                LayoutNote::Editor(v) => v.vbar.map(|b| (v, b)),
+                LayoutNote::Area(_) => None,
+            })
+            .filter_map(|(v, b)| {
+                let t = b.track;
+                let owner = |y: u16| self.hit(t.x, y).and_then(HitTarget::pane);
+                let (tool, pane) = owner(t.y)?;
+                let free = (t.y..t.bottom()).all(|y| owner(y) == Some((tool, pane)));
+                free.then(|| {
+                    let bar = ScrollBar {
+                        owner: ScrollOwner::Pane {
+                            tool,
+                            pane,
+                            at: (v.text.x, v.text.y),
+                        },
+                        ..b.model()
+                    };
+                    (t, bar)
+                })
+            })
+            .collect();
+        for (track, bar) in bars {
+            self.push(track, HitTarget::ScrollBar(Box::new(bar)));
         }
     }
 
@@ -619,7 +852,7 @@ impl HitMap {
             .iter()
             .rev()
             .find(|(r, _)| r.contains(p))
-            .map(|(_, t)| t)
+            .map(|(_, t)| self.lower(t))
     }
 
     /// Number of recorded regions.
@@ -1087,52 +1320,16 @@ pub(crate) mod tests {
         }
     }
 
-    /// QoL: the wheel anywhere on the tab bar row targets the bar (over
-    /// its tabs and buttons too); clicks still hit the topmost control,
-    /// and a backdrop on top hides the bar from the wheel.
+    /// QoL: a backdrop on top takes the wheel; an overlay over it keeps it.
     #[test]
-    fn the_wheel_targets_the_whole_tab_bar() {
-        let (_clock, mut t) = tracker();
+    fn the_wheel_under_a_backdrop_or_an_overlay_targets_it() {
         let mut hits = HitMap::new();
-        hits.push(Rect::new(0, 0, 40, 1), HitTarget::TabBar);
-        hits.push(Rect::new(0, 0, 5, 1), HitTarget::Tab(TabId(0)));
-        hits.push(
-            Rect::new(38, 0, 2, 1),
-            HitTarget::Button(Box::new(Action::TabNext)),
-        );
         hits.push(
             Rect::new(0, 1, 40, 10),
             HitTarget::Pane {
                 tool: TabId(0),
                 pane: 0,
             },
-        );
-        for x in [2, 20, 39] {
-            assert_eq!(hits.wheel_target(x, 0), Some(&HitTarget::TabBar), "{x}");
-        }
-        assert_eq!(hits.hit(2, 0), Some(&HitTarget::Tab(TabId(0))));
-        assert_eq!(
-            hits.wheel_target(2, 3),
-            Some(&HitTarget::Pane {
-                tool: TabId(0),
-                pane: 0
-            })
-        );
-        assert_eq!(hits.wheel_target(2, 30), None);
-        assert!(matches!(
-            t.translate(&mouse(MouseEventKind::ScrollUp, 2, 0), &hits),
-            Some(Action::Scroll {
-                dir: ScrollDir::Up,
-                at: MouseAt {
-                    target: Some(HitTarget::TabBar),
-                    ..
-                }
-            })
-        ));
-        // A left press on a tab still selects it.
-        assert_eq!(
-            t.translate(&mouse(MouseEventKind::Down(MouseButton::Left), 2, 0), &hits),
-            Some(Action::SelectTab(TabId(0)))
         );
         hits.push(Rect::new(0, 0, 40, 11), HitTarget::Backdrop);
         assert_eq!(hits.wheel_target(2, 0), Some(&HitTarget::Backdrop));
@@ -1165,14 +1362,17 @@ pub(crate) mod tests {
     fn right_click_scroll_and_moves() {
         let (_clock, mut t) = tracker();
         let mut hits = HitMap::new();
-        hits.push(Rect::new(0, 0, 10, 1), HitTarget::Tab(TabId(0)));
+        hits.push(
+            Rect::new(0, 0, 10, 1),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))),
+        );
         assert!(matches!(
             t.translate(
                 &mouse(MouseEventKind::Down(MouseButton::Right), 3, 0),
                 &hits
             ),
             Some(Action::ContextMenuAt(MouseAt {
-                target: Some(HitTarget::Tab(TabId(0))),
+                target: Some(HitTarget::Button(_)),
                 ..
             }))
         ));
@@ -1288,19 +1488,31 @@ pub(crate) mod tests {
     #[test]
     fn topmost_region_wins() {
         let mut hits = HitMap::new();
-        hits.push(Rect::new(0, 0, 20, 10), HitTarget::Tab(TabId(0)));
+        hits.push(
+            Rect::new(0, 0, 20, 10),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))),
+        );
         hits.push(
             Rect::new(5, 5, 4, 2),
             HitTarget::Button(Box::new(Action::Quit)),
         );
-        hits.push(Rect::new(3, 3, 0, 5), HitTarget::Tab(TabId(9))); // empty: ignored
+        hits.push(
+            Rect::new(3, 3, 0, 5),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(9)))),
+        ); // empty: ignored
         assert_eq!(hits.len(), 2);
         assert_eq!(
             hits.hit(6, 6),
             Some(&HitTarget::Button(Box::new(Action::Quit)))
         );
-        assert_eq!(hits.hit(4, 6), Some(&HitTarget::Tab(TabId(0))));
-        assert_eq!(hits.hit(3, 3), Some(&HitTarget::Tab(TabId(0))));
+        assert_eq!(
+            hits.hit(4, 6),
+            Some(&HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))))
+        );
+        assert_eq!(
+            hits.hit(3, 3),
+            Some(&HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))))
+        );
         assert_eq!(hits.hit(20, 0), None);
         assert_eq!(hits.hit(u16::MAX, u16::MAX), None);
     }
@@ -1311,7 +1523,10 @@ pub(crate) mod tests {
         let mut hits = HitMap::new();
         let drop = HitTarget::ReleaseButton(Box::new(Action::Drop));
         hits.push(Rect::new(0, 0, 6, 1), drop.clone());
-        hits.push(Rect::new(0, 2, 6, 1), HitTarget::Tab(TabId(0)));
+        hits.push(
+            Rect::new(0, 2, 6, 1),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))),
+        );
         let up = |c, r| mouse(MouseEventKind::Up(MouseButton::Left), c, r);
         let drag = |c, r| mouse(MouseEventKind::Drag(MouseButton::Left), c, r);
 
@@ -1502,7 +1717,7 @@ pub(crate) mod tests {
         );
         assert!(hits.hover_at(11, 3).is_some());
         for t in [
-            HitTarget::Tab(TabId(0)),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))),
             HitTarget::ReleaseButton(Box::new(Action::Quit)),
             HitTarget::PaletteRow(0),
             HitTarget::Label {
@@ -1573,7 +1788,10 @@ pub(crate) mod tests {
     fn press_on_targets_fires_their_action() {
         let (_clock, mut t) = tracker();
         let mut hits = HitMap::new();
-        hits.push(Rect::new(0, 0, 10, 1), HitTarget::Tab(TabId(2)));
+        hits.push(
+            Rect::new(0, 0, 10, 1),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(2)))),
+        );
         hits.push(
             Rect::new(0, 1, 10, 1),
             HitTarget::Button(Box::new(Action::Quit)),

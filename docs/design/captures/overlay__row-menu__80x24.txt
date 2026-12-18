@@ -1,24 +1,24 @@
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
-   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           Status  Size      Type  Time
-   ┃▸ Peek                           v ┃age=2         200  2844 ███  html 83 ms
-   ┃───────────────────────────────────┃              200   441 ▌    html 70 ms
-   ┃  Send to Recast            Ctrl+R ┃              200  2299 ██▍  json 57 ms
-   ┃  Send to Ritual             Alt+I ┃              404   182 ▎    html 44 ms
-   ┃  Send to Transmuter   Alt+Shift+D ┃              200   266 ▎    json 31 ms
-   ┃  Send to Scry (request)           ┃              200   266 ▎    json 18 ms
-   ┃  Send to Scry (response)          ┃=price        200  2852 ███  html  5 ms
-   ┃  Create finding from this   Alt+F ┃              401   216 ▎    html 82 ms
- ● ┃  Add as evidence to…              ┃=2026-01-01   500   264 ▎    text 69 ms
-▸● ┃───────────────────────────────────┃              201   193 ▎    json 56 ms
-   ┃  Copy URL                         ┃              200  2299 ██▍  json 43 ms
-   ┃  Copy as curl command             ┃              404   196 ▎    json 30 ms
-   ┃  Copy as HTTP request             ┃              403   219 ▎    json 17 ms
-   ┃───────────────────────────────────┃              200   266 ▎    json  4 ms
-   ┃  Highlight                      ▸ ┃ge=1          200  2844 ███  html 81 ms
-   ┃  Comment…                       c ┃              200   441 ▌    html 68 ms
-   ┃  Delete…                      Del ┃              302   217 ▎    -    55 ms
-   ┃───────────────────────────────────┃              200  3784 ████ js   29 ms
-   ┃  Columns and sort…       Shift+F6 ┃              200   481 ▌    html 16 ms
-   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         Status  Size      Type  Time
+   ┃▸   Peek                           v ┃e=2         200  2844 ███  html 83 ms
+   ┃─────────────────────────────────────┃            200   441 ▌    html 70 ms
+   ┃  ↦ Send to Recast            Ctrl+R ┃            200  2299 ██▍  json 57 ms
+   ┃  ↦ Send to Ritual             Alt+I ┃            404   182 ▎    html 44 ms
+   ┃  ↦ Send to Transmuter   Alt+Shift+D ┃            200   266 ▎    json 31 ms
+   ┃  ↦ Send to Scry (request)           ┃            200   266 ▎    json 18 ms
+   ┃  ↦ Send to Scry (response)          ┃rice        200  2852 ███  html  5 ms
+   ┃    Create finding from this   Alt+F ┃            401   216 ▎    html 82 ms
+ ● ┃    Add as evidence to…              ┃026-01-01   500   264 ▎    text 69 ms
+▸● ┃─────────────────────────────────────┃            201   193 ▎    json 56 ms
+   ┃  □ Copy URL                         ┃            200  2299 ██▍  json 43 ms
+   ┃  □ Copy as curl command             ┃            404   196 ▎    json 30 ms
+   ┃  □ Copy as HTTP request             ┃            403   219 ▎    json 17 ms
+   ┃─────────────────────────────────────┃            200   266 ▎    json  4 ms
+   ┃    Highlight                      ▸ ┃=1          200  2844 ███  html 81 ms
+   ┃    Comment…                       c ┃            200   441 ▌    html 68 ms
+   ┃  − Delete…                      Del ┃            302   217 ▎    -    55 ms
+   ┃─────────────────────────────────────┃            200  3784 ████ js   29 ms
+   ┃    Columns and sort…       Shift+F6 ┃            200   481 ▌    html 16 ms
+   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Traffic › Menu │ Intercept off              Enter run · Esc close · ^P palette

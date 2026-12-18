@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 212
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -32,5 +33,5 @@ expression: app.styled()
 
 
 
- Traffic │ Intercept off · WS →   / filter · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-9 accent@surface b | 9-34 text_muted@surface | 34-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ HTTP history │ Intercept off · WS →     ^T intercept · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-41 text_muted@surface | 41-44 key@surface b | 44-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

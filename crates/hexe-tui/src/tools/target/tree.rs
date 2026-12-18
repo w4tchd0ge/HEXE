@@ -1,5 +1,5 @@
-//! The site map tree's view model: the map (`hexe_core::sitemap`), which
-//! items are expanded, the filter, the visible rows and the selection.
+//! The site map model under the Map: the map (`hexe_core::sitemap`), its
+//! scope marks, the Map's filter and the item the Map's tree selected.
 //!
 //! # Keeping the map current
 //!
@@ -18,34 +18,26 @@
 //! the engine on a copy ([`TargetApi::rescope`]). A map that arrives for
 //! an older scope is rescoped again.
 //!
-//! # Rows
+//! # Under the Map
 //!
-//! Rows are a depth-first walk of the expanded items. Live inserts mark
-//! the rows stale and they are recomputed at most every
-//! [`ROWS_DEBOUNCE`], so a burst of traffic costs one walk. Items are
-//! remembered by origin and path ([`NodeKey`]), so expansion and the
-//! selection survive rebuilds, which renumber nodes.
-//!
-//! # Under the Map lens
-//!
-//! While the Map's surface tree stands in for this tree ([`Tree::pin`]), its
-//! rows are not drawn: they are marked stale instead of rebuilt (QA-2211)
-//! and rebuilt once when the pin goes. The surface tree's off-thread row
-//! build holds a share of the map for a moment; a row recorded meanwhile
-//! waits in the replay buffer (up to [`BUFFER_MAX`]) instead of copying the
-//! map on the UI thread (QA-2201).
+//! The Map's surface tree draws the map (ST0.c removed the old Site map
+//! rows): it selects items itself and pins the one it selected here
+//! ([`Tree::pin`]) so the scope verbs act on it. Live inserts are
+//! debounced by [`ROWS_DEBOUNCE`]. The surface tree's off-thread row build
+//! holds a share of the map for a moment; a row recorded meanwhile waits in
+//! the replay buffer (up to [`BUFFER_MAX`]) instead of copying the map on
+//! the UI thread (QA-2201).
 
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use hexe_core::history::HistorySummary;
-use hexe_core::sitemap::{NodeId, Origin, ScopeMark, ScopeView, SiteMap};
+use hexe_core::sitemap::{NodeId, Origin, ScopeView, SiteMap};
 
 use super::actions::TreeToggle;
 use super::api::TargetApi;
 use crate::engine::RequestId;
-use crate::tools::proxy::table::NodeFilter;
 
 /// Rows remembered while a rebuild is in flight.
 pub const BUFFER_MAX: usize = 20_000;
@@ -58,10 +50,8 @@ pub const BUFFER_MAX: usize = 20_000;
 pub const REPLAY_PATIENCE: u8 = 5;
 /// Largest map rescoped on the UI thread.
 pub const INLINE_RESCOPE: usize = 4_096;
-/// Live rows refresh the visible rows at most this often.
+/// Live rows go into the map at most this often.
 pub const ROWS_DEBOUNCE: Duration = Duration::from_millis(100);
-/// Most items one "expand everything below" opens.
-pub const EXPAND_ALL_MAX: usize = 20_000;
 
 /// An item as it survives a rebuild: its origin and path.
 pub type NodeKey = (Origin, String);
@@ -105,19 +95,22 @@ impl TreeFilter {
             TreeToggle::Clear => false,
         }
     }
-}
 
-/// One visible row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Row {
-    /// The item.
-    pub id: NodeId,
-    /// Indent level (0 for an origin).
-    pub depth: u16,
-    /// It has (visible) children.
-    pub has_children: bool,
-    /// Its children are shown.
-    pub expanded: bool,
+    /// The text and the chips that narrow which services show, as one line
+    /// (`name:http in scope`; empty with no filter): the batch pick list's
+    /// title (ST0.d). `hide:404` and `hide:static` hide paths, never a
+    /// service, so they are left out.
+    pub fn describe_services(&self) -> String {
+        let mut parts: Vec<&str> = Vec::new();
+        let text = self.text.trim();
+        if !text.is_empty() {
+            parts.push(text);
+        }
+        if self.in_scope {
+            parts.push("in scope");
+        }
+        parts.join(" ")
+    }
 }
 
 /// A rebuild or rescope in flight.
@@ -140,14 +133,8 @@ struct Pending {
 pub struct Tree {
     map: Arc<SiteMap>,
     view: ScopeView,
-    expanded: HashSet<NodeKey>,
-    /// What is shown.
+    /// What the Map shows.
     pub filter: TreeFilter,
-    rows: Vec<Row>,
-    selected: Option<NodeKey>,
-    sel: Option<usize>,
-    offset: usize,
-    view_rows: u16,
     due: Option<Instant>,
     pending: Option<Pending>,
     /// Rows to insert into a map that just arrived (see [`Tree::on_map`]).
@@ -166,8 +153,6 @@ pub struct Tree {
     rediscover: bool,
     /// The item the Map's surface tree pinned (U8, [`Tree::pin`]).
     pinned: Option<Option<NodeKey>>,
-    /// The rows were not rebuilt while pinned (QA-2211).
-    stale: bool,
     /// Bumped whenever the map is replaced or copied (not by an in-place
     /// insert): what the Map's join is keyed by.
     map_gen: u64,
@@ -186,13 +171,7 @@ impl Default for Tree {
         Self {
             map: Arc::new(SiteMap::new()),
             view: ScopeView::default(),
-            expanded: HashSet::new(),
             filter: TreeFilter::default(),
-            rows: Vec::new(),
-            selected: None,
-            sel: None,
-            offset: 0,
-            view_rows: 10,
             due: None,
             pending: None,
             replay: Vec::new(),
@@ -205,7 +184,6 @@ impl Default for Tree {
             discovered_set: HashSet::new(),
             rediscover: false,
             pinned: None,
-            stale: false,
             map_gen: 0,
             found: None,
             found_due: false,
@@ -253,44 +231,18 @@ impl Tree {
     }
 
     /// Visible rows.
-    pub fn rows(&self) -> &[Row] {
-        &self.rows
-    }
-
-    /// Index of the selected row.
-    pub fn selected(&self) -> Option<usize> {
-        self.sel
-    }
-
-    /// The selected row.
-    pub fn selected_row(&self) -> Option<Row> {
-        self.sel.and_then(|i| self.rows.get(i)).copied()
-    }
-
-    /// The selected item: the pinned one while the Map's surface tree
-    /// stands in for this tree ([`Tree::pin`]), else the selected row's.
+    /// The item the Map's surface tree selected ([`Tree::pin`]).
     pub fn selected_id(&self) -> Option<NodeId> {
-        if let Some(pin) = &self.pinned {
-            return pin.as_ref().and_then(|(o, p)| self.map.locate(o, p));
-        }
-        self.selected_row().map(|r| r.id)
+        let (o, p) = self.pinned.as_ref()?.as_ref()?;
+        self.map.locate(o, p)
     }
 
     /// U8: the Map lens's surface tree selects site map items itself (a
-    /// path, or a traffic host's origin); while pinned, the scope verbs and
-    /// menus that read [`Tree::selected_id`] act on that item (`Some(None)`:
-    /// on nothing). `None` unpins.
+    /// path, or a traffic host's origin); the scope verbs and menus that
+    /// read [`Tree::selected_id`] act on that item (`Some(None)` and
+    /// `None`: on nothing).
     pub fn pin(&mut self, key: Option<Option<NodeKey>>) {
-        let unpinned = key.is_none() && self.pinned.is_some();
         self.pinned = key;
-        if unpinned && self.stale {
-            self.rebuild_rows();
-        }
-    }
-
-    /// First visible row.
-    pub fn offset(&self) -> usize {
-        self.offset
     }
 
     /// True once a map has arrived (or failed to).
@@ -311,24 +263,6 @@ impl Tree {
     /// When [`Tree::tick`] wants to run.
     pub fn deadline(&self) -> Option<Instant> {
         self.due
-    }
-
-    /// The key of `id`.
-    pub fn key_of(&self, id: NodeId) -> Option<NodeKey> {
-        Some((self.map.origin_of(id)?.clone(), self.map.path(id)))
-    }
-
-    /// The selected item's rows, for the Contents table.
-    pub fn node_filter(&self) -> Option<NodeFilter> {
-        let id = self.selected_id()?;
-        let origin = self.map.origin_of(id)?;
-        let path = self.map.path(id);
-        Some(NodeFilter {
-            scheme: origin.scheme,
-            host: origin.host.clone(),
-            port: origin.port,
-            path: (!path.is_empty()).then_some(path),
-        })
     }
 
     // ---- the map ---------------------------------------------------------
@@ -368,19 +302,27 @@ impl Tree {
             return false;
         };
         self.loaded = true;
+        // The rows that arrived while it was made, after those that were
+        // already waiting for a shared map when it was asked for: a copy
+        // (the discovered endpoints, a rescope) does not have those, and
+        // dropping them left the map short until the next rebuild (ST0.c).
+        // Rows a rebuilt map already has are ignored by the insert.
+        let mut rows = std::mem::take(&mut self.replay);
+        rows.extend(pending.buffer);
+        rows.sort_by_key(|r| r.id);
+        rows.dedup_by_key(|r| r.id);
+        self.replay = rows;
         match result {
             Ok(map) => {
                 self.error = None;
                 self.map = map.clone();
                 self.map_gen += 1;
-                self.replay = pending.buffer;
                 self.rediscover = !self.discovered.is_empty();
             }
             Err(e) => {
-                self.error = Some(e.clone());
                 // Rows not yet in the shown map (see `on_added`) go into
                 // it; those it has are ignored.
-                self.replay = pending.buffer;
+                self.error = Some(e.clone());
             }
         }
         if pending.rebuild && self.found.is_some() {
@@ -393,7 +335,7 @@ impl Tree {
         } else if self.found_due {
             self.send_found(api);
         }
-        self.refresh_rows();
+        self.due = None;
         if !self.replay.is_empty() || self.rediscover {
             self.due = Some(now);
         }
@@ -550,7 +492,7 @@ impl Tree {
         self.view = view;
         self.scope_gen += 1;
         self.rescope(api);
-        self.refresh_rows();
+        self.due = None;
     }
 
     fn rescope(&mut self, api: Option<&dyn TargetApi>) {
@@ -575,7 +517,7 @@ impl Tree {
     }
 
     #[cfg(test)]
-    /// Runs the debounced row refresh when it is due; false while rows
+    /// Puts the debounced live rows into the map when due; false while they
     /// still wait for the shared map (the Map's row build holds it), so the
     /// caller does not start another build that would hold it again (U9:
     /// a tree tick that kept touching the Map livelocked the replay).
@@ -588,335 +530,13 @@ impl Tree {
     pub fn tick_with(&mut self, now: Instant, api: Option<&dyn TargetApi>) -> bool {
         if self.due.is_some_and(|d| d <= now) {
             let applied = self.apply_replay(api, true);
-            self.refresh_rows();
+            self.due = None;
             if !applied {
                 self.due = Some(now + ROWS_DEBOUNCE);
             }
             return applied;
         }
         true
-    }
-
-    // ---- rows ------------------------------------------------------------
-
-    /// Which items pass the filter, and which have a text match below them
-    /// (shown expanded). Parents always precede children in the map.
-    fn keep(&self) -> (Vec<bool>, Vec<bool>) {
-        let m = &*self.map;
-        let n = m.len();
-        let f = &self.filter;
-        let constrained = !self.view.is_unconstrained();
-        let needle = f.text.trim().to_lowercase();
-        let mut ok = vec![false; n];
-        let mut hit = vec![false; n];
-        let mut above = vec![false; n];
-        let mut below = vec![false; n];
-        for i in 0..n {
-            let Some(node) = u32::try_from(i).ok().and_then(|i| m.node(NodeId(i))) else {
-                continue;
-            };
-            let parent = node.parent().map(|p| p.0 as usize);
-            let flags = !(f.in_scope && constrained && node.scope == ScopeMark::Out)
-                && !(f.hide_404 && node.stats.all_not_found())
-                && !(f.hide_static && node.stats.all_static());
-            let parent_ok = parent.is_none_or(|p| ok.get(p).copied().unwrap_or(false));
-            let is_ok = parent_ok && flags;
-            ok[i] = is_ok;
-            hit[i] = is_ok
-                && !needle.is_empty()
-                && node.label().to_lowercase().contains(needle.as_str());
-            above[i] = parent.is_some_and(|p| {
-                above.get(p).copied().unwrap_or(false) || hit.get(p).copied().unwrap_or(false)
-            });
-        }
-        for i in (0..n).rev() {
-            let lit = hit[i] || below[i];
-            let parent = u32::try_from(i)
-                .ok()
-                .and_then(|i| m.node(NodeId(i)))
-                .and_then(|n| n.parent());
-            if let (true, Some(p)) = (lit, parent) {
-                if let Some(b) = below.get_mut(p.0 as usize) {
-                    *b = true;
-                }
-            }
-        }
-        let keep = (0..n)
-            .map(|i| ok[i] && (needle.is_empty() || hit[i] || above[i] || below[i]))
-            .collect();
-        (keep, below)
-    }
-
-    /// Recomputes the visible rows and finds the selection again; while
-    /// the Map pins this tree only marks them stale (QA-2211: nothing draws
-    /// them, and a filter key or a live tick must not walk the map twice).
-    pub fn refresh_rows(&mut self) {
-        if self.pinned.is_some() {
-            self.due = None;
-            self.stale = true;
-            return;
-        }
-        self.rebuild_rows();
-    }
-
-    /// [`Self::refresh_rows`], even while pinned (a caller that reads the
-    /// rows next).
-    fn rebuild_rows(&mut self) {
-        self.stale = false;
-        self.due = None;
-        let filtering = self.filter.is_active();
-        let text = !self.filter.text.trim().is_empty();
-        let kept = filtering.then(|| self.keep());
-        let shown = |id: NodeId| {
-            kept.as_ref()
-                .is_none_or(|(k, _)| k.get(id.0 as usize).copied().unwrap_or(false))
-        };
-        let m = &*self.map;
-        let mut rows = Vec::new();
-        let mut stack: Vec<(NodeId, u16, usize)> =
-            m.roots().iter().rev().map(|r| (*r, 0, 0)).collect();
-        let mut path = String::new();
-        let mut origin: Option<Origin> = None;
-        while let Some((id, depth, len)) = stack.pop() {
-            if !shown(id) {
-                continue;
-            }
-            let Some(node) = m.node(id) else { continue };
-            path.truncate(len);
-            match node.origin() {
-                Some(o) => origin = Some(o.clone()),
-                None => {
-                    if !node.is_bare() {
-                        path.push('/');
-                    }
-                    path.push_str(node.label());
-                }
-            }
-            let has_children = node.children().iter().any(|c| shown(*c));
-            let auto = text
-                && kept
-                    .as_ref()
-                    .is_some_and(|(_, below)| below.get(id.0 as usize).copied().unwrap_or(false));
-            let expanded = has_children
-                && (auto
-                    || origin
-                        .as_ref()
-                        .is_some_and(|o| self.expanded.contains(&(o.clone(), path.clone()))));
-            rows.push(Row {
-                id,
-                depth,
-                has_children,
-                expanded,
-            });
-            if expanded {
-                let next = depth.saturating_add(1);
-                stack.extend(node.children().iter().rev().map(|c| (*c, next, path.len())));
-            }
-        }
-        self.rows = rows;
-        self.sel = self
-            .selected
-            .as_ref()
-            .and_then(|(o, p)| self.map.locate(o, p))
-            .and_then(|id| self.rows.iter().position(|r| r.id == id));
-        self.clamp();
-    }
-
-    /// Records the number of visible rows; true if it changed.
-    pub fn set_view_rows(&mut self, rows: u16) -> bool {
-        if rows == self.view_rows {
-            return false;
-        }
-        self.view_rows = rows;
-        self.clamp();
-        true
-    }
-
-    fn page(&self) -> usize {
-        usize::from(self.view_rows.max(1))
-    }
-
-    fn clamp(&mut self) {
-        let max = self.rows.len().saturating_sub(self.page());
-        self.offset = self.offset.min(max);
-        if let Some(s) = self.sel {
-            if s < self.offset {
-                self.offset = s;
-            } else if s >= self.offset + self.page() {
-                self.offset = s + 1 - self.page();
-            }
-        }
-    }
-
-    // ---- selection and expansion ----------------------------------------
-
-    /// Selects row `i` (clamped).
-    pub fn select(&mut self, i: usize) {
-        let Some(last) = self.rows.len().checked_sub(1) else {
-            return;
-        };
-        let i = i.min(last);
-        self.sel = Some(i);
-        self.selected = self.rows.get(i).and_then(|r| self.key_of(r.id));
-        self.clamp();
-    }
-
-    /// Moves the selection by `delta` rows; with nothing selected, down
-    /// selects the first row and up the last.
-    pub fn move_by(&mut self, delta: i64) {
-        let i = match self.sel {
-            Some(s) => {
-                let s = i64::try_from(s).unwrap_or(i64::MAX);
-                usize::try_from(s.saturating_add(delta).max(0)).unwrap_or(0)
-            }
-            None if delta < 0 => self.rows.len().saturating_sub(1),
-            None => 0,
-        };
-        self.select(i);
-    }
-
-    /// Moves by a page.
-    pub fn page_by(&mut self, pages: i64) {
-        let page = i64::try_from(self.page()).unwrap_or(1);
-        self.move_by(pages.saturating_mul(page));
-    }
-
-    /// Selects the first row.
-    pub fn select_first(&mut self) {
-        self.select(0);
-    }
-
-    /// Selects the last row.
-    pub fn select_last(&mut self) {
-        self.select(usize::MAX);
-    }
-
-    /// Scrolls the viewport (the wheel) without moving the selection.
-    pub fn scroll_by(&mut self, delta: i32) {
-        let max = self.rows.len().saturating_sub(self.page());
-        let next = i64::try_from(self.offset)
-            .unwrap_or(i64::MAX)
-            .saturating_add(i64::from(delta));
-        self.offset = usize::try_from(next.max(0)).unwrap_or(0).min(max);
-    }
-
-    /// Right: expands the selected item, or goes to its first child.
-    pub fn expand(&mut self) {
-        let Some(row) = self.selected_row() else {
-            return;
-        };
-        if !row.has_children {
-            return;
-        }
-        if row.expanded {
-            self.move_by(1);
-        } else if let Some(key) = self.key_of(row.id) {
-            self.expanded.insert(key);
-            self.refresh_rows();
-        }
-    }
-
-    /// Left: collapses the selected item, or goes to its parent.
-    pub fn collapse(&mut self) {
-        let Some(row) = self.selected_row() else {
-            return;
-        };
-        if row.expanded {
-            if let Some(key) = self.key_of(row.id) {
-                self.expanded.remove(&key);
-            }
-            self.refresh_rows();
-            return;
-        }
-        let parent = self.map.node(row.id).and_then(|n| n.parent());
-        if let Some(i) = parent.and_then(|p| self.rows.iter().position(|r| r.id == p)) {
-            self.select(i);
-        }
-    }
-
-    /// Selects row `i` and expands or collapses it (Enter, the arrow, a
-    /// double click).
-    pub fn toggle(&mut self, i: usize) {
-        self.select(i);
-        let Some(row) = self.selected_row() else {
-            return;
-        };
-        if !row.has_children {
-            return;
-        }
-        if let Some(key) = self.key_of(row.id) {
-            if row.expanded {
-                self.expanded.remove(&key);
-            } else {
-                self.expanded.insert(key);
-            }
-        }
-        self.refresh_rows();
-    }
-
-    /// Expands the selected item and everything below it (at most
-    /// [`EXPAND_ALL_MAX`] items); returns how many were opened and whether
-    /// the bound stopped it.
-    pub fn expand_all(&mut self) -> (usize, bool) {
-        let Some(id) = self.selected_id() else {
-            return (0, false);
-        };
-        let mut opened = 0;
-        let mut stack = vec![id];
-        while let Some(id) = stack.pop() {
-            let Some(node) = self.map.node(id) else {
-                continue;
-            };
-            if node.children().is_empty() {
-                continue;
-            }
-            if opened >= EXPAND_ALL_MAX {
-                self.refresh_rows();
-                return (opened, true);
-            }
-            stack.extend(node.children());
-            if let Some(key) = self.key_of(id) {
-                self.expanded.insert(key);
-                opened += 1;
-            }
-        }
-        self.refresh_rows();
-        (opened, false)
-    }
-
-    /// Collapses everything; the selection moves to its origin.
-    pub fn collapse_all(&mut self) {
-        let origin = self.selected_id().and_then(|id| {
-            let o = self.map.origin_of(id)?.clone();
-            Some((o, String::new()))
-        });
-        self.expanded.clear();
-        if origin.is_some() {
-            self.selected = origin;
-        }
-        self.refresh_rows();
-    }
-
-    /// Selects the origin `origin` (Show in Site map from Services),
-    /// clearing the filter when it hides it; false if the map has none.
-    pub fn reveal(&mut self, origin: &Origin) -> bool {
-        let Some(id) = self.map.locate(origin, "") else {
-            return false;
-        };
-        if self.stale {
-            self.rebuild_rows();
-        }
-        if !self.rows.iter().any(|r| r.id == id) {
-            self.filter = TreeFilter::default();
-            self.rebuild_rows();
-        }
-        match self.rows.iter().position(|r| r.id == id) {
-            Some(i) => {
-                self.select(i);
-                true
-            }
-            None => false,
-        }
     }
 
     /// The Map's discovered endpoints (U8): the engine puts them into a
@@ -986,56 +606,34 @@ impl Tree {
             for (o, p) in &new {
                 map.discover(o, p, &view);
             }
-            self.refresh_rows();
+            self.due = None;
         }
         self.discovered.extend(new);
     }
 
-    /// Selects the node of `path` under `origin` (Show in Site map from a
-    /// discovered URL), adding it as a `◌` node if the map has none and
-    /// opening its parents; the filter is cleared when it hides it. False
-    /// if it could not be added (the map is full).
-    pub fn reveal_path(&mut self, origin: &Origin, path: &str) -> bool {
+    /// The node of `path` under `origin` (Show in Site map from a
+    /// discovered URL), added as a `◌` node if the map has none; `None` if
+    /// it could not be added (the map is full).
+    pub fn discover_path(&mut self, origin: &Origin, path: &str) -> Option<NodeId> {
         let path = path.split(['?', '#']).next().unwrap_or_default();
         let path = if path == "/" { "" } else { path };
         if self.map.locate(origin, path).is_none() {
             self.discover([(origin.clone(), path.to_owned())]);
         }
-        let Some(id) = self.map.locate(origin, path) else {
-            return false;
-        };
-        let mut cur = self.map.node(id).and_then(|n| n.parent());
-        while let Some(p) = cur {
-            if let Some(k) = self.key_of(p) {
-                self.expanded.insert(k);
-            }
-            cur = self.map.node(p).and_then(|n| n.parent());
-        }
-        self.rebuild_rows();
-        if !self.rows.iter().any(|r| r.id == id) {
-            self.filter = TreeFilter::default();
-            self.rebuild_rows();
-        }
-        match self.rows.iter().position(|r| r.id == id) {
-            Some(i) => {
-                self.select(i);
-                true
-            }
-            None => false,
-        }
+        self.map.locate(origin, path)
     }
 
     /// Applies a filter toggle.
     pub fn toggle_filter(&mut self, t: TreeToggle) {
         self.filter.toggle(t);
-        self.refresh_rows();
+        self.due = None;
     }
 
     /// Sets the filter text.
     pub fn set_text(&mut self, text: &str) {
         if self.filter.text != text {
             self.filter.text = text.to_owned();
-            self.refresh_rows();
+            self.due = None;
         }
     }
 
@@ -1045,7 +643,7 @@ impl Tree {
         self.map = Arc::new(map);
         self.map_gen += 1;
         self.loaded = true;
-        self.refresh_rows();
+        self.due = None;
     }
 
     /// The map as an `Arc` (for a rescope request).

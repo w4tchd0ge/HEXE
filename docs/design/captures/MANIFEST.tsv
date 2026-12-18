@@ -34,12 +34,6 @@ traffic	intercept-on	120x40	shell-status-bar	ok
 traffic	intercept-on	200x60	shell-status-bar	ok	
 traffic	too-small	50x14	shell-too-small	ok	
 traffic	too-small	60x16	shell-too-small	ok	
-traffic	classic	80x24	proxy-history-classic, shell-tab-bar	ok	
-traffic	classic	120x40	proxy-history-classic, shell-tab-bar	ok	
-traffic	classic	200x60	proxy-history-classic, shell-tab-bar	ok	
-recast	classic	80x24	recast-classic	ok	
-recast	classic	120x40	recast-classic	ok	
-recast	classic	200x60	recast-classic	ok	
 traffic	all-logger	80x24	traffic-all	ok	
 traffic	all-logger	120x40	traffic-all	ok	
 traffic	all-logger	200x60	traffic-all	ok	
@@ -211,9 +205,6 @@ map	scope	200x60	map-scope	ok
 map	creds	80x24	map-creds	ok	
 map	creds	120x40	map-creds	ok	
 map	creds	200x60	map-creds	ok	
-target	services-classic	80x24	target-services-classic	ok	
-target	services-classic	120x40	target-services-classic	ok	
-target	services-classic	200x60	target-services-classic	ok	
 findings	empty	80x24	findings	ok	
 findings	empty	120x40	findings	ok	
 findings	empty	200x60	findings	ok	

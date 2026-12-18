@@ -3,27 +3,27 @@ source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 assertion_line: 2572
 expression: screen
 ---
- int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁ │ findings 0             
- Hel┃    Forward                       Ctrl+F ┃                       1 pending 
- [ F┃    Drop                          Ctrl+D ┃ercept is on ] [ Responses off ] 
-─ In┃    Forward all                          ┃─────────────────────────────────
- → P┃─────────────────────────────────────────┃.1:50001 · 22:13:21              
-  1 ┃    Send to Recast                Ctrl+R ┃                                 
-  2 ┃    Send to Ritual                 Alt+I ┃                                 
-  3 ┃    Send to Transmuter       Alt+Shift+D ┃                                 
-  4 ┃    Create finding from this       Alt+F ┃                                 
-  5 ┃    Add as evidence to…                  ┃                                 
-    ┃─────────────────────────────────────────┃                                 
-    ┃    Cut                 nothing selected ┃                                 
-    ┃    Copy                nothing selected ┃                                 
-    ┃    Paste                         Ctrl+V ┃                                 
-    ┃    Select all                    Ctrl+A ┃                                 
-    ┃    Expand selection        Ctrl+Shift+↑ ┃                                 
-    ┃    Convert selection   nothing selected ┃                                 
-    ┃    Insert Oracle payload              ▸ ┃                                 
-    ┃─────────────────────────────────────────┃                                 
-    ┃    Copy URL                             ┃                                 
-─ Pe┃    Copy as curl command                 ┃─────────────────────────────────
- ▸  ┃    Copy as HTTP request                 ┃                         22:13:21
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 3 more ┛                                 
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁ │ findings 0             
+ Hel┃      Forward                       Ctrl+F █                     1 pending 
+ [ F┃  −   Drop                          Ctrl+D █cept is on ] [ Responses off ] 
+─ In┃      Forward all                          █───────────────────────────────
+ → P┃───────────────────────────────────────────█:50001 · 22:13:21              
+  1 ┃  ↦   Send to Recast                Ctrl+R █                               
+  2 ┃  ↦   Send to Ritual                 Alt+I █                               
+  3 ┃  ↦   Send to Transmuter       Alt+Shift+D █                               
+  4 ┃      Create finding from this       Alt+F █                               
+  5 ┃      Add as evidence to…                  █                               
+    ┃───────────────────────────────────────────█                               
+    ┃  −   Cut                 nothing selected █                               
+    ┃  □   Copy                nothing selected █                               
+    ┃  ▣   Paste                         Ctrl+V █                               
+    ┃      Select all                    Ctrl+A █                               
+    ┃      Expand selection        Ctrl+Shift+↑ █                               
+    ┃      Convert selection   nothing selected █                               
+    ┃      Insert Oracle payload              ▸ █                               
+    ┃───────────────────────────────────────────█                               
+    ┃  □   Copy URL                             │                               
+─ Pe┃  □   Copy as curl command                 │───────────────────────────────
+ ▸  ┃  □   Copy as HTTP request                 │                       22:13:21
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 3 more ┛                               
  Held › Menu │ Intercept on · 1 pending      Enter run · Esc close · ^P palette

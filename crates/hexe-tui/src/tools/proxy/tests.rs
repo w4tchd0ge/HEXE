@@ -547,7 +547,8 @@ fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
     let mut all = rows(5);
     let fake = Fake::default();
     let mut p = Proxy::default();
-    p.lens.drawn = true;
+    // The list was drawn (a frame turns this on).
+    p.table.set_facets_wanted(true);
     p.table.requery(Some(&fake));
     p.on_notice(
         &EngineNotice::Resync(Snapshot {
@@ -591,7 +592,7 @@ fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
     assert_eq!(p.table.selected(), Some(2), "it moved down with the rest");
     assert_eq!(p.table.offset(), 0, "the viewport still follows the top");
     assert!(p.table.follow());
-    // Classic (no lens list drawn): nothing is picked for the user.
+    // A list nobody has seen yet: nothing is picked for the user.
     let p = loaded(&rows(5), &Fake::default());
     assert_eq!(p.table.selected_id(), None);
 }
@@ -1399,9 +1400,10 @@ fn filter_bar_snapshot() {
     serve(&mut p, &fake, &all);
     let mut s = state_with(p);
     let (screen, _) = draw(&mut s, 80, 24);
-    // The context line: the typed filter and the count.
-    assert!(screen.contains("/ search"), "{screen}");
-    assert!(screen.contains("4 of 20 flows"), "{screen}");
+    // The context line: the chip's term, the typed word after it (the
+    // field opens with a space after a term; PT-E9.1) and the count.
+    assert!(screen.contains("/ status:2xx search"), "{screen}");
+    assert!(screen.contains("4 of 20"), "{screen}");
     insta::assert_snapshot!("history_filter_bar_80x24", screen);
 }
 
@@ -1529,35 +1531,6 @@ fn the_proxy_history_opens_newest_first_and_follows_at_the_top() {
     serve(&mut p, &fake, &all);
     assert_eq!(p.table.sort(), (HistoryColumn::Id, SortDir::Asc));
     assert_eq!(p.table.newest_at_bottom(), Some(true));
-}
-
-/// QA-80: the help overlay's bottom border must not land on the
-/// Request/Response viewers' bottom border row (where the viewer embeds its
-/// `Ln/Col` and encoding status), or the two read as one line.
-#[test]
-fn help_bottom_border_clears_the_viewer_border() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut app = App::with_state(state_with(second_row_selected()), 120, 40);
-    app.classic();
-    app.settle();
-    app.keys("?");
-    app.settle();
-    let screen = app.screen();
-    let rows: Vec<&str> = screen.lines().collect();
-    // The help bottom border carries its `Esc close` title.
-    let help_bottom = rows
-        .iter()
-        .position(|l| l.contains("Esc close") && l.contains('┛'))
-        .expect("help bottom border");
-    // The viewer bottom border carries the encoding label (`ascii`).
-    let viewer_bottom = rows
-        .iter()
-        .position(|l| l.contains("ascii") && l.contains('┘'))
-        .expect("viewer bottom border");
-    assert_ne!(
-        help_bottom, viewer_bottom,
-        "help and viewer bottom borders share a row:\n{screen}"
-    );
 }
 
 // Migrated to the A8 testkit driver.
@@ -1986,40 +1959,6 @@ fn sorted_by_status_descending_snapshot() {
     insta::assert_snapshot!("history_sorted_status_desc_80x24", screen);
 }
 
-/// UX B7 #5 and #14: a closed, active filter shows its chips on and the
-/// `clear` chip, which clears everything.
-#[test]
-fn closed_filter_with_clear_chip_snapshot() {
-    // ST0.b: classic-only, delete with the classic shell (the History pane's chip row)
-    let (all, fake, mut p) = twenty();
-    act(
-        &mut p,
-        &fake,
-        Action::History(HistoryAction::Filter(FilterToggle::Status(
-            StatusClass::Success,
-        ))),
-    );
-    serve(&mut p, &fake, &all);
-    let mut s = crate::testkit::classic_state(state_with(p));
-    let (screen, hits) = draw(&mut s, 80, 24);
-    assert!(
-        screen.contains("hide:static params scope mime:all clear"),
-        "{screen}"
-    );
-    assert!(
-        screen.contains("5xx  hide:static"),
-        "two spaces after the group"
-    );
-    let clear = HitTarget::Button(Box::new(Action::History(HistoryAction::Filter(
-        FilterToggle::Clear,
-    ))));
-    assert!(
-        (0..80).any(|x| hits.hit(x, 3) == Some(&clear)),
-        "clear is a button"
-    );
-    insta::assert_snapshot!("history_filter_closed_80x24", screen);
-}
-
 /// UX B7 #6 and #14: the no-match state names both keys.
 #[test]
 fn no_match_snapshot() {
@@ -2036,7 +1975,6 @@ fn no_match_snapshot() {
 /// true size in the title (B, KiB, MiB) and says it is cut in the border.
 #[test]
 fn truncated_message_snapshot() {
-    // ST0.a: lens differs — the Traffic preview shows `Response !` but never the `Showing first 256 KiB` note (QA-2751)
     let (all, fake, mut p) = twenty();
     act(&mut p, &fake, Action::ScrollTop);
     let mut rec = record(&all[0]);
@@ -2048,12 +1986,19 @@ fn truncated_message_snapshot() {
     let len = big.len();
     rec.response = Some(HttpMessage::response(big));
     answer_load(&mut p, &fake, rec);
-    let mut s = crate::testkit::classic_state(state_with(p));
-    let (screen, _) = draw(&mut s, 120, 40);
+    let mut s = state_with(p);
+    // QA-2751: the cut note outlasts the rule's meta (whole at 200).
+    let (wide, _) = draw(&mut s, 200, 40);
+    let rule = wide
+        .lines()
+        .find(|l| l.contains("─ Response"))
+        .unwrap_or_default();
     assert!(
-        screen.contains(&format!("Response · 302 · {}", columns::size(len as u64))),
-        "{screen}"
+        rule.contains(&format!("· {} ·", columns::size(len as u64)))
+            && rule.contains("· Showing first 256 KiB"),
+        "{wide}"
     );
+    let (screen, _) = draw(&mut s, 120, 40);
     assert!(!screen.contains("K B"), "{screen}");
     assert!(screen.contains("Showing first 256 KiB"), "{screen}");
     insta::assert_snapshot!("history_truncated_120x40", screen);
@@ -2165,8 +2110,9 @@ fn the_row_menu_needs_a_row_and_highlights_with_a_check() {
         .unwrap_or_else(|| panic!("row menu"));
     assert_eq!(m.item(&blue).and_then(|i| i.checked), Some(true));
     assert_eq!(m.item(&none).and_then(|i| i.checked), Some(false));
-    // + 1: Send to Transmuter (QA-130); + 1: Columns and sort… (UX-01-02).
-    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1);
+    // + 1: Send to Transmuter (QA-130); + 1: Columns and sort… (UX-01-02);
+    // + 1: the peek (UX-03-02, every width).
+    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1 + 1);
 }
 
 /// H3: Send to Scry from a history row takes the loaded record's
@@ -2237,9 +2183,10 @@ fn the_header_menu_sorts_and_toggles_columns() {
     crate::menu::tests::assert_in_palette(&m);
     let by_host = Action::History(HistoryAction::SortBy(HistoryColumn::Host));
     assert_eq!(disabled(&m, &by_host), None);
-    let length = Action::History(HistoryAction::ToggleColumn(HistoryColumn::Length));
+    // The lens list's optional columns toggle (Length is a core column).
+    let length = Action::History(HistoryAction::ToggleColumn(HistoryColumn::Mime));
     assert_eq!(m.item(&length).and_then(|i| i.checked), Some(true));
-    assert_eq!(m.item(&length).map(|i| i.label.as_str()), Some("Length"));
+    assert_eq!(m.item(&length).map(|i| i.label.as_str()), Some("Type"));
     // TLS cannot be sorted: disabled with a reason.
     let m = p
         .context_menu(&header(HistoryColumn::Tls))
@@ -2583,6 +2530,12 @@ mod levels_u5;
 #[path = "hide_tests.rs"]
 mod hide_b8;
 
+#[path = "decoded_tests.rs"]
+mod decoded_e6;
+
+#[path = "layout_tests.rs"]
+mod layout_e3;
+
 /// U6 review: `go to id…` beyond the loaded window loads the row and the
 /// store's count places it; a row the filter hides brings the old
 /// selection back and says so once; a missing row says so.
@@ -2799,7 +2752,6 @@ fn send_to_scry_from_a_message_pane_keeps_its_row() {
 /// the right to the pane.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
-    // ST0.a: lens differs — the Traffic preview draws no muted `derived ·` enrichment line above the request (QA-2748)
     use crate::engine::graph::EntityReply;
     use crate::testkit::RealEngine;
     use hexe_core::history::NewEntry;
@@ -2855,7 +2807,6 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
     }
     assert!(ready, "the world never held the param");
     let mut app = App::sized(160, 40);
-    app.classic();
     app.attach(&rig);
     app.wait_for_screen(&mut rig, "/other?id=3").await;
     // A `/user` row (the oldest; the list is newest first, so the last

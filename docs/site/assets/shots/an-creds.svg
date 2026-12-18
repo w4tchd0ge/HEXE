@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="an-creds">
+<title>an-creds</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM45 19h153v19h-153zM261 19h819v19h-819zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M198 19h63v19h-63z"/>
+<path fill="#ff8c42" d="M0 19h45v19h-45z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1z"/>
+<path fill="#8f96a3" d="M486 9.5h9v9.5h-9zM315 16.625h171v2.375h-171zM121 665h1v19h-1zM265 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 46h9v3h-9zM144 46h936v3h-936z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">225</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:53</text>
+<text x="9" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Map</text>
+<text x="45" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="63" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">surface</text>
+<text x="144" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">scope</text>
+<text x="207" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">creds</text>
+<text x="954" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">0</text>
+<text x="972" y="33" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">credentials</text>
+<text x="18" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="52" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Credentials</text>
+<text x="9" y="71" textLength="594" lengthAdjust="spacingAndGlyphs" fill="#f47067">! Keychain unavailable · SS error: result not returned from SS API</text>
+<text x="9" y="90" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">Check again</text>
+<text x="126" y="90" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#737a86">+ Add</text>
+<text x="189" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#737a86">Edit</text>
+<text x="243" y="90" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#737a86">Test unlock</text>
+<text x="360" y="90" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#737a86">Delete</text>
+<text x="351" y="375" textLength="387" lengthAdjust="spacingAndGlyphs" font-weight="bold">No keychain, so credentials can't be stored</text>
+<text x="477" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">r</text>
+<text x="495" y="394" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">checks again</text>
+<text x="360" y="413" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">+ Add stays off until a keychain answers</text>
+<text x="9" y="679" textLength="99" lengthAdjust="spacingAndGlyphs">Credentials</text>
+<text x="135" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="279" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="297" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+<text x="396" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">r</text>
+<text x="414" y="679" textLength="99" lengthAdjust="spacingAndGlyphs">check again</text>
+<text x="522" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="540" y="679" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">M-V</text>
+<text x="576" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">views</text>
+<text x="630" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="648" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">F8</text>
+<text x="675" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">mode</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="1035" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

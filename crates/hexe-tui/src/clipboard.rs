@@ -159,10 +159,21 @@ impl Copied {
                 fit("via terminal (OSC 52)", "via terminal (OSC 52)"),
                 ToastLevel::Info,
             ),
-            Copied::HexeOnly => (
-                fit("hexe clipboard only", "to hexe clipboard only"),
-                ToastLevel::Success,
-            ),
+            // QA-2940: a `what` that says something about the copy
+            // (`selection (decoded view)`) keeps its words before the
+            // fallback's: the shorter suffix first, then the short form.
+            Copied::HexeOnly => {
+                let full = format!("{verb} {what} · hexe clipboard only");
+                let mid = format!("{verb} {what} · hexe only");
+                let text = if crate::ui::width(&full) <= TOAST_MAX {
+                    full
+                } else if crate::ui::width(&mid) <= TOAST_MAX {
+                    mid
+                } else {
+                    format!("{verb} to hexe clipboard only")
+                };
+                (text, ToastLevel::Success)
+            }
             Copied::TooLarge => (
                 format!("{verb} to hexe only · too big for OSC 52"),
                 ToastLevel::Warn,

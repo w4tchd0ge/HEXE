@@ -6,15 +6,15 @@ expression: app.screen()
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surf┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   3 hosts 
    Host, se┃                                                        ┃tatus Sev. 
-▸  ▶ www.ex┃  Active action on www.example:443/tcp.                 ┃           
-   ▶ 192.0.┃  Session in history: #1234 GET /account · not sent     ┃           
-   ▶ intern┃  This exact command runs:                              ┃           
-           ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w        ┃           
-           ┃    /lists/common.txt -ac -t 40 -rate 100 -of json -o   ┃           
-           ┃    $TMPDIR/hexe-job-XXXXXX/output -noninteractive      ┃           
-           ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
-           ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
-           ┃  it starts                                             ┃           
+   ▼ Open P┃  Active action on www.example:443/tcp.                 ┃           
+   ▼ www.ex┃  Session in history: #1234 GET /account · not sent     ┃           
+       22 s┃  This exact command runs:                              ┃           
+▸      443 ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w        ┃           
+   ▼ 192.0.┃    /lists/common.txt -ac -t 40 -rate 100 -of json -o   ┃           
+       25 s┃    $TMPDIR/hexe-job-XXXXXX/output -noninteractive      ┃           
+       53/u┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
+   ▼ No Ope┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
+   ▶ intern┃  it starts                                             ┃           
            ┃                                                        ┃           
            ┃  [ ] Send my session (Cookie/Authorization) with each  ┃           
            ┃      request · S                                       ┃           

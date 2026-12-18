@@ -929,6 +929,11 @@ scope → `Run <label> out of scope?` (destructive style, Cancel default,
 no letter shortcut, logged override); first run → `Run <label>?` with the
 exact command and `[ ] Don't ask again for this action in this project`
 (Space or a click ticks it; never for intrusive actions or overrides).
+The answer is kept on this machine, outside the project folder (PT-L3.0,
+`CONFIG.md`): a project copied, received or moved asks again, and a
+project that still carries answers in its `project.toml` gets one warning
+toast at its first open, `"Don't ask again" answers in project.toml are no
+longer used · tool actions ask again`.
 The approved run is queued as a job (S4, the vetted command unchanged,
 with its scope verdict and any override) with the toast `Queued
 <label> · M-Sh-J shows it` (`Queued <tool> · …` when the label does not
@@ -2391,14 +2396,19 @@ once and an install is noticed on the next open after that.
 
 ### 15.20 Launch: the ffuf command a tester expects (L5, as built)
 
+> Playtest G2 (2026-12-14): for an action with `[[actions.options]]`
+> (ffuf, the per-service nmap actions) *Edit command…* is now the typed
+> dialog of `map.md` §26; the list editor below stays for the rest.
+
 QA-192, QA-142 (and QA-145, §15.19). Evidence:
 `tools/target/tests/l5.rs` (snapshots `edit_command_{80x24,200x60}`,
 `run_ffuf_confirm_{80x24,200x60}`), `tools/target/args.rs`,
 `hexe_core::actions::tests::l5`, `hexe_core::actions::edits`.
 
-**The command.** The built-in ffuf rows run `ffuf -u {origin}/FUZZ -w
+**The command.** The built-in ffuf rows run `ffuf -u {origin}{path}FUZZ -w
 {wordlist} -ac -t 40 -rate 100 -of json -o {output_file}
--noninteractive`. `{origin}` leaves out the scheme's default port, so
+-noninteractive` (`{path}` is `/` unless the run starts from a folder,
+playtest F3, `map.md` §29; until PT-G2.3 it was `{origin}/FUZZ`). `{origin}` leaves out the scheme's default port, so
 ffuf's `Host` is `www.example`, not `www.example:443`.
 
 **The confirm** (ffuf on `www.example`, 443/tcp):

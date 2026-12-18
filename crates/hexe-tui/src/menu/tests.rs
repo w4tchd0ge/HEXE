@@ -88,6 +88,11 @@ pub(crate) fn assert_in_palette(menu: &Menu) {
         ) {
             continue;
         }
+        // The method picker's rows (playtest K1): one per method, carrying
+        // it; the palette reaches the picker (`recast.method_menu`).
+        if matches!(a, Action::RecastSetMethod(_)) {
+            continue;
+        }
         assert!(all.contains(&a), "{a:?} is not a palette action");
         assert!(a.is_bindable(), "{a:?}");
     }
@@ -851,7 +856,8 @@ fn keyboard_menu_opens_at_the_caret_with_the_first_row_selected() {
     assert_eq!(m.anchor, caret, "anchored at the caret");
     assert_eq!(app.chain(), [crate::keymap::Context::Menu]);
     // `?` is a mnemonic-less key here: trapped, nothing happens.
-    app.keys("? down down");
+    // (K1 put `Change method` under `Cast request`.)
+    app.keys("? down down down");
     assert_eq!(selected(menu(&app)).as_deref(), Some("Send to Ritual"));
     // Shift+F10 toggles it closed; Esc closes too.
     app.keys("shift+f10");
@@ -889,74 +895,6 @@ fn convert_from_the_menu_is_one_undo_step_in_the_app() {
     assert_eq!(focused_selection(&app), b"YWJj");
     app.keys("ctrl+z");
     assert_eq!(focused_selection(&app), b"abc");
-}
-
-#[test]
-fn recast_tab_strip_menu_acts_on_the_tab_under_the_pointer() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut app = recast(120, 40);
-    app.classic();
-    app.act(Action::RecastNewTab);
-    app.settle();
-    // Right-click the first tab's label.
-    let (x, y) = app.find(
-        |t| matches!(t, HitTarget::Label { press, .. } if **press == Action::RecastSelectTab(0)),
-    );
-    app.right_click(x, y);
-    let m = menu(&app);
-    assert_in_palette(m);
-    assert_eq!(
-        m.actions(),
-        [
-            Action::RecastRenameTab,
-            Action::RecastTitleRestore,
-            Action::RecastDuplicateTab,
-            Action::RecastCloseTab,
-            Action::RecastCloseOtherTabs,
-            Action::RecastReopenTab,
-            Action::RecastNewTab,
-        ]
-    );
-    assert_eq!(
-        m.item(&Action::RecastReopenTab).and_then(|i| i.disabled),
-        Some("none closed")
-    );
-    // AP6 §17: restoring a title needs one the Apprentice set.
-    assert_eq!(
-        m.item(&Action::RecastTitleRestore).and_then(|i| i.disabled),
-        Some("not named by the Apprentice")
-    );
-    // "Close other tabs" closes the blank second tab, keeping the first.
-    let close = row_cell(&app, 0, "Close other tabs");
-    app.click(close.0, close.1);
-    assert!(
-        app.toast().starts_with("Closed 1 Recast tab"),
-        "{}",
-        app.toast()
-    );
-    let label = HitTarget::Label {
-        press: Box::new(Action::RecastSelectTab(0)),
-        double: Box::new(Action::RecastRenameTab),
-        middle: Box::new(Action::RecastCloseTabAt(0)),
-    };
-    let m = app.state.active_tool().and_then(|t| {
-        t.context_menu(&MenuTarget::Pointer(MouseAt {
-            column: x,
-            row: y,
-            target: Some(label),
-            mods: Mods::NONE,
-        }))
-    });
-    let m = m.unwrap_or_else(|| panic!("tab menu"));
-    assert_eq!(
-        m.item(&Action::RecastCloseOtherTabs)
-            .and_then(|i| i.disabled),
-        Some("only tab")
-    );
-    assert_eq!(
-        m.item(&Action::RecastReopenTab).and_then(|i| i.disabled),
-        None
-    );
 }
 
 #[test]

@@ -68,12 +68,26 @@ impl PendingNode {
     }
 }
 
+/// A collapsed host group's header selected (playtest H1): the line names
+/// the key that opens it (a header has no card, `map.md` §24).
+const GROUP_CLOSED_HINTS: &[Hint] = &[Hint::new(
+    crate::action::Action::Target(super::actions::TargetCmd::Expand),
+    "expand group",
+)
+.kept()];
+
+/// An open host group's header selected: the key that closes it.
+const GROUP_OPEN_HINTS: &[Hint] = &[Hint::new(
+    crate::action::Action::Target(super::actions::TargetCmd::Collapse),
+    "collapse group",
+)
+.kept()];
+
 impl Target {
     /// True while the lens shell shows the surface view: Site map, Services
     /// and Graph are its `surface` view (`map.md` §1).
     pub(super) fn surface_on(&self) -> bool {
-        self.lens
-            && matches!(self.view, View::SiteMap | View::Services | View::Graph)
+        matches!(self.view, View::SiteMap | View::Services | View::Graph)
             && self.services.urls.is_none()
     }
 
@@ -81,6 +95,49 @@ impl Target {
     #[cfg(test)]
     pub(super) fn surface_refresh(&mut self) {
         self.surface_rebuild(None, None);
+    }
+
+    /// Rebuilds the surface rows here with every node open (Expand all,
+    /// built without an engine; tests).
+    #[cfg(test)]
+    pub(super) fn surface_open_all(&mut self) {
+        self.surface_refresh();
+        // `*` on every host row in turn (it opens what is below the
+        // selected row); the selection is put back on its key.
+        let keep = self.surface.selected_row().and_then(|r| r.key.clone());
+        let hosts: Vec<_> = self
+            .surface
+            .rows()
+            .iter()
+            .filter(|r| r.host)
+            .filter_map(|r| r.key.clone())
+            .collect();
+        for key in hosts {
+            let Some(i) = self
+                .surface
+                .rows()
+                .iter()
+                .position(|r| r.key.as_ref() == Some(&key))
+            else {
+                continue;
+            };
+            self.surface.select(i);
+            if let Some(job) = self
+                .surface
+                .expand_all_job(snapshot(&self.tree, &self.services))
+            {
+                let l = self.surface.build_inline(job);
+                self.surface_landed(l, None, None);
+            }
+        }
+        if let Some(i) = keep.and_then(|k| {
+            self.surface
+                .rows()
+                .iter()
+                .position(|r| r.key.as_ref() == Some(&k))
+        }) {
+            self.surface.select(i);
+        }
     }
 
     /// Asks for the surface rows again: off the UI thread with an engine
@@ -141,8 +198,11 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        let from_browser = self.from_browser.take();
         if let Some(key) = self.pivot_tree_key(&node) {
             if self.surface.reveal(key) {
+                // Still on its way: the browser's host waits with it.
+                self.from_browser = from_browser;
                 // An ancestor opened: the row is selected once it lands.
                 self.pending_node = Some(PendingNode {
                     node,
@@ -163,6 +223,14 @@ impl Target {
             return;
         }
         match node {
+            // BX3: a host HEXE's browser asked for that the Map does not
+            // have: the Map stays unmoved and says so (nothing is created).
+            NodeId::Host(h) if from_browser.as_deref() == Some(h.as_str()) => {
+                cx.toast(
+                    crate::glass::jump_toast("Map", Some(&h), crate::glass::NOT_MAPPED),
+                    ToastLevel::Info,
+                );
+            }
             NodeId::Host(h) | NodeId::Service { host: h, .. } => {
                 self.pivot_missed = true;
                 cx.toast(
@@ -207,6 +275,7 @@ impl Target {
                 if !self.surface.has_row(&key) {
                     self.surface.reveal(key);
                     self.pivot_missed = true;
+                    self.from_browser = None;
                     cx.toast(
                         "That row is not on the Map · a filter may hide it",
                         ToastLevel::Info,
@@ -332,17 +401,11 @@ impl Target {
                 self.services.pin(Some(asset.map(SvcKey::Service)));
                 self.view = View::SiteMap;
             }
-            RowKind::More(_) | RowKind::Full => {
+            RowKind::Group(_) | RowKind::More(_) | RowKind::Full => {
                 self.tree.pin(Some(None));
                 self.services.pin(Some(None));
             }
         }
-    }
-
-    /// Unpins both selections (the classic shell's views read their own).
-    pub(super) fn unpin(&mut self) {
-        self.tree.pin(None);
-        self.services.pin(None);
     }
 
     /// True when the card slot is on screen (beside the tree, as the peek or
@@ -395,6 +458,15 @@ impl Target {
             }
             TargetCmd::MapRevealValue | TargetCmd::MapRevealAt(_) => self.card_reveal(cmd, cx),
             TargetCmd::MapCopyCertName => self.copy_cert_name(cx),
+            TargetCmd::MapFindSubdomains => self.find_subdomains(cx),
+            TargetCmd::MapRemove => {
+                self.focus_tree();
+                self.map_remove(cx);
+            }
+            TargetCmd::MapRestore => self.map_restore(api, cx),
+            TargetCmd::MapRemoveMatching => self.open_remove_form(api),
+            TargetCmd::MapRestoreRemoved => self.list_removals(api, cx),
+            TargetCmd::MapLiftRemoval(at) => self.lift_removals(at, api, cx),
             TargetCmd::MapCardRetry => self.card_retry(api),
             TargetCmd::Expand | TargetCmd::ServicesExpand => {
                 if self.surface.expand() {
@@ -558,7 +630,7 @@ impl Target {
                 .get(hi)
                 .and_then(|h| h.services.get(si))
                 .is_some_and(|s| s.asset.is_some()),
-            RowKind::More(_) | RowKind::Full => {
+            RowKind::Group(_) | RowKind::More(_) | RowKind::Full => {
                 return Some("Select a host, service or path first")
             }
         };
@@ -570,29 +642,48 @@ impl Target {
     /// With `open_run` (the `→ run a tool on …` pivot) a service's Run list
     /// opens too, or its reason is toasted.
     fn surface_run(&mut self, open_run: bool, cx: &mut ToolCx) {
-        self.sync_pins();
-        if let Some(why) = self.surface_run_blocked() {
-            cx.toast(why, ToastLevel::Info);
-            return;
-        }
-        // The Services menu of the pinned host or service, built as the
-        // classic Services view builds it (the pin stays, so a Run row
-        // still fires at this service after a rebuild, QA-2206).
-        let back = self.view;
-        self.view = View::Services;
         let api = super::api_of(cx);
-        self.menu_refresh(api.as_ref().map(|a| a as &dyn TargetApi));
-        let mut m = self.services_menu();
-        self.view = back;
-        m.chain = self.surface_chain(self.surface_panes.focus());
-        m.target = Some(crate::menu::MenuTarget::Keyboard);
-        m.select_first();
+        let m = self.surface_run_menu(api.as_ref().map(|a| a as &dyn TargetApi));
+        let mut m = match m {
+            Ok(m) => m,
+            Err(why) => {
+                cx.toast(why, ToastLevel::Info);
+                return;
+            }
+        };
         if open_run {
             m.open_submenu("Run");
         }
         cx.request(AppRequest::OpenOverlay(Box::new(
             crate::app::Overlay::Menu(m),
         )));
+    }
+
+    /// The menu `r` opens on the selected row: the Services menu of the
+    /// pinned host or service, built as the Services view builds it (the
+    /// pin stays, so a Run row still fires at this service after a rebuild,
+    /// QA-2206), or why there is none.
+    pub(super) fn surface_run_menu(
+        &mut self,
+        api: Option<&dyn TargetApi>,
+    ) -> Result<Menu, &'static str> {
+        self.sync_pins();
+        if let Some(why) = self.surface_run_blocked() {
+            return Err(why);
+        }
+        // The pinned service's observations and job results: the menu's
+        // Replay hits and finding rows read them (ST0.c: the Map never
+        // loaded them, so those rows said loading).
+        self.services.sync_selected(api);
+        let back = self.view;
+        self.view = View::Services;
+        self.menu_refresh(api);
+        let mut m = self.services_menu();
+        self.view = back;
+        m.chain = self.surface_chain(self.surface_panes.focus());
+        m.target = Some(crate::menu::MenuTarget::Keyboard);
+        m.select_first();
+        Ok(m)
     }
 
     /// The history filter of a row's requests (QA-2222: the one builder,
@@ -629,7 +720,7 @@ impl Target {
                     Some(at.path.as_str()),
                 )
             }),
-            RowKind::More(_) | RowKind::Full => None,
+            RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
         }?;
         if hosts.is_empty() {
             return None;
@@ -1053,8 +1144,12 @@ impl Target {
         let now = cx.now();
         match notice {
             // A pending row's end changes its counts too (CQ-5).
+            // Not before the tab was first drawn (`drawn`): its first
+            // frame builds the rows.
             EngineNotice::HistoryAdded { .. } | EngineNotice::HistoryUpdated { .. } => {
-                self.surface.touch(now);
+                if self.drawn {
+                    self.surface.touch(now);
+                }
             }
             EngineNotice::FindingsChanged(_) | EngineNotice::FindingsResync => {
                 self.surface.findings_changed(now);
@@ -1092,6 +1187,7 @@ impl Target {
                 self.surface.want_extras(api);
                 self.card_invalidate();
             }
+            EngineNotice::Sitemap { .. } if !self.drawn => {}
             EngineNotice::Sitemap { .. } => self.surface_rebuild(api, Some(cx)),
             EngineNotice::ScopeChanged
             | EngineNotice::Assets { .. }
@@ -1162,8 +1258,46 @@ impl Target {
         if self.surface_panes.focus() == SURF_CARD {
             return self.card_hints();
         }
+        // ST0 (U6): with no host there is nothing to open or peek; the
+        // empty Map offers what fills it (`n scan · i import`).
+        if self.surface.host_count() == 0 {
+            return super::EMPTY_SERVICE_HINTS;
+        }
+        // QA H1: on a group header the line names what Enter does to it.
+        if let Some(r) = self
+            .surface
+            .selected_row()
+            .filter(|r| matches!(r.kind, RowKind::Group(_)))
+        {
+            return if r.expanded {
+                GROUP_OPEN_HINTS
+            } else {
+                GROUP_CLOSED_HINTS
+            };
+        }
+        // ST0.d (QA-2776): while a batch runs, `stop batch` leads.
+        if self.batch.running_tool().is_some() {
+            return match (self.level.has_exchange(), self.surface.peek) {
+                (true, _) => super::SURFACE_BATCH_HINTS,
+                (false, true) => super::SURFACE_BATCH_PEEK_HINTS,
+                (false, false) => super::SURFACE_BATCH_NARROW_HINTS,
+            };
+        }
         // QA-2226: `run` is not advertised where it cannot run.
         let run = self.surface_run_blocked().is_none();
+        // ST0.d (QA-2776): a service whose results can make a finding
+        // offers it (its results are scanned, so `run` is offered too).
+        let service = self
+            .surface
+            .selected_row()
+            .is_some_and(|r| matches!(r.kind, RowKind::Service(..)));
+        if service && run && crate::tools::Sources::finding_source(self).is_ok() {
+            return match (self.level.has_exchange(), self.surface.peek) {
+                (true, _) => super::SURFACE_TREE_FINDING_HINTS,
+                (false, true) => super::SURFACE_PEEK_FINDING_HINTS,
+                (false, false) => super::SURFACE_NARROW_FINDING_HINTS,
+            };
+        }
         // UA2 (MAP-05): a path with requests leads with its pivots.
         let path = self
             .surface
@@ -1224,7 +1358,7 @@ impl Target {
                     path,
                 })
             }
-            RowKind::More(_) | RowKind::Full => None,
+            RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
         }
     }
 
@@ -1273,6 +1407,17 @@ impl Target {
         let row = self.surface.selected_row()?;
         if matches!(row.kind, RowKind::More(_) | RowKind::Full) {
             return None;
+        }
+        // Playtest H1: a group header opens and closes, nothing else.
+        if let RowKind::Group(_) = row.kind {
+            let (cmd, label) = if row.expanded {
+                (TargetCmd::Collapse, "Collapse group")
+            } else {
+                (TargetCmd::Expand, "Expand group")
+            };
+            return Some(Menu::new(vec![Item::new(Action::Target(cmd))
+                .label(label)
+                .into()]));
         }
         let remove = match self.removable(self.scope()) {
             Ok(_) => None,
@@ -1340,6 +1485,30 @@ impl Target {
                     .into(),
             );
         }
+        // Playtest J1: remove the row (asks), and the one undo.
+        entries.push(Entry::Separator);
+        // One row for the three (the menu is long at 80×24).
+        entries.push(
+            crate::menu::Submenu::new(
+                super::remove::MENU_GROUP,
+                vec![
+                    Item::new(Action::Target(TargetCmd::MapRemove))
+                        .label(super::remove::MENU_REMOVE)
+                        .into(),
+                    Item::new(Action::Target(TargetCmd::MapRemoveMatching))
+                        .label(super::remove::MENU_REMOVE_MATCHING)
+                        .into(),
+                    Item::new(Action::Target(TargetCmd::MapRestore))
+                        .label(super::remove::MENU_RESTORE)
+                        .enabled_if(self.can_restore, super::remove::NOTHING_TO_RESTORE)
+                        .into(),
+                    Item::new(Action::Target(TargetCmd::MapRestoreRemoved))
+                        .label(super::remove::MENU_RESTORE_REMOVED)
+                        .into(),
+                ],
+            )
+            .into(),
+        );
         entries.push(Entry::Separator);
         entries.push(
             Item::new(Action::Target(TargetCmd::ExpandAll))
@@ -1352,9 +1521,17 @@ impl Target {
                 .label("Collapse the whole map")
                 .into(),
         );
+        // ST0.d (QA-2776): any service with discovered URLs offers them
+        // (an SMB service's ffuf hits too), an HTTP one always.
         if let RowKind::Service(..) = row.kind {
             if let (Some(_), Some(s)) = self.services.selection() {
-                if super::services::text::is_http(s) {
+                // The card says so before the service's results load.
+                let urls = self.card.lists_urls()
+                    || self
+                        .services
+                        .results(s.id)
+                        .is_some_and(|r| !r.urls.is_empty());
+                if urls || super::services::text::is_http(s) {
                     entries.push(
                         Item::new(Action::Target(TargetCmd::UrlsOpen))
                             .label("Show discovered URLs")

@@ -84,23 +84,42 @@ fn the_anchor_cluster_never_moves_and_never_halts() {
         app.state.set_apprentice_snapshot(ready());
         app.state.dirty = true;
         app.settle();
+        // QA-2757 (ST0 ruling): below 100 columns `^G go to` gives way to
+        // the pane's own hints where that shows more of them, so there
+        // `^P palette` and the menu are the fixed anchors (their cells
+        // never move); from 100 all three are.
+        let fixed = |v: Vec<(u16, u16)>| -> Vec<(u16, u16)> {
+            v.into_iter().skip(usize::from(w < 100)).collect()
+        };
         let first = anchors(&app);
         assert!(
-            first.iter().take(2).all(|(_, w)| *w > 0),
+            fixed(first.clone()).iter().take(2).all(|(_, w)| *w > 0),
             "{w}x{h}: {first:?}"
         );
         app.request(AppRequest::Toast("Saved".into(), ToastLevel::Info));
         app.settle();
-        assert_eq!(anchors(&app), first, "{w}x{h}: beside a toast");
+        assert_eq!(
+            fixed(anchors(&app)),
+            fixed(first.clone()),
+            "{w}x{h}: beside a toast"
+        );
         app.state.toast = None;
         app.state.progress = Some("Recording the example session…".into());
         app.state.dirty = true;
         app.settle();
-        assert_eq!(anchors(&app), first, "{w}x{h}: beside progress");
+        assert_eq!(
+            fixed(anchors(&app)),
+            fixed(first.clone()),
+            "{w}x{h}: beside progress"
+        );
         app.state.progress = None;
         app.keys("ctrl+shift+a");
         assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
-        assert_eq!(anchors(&app), first, "{w}x{h}: the window open");
+        assert_eq!(
+            fixed(anchors(&app)),
+            fixed(first.clone()),
+            "{w}x{h}: the window open"
+        );
         // The palette cell opens the palette, never halts.
         let (x, _) = first[1];
         app.click(x, h - 1);

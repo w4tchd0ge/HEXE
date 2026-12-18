@@ -1,0 +1,249 @@
+# Scenes for docs/site/guides/proxy/ (prefix proxy-).
+
+[[scene]]
+name = "proxy-traffic"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+]
+
+[[scene]]
+name = "proxy-held"
+steps = [
+  { keys = "ctrl+t" },
+  { keys = "ctrl+shift+i" },
+  { wait_for = "Intercept is on" },
+  { tick = 6000 },
+  { shot = "proxy-held-3" },
+  { click = "[ Responses off ]" },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "proxy-held-4" },
+  { keys = "ctrl+t" },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "proxy-held-5" },
+]
+
+[[scene]]
+name = "proxy-setup"
+size = [160, 40]
+steps = [
+  { keys = "g" },
+]
+
+[[scene]]
+name = "proxy-walk"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "First-run walkthrough" },
+  { keys = "enter" },
+  { wait_for = "1 of 4" },
+  { keys = "enter" },
+  { wait_for = "Your terminal" },
+  { keys = "esc" },
+  { wait_for = "Your colours" },
+  { keys = "esc" },
+  { wait_for = "2 of 4" },
+  { tick = 6000 },
+  { shot = "proxy-walk-2" },
+  { keys = "3" },
+  { wait_for = "3 of 4" },
+  { shot = "proxy-walk-3" },
+  { keys = "4" },
+  { wait_for = "4 of 4" },
+  { shot = "proxy-walk-4" },
+]
+
+[[scene]]
+name = "proxy-settings"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+]
+
+[[scene]]
+name = "proxy-restart"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Restart proxy" },
+  { shot = "proxy-restart-1" },
+]
+
+[[scene]]
+name = "proxy-ca-debian"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "First-run walkthrough" },
+  { keys = "enter" },
+  { wait_for = "1 of 4" },
+  { keys = "enter" },
+  { wait_for = "Your terminal" },
+  { keys = "esc" },
+  { wait_for = "Your colours" },
+  { keys = "esc" },
+  { wait_for = "2 of 4" },
+  { keys = "tab tab" },
+  { tick = 6000 },
+]
+
+[[scene]]
+name = "proxy-peek"
+size = [96, 36]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "v" },
+  { wait = 300 },
+]
+
+[[scene]]
+name = "proxy-views"
+steps = [
+  { keys = "alt+v" },
+  { wait = 300 },
+]
+
+[[scene]]
+name = "proxy-columns"
+steps = [
+  { keys = "shift+f6" },
+  { wait = 300 },
+]
+
+[[scene]]
+name = "proxy-filter"
+steps = [
+  { keys = "/" },
+  { type = "users" },
+  { keys = "enter" },
+  { wait = 500 },
+]
+
+[[scene]]
+name = "proxy-chips"
+steps = [
+  { click = "4xx" },
+  { wait = 500 },
+]
+
+[[scene]]
+name = "proxy-exchange"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "enter" },
+  { wait_for = "‹ back" },
+]
+
+[[scene]]
+name = "proxy-logger"
+size = [140, 36]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { keys = "ctrl+g t" },
+  { keys = "alt+v" },
+  { keys = "home enter" },
+  { wait = 500 },
+  { keys = "g" },
+  { tick = 6000 },
+  { shot = "proxy-logger" },
+  { keys = "/" },
+  { type = "source:recast" },
+  { keys = "enter" },
+  { wait = 500 },
+  { tick = 6000 },
+  { shot = "proxy-logger-filter" },
+]
+
+[[scene]]
+name = "proxy-websockets"
+steps = [
+  { keys = "ctrl+shift+w" },
+  { wait = 500 },
+]
+
+[[scene]]
+name = "proxy-render"
+steps = [
+  { keys = "G" },
+  { keys = "enter" },
+  { wait_for = "‹ back" },
+  { keys = "ctrl+shift+e" },
+  { wait = 1500 },
+  { shot = "proxy-render" },
+  { keys = "alt+n" },
+  { wait = 1500 },
+  { shot = "proxy-render-source" },
+]
+
+[[scene]]
+name = "proxy-hex"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "enter" },
+  { wait_for = "‹ back" },
+  { click = "hex", nth = 2 },
+  { wait = 500 },
+]
+
+[[scene]]
+name = "proxy-scry"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "shift+f12" },
+  { keys = "k" },
+  { keys = "ctrl+f12" },
+  { wait = 1500 },
+  { tick = 6000 },
+]
+
+[[scene]]
+name = "proxy-scope-rules"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "alt+v" },
+  { keys = "down enter" },
+  { wait = 500 },
+  { shot = "proxy-scope" },
+  { keys = "a" },
+  { wait = 300 },
+  { type = "*.shop.example" },
+  { shot = "proxy-scope-add" },
+  { keys = "enter" },
+  { wait = 500 },
+  { tick = 6000 },
+  { shot = "proxy-scope-added" },
+]
+
+[[scene]]
+name = "proxy-mark"
+size = [140, 36]
+steps = [
+  { keys = "g j j j j j j j j j j j j" },
+  { keys = "h h" },
+  { keys = "c" },
+  { type = "access check: other user" },
+  { keys = "enter" },
+  { keys = "k" },
+  { keys = "h" },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "proxy-mark-1" },
+  { keys = "f8" },
+  { wait = 300 },
+  { shot = "proxy-mark-2" },
+]
+
+[[scene]]
+name = "proxy-browser"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "HEXE's browser" },
+  { wait_for = "Open HEXE's browser" },
+  { shot = "proxy-browser-palette" },
+]

@@ -1,5 +1,5 @@
 # Proposal L4 — opt-in, anonymised performance statistics
-Status: approved except decision 1 (open), 2026-12-13 (user: all as recommended; decision 1 has no recommendation and is not decided). No code. Playtest item L4 and question Q1
+Status: approved 2026-12-13 (user: all as recommended; decision 1 yes and decision 4 changed by the user's own words the same day, see §Decisions). No code. Playtest item L4 and question Q1
 (`docs/playtest-2026-12.md`). Built on the counters of L5 (`playtest-L5-dev-mode.md`).
 
 **This reverses a written decision.** `docs/BUILD_PROMPT.md` §15 says "No telemetry", and
@@ -156,7 +156,7 @@ Any statistic about targets, traffic content or findings content.
 
 ## 8. Decisions for you
 1. Lift "No telemetry" and replace it with the guarantee at the top? yes / no.
-   → NOT decided in the playtest session; build blocked until the user answers
+   → decided 2026-12-13 (user): yes. "No telemetry" is replaced by: statistics exist, are off by default, are opt-in only, and HEXE never sends them.
 2. Sending: (a) by hand only, HEXE never connects (**recommended**); (b) also an explicit
    `hexe stats send`; (c) also a periodic upload (not recommended).
    → decided: (a) by hand only, HEXE never connects (step S4 is not built).
@@ -165,7 +165,7 @@ Any statistic about targets, traffic content or findings content.
    → decided: (a) none.
 4. Ask at first start: (a) one card, default No, never again after a no (**recommended**,
    as asked); (b) Settings only, never asked.
-   → decided: (a) one card, default No, never again after a no.
+   → decided 2026-12-13 (user, replaces the recommendation): NO yes/no card. The first start shows a notice only: HEXE respects the user's privacy, statistics are off, and the switch is in Settings. The only place to turn them on is Settings, so that nobody turns them on by accident.
 5. Local retention 12 weeks? **Recommended: yes.** → decided: yes, 12 weeks.
 6. Keep the list to performance only (no feature-use counts)? **Recommended: yes.**
    → decided: yes, performance only.

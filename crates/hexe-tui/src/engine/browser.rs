@@ -19,13 +19,24 @@
 //! The listener's exchanges go into the main proxy channel (history, the
 //! UI, intercept see them as proxy rows tagged with its port); its upstream
 //! errors are recorded here, tagged the same way.
+//!
+//! **Hexglass** (`docs/design/hexglass.md` §4, §5): with `[browser] extension`
+//! on, the plan also starts the bridge (a fresh secret per launch, loopback,
+//! [`super::bridge`]) beside the listener, writes the extension and
+//! `bridge.json` into the profile, and names the bridge's port on the bypass
+//! list and in HEXE's own ports the listener refuses. The bridge lives
+//! exactly as long as the listener: a dropped or cancelled plan drops it, and
+//! it is shut down when the browser is gone.
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use hexe_core::browser::launch::{self, LaunchPlan, PlanInput};
+use hexe_core::bridge::auth::Secret;
+use hexe_core::bridge::server::{BridgeConfig, BridgeListener};
+use hexe_core::browser::extension::{self, EXTENSION_ID};
+use hexe_core::browser::launch::{self, BridgeSeed, LaunchPlan, PlanInput};
 use hexe_core::browser::listener::{ListenerOptions, ManagedListener, FIRST_EXCHANGE_ID};
 use hexe_core::browser::locate::{self, Env, Unavailable};
 use hexe_core::browser::policy::{BrowserStats, LandingInfo, OwnListeners, Refusal};
@@ -62,10 +73,15 @@ pub struct BrowserPlanView {
     pub trust: String,
     /// `Outside scope` line.
     pub scope: String,
+    /// `Extension` line: Hexglass and its control channel, or why not.
+    pub extension: String,
     /// Warning lines.
     pub warnings: Vec<String>,
     /// The exact argv, shell-quoted.
     pub argv: String,
+    /// The argv with Hexglass's flags taken out as one group (the confirm
+    /// dialog draws it as one expandable token; `docs/ux/browser.md`).
+    pub grouped: hexe_core::browser::args::GroupedArgv,
 }
 
 /// A running browser's numbers (the Jobs strip).
@@ -140,6 +156,14 @@ pub(super) struct BrowserSlot {
     settings: StdMutex<BrowserSettings>,
     /// The running browser's listener, for hot reloads.
     pub(super) live: StdMutex<Option<Arc<ManagedListener>>>,
+    /// The running browser's Hexglass bridge address (one of HEXE's own
+    /// listeners while it runs).
+    live_bridge: StdMutex<Option<SocketAddr>>,
+    /// The Chrome shortcuts the waiting plan wrote into the manifest.
+    planned_shortcuts: StdMutex<Option<hexe_core::browser::extension::Shortcuts>>,
+    /// Tests: the environment a plan sees (a fake browser on `PATH`).
+    #[cfg(test)]
+    env: StdMutex<Option<Env>>,
 }
 
 #[derive(Default)]
@@ -153,6 +177,8 @@ enum State {
         plan: Box<LaunchPlan>,
         listener: ManagedListener,
         stats: Arc<BrowserStats>,
+        /// Hexglass's bridge (dropped with the plan).
+        bridge: Option<BridgeListener>,
     },
     Running {
         close: Option<oneshot::Sender<()>>,
@@ -177,10 +203,39 @@ impl BrowserSlot {
             .and_then(|l| l.local_addr())
     }
 
+    /// The running browser's Hexglass bridge address.
+    pub(super) fn live_bridge_addr(&self) -> Option<SocketAddr> {
+        *self
+            .live_bridge
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn set_live_bridge(&self, addr: Option<SocketAddr>) {
+        *self
+            .live_bridge
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = addr;
+    }
+
     /// Tests: stands in a running browser's listener.
     #[cfg(test)]
     pub(super) fn set_live_for_test(&self, l: Option<Arc<ManagedListener>>) {
         *self.live.lock().unwrap_or_else(PoisonError::into_inner) = l;
+    }
+
+    /// The environment a plan and a probe see.
+    fn env(&self) -> Env {
+        #[cfg(test)]
+        if let Some(env) = self
+            .env
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+        {
+            return env;
+        }
+        Env::current()
     }
 
     /// `[browser]` as last configured.
@@ -202,11 +257,50 @@ impl BrowserSlot {
                 }
                 let _ = tokio::time::timeout(bound, task).await;
             }
-            State::Planned { listener, .. } => listener.shutdown().await,
+            State::Planned {
+                plan,
+                listener,
+                bridge,
+                ..
+            } => close_planned(self, Some(&plan), listener, bridge).await,
             State::Idle | State::Planning => {}
         }
         // Project close: throwaway profiles a crash left behind go too.
         sweep_orphans().await;
+    }
+}
+
+/// An [`EngineHandle`] over `inner`.
+fn handle_of(inner: &Arc<Inner>) -> EngineHandle {
+    EngineHandle {
+        inner: inner.clone(),
+    }
+}
+
+/// Closes a plan's listener and bridge (the plan was cancelled, replaced or
+/// failed): the bridge leaves HEXE's own listeners, and `bridge.json` with
+/// its now dead secret is removed from the profile.
+async fn close_planned(
+    slot: &BrowserSlot,
+    plan: Option<&LaunchPlan>,
+    listener: ManagedListener,
+    bridge: Option<BridgeListener>,
+) {
+    if let Some(b) = bridge {
+        slot.set_live_bridge(None);
+        b.shutdown().await;
+    }
+    listener.shutdown().await;
+    if let Some(plan) = plan {
+        remove_bridge_file(plan.profile.path.clone()).await;
+    }
+}
+
+/// Removes `bridge.json` from `profile` (blocking pool; logged on failure).
+async fn remove_bridge_file(profile: std::path::PathBuf) {
+    let done = tokio::task::spawn_blocking(move || extension::remove_bridge_file(&profile)).await;
+    if let Ok(Err(e)) = done {
+        tracing::warn!(error = %e, "could not remove Hexglass's bridge.json");
     }
 }
 
@@ -225,7 +319,8 @@ pub(super) async fn sweep_orphans() {
 }
 
 /// HEXE's other listeners the managed listener refuses (QA-1770): the main
-/// proxy (configured and bound) and the MCP server (bound or default).
+/// proxy (configured and bound), the MCP server (bound or default) and, while
+/// the browser runs, Hexglass's bridge.
 async fn other_listeners(inner: &Arc<Inner>) -> Vec<SocketAddr> {
     let handle = EngineHandle {
         inner: inner.clone(),
@@ -271,8 +366,9 @@ impl EngineHandle {
         let inner = self.inner.clone();
         tokio::spawn(async move {
             let settings = inner.browser.settings();
+            let env = inner.browser.env();
             let found = tokio::task::spawn_blocking(move || {
-                locate::locate(&settings.binary, &Env::current())
+                locate::locate(&settings.binary, &env)
                     .map(|_| ())
                     .map_err(|why| offer_reason(&why))
             })
@@ -315,9 +411,15 @@ impl EngineHandle {
         tokio::spawn(async move {
             let mut state = inner.browser.state.lock().await;
             if matches!(&*state, State::Planned { id: p, .. } if *p == id) {
-                if let State::Planned { listener, .. } = std::mem::take(&mut *state) {
+                if let State::Planned {
+                    plan,
+                    listener,
+                    bridge,
+                    ..
+                } = std::mem::take(&mut *state)
+                {
                     drop(state);
-                    listener.shutdown().await;
+                    close_planned(&inner.browser, Some(&plan), listener, bridge).await;
                 }
             }
         });
@@ -381,8 +483,14 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
             State::Running { .. } => return BrowserNotice::AlreadyOpen,
             // A plan already waiting (or being made) is replaced.
             State::Planned { .. } => {
-                if let State::Planned { listener, .. } = std::mem::take(&mut *state) {
-                    listener.shutdown().await;
+                if let State::Planned {
+                    plan,
+                    listener,
+                    bridge,
+                    ..
+                } = std::mem::take(&mut *state)
+                {
+                    close_planned(&inner.browser, Some(&plan), listener, bridge).await;
                 }
             }
             State::Planning => return BrowserNotice::AlreadyOpen,
@@ -393,7 +501,7 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
     let result = build_plan(inner).await;
     let mut state = inner.browser.state.lock().await;
     match result {
-        Ok((plan, listener)) => {
+        Ok((plan, listener, bridge)) => {
             let id = inner.browser.next.fetch_add(1, Ordering::Relaxed) + 1;
             let view = BrowserPlanView {
                 id,
@@ -402,15 +510,23 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
                 profile: plan.profile_line(),
                 trust: plan.trust.clone(),
                 scope: plan.scope.clone(),
+                extension: plan.extension.clone(),
                 warnings: plan.warnings.clone(),
                 argv: plan.argv_display(),
+                grouped: plan.argv_grouped(),
             };
             let stats = listener.stats();
+            // HEXE's own from now on: the Apprentice refuses it while the
+            // dialog waits, not only once the browser runs.
+            inner
+                .browser
+                .set_live_bridge(bridge.as_ref().map(BridgeListener::local_addr));
             *state = State::Planned {
                 id,
                 plan: Box::new(plan),
                 listener,
                 stats,
+                bridge,
             };
             BrowserNotice::Planned(Box::new(view))
         }
@@ -439,7 +555,42 @@ fn project_name(dir: &ProjectDir) -> String {
     })
 }
 
-async fn build_plan(inner: &Arc<Inner>) -> Result<(LaunchPlan, ManagedListener), String> {
+/// A plan, its listener and (when Hexglass loads) its bridge.
+type Built = (LaunchPlan, ManagedListener, Option<BridgeListener>);
+
+/// Starts Hexglass's bridge for the project named `project`, with a fresh
+/// secret. `None` (logged) when it cannot start: the browser then launches
+/// without the extension and the plan says so.
+async fn start_bridge(inner: &Arc<Inner>, project: String) -> Option<(BridgeListener, Secret)> {
+    let secret = match Secret::generate() {
+        Ok(s) => s,
+        Err(e) => {
+            tracing::warn!(error = %e, "Hexglass bridge: no secret");
+            return None;
+        }
+    };
+    let handle = EngineHandle {
+        inner: inner.clone(),
+    };
+    let config = BridgeConfig {
+        secret: secret.clone(),
+        extension_id: EXTENSION_ID.to_owned(),
+    };
+    inner.bridge.launched(&project, None);
+    match super::bridge::start(handle, project, config).await {
+        Ok(b) => {
+            // Late answers (the operator's scope decision) go to this one.
+            inner.bridge.set_pusher(Some(b.pusher()));
+            Some((b, secret))
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "Hexglass bridge did not start");
+            None
+        }
+    }
+}
+
+async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
     let Some(dir) = project_dir(inner) else {
         return Err("No project directory · HEXE's browser keeps its CA in the project".to_owned());
     };
@@ -451,9 +602,16 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<(LaunchPlan, ManagedListener),
     .await
     .map_err(|e| format!("CA task failed: {e}"))?
     .map_err(|e| format!("The project CA is unavailable: {e}"))?;
+    let bridge = if settings.extension {
+        start_bridge(inner, project.clone()).await
+    } else {
+        None
+    };
     let (tx, rx) = mpsc::unbounded_channel();
     let own = OwnListeners::default();
-    own.set(other_listeners(inner).await);
+    let mut others = other_listeners(inner).await;
+    others.extend(bridge.as_ref().map(|(b, _)| b.local_addr()));
+    own.set(others);
     let listener = ManagedListener::start(
         ca.clone(),
         inner.scope.clone(),
@@ -475,12 +633,29 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<(LaunchPlan, ManagedListener),
     )
     .await
     .map_err(|e| format!("HEXE's browser listener did not start: {e}"))?;
+    let (bridge, seed) = match bridge {
+        Some((b, secret)) => {
+            let shortcuts = inner.bridge.shortcuts();
+            *inner
+                .browser
+                .planned_shortcuts
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = Some(shortcuts.clone());
+            let seed = BridgeSeed {
+                port: b.local_addr().port(),
+                secret,
+                shortcuts,
+            };
+            (Some(b), Some(seed))
+        }
+        None => (None, None),
+    };
     tokio::spawn(forward_events(inner.clone(), listener.port(), rx));
     let scope = inner.scope.get();
     let input = PlanInput {
         settings,
         project: dir,
-        env: Env::current(),
+        env: inner.browser.env(),
         port: listener.port(),
         pin: trust::pin(&ca),
         ca_name: ca.common_name().to_owned(),
@@ -489,11 +664,22 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<(LaunchPlan, ManagedListener),
         exclude_rules: scope.exclude.iter().filter(|r| r.enabled).count(),
         start_url: String::new(),
         upstream_unverified: !inner.options.upstream_tls_verify,
+        bridge: seed,
     };
     match launch::plan(input).await {
-        Ok(plan) => Ok((plan, listener)),
+        Ok(plan) => {
+            // Not loaded (off, Google Chrome, not written): no bridge either.
+            let bridge = match bridge {
+                Some(b) if !plan.extension_loaded => {
+                    b.shutdown().await;
+                    None
+                }
+                b => b,
+            };
+            Ok((plan, listener, bridge))
+        }
         Err(why) => {
-            listener.shutdown().await;
+            close_planned(&inner.browser, None, listener, bridge).await;
             Err(why)
         }
     }
@@ -541,6 +727,7 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         plan,
         listener,
         stats,
+        bridge,
         ..
     } = std::mem::take(&mut *state)
     else {
@@ -552,7 +739,7 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         Ok(r) => r,
         Err(e) => {
             drop(state);
-            listener.shutdown().await;
+            close_planned(&inner.browser, Some(&plan), listener, bridge).await;
             return Some(BrowserNotice::Unavailable(format!(
                 "The browser did not start: {e}"
             )));
@@ -565,6 +752,21 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         .live
         .lock()
         .unwrap_or_else(PoisonError::into_inner) = Some(listener.clone());
+    inner
+        .browser
+        .set_live_bridge(bridge.as_ref().map(BridgeListener::local_addr));
+    // The shortcuts this browser's manifest carries: a keymap change while
+    // it runs applies at the next launch, and the app says so once.
+    let planned = inner
+        .browser
+        .planned_shortcuts
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    let project = inner.bridge.project();
+    inner
+        .bridge
+        .launched(&project, planned.filter(|_| bridge.is_some()));
     let (close_tx, close_rx) = oneshot::channel();
     let task = tokio::spawn(supervise(
         inner.clone(),
@@ -572,6 +774,7 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         running,
         listener,
         stats,
+        bridge,
         close_rx,
     ));
     *state = State::Running {
@@ -589,6 +792,7 @@ async fn supervise(
     mut running: hexe_core::browser::process::Running,
     listener: Arc<ManagedListener>,
     stats: Arc<BrowserStats>,
+    bridge: Option<BridgeListener>,
     mut close: oneshot::Receiver<()>,
 ) {
     let stderr = running.stderr();
@@ -596,6 +800,11 @@ async fn supervise(
     let port = listener.port();
     let pid = running.pid();
     let mut tick = tokio::time::interval(STATUS_EVERY);
+    // The last `event.status` pushed: a changed one goes out at most once a
+    // tick (`docs/ux/hexglass.md` §1.1, counts at most 1/s).
+    let mut pushed = bridge
+        .as_ref()
+        .map(|_| super::bridge::status_body(&handle_of(&inner), &inner.bridge.project()));
     let ended = loop {
         tokio::select! {
             status = running.wait() => {
@@ -617,6 +826,13 @@ async fn supervise(
                 let mut status = status_of(&stats, &stderr, port, pid, throwaway);
                 status.upstream_unverified = !inner.options.upstream_tls_verify;
                 inner.ui.offer(EngineNotice::Browser(BrowserNotice::Status(Box::new(status))));
+                if let Some(b) = &bridge {
+                    let now = super::bridge::status_body(&handle_of(&inner), &inner.bridge.project());
+                    for push in super::bridge::changes(pushed.as_ref(), &now) {
+                        b.push(push.0, push.1);
+                    }
+                    pushed = Some(now);
+                }
             }
         }
     };
@@ -627,12 +843,18 @@ async fn supervise(
             "closed".to_owned()
         }
     };
-    // The browser is gone; only now does its listener close.
+    // The browser is gone; only now do its listener and bridge close.
     *inner
         .browser
         .live
         .lock()
         .unwrap_or_else(PoisonError::into_inner) = None;
+    inner.browser.set_live_bridge(None);
+    inner.bridge.launched("", None);
+    if let Some(b) = bridge {
+        b.shutdown().await;
+        remove_bridge_file(plan.profile.path.clone()).await;
+    }
     match Arc::try_unwrap(listener) {
         Ok(l) => l.shutdown().await,
         Err(l) => drop(l),
@@ -723,8 +945,219 @@ fn status_of(
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+    use crate::testkit::engine::RealEngine;
+
+    /// A fake Chromium on a private `PATH`: answers `--version`, otherwise
+    /// runs for `secs` seconds (the "browser window").
+    fn fake_browser(dir: &std::path::Path, secs: u32) -> Env {
+        use std::os::unix::fs::PermissionsExt;
+        let p = dir.join("chromium");
+        std::fs::write(
+            &p,
+            format!(
+                "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'Chromium 156.0.1.2'; exit 0; fi\n\
+                 exec sleep {secs}\n"
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Env {
+            path: Some(dir.as_os_str().to_owned()),
+            has_display: true,
+            is_root: false,
+            home: None,
+        }
+    }
+
+    async fn plan(rig: &mut RealEngine) -> BrowserPlanView {
+        rig.engine.handle().browser_plan();
+        match rig
+            .wait_for("a plan", |n| {
+                matches!(
+                    n,
+                    EngineNotice::Browser(
+                        BrowserNotice::Planned(_) | BrowserNotice::Unavailable(_)
+                    )
+                )
+            })
+            .await
+        {
+            EngineNotice::Browser(BrowserNotice::Planned(v)) => *v,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The bridge port named on the plan's `Extension` line.
+    fn bridge_port(view: &BrowserPlanView) -> u16 {
+        let rest = view
+            .extension
+            .split("channel 127.0.0.1:")
+            .nth(1)
+            .unwrap_or_else(|| panic!("{}", view.extension));
+        rest.split(' ').next().unwrap().parse().unwrap()
+    }
+
+    async fn listening(port: u16) -> bool {
+        tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .is_ok()
+    }
+
+    /// Up to 3 s for `port` to stop listening.
+    async fn closes(port: u16) -> bool {
+        for _ in 0..60 {
+            if !listening(port).await {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        false
+    }
+
+    fn bridge_file(rig: &RealEngine) -> serde_json::Value {
+        let text = std::fs::read_to_string(bridge_path(rig)).unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    fn bridge_path(rig: &RealEngine) -> std::path::PathBuf {
+        let profile = ProjectDir::new(
+            rig.engine
+                .handle()
+                .inner
+                .options
+                .paths
+                .as_ref()
+                .unwrap()
+                .project_dir
+                .clone(),
+        )
+        .browser_profile_dir();
+        extension::dir(&profile).join(extension::BRIDGE_FILE)
+    }
+
+    /// BX2 (`docs/design/hexglass.md` §4, §12): the bridge starts with the
+    /// plan, is named on the `Extension` line and in `bridge.json`, closes
+    /// with a cancelled plan, gets a new port and secret on the next plan,
+    /// is one of HEXE's own listeners while the browser runs, and closes
+    /// when the browser is closed or exits on its own.
+    #[tokio::test]
+    async fn the_bridge_lives_and_dies_with_the_browser() {
+        let mut rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        let bin = tempfile::tempdir().unwrap();
+        *handle.inner.browser.env.lock().unwrap() = Some(fake_browser(bin.path(), 30));
+
+        // Planned: listening, named, written. Cancelled: closed.
+        let first = plan(&mut rig).await;
+        let port = bridge_port(&first);
+        assert!(listening(port).await);
+        assert!(
+            first.argv.contains(&format!("127.0.0.1:{port}")),
+            "{}",
+            first.argv
+        );
+        let file = bridge_file(&rig);
+        assert_eq!(file["port"], port);
+        let secret = file["secret"].as_str().unwrap().to_owned();
+        // QA (BX2): HEXE's own while the dialog waits, not only once running.
+        let addr = SocketAddr::from(([127, 0, 0, 1], port));
+        assert_eq!(handle.inner.browser.live_bridge_addr(), Some(addr));
+        assert!(handle
+            .apprentice()
+            .own_listeners()
+            .iter()
+            .any(|o| o.addr == addr));
+        handle.browser_cancel(first.id);
+        assert!(closes(port).await, "a cancelled plan closes its bridge");
+        assert_eq!(handle.inner.browser.live_bridge_addr(), None);
+        assert!(!bridge_path(&rig).exists(), "its dead secret is removed");
+
+        // A new plan: a new port and secret; launched, it is HEXE's own.
+        // A plan replaced by another: the first one's bridge closes.
+        let replaced = plan(&mut rig).await;
+        let port_r = bridge_port(&replaced);
+        let second = plan(&mut rig).await;
+        let port2 = bridge_port(&second);
+        assert!(closes(port_r).await, "a replaced plan closes its bridge");
+        assert_ne!(port2, port);
+        assert_eq!(bridge_file(&rig)["port"], port2);
+        assert_ne!(bridge_file(&rig)["secret"].as_str().unwrap(), secret);
+        handle.browser_launch(second.id);
+        rig.wait_for("started", |n| {
+            matches!(n, EngineNotice::Browser(BrowserNotice::Started { .. }))
+        })
+        .await;
+        let addr = SocketAddr::from(([127, 0, 0, 1], port2));
+        assert_eq!(handle.inner.browser.live_bridge_addr(), Some(addr));
+        assert!(handle
+            .apprentice()
+            .own_listeners()
+            .iter()
+            .any(|o| o.addr == addr));
+        assert!(listening(port2).await);
+        handle.browser_close();
+        rig.wait_for("closed", |n| {
+            matches!(n, EngineNotice::Browser(BrowserNotice::Closed(_)))
+        })
+        .await;
+        assert!(closes(port2).await, "a closed browser closes its bridge");
+        assert_eq!(handle.inner.browser.live_bridge_addr(), None);
+        assert!(!bridge_path(&rig).exists());
+
+        // A browser that exits on its own takes its bridge with it.
+        *handle.inner.browser.env.lock().unwrap() = Some(fake_browser(bin.path(), 1));
+        let third = plan(&mut rig).await;
+        let port3 = bridge_port(&third);
+        handle.browser_launch(third.id);
+        rig.wait_for("exited", |n| {
+            matches!(n, EngineNotice::Browser(BrowserNotice::Closed(_)))
+        })
+        .await;
+        assert!(closes(port3).await, "an exited browser closes its bridge");
+
+        // A plan dropped by a project close (the slot's shutdown) too.
+        let fourth = plan(&mut rig).await;
+        let port4 = bridge_port(&fourth);
+        handle.inner.browser.shutdown(Duration::from_secs(5)).await;
+        assert!(closes(port4).await, "a dropped plan closes its bridge");
+        rig.shutdown(Duration::from_secs(5)).await;
+    }
+
+    /// `[browser] extension = false`: no bridge, Q10's argv, the line says so.
+    #[tokio::test]
+    async fn extension_off_starts_no_bridge() {
+        let mut rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        let bin = tempfile::tempdir().unwrap();
+        *handle.inner.browser.env.lock().unwrap() = Some(fake_browser(bin.path(), 30));
+        handle.browser_configure(BrowserSettings {
+            extension: false,
+            ..BrowserSettings::default()
+        });
+        let view = plan(&mut rig).await;
+        assert_eq!(view.extension, launch::EXTENSION_OFF);
+        assert!(
+            view.argv.contains(" --disable-extensions "),
+            "{}",
+            view.argv
+        );
+        assert!(!view.argv.contains("hexglass"), "{}", view.argv);
+        handle.browser_launch(view.id);
+        rig.wait_for("started", |n| {
+            matches!(n, EngineNotice::Browser(BrowserNotice::Started { .. }))
+        })
+        .await;
+        assert_eq!(handle.inner.browser.live_bridge_addr(), None);
+        handle.browser_close();
+        rig.wait_for("closed", |n| {
+            matches!(n, EngineNotice::Browser(BrowserNotice::Closed(_)))
+        })
+        .await;
+        rig.shutdown(Duration::from_secs(5)).await;
+    }
 
     /// QA-1971: a failed start carries the browser's own reason, bounded,
     /// Chromium's log prefix dropped; a normal close carries none.

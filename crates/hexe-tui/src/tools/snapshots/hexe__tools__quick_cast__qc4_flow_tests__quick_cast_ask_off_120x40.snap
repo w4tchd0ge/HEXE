@@ -3,43 +3,43 @@ source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
 assertion_line: 260
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
- 1 GET /  +                                                                                                             
- Target https://a.test:443                                                                                      ^L edit 
-┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
-│  1 GET /?q=abc HTTP/1.1                                  ││                                                          │
-│  2 Host: a.tes┏ Quick Cast · 3 bytes: abc → a.test ━━━━━━━━━━━┓                                                      │
-│  3            ┃  Saved Casts                                  ┃                                                      │
-│  4            ┃▸ Byte range %00–%ff · 256 requests            ┃                                                      │
-│               ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                                                      │
-│               ┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃                                                      │
-│               ┃  Special characters · 28 requests             ┃                                                      │
-│               ┃  Numbers 0–999 · 1,000 requests               ┃                                                      │
-│               ┃───────────────────────────────────────────────┃                                                      │
-│               ┃  New Cast from file…                          ┃                                                      │
-│               ┃  New Cast…                                    ┃                                                      │
-│               ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                                                      │
-│               ┃───────────────────────────────────────────────┃                                                      │
-│               ┃  Checks for param.value · 15                ▸ ┃                                                      │
-│               ┃───────────────────────────────────────────────┃                                                      │
-│               ┃  Transmute with recipe…                       ┃                                                      │
-│               ┗ Enter starts at once · scope checked ━━━━━━━━━┛                  No response yet                     │
-│                                                          ││            Appears after you send the request            │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
-└─ Ln 1, Col 12 · 11/38 B · 3 B selected ─ No body · CRLF ─┘└──────────────────────────────────────────────────────────┘
- Recast › Menu │ 127.0.0.1:8080 · Intercept off                                      Enter run · Esc close · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                              14:00 
+ Recast ▾ 1 GET /  to https://a.test:443                                                                                
+ [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 38 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+  1 GET /?q=abc HTTP/1.1                                    │                                                           
+  2 Host: a.tes┏ Quick Cast · 3 bytes: abc → a.test ━━━━━━━━━━━━━┓                                                      
+  3            ┃  Saved Casts                                    ┃                                                      
+  4            ┃▸ ↻ Byte range %00–%ff · 256 requests            ┃                                                      
+               ┃  ↻ Byte range 0x00–0xff (raw) · 256 requests    ┃                                                      
+               ┃  ↻ Printable ASCII (0x20–0x7e) · 95 requests    ┃                                                      
+               ┃  ↻ Special characters · 28 requests             ┃                                                      
+               ┃  ↻ Numbers 0–999 · 1,000 requests               ┃                                                      
+               ┃─────────────────────────────────────────────────┃                                                      
+               ┃    New Cast from file…                          ┃                                                      
+               ┃    New Cast…                                    ┃                                                      
+               ┃    Ask Apprentice…   off · Alt+Shift+A opens it ┃                                                      
+               ┃─────────────────────────────────────────────────┃                                                      
+               ┃    Checks for param.value · 15                ▸ ┃                                                      
+               ┃─────────────────────────────────────────────────┃                                                      
+               ┃    Transmute with recipe…                       ┃                                                      
+               ┗ Enter starts at once · scope checked ━━━━━━━━━━━┛                 No response yet                      
+                                                            │            Appears after you send the request             
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › Menu │ Intercept off                                                       Enter run · Esc close · ^P palette

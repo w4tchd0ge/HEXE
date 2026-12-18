@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/logger/tests.rs
+assertion_line: 1110
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -25,4 +26,4 @@ expression: screen
     7 Recast  GET    api.shop.test    /search?q=x                   500   507  ▀
     6 Proxy   GET    shop.test        /api/users/42                 404   506  ▀
  ●  5 Ritual  POST   api.shop.test    /login                        302   505  ▀
- 2/24 │ Intercept off          Enter apply · ^G go to · ^P palette · M-; menu
+ 2/24 │ Intercept off        Enter apply · Esc cancel · ^P palette · M-; menu

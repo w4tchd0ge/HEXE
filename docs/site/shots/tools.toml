@@ -1,0 +1,235 @@
+# Scenes for the Tools guides (docs/site/guides/tools/: run-tools,
+# tool-results, scan-services, service-actions, custom-tools, oracle,
+# oracle-payloads, oracle-server, apprentice, apprentice-handoffs,
+# apprentice-setup, apprentice-tier3). Every shot name starts with `tools-`.
+#
+# The example project refuses external tool jobs, Oracle payloads and
+# Apprentice start/send. These scenes show each tool as far as the example
+# allows (the empty job list, the nmap form and its "not installed" answer,
+# the Apprentice window while it is off) and use command scenes for the
+# real output of hexe-oracle.
+#
+# The Oracle "Off" pane and Settings › Oracle are not shot here: both name a
+# third-party server product and public servers, which the docs' content
+# rules do not allow in an image.
+
+# ---- Jobs (run-tools) --------------------------------------------------------
+
+# The Jobs lens, tools view, in the example project: no jobs, and the line
+# that says external tools are unavailable here.
+[[scene]]
+name = "tools-jobs-empty"
+steps = [
+  { keys = "ctrl+shift+j" },
+  { wait_for = "No jobs in the example project" },
+]
+
+# ---- results in the Map (tool-results) ---------------------------------------
+
+# Map › surface: the path /backup that the example's ffuf import found and
+# nobody has requested yet, its card offering "request it · send to Recast".
+[[scene]]
+name = "tools-map-unseen"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { click = "/backup" },
+  { wait_for = "not requested yet" },
+  { tick = 6000 },
+]
+
+# The service's discovered-URL table (from the ffuf import).
+[[scene]]
+name = "tools-service-urls"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "j" },
+  { keys = "r" },
+  { wait_for = "Show discovered URLs" },
+  { click = "Show discovered URLs" },
+  { wait_for = "URLs · 1" },
+  { tick = 6000 },
+]
+
+# The Import scan… prompt.
+[[scene]]
+name = "tools-import"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "i" },
+  { wait_for = "Import scan" },
+]
+
+# ---- Scan with nmap (scan-services) ------------------------------------------
+
+[[scene]]
+name = "tools-nmap-scan"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "n" },
+  { wait_for = "Scan with nmap" },
+  { shot = "tools-nmap-scan-1" },
+  { keys = "enter" },
+  { wait_for = "nmap is not installed" },
+  { shot = "tools-nmap-scan-2" },
+]
+
+# ---- Run ▸ (service-actions) -------------------------------------------------
+
+# The service menu (r) with its Run ▸ submenu: the two ffuf actions, both
+# disabled because ffuf is not installed.
+[[scene]]
+name = "tools-run-menu"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "j" },
+  { keys = "r" },
+  { wait_for = "Include in scope" },
+  { click = "Run  " },
+  { wait_for = "ffuf: common paths" },
+]
+
+# ---- custom tools (custom-tools) ---------------------------------------------
+
+[[scene]]
+name = "tools-settings-tools"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { click = "v Tools" },
+  { wait_for = "No custom tools" },
+]
+
+[[scene]]
+name = "tools-settings-jobs"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { click = "Jobs" },
+  { wait_for = "Max concurrent" },
+]
+
+# ---- Oracle (oracle, oracle-payloads) ----------------------------------------
+
+# The command palette filtered to Oracle's actions and their keys.
+[[scene]]
+name = "tools-oracle-palette"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { wait_for = "Command palette" },
+  { type = "oracle" },
+  { wait_for = "Copy new Oracle payload" },
+]
+
+# Recast's editor menu: Insert Oracle payload ▸ Payload / Payload as URL.
+[[scene]]
+name = "tools-oracle-insert"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },   # row 7: GET /api/v1/users/42
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { right_click = "User-Agent" },
+  { wait_for = "Insert Oracle payload" },
+  { click = "Insert Oracle payload" },
+  { wait_for = "Payload as URL" },
+]
+
+# ---- hexe-oracle (oracle-server) ---------------------------------------------
+
+[[scene]]
+name = "tools-oracle-server-help"
+command = ["../../../target/debug/hexe-oracle", "--help"]
+display = "hexe-oracle --help"
+cols = 84
+
+# --check on the minimal config shown on the page (documentation addresses).
+[[scene]]
+name = "tools-oracle-server-check"
+sh = """../../../target/debug/hexe-oracle --check --config /dev/stdin <<'EOF'
+domain = "oast.example.com"
+public_ipv4 = "203.0.113.10"
+
+[listen]
+dns = "203.0.113.10:53"
+http = "0.0.0.0:80"
+EOF"""
+display = "hexe-oracle --check --config oracle.toml"
+cols = 84
+
+# A loopback test server (the loopback config on the page), asked for its
+# health over plain HTTP. The server's log lines are not shown.
+[[scene]]
+name = "tools-oracle-server-health"
+sh = """../../../target/debug/hexe-oracle --config /dev/stdin >/dev/null 2>&1 <<'EOF' &
+domain = "oast.example.com"
+public_ipv4 = "127.0.0.1"
+
+[listen]
+dns = "127.0.0.1:15353"
+http = "127.0.0.1:18099"
+
+[api]
+allow_plain_http = true
+EOF
+pid=$!
+sleep 1
+curl -s http://127.0.0.1:18099/_oracle/v1/health; echo
+kill $pid"""
+display = "curl -s http://127.0.0.1:18099/_oracle/v1/health"
+cols = 84
+
+# ---- Apprentice (apprentice, apprentice-setup, apprentice-tier3) -------------
+
+# The Apprentice window over Traffic, while it is off.
+[[scene]]
+name = "tools-apprentice-window"
+steps = [
+  { keys = "ctrl+shift+a" },
+  { wait_for = "Apprentice is off" },
+]
+
+# The Apprentice lens, inbox view, while it is off.
+[[scene]]
+name = "tools-apprentice-inbox"
+steps = [
+  { keys = "ctrl+g a" },
+  { wait_for = "No handoffs yet" },
+]
+
+# The Apprentice lens, cage view: tier off, the tools it would get, the scope.
+[[scene]]
+name = "tools-apprentice-cage"
+steps = [
+  { keys = "ctrl+g a" },
+  { wait_for = "No handoffs yet" },
+  { click = "cage" },
+  { wait_for = "Dropped 0" },
+]
+
+# Settings › Apprentice.
+[[scene]]
+name = "tools-apprentice-settings"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { click = "Apprentice" },
+  { wait_for = "Model endpoint" },
+]
+
+# The Tier 3 run panel, off: no model endpoint, no goal.
+[[scene]]
+name = "tools-apprentice-tier3"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { wait_for = "Command palette" },
+  { type = "Tier 3 run panel" },
+  { keys = "enter" },
+  { wait_for = "Tier 3 · off" },
+]

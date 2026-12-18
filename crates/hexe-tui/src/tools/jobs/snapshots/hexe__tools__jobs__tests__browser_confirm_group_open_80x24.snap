@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 2489
+expression: app.screen()
+---
+ intercept ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+ Jobs ▾ too┃  ile · kept with the project                           │    0 jobs 
+─ Jobs ────┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    │un a tool ─
+           ┃  profile only (key pin) · Chromium shows a flag        │           
+           ┃  warning bar                                           │           
+           ┃  Outside scope refused (3 include rules)               █           
+           ┃  ! /usr/bin/chromium is a launcher script that adds    █           
+           ┃  flags of its own; HEXE starts the browser binary      █           
+           ┃  directly                                              █           
+           ┃  $ /usr/bin/setpriv --pdeathsig KILL --                █           
+           ┃    /usr/lib/chromium/chromium --user-data-dir=/home/   █           
+─ Output ──┃    u/.local/share/hexe/projects/acme/browser/profile   █───────────
+           ┃    --proxy-server=http://127.0.0.1:41873               █           
+           ┃    --ignore-certificate-errors-spki-list=q83vEjRWeJA=  █           
+           ┃     --disable-quic ▾ Hexglass 0.1                      █           
+           ┃    --disable-extensions-except=/home/u/.local/share/   █           
+           ┃    hexe/projects/acme/browser/profile/hexglass         █           
+           ┃    --load-extension=/home/u/.local/share/hexe/         █           
+           ┃    projects/acme/browser/profile/hexglass              █           
+           ┃    '--proxy-bypass-list=<-loopback>;127.0.0.1:41874'   █           
+           ┃    http://hexe/                                        █           
+           ┃        Enter launches it · Esc cancels · x flags       ┃           
+           ┃                [ Launch ]   [ Cancel ]                 ┃           
+ Jobs › Ope┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

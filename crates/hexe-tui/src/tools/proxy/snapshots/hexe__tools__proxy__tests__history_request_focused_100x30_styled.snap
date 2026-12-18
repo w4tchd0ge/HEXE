@@ -1,54 +1,54 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1566
+assertion_line: 1675
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-100 text@surface
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-24 key@surface b | 24-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-61 text@surface b | 61-63 border@surface | 63-69 text_muted@surface | 69-71 border@surface | 71-100 text_muted@surface
-    # Method Host             Path         Status  Size │━ ▸ Request · 103 B ━━━━━ brief  raw  hex ━
-    · 4-55 text_muted b | 56-57 border | 57-58 border_focus | 59-68 accent b | 69-76 text_muted | 77-82 border_focus | 83-88 text_muted | 89-90 @selection | 90-94 selection_fg@selection b | 95-98 text_muted | 99-100 border_focus
+   #▲ Method Host             Path         Status  Size │━ ▸ Request · 103 B ━━━━━ brief  raw  hex ━
+    · 3-55 text_muted b | 56-57 border | 57-58 border_focus | 59-68 accent b | 69-76 text_muted | 77-82 border_focus | 83-88 text_muted | 89-90 @selection | 90-94 selection_fg@selection b | 95-98 text_muted | 99-100 border_focus
     1 POST   www.example.com  /login?next=/a… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1
-    · 4-5 text_muted | 6-10 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text | 61-64 http.method b | 65-66 plain | 66-69 http.path | 69-70 plain | 70-72 http.path | 72-73 plain | 73-78 http.path | 78-79 plain | 79-81 http.path | 82-90 http.version
+    · 4-5 text_muted | 6-10 text_muted b | 13-45 text_muted | 46-49 info b | 51-55 text_muted | 56-57 border | 59-60 text | 61-64 http.method b | 65-66 plain | 66-69 http.path | 69-70 plain | 70-72 http.path | 72-73 plain | 73-78 http.path | 78-79 plain | 79-81 http.path | 82-90 http.version
 ▸   2 GET    www.example.com  /api/v1/users/… 404  1074 │  2 Host: www.example.com
-    · 0-4 text_muted@selection | 4-6 selection_fg@selection | 6-13 selection_fg@selection b | 13-46 selection_fg@selection | 46-51 warn@selection b | 51-55 selection_fg@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
+    · 0-6 text_muted@selection | 6-13 text_muted@selection b | 13-46 text_muted@selection | 46-51 warn@selection b | 51-55 text_muted@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
  ●  3 GET    api.example.com  /static/app.js  500  1111 │  3 User-Agent: hexe-test
-    · 1-2 highlight.green | 4-5 text_muted | 6-9 text b | 13-44 text | 46-49 danger b | 51-55 text | 56-57 border | 59-60 text_muted | 61-71 http.header_name | 71-72 http.header_separator | 73-82 http.header_value
+    · 1-2 highlight.green | 4-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 danger b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-71 http.header_name | 71-72 http.header_separator | 73-82 http.header_value
  *  4 GET    www.example.com  /search?q=hexe  200  1148 │  4 Cookie: session=abc123
-    · 1-5 text_muted | 6-9 text b | 13-37 text | 37-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted | 61-67 http.header_name | 67-68 http.header_separator | 69-76 http.cookie_name | 76-77 http.header_value | 77-83 http.cookie_value
+    · 1-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-67 http.header_name | 67-68 http.header_separator | 69-76 http.cookie_name | 76-77 http.header_value | 77-83 http.cookie_value
     5 POST   www.example.com  /               200  1185 │  5
-    · 4-5 text_muted | 6-10 text b | 13-31 text | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted
+    · 4-5 text_muted | 6-10 text_muted b | 13-31 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border | 59-60 text_muted
     6 GET    api.example.com  /login?next=/a… 302  1222 │  6
-    · 4-5 text_muted | 6-9 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text_muted
+    · 4-5 text_muted | 6-9 text_muted b | 13-45 text_muted | 46-49 info b | 51-55 text_muted | 56-57 border | 59-60 text_muted
     7 GET    www.example.com  /api/v1/users/… ERR       │
-    · 4-5 text_muted | 6-9 text b | 13-45 text | 46-49 danger b | 56-57 border
+    · 4-5 text_muted | 6-9 text_muted b | 13-45 text_muted | 46-49 danger b | 56-57 border
     8 GET    www.example.com  /static/app.js  500  1296 │
-    · 4-5 text_muted | 6-9 text b | 13-44 text | 46-49 danger b | 51-55 text | 56-57 border
+    · 4-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 danger b | 51-55 text_muted | 56-57 border
     9 POST   api.example.com  /search?q=hexe  200  1333 │
-    · 4-5 text_muted | 6-10 text b | 13-37 text | 37-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border
+    · 4-5 text_muted | 6-10 text_muted b | 13-44 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border
    10 GET    www.example.com  /               200  1370 │
-    · 3-5 text_muted | 6-9 text b | 13-31 text | 46-49 ok b | 51-55 text | 56-57 border
+    · 3-5 text_muted | 6-9 text_muted b | 13-31 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border
    11 GET    www.example.com  /login?next=/a… 302  1407 │
-    · 3-5 text_muted | 6-9 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border
+    · 3-5 text_muted | 6-9 text_muted b | 13-45 text_muted | 46-49 info b | 51-55 text_muted | 56-57 border
    12 GET    api.example.com  /api/v1/users/… 404  1444 │
-    · 3-5 text_muted | 6-9 text b | 13-45 text | 46-49 warn b | 51-55 text | 56-57 border
+    · 3-5 text_muted | 6-9 text_muted b | 13-45 text_muted | 46-49 warn b | 51-55 text_muted | 56-57 border
    13 POST   www.example.com  /static/app.js  500  1481 │─ Response · 101 B ───── raw  hex  render ─
-    · 3-5 text_muted | 6-10 text b | 13-44 text | 46-49 danger b | 51-55 text | 56-58 border | 59-67 text | 68-75 text_muted | 76-81 border | 81-82 @selection | 82-86 selection_fg@selection b | 87-98 text_muted | 99-100 border
+    · 3-5 text_muted | 6-10 text_muted b | 13-44 text_muted | 46-49 danger b | 51-55 text_muted | 56-58 border | 59-75 text_muted | 76-81 border | 81-82 @selection | 82-86 text_muted@selection b | 87-98 text_muted | 99-100 border
    14 GET    www.example.com  /search?q=hexe  200  1518 │  1 HTTP/1.1 200 OK
-    · 3-5 text_muted | 6-9 text b | 13-37 text | 37-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted | 61-69 http.version | 70-73 http.status_2xx b | 74-76 http.reason
+    · 3-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-69 http.version | 70-73 http.status_2xx b | 74-76 http.reason
    15 GET    api.example.com  /               200  1555 │  2 Content-Type: text/html
-    · 3-5 text_muted | 6-9 text b | 13-31 text | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted | 61-73 http.header_name | 73-74 http.header_separator | 75-84 http.header_value
+    · 3-5 text_muted | 6-9 text_muted b | 13-31 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-73 http.header_name | 73-74 http.header_separator | 75-84 http.header_value
    16 GET    www.example.com  /login?next=/a… 302  1592 │  3 Content-Length: 38
-    · 3-5 text_muted | 6-9 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text_muted | 61-75 http.header_name | 75-76 http.header_separator | 77-79 http.header_value
+    · 3-5 text_muted | 6-9 text_muted b | 13-45 text_muted | 46-49 info b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-75 http.header_name | 75-76 http.header_separator | 77-79 http.header_value
    17 POST   www.example.com  /api/v1/users/… 404  1629 │  4
-    · 3-5 text_muted | 6-10 text b | 13-45 text | 46-49 warn b | 51-55 text | 56-57 border | 59-60 text_muted
+    · 3-5 text_muted | 6-10 text_muted b | 13-45 text_muted | 46-49 warn b | 51-55 text_muted | 56-57 border | 59-60 text_muted
    18 GET    api.example.com  /static/app.js  500  1666 │  5 <html><title>Hello</title>hi</html>
-    · 3-5 text_muted | 6-9 text b | 13-44 text | 46-49 danger b | 51-55 text | 56-57 border | 59-60 text_muted | 61-62 markup.punctuation | 62-66 markup.tag_name | 66-68 markup.punctuation | 68-73 markup.tag_name | 73-74 markup.punctuation | 74-79 markup.text | 79-81 markup.punctuation | 81-86 markup.tag_name | 86-87 markup.punctuation | 87-89 markup.text | 89-91 markup.punctuation | 91-95 markup.tag_name | 95-96 markup.punctuation
+    · 3-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 danger b | 51-55 text_muted | 56-57 border | 59-60 text_muted | 61-62 markup.punctuation | 62-66 markup.tag_name | 66-68 markup.punctuation | 68-73 markup.tag_name | 73-74 markup.punctuation | 74-79 markup.text | 79-81 markup.punctuation | 81-86 markup.tag_name | 86-87 markup.punctuation | 87-89 markup.text | 89-91 markup.punctuation | 91-95 markup.tag_name | 95-96 markup.punctuation
    19 GET    www.example.com  /search?q=hexe  200  1703 │  6
-    · 3-5 text_muted | 6-9 text b | 13-37 text | 37-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted
+    · 3-5 text_muted | 6-9 text_muted b | 13-44 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border | 59-60 text_muted
    20 GET    www.example.com  /               200  1740 │
-    · 3-5 text_muted | 6-9 text b | 13-31 text | 46-49 ok b | 51-55 text | 56-57 border
+    · 3-5 text_muted | 6-9 text_muted b | 13-31 text_muted | 46-49 ok b | 51-55 text_muted | 56-57 border
                                                         │
     · 56-57 border
                                                         │
@@ -61,5 +61,5 @@ expression: app.styled()
     · 56-57 border
                                                         │
     · 56-57 border
- 2/20 │ Intercept off  1:1      ^R recast · F8 mode · Esc back · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-6 text@surface | 6-23 text_muted@surface | 23-32 text@surface | 32-35 key@surface b | 35-42 text@surface | 42-44 border@surface | 44-47 key@surface b | 47-52 text@surface | 52-54 border@surface | 54-58 key@surface b | 58-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-93 key@surface b | 93-100 text@surface
+ 2/20 │ Intercept off  1:1   ^R recast · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-6 text@surface | 6-23 text_muted@surface | 23-29 text@surface | 29-32 key@surface b | 32-39 text@surface | 39-41 border@surface | 41-45 key@surface b | 45-52 text@surface | 52-54 border@surface | 54-58 key@surface b | 58-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-93 key@surface b | 93-100 text@surface

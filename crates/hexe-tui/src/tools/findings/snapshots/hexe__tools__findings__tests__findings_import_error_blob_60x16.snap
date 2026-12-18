@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
-assertion_line: 3361
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -8,14 +7,14 @@ expression: screen
 ━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  / filter                                                   
  ┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
- ┃                                                        ┃ 
- ┃  Path       ~/hexe-findings.json                       ┃ 
- ┃                                                        ┃ 
- ┃  Not imported · blob 937395ef0c1a… does not match its  ┃ 
+ ┃                                                        ┃█
+ ┃  Path       ~/hexe-findings.json                       ┃█
+ ┃                                                        ┃█
+ ┃  Not imported · blob 937395ef0c1a… does not match its  ┃│
 ─┃  hash                                                  ┃─
- ┃                [ Import ]   [ Cancel ]                 ┃ 
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
- Severity     None  Info [Low] Medium  High  Critical       
- CVSS 4.0    not set · Enter sets one                       
- Asset       shop.test                                      
+ ┃                [ Import ]   [ Cancel ]                 ┃█
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛█
+ Severity     None  Info [Low] Medium  High  Critical      │
+ CVSS 4.0    not set · Enter sets one                      │
+ Asset       shop.test                                     │
  1/5 │ Intercept off

@@ -196,6 +196,37 @@ const HINTS_REVIEW: &[Hint] = &[
     Hint::with_key(Action::Cancel, "cancel", "esc"),
 ];
 
+/// True for `[oracle] backend`, the row that lists plugin providers (PC7).
+pub(crate) fn is_oracle_backend(s: &Setting) -> bool {
+    s.path == ["oracle"] && s.key == "backend"
+}
+
+/// The value a plugin provider row shows, when `value` names one
+/// (`plugin:<id>/<name>`): its title when registered, else the id and
+/// whether it is loaded (PC7).
+pub(crate) fn provider_label(
+    providers: &[hexe_core::plugin::OracleProviderInfo],
+    value: &str,
+) -> Option<(String, bool)> {
+    let crate::config::OracleSel::Plugin { plugin, name } =
+        crate::config::OracleSel::parse_plugin(value)?
+    else {
+        return None;
+    };
+    Some(
+        match providers
+            .iter()
+            .find(|p| p.plugin_id == plugin && p.name == name)
+        {
+            Some(p) => (
+                format!("◇ {}", crate::ui::escape::escaped_text(&p.title)),
+                true,
+            ),
+            None => (format!("◇ {plugin} · unavailable"), false),
+        },
+    )
+}
+
 /// The engine calls Settings makes (a fake in tests).
 pub trait SettingsApi {
     /// Queues a write; answered by [`EngineNotice::SettingsSaved`].
@@ -226,6 +257,10 @@ pub trait SettingsApi {
     fn test_model(&self, _cfg: crate::engine::apprentice::DriverConfig) -> Option<RequestId> {
         None
     }
+    /// The Oracle providers plugins registered (PC7; a registry read).
+    fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
+        Vec::new()
+    }
     /// Stores (`Some`) or removes (`None`) a plugin's secret in the
     /// keychain (PC2); answered by [`EngineNotice::PluginSecretSaved`].
     /// `None`: no engine to ask.
@@ -245,6 +280,10 @@ pub trait SettingsApi {
 }
 
 impl SettingsApi for EngineHandle {
+    fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
+        self.plugin_registry().oracle_providers()
+    }
+
     fn set_plugin_secret(
         &self,
         key: String,
@@ -526,6 +565,9 @@ enum Sent {
 /// The Settings tool. `Debug` shows its position only: the file's text,
 /// the values and an open input may hold a secret.
 pub struct Settings {
+    /// The Oracle providers plugins registered (PC7), as last read from
+    /// the engine: listed after the built-in backends.
+    pub(crate) oracle_providers: Vec<hexe_core::plugin::OracleProviderInfo>,
     /// The last single click on a field row acted (UX-02-01): the double
     /// click that follows it does not act again.
     click_acted: bool,
@@ -624,6 +666,7 @@ impl std::fmt::Debug for TestApi {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            oracle_providers: Vec::new(),
             click_acted: false,
             panes: PaneSet::new(PANES, Split::Cols(&[24, 76])),
             config: None,
@@ -2731,9 +2774,25 @@ impl Settings {
             return;
         }
         let now = self.canonical(s);
+        // PC7: the plugins' providers after the built-ins (§6.9), one
+        // column with them.
+        let providers: Vec<(String, String)> = if is_oracle_backend(s) {
+            self.oracle_providers
+                .iter()
+                .map(|p| {
+                    (
+                        format!("◇ {}", crate::ui::escape::escaped_text(&p.title)),
+                        p.backend_value(),
+                    )
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let w = choices
             .iter()
             .map(|c| crate::ui::width(c.value))
+            .chain(providers.iter().map(|(l, _)| crate::ui::width(l)))
             .max()
             .unwrap_or(0);
         let entries: Vec<Entry> = choices
@@ -2751,6 +2810,20 @@ impl Settings {
                 }
             })
             .collect();
+        let mut entries = entries;
+        for (i, ((label, value), p)) in providers.iter().zip(&self.oracle_providers).enumerate() {
+            let pad = usize::from(w.saturating_sub(crate::ui::width(label)));
+            entries.push(
+                Item::new(Action::Settings(SettingsCmd::MenuPick(choices.len() + i)))
+                    .label(format!(
+                        "{label}{}   plugin {}",
+                        " ".repeat(pad),
+                        p.plugin_id
+                    ))
+                    .checked(now.as_deref() == Some(value.as_str()))
+                    .into(),
+            );
+        }
         let mut menu = Menu::new(entries);
         menu.select_first();
         if let Some(p) = self.row_cell() {
@@ -2781,6 +2854,18 @@ impl Settings {
             return;
         };
         let Kind::Enum(choices) = s.kind else { return };
+        if is_oracle_backend(s) && choice >= choices.len() {
+            let Some(p) = self.oracle_providers.get(choice - choices.len()) else {
+                return;
+            };
+            let value = p.backend_value();
+            if self.canonical(s).as_deref() == Some(value.as_str()) {
+                return;
+            }
+            let w = self.write_value(s, &Val::Str(value), Origin::OneShot);
+            let _ = self.commit(w, api, cx);
+            return;
+        }
         let Some(c) = choices.get(choice) else { return };
         if let Some(why) = c.unavailable {
             cx.toast(
@@ -2812,6 +2897,9 @@ impl Settings {
         cx: &mut ToolCx,
     ) -> Handled {
         self.now = Some(cx.now());
+        if let Some(api) = api {
+            self.oracle_providers = api.oracle_providers();
+        }
         if self.find.is_some() {
             if let Some(h) = self.find_action(action) {
                 return h;
@@ -3262,13 +3350,6 @@ impl Settings {
             | SettingsCmd::EditorRemove(_)
             | SettingsCmd::EditorAdd
             | SettingsCmd::EditorClose => {}
-            SettingsCmd::SectionsEnd => {
-                self.sec_scroll = self
-                    .section_list()
-                    .len()
-                    .saturating_sub(usize::from(self.sec_rows.max(1)));
-                self.panes.set_focus(SECTIONS);
-            }
         }
         Handled::Yes
     }

@@ -175,6 +175,7 @@ pub fn map_interaction(
         payload_id,
         custom_data,
         server: Some(domain.clone()),
+        provider: None,
     };
     match kind {
         InteractionKind::Dns => {

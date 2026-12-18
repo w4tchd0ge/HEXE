@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+assertion_line: 44
 expression: masked(&app.screen())
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
- 1 GET /?q=x  2 GET /?q=%2D  +                                                  
- Target http://127.0.0.1:#####                                          ^L edit 
-┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
-┃  1 GET /?q=%2D HTTP/1.1              ┃│                                      │
-┃  2 Host: shop.test                   ┃│                                      │
-┃  3                                   ┃│                                      │
-┃  4                                   ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│            No response yet           │
-┃                                      ┃│  Appears after you send the request  │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━ Ln 1, Col 1 · 0/41 B ━━━━━ No body ━┛└──────────────────────────────────────┘
- Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0      14:00 
+ Recast ▾ 1 GET /?q=x  2 GET /?q=%2D  to http://127.0.0.1:#####                 
+ [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 41 B ━━━ brief  raw  hex ━│─ Response ────────────────────────────
+  1 GET /?q=%2D HTTP/1.1                │                                       
+  2 Host: shop.test                     │                                       
+  3                                     │                                       
+  4                                     │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │            No response yet            
+                                        │  Appears after you send the request   
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

@@ -310,9 +310,6 @@ fn status(app: &App) -> String {
 fn the_app_reads_the_active_tabs_modal() {
     let log: Log = Arc::default();
     let mut app = App::sized(120, 30);
-    // ST0.b: classic-only, delete with the classic shell (the pinned strings
-    // are the classic status line).
-    app.classic();
     let mut m = Moder::new(ToolId::Logger, "Logger", &log);
     m.capture = true;
     m.open = true;
@@ -343,10 +340,10 @@ fn the_app_reads_the_active_tabs_modal() {
         status(&app)
     ));
     let want: [&str; 4] = [
-        "inactive: capturing=false held=[\"Scry will stop\", \"Logger will stop\"] status= Proxy │ Intercept off   / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette",
+        "inactive: capturing=false held=[\"Scry will stop\", \"Logger will stop\"] status= HTTP history │ Intercept off         ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu",
         "active: capturing=true status= Logger › MODER WIDE KEYS",
         "narrow: status= Logger › MODER KEYS",
-        "window: capturing=false status= Moder window │ 127.0.0.1:8080 · Intercept off                                                                Esc leave",
+        "window: capturing=false status= Moder window │ Intercept off                                                                                 Esc leave",
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
     assert_eq!(take(&log), "");

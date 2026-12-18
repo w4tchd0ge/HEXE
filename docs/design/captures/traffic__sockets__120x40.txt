@@ -37,4 +37,4 @@
 
 
 
- 5/12 │ Intercept off       Enter open · F8 mode · v peek · / filter · t direction · ^G go to · ^P palette · Space menu
+ 5/12 │ Intercept off  Enter open · v peek · / filter · t direction · ^T intercept · ^G go to · ^P palette · Space menu

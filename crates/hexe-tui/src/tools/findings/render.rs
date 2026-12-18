@@ -40,9 +40,9 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let shell = cx.theme.shell;
-    let slots = f.slots_in(area, shell);
-    let rects = f.rects_in(area, shell);
+    let geo = cx.theme.shell.geometry();
+    let slots = f.slots_in(area, geo);
+    let rects = f.rects_in(area, geo);
     let shown = |r: &Rect| r.width > 0 && r.height > 0;
     for (pane, rect) in rects.iter().enumerate() {
         if shown(rect) {
@@ -51,7 +51,7 @@ pub fn render(
     }
     // Resizable split panes: the list/detail divider, above the pane border
     // but below the controls drawn next.
-    crate::tools::note_gutters(hits, index, area, &f.gutters(area, shell), shell);
+    crate::tools::note_gutters(hits, index, area, &f.gutters(area, geo));
     // Below 80 columns Detail and Viewer share one deck slot.
     let deck = slots.iter().find(|s| s.is_deck());
     let [list, det, view] = rects;
@@ -584,9 +584,24 @@ fn render_list(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    let total = f.total.unwrap_or(0).max(f.rows.len() as u64);
+    crate::ui::kit::scrollbar::pane_left(
+        rows_area,
+        (index, LIST),
+        total,
+        f.top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 // ---- detail -----------------------------------------------------------------
+
+/// Cells a lens header rule spends around its title and a rule text
+/// (`━ ▸ ` … ` ━ ` … ` ━`).
+const RULE_CHROME: u16 = 9;
 
 fn detail_title(f: &Findings) -> String {
     match &f.open {
@@ -621,6 +636,39 @@ fn render_detail(
     let inner = block.inner(rect);
     let body = padded(inner, theme);
     let (block, rule_text) = detail_status(f, block, body.height, rect.width, theme);
+    // QA-2756: under the lens the rule drops `· F-3 · v1` before it cuts
+    // the metric's name (the label is on the list row and the context
+    // line); where even `Detail` leaves it no room, the metric being picked
+    // is the rule's title (`━ ▸ AV Attack Vector: Network ━`).
+    let rule_w = |s: &str| u16::try_from(columns::cells(s)).unwrap_or(u16::MAX);
+    let lens_rule = deck.is_none();
+    let needs = |t: &str, line: &Line| {
+        rule_w(t)
+            .saturating_add(u16::try_from(line.width()).unwrap_or(u16::MAX))
+            .saturating_add(RULE_CHROME)
+    };
+    let mut rule_text = rule_text;
+    let metric_title: Option<String> = match &rule_text {
+        Some(line) if lens_rule && needs(&title, line) > rect.width => {
+            if needs("Detail", line) <= rect.width {
+                Some("Detail".to_owned())
+            } else {
+                let text: Vec<String> = line
+                    .spans
+                    .iter()
+                    .map(|sp| sp.content.trim().to_owned())
+                    .filter(|t| !t.is_empty())
+                    .collect();
+                rule_text = None;
+                Some(text.join(" · "))
+            }
+        }
+        _ => None,
+    };
+    let block = match &metric_title {
+        Some(t) => pane_block(t, is_focused, theme),
+        None => block,
+    };
     frame.render_widget(block, rect);
     // Lens shell (no bottom border): the metric and the scroll cue go into
     // the header rule's free run.
@@ -717,6 +765,16 @@ fn render_detail(
         }
         draw_row(f, o, *row, content, base, selected, frame, hits, theme);
     }
+    // A3: the detail's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, DETAIL),
+        rows.len() as u64,
+        f.detail_top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// Detail's bottom border: the selected metric in full on the left
@@ -753,13 +811,12 @@ fn detail_status<'a>(
 /// classic shell, pushed to `lens` (left first) under the lens shell.
 fn detail_status_parts<'a>(
     f: &Findings,
-    mut block: PaneBlock<'a>,
+    block: PaneBlock<'a>,
     view: u16,
     width: u16,
     theme: &Theme,
     lens: &mut Vec<Line<'static>>,
 ) -> PaneBlock<'a> {
-    let lens_shell = theme.shell.is_lens();
     if f.open.is_none() {
         return block;
     }
@@ -804,11 +861,7 @@ fn detail_status_parts<'a>(
                 let text = columns::fit(&text, u16::try_from(max).unwrap_or(0));
                 left_w = columns::cells(&text) + 3;
                 let line = Line::styled(format!(" {text} "), Style::default().fg(theme.text));
-                if lens_shell {
-                    lens.push(line);
-                } else {
-                    block = block.title_bottom(line);
-                }
+                lens.push(line);
             }
         }
     }
@@ -817,11 +870,7 @@ fn detail_status_parts<'a>(
         .find(|c| !c.is_empty() && left_w + padded_w(c) <= room)
     {
         let line = Line::styled(format!(" {cue} "), theme.muted());
-        if lens_shell {
-            lens.push(line);
-        } else {
-            block = block.title_bottom(line.right_aligned());
-        }
+        lens.push(line);
     }
     block
 }
@@ -1169,31 +1218,22 @@ fn viewer_block<'a>(mut spans: Vec<Span<'a>>, focused: bool, theme: &Theme) -> P
     } else {
         (BorderType::Plain, Style::default().fg(theme.border))
     };
-    if theme.shell.is_lens() {
-        let glyph = if focused {
-            crate::shell::RULE_FOCUS
-        } else {
-            crate::shell::RULE
-        };
-        // Cut to fit at render time (`…`, shell.md L5); the rule cell and
-        // the lead (the first label span) are kept.
-        let lead = crate::ui::width(glyph)
-            .saturating_add(spans.first().map_or(0, |s| crate::ui::width(&s.content)));
-        spans.insert(0, Span::styled(glyph, border_style));
-        let block = Block::default()
-            .borders(Borders::TOP)
-            .border_type(border_type)
-            .border_style(border_style)
-            .style(theme.base());
-        return PaneBlock::rule(block, Line::from(spans), lead);
-    }
-    Block::default()
-        .borders(Borders::ALL)
+    let glyph = if focused {
+        crate::shell::RULE_FOCUS
+    } else {
+        crate::shell::RULE
+    };
+    // Cut to fit at render time (`…`, shell.md L5); the rule cell and
+    // the lead (the first label span) are kept.
+    let lead = crate::ui::width(glyph)
+        .saturating_add(spans.first().map_or(0, |s| crate::ui::width(&s.content)));
+    spans.insert(0, Span::styled(glyph, border_style));
+    let block = Block::default()
+        .borders(Borders::TOP)
         .border_type(border_type)
         .border_style(border_style)
-        .title(Line::from(spans))
-        .style(theme.base())
-        .into()
+        .style(theme.base());
+    PaneBlock::rule(block, Line::from(spans), lead)
 }
 
 #[allow(clippy::too_many_arguments)]

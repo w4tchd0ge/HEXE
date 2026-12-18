@@ -12,6 +12,7 @@ use std::time::Instant;
 use hexe_core::http::{Glyphs, LineEnding, Region, Span};
 
 use super::history::EditKind;
+use super::layout::Anchor;
 use super::{DragState, Editor, EditorOutcome, Geometry, Rejection, AUTOSCROLL_EVERY};
 use crate::action::{Action, MouseAt, ScrollDir};
 use crate::keymap::chord::Key;
@@ -821,7 +822,33 @@ impl Editor {
         (self.top, self.cursor) != before
     }
 
+    /// Shows the position a scroll bar drag asks for (A3), in the bar's
+    /// unit: a line without wrap, an estimated row with it (QA-2956,
+    /// [`Self::wrap_scale`]). Never past the point where the last row sits
+    /// at the bottom.
+    fn scroll_to_bar(&mut self, to: u64) -> EditorOutcome {
+        let g = self.geometry(self.view.area);
+        let h = usize::from(g.text.height).max(1);
+        let lay = self.layout_for(g.text.width);
+        let want = if self.opts.wrap {
+            let byte = self.wrap_scale(&lay, g.text).byte_of(to);
+            lay.anchor_of(byte.min(self.msg.len()))
+        } else {
+            let to = usize::try_from(to).unwrap_or(usize::MAX);
+            lay.clamp(Anchor { line: to, sub: 0 })
+        };
+        self.top = want.min(lay.max_top(h));
+        EditorOutcome::Handled
+    }
+
     fn wheel(&mut self, at: &MouseAt, dir: ScrollDir) -> EditorOutcome {
+        let goto = at
+            .target
+            .as_ref()
+            .and_then(|t| t.scroll_goto(crate::hit::ScrollAxis::Vertical));
+        if let Some(to) = goto {
+            return self.scroll_to_bar(to);
+        }
         let n = isize::from(i16::try_from(self.opts.scroll_lines).unwrap_or(i16::MAX)).max(1);
         let dir = match (dir, at.mods.shift) {
             (ScrollDir::Up, true) => ScrollDir::Left,

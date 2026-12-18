@@ -21,4 +21,4 @@
 
 
 
- Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

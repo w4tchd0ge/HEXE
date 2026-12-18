@@ -815,21 +815,31 @@ fn asked_for(w: u16, h: u16, row: PluginRow, caps: Vec<Capability>) -> App {
 }
 
 /// The dialog's rows between its frame's sides, as drawn (the rows from
-/// its top edge to its bottom edge; what lies beside it is not it).
+/// its top edge to its bottom edge; what lies beside it is not it). The
+/// sides are the top edge's corners: on a scrolling body the right side
+/// is the scroll bar (A3).
 fn dialog_rows(screen: &str) -> Vec<String> {
     let mut rows = Vec::new();
-    let mut inside = false;
+    let mut sides: Option<(usize, usize)> = None;
     for l in screen.lines() {
         if l.contains('┗') {
             break;
         }
-        if inside {
-            let from = l.find('┃').map_or(0, |b| b + '┃'.len_utf8());
-            let to = l.rfind('┃').filter(|b| *b >= from).unwrap_or(l.len());
-            rows.push(l[from..to].to_owned());
+        let cells: Vec<char> = l.chars().collect();
+        if let Some((from, to)) = sides {
+            rows.push(
+                cells
+                    .get(from + 1..to.min(cells.len()))
+                    .unwrap_or_default()
+                    .iter()
+                    .collect(),
+            );
         }
-        if l.contains('┏') {
-            inside = true;
+        if sides.is_none() {
+            let at = |c: char| cells.iter().position(|x| *x == c);
+            if let (Some(a), Some(b)) = (at('┏'), at('┓')) {
+                sides = Some((a, b));
+            }
         }
     }
     rows
@@ -1458,4 +1468,34 @@ fn cancelling_a_review_says_access_unchanged() {
             app.toast()
         );
     }
+}
+
+/// Playtest A3 "everywhere": the consent dialog's scrolling body has a bar
+/// on its frame; a drag scrolls the body to its end and presses nothing
+/// (the dialog stays, Cancel keeps the focus, nothing is sent).
+#[test]
+fn a3_the_consent_body_has_a_bar_that_scrolls_and_presses_nothing() {
+    let mut app = asked(60, 16);
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                HitTarget::ScrollBar(b) => Some((*r, **b)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no bar:\n{}", app.screen()))
+    };
+    let (track, b) = bar(&app);
+    assert_eq!(b.offset, 0);
+    assert_screen!(app, "a3_consent_bar_60x16");
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    app.drag((track.x, track.y + t.pos), (track.x, 15));
+    let (_, end) = bar(&app);
+    assert_eq!(end.offset + end.view, end.total, "the end of the body");
+    let d = consent(&app).unwrap_or_else(|| panic!("closed: {}", app.screen()));
+    assert_eq!(d.focus, crate::consent::Btn::Cancel);
+    assert!(d.waiting.is_none(), "nothing was sent");
 }

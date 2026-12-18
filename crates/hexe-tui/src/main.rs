@@ -8,14 +8,18 @@ mod clipboard;
 mod config;
 mod consent;
 mod dialog;
+mod dispatch;
+mod docs_shots;
 mod editor;
 mod engine;
 mod entity_edit;
 mod external_editor;
+mod glass;
 mod help;
 mod hit;
 mod input;
 mod keymap;
+mod keyscript;
 mod launch;
 mod line_input;
 mod logging;
@@ -35,6 +39,7 @@ mod terminal;
 mod theme;
 mod toast;
 mod tools;
+mod tree;
 mod tutorial;
 mod ui;
 mod verbs;
@@ -90,6 +95,11 @@ fn main() -> anyhow::Result<ExitCode> {
         // parent process runs it in a namespace with a kill timeout.
         Ok(Invocation::RenderWorker(kind)) => {
             return Ok(run_render_worker(&kind));
+        }
+        // Hidden dev command: the documentation's screenshots. Before any
+        // thread exists (it pins the environment), on its own runtime.
+        Ok(Invocation::DocsShots(shots)) => {
+            return Ok(docs_shots::run(&shots));
         }
         Ok(Invocation::Run(opts)) => (opts, None),
         // Read the config first (`[launch] terminal`), then open the window.

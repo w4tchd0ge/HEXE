@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="req-recast-rename">
+<title>req-recast-rename</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM72 19h9v19h-9zM270 19h810v19h-810zM252 266h576v38h-576zM252 304h27v19h-27zM801 304h27v19h-27zM252 323h576v57h-576zM252 380h180v19h-180zM522 380h306v19h-306zM252 399h576v19h-576zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M81 19h189v19h-189zM441 57h45v19h-45zM954 57h45v19h-45zM279 304h153v19h-153z"/>
+<path fill="#ff8c42" d="M0 19h72v19h-72zM9 38h72v19h-72zM432 380h90v19h-90z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM544 57h1v209h-1zM0 66h9v1h-9zM162 66h216v1h-216zM531 66h9v1h-9zM549 66h9v1h-9zM783 66h171v1h-171zM1071 66h9v1h-9zM27 266h2.25v19h-2.25zM544 418h1v247h-1z"/>
+<path fill="#5fb86c" d="M1044 36h27v1h-27z"/>
+<path fill="#8f96a3" d="M477 9.5h9v9.5h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM193 665h1v19h-1zM337 665h1v19h-1z"/>
+<path fill="#d8dce3" d="M1026 36h18v1h-18zM279 321h522v1h-522z"/>
+<path fill="#ff8c42" d="M255 274h3v136h-3zM255 274h6v3h-6zM369 274h456v3h-456zM822 274h3v136h-3zM255 407h570v3h-570z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">160</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:56</text>
+<text x="9" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Recast</text>
+<text x="72" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="90" y="33" textLength="171" lengthAdjust="spacingAndGlyphs" font-weight="bold">1 POST /api/v1/cart</text>
+<text x="279" y="33" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">to</text>
+<text x="306" y="33" textLength="189" lengthAdjust="spacingAndGlyphs">http://127.0.0.1:9000</text>
+<text x="882" y="33" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">attempts</text>
+<text x="963" y="33" textLength="9" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="981" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">201</text>
+<text x="1026" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">2</text>
+<text x="1044" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">201</text>
+<text x="9" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">[ Cast ]</text>
+<text x="711" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Group… ]</text>
+<text x="819" y="52" textLength="153" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ Cast Settings ]</text>
+<text x="990" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">[ + New ]</text>
+<text x="18" y="71" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Request · 306 B</text>
+<text x="387" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">brief</text>
+<text x="450" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="495" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="567" y="71" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Response · 329 B · 1 ms</text>
+<text x="963" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="1008" y="71" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">render</text>
+<text x="18" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="36" y="90" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="81" y="90" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#4a505c">/api/v1/cart HTTP/1.1</text>
+<text x="567" y="90" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1 HTTP/1.1</text>
+<text x="666" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">201</text>
+<text x="702" y="90" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Created</text>
+<text x="18" y="109" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2 Host: 127.0.0.1:9000</text>
+<text x="567" y="109" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2 Server: shopd/2.4</text>
+<text x="18" y="128" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.</text>
+<text x="567" y="128" textLength="333" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 Date: Wed, 18 Nov 2026 13:46:10 GMT</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0</text>
+<text x="567" y="147" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4 Content-Type: application/json</text>
+<text x="18" y="166" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4 Accept: */*</text>
+<text x="567" y="166" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5 Content-Length: 24</text>
+<text x="18" y="185" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5 Proxy-Connection: Keep-Alive</text>
+<text x="567" y="185" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6 X-Content-Type-Options: nosniff</text>
+<text x="18" y="204" textLength="495" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="567" y="204" textLength="504" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7 Content-Security-Policy: default-src 'none'; style-src</text>
+<text x="18" y="223" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7 Content-Type: application/json</text>
+<text x="585" y="223" textLength="495" lengthAdjust="spacingAndGlyphs" fill="#4a505c">'self'; img-src 'self'; base-uri 'none'; form-action 's</text>
+<text x="18" y="242" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8 Content-Length: 45</text>
+<text x="585" y="242" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#4a505c">elf'; frame-ancestors 'none'</text>
+<text x="18" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">9</text>
+<text x="567" y="261" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8</text>
+<text x="9" y="280" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">10</text>
+<text x="36" y="280" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#4a505c">{&quot;sku&quot;:&quot;A-1001&quot;,&quot;qty&quot;:2,</text>
+<text x="270" y="280" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Rename tab</text>
+<text x="279" y="318" textLength="153" lengthAdjust="spacingAndGlyphs">POST /api/v1/cart</text>
+<text x="423" y="337" textLength="243" lengthAdjust="spacingAndGlyphs">Enter renames · Esc cancels</text>
+<text x="369" y="356" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Leave it empty to use the request line</text>
+<text x="432" y="394" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Rename ]</text>
+<text x="549" y="394" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Cancel ]</text>
+<text x="9" y="679" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Recast</text>
+<text x="72" y="679" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">› Rename tab</text>
+<text x="207" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="351" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="369" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">example</text>
+</g>
+<rect x="432" y="304" width="2" height="19" fill="#d8dce3" shape-rendering="crispEdges"/>
+</svg>

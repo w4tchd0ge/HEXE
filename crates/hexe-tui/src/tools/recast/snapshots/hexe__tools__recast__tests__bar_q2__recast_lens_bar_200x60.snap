@@ -1,12 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/recast/bar_tests.rs
-assertion_line: 71
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ Recast ▾ 1 POST /api/login  to https://shop.test:443                                                                                                    attempts 1 201  2 400  3 201 
-                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 45 B · 3 ms ─────────────────────────────────────────────────── raw  render ─
+                 │ [ Cast ]  [ POST ▾ ]                                                                                                                        [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 45 B · 3 ms ────────────────────────────────────────── raw  decoded  render ─
   Held         0 │  1 POST /api/login HTTP/1.1                                                               │  1 HTTP/1.1 201 Created                                                                  
   Map          0 │  2 Host: shop.test                                                                        │  2 Content-Length: 2                                                                     
   Findings     – │  3 Content-Type: application/json                                                         │  3                                                                                       
@@ -62,4 +61,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                           │                                                                                          
     :8080        │                                                                                           │                                                                                          
   Intercept off  │                                                                                           │                                                                                          
- Recast › Request │ Intercept off  Ln 1, Col 1 · 0/144 B   JSON · ascii · CRLF        ^Space cast · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu
+ Recast › Request │ Intercept off  Ln 1, Col 1 · 0/144 B   JSON · ascii · CRLF        ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

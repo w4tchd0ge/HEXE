@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/config/schema.rs
+assertion_line: 1711
 expression: dump
 ---
 Problems · - · - · read-only
@@ -19,12 +20,15 @@ Display · [ui] · ui · editable
   [ui] theme | Theme | Enum([Choice { value: "auto", doc: "Dark or light, from the terminal background", unavailable: None }, Choice { value: "dark", doc: "The built-in dark palette", unavailable: None }, Choice { value: "light", doc: "The built-in light palette", unavailable: None }, Choice { value: "ansi", doc: "The terminal's own 16 colours", unavailable: None }]) | Now | None | None | None
   [ui] color | Colour depth | Enum([Choice { value: "auto", doc: "From NO_COLOR, COLORTERM and TERM", unavailable: None }, Choice { value: "truecolor", doc: "24-bit colour", unavailable: None }, Choice { value: "256", doc: "The 256-colour palette", unavailable: None }, Choice { value: "16", doc: "The 16 ANSI colours", unavailable: None }, Choice { value: "none", doc: "No colours: bold, underline and reverse", unavailable: None }]) | Now | None | None | None
   [ui] accent | Accent | Str { hint: "name or #rrggbb" } | Now | None | None | None
-  [ui] shell | Shell | Enum([Choice { value: "classic", doc: "Framed panes, tool tabs, sub-tab strips", unavailable: None }, Choice { value: "lens", doc: "Frameless panes: header rules, │ separators", unavailable: None }]) | Now | None | None | None
   [ui] glyphs | Glyphs | Enum([Choice { value: "auto", doc: "Plain on TERM=linux or a non-UTF-8 locale", unavailable: None }, Choice { value: "unicode", doc: "Block and box glyphs (bars, minimap)", unavailable: None }, Choice { value: "plain", doc: "ASCII fallbacks; no minimap", unavailable: None }]) | Now | None | None | None
   [ui] terminal | Terminal | Enum([Choice { value: "auto", doc: "Detected from TERM, TERM_PROGRAM, …", unavailable: None }, Choice { value: "kitty", doc: "kitty", unavailable: None }, Choice { value: "wezterm", doc: "WezTerm", unavailable: None }, Choice { value: "ghostty", doc: "Ghostty", unavailable: None }, Choice { value: "alacritty", doc: "Alacritty", unavailable: None }, Choice { value: "foot", doc: "foot", unavailable: None }, Choice { value: "iterm2", doc: "iTerm2", unavailable: None }, Choice { value: "terminal-app", doc: "Terminal.app", unavailable: None }, Choice { value: "windows-terminal", doc: "Windows Terminal", unavailable: None }, Choice { value: "gnome", doc: "GNOME Terminal / VTE", unavailable: None }, Choice { value: "konsole", doc: "Konsole", unavailable: None }, Choice { value: "xterm", doc: "xterm", unavailable: None }, Choice { value: "linux-console", doc: "Linux console", unavailable: None }, Choice { value: "other", doc: "No profile: auto follows the environment", unavailable: None }]) | Now | None | None | None
   [ui] multiplexer | Inside | Enum([Choice { value: "auto", doc: "Detected: TMUX, ZELLIJ, STY, TERM", unavailable: None }, Choice { value: "none", doc: "Not inside a multiplexer", unavailable: None }, Choice { value: "tmux", doc: "tmux: may hide some keys and pictures", unavailable: None }, Choice { value: "zellij", doc: "zellij: takes some Ctrl keys", unavailable: None }, Choice { value: "screen", doc: "screen: may hide some keys and pictures", unavailable: None }]) | Now | None | None | None
   [ui] brief_fold_headers | Brief folds | Str { hint: "names, * prefix" } | Now | None | None | None
+  [ui] traffic_layout | Traffic layout | Enum([Choice { value: "auto", doc: "Side by side from 100 columns, else a peek", unavailable: None }, Choice { value: "side", doc: "List and exchange side by side at any width", unavailable: None }, Choice { value: "bottom", doc: "List on top, request │ response under it", unavailable: None }]) | Now | None | None | None
+  [ui] recast_layout | Recast layout | Enum([Choice { value: "auto", doc: "Side by side from 80 columns, else stacked", unavailable: None }, Choice { value: "side", doc: "Request │ response at any width", unavailable: None }, Choice { value: "stacked", doc: "Request above response at any width", unavailable: None }]) | Now | None | None | None
   [ui] set_title | Window title | Bool | Now | None | None | None
+  [ui] dim_unfocused | Dim unfocused panes | Bool | Now | None | None | None
+  [ui] menu_icons | Menu icons | Bool | Now | None | None | None
 Mouse · [mouse] · mouse · editable
   [mouse] double_click_ms | Double-click | Int { min: 50, max: 2000, step: 50, unit: "ms", special: None } | Now | None | None | None
   [mouse] scroll_lines | Scroll lines | Int { min: 1, max: 100, step: 1, unit: "lines", special: None } | Now | None | None | None

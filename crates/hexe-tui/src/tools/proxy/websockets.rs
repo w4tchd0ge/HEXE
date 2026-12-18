@@ -22,7 +22,7 @@ use std::time::Instant;
 use hexe_core::history::{WsKinds, WsMessageId, WsQuery, WsRecord, WsSummary};
 use hexe_core::http::{HttpMessage, MessageKind};
 use hexe_core::websocket::{Opcode, WsDirection};
-use ratatui::layout::{Constraint, Layout, Position, Rect};
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
@@ -73,7 +73,7 @@ const WS_PANES: &[PaneSpec] = &[
             "No WebSocket messages yet",
             "Open a page that uses WebSockets through {proxy.listener}",
             "{nav.context_menu} menu · intercept WebSocket messages",
-            "{proxy.show_history} HTTP history",
+            "{proxy.show_history} Traffic › proxy",
         ],
         hints: &[
             HINT_FILTER,
@@ -280,7 +280,8 @@ pub struct WsView {
     /// Lens shell (U4): the message pane shows as a peek under the table
     /// (`v`, Enter); closed, the table takes the whole body.
     peek: bool,
-    /// The lens body in the last frame (`None` under the classic shell).
+    /// The body in the last frame that drew it (`None` before the first):
+    /// whether a peek fits.
     lens_body: Option<Rect>,
 }
 
@@ -431,8 +432,10 @@ impl WsView {
     pub fn hints(&self) -> &'static [Hint] {
         match self.panes.focus() {
             TABLE if self.input.is_some() => FILTER_HINTS,
-            TABLE if self.lens_body.is_some() && self.peek => LENS_HINTS_PEEKING,
-            TABLE if self.lens_body.is_some() => LENS_HINTS,
+            TABLE if self.peek => LENS_HINTS_PEEKING,
+            // Nothing yet: the table's own hints, no `Enter open`.
+            TABLE if self.rows.is_empty() => WS_PANES.get(TABLE).map_or(LENS_HINTS, |s| s.hints),
+            TABLE => LENS_HINTS,
             i => WS_PANES.get(i).map_or(&[], |s| s.hints),
         }
     }
@@ -737,9 +740,7 @@ impl WsView {
                         self.panes.set_focus(TABLE);
                         self.select(usize::try_from(row).unwrap_or(usize::MAX), api);
                         if double {
-                            if self.lens_body.is_some() {
-                                self.peek = true;
-                            }
+                            self.peek = true;
                             self.panes.set_focus(MESSAGE);
                         }
                         true
@@ -766,9 +767,7 @@ impl WsView {
                 return false;
             }
             Action::View(crate::action::ViewCmd::Peek) => {
-                if self.lens_body.is_none() {
-                    cx.toast(crate::tools::peek::CLASSIC_TOAST, ToastLevel::Info);
-                } else if let Err(why) = self.toggle_peek() {
+                if let Err(why) = self.toggle_peek() {
                     cx.toast(why, ToastLevel::Info);
                 }
                 return true;
@@ -777,7 +776,7 @@ impl WsView {
                 cx.toast("A WebSocket message has no brief view", ToastLevel::Info);
                 return true;
             }
-            Action::FocusNext | Action::FocusPrev if self.lens_body.is_some() && !self.peek => {
+            Action::FocusNext | Action::FocusPrev if !self.peek => {
                 self.close_filter(false, api);
                 return true;
             }
@@ -826,13 +825,11 @@ impl WsView {
                     Action::Search => self.open_filter(),
                     Action::Confirm if self.selected.is_some() => {
                         // Lens (U4): the message opens as the peek.
-                        if self.lens_body.is_some() {
-                            self.peek = true;
-                        }
+                        self.peek = true;
                         self.panes.set_focus(MESSAGE);
                     }
                     // Lens (U4): Esc closes the peek.
-                    Action::Cancel if self.lens_body.is_some() && self.peek => {
+                    Action::Cancel if self.peek => {
                         self.peek = false;
                     }
                     _ => return false,
@@ -848,7 +845,7 @@ impl WsView {
                     return true;
                 }
                 // Lens (U4): Esc from the message goes back to the table.
-                if *action == Action::Cancel && self.lens_body.is_some() {
+                if *action == Action::Cancel {
                     self.panes.set_focus(TABLE);
                     return true;
                 }
@@ -913,9 +910,11 @@ impl WsView {
                 _ => {}
             }
         }
-        // Only the shown view gets layout feedback: no lens note means the
-        // classic shell drew it.
-        self.lens_body = lens;
+        // A frame that drew no body (the terminal too small) keeps the
+        // last size.
+        if lens.is_some() {
+            self.lens_body = lens;
+        }
         changed
     }
 
@@ -1206,37 +1205,28 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    if cx.theme.shell.is_lens() {
-        // Lens (U4): the table takes the body; the message is a peek under
-        // it while open (`v`, Enter).
-        hits.note(index, SLOT_WS_LENS, LayoutNote::Area(body));
-        let (table, peek) = v.lens_rects(body);
+    // Lens (U4): the table takes the body; the message is a peek under
+    // it while open (`v`, Enter).
+    hits.note(index, SLOT_WS_LENS, LayoutNote::Area(body));
+    let (table, peek) = v.lens_rects(body);
+    hits.push(
+        table,
+        HitTarget::Pane {
+            tool: index,
+            pane: TABLE,
+        },
+    );
+    render_table(v, index, table, frame, hits, cx);
+    if let Some(peek) = peek {
         hits.push(
-            table,
+            peek,
             HitTarget::Pane {
                 tool: index,
-                pane: TABLE,
+                pane: MESSAGE,
             },
         );
-        render_table(v, index, table, frame, hits, cx);
-        if let Some(peek) = peek {
-            hits.push(
-                peek,
-                HitTarget::Pane {
-                    tool: index,
-                    pane: MESSAGE,
-                },
-            );
-            render_message(v, index, peek, frame, hits, cx);
-        }
-        return;
+        render_message(v, index, peek, frame, hits, cx);
     }
-    let rects = WsView::rects(body);
-    for (pane, rect) in rects.iter().enumerate() {
-        hits.push(*rect, HitTarget::Pane { tool: index, pane });
-    }
-    render_table(v, index, rects[0], frame, hits, cx);
-    render_message(v, index, rects[1], frame, hits, cx);
 }
 
 /// Traffic › `sockets` on the lens context line (U2): the filter, the
@@ -1285,16 +1275,6 @@ pub(super) fn context_line<'a>(
     line
 }
 
-fn table_title(v: &WsView) -> String {
-    let n = v.rows.len();
-    match (n, v.capped, v.filter.is_active()) {
-        (0, _, _) => "WebSockets history".to_owned(),
-        (n, true, _) => format!("WebSockets history · newest {n}"),
-        (n, false, true) => format!("WebSockets history · {n} matching"),
-        (n, false, false) => format!("WebSockets history · {n}"),
-    }
-}
-
 fn render_table(
     v: &WsView,
     index: TabId,
@@ -1306,16 +1286,7 @@ fn render_table(
     let theme = cx.theme;
     let focused = cx.show_focus && v.panes.focus() == TABLE;
     // Lens (U2): no rule and no filter bar; the context line carries them.
-    let lens = theme.shell.is_lens();
-    let inner = if lens {
-        rect
-    } else {
-        let title = table_title(v);
-        let block = pane_block(&title, focused, theme);
-        let inner = block.inner(rect);
-        frame.render_widget(block, rect);
-        inner
-    };
+    let inner = rect;
     let chain = v.pane_chain(TABLE);
     if v.rows.is_empty() && !v.filter.is_active() && v.input.is_none() && v.error.is_none() {
         let lines: Vec<crate::tools::Filled> = WS_PANES[TABLE]
@@ -1327,7 +1298,7 @@ fn render_table(
         return;
     }
     let content = padded(inner, theme);
-    let bar_rows = u16::from(!lens);
+    let bar_rows = 0;
     if content.height < 2 + bar_rows || content.width < 10 {
         return;
     }
@@ -1341,15 +1312,11 @@ fn render_table(
         height: content.height - bar_rows - 1,
         ..content
     };
-    if !lens {
-        let bar = Rect {
-            height: 1,
-            ..content
-        };
-        render_bar(v, bar, frame, hits, cx, &chain, focused);
-    }
     hits.note(index, SLOT_WS_ROWS, LayoutNote::Area(body));
-    let w = widths(v, content.width);
+    // A3 (QA-2957): a list that scrolls keeps its last cell for the bar,
+    // so a cut last column keeps its `…`.
+    let bar = u16::from(v.rows.len() > usize::from(body.height));
+    let w = widths(v, content.width.saturating_sub(bar));
     frame.render_widget(Paragraph::new(header_line(&w, theme)), header);
     if let Some(e) = &v.error {
         empty_state(
@@ -1374,7 +1341,7 @@ fn render_table(
     }
     let selected = v.selected_index();
     // Lens (U2, L6): with no rule, the selected row is the list's focus cue.
-    let cue = !lens || focused;
+    let cue = focused;
     for k in 0..body.height {
         let i = v.top + usize::from(k);
         let Some(r) = v.rows.get(i) else { break };
@@ -1391,116 +1358,26 @@ fn render_table(
                 row: i as u64,
             },
         );
-        let line = row_line(r, selected == Some(i), cue, &w, body.width, theme);
+        let line = row_line(
+            r,
+            selected == Some(i),
+            cue,
+            &w,
+            body.width.saturating_sub(bar),
+            theme,
+        );
         frame.render_widget(Paragraph::new(line), row_rect);
     }
-}
-
-fn render_bar(
-    v: &WsView,
-    bar: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-    chain: &[Context],
-    focused: bool,
-) {
-    let theme = cx.theme;
-    let mut shown = chips(v);
-    let width = |c: &[(InterceptCmd, String, bool)]| -> u16 {
-        c.iter()
-            .map(|(_, l, _)| u16::try_from(columns::cells(l)).unwrap_or(0) + 1)
-            .sum()
-    };
-    // Keep 14 cells for the text; drop chips before `clear` from the end.
-    while shown.len() > 1 && width(&shown).saturating_add(14) > bar.width {
-        let at = shown
-            .iter()
-            .rposition(|(c, ..)| *c != InterceptCmd::WsClearFilters)
-            .unwrap_or(0);
-        shown.remove(at);
-    }
-    let cw = width(&shown).min(bar.width);
-    let mut x = bar.x + bar.width - cw;
-    for (cmd, label, on) in &shown {
-        x = x.saturating_add(1);
-        let w = u16::try_from(columns::cells(label))
-            .unwrap_or(0)
-            .min((bar.x + bar.width).saturating_sub(x));
-        let r = Rect::new(x, bar.y, w, 1);
-        let style = if *cmd == InterceptCmd::WsClearFilters {
-            Style::default().fg(theme.key).add_modifier(Modifier::BOLD)
-        } else if *on {
-            Style::default()
-                .fg(theme.key)
-                .add_modifier(Modifier::BOLD | Modifier::REVERSED)
-        } else {
-            theme.muted()
-        };
-        frame.render_widget(Paragraph::new(Span::styled(label.clone(), style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Intercept(*cmd))));
-        x = x.saturating_add(w);
-    }
-    let text_area = Rect {
-        width: bar.width.saturating_sub(cw),
-        ..bar
-    };
-    hits.push(text_area, HitTarget::Button(Box::new(Action::Search)));
-    let line = match &v.input {
-        Some(f) => {
-            let prefix = "Filter: ";
-            let room = usize::from(text_area.width)
-                .saturating_sub(prefix.len() + 1)
-                .max(1);
-            let chars: Vec<char> = f.text().chars().collect();
-            let start = f.caret().saturating_sub(room);
-            let shown: String = chars.iter().skip(start).take(room).collect();
-            let before: String = chars
-                .iter()
-                .skip(start)
-                .take(f.caret().saturating_sub(start))
-                .collect();
-            if focused {
-                let caret = prefix.len() + columns::cells(&columns::clean(&before));
-                let cx_ = text_area.x + u16::try_from(caret).unwrap_or(0);
-                if cx_ < text_area.x + text_area.width {
-                    frame.set_cursor_position(Position::new(cx_, text_area.y));
-                }
-            }
-            let mut spans = vec![
-                Span::styled(prefix, theme.accented()),
-                Span::styled(columns::clean(&shown), Style::default().fg(theme.text)),
-            ];
-            if f.text().is_empty() {
-                spans.push(Span::styled(FILTER_PLACEHOLDER, theme.muted()));
-            }
-            Line::from(spans)
-        }
-        None if !v.filter.text.trim().is_empty() => Line::from(vec![
-            Span::styled("Filter: ", theme.muted()),
-            Span::styled(
-                columns::fit(
-                    &columns::clean(&v.filter.text),
-                    text_area.width.saturating_sub(8),
-                ),
-                Style::default().fg(theme.text),
-            ),
-        ]),
-        None => {
-            let key = cx
-                .labels
-                .primary_compact(&Action::Search, chain)
-                .unwrap_or_default();
-            Line::from(vec![
-                Span::styled(
-                    key,
-                    Style::default().fg(theme.key).add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(" filter…", theme.muted()),
-            ])
-        }
-    };
-    frame.render_widget(Paragraph::new(line), text_area);
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, TABLE),
+        v.rows.len() as u64,
+        v.top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 fn render_message(

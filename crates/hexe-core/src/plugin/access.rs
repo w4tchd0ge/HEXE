@@ -222,6 +222,16 @@ impl AccessState {
         verdict
     }
 
+    /// True when plugin `id` holds `cap` now; records nothing.
+    pub(super) fn holds(&self, id: &str, cap: &Capability) -> bool {
+        self.get(id).is_some_and(|a| a.granted.contains(cap))
+    }
+
+    /// True when plugin `id` is described (loaded or about to be).
+    pub(super) fn known(&self, id: &str) -> bool {
+        self.get(id).is_some()
+    }
+
     /// The kind of plugin `id`, when it is described.
     pub(super) fn kind(&self, id: &str) -> Option<AccessKind> {
         self.get(id).map(|a| a.kind)

@@ -56,13 +56,13 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let shell = cx.theme.shell;
-    let rects = j.panes().rects_in(area, shell);
+    let geo = cx.theme.shell.geometry();
+    let rects = j.panes().rects_in(area, geo);
     let (Some(table), Some(lower)) = (rects.get(TABLE).copied(), rects.get(OUTPUT).copied()) else {
         return;
     };
     let focus = j.panes().focus();
-    let show = cx.show_focus && j.form.is_none();
+    let show = cx.show_focus && j.form.is_none() && j.editing.is_none();
     render_table(j, index, table, show && focus == TABLE, frame, hits, cx);
     render_lower(j, index, lower, show && focus == OUTPUT, frame, hits, cx);
     // Lens: the `│` between the table and the output once turned to columns.
@@ -70,11 +70,23 @@ pub fn render(
     // PL: the table/output gutter, after both panes drew (each records its
     // whole rect, which holds the classic border or the lens rule), beneath
     // the controls already on that row.
-    if j.form.is_none() {
-        crate::tools::note_gutters_late(hits, index, area, &j.panes().gutters_in(area, shell));
+    if j.form.is_none() && j.editing.is_none() {
+        crate::tools::note_gutters_late(hits, index, area, &j.panes().gutters_in(area, geo));
     }
     if let Some(form) = &j.form {
         render_form(form, area, frame, hits, cx);
+    }
+    // PT-G2.3: the typed Edit command of a form run's confirm, over all.
+    if let Some(e) = &j.editing {
+        crate::tools::target::edit_command_render::render(
+            &e.dialog,
+            index,
+            super::SLOT_EDIT_FIELDS,
+            area,
+            frame,
+            hits,
+            cx,
+        );
     }
 }
 
@@ -306,7 +318,7 @@ fn render_table(
     let label = " + Run a tool ";
     let bw = width(label);
     if rect.width > bw + width(&title) + 8 {
-        let inset = crate::tools::rule_end_inset(theme);
+        let inset = crate::tools::RULE_END_INSET;
         let r = Rect::new(rect.right().saturating_sub(bw + inset), rect.y, bw, 1);
         frame.render_widget(
             Paragraph::new(Span::styled(label, theme.button(false, false))),
@@ -331,8 +343,10 @@ fn render_table(
     if body.height < 2 || body.width < 20 {
         return;
     }
+    // A3: a table that scrolls keeps its last cell for the scroll bar.
+    let bar = u16::from(j.rows.len() > usize::from(body.height - 1));
     let w = widths(
-        body.width.saturating_sub(MARKER_W),
+        body.width.saturating_sub(MARKER_W + bar),
         j.rows.first().map_or(0, |r| r.id.0),
     );
     // Times are UTC, labelled as in Proxy history and Logger.
@@ -451,6 +465,16 @@ fn render_table(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        rows_rect,
+        (index, TABLE),
+        j.rows.len() as u64,
+        j.top() as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The browser strip: `● Browser · 127.0.0.1:41873 · … [ Close ]` while it
@@ -757,17 +781,103 @@ fn render_lower(
         Paragraph::new(cmd_lines),
         Rect::new(body.x, body.y + 1, body.width, cmd_h),
     );
-    let text = Rect {
+    let mut text = Rect {
         y: body.y + 1 + cmd_h,
         height: body.height - 1 - cmd_h,
         ..body
     };
+    // Playtest F2: the find field takes the pane's last row.
+    if let Some(f) = j.find().filter(|_| text.height >= 3) {
+        text.height -= 1;
+        let row = Rect::new(text.x, text.bottom(), text.width, 1);
+        find_row(f, row, focused, frame, hits, theme);
+    }
+    // A3: the wrapped output and the Results view scroll by wrapped row,
+    // so their bar takes a column of its own whenever the text may
+    // overflow (as the editor's, scroll-bar.md §2): a moving thumb never
+    // rewraps a line and the bar never hides a cell of text.
+    let own_bar = (j.wrap || j.lower == Lower::Results) && may_overflow(j, text, theme);
+    if own_bar {
+        text.width -= 1;
+    }
     hits.note(index, SLOT_TEXT, LayoutNote::Area(text));
     let (lines, button, body) = match j.lower {
         Lower::Output => (output_lines(j, row, text, theme), None, None),
         Lower::Results => result_lines(j, row, text, theme),
     };
     frame.render_widget(Paragraph::new(lines), text);
+    // A3: the output's scroll bar, over its last column. Without wrap the
+    // unit is the kept line; wrapped, and in Results, see below.
+    if j.lower == Lower::Output && !j.wrap {
+        let len = j.output_len();
+        let rows = j.follow_rows();
+        let tail = len.saturating_sub(rows);
+        let top = if j.shown.follow {
+            tail
+        } else {
+            j.shown.top.min(tail)
+        };
+        crate::ui::kit::scrollbar::pane_with_view(
+            text,
+            (index, OUTPUT),
+            len as u64,
+            rows as u64,
+            top as u64,
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
+    }
+    if own_bar {
+        let beside = Rect {
+            width: text.width + 1,
+            ..text
+        };
+        match (j.lower, body) {
+            (Lower::Output, _) => {
+                // In lines: the top line of the last screenful is the end.
+                let lines = &j.shown.lines;
+                let len = lines.len();
+                let end = super::wrapped_tail(lines, text.width.max(1), j.follow_rows()).0;
+                let top = if j.shown.follow {
+                    end
+                } else {
+                    j.shown.top.min(end)
+                };
+                crate::ui::kit::scrollbar::pane_with_view(
+                    beside,
+                    (index, OUTPUT),
+                    len as u64,
+                    len.saturating_sub(end).max(1) as u64,
+                    top as u64,
+                    frame.buffer_mut(),
+                    hits,
+                    theme,
+                );
+            }
+            (Lower::Results, Some(v)) => {
+                // In results: the top result of the last screenful is the end.
+                let n = j.results().len();
+                let end = n
+                    .checked_sub(1)
+                    .map_or(0, |last| j.result_top_for(last, v.rect));
+                crate::ui::kit::scrollbar::pane_with_view(
+                    Rect {
+                        width: v.rect.width + 1,
+                        ..v.rect
+                    },
+                    (index, OUTPUT),
+                    n as u64,
+                    n.saturating_sub(end).max(1) as u64,
+                    v.scroll.0 as u64,
+                    frame.buffer_mut(),
+                    hits,
+                    theme,
+                );
+            }
+            _ => {}
+        }
+    }
     // A5/F1: the result rows (cursor, click targets) and the selection,
     // over the rows just drawn. Only the rows on screen are laid out.
     let view = match body {
@@ -779,6 +889,20 @@ fn render_lower(
         None if j.lower == Lower::Output => j.output_view_in(text),
         None => None,
     };
+    // Playtest F2: every match on screen, under the selection (the current
+    // match is the selection).
+    if let (Some(f), Some(v)) = (j.find(), view) {
+        let lines = j.lower_text();
+        let refs = select::visible(&lines, v.scroll.0, v.scroll.1, v.rect.width, v.rect.height);
+        super::find::paint(
+            &lines,
+            &refs,
+            &f.needle(),
+            v.rect,
+            frame.buffer_mut(),
+            theme,
+        );
+    }
     if let (Some(sel), Some(v)) = (j.sel.range(), view) {
         let lines = j.lower_text();
         let refs = select::visible(&lines, v.scroll.0, v.scroll.1, v.rect.width, v.rect.height);
@@ -988,6 +1112,47 @@ pub(super) fn tint_severities(
 }
 
 /// One result as a line.
+/// A3: whether the wrapped output or the Results view may overflow `text`
+/// with the bar's column taken (a bound: exact only while there are fewer
+/// lines than rows, which is when it is cheap; never a count of all rows).
+fn may_overflow(j: &Jobs, text: Rect, theme: &Theme) -> bool {
+    if text.width < 13 {
+        return false;
+    }
+    let rows = usize::from(text.height);
+    let cols = text.width - 1;
+    match j.lower {
+        Lower::Output => {
+            let lines = &j.shown.lines;
+            if !j.shown.follow && (j.shown.top > 0 || j.shown.top_row > 0) {
+                return true;
+            }
+            // The live line may take the last row.
+            let room = rows.saturating_sub(1);
+            lines.len() > room
+                || lines
+                    .iter()
+                    .map(|l| crate::ui::escape::wrapped_rows(&l.text, cols))
+                    .sum::<usize>()
+                    > room
+        }
+        Lower::Results => {
+            let parsed = j.results();
+            // The head (an import's lines, the count, an error) takes at
+            // least a row; count three to stay on the safe side.
+            let room = rows.saturating_sub(3);
+            if j.result_top > 0 || parsed.len() > room {
+                return true;
+            }
+            parsed
+                .iter()
+                .map(|d| rows_of(&result_text(d), theme.base(), theme, cols, j.wrap).len())
+                .sum::<usize>()
+                > room
+        }
+    }
+}
+
 pub(super) fn result_text(d: &Discovery) -> String {
     let opt = |o: &Option<String>| o.clone().unwrap_or_default();
     match d {
@@ -1185,7 +1350,7 @@ pub(super) fn cut_rows(mut lines: Vec<String>, max: usize, cols: u16) -> Vec<Str
 }
 
 /// The button under a job's import line (L1).
-pub const SHOW_IN_SERVICES: &str = "[ Show in Services ]";
+pub const SHOW_IN_SERVICES: &str = "[ Show in Map ]";
 
 /// Marks the results drawn in `body`: each one's rows are a click target
 /// (`HitTarget::Row` of the lower pane), and the cursor's rows take the
@@ -1265,7 +1430,9 @@ fn result_lines(
             JobImportTone::Warn => Style::default().fg(theme.warn),
             JobImportTone::Muted => theme.muted(),
         };
-        let has_button = import.import_id().is_some();
+        // F4: a job whose results went into the Map gets the button too.
+        let has_button =
+            import.import_id().is_some() || import.filed().is_some_and(|f| f.entry.is_some());
         // Leave a row for the button and one for the results head.
         let room = usize::from(area.height)
             .saturating_sub(usize::from(has_button) + 1)
@@ -1418,7 +1585,7 @@ pub fn form_keys(w: u16) -> &'static str {
 
 fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
     let theme = cx.theme;
-    let fields: u16 = if f.wants_wordlist() { 3 } else { 2 };
+    let fields: u16 = if f.has_third_row() { 3 } else { 2 };
     // The retype note (QA-158) wraps, escaped, above the fields: at most
     // NOTE_ROWS rows and a blank after it.
     let note_w = area
@@ -1558,10 +1725,49 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
         input_line(input, field, f.focus == focus, placeholder, frame, theme);
         k += 1;
     }
+    // PT-G2.2 (B5): subfinder's `All sources (slower)` checkbox, ticked by
+    // default; a click on the row ticks or clears it.
+    if f.wants_all_sources() {
+        let r = row(k);
+        let focused = f.focus == FormFocus::AllSources;
+        frame.render_widget(
+            Paragraph::new(Span::styled("Sources", label_style(focused, theme))),
+            Rect {
+                width: LABEL_W,
+                ..r
+            },
+        );
+        let field = field_of(r);
+        let text = format!(
+            "[{}] {}",
+            if f.all_sources { 'x' } else { ' ' },
+            super::form::ALL_SOURCES_LABEL
+        );
+        let w = width(&text).min(field.width);
+        let style = if focused {
+            Style::default().fg(theme.text).add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(theme.text)
+        };
+        frame.render_widget(
+            Paragraph::new(Span::styled(text, style)),
+            Rect { width: w, ..field },
+        );
+        hits.push(
+            Rect { width: w, ..field },
+            HitTarget::Button(Box::new(Action::Jobs(JobsCmd::FormCheck))),
+        );
+        if focused {
+            frame.set_cursor_position(Position::new(field.x + 1, field.y));
+        }
+    }
     // Help (or the error), keys, buttons.
     let help = row(fields + 1);
     let (text, style) = match &f.error {
         Some(e) => (e.clone(), Style::default().fg(theme.danger)),
+        None if f.focus == FormFocus::AllSources => {
+            (super::form::ALL_SOURCES_HELP.to_owned(), theme.muted())
+        }
         None => match f.chosen() {
             Some(FormTool {
                 id,
@@ -1619,6 +1825,70 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
         );
         hits.push(r, HitTarget::ReleaseButton(Box::new(action)));
         x = x.saturating_add(w).saturating_add(gap);
+    }
+}
+
+/// The find field's row (playtest F2): `Find › text`, the count (`3 of
+/// 17`, `no match` in the warning colour), and `‹` `›` `×` to click.
+fn find_row(
+    f: &super::find::Find,
+    row: Rect,
+    focused: bool,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    use super::find::{LABEL, PLACEHOLDER};
+    const BUTTONS: [(&str, JobsCmd); 3] = [
+        (" ‹ ", JobsCmd::FindPrev),
+        (" › ", JobsCmd::FindNext),
+        (" × ", JobsCmd::FindClose),
+    ];
+    let count = f.count_text();
+    let buttons_w: u16 = BUTTONS.iter().map(|(t, _)| width(t)).sum();
+    let count_w = if count.is_empty() {
+        0
+    } else {
+        width(&count) + 2
+    };
+    let tail = (buttons_w + count_w).min(row.width);
+    let field = Rect {
+        width: row.width - tail,
+        ..row
+    };
+    crate::line_input::render_row(
+        &f.input,
+        Span::styled(LABEL, theme.accented()),
+        PLACEHOLDER,
+        field,
+        theme.base(),
+        focused && f.editing,
+        theme,
+        frame,
+    );
+    hits.push(field, HitTarget::Button(Box::new(Action::Search)));
+    let mut x = field.right();
+    if count_w > 0 && x + count_w <= row.right() {
+        let style = if f.no_match() {
+            Style::default().fg(theme.warn)
+        } else {
+            theme.muted()
+        };
+        frame.render_widget(
+            Paragraph::new(Span::styled(format!(" {count} "), style)),
+            Rect::new(x, row.y, count_w, 1),
+        );
+        x += count_w;
+    }
+    for (text, cmd) in BUTTONS {
+        let w = width(text);
+        if x + w > row.right() {
+            break;
+        }
+        let r = Rect::new(x, row.y, w, 1);
+        frame.render_widget(Paragraph::new(Span::styled(text, theme.accented())), r);
+        hits.push(r, HitTarget::Button(Box::new(Action::Jobs(cmd))));
+        x += w;
     }
 }
 

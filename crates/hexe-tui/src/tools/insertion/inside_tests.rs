@@ -144,32 +144,6 @@ fn menu_labels(app: &App) -> Vec<String> {
 
 // ---- the strip --------------------------------------------------------------
 
-#[test]
-fn the_inside_strip_lists_the_layered_points_under_the_structural_strip() {
-    // ST0.b: classic-only, delete with the classic shell
-    for (w, h) in [(120, 40), (80, 24)] {
-        let mut app = App::sized(w, h);
-        app.classic();
-        revealed(&mut app);
-        let screen = app.screen();
-        let (_, inside_y) = {
-            assert!(
-                screen.contains("Inside"),
-                "no Inside strip at {w}x{h}:\n{screen}"
-            );
-            app.find_text("Inside")
-        };
-        assert!(screen.contains("prefs>lang"), "{screen}");
-        // §2: placed under the Structural strip.
-        let (_, structural_y) = app.find_text("Structural");
-        assert!(
-            inside_y > structural_y,
-            "Inside ({inside_y}) is not under Structural ({structural_y})"
-        );
-        assert_screen!(app, "insertion_inside_strip_classic");
-    }
-}
-
 /// §2 give-way: chips drop whole from the right, then a `+N more` chip
 /// whose click opens a menu of every layered point. At 120×40, the
 /// two-column lens (below 100 cells it draws the compact `Inside ▸ N`).

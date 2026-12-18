@@ -11,6 +11,7 @@
 pub mod actions;
 pub mod apprentice;
 pub mod assets;
+pub mod bridge;
 pub mod browser;
 pub mod canary;
 pub mod cast;
@@ -57,6 +58,7 @@ pub mod surface;
 pub mod sys;
 pub mod tools;
 pub mod transmuter;
+pub mod tree;
 pub mod vars;
 pub mod websocket;
 

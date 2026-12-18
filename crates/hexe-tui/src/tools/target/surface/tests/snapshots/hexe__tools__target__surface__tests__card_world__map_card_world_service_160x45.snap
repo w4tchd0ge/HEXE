@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
-assertion_line: 763
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope 
-                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
+                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │▸ Tags                                                          click to edit  
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  Note                                                                         
 ▸ Map          3 │       80 http  nginx · not browsed                           │ Product     nginx 1.24.0                                                      
@@ -47,4 +46,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                               
     :8080        │                                                              │                                                                               
   Intercept off  │                                                              │                                                                               
- Map › shop.acme.test:443 │ Intercept off       Enter open · F8 mode · a include · e exclude · r run · t traffic · . pivot · ^G go to · ^P palette · Space menu
+ Map › shop.acme.test:443 │ Intercept off      Enter open · a include · e exclude · r run · t traffic · . pivot · / filter · ^G go to · ^P palette · Space menu

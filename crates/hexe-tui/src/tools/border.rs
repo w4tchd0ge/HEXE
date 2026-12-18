@@ -51,32 +51,24 @@ pub fn editor_status_fit(
     status: &EditorStatus,
     caveats: &[String],
     focused: bool,
-    rect: Rect,
-    buf: &mut Buffer,
+    _rect: Rect,
+    _buf: &mut Buffer,
     hits: &mut HitMap,
-    theme: &Theme,
+    _theme: &Theme,
 ) {
-    if theme.shell.is_lens() {
-        if focused {
-            hits.set_editor_status(EditorSegment {
-                status: status.clone(),
-                caveats: caveats.to_vec(),
-                advice: false,
-                hold: None,
-            });
-        }
-        return;
+    if focused {
+        hits.set_editor_status(EditorSegment {
+            status: status.clone(),
+            caveats: caveats.to_vec(),
+            advice: false,
+            hold: None,
+        });
     }
-    if rect.height < 2 || rect.width < 10 {
-        return;
-    }
-    let line = fit_status(status, caveats, rect.width - 6, theme);
-    draw_bottom(&line, rect, buf);
 }
 
 /// `status` with the first of `caveats` that fits whole in `width` cells
 /// (the last form is cut if none does), a `! ` warning bold: the line the
-/// bottom border (classic) and the status line (lens) draw.
+/// status line draws.
 pub fn fit_status(
     status: &EditorStatus,
     caveats: &[String],
@@ -244,12 +236,8 @@ pub fn length_caveats(m: &LengthMismatch, auto: bool, key: Option<&str>) -> Vec<
 /// run of the pane's header rule, right-aligned, one rule cell kept at each
 /// end ([`draw_in_rule`]), so it never covers the title or a rule control
 /// drawn before it.
-pub fn draw_line(line: &Line, rect: Rect, buf: &mut Buffer, theme: &Theme) {
-    if theme.shell.is_lens() {
-        draw_in_rule(line, rect, buf);
-    } else {
-        draw_bottom(line, rect, buf);
-    }
+pub fn draw_line(line: &Line, rect: Rect, buf: &mut Buffer, _theme: &Theme) {
+    draw_in_rule(line, rect, buf);
 }
 
 /// True for a header-rule cell (`─` or the focused `━`).
@@ -376,42 +364,6 @@ pub fn draw_in_rule(line: &Line, rect: Rect, buf: &mut Buffer) {
     pad(buf, x.min(last), y, last.saturating_add(1));
 }
 
-/// [`draw_line`] for the classic shell's bottom border.
-fn draw_bottom(line: &Line, rect: Rect, buf: &mut Buffer) {
-    if rect.height < 2 || rect.width < 8 {
-        return;
-    }
-    let y = rect.y + rect.height - 1;
-    let start = rect.x + 3;
-    let end = rect.x + rect.width - 3;
-    let mut x = start;
-    let mut in_run = false;
-    for span in &line.spans {
-        if x >= end {
-            break;
-        }
-        let w = u16::try_from(span.width()).unwrap_or(u16::MAX);
-        let blank = span.content.chars().all(|c| c == ' ');
-        if blank {
-            if in_run {
-                pad(buf, x, y, end);
-                in_run = false;
-            }
-        } else {
-            if !in_run {
-                pad(buf, x.saturating_sub(1), y, end + 1);
-                in_run = true;
-            }
-            let room = end - x;
-            buf.set_span(x, y, &Span::styled(span.content.clone(), span.style), room);
-        }
-        x = x.saturating_add(w);
-    }
-    if in_run {
-        pad(buf, x.min(end), y, end + 1);
-    }
-}
-
 /// A blank cell at `x` (the space around a run), if inside `limit`.
 fn pad(buf: &mut Buffer, x: u16, y: u16, limit: u16) {
     if x < limit {
@@ -424,7 +376,7 @@ fn pad(buf: &mut Buffer, x: u16, y: u16, limit: u16) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ratatui::widgets::{Block, Borders, Widget};
+    use ratatui::widgets::Widget;
 
     fn row(buf: &Buffer, y: u16) -> String {
         (0..buf.area.width)
@@ -553,36 +505,5 @@ mod tests {
         let r = row(&buf, 0);
         assert!(r.ends_with("… ─"), "{r}");
         assert!(r.starts_with("─ Request"), "{r}");
-    }
-
-    /// Classic keeps its border title as it was (no lens cut).
-    #[test]
-    fn classic_titles_are_not_cut() {
-        // ST0.b: classic-only, delete with the classic shell
-        let area = Rect::new(0, 0, 12, 3);
-        let mut buf = Buffer::empty(area);
-        crate::tools::pane_block("Response body", false, &crate::testkit::classic_theme())
-            .render(area, &mut buf);
-        assert!(!row(&buf, 0).contains('…'), "{}", row(&buf, 0));
-    }
-
-    #[test]
-    fn runs_sit_between_spaces_and_the_corners_stay() {
-        let area = Rect::new(0, 0, 30, 3);
-        let mut buf = Buffer::empty(area);
-        Block::default()
-            .borders(Borders::ALL)
-            .render(area, &mut buf);
-        let line = Line::from(vec![
-            Span::raw("1:1 · 0/9 B"),
-            Span::raw("   "),
-            Span::raw("read-only"),
-        ]);
-        draw_bottom(&line, area, &mut buf);
-        assert_eq!(row(&buf, 2), "└─ 1:1 · 0/9 B ─ read-only ──┘");
-        // Too long: clipped, the corner cells stay.
-        let long = Line::from("x".repeat(80));
-        draw_bottom(&long, area, &mut buf);
-        assert_eq!(row(&buf, 2), format!("└─ {} ─┘", "x".repeat(24)));
     }
 }

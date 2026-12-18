@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- Map │ Intercept off      Enter open · F8 mode · a include · e exclude · t traffic · ^G go to · ^P palette · Space menu
+ Map │ Intercept off             n scan · i import · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

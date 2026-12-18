@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1980
+assertion_line: 2061
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ proxy ▾   / filter…     2 new ↓   2xx 3xx 4xx 5xx  static scope   24 
-    # Method Host             Path                          Status  Size        
+   #▲ Method Host             Path                          Status  Size        
     5 POST   www.example.com  /                                200  1185       ▀
     6 GET    api.example.com  /login?next=/account             302  1222       ▀
     7 GET    www.example.com  /api/v1/users/42                 ERR             ▀
@@ -26,4 +26,4 @@ expression: screen
    22 GET    www.example.com  /api/v1/users/42                 404  1814       ▀
    23 GET    www.example.com  /static/app.js                   500  1851       ▀
    24 GET    api.example.com  /search?q=hexe                   200  1888       ▀
- 15/24 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu
+ 15/24 │ Intercept off            Enter open · v peek · ^P palette · Space menu

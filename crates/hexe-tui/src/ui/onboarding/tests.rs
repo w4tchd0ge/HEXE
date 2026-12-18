@@ -450,3 +450,38 @@ async fn the_acknowledgement_never_clobbers_a_concurrent_edit() {
         rig.shutdown(std::time::Duration::from_secs(5)).await;
     }
 }
+
+/// Playtest A3 "everywhere": the walkthrough's scrolling body has a bar on
+/// its frame; a drag scrolls it to the end and back.
+#[test]
+fn a3_a_small_terminal_body_has_a_bar_that_drags() {
+    let mut app = first_start(60, 16);
+    app.keys("enter");
+    set_platform(&mut app, Platform::Fedora);
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                crate::hit::HitTarget::ScrollBar(b) => Some((*r, **b)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no bar:\n{}", app.screen()))
+    };
+    let (track, b) = bar(&app);
+    assert_eq!(b.offset, 0);
+    insta::assert_snapshot!("a3_walkthrough_bar_60x16", app.screen());
+    let thumb = |track: ratatui::layout::Rect, b: &crate::hit::ScrollBar| {
+        let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+            .unwrap_or_else(|| panic!("no thumb"));
+        (track.x, track.y + t.pos)
+    };
+    app.drag(thumb(track, &b), (track.x, 15));
+    let (track, end) = bar(&app);
+    assert_eq!(end.offset + end.view, end.total, "the last screenful");
+    assert!(!app.screen().contains("more  Tab"), "{}", app.screen());
+    app.drag(thumb(track, &end), (track.x, 0));
+    assert_eq!(walk(&app).scroll, 0);
+    assert!(matches!(app.state.overlay, Some(Overlay::Walkthrough(_))));
+}

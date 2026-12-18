@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/shell/ui_tests.rs
-assertion_line: 138
 expression: "app.styled_at(Depth::None)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-29 text@surface bu | 29-32 text_muted@surface | 32-65 text@surface | 65-74 text_muted@surface | 74-76 text@surface bu | 76-80 ok@surface bu
- [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 39-79 accent
+ [ Cast ]  [ POST ▾ ]                  [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-79 accent
 ━ ▸ Request · 144 B ━━ brief  raw  hex ━│─ Response · 97 B ─────── raw  render ─
     · 0-1 border_focus | 2-11 accent b | 12-19 text_muted | 20-22 border_focus | 23-28 text_muted | 30-33 text bu | 35-38 text_muted | 39-40 border_focus | 40-42 border | 43-51 text | 52-58 text_muted | 59-66 border | 67-70 text bu | 72-78 text_muted | 79-80 border
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK

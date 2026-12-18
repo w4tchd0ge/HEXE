@@ -1,52 +1,53 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
+assertion_line: 218
 expression: app.styled_at(depth)
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
-    · 0-3 accent@surface b | 3-55 text_muted@surface | 55-56 @surface r | 56-65 accent@surface br | 65-66 @surface | 66-80 text_muted@surface
-┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] ─────────────────────────────────────────┐
-    · 0-1 border_focus | 2-12 accent b | 13-20 border_focus | 20-21 border | 22-37 text | 38-80 border
-┃ ▸ Proxy          ┃│ ▸ Listen address        127.0.0.1:8080           ip:port │
-    · 0-1 border_focus | 1-2 r | 2-4 accent br | 4-5 text bur | 5-19 text r | 19-20 border_focus | 20-21 border | 22-23 accent b | 24-38 text | 46-78 text_muted | 79-80 border
-┃   Scope          ┃│   Intercept on start    [ ] off                          │
-    · 0-1 border_focus | 4-9 text | 19-20 border_focus | 20-21 border | 24-42 text | 46-53 text_muted | 79-80 border
-┃   Browser        ┃│   Verify upstream TLS ! [ ] off                     asks │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 24-43 text | 44-45 warn | 46-78 text_muted | 79-80 border
-┃   Display        ┃│   History hides         image, media, c…                 │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 24-37 text | 46-62 text_muted | 79-80 border
-┃   Mouse          ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-9 text | 19-20 border_focus | 20-80 border
-┃   Clipboard      ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-13 text | 19-20 border_focus | 20-80 border
-┃   Render         ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-10 text | 19-20 border_focus | 20-80 border
-┃   Oracle         ┃│                                                          │
-    · 0-1 border_focus | 4-8 text | 8-9 accent bu | 9-10 text | 19-20 border_focus | 20-80 border
-┃   Apprentice     ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-14 text | 19-20 border_focus | 20-80 border
-┃   Scanner        ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-80 border
-┃   Jobs           ┃│                                                          │
-    · 0-1 border_focus | 4-5 text | 5-6 accent bu | 6-8 text | 19-20 border_focus | 20-80 border
-┃   Findings       ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-12 text | 19-20 border_focus | 20-80 border
-┃   Target         ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-10 text | 19-20 border_focus | 20-80 border
-┃   Wordlists      ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 5-13 text | 19-20 border_focus | 20-80 border
-┃   Startup        ┃│                                                          │
-    · 0-1 border_focus | 4-9 text | 9-10 accent bu | 10-11 text | 19-20 border_focus | 20-80 border
-┃   h Tutorial     ┃│                                                          │
-    · 0-1 border_focus | 4-5 accent bu | 6-14 text | 19-20 border_focus | 20-80 border
-┃   Logging        ┃│                                                          │
-    · 0-1 border_focus | 4-9 text | 9-10 accent bu | 10-11 text | 19-20 border_focus | 20-80 border
-┃   Keymap         ┃│ [proxy] listen ──────────────────────────────────────────│
-    · 0-1 border_focus | 4-6 text | 6-7 accent bu | 7-10 text | 19-20 border_focus | 20-21 border | 22-36 text_muted | 37-80 border
-┃ ── read-only ──  ┃│ Address the intercepting proxy listens on                │
-    · 0-1 border_focus | 2-17 border | 19-20 border_focus | 20-21 border | 22-63 text | 79-80 border
-┃   Editors        ┃│ Default 127.0.0.1:8080                                   │
-    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 19-20 border_focus | 20-21 border | 22-44 text_muted | 79-80 border
-┗ ↓ 4 more ━━━━━━━━┛└──────────────────────────────────────────────────────────┘
-    · 0-1 border_focus | 2-10 text_muted | 11-20 border_focus | 20-80 border
- Settings › Sections │ Intercept off          Enter open · ^Q quit · ^P palette
-    · 0-1 @surface | 1-10 accent@surface b | 10-46 text_muted@surface | 46-52 key@surface b | 52-57 text@surface | 57-59 border@surface | 59-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ Settings ▾ / filter…
+    · 0-1 @surface r | 1-10 accent@surface br | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
+━ ▸ Sections ━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────
+    · 0-1 border_focus | 2-12 accent b | 13-20 border_focus | 20-22 border | 23-28 text | 29-38 text_muted | 39-80 border
+ ▸ Proxy           █│ ▸ Listen address        127.0.0.1:8080            ip:port
+    · 0-1 r | 1-3 accent br | 3-4 text bur | 4-19 text r | 19-20 text_muted | 20-21 border | 22-23 accent b | 24-38 text | 46-79 text_muted
+   Scope           █│   Intercept on start    [ ] off
+    · 3-8 text | 19-20 text_muted | 20-21 border | 24-42 text | 46-53 text_muted
+   Browser         █│   Verify upstream TLS ! [ ] off                      asks
+    · 3-4 accent bu | 4-10 text | 19-20 text_muted | 20-21 border | 24-43 text | 44-45 warn | 46-79 text_muted
+   Display         █│   History hides         image, media, cs…
+    · 3-4 accent bu | 4-10 text | 19-20 text_muted | 20-21 border | 24-37 text | 46-63 text_muted
+   Mouse           █│
+    · 3-4 accent bu | 4-8 text | 19-20 text_muted | 20-21 border
+   Clipboard       █│
+    · 3-4 accent bu | 4-12 text | 19-20 text_muted | 20-21 border
+   Render          █│
+    · 3-4 accent bu | 4-9 text | 19-20 text_muted | 20-21 border
+   Oracle          █│
+    · 3-7 text | 7-8 accent bu | 8-9 text | 19-20 text_muted | 20-21 border
+   Apprentice      █│
+    · 3-4 accent bu | 4-13 text | 19-20 text_muted | 20-21 border
+   Scanner         █│
+    · 3-4 accent bu | 4-10 text | 19-20 text_muted | 20-21 border
+   Jobs            █│
+    · 3-4 text | 4-5 accent bu | 5-7 text | 19-20 text_muted | 20-21 border
+   Findings        █│
+    · 3-4 accent bu | 4-11 text | 19-20 text_muted | 20-21 border
+   Target          █│
+    · 3-4 accent bu | 4-9 text | 19-20 text_muted | 20-21 border
+   Wordlists       █│
+    · 3-4 accent bu | 4-12 text | 19-20 text_muted | 20-21 border
+   Startup         █│
+    · 3-8 text | 8-9 accent bu | 9-10 text | 19-20 text_muted | 20-21 border
+   h Tutorial      █│
+    · 3-4 accent bu | 5-13 text | 19-20 text_muted | 20-21 border
+   Logging         █│
+    · 3-8 text | 8-9 accent bu | 9-10 text | 19-20 text_muted | 20-21 border
+   Keymap           │ [proxy] listen ───────────────────────────────────────────
+    · 3-5 text | 5-6 accent bu | 6-9 text | 20-21 border | 22-36 text_muted | 37-80 border
+ ── read-only ──    │ Address the intercepting proxy listens on
+    · 1-21 border | 22-63 text
+   Editors          │ Default 127.0.0.1:8080
+    · 3-4 accent bu | 4-10 text | 20-21 border | 22-44 text_muted
+ Settings │ Intercept off       Enter open · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-10 accent@surface b | 10-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

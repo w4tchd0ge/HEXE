@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 350
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -24,8 +25,8 @@ expression: app.styled_at(depth)
     · 57-58 border
                                                          │                      No request selected
     · 57-58 border | 80-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
+                                                         │                     Select one in Traffic
+    · 57-58 border | 79-100 text_muted
                                                          │                 Ctrl+R Recast · Alt+I Ritual
     · 57-58 border | 75-81 key b | 82-90 text_muted | 91-96 key b | 97-103 text_muted
                                                          │

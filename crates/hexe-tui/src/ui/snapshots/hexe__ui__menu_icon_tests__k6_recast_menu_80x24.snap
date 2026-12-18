@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/menu_icon_tests.rs
+expression: screen
+---
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁ │ findings 0            
+ Reca┃▸ ↻   Cast request              Ctrl+Space █                              
+ [ Ca┃      Change method                 GET  ▸ █ [ Cast Settings ]  [ + New ] 
+─ Req┃───────────────────────────────────────────█e ────────────────────────────
+  1 G┃  ↦   Send to Recast                Ctrl+R █                              
+  2 H┃  ↦   Send to Ritual                 Alt+I █                              
+  3  ┃  ↦   Send to Transmuter       Alt+Shift+D █                              
+  4  ┃      Quick Cast…                          █                              
+     ┃      Selection                          ▸ █                              
+     ┃  ↦   Send to Scry                         █                              
+     ┃      Create finding from this       Alt+F █                              
+     ┃      Add as evidence to…                  █                              
+     ┃───────────────────────────────────────────█   No response yet            
+     ┃  −   Cut                 nothing selected █ after you send the request   
+     ┃  □   Copy                nothing selected █                              
+     ┃  ▣   Paste                         Ctrl+V │                              
+     ┃      Select all                    Ctrl+A │                              
+     ┃      Expand selection        Ctrl+Shift+↑ │                              
+     ┃  −   Delete line                          │                              
+     ┃      Convert selection   nothing selected │                              
+     ┃      Insert Oracle payload              ▸ │                              
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛                              
+                                        │                                       
+ Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

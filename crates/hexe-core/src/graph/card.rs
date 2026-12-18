@@ -46,6 +46,11 @@ const JOBS_SCAN: usize = 500;
 /// The muted note of a tool row on an out-of-scope (not excluded) host: it
 /// runs, and the ordinary run asks first.
 pub const OUT_OF_SCOPE_NOTE: &str = "asks first · not in scope";
+
+/// The reason tail of an Orchestrate row whose tool is still being looked
+/// for (`needs curl · checking…`); the card is asked again when the check
+/// ends (QA-2979).
+pub const TOOL_CHECKING: &str = "checking…";
 /// Longest value a card row keeps (chars): param, cookie and note values.
 pub const VALUE_CHARS: usize = 24;
 /// Distinct values a param row counts before it says `N+`.
@@ -117,7 +122,7 @@ pub enum SectionKind {
     Findings,
     /// Credentials.
     Credentials,
-    /// A service's jobs.
+    /// A service's jobs, or the jobs that filed results on a host.
     Jobs,
     /// A host's imports.
     Imports,
@@ -573,6 +578,7 @@ fn source_word(s: HostnameSource) -> &'static str {
         HostnameSource::Scan => "scan",
         HostnameSource::Cert => "certificate",
         HostnameSource::Import => "import",
+        HostnameSource::Job => "job",
     }
 }
 
@@ -702,6 +708,10 @@ impl Graph<'_> {
             next.into_iter().map(CardRow::Next).collect(),
             None,
         ));
+        // Jobs that filed results on it (playtest F4).
+        if let Some((h, _)) = &asset {
+            out.push(self.host_jobs_section(h).await?);
+        }
         // Imports.
         if let Some((h, services)) = &asset {
             out.push(self.imports_section(h, services).await?);
@@ -853,10 +863,10 @@ impl Graph<'_> {
         out.push(Section::new(SectionKind::Facts, facts, None));
         // Playtest I2: who the certificate is for, one row per name.
         out.extend(cert_names);
+        // ST0.d (QA-2776): any service with discovered URLs lists them (an
+        // SMB service's ffuf hits too); a section with no rows is dropped.
         if let Some((_, s)) = found {
-            if crate::actions::service_is_http(s) {
-                out.push(self.urls_section(s).await?);
-            }
+            out.push(self.urls_section(s).await?);
         }
         out.push(
             self.findings_section(host, also, Some((port, None)))
@@ -1010,14 +1020,50 @@ impl Graph<'_> {
         let Some(a) = self.assets_ref() else {
             return Ok(Section::new(SectionKind::Jobs, Vec::new(), None));
         };
+        // Playtest F4: a job run from the Jobs form names no service but
+        // may have filed URLs or results under this one.
+        let filed: BTreeSet<i64> = a
+            .jobs_on_service(s.id, JOBS_SCAN)
+            .await?
+            .into_iter()
+            .map(|j| j.0)
+            .collect();
+        self.jobs_rows(|j| j.service_id == Some(s.id) || filed.contains(&j.id.0))
+            .await
+    }
+
+    /// A host's jobs (playtest F4): the jobs whose results were filed on
+    /// it (a subfinder name, a Jobs-form ffuf target). Its services' jobs
+    /// are on their own cards.
+    async fn host_jobs_section(&self, h: &Host) -> GraphResult<Section> {
+        let Some(a) = self.assets_ref() else {
+            return Ok(Section::new(SectionKind::Jobs, Vec::new(), None));
+        };
+        let filed: BTreeSet<i64> = a
+            .jobs_on_host(h.id, JOBS_SCAN)
+            .await?
+            .into_iter()
+            .map(|j| j.0)
+            .collect();
+        if filed.is_empty() {
+            return Ok(Section::new(SectionKind::Jobs, Vec::new(), None));
+        }
+        self.jobs_rows(|j| filed.contains(&j.id.0)).await
+    }
+
+    /// The Jobs section of the newest [`JOBS_SCAN`] jobs `keep` picks.
+    async fn jobs_rows(
+        &self,
+        keep: impl Fn(&crate::jobs::JobSummary) -> bool,
+    ) -> GraphResult<Section> {
+        let Some(a) = self.assets_ref() else {
+            return Ok(Section::new(SectionKind::Jobs, Vec::new(), None));
+        };
         let read = a.jobs(JOBS_SCAN).await?;
         // QA-2258: only the newest JOBS_SCAN jobs are read; a full read
         // means older ones may match too (`N+`).
         let full = read.len() >= JOBS_SCAN;
-        let jobs: Vec<_> = read
-            .into_iter()
-            .filter(|j| j.service_id == Some(s.id))
-            .collect();
+        let jobs: Vec<_> = read.into_iter().filter(|j| keep(j)).collect();
         let total = if full {
             Count::AtLeast(jobs.len())
         } else {
@@ -1681,8 +1727,10 @@ impl Graph<'_> {
                         Some(Availability::Missing { .. }) => {
                             Some(format!("needs {} · not installed", cut_to(&def.tool, 24)))
                         }
+                        // Being looked for: the engine asks the card again
+                        // once the check is done (QA-2979).
                         Some(Availability::Unknown) | None => {
-                            Some(format!("needs {} · not checked yet", cut_to(&def.tool, 24)))
+                            Some(format!("needs {} · {TOOL_CHECKING}", cut_to(&def.tool, 24)))
                         }
                     }
                 };

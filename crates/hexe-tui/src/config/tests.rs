@@ -344,6 +344,11 @@ fn the_browser_refuses_out_of_scope_only_when_asked() {
     assert!(c.settings.browser.block_out_of_scope);
     assert!(c.settings.browser.to_core().block_out_of_scope);
     assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    // Hexglass (BX2): on by default, `false` turns it off.
+    assert!(crate::config::settings::BrowserConfig::default().extension);
+    assert!(hexe_core::browser::BrowserSettings::default().extension);
+    let c = load_text("[browser]\nextension = false\n").unwrap();
+    assert!(!c.settings.browser.to_core().extension);
     let c = load_text("[browser]\nblock_out_of_scope = false\n").unwrap();
     assert!(!c.settings.browser.block_out_of_scope);
 }

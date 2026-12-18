@@ -18,7 +18,7 @@
     6 GET    /search?q=hexe&sor┃                                                        ┃
     5 GET    /account          ┃          The proxy on 127.0.0.1:8080 will stop         ┃
     4 POST   /login            ┃            Enter or Ctrl+Q quits · Esc stays           ┃
-    2 GET    /static/app.js    ┃                                                        ┃──────────── raw  hex  render ─
+    2 GET    /static/app.js    ┃                                                        ┃─── raw  decoded  hex  render ─
     1 GET    /                 ┃                 [ Quit ]   [ Cancel ]                  ┃
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT

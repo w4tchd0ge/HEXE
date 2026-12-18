@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 929
+assertion_line: 926
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: app.screen()
   conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1                                     
  </nmaprun>                                                                     
                                                                                 
- 6/6 │ Intercept off     r again · F8 mode · ^G go to · ^P palette · Space menu
+ 6/6 │ Intercept off  r again · Enter results · n run · ^P palette · Space menu

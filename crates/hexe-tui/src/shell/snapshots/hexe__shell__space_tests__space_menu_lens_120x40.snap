@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 106
 expression: a.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -23,17 +22,17 @@ expression: a.screen()
     6 GET    api.example.com  /login?next=/ac… 302  1222 │                                                              
     5 POST   www.example.com  /                200  1185 │                                                              
  *  4 GET    www.example.com  /search?q=hexe   200  1148 │                                                              
- ●  3 GET    api.example.com  /static/app.js   500  1111 │─ Response · 101 B · 49 ms ──────────────── raw  hex  render ─
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │─ Response · 101 B · 49 ms ─────── raw  decoded  hex  render ─
     2 GET    www.example.com  /api/v1/users/42 404  1074 │  1 HTTP/1.1 200 OK                                           
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act on #19               Find                     App                                        
   Traffic            20  ▸ recast                   / filter                 modes…                                     
   Held                0    ritual                   ; search bodies          bench               0                      
-  Map                 0    pick scan points…        . pivot                  event log                                  
+  Map                 0    pick scan points…        . pivot                  l dashboard                                
   Findings                 z cast check  on text    go to id…                extensions                                 
   Signals             0    d compare with…          palette                  , settings                                 
-  Jobs                0    x transmute…                                      variables…                                 
-  Apprentice          0    v pipe…       on text                             hooks…                                     
+  Jobs                0    x transmute…             last 5 minutes           variables…                                 
+  Apprentice          0    v pipe…       on text    newest 500               hooks…                                     
   views…                   copy as…                                          projects…                                  
                            make a finding                                    ? keys                                     
                                                                              quit                                       

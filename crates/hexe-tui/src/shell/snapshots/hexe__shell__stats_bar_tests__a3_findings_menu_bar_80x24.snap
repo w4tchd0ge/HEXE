@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/shell/stats_bar_tests.rs
+assertion_line: 684
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4      14:00 
+ ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓ 
+ ┃▸•LOW   passive  Finding number 0                                  shop.test█ 
+ ┃ •LOW   active   Finding number 1                           shop.test/search█ 
+ ┃ •LOW   passive  Finding number 2                                  shop.test█ 
+ ┃ •LOW   active   Finding number 3                           shop.test/search█ 
+ ┃ •LOW   passive  Finding number 4                                  shop.test█ 
+ ┃ •LOW   active   Finding number 5                           shop.test/search│ 
+ ┃ •LOW   passive  Finding number 6                                  shop.test│ 
+ ┃ •LOW   active   Finding number 7                           shop.test/search│ 
+ ┃ •LOW   passive  Finding number 8                                  shop.test│ 
+ ┃ •LOW   active   Finding number 9                           shop.test/search│ 
+ ┃ •LOW   passive  Finding number 10                                 shop.test│ 
+ ┃ •LOW   active   Finding number 11                          shop.test/search│ 
+ ┃ •LOW   passive  Finding number 12                                 shop.test│ 
+ ┃ •LOW   active   Finding number 13                          shop.test/search│ 
+ ┗ Enter open · f filter · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Findings │ Intercept off

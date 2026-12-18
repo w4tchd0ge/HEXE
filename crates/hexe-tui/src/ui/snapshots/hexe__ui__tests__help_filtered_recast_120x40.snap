@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 1111
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -7,38 +8,38 @@ expression: screen
  [ Cast ] ┃› next                                                                                            ┃[ + New ] 
 ─ Request ┃ Here: global > recast > editor                                                                   ┃──────────
   1       ┃                                                                                                  ┃          
-          ┃ Recast                                                                                           ┃          
-          ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) ┃          
-          ┃   Next Recast tab ························································ Alt+.  Ctrl+. (kitty) ┃          
-          ┃                                                                                                  ┃          
-          ┃ Global · Navigation                                                                              ┃          
-          ┃   Focus next pane ·········································································· Tab ┃          
-          ┃   Next tool ·········································································· Ctrl+PgDn ┃          
-          ┃   ↳ Alt+. Ctrl+. (in Recast: Next Recast tab)                                                    ┃          
-          ┃                                                                                                  ┃          
-          ┃ ── Elsewhere · not active in this pane ──                                                        ┃          
-          ┃                                                                                                  ┃          
-          ┃ Ritual                                                                                           ┃          
-          ┃   Next Ritual tab ························································ Alt+.  Ctrl+. (kitty) ┃          
-          ┃   Next Ritual view ················································· Alt+→  Ctrl+Shift+. (kitty) ┃          
-          ┃                                                                                                  ┃          
-          ┃ List                                                                                             ┃          
-          ┃   Pivot (next actions) ······································································· . ┃          
-          ┃                                                                                                  ┃          
-          ┃ History table                                                                                    ┃          
-          ┃   Sort history by next column ································································ s ┃          
-          ┃   Highlight history item (next colour) ······················································· h ┃          
-          ┃                                                                                                  ┃          
-          ┃ Ritual results                                                                                   ┃          
-          ┃   Sort results by next column ································································ s ┃          
-          ┃   Next outlier result ········································································ o ┃          
-          ┃                                                                                                  ┃          
-          ┃ Discovered URLs                                                                                  ┃          
-          ┃   Sort URLs: next order ······································································ s ┃          
-          ┃   Next new URL ··············································································· n ┃          
-          ┃                                                                                                  ┃          
-          ┃ Scry                                                                                             ┃          
-          ┃   Next difference ·················································· Alt+→  Ctrl+Shift+. (kitty) ┃          
-          ┃                                                                                                  ┃          
+          ┃ Recast                                                                                           █          
+          ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) █          
+          ┃   Next Recast tab ························································ Alt+.  Ctrl+. (kitty) █          
+          ┃                                                                                                  █          
+          ┃ Global · Navigation                                                                              █          
+          ┃   Focus next pane ·········································································· Tab █          
+          ┃   Next tool ·········································································· Ctrl+PgDn █          
+          ┃   ↳ Alt+. Ctrl+. (in Recast: Next Recast tab)                                                    █          
+          ┃                                                                                                  █          
+          ┃ ── Elsewhere · not active in this pane ──                                                        █          
+          ┃                                                                                                  █          
+          ┃ Ritual                                                                                           █          
+          ┃   Next Ritual tab ························································ Alt+.  Ctrl+. (kitty) █          
+          ┃   Next Ritual view ················································· Alt+→  Ctrl+Shift+. (kitty) │          
+          ┃                                                                                                  │          
+          ┃ List                                                                                             │          
+          ┃   Pivot (next actions) ······································································· . │          
+          ┃                                                                                                  │          
+          ┃ History table                                                                                    │          
+          ┃   Sort history by next column ································································ s │          
+          ┃   Highlight history item (next colour) ······················································· h │          
+          ┃                                                                                                  │          
+          ┃ Ritual results                                                                                   │          
+          ┃   Sort results by next column ································································ s │          
+          ┃   Next outlier result ········································································ o │          
+          ┃                                                                                                  │          
+          ┃ Discovered URLs                                                                                  │          
+          ┃   Sort URLs: next order ······································································ s │          
+          ┃   Next new URL ··············································································· n │          
+          ┃                                                                                                  │          
+          ┃ Scry                                                                                             │          
+          ┃   Next difference ·················································· Alt+→  Ctrl+Shift+. (kitty) │          
+          ┃                                                                                                  │          
           ┗ ↓ 50 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
  Recast › Keyboard shortcuts │ Intercept off                                                     Esc close · ^P palette

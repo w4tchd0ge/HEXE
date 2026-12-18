@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/remove_form.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ shop.acme.test                                                host · in scope 
+                 │   ● in scope · ○ partly                      Req Status Sev. │                                                                               
+  Traffic      – │▸● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │                                                                               
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │                                                                               
+▸ Map          3 │       80 http  nginx · not browsed                           │                                                                               
+  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │                                                                               
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │                                                                               
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │                                                                               
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │                                                                               
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │                                                                               
+  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │                                                                               
+  Recast       0 │           debug  unseen · ffuf 403                           │                                                                               
+  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                               
+  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                               
+                 │         ▼ users       ┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                       
+                 │             1  GET    ┃                                                                                              ┃                       
+                 │           ▶ 42  GET PU┃    Everything              every host, service and entry                                     ┃                       
+                 │             9001  GET ┃    Shown by the filter     no filter is on                                                   ┃                       
+                 │         /backup  unsee┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                                     ┃                       
+                 │         /favicon.ico  ┃    By text in the path     case does not matter                                              ┃                       
+                 │         /login  POST  ┃    By regex over the path  as typed · (?i) ignores case                                      ┃                       
+                 │         /search  GET  ┃                                                                                              ┃                       
+                 │       ▶ /static  2 fil┃  Codes ›  9xx                                                                                ┃                       
+                 │       8080 http  Jetty┃  9xx is not a status class                                                                   ┃                       
+                 │ ● ▼ fs01.corp.acme.tes┃  Captured traffic stays · Map menu › Remove from the Map › Restore…                          ┃                       
+                 │       445 smb  Windows┃  ↑↓ rule · type to narrow · Enter removes · Esc cancels                                      ┃                       
+                 │       3389 rdp        ┃                                                                                              ┃                       
+                 │       5985 winrm      ┃                                   [ Remove ]   [ Cancel ]                                    ┃                       
+                 │ × ▶ cdn.acme.test  443┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                       
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Map › shop.acme.test │ Intercept off

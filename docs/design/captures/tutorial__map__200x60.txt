@@ -28,7 +28,7 @@
                  │                                               ┃  4 Map                1 min   the tree and the card                ┃
                  │                                               ┃  5 Recast             3 min   change a request and send it         ┃
                  │                                               ┃  6 Insertion points   1 min   where a test value can go            ┃
-                 │                                               ┃  7 Scan               2 min   run a check, read the evidence       ┃────────────────────────────────────────────── raw  hex  render ─
+                 │                                               ┃  7 Scan               2 min   run a check, read the evidence       ┃───────────────────────────────────── raw  decoded  hex  render ─
                  │                                               ┃  8 Settings           1 min   make it yours                        ┃
                  │                                               ┃                                                                    ┃
                  │                                               ┃                                                                    ┃

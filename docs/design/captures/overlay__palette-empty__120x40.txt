@@ -3,22 +3,22 @@
    #▼ Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
    20 GET    /se┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
    19 GET    /ac┃› Type to filter actions                                                              ┃
-   18 GET    /ap┃▸ Proxy: Toggle intercept                                                      Ctrl+T ┃) Firefox/131.0
-   17 GET    /fa┃  Proxy: Forward intercepted message                                           Ctrl+F ┃
-   16 DELETE /ap┃  Proxy: Drop intercepted message                                              Ctrl+D ┃
-   15 PUT    /ap┃  Proxy: Sort history by next column                                                s ┃
-   14 GET    /se┃  Proxy: Reverse history sort order                                           Shift+S ┃
-   13 GET    /ad┃  Proxy: Highlight history item (next colour)                                       h ┃
- ● 12 GET    /ap┃  Proxy: Highlight history item (previous colour)                             Shift+H ┃0"}
-▸● 11 POST   /ap┃  Proxy: Comment on history item                                                    c ┃
-   10 GET    /ap┃  Proxy: Delete history item                                                      Del ┃
-    9 GET    /ap┃  Proxy: Restart proxy                                                                ┃
-    8 GET    /ap┃  Proxy: Forward all intercepted messages                                             ┃
-    7 GET    /ap┃  Proxy: Toggle intercepting responses                                                ┃
-    6 GET    /se┃  Proxy: Select newest history item                                                   ┃
-    5 GET    /ac┃  Proxy: Toggle intercepting WebSocket messages to the server                         ┃
-    4 POST   /lo┃  Proxy: Toggle intercepting WebSocket messages to the client                         ┃
-    2 GET    /st┃  Proxy: Cycle WebSockets direction filter                    t in WebSockets history ┃w  hex  render ─
+   18 GET    /ap┃▸ Proxy: Toggle intercept                                                      Ctrl+T █) Firefox/131.0
+   17 GET    /fa┃  Proxy: Forward intercepted message                                           Ctrl+F │
+   16 DELETE /ap┃  Proxy: Drop intercepted message                                              Ctrl+D │
+   15 PUT    /ap┃  Proxy: Sort history by next column                                                s │
+   14 GET    /se┃  Proxy: Reverse history sort order                                           Shift+S │
+   13 GET    /ad┃  Proxy: Highlight history item (next colour)                                       h │
+ ● 12 GET    /ap┃  Proxy: Highlight history item (previous colour)                             Shift+H │0"}
+▸● 11 POST   /ap┃  Proxy: Comment on history item                                                    c │
+   10 GET    /ap┃  Proxy: Delete history item                                                      Del │
+    9 GET    /ap┃  Proxy: Restart proxy                                                                │
+    8 GET    /ap┃  Proxy: Forward all intercepted messages                                             │
+    7 GET    /ap┃  Proxy: Toggle intercepting responses                                                │
+    6 GET    /se┃  Proxy: Select newest history item                                                   │
+    5 GET    /ac┃  Proxy: Complete the filter's field name                                             │
+    4 POST   /lo┃  Proxy: Toggle intercepting WebSocket messages to the server                         │
+    2 GET    /st┃  Proxy: Toggle intercepting WebSocket messages to the client                         │d  hex  render ─
     1 GET    /  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
                                                          │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT

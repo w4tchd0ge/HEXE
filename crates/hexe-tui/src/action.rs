@@ -225,6 +225,9 @@ pub enum Action {
     Shell(crate::shell::quick_menu::ShellCmd),
     /// Lens shell (U4): the Traffic peek and the message view switches.
     View(ViewCmd),
+    /// Save a part of the shown request or response to a file (playtest
+    /// E7): opens the path prompt; writes nothing until it is confirmed.
+    Save(SaveCmd),
     /// Scroll / move selection up one line.
     ScrollUp,
     /// Scroll / move selection down one line.
@@ -286,6 +289,15 @@ pub enum Action {
     /// Toggle the active Recast tab's `Content-Length` fix (on by default) on
     /// send (C5): applied in the editor, visibly, before the request goes.
     RecastAutoContentLength,
+    /// Open the method picker of the active Recast tab's request (playtest
+    /// K1): `GET`, `POST`, … and a custom one.
+    RecastMethodMenu,
+    /// Set the active Recast tab's request method (a picker row; K1).
+    RecastSetMethod(MethodPick),
+    /// Set the shown response's view to decoded (`true`) or back to the
+    /// bytes as received (playtest E6; a rule's switch item, mouse only:
+    /// the palette's `view.decoded` toggles).
+    ResponseDecoded(bool),
     /// Activate Recast tab `i` (zero-based display index; mouse only).
     RecastSelectTab(usize),
     /// Show attempt `n` (zero-based) of the active Recast tab, or its
@@ -405,6 +417,14 @@ pub enum Action {
     /// HEXE's managed browser (Q10): open (after the confirm), close,
     /// reset its profile, show its strip.
     Browser(BrowserCmd),
+    /// A key of HEXE's browser (BX3, `[browser]` / `[browser_menu]`):
+    /// listed in help and the palette, not runnable here (running it says
+    /// where it works).
+    Glass(crate::glass::GlassCmd),
+    /// Show or hide a dialog's group of flags (`docs/ux/browser.md`,
+    /// "Hexglass flags as one group"); the dialog's own `x` and a click on
+    /// the token do the same.
+    DialogExpandGroup,
     /// A Settings action (J5: edit, step, reset, undo, reveal).
     Settings(SettingsCmd),
     /// An Extensions action (I2: load, enable, disable, unload, reload).
@@ -618,6 +638,18 @@ pub enum Action {
         /// Wheel direction.
         dir: ScrollDir,
     },
+    /// A scroll bar of the overlay on top was dragged or paged (playtest
+    /// A3): show `offset` in its scrolling part `part`. Panes are scrolled
+    /// through `ToolView::scroll_pane` instead, as by the wheel.
+    ScrollTo {
+        /// Which of the overlay's scrolling parts
+        /// ([`crate::hit::ScrollOwner::Overlay`]).
+        part: usize,
+        /// The first row to show.
+        offset: usize,
+        /// How many rows the part shows.
+        view: usize,
+    },
     /// Right click: open the context menu at a position.
     ContextMenuAt(MouseAt),
     /// The pointer moved (no button held): hover highlight (E5). Floods
@@ -664,6 +696,15 @@ pub enum Action {
     Apprentice(ApprenticeCmd),
 }
 
+/// A row of Recast's method picker (playtest K1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MethodPick {
+    /// One of the common methods (`GET`, `POST`, …).
+    Named(&'static str),
+    /// Ask for a method in a one-line field.
+    Custom,
+}
+
 /// Lens shell (U4, `docs/ux/shell.md` L4, L5, L8): the Traffic peek and the
 /// view switch of a message pane (`brief  raw  hex`; a response's `raw` and
 /// `render` are [`RenderCmd`]s).
@@ -678,12 +719,102 @@ pub enum ViewCmd {
     Raw,
     /// Show the bytes as a hex dump.
     Hex,
+    /// Show a response with its transfer and content codings undone
+    /// (playtest E6, `docs/ux/message-views.md` §1): a view, the stored
+    /// bytes stay; again: raw.
+    Decoded,
+}
+
+/// What `save.*` takes (playtest E7, `docs/ux/message-views.md` §2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SaveCmd {
+    /// The response (else the request).
+    pub response: bool,
+    /// Which part of it.
+    pub part: hexe_core::http::save::SavePart,
+}
+
+impl SaveCmd {
+    /// Every command, in palette order: the response's four, the request's.
+    pub fn all() -> [SaveCmd; 8] {
+        use hexe_core::http::save::SavePart as P;
+        let of = |response, part| SaveCmd { response, part };
+        [
+            of(true, P::Whole),
+            of(true, P::Headers),
+            of(true, P::Body),
+            of(true, P::BodyDecoded),
+            of(false, P::Whole),
+            of(false, P::Headers),
+            of(false, P::Body),
+            of(false, P::BodyDecoded),
+        ]
+    }
+
+    /// Stable id and palette title.
+    pub fn meta(self) -> (&'static str, &'static str) {
+        use hexe_core::http::save::SavePart as P;
+        match (self.response, self.part) {
+            (true, P::Whole) => ("save.response", "Save response to file…"),
+            (true, P::Headers) => ("save.response_headers", "Save response headers to file…"),
+            (true, P::Body) => (
+                "save.response_body",
+                "Save response body to file… (as received)",
+            ),
+            (true, P::BodyDecoded) => (
+                "save.response_body_decoded",
+                "Save response body to file… (decoded)",
+            ),
+            (false, P::Whole) => ("save.request", "Save request to file…"),
+            (false, P::Headers) => ("save.request_headers", "Save request headers to file…"),
+            (false, P::Body) => (
+                "save.request_body",
+                "Save request body to file… (as received)",
+            ),
+            (false, P::BodyDecoded) => (
+                "save.request_body_decoded",
+                "Save request body to file… (decoded)",
+            ),
+        }
+    }
+
+    /// Puts the `Save to file` submenu into a message pane's menu: in a
+    /// group of its own before the menu's last group (the editor's view
+    /// toggles stay last).
+    pub fn add_to(entries: &mut Vec<crate::menu::Entry>, response: bool) {
+        let at = entries
+            .iter()
+            .rposition(|e| matches!(e, crate::menu::Entry::Separator))
+            .unwrap_or(entries.len());
+        entries.insert(at, Self::menu(response));
+        entries.insert(at, crate::menu::Entry::Separator);
+    }
+
+    /// The `Save to file` submenu of a message pane: the four parts of its
+    /// side.
+    pub fn menu(response: bool) -> crate::menu::Entry {
+        let rows = SaveCmd::all()
+            .into_iter()
+            .filter(|c| c.response == response)
+            .map(|c| {
+                crate::menu::Item::new(Action::Save(c))
+                    .label(match c.part {
+                        hexe_core::http::save::SavePart::Whole => "Whole message…",
+                        hexe_core::http::save::SavePart::Headers => "Headers…",
+                        hexe_core::http::save::SavePart::Body => "Body as received…",
+                        hexe_core::http::save::SavePart::BodyDecoded => "Body, decoded…",
+                    })
+                    .into()
+            })
+            .collect();
+        crate::menu::Entry::Submenu(crate::menu::Submenu::new("Save to file", rows))
+    }
 }
 
 impl ViewCmd {
     /// Every bindable command, in palette order.
-    pub fn all() -> [ViewCmd; 4] {
-        [Self::Peek, Self::Brief, Self::Raw, Self::Hex]
+    pub fn all() -> [ViewCmd; 5] {
+        [Self::Peek, Self::Brief, Self::Raw, Self::Hex, Self::Decoded]
     }
 
     /// Keymap id and palette title.
@@ -693,6 +824,7 @@ impl ViewCmd {
             Self::Brief => ("view.brief", "View: brief"),
             Self::Raw => ("view.raw", "View: raw"),
             Self::Hex => ("view.hex", "View: hex"),
+            Self::Decoded => ("view.decoded", "View: decoded (content coding undone)"),
         }
     }
 }
@@ -766,15 +898,15 @@ const SELECT_TAB_IDS: [&str; SELECT_TAB_SLOTS] = [
 /// Titles of `tab.select.N`, named after the tool in that slot
 /// ([`crate::tools::ToolId::ALL`]; a test keeps the two in sync).
 const SELECT_TAB_TITLES: [&str; SELECT_TAB_SLOTS] = [
-    "Go to Dashboard (tool 1)",
-    "Go to Proxy (tool 2)",
-    "Go to Recast (tool 3)",
-    "Go to Ritual (tool 4)",
-    "Go to Target (tool 5)",
-    "Go to Scanner (tool 6)",
-    "Go to Transmuter (tool 7)",
-    "Go to Scry (tool 8)",
-    "Go to Logger (tool 9)",
+    "Go to Dashboard",
+    "Go to Proxy",
+    "Go to Recast",
+    "Go to Ritual",
+    "Go to Target",
+    "Go to Scanner",
+    "Go to Transmuter",
+    "Go to Scry",
+    "Go to Logger",
 ];
 
 /// What a `Transmute with recipe…` menu row runs (TX-T9).
@@ -844,6 +976,7 @@ impl Action {
                 .map(Shell),
         );
         v.extend(ViewCmd::all().map(View));
+        v.extend(SaveCmd::all().map(Save));
         v.extend([
             ScrollUp,
             ScrollDown,
@@ -855,6 +988,7 @@ impl Action {
             Cancel,
             ContextMenu,
             PivotOpen,
+            DialogExpandGroup,
         ]);
         v.extend(crate::entity_edit::GraphEditCmd::ALL.map(GraphEdit));
         v.extend([
@@ -876,6 +1010,7 @@ impl Action {
             RecastCancelSend,
             RecastPasteAsTab,
             RecastAutoContentLength,
+            RecastMethodMenu,
             RecastTemplateChange,
             RecastFollowRedirect,
             SendToRecast,
@@ -964,8 +1099,10 @@ impl Action {
                 .map(Intercept)
                 .chain(HistoryAction::all().into_iter().map(History))
                 .chain(InterceptCmd::ws_all().into_iter().map(Intercept))
-                // HEXE's managed browser (Q10) sits with the Proxy actions.
+                // HEXE's managed browser (Q10) sits with the Proxy actions,
+                // and the keys of its Hexglass menu (BX3) after it.
                 .chain(BrowserCmd::all().into_iter().map(Browser))
+                .chain(crate::glass::GlassCmd::all().into_iter().map(Glass))
                 // The "port in use" dialog (playtest C1) too.
                 .chain(
                     crate::port_prompt::PortCmd::all()
@@ -1059,6 +1196,10 @@ impl Action {
                 let (id, title) = c.meta();
                 (id, title, C::Navigation)
             }
+            Save(c) => {
+                let (id, title) = c.meta();
+                (id, title, C::Message)
+            }
             ScrollUp => ("nav.up", "Move up", C::Navigation),
             ScrollDown => ("nav.down", "Move down", C::Navigation),
             ScrollTop => ("nav.top", "Move to top", C::Navigation),
@@ -1099,6 +1240,9 @@ impl Action {
                 "Auto length: fix Content-Length on cast (this tab)",
                 C::Recast,
             ),
+            RecastMethodMenu => ("recast.method_menu", "Change method…", C::Recast),
+            RecastSetMethod(_) => ("mouse.recast_method", "Set method", C::Mouse),
+            ResponseDecoded(_) => ("mouse.response_decoded", "Response view: decoded", C::Mouse),
             RecastSelectTab(_) => ("mouse.recast_tab", "Select Recast tab", C::Mouse),
             RecastHistorySelect(_) => ("recast.history_select", "Show attempt", C::Mouse),
             CastSettings(c) => {
@@ -1177,6 +1321,12 @@ impl Action {
             Findings(c) => c.meta(),
             Jobs(c) => c.meta(),
             Browser(c) => c.meta(),
+            Glass(c) => c.meta(),
+            DialogExpandGroup => (
+                "dialog.expand_group",
+                "Show or hide a group of flags",
+                C::Navigation,
+            ),
             Settings(c) => c.meta(),
             Extensions(c) => c.meta(),
             Apprentice(c) => {
@@ -1309,6 +1459,7 @@ impl Action {
             Drag { .. } => ("mouse.drag", "Drag", C::Mouse),
             DragEnd { .. } => ("mouse.drag_end", "Drag end", C::Mouse),
             Scroll { .. } => ("mouse.scroll", "Scroll", C::Mouse),
+            ScrollTo { .. } => ("mouse.scroll_to", "Drag scroll bar", C::Mouse),
             ContextMenuAt(_) => ("mouse.context_menu", "Context menu", C::Mouse),
             PointerMoved(_) => ("mouse.pointer_moved", "Pointer moved", C::Mouse),
             ActivateRow(_) => ("mouse.activate_row", "Activate row", C::Mouse),
@@ -1374,6 +1525,12 @@ impl fmt::Display for Action {
             Action::FocusChanged(false) => f.write_str("focus lost"),
             other => f.write_str(other.title()),
         }
+    }
+}
+
+impl From<crate::glass::GlassCmd> for Action {
+    fn from(c: crate::glass::GlassCmd) -> Self {
+        Action::Glass(c)
     }
 }
 
@@ -1455,11 +1612,7 @@ mod tests {
             (Action::Help, "Show keyboard shortcuts", C::App),
             (Action::Quit, "Quit hexe", C::App),
             (Action::TabNext, "Next tool", C::Navigation),
-            (
-                Action::SelectTab(TabId(2)),
-                "Go to Recast (tool 3)",
-                C::Navigation,
-            ),
+            (Action::SelectTab(TabId(2)), "Go to Recast", C::Navigation),
             (Action::ScrollUp, "Move up", C::Navigation),
             (Action::ScrollDown, "Move down", C::Navigation),
             (Action::ContextMenu, "Open context menu", C::Navigation),
@@ -1491,7 +1644,7 @@ mod tests {
         for (i, tool) in ToolId::ALL.iter().take(SELECT_TAB_SLOTS).enumerate() {
             assert_eq!(
                 Action::SelectTab(TabId(i as u32)).title(),
-                format!("Go to {} (tool {})", tool.title(), i + 1)
+                format!("Go to {}", tool.title())
             );
         }
     }
@@ -1523,10 +1676,13 @@ mod tests {
         let at = MouseAt {
             column: 3,
             row: 4,
-            target: Some(HitTarget::Tab(TabId(1))),
+            target: Some(HitTarget::Button(Box::new(Action::SelectTab(TabId(1))))),
             mods: Mods::NONE,
         };
-        assert_eq!(Action::Click(at).to_string(), "click (3,4) on tab 2");
+        assert_eq!(
+            Action::Click(at).to_string(),
+            "click (3,4) on button \"Go to Proxy\""
+        );
         assert_eq!(Action::Paste("é".repeat(5)).to_string(), "paste (10 bytes)");
         assert_eq!(Action::CastRequest.to_string(), "Cast request");
     }

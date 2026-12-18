@@ -138,9 +138,6 @@ pub enum SettingsCmd {
     EditorAdd,
     /// Mouse, list editor: `[ Close ]`.
     EditorClose,
-    /// Mouse: the Sections list's `↓ N more` cue scrolls it to its end
-    /// (§18.13, QA-2702).
-    SectionsEnd,
 }
 
 impl SettingsCmd {
@@ -218,13 +215,6 @@ impl SettingsCmd {
             }
             Self::OpenSection(_) => {
                 return ("mouse.settings_section", "Show section", Category::Mouse)
-            }
-            Self::SectionsEnd => {
-                return (
-                    "mouse.settings_sections_end",
-                    "Show the end of the list",
-                    Category::Mouse,
-                )
             }
             Self::Pick(..) => return ("mouse.settings_pick", "Set value", Category::Mouse),
             Self::ToggleAt(_) => return ("mouse.settings_toggle", "Toggle", Category::Mouse),

@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
-   Host, service, path                                        Req Status Sev.   
+   Host, service, path   ● in scope · ○ partly                Req Status Sev.   
  ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
        22 ssh  OpenSSH 9.7p1                                                   ▀
        80 http  nginx · not browsed                                            ▀

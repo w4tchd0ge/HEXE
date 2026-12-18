@@ -29,14 +29,13 @@ the tool tab, the status-bar path, palette category, toasts, help, empty
 states. The tool tab is renamed from `OAST` to `Oracle` (see
 `interaction.md` §2). `OAST` survives only as the 4-cell status-bar
 indicator (`OAST ✓`), where the width matters, and in action ids
-(`oast.*`). The tab bar now needs 125 columns to show all 13 tools (was
-117); below that the existing overflow window applies (`shell.md` §2).
-The tool switch is titled `Go to Oracle (tool 11)`.
+(`oast.*`). Oracle is the `oracle` view of the Signals lens (`shell.md`);
+the tool switch is titled `Go to Oracle (tool 11)`.
 
 ## 2. Layout
 
 ```
- Interactions 12   Payloads 5               oast.fun ✓ 22:23:32 UTC [ Poll now ]  ← row 1: sub-tab strip + server status
+ Signals ▾ oracle ▾  │ Interactions 12 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]  ← row 1: context line: view + server status
  Payload  c58bduhe008dovpvhvugmz6kfa5gdtrb7.oast.fun              [ Copy new ]   ← row 2: payload bar
 ┏ ▸ Interactions · 3 of 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ dns http smtp  payload:…5gdtrb7x  clear                                       ┃ ← chip row (§3.3)
@@ -52,13 +51,12 @@ The tool switch is titled `Go to Oracle (tool 11)`.
 └ 1:1 · 0/312 B ────────────────────────────────────────── read-only · HTTP ────┘
 ```
 
-- **Two views** in a sub-tab strip (`shell.md` §2.1 style, as Proxy):
-  **Interactions** (default) and **Payloads**. Strip labels carry counts:
+- **Two views** on the context line's view switcher (`shell.md`):
+  **Interactions** (default) and **Payloads**, with counts:
   `Interactions 12` (total stored, not filtered), `Payloads 5`. While the
-  Interactions view is not shown, unseen hits make its count `warn` bold
-  (the `Intercept 3` badge rule).
-- **Row 1, right side: server status** (tool-wide, not a pane, no focus;
-  §3.1). **Row 2: payload bar** (§3.2). Both are mouse targets and every
+  Interactions view is not shown, unseen hits make its count `warn` bold.
+- **Row 1, after the view: server status** (tool-wide, not a pane, no
+  focus; §3.1). **Row 2: payload bar** (§3.2). Both are mouse targets and every
   control in them is also a palette action.
 - **Interactions view panes**, in reading and Tab order: **Interactions**
   (table) and **Interaction** (detail), `Rows` 55/45 at every width. The
@@ -68,18 +66,18 @@ The tool switch is titled `Go to Oracle (tool 11)`.
 - **Payloads view:** one pane, **Payloads**, full body (§5).
 - **Small terminals.** Below 24 rows the payload bar is hidden (copying
   still works by key, palette and the Payloads view). At 60×16 the body
-  keeps strip + table (chips, header, 3 rows) + detail (facts, 2 rows),
+  keeps the context line + table (chips, header, 3 rows) + detail (facts, 2 rows),
   the same density as Proxy history at 60×16. Oracle off uses one
   full-body pane (§6.1). In the other states the views stay and the table
   shows the state when it has no rows (§6).
 
-Sizes at 80×24: strip 1, payload bar 1, table pane 11 (chips, header,
+Sizes at 80×24: context line 1, payload bar 1, table pane 11 (chips, header,
 7 rows), detail pane 9 (facts, chips, 5 editor rows; editor status in the
 bottom border per `proxy-history.md` §8).
 
 ## 3. Interactions view
 
-### 3.1 Server status (row 1, right)
+### 3.1 Server status (row 1, after the view)
 
 Format: `<server> <state> [ Poll now ]`, right-aligned, 1 cell from the
 edge. The server is the configured host (scheme and default port dropped).
@@ -94,14 +92,18 @@ registrable domain is the part that identifies it.
 | `Unreachable` | `oast.fun ✗ unreachable since 22:10:05 UTC` | `✗ unreachable` `warn` | `[ Retry now ]` (same action) |
 | `Stopped`, `new_client` | `oast.fun ✗ stopped` | `danger` | `[ Start new client ]` |
 | `Stopped`, other | `✗ stopped · <reason>` | `danger` | none |
-| `Off` | (no strip; §6.1) | | |
+| `Off` | (no server status; §6.1) | | |
 
 - The `✓`/`✗` glyphs plus words carry the state without colour.
 - Insecure configuration (§8.1) adds `! plain http` or `! no cert check`
   in `warn` after the server name, at every width that shows the server.
 - Narrowing order: drop ` UTC`; drop the time (`since …` for unreachable);
-  shorten `[ Poll now ]` to `[ Poll ]`; cut the server name to 12 cells;
-  then drop the server name. The state glyph and word are never dropped.
+  shorten `[ Poll now ]` to `[ Poll ]`; shorten the markers (`! http`)
+  and tighten them (`!http !no cert`); cut the server name to 12 cells;
+  then drop the server name (the short button, `[ Retry ]`, outlasts it:
+  ST0 U4); then the button (both markers named outrank it, §12.1; the
+  crumb's click still retries); then `!insecure` with the button, then
+  `! insecure` alone. The state glyph and word are never dropped.
 - Times are absolute, never a countdown, so the header needs no timer
   (`recast.md` §3 tick rule). It updates on the engine's poll heartbeat
   (§12 E1).
@@ -297,7 +299,7 @@ except Off whenever the store is readable; the states below are what the
 
 ### 6.1 Oracle off
 
-No strip, no payload bar: one full-body pane titled `Oracle`
+No server status, no payload bar: one full-body pane titled `Oracle`
 (status bar: `Oracle › Off`). This is the tool's main teaching
 surface, so it may use more than 2 teaching lines; lines are dropped from
 the bottom when short, but the snippet is kept whole or not at all.
@@ -707,7 +709,7 @@ the user still types a server.
 
 | Capability | Keyboard | Mouse |
 |---|---|---|
-| switch view | `P`, `Esc`, `Enter` (payload), palette | strip click |
+| switch view | `P`, `Esc`, `Enter` (payload), palette | view switcher click |
 | copy new payload | `Alt+C`, palette | `[ Copy new ]` |
 | copy as URL, with custom data | palette, `n` | context menu (E3, built) |
 | poll now / retry | `F5`, palette | `[ Poll now ]` / `[ Retry now ]` |
@@ -867,3 +869,89 @@ enabled row. Every message editor has `Insert Oracle payload ▸`
    J1 does the sweep with `Rename tab…`).
 4. A snapshot of the Interactions menu at 80×24, and add the Oracle
    rows to the `[menu]` table in `docs/KEYBINDINGS.md`.
+
+## 19. Plugin providers [PC7]
+
+Design: `docs/arch/plugin-contributions.md` §6.9 (provider, never a
+silent fallback, threat model) and §6.10 (b) (host-performed fetch).
+
+**Picking one.** Settings › Oracle › Backend lists the providers that
+plugins registered after the three built-ins, as `◇ <title>   plugin <id>`
+(menu rows). A provider is listed only while its plugin is loaded, not
+faulted and holds `oracle.provider`. Picking one writes
+`[oracle] backend = "plugin:<id>/<name>"`; like every backend change it
+applies at the next start. The row then reads `◇ <title>` (as its chip, or in the
+`‹ … ›` cycler when the chips do not fit); a value whose provider is not
+there reads `◇ <id> · unavailable` with the row's `!` marker. Server URL, Token and Invalid
+certs are the built-in backends' and do nothing for a provider; its own
+fields are its plugin section (Settings › Plugins › ◇ <title>).
+
+**Asking once more.** The privacy notice (§12.2) names the plugin and the
+hosts it may reach instead of a server: `Server: ◇ example.line-oast
+(127.0.0.1)`. It is asked before the first registration, as for any new
+server; its answer is kept per plugin and host list, so a new granted host
+asks again. (Design §6.9 has the second question at the pick; it sits at
+the start because a backend change applies at the start, and the notice is
+the one place that already guards the first registration.)
+
+**Off with the reason.** Whatever keeps the provider from running stops
+Oracle with the reason on the tab (§6.6, `other` row) and in the header's
+`✗ stopped · <reason>`; hexe never uses another backend instead:
+
+| Cause | Reason shown |
+|---|---|
+| plugin not loaded | `◇ <id> is not loaded` |
+| loaded, no provider of that name | `◇ <id> has no provider "<name>"` |
+| registration refused | `provider refused · needs oracle.provider · not granted` (or `not declared in plugin.toml`, …) |
+| revoked | `provider not granted` |
+| plugin faulted | `◇ <id> faulted` |
+| unloaded while running | `◇ <id> was unloaded` |
+| backend failed to build | `provider failed to start · <error>` |
+
+When the provider comes back (enabled, reloaded, granted again) Oracle
+starts on it by itself; a declined privacy notice stays declined. A
+running client checks the provider at every poll, so a revoke or an unload
+stops it at the next poll at the latest.
+
+**What the tab shows.** The header names the provider's plugin where it
+names a server (`◇ example.line-oast`); `! plain http` and `! no cert check`
+are never shown for a provider (they are about `server_url`). Interactions
+a provider reported carry its plugin id (`Interaction.provider`), kept in
+the project's Oracle store.
+
+**Fetches.** Every request a provider makes is one line in the Extensions
+activity log: `◇ <id> fetch <METHOD> <host> · <status>` or `· ✗ <why>`
+(`<host> in scope · use send`, `needs net:<host> · not granted`, `over 60
+requests a minute`, `no answer within 5 s`, `answer larger than 2 MiB`).
+
+### Tree schema (rule 10)
+
+Settings and the Oracle tab are still Opaque views (no tree builder yet);
+when they are ported these are their nodes for PC7:
+
+```text
+Field "Backend" (Choice)                              #settings/oracle/backend
+├─ Option "none" | "interactsh" | "hexe-oracle"       …/none, …/interactsh, …/hexe-oracle
+└─ Option "◇ <title>"  (one per registered provider)  …/plugin:<id>/<name>
+   label: Origin::Plugin(<id>) text (the title, escaped, ≤ 48 chars)
+   actions: settings.pick (writes config.toml; agent exposure: Confirm,
+   it changes where payloads go)
+Status "✗ stopped · <reason>" (live)                  #oracle/header/status
+   reason: hexe's words; <id>/<name> come from config.toml (user text)
+Row (interaction) … provider: Origin::Plugin(<id>)    #oracle/interactions/<id>
+   content: Origin::Target (as before, escaped)
+```
+
+The provider's title and the interaction content are untrusted text
+(plugin- and target-written). Picking a provider sends nothing by itself;
+nothing in the tree's agent surface can pick one without the confirm.
+
+## Tutorial checklist (plugin providers, PC7)
+- Main tutorial:  none (the tutorial's Oracle stays `backend = "none"` and
+  it loads no plugin; design §11)
+- First visit:    none
+- Live tip:       none
+- Practice:       none (a practice task would need a provider plugin and a
+  server the user runs)
+- Last card/help: none
+- Data and test:  not needed (the headless tutorial test runs unchanged)

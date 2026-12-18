@@ -103,6 +103,8 @@ Renderer choice, image backend/protocol and Chromium image policy are config
 shown renderer into `config.toml` with `toml_edit` (comments kept, atomic, off the UI
 thread). The live-image opt-in is set *only* in a project's own
 `[settings.render.chromium]` — global config warns and falls back to history-only.
+The browser `binary` is the reverse: global config only; a project's value is ignored
+with a warning, so a shared project cannot name the program hexe starts.
 
 ## Design choices & rationale
 

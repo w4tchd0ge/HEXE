@@ -9,8 +9,7 @@ scope normaliser accepts joins its host). Being built as EG5. **P5b built as EG5
 (2026-11-27).** Source design: `docs/arch/entity-graph-ecs.md`
 (sections 1, 3.4, 5.3 to 5.5, 5.11, 5.13 to 5.15, 10, 15; phase EG5 in
 `PROJECT_CHECKLIST.md`). Surfaces it touches: `map.md` (the Map lens and its
-card), `docs/wiki/sub/graph.md` and `tools/target/graph.rs` (the Graph view,
-classic shell), `menu-layout.md` §7 (the pivot section of context menus),
+card), `menu-layout.md` §7 (the pivot section of context menus),
 the `derived · …` line above the Proxy request editor, `shell.md` (L5 to L7,
 L18), `tour.md` (the tutorial).
 
@@ -133,7 +132,7 @@ What you see:
   (`nmap import scan1.xml · proxy · ffuf`), from the world's `Provenance`.
 - The join happens **by itself** when a name is recorded (a scan, a
   certificate, a name you gave a scan target). The separate entry vanishes
-  from the Graph view and from pivots; the tree's row already merged.
+  from the card and from pivots; the tree's row already merged.
   Selection, the card's breadcrumb trail and expansion memory **follow the
   merge** (a selected `www.acme.test` becomes the joined host, no jump to
   the top). A join caused by a background scan has no toast (P6 announces it
@@ -177,22 +176,6 @@ Lens shell, 80 columns, the joined host (whole card):
 ─ Findings 2 ───────────────────────────────────────────────────────────────────
   HIGH  Order quantity accepts negative va…  F-1  evidence #23
  Map │ Intercept off             Enter open · Esc back · ^P palette · Space menu
-```
-
-Classic shell, the Graph view (80 columns, stacked form), standing on the
-joined host:
-
-```text
-┏ ▸ Graph · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Hosts › shop.acme.test                                                       ┃
-┃ joined by name shop.acme.test (certificate · claimed): scan + traffic        ┃
-┃ open port (2)                                                                ┃
-┃   → 22 ssh  OpenSSH 9.7p1                                                    ┃
-┃   → 443 https  nginx 1.24.0                                                  ┃
-┃ request to (23)                                                              ┃
-┃   → GET /a?id=1  200 · shop.acme.test                                        ┃
-┗━ facets (graph-wide): hosts 3 · requests 23 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Target › Graph │ Intercept off    Enter focus · . pivot · Esc back · ^P palette
 ```
 
 **Wide (160+):** the same rows in the 79-cell card column; only the `Names`
@@ -316,20 +299,9 @@ Wide card column (79), one method's endpoint card:
   these requests in Traffic
 ```
 
-**Counts.** The Graph view's facet `Endpoints` counts method + path, so it is
-higher than today's number for the same project (a path with three methods
-counts three). The tree's `Req` and the card's request counts do not change.
-The Graph view's host groups gain an `endpoint (n)` group of `METHOD /path`
-rows (classic):
-
-```text
-┃ endpoint (5)                                                                 ┃
-┃   → GET /login  4 requests                                                   ┃
-┃   → POST /login  1 request                                                   ┃
-┃   → GET /search  3 requests                                                  ┃
-┃   → PUT /api/v1/users/42  1 request                                          ┃
-┃   → DELETE /api/v1/users/42  unseen · ffuf 403                               ┃
-```
+**Counts.** An endpoint count counts method + path, so it is higher than
+today's number for the same project (a path with three methods counts
+three). The tree's `Req` and the card's request counts do not change.
 
 **States.** Past the cap (5 000 endpoints per port, 200 000 in the project)
 the port gets a `Truncated` marker: the service card says `endpoints 5 000+ ·
@@ -402,10 +374,9 @@ path).
   place in the line: `id seen 41 times here · same name on 6 other endpoints`.
   Other clauses (lineage, open ports, JWT cookie) and their order are
   unchanged; the line still drops clauses from the right when short.
-- **Graph view, "appeared in" group** on a param: rows `METHOD /path ·
-  location · N requests`; the old group of requests moves to a `request`
-  group under the endpoint. The whole-project node is reached from a
-  `same name elsewhere (n)` row (classic) / section (lens).
+- **Card, "appeared in"** on a param: rows `METHOD /path · location · N
+  requests`. The whole-project node is reached from the `same name
+  elsewhere (n)` section.
 
 Whole card, 80 columns, an endpoint:
 
@@ -445,21 +416,6 @@ The `derived ·` line only (its place above the request editor is unchanged),
 
 ```text
  derived · id seen 41 times here · same name on 6 other endpoints · cookie sid…
-```
-
-Classic Graph view, standing on the param (80, stacked):
-
-```text
-┏ ▸ Graph · q ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Hosts › shop.acme.test › GET /search › q                                     ┃
-┃ appeared in (3)                                                              ┃
-┃   → GET /search · query · 3 requests                                         ┃
-┃ same name elsewhere (2)                                                      ┃
-┃   → GET /api/v1/export · query · 12 requests                                 ┃
-┃   → POST /login · form · 1 request                                           ┃
-┃ value (3)                                                                    ┃
-┃   → a                                                                        ┃
-┗━ facets (graph-wide): requests 23 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
 
 **States.** A param past the per-endpoint cap: the endpoint card's Params
@@ -584,8 +540,6 @@ Tags are stored, saved with the project and visible nowhere today. Proposed:
   lines of the note, hanging indent, then `…`; the full note is the dialog in
   P5b, or `Note  812 bytes · open to read` until P5b exists, which opens the
   card's read-only note view). Both rows are drawn only when set.
-- **Graph view (classic):** a muted `tags  #prod #login` line under the
-  breadcrumb; a note shows as `note  first line…`.
 - **Tag spelling:** `#` + the tag. A tag starts with a letter, so `#23` (a
   request) can never be mistaken for one.
 - **Tree rows:** **not** in this phase unless you say yes to question 2 (it
@@ -623,7 +577,7 @@ EG5b fix round, QA-EG5b-1/3:)* the card keeps the `Tags` and `Note` rows and
 says why on them instead of `click to edit` (`tags unavailable`, `note
 unavailable`); a part whose saved row this build keeps untouched (a newer
 HEXE wrote it, or it is unreadable) says `saved by a newer HEXE` / `saved
-data unreadable` on its row and in the Graph view, its menu row is disabled
+data unreadable` on its row, its menu row is disabled
 with that reason, and the palette or a click toasts `Can't edit the tags ·
 saved by a newer HEXE · not changed`: such an edit is never shown as saved.
 **Deleting
@@ -774,8 +728,7 @@ The rules, so nothing moves under your cursor:
    traffic data shows what the world has so far, **counts with a trailing
    `+`**, and the hint `↻ reading history` on the card's context line (the
    slot of the other state badges, before `kind · where · scope`, which give
-   way first) or, in the classic Graph view, on the bottom border's facet
-   text. It appears only if the read is still running after 400 ms (no
+   way first). It appears only if the read is still running after 400 ms (no
    flicker for small projects) and disappears with one quiet refresh when
    the read ends. If the world cannot start, the surfaces show
    `Graph unavailable · <reason>` with `{target.rebuild}` retry, and the
@@ -808,12 +761,6 @@ A refresh while you read (scan finished; selection on `443`, new row above it):
   8080 http  Jetty 11
 ─ Findings 2 ───────────────────────────────────────────────────────────────────
  Map │ Intercept off             Enter open · Esc back · ^P palette · Space menu
-```
-
-Classic Graph view, while reading (80 columns, bottom border):
-
-```text
-┗━ facets (so far): hosts 3 · requests 12+ · ↻ reading history ━━━━━━━━━━━━━━━━┛
 ```
 
 **Wide (160+):** the same, in the 79-cell card column; the `N new ↓` badge
@@ -872,7 +819,7 @@ One word each. Chords are not asked.
    every endpoint, about double the height) / `chips` (no child rows; the
    per-method card only from the path card's Methods section).
 2. **P5, do tree rows show `#tags`?** `yes` / `no` (recommended: no for now;
-   cards and the Graph view show them, the tree is not touched).
+   cards show them, the tree is not touched).
 3. **P5b, editing tags and notes:** `now` (built in the same item) / `later`
    (recommended: a follow-up item, after you have seen P5).
 4. **P6, how do updates arrive?** `live` (recommended: applied by the rules
@@ -938,8 +885,8 @@ P1 to P4 and P6 (`live`) add **no** action: they use `target.expand`,
 9. **Untrusted text** from headers, tags, notes, names and plugins goes
    through the escape model with length caps; secrets stay masked by the
    existing name and value rules.
-10. **Both shells work:** classic keeps its Graph view and tabs, lens its Map
-    and card; each proposal says what differs.
+10. **The Map and its card** carry every proposal (the classic Graph view
+    went with the classic shell, ST0).
 11. **Data survives:** a project saved with tags or notes opens in an older
     build (it ignores the overlay tables; the tags are invisible there, not
     lost); history deletes do not erase tags (P5).
@@ -955,8 +902,8 @@ P1 to P4 and P6 (`live`) add **no** action: they use `target.expand`,
   verification). The one remaining open point is question 7.
 - **Design 3.4 says** the Graph view is `View::Graph` of Target. Under the
   lens shell it is not a view any more (`map.md` §1: `target.show_graph` opens
-  `surface` and focuses the card), so the classic Graph view and the lens card
-  are the two surfaces; each proposal gives both.
+  `surface` and focuses the card), so the card is the surface (the classic
+  Graph view went in ST0).
 - **Design 5.3 shows** the world setting `Tech` "for ports". The card shows
   tech on a host or service card only; there is no per-endpoint tech.
 - **No `EngineNotice::GraphChanged` exists in the code yet** (design 5.6
@@ -978,13 +925,13 @@ P1 to P4 and P6 (`live`) add **no** action: they use `target.expand`,
 Each is checkable by keyboard and by mouse unless it says otherwise.
 
 **P1**
-1. A scanned host also browsed by one of its recorded names (valid syntax, any source): the Graph view, card and pivot menu show one host; `Joined` names the joining name and its source (`ptr` and `certificate` carry `claimed`). Mouse: the same after a click on the host row.
+1. A scanned host also browsed by one of its recorded names (valid syntax, any source): the card and pivot menu show one host; `Joined` names the joining name and its source (`ptr` and `certificate` carry `claimed`). Mouse: the same after a click on the host row.
 2. When a name is recorded that joins two entries, the separate one vanishes and selection, trail and expansion follow to the survivor. A name that fails the syntax follows question 7: joined with a `Names` line (`yes`) or its own host with a `Not joined` row (`no`).
 3. Standing on the traffic name or the scanned address gives the same services, requests, findings and credentials.
 4. `Sources` lists each reporting tool once; a hostile source or name is escaped and cut.
 
 **P2**
-5. `GET /login` and `POST /login` are two endpoints in the Graph view and two Methods rows on the path card; the tree shows one row (collapsed), expandable with `{target.expand}`, the arrow click and double-click.
+5. `GET /login` and `POST /login` are two endpoints, two Methods rows on the path card; the tree shows one row (collapsed), expandable with `{target.expand}`, the arrow click and double-click.
 6. A single-method path has no arrow and an unchanged card; `cart` in the example project is one row.
 7. A discovered-only method is drawn `unseen · <tool> <status>`, never as a method chip; a later request to it turns it into a method row in place.
 8. Past 5 000 endpoints on a port the `Truncated` note shows and a tree row beyond it opens a path card marked `not tracked per method`.

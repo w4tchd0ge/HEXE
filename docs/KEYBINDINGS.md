@@ -8,9 +8,9 @@ unbinds), by hand or in **Settings › Keymap** (the keymap editor, below).
 The `?` help overlay and the command palette (`Ctrl+Shift+P`, or
 `Ctrl+P`) always show the live bindings.
 
-## Getting around: lens shell and classic
+## Getting around: the lens shell
 
-HEXE opens in the **lens shell** (`[ui] shell = "lens"`, the default; see
+HEXE draws the **lens shell** (its one shell; see
 [CONFIG.md `[ui]`](CONFIG.md#ui)). It has no tool tab bar, so you move with:
 
 - the **navigation menu** (`shell.go_menu`, `Ctrl+G`): one letter per lens
@@ -25,12 +25,19 @@ HEXE opens in the **lens shell** (`[ui] shell = "lens"`, the default; see
 - the **context line**: click a view (`all  proxy  sockets`) or a chip;
 - the command palette (`Ctrl+Shift+P`): every action, including every *Go to
   <Tool>* and *Go to <Lens>* row, with its live key;
-- `Ctrl+.` / `Ctrl+,` still step through the tools in both shells.
+- `Ctrl+.` / `Ctrl+,` still step through the tools.
 
 In Traffic, `v` peeks at the selected request under the list, `Enter` opens
-the exchange and `Esc` goes back. The **classic shell** (`[ui] shell =
-"classic"`, or Settings › Display › Shell) keeps the tool tab bar and sub-tab
-strips; every binding below works the same in both shells. The quick-menu and
+the exchange and `Esc` goes back. Where the exchange sits (side by side,
+the pair at the bottom, or by width) is the Traffic layout: palette
+*Traffic layout: …* (`traffic.layout_next`, `traffic.layout_auto`,
+`traffic.layout_side`, `traffic.layout_bottom`, no default key) or Settings ›
+Display › Traffic layout. Drag the divider between list and exchange, or use
+Resize panes, to size it. Recast's request │ response is laid out the same
+way: palette *Recast layout: …* (`recast.layout_next`, `recast.layout_auto`,
+`recast.layout_side`, `recast.layout_stacked`, no default key), Settings ›
+Display › Recast layout, or *Toggle split orientation* for the other one;
+drag the divider or use Resize panes to size it. The quick-menu and
 lens keys are **provisional** defaults awaiting the keymap layout decision
 ([`docs/ux/keybindings.md`](ux/keybindings.md) §3.11).
 
@@ -353,10 +360,6 @@ keymap layout decision ([`docs/ux/keybindings.md`](ux/keybindings.md) §3.11).
 | Jobs (`lens.jobs`) | `J` | Extensions (`extensions.show`) | `X` |
 | Apprentice (the window, `apprentice.toggle`) | `A` | Bench rows (`bench.open.N`: `1` Recast, `2` Ritual, `3` Scanner; `4`–`9` answer `No bench item N`) | `1`–`9` |
 
-Under the classic shell the left column lists the tools: Dashboard `D`, Proxy
-`P`, Logger `G`, Target `T`, Scanner `S`, Findings `F`, Oracle `O`, Canary `N`,
-Tools `L` (no bench).
-
 | `[mode_menu]` | Key | Direct key |
 |---|---|---|
 | Insertion points (`insertion.toggle`) | `I` | `F9`, `Alt+G` |
@@ -449,6 +452,9 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 | Fix Content-Length now: of the request (from either pane; one undo step; the menu and palette row is `Fix Content-Length now`) | `Alt+K` |
 | Change request template (L7: a tab opened from a discovered URL; a picker of same-origin history requests plus `Plain GET (no session)`; also a click on the `Template:` row; rebuilds the request as one undo step, never sends) | `Alt+T` |
 | Auto length: fix Content-Length on cast, per tab (on by default, switch it off here to keep a hand-set or repeated `Content-Length` as written; the request pane names this switch whenever the cast would change the length; the fix is applied in the editor, visibly, just before each cast; with it off the title reads `Request · length as written`; a request that names `Transfer-Encoding` in any spelling is never changed; typing "send" in the palette finds it too) | palette and the request menu (its row is `Auto length`, with `on` or `off` beside it; the length cue names it: `menu: Auto length`) |
+| Change method… (a picker: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, Custom…; between a query method and a body method a form payload moves between the query and the body, `Content-Type` is added or removed and `Content-Length` follows Auto length; one undo step; nothing is sent) | no default key: the bar's method button (`[ POST ▾ ]`), the request menu's `Change method` row and the palette (`recast.method_menu`; bind it in `[recast]`) |
+| View: decoded (content coding undone) (the response as text with `chunked`, `gzip`, `deflate`, `br`, `zstd` undone; a view: the stored bytes stay and the pane's rule says `decoded view (gzip) · bytes on the wire differ`; again: raw; also Traffic) | no default key: the response rule's `decoded` switch item and the palette (`view.decoded`) |
+| Save response to file… / headers / body (as received) / body (decoded), and the same four for the request (a path prompt above the status line: `Tab` completes the path, `Enter` saves, an existing file asks before it is replaced; the suggested name comes from the URL, made safe; also Traffic) | no default key: the message pane menu's `Save to file ▸` and the palette (`save.response`, `save.response_headers`, `save.response_body`, `save.response_body_decoded`, `save.request…`) |
 
 Content-Length is never changed out of sight (checklist C5): a new tab
 fixes it on cast, in the editor, as one undo step you see, and the per-tab
@@ -656,7 +662,7 @@ Recast also offers Create finding from this and Add as evidence to….
 | Cancel job (asks while it runs; `Del` again or `Y` cancels) | `Del` |
 | Run job again… (scope checked again, command shown) | `r` |
 | Copy job command | `c` |
-| Show job's hosts in Services (an nmap job's import, L1) | `s`, `Enter` on its Results |
+| Show job's results in the Map (an nmap job's import, L1; where another job's results were filed, playtest F4) | `s`, `Enter` on its Results |
 | Show job results | `Enter` (jobs table), palette |
 | Show job output | palette |
 | Select text in Output / Results | drag, double / triple click; `Shift`+arrows, `Home`, `End`; `Ctrl+A` all; `Esc` drops it |
@@ -665,6 +671,9 @@ Recast also offers Create finding from this and Add as evidence to….
 | Open a result row's URL in Recast (a preloaded tab, never sent) | `Enter`, `Ctrl+R`, double click |
 | Open it in Ritual | `Ctrl+I`, `Alt+I` |
 | Copy URL (of the result row) | palette, row menu |
+| Find in Output / Results (as typed, case does not matter; matches highlighted, count shown) | `/` |
+| Next / previous match | in the field `Enter`, `↓` / `↑`; `›` `‹`; menu, palette |
+| Close find | `Esc`; `×` |
 
 The table's rows, the pane's Output / Results tabs, `+ Run a tool` and
 the form's tool chips, fields and buttons are clickable; right click (or
@@ -857,8 +866,9 @@ bound only in another context shows that binding dimmed, as
 good matches, actions bound in this pane come first, then those bound
 elsewhere, then unbound ones. With an empty query, rows with no key in
 that pane rank after the bound rows of their group.
-`Go to Recast (tool 3)` and `Go to Recast` are one row with all their
-chords. Some rows also match words that are not on them: `switch` and
+The tab switch `Go to Recast` and `recast.switch_to` (also `Go to
+Recast`) are one row with all their chords (the old `(tool N)` suffix went
+with the classic shell, QA-2767). Some rows also match words that are not on them: `switch` and
 `workspace` find `Open project…`, `keep` and `temporary` find
 `Save project as…`. The project actions (`app.project_new`,
 `app.project_open`, `app.project_recent`, `app.project_save_as`) have no
@@ -1038,7 +1048,16 @@ hosts-file line (playtest I3: from the TLS certificate's names and the host's
 scanned address; copy only, nothing is run; the service row's `Hosts file ▸`
 menu and the buttons under the names; under the lens shell each certificate
 name is a row of the Map card whose menu also has Copy name, `map.copy_cert_name`;
-no default key), Create finding from SMB result (S7; `Alt+F`
+no default key), Find subdomains of the selected certificate name… (playtest I4:
+`map.find_subdomains` opens the Run a tool form with subfinder and the name's
+domain filled in, and runs nothing; the name's menu; no default key), Remove from the Map… and Restore the last removal from the Map
+(playtest J1: `map.remove` asks, naming what goes; `map.restore` is the one
+undo while the project is open; the row's menu; no default key), Remove entries from the Map…
+(playtest J2: `map.remove_matching`, a form that removes everything, the filter's
+entries, or entries by status code, text or regex over the path, showing the
+count first; the row's menu; no default key), Restore removed entries… (batch 3
+fix round: `map.restore_removed` lists the stored removals, which outlive the session,
+to lift one or all; the row's menu; no default key), Create finding from SMB result (S7; `Alt+F`
 on a service with nxc results, no confirm; also the SMB block's button),
 the URL chips (`2xx`, `3xx`, `401/403`, `5xx`, `new`, also clickable),
 Replay selected URLs… (asks), Sort URLs by path / newest / status /
@@ -1092,7 +1111,7 @@ panels scrolled out of view.
 
 See [`docs/ux/transmuter-recipe.md`](ux/transmuter-recipe.md). The view is
 switched by `transmuter.show_recipe` / `transmuter.show_panels` (the lens
-context line, the classic strip, the palette). **No `transmuter.recipe.*`
+context line, the palette). **No `transmuter.recipe.*`
 action has a default key** (the user decides the layout; suggestions in
 `docs/ux/keybindings.md` §3.11): each is in the palette as `Transmuter: …`,
 in the menus and on screen. One palette action per operation adds it after

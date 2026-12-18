@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- Apprentice off │ Intercept off   M-Sh-A window · F8 mode · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu
+ Apprentice off │ Intercept off   M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

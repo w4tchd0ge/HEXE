@@ -1,15 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
-assertion_line: 515
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
  ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
-                 │   Host, service, path                        Req Status Sev. │                                                                                                                       
-  Traffic      – │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                                                                       
-  Held         0 │   ▶ 192.0.2.20  25 smtp · 53/udp domain                      │                                                                                                                       
-▸ Map          3 │   ▶ internal.example                                         │                                                                                                                       
-  Findings     – │                                                              │                                                                                                                       
+                 │   No rules · all in scope                    Req Status Sev. │                                                                                                                       
+  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                                                                       
+  Held         0 │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                                                                       
+▸ Map          3 │   ▶ 192.0.2.20  25 smtp · 53/udp domain                      │                                                                                                                       
+  Findings     – │   ▶ No Open Ports Identified  1 host                         │                                                                                                                       
   Signals      0 │                                                              │                                                                                                                       
   Jobs         0 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       

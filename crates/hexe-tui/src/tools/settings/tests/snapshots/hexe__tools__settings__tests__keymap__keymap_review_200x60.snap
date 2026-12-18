@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 630
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
-┌ Sections ──────────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy                │┃   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                                                 ┃
-│   Scope                │┃   Search                           / an action's title, id or key                                                                                                          ┃
-│   Browser              │┃   keymap.toml · 1 override · 0 warnings                                                                                                                                    ┃
-│   Display              │┃                                                                                                                                                                            ┃
-│   Mouse                │┃   Bound here ────────────────────────────────────────                                                                                                                      ┃
-│   Clipboard            │┃   Cast request                   •  F9  + add                                                    recast.cast                                                               ┃
-│   Render               │┃   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                                       ┃
-│   Oracle               │┃ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                                       ┃
-│   Apprentice           │┃   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                                           ┃
-│   Scanner              │┃   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                                           ┃
-│   Jobs                 │┃   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                                            ┃
-│   Findings             │┃   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                                          ┃
-│   Target               │┃   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                                         ┃
-│   Wordlists            │┃   Tab menu…                         Shift+F4  + add                                              recast.tab_menu                                                           ┃
-│   Startup              │┃   Rename Recast tab                 F2  + add                                                    recast.tab_rename                                                         ┃
-│     Tutorial           │┃   Duplicate Recast tab              unbound here  + add                                          recast.tab_duplicate                                                      ┃
-│   Logging              │┃   Restore automatic title           unbound here  + add                                          recast.title_restore                                                      ┃
-│ ▸ Keymap            •1 │┃   Edit target                       Ctrl+L  + add                                                recast.edit_target                                                        ┃
-│ ── read-only ──        │┃   Cancel sending                    unbound here  + add                                          recast.cancel                                                             ┃
-│   Editors              │┃   Paste as new Recast tab           unbound here  + add                                          recast.paste_as_tab                                                       ┃
-│     Tools              │┃   Auto length: fix Content-Leng…    unbound here  + add                                          recast.auto_content_length                                                ┃
-│     Actions            │┃   Change request template           Alt+T  + add                                                 recast.template_change                                                    ┃
-│     Project            │┃   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                                    ┃
-│   Files                │┃   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                                         ┃
-│                        │┃   Group…                            Ctrl+F5  + add                                               recast.group_dialog                                                       ┃
-│                        │┃   Group send mode…                  unbound here  + add                                          recast.group_mode_menu                                                    ┃
-│                        │┃   Rename group…                     unbound here  + add                                          recast.group_rename                                                       ┃
-│                        │┃   Delete group…                     unbound here  + add                                          recast.group_delete                                                       ┃
-│                        │┃   Group marked items…               unbound here  + add                                          recast.group_marked                                                       ┃
-│                        │┃   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                                     ┃
-│                        │┃   Remove from group                 unbound here  + add                                          recast.group_remove_item                                                  ┃
-│                        │┃   Fix Content-Length now            Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                                                 ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃   From Global ────────────────────────────────────────                                                                                                                     ┃
-│                        │┃   Quit hexe                         Ctrl+Q · global  + add                                       app.quit                                                                  ┃
-│                        │┃   Open command palette              Ctrl+Shift+P (kitty)  Ctrl+P · global  + add                 app.palette                                                               ┃
-│                        │┃   Show keyboard shortcuts           ?  F1 · global  + add                                        app.help                                                                  ┃
-│                        │┃   Redraw the screen                 Ctrl+Shift+L (kitty) · global  + add                         app.redraw                                                                ┃
-│                        │┃   Focus next pane                   Tab · global  + add                                          focus.next                                                                ┃
-│                        │┃   Focus previous pane               Shift+Tab · global  + add                                    focus.prev                                                                ┃
-│                        │┃   Grow focused pane                 Shift+F11 · global  + add                                    layout.pane_grow                                                          ┃
-│                        │┃   Shrink focused pane               Ctrl+F11 · global  + add                                     layout.pane_shrink                                                        ┃
-│                        │┃   Toggle split orientation          Ctrl+Shift+F11 · global  + add                               layout.split_toggle                                                       ┃
-│                        │┃   Next tool                         Ctrl+. (kitty)  Alt+.  Ctrl+PgDn · global  + add             tab.next                                                                  ┃
-│                        │┃   Previous tool                     Ctrl+, (kitty)  Alt+,  Ctrl+PgUp · global  + add             tab.prev                                                                  ┃
-│                        │┃   Open view menu                    Alt+V · global  + add                                        shell.view_menu                                                           ┃
-│                        │┃   Columns and sort…                 Shift+F6 · global  + add                                     list.column_menu                                                          ┃
-│                        │┃   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                 shell.go_menu                                                             ┃
-│                        │┃   Open mode menu                    F8 · global  + add                                           shell.mode_menu                                                           ┃
-│                        │┃ Previous request in history · [recast] · change Ctrl+Shift+, ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┃
-│                        │┃ Got Ctrl+T · the terminal sent 't' + Ctrl                                                                                                                                  ┃
-│                        │┃ ! It hides [global] Toggle intercept wherever [recast] has focus                                                                                                           ┃
-│                        │┃ ! Without the kitty protocol Ctrl+Shift+T arrives as Ctrl+T too                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
-│                        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]                                                                                                                   ┃
-└────────────────────────┘┗ ↓ 36 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Keymap │ 127.0.0.1:8080 · Intercept off                                                                            Enter choose · Right next · Esc cancel · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ Settings ▾ / filter…                                                                                                                                                                 
+                 │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 37 more ━
+  Traffic      – │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                               █
+  Held         0 │   Scope                  │   Search                           / an action's title, id or key                                                                                        █
+  Map          0 │   Browser                │   keymap.toml · 1 override · 0 warnings                                                                                                                  █
+  Findings     – │   Display                │                                                                                                                                                          █
+  Signals      0 │   Mouse                  │   Bound here ────────────────────────────────────────                                                                                                    █
+  Jobs         0 │   Clipboard              │   Cast request                   •  F9  + add                                                    recast.cast                                             █
+                 │   Render                 │   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                     █
+                 │   Oracle                 │ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                     █
+  Bench          │   Apprentice             │   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                         █
+  Recast       0 │   Scanner                │   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                         █
+  Ritual       0 │   Jobs                   │   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                          █
+  Scanner      0 │   Findings               │   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                        █
+                 │   Target                 │   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                       █
+                 │   Wordlists              │   Tab menu…                         Shift+F4  + add                                              recast.tab_menu                                         █
+                 │   Startup                │   Rename Recast tab                 F2  + add                                                    recast.tab_rename                                       █
+                 │     Tutorial             │   Duplicate Recast tab              unbound here  + add                                          recast.tab_duplicate                                    █
+                 │   Logging                │   Restore automatic title           unbound here  + add                                          recast.title_restore                                    █
+                 │ ▸ Keymap              •1 │   Edit target                       Ctrl+L  + add                                                recast.edit_target                                      █
+                 │ ── read-only ──          │   Cancel sending                    unbound here  + add                                          recast.cancel                                           █
+                 │   Editors                │   Paste as new Recast tab           unbound here  + add                                          recast.paste_as_tab                                     █
+                 │     Tools                │   Auto length: fix Content-Leng…    unbound here  + add                                          recast.auto_content_length                              █
+                 │     Actions              │   Change method…                    unbound here  + add                                          recast.method_menu                                      █
+                 │     Project              │   Change request template           Alt+T  + add                                                 recast.template_change                                  █
+                 │   Files                  │   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                  █
+                 │                          │   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                       █
+                 │                          │   Group…                            Ctrl+F5  + add                                               recast.group_dialog                                     █
+                 │                          │   Group send mode…                  unbound here  + add                                          recast.group_mode_menu                                  █
+                 │                          │   Rename group…                     unbound here  + add                                          recast.group_rename                                     █
+                 │                          │   Delete group…                     unbound here  + add                                          recast.group_delete                                     │
+                 │                          │   Group marked items…               unbound here  + add                                          recast.group_marked                                     │
+                 │                          │   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                   │
+                 │                          │   Remove from group                 unbound here  + add                                          recast.group_remove_item                                │
+                 │                          │   Fix Content-Length now            Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                               │
+                 │                          │                                                                                                                                                          │
+                 │                          │   From Global ────────────────────────────────────────                                                                                                   │
+                 │                          │   Quit hexe                         Ctrl+Q · global  + add                                       app.quit                                                │
+                 │                          │   Open command palette              Ctrl+Shift+P (kitty)  Ctrl+P · global  + add                 app.palette                                             │
+                 │                          │   Show keyboard shortcuts           ?  F1 · global  + add                                        app.help                                                │
+                 │                          │   Redraw the screen                 Ctrl+Shift+L (kitty) · global  + add                         app.redraw                                              │
+                 │                          │   Focus next pane                   Tab · global  + add                                          focus.next                                              │
+                 │                          │   Focus previous pane               Shift+Tab · global  + add                                    focus.prev                                              │
+                 │                          │   Grow focused pane                 Shift+F11 · global  + add                                    layout.pane_grow                                        │
+                 │                          │   Shrink focused pane               Ctrl+F11 · global  + add                                     layout.pane_shrink                                      │
+                 │                          │   Toggle split orientation          Ctrl+Shift+F11 · global  + add                               layout.split_toggle                                     │
+                 │                          │   Next tool                         Ctrl+. (kitty)  Alt+.  Ctrl+PgDn · global  + add             tab.next                                                │
+                 │                          │   Previous tool                     Ctrl+, (kitty)  Alt+,  Ctrl+PgUp · global  + add             tab.prev                                                │
+                 │                          │   Open view menu                    Alt+V · global  + add                                        shell.view_menu                                         │
+                 │                          │   Columns and sort…                 Shift+F6 · global  + add                                     list.column_menu                                        │
+  Apprentice   0 │                          │   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                 shell.go_menu                                           │
+  ○ off          │                          │ Previous request in history · [recast] · change Ctrl+Shift+, ─────────────────────────────────────────────────────────────────────────────────────────────
+                 │                          │ Got Ctrl+T · the terminal sent 't' + Ctrl                                                                                                                 
+                 │                          │ ! It hides [global] Toggle intercept wherever [recast] has focus                                                                                          
+  Proxy          │                          │ ! Without the kitty protocol Ctrl+Shift+T arrives as Ctrl+T too                                                                                           
+  ○ 127.0.0.1    │                          │                                                                                                                                                           
+    :8080        │                          │                                                                                                                                                           
+  Intercept off  │                          │ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]                                                                                                  
+ Settings › Keymap │ Intercept off                                                                      Enter choose · Right next · Esc cancel · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

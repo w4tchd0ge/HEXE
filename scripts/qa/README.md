@@ -1,6 +1,6 @@
 # QA scripts
 
-Exploratory harnesses the qa-tester uses to drive the real `hexe` binary in
+Exploratory harnesses for driving the real `hexe` binary in
 a pseudo-terminal, by keyboard and mouse, the way a user would. They print
 `PASS`/`FAIL` lines (or raw observations) for a human to read. They are
 **not** part of `cargo test` or CI: whatever they find that should stay

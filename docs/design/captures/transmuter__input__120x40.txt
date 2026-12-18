@@ -37,4 +37,4 @@
 
 
 
- Transmuter │ Intercept off  1:1     M-S smart · F8 mode · M-D decode · M-E encode · ^G go to · ^P palette · M-; menu
+ Transmuter │ Intercept off  1:1    M-S smart · M-D decode · M-E encode · M-H hash · ^G go to · ^P palette · M-; menu

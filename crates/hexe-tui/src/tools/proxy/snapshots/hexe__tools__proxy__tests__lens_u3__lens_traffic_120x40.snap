@@ -5,7 +5,7 @@ expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11                                                          
-    # Method Path                           Status  Size │─ Request ────────────────────────────────────────────────────
+   #▲ Method Path                           Status  Size │─ Request ────────────────────────────────────────────────────
     1 GET    /                                 200   481 │                                                              
     2 GET    /static/app.js                    200  3784 │                                                              
     3 GET    /static/site.css                  200  3770 │                                                              
@@ -42,4 +42,4 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- 11/20 │ Intercept off     Enter open · F8 mode · ^R recast · M-I ritual · . pivot · ^G go to · ^P palette · Space menu
+ 11/20 │ Intercept off    Enter open · ^R recast · M-I ritual · . pivot · / filter · ^G go to · ^P palette · Space menu

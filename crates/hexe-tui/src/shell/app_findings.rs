@@ -27,13 +27,13 @@ impl AppState {
     /// The screen row of the context line: 1 under the lens shell (the
     /// stats bar takes row 0), else 0.
     pub(crate) fn context_row(&self) -> u16 {
-        u16::from(self.theme.shell.is_lens())
+        u16::from(true)
     }
 
     /// Starts the bar's sampler: one sample now, the next a second later.
     pub(crate) fn stats_arm(&mut self) {
         let now = self.now();
-        if self.stats_sample(now) && self.theme.shell.is_lens() {
+        if self.stats_sample(now) {
             self.dirty = true;
         }
     }
@@ -47,10 +47,7 @@ impl AppState {
     pub(super) fn stats_tick(&mut self, now: std::time::Instant) {
         // Only the lens shell draws the bar: the classic one never redraws
         // for it.
-        if self.stats.due.is_some_and(|d| d <= now)
-            && self.stats_sample(now)
-            && self.theme.shell.is_lens()
-        {
+        if self.stats.due.is_some_and(|d| d <= now) && self.stats_sample(now) {
             self.dirty = true;
         }
     }
@@ -339,6 +336,25 @@ impl AppState {
                     -1
                 };
                 step(self, if detail { 3 * d } else { d });
+            }
+            // A3: the scroll bar shows the view from `offset`; in the list
+            // the selection comes along into it.
+            Action::ScrollTo { offset, view, .. } => {
+                if let Some(Overlay::Findings(m)) = &mut self.overlay {
+                    if detail {
+                        m.scroll = *offset;
+                    } else {
+                        let last = m.rows.len().saturating_sub(1);
+                        m.top = (*offset).min(last);
+                        let end = offset.saturating_add(view.saturating_sub(1)).min(last);
+                        m.selected = m.selected.clamp(m.top, end.max(m.top));
+                    }
+                }
+                if detail {
+                    self.findings_detail_clamp();
+                } else {
+                    self.findings_menu_settle();
+                }
             }
             Action::PageUp => step(self, -page_i),
             Action::PageDown => step(self, page_i),

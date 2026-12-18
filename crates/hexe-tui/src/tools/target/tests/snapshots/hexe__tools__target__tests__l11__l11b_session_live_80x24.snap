@@ -6,15 +6,15 @@ expression: app.screen()
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surf┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   3 hosts 
    Host, se┃                                                        ┃tatus Sev. 
-▸  ▶ www.ex┃  Active action on www.example:443/tcp.                 ┃           
-   ▶ 192.0.┃  Session: #1234 GET /account                           ┃           
-   ▶ intern┃  Cookie, Authorization sent to www.example with every  ┃           
-           ┃  request                                               ┃           
-           ┃  This exact command runs:                              ┃           
-           ┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃           
-           ┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃           
-           ┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃           
-           ┃    -request-proto https -replay-proxy '«live           ┃           
+   ▼ Open P┃  Active action on www.example:443/tcp.                 ┃           
+   ▼ www.ex┃  Session: #1234 GET /account                           ┃           
+       22 s┃  Cookie, Authorization sent to www.example with every  ┃           
+▸      443 ┃  request                                               ┃           
+   ▼ 192.0.┃  This exact command runs:                              ┃           
+       25 s┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃           
+       53/u┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃           
+   ▼ No Ope┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃           
+   ▶ intern┃    -request-proto https -replay-proxy '«live           ┃           
            ┃    recorder»'                                          ┃           
            ┃                                                        ┃           
            ┃  [x] Send my session (Cookie/Authorization) with each  ┃           

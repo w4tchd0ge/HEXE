@@ -3,22 +3,22 @@
                  │   #▼ Method Path                           Status  Size      │─ Request · 245 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
   Held         0 │   19 GET    /account                 ┃› Type to filter actions                                                              ┃
-  Map          0 │   18 GET    /api/v1/orders           ┃▸ Proxy: Toggle intercept                                                      Ctrl+T ┃
-  Findings     – │   17 GET    /favicon.ico             ┃  Proxy: Forward intercepted message                                           Ctrl+F ┃
-  Signals      0 │   16 DELETE /api/v1/users/42         ┃  Proxy: Drop intercepted message                                              Ctrl+D ┃
-  Jobs         0 │   15 PUT    /api/v1/users/42         ┃  Proxy: Sort history by next column                                                s ┃
-                 │   14 GET    /search?q=%3Cscript%3E&so┃  Proxy: Reverse history sort order                                           Shift+S ┃
-                 │   13 GET    /admin                   ┃  Proxy: Highlight history item (next colour)                                       h ┃
-  Bench          │ ● 12 GET    /api/v1/export?fmt=csv&fr┃  Proxy: Highlight history item (previous colour)                             Shift+H ┃
-  Recast       0 │▸● 11 POST   /api/v1/cart             ┃  Proxy: Comment on history item                                                    c ┃
-  Ritual       0 │   10 GET    /api/v1/orders           ┃  Proxy: Delete history item                                                      Del ┃
-  Scanner      0 │    9 GET    /api/v1/users/9001       ┃  Proxy: Restart proxy                                                                ┃
-                 │    8 GET    /api/v1/users/1          ┃  Proxy: Forward all intercepted messages                                             ┃
-                 │    7 GET    /api/v1/users/42         ┃  Proxy: Toggle intercepting responses                                                ┃
-                 │    6 GET    /search?q=hexe&sort=name&┃  Proxy: Select newest history item                                                   ┃
-                 │    5 GET    /account                 ┃  Proxy: Toggle intercepting WebSocket messages to the server                         ┃
-                 │    4 POST   /login                   ┃  Proxy: Toggle intercepting WebSocket messages to the client                         ┃
-                 │    2 GET    /static/app.js           ┃  Proxy: Cycle WebSockets direction filter                    t in WebSockets history ┃
+  Map          0 │   18 GET    /api/v1/orders           ┃▸ Proxy: Toggle intercept                                                      Ctrl+T █
+  Findings     – │   17 GET    /favicon.ico             ┃  Proxy: Forward intercepted message                                           Ctrl+F │
+  Signals      0 │   16 DELETE /api/v1/users/42         ┃  Proxy: Drop intercepted message                                              Ctrl+D │
+  Jobs         0 │   15 PUT    /api/v1/users/42         ┃  Proxy: Sort history by next column                                                s │
+                 │   14 GET    /search?q=%3Cscript%3E&so┃  Proxy: Reverse history sort order                                           Shift+S │
+                 │   13 GET    /admin                   ┃  Proxy: Highlight history item (next colour)                                       h │
+  Bench          │ ● 12 GET    /api/v1/export?fmt=csv&fr┃  Proxy: Highlight history item (previous colour)                             Shift+H │
+  Recast       0 │▸● 11 POST   /api/v1/cart             ┃  Proxy: Comment on history item                                                    c │
+  Ritual       0 │   10 GET    /api/v1/orders           ┃  Proxy: Delete history item                                                      Del │
+  Scanner      0 │    9 GET    /api/v1/users/9001       ┃  Proxy: Restart proxy                                                                │
+                 │    8 GET    /api/v1/users/1          ┃  Proxy: Forward all intercepted messages                                             │
+                 │    7 GET    /api/v1/users/42         ┃  Proxy: Toggle intercepting responses                                                │
+                 │    6 GET    /search?q=hexe&sort=name&┃  Proxy: Select newest history item                                                   │
+                 │    5 GET    /account                 ┃  Proxy: Complete the filter's field name                                             │
+                 │    4 POST   /login                   ┃  Proxy: Toggle intercepting WebSocket messages to the server                         │
+                 │    2 GET    /static/app.js           ┃  Proxy: Toggle intercepting WebSocket messages to the client                         │
                  │    1 GET    /                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
                  │                                                              │
                  │                                                              │
@@ -28,7 +28,7 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │─ Response · 156 B · 56 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                              │─ Response · 156 B · 56 ms ──────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                              │  1 HTTP/1.1 201 Created
                  │                                                              │  2 Server: shopd/2.4
                  │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT

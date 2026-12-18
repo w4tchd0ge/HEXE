@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                                                                                      
     :8080        │                                                                                                                                                                                      
   Intercept off  │                                                                                                                                                                                      
- Jobs › 1/1 │ Intercept off                                                         ^R recast · F8 mode · M-I ritual · ^C copy row · r again · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Jobs › 1/1 │ Intercept off                                                         ^R recast · M-I ritual · ^C copy row · r again · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

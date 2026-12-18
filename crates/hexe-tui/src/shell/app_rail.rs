@@ -22,7 +22,7 @@ impl AppState {
     /// True when the rail is drawn in a frame `width` cells wide (lens
     /// shell, from 150 cells, not hidden).
     pub fn rail_shown_at(&self, width: u16) -> bool {
-        self.theme.shell.is_lens() && crate::shell::levels::rail_shown(width, self.rail.hidden)
+        crate::shell::levels::rail_shown(width, self.rail.hidden)
     }
 
     /// True when the rail is on screen (the last frame's size).
@@ -194,9 +194,7 @@ impl AppState {
 
     /// `shell.rail_focus`: moves focus to the rail, when it is shown.
     pub(super) fn rail_focus(&mut self) {
-        if !self.theme.shell.is_lens() {
-            self.toast("The rail needs [ui] shell = \"lens\"", ToastLevel::Info);
-        } else if self.rail_shown() {
+        if self.rail_shown() {
             self.rail.focused = true;
         } else if self.rail.hidden {
             self.toast("The rail is hidden", ToastLevel::Info);

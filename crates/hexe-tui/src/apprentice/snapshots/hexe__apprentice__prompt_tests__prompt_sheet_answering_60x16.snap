@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -11,10 +12,10 @@ expression: app.screen()
                        No traffic yet                       
 ━ Apprentice · main ━[ Halt ]━━━━ Tier 1 read-only · local ━
  about  #23                                                 
- query_history · ok                                         
- cook_recipe · running                                      
- model says · qwen                                          
-   Looking at #23 first.                                    
+ query_history · ok                                        │
+ cook_recipe · running                                     █
+ model says · qwen                                         █
+   Looking at #23 first.                                   █
  ⠋ thinking…   [ Stop ]                                     
  > answering… · Esc stops                                   
  Apprentice │ Intercept off           Esc stop · Sh-F9 halt

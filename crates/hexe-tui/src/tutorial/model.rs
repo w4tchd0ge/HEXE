@@ -357,6 +357,12 @@ pub enum TourWhen {
     /// The insertion reveal drew an Inside strip (SC7,
     /// `insertion-layered.md` tutorial checklist).
     InsertionInside,
+    /// Target's typed Edit command dialog is open (playtest G2,
+    /// `map.md` §26 tutorial checklist): the card lights its parts.
+    EditCommand,
+    /// Traffic › proxy's filter field opened (playtest E9,
+    /// `proxy-history.md` tutorial checklist): the filter language.
+    TrafficFilter,
 }
 
 /// One step of a first-visit tour: a Look line at an anchor.
@@ -447,6 +453,21 @@ pub enum Moment {
     /// Traffic › `proxy` showed its hide list hiding rows for the first
     /// time (playtest B8, QA-2903; `proxy-history.md` tutorial checklist).
     AssetsHidden,
+    /// Traffic › proxy was filtered by words alone for the first time
+    /// (playtest E9, `proxy-history.md` tutorial checklist).
+    FilterPlainText,
+    /// HEXE's browser moved the TUI for the first time (`hexe.go`; BX3,
+    /// `hexglass.md` tutorial checklist).
+    BrowserJump,
+    /// Target's typed Edit command dialog opened (playtest G2, `map.md`
+    /// §26 tutorial checklist).
+    EditCommandOpened,
+    /// A Traffic peek opened for the first time this session (playtest
+    /// E3, `proxy-history.md` tutorial checklist).
+    PeekOpened,
+    /// Recast drew its request above its response for the first time this
+    /// session (playtest E3, `recast.md` tutorial checklist).
+    RecastStacked,
 }
 
 /// A live tip (`tour.md` §12).
@@ -1017,11 +1038,12 @@ mod tests {
         let tours = parse_tours(TOURS_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
             tours.len(),
-            17,
+            19,
             "one tour per lens or tool of the brief, the withheld variable's, the \
              plugin tab's (TV4), the Map card's Facts (EG5), the Transmuter \
-             recipe view's (TX-T8), the params check row's (SC5), the out-of-band scan's (SC3 `scan-oast`) \
-             and the Inside strip's (SC7 `insertion-inside`)"
+             recipe view's (TX-T8), the params check row's (SC5), the out-of-band scan's (SC3 `scan-oast`), \
+             the Inside strip's (SC7 `insertion-inside`), the filter field's (PT-E9.1) \
+             and the typed Edit command's (G2)"
         );
         let tips = parse_tips(TIPS_TOML).unwrap_or_else(|e| panic!("{e}"));
         // QA-2609.3: no count trivia. Every moment of the closed set has
@@ -1052,7 +1074,12 @@ mod tests {
                 | PairIssueOpened
                 | LateHitElsewhere
                 | LayeredReveal
-                | AssetsHidden => true,
+                | AssetsHidden
+                | FilterPlainText
+                | BrowserJump
+                | EditCommandOpened
+                | PeekOpened
+                | RecastStacked => true,
             }
         }
         let every_moment = {
@@ -1080,6 +1107,11 @@ mod tests {
                 LateHitElsewhere,
                 LayeredReveal,
                 AssetsHidden,
+                FilterPlainText,
+                BrowserJump,
+                EditCommandOpened,
+                PeekOpened,
+                RecastStacked,
             ]
         };
         assert!(every_moment.iter().all(|m| listed(*m)));

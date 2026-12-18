@@ -46,9 +46,9 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use super::def::{service_is_tls, ActionClass, ActionDef, OutputParser};
+use super::def::{service_is_tls, ActionClass, ActionDef, ArgsError, OutputParser};
 use super::session::{SessionSource, SessionUse};
-use super::template::{CredField, Placeholder};
+use super::template::{CredField, Element, Placeholder};
 use super::trust::TrustedActions;
 use crate::assets::validate::{self, ValueError};
 use crate::assets::{Host, HostId, HostnameSource, Service, ServiceId};
@@ -318,6 +318,102 @@ pub struct RunOptions {
     /// at a private, per-job recorder instead of replaying hits after the
     /// run. A per-run choice, never remembered.
     pub record_live: bool,
+    /// `{path}`: the folder the run starts in (playtest F3, `Run again
+    /// from here…`; `None`: `/`). Checked with [`valid_run_path`]; a
+    /// per-run choice, never remembered.
+    pub path: Option<String>,
+}
+
+/// The folder `Run again from here…` starts in for found URL `url`
+/// (playtest F3): the URL's path without its query or fragment, as a
+/// folder. A last segment with a `.` names a file, so its folder is the
+/// one above (`/admin/login.php` → `/admin/`); without one it names a
+/// folder, as ffuf's hits mostly do (`/admin` → `/admin/`). `None` when
+/// `url` has no `scheme://authority` or its folder is not a valid
+/// [`valid_run_path`].
+pub fn run_path_of_url(url: &str) -> Option<String> {
+    let (_, rest) = url.split_once("://")?;
+    let path_at = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    if path_at == 0 {
+        return None;
+    }
+    let after = rest.get(path_at..).unwrap_or_default();
+    let path = after.split(['?', '#']).next().unwrap_or_default();
+    let folder = if path.is_empty() || path.ends_with('/') {
+        if path.is_empty() {
+            "/".to_owned()
+        } else {
+            path.to_owned()
+        }
+    } else {
+        let cut = path.rfind('/').unwrap_or(0);
+        let last = path.get(cut + 1..).unwrap_or_default();
+        if last.contains('.') {
+            path.get(..=cut).unwrap_or("/").to_owned()
+        } else {
+            format!("{path}/")
+        }
+    };
+    valid_run_path(&folder).ok().map(|()| folder)
+}
+
+/// Longest `{path}` value (bytes).
+pub const MAX_RUN_PATH: usize = 512;
+
+/// Why `p` is not a `{path}` value (playtest F3): a folder of a URL on
+/// the target's origin, `/` or `/a/b/`: it starts and ends with `/`, its
+/// segments are not empty, `.` or `..`, and it holds only URL path
+/// characters (RFC 3986 `pchar`; `%` only before two hex digits), at
+/// most [`MAX_RUN_PATH`] bytes. So `{origin}{path}` never names another
+/// host, a query or a fragment.
+pub fn valid_run_path(p: &str) -> Result<(), &'static str> {
+    if p.len() > MAX_RUN_PATH {
+        return Err("a path is at most 512 characters");
+    }
+    if !p.starts_with('/') || !p.ends_with('/') {
+        return Err("a path starts and ends with / (e.g. /admin/)");
+    }
+    let bytes = p.as_bytes();
+    for (i, b) in bytes.iter().enumerate() {
+        let ok = b.is_ascii_alphanumeric()
+            || matches!(
+                b,
+                b'/' | b'-'
+                    | b'.'
+                    | b'_'
+                    | b'~'
+                    | b'!'
+                    | b'$'
+                    | b'&'
+                    | b'\''
+                    | b'('
+                    | b')'
+                    | b'*'
+                    | b'+'
+                    | b','
+                    | b';'
+                    | b'='
+                    | b':'
+                    | b'@'
+            )
+            || (*b == b'%'
+                && bytes.get(i + 1).is_some_and(u8::is_ascii_hexdigit)
+                && bytes.get(i + 2).is_some_and(u8::is_ascii_hexdigit));
+        if !ok {
+            return Err("a path holds only URL path characters (no space, ?, # or {})");
+        }
+    }
+    if p == "/" {
+        return Ok(());
+    }
+    let inner = p.get(1..p.len() - 1).unwrap_or_default();
+    if inner
+        .split('/')
+        .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+    {
+        return Err("a path has no empty, . or .. folders");
+    }
+    Ok(())
 }
 
 /// What [`prepare`] knows about stored credentials.
@@ -464,6 +560,22 @@ pub struct PreparedAction {
     live_offered: bool,
     /// The live recorder this run uses (L11b), when `record_live` is set.
     recorder: Option<RecorderUse>,
+    /// The checked values it was rendered with (the "Edit command"
+    /// preview renders an edit with them).
+    values: Values,
+    /// The edit rules it was prepared under (tool id and binary names).
+    rule_names: Vec<String>,
+}
+
+/// What [`PreparedAction::preview`] shows: the command line as shell
+/// words (joined with spaces it is what the run confirm shows).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preview {
+    /// One word per environment assignment, the program, then one per
+    /// argument.
+    pub words: Vec<String>,
+    /// The index of the program's word (argument `n` is `program + 1 + n`).
+    pub program: usize,
 }
 
 /// How a prepared run records its ffuf hits live (L11b): the argument
@@ -544,6 +656,13 @@ impl PreparedAction {
     /// written as `path` (QA-192: where the job's private directory goes,
     /// not the placeholder). Exact otherwise, as [`Self::display_command`].
     pub fn display_command_with_output(&self, path: &str) -> String {
+        self.shown_words(&self.spec, path).join(" ")
+    }
+
+    /// [`Self::display_command_with_output`] of `spec` (this run's or a
+    /// preview's), one shell word per element: the environment, the
+    /// program, then one per argument.
+    fn shown_words(&self, spec: &CommandSpec, path: &str) -> Vec<String> {
         // `$TMPDIR` (no `[jobs] temp_dir` known) reads as the variable,
         // unquoted (review should-fix 10): it goes through the quoting as
         // a plain word and comes back after.
@@ -551,7 +670,7 @@ impl PreparedAction {
         const WORD: &str = "HEXETMPDIRWORD";
         // Never when the command holds the word itself: what is drawn
         // must be what runs.
-        let swap = !self.spec.args.iter().any(|a| a.contains(WORD));
+        let swap = !spec.args.iter().any(|a| a.contains(WORD));
         let path = if swap {
             path.replace(TMPDIR, WORD)
         } else {
@@ -559,42 +678,162 @@ impl PreparedAction {
         };
         // QA-201: inline secrets (NSE `--script-args` passwords, …) are
         // masked as the job shows them, by the jobs' own rules.
-        let mut spec = crate::jobs::redact_spec(&self.spec);
-        // A stored credential's markers stay for `redacted_display` to
+        let mut shown = crate::jobs::redact_spec(spec);
+        // A stored credential's markers stay for `redacted_spec` to
         // name (`«cred:admin»`).
         if let Some(c) = &self.credential {
             for &i in c.argv_args.iter().chain(&c.file_args) {
-                if let (Some(shown), Some(orig)) = (spec.args.get_mut(i), self.spec.args.get(i)) {
-                    shown.clone_from(orig);
+                if let (Some(s), Some(orig)) = (shown.args.get_mut(i), spec.args.get(i)) {
+                    s.clone_from(orig);
                 }
             }
         }
         // L11: likewise the session file's marker.
         if let Some(s) = &self.session {
-            if let (Some(shown), Some(orig)) = (
-                spec.args.get_mut(s.file_arg),
-                self.spec.args.get(s.file_arg),
-            ) {
-                shown.clone_from(orig);
+            if let (Some(a), Some(orig)) =
+                (shown.args.get_mut(s.file_arg), spec.args.get(s.file_arg))
+            {
+                a.clone_from(orig);
             }
         }
-        for a in &mut spec.args {
+        for a in &mut shown.args {
             if a.contains(crate::jobs::OUTPUT_FILE) {
                 *a = a.replace(crate::jobs::OUTPUT_FILE, &path);
             }
         }
-        let shown = redacted_display(
-            &spec,
+        let words = redacted_spec(
+            &shown,
             self.credential.as_ref(),
             self.session.as_ref(),
             self.recorder.as_ref(),
-        );
+        )
+        .words();
         if swap {
-            shown.replace(WORD, TMPDIR)
+            words.into_iter().map(|w| w.replace(WORD, TMPDIR)).collect()
         } else {
-            shown
+            words
         }
     }
+
+    /// The "Edit command" preview (playtest G2): the command `args` (an
+    /// edited template of `def`, this run's definition) would run as, with
+    /// wordlist `wordlist` (a `[wordlists]` name and path) instead of
+    /// this run's, shown as [`Self::display_command_with_output`] shows
+    /// it: one shell word per element, the program at index
+    /// [`Preview::program`]. Rendered by the function every prepared run
+    /// uses, with this run's checked values; checked with the edit rules
+    /// this run was prepared under. The engine prepares the edit again
+    /// (scope included) before anything runs.
+    pub fn preview(
+        &self,
+        def: &ActionDef,
+        args: &[String],
+        wordlist: Option<(&str, &str)>,
+        path: &str,
+    ) -> Result<Preview, ArgsError> {
+        self.preview_from(def, args, wordlist, None, path)
+    }
+
+    /// [`Self::preview`] starting from folder `from` (`{path}`, playtest
+    /// F3; `None`: this run's).
+    pub fn preview_from(
+        &self,
+        def: &ActionDef,
+        args: &[String],
+        wordlist: Option<(&str, &str)>,
+        from: Option<&str>,
+        path: &str,
+    ) -> Result<Preview, ArgsError> {
+        let edited = def.with_args_ruled(args, &self.rule_names)?;
+        let mut values = self.values.clone();
+        if let Some(p) = from {
+            valid_run_path(p).map_err(|why| ArgsError {
+                index: None,
+                message: format!("path: {why}"),
+            })?;
+            if !edited.args.uses(Placeholder::Path) {
+                return Err(ArgsError {
+                    index: None,
+                    message: "this command has no {path}: it cannot start from a folder".into(),
+                });
+            }
+            values.path = p.to_owned();
+        }
+        if let Some((_, p)) = wordlist {
+            if values.wordlist.is_some() {
+                let bad = |why: &str| ArgsError {
+                    index: None,
+                    message: format!("wordlist: {why}"),
+                };
+                if p.chars().any(char::is_control) {
+                    return Err(bad("the path contains control characters"));
+                }
+                if !Path::new(p).is_absolute() {
+                    return Err(bad("the path must be absolute"));
+                }
+                values.wordlist = Some(p.to_owned());
+            }
+        }
+        let name = wordlist.map(|(n, _)| n).or(edited.wordlist.as_deref());
+        let mut argv = Vec::with_capacity(edited.args.elements().len());
+        for (i, e) in edited.args.elements().iter().enumerate() {
+            argv.push(render_arg(e, &values, name).map_err(|r| ArgsError {
+                index: Some(i),
+                message: r.to_string(),
+            })?);
+        }
+        let mut spec = CommandSpec {
+            program: self.spec.program.clone(),
+            args: argv,
+            env: Vec::new(),
+            output: self.spec.output.clone(),
+        };
+        // The same hexe-made changes as this run: the session file
+        // (L11) and the live recorder (L11b).
+        if let Some(s) = &self.session {
+            let slot =
+                super::session::slot_at(&edited.args_text(), &values.path).ok_or_else(|| {
+                    ArgsError {
+                        index: None,
+                        message: "this run uses your session: keep one -u {origin}/…".into(),
+                    }
+                })?;
+            let (file_arg, _) = super::session::rewrite(&mut spec.args, slot.0, values.scheme);
+            if file_arg != s.file_arg {
+                return Err(ArgsError {
+                    index: None,
+                    message: "this run uses your session: keep -u {origin}/… where it was".into(),
+                });
+            }
+        }
+        if let Some(r) = &self.recorder {
+            if spec.args.len() + 1 != r.arg {
+                return Err(ArgsError {
+                    index: None,
+                    message: "this run records live: its arguments must keep their number".into(),
+                });
+            }
+            spec.args.push("-replay-proxy".to_owned());
+            spec.args.push(crate::jobs::RECORDER.to_owned());
+        }
+        let words = self.shown_words(&spec, path);
+        let program = words.len().saturating_sub(spec.args.len() + 1);
+        Ok(Preview { words, program })
+    }
+
+    /// The folder the run starts in (`{path}`, playtest F3; `/` unless
+    /// `Run again from here…` set one).
+    pub fn run_path(&self) -> &str {
+        &self.values.path
+    }
+
+    /// Whether its command has `{path}` (it can start from a folder).
+    pub fn uses_path(&self) -> bool {
+        self.args_text.iter().any(|a| {
+            Element::parse(a).is_ok_and(|e| e.placeholders().any(|p| p == Placeholder::Path))
+        })
+    }
+
     /// The `[wordlists]` entry the run uses: its name and path.
     pub fn wordlist(&self) -> Option<(&str, &str)> {
         self.wordlist
@@ -810,6 +1049,8 @@ impl PreparedAction {
             || self.secret_in_argv()
             || self.edited()
             || self.uses_session()
+            // F3: a run from a folder always shows its command first.
+            || self.options.path.is_some()
     }
 
     /// Whether the confirmation may offer "Don't ask again for this action
@@ -820,6 +1061,7 @@ impl PreparedAction {
             && !self.secret_in_argv()
             && !self.edited()
             && !self.uses_session()
+            && self.options.path.is_none()
     }
 
     /// Checks `approval` against what this run needs and returns the
@@ -1013,19 +1255,22 @@ fn origin_text(scheme: &str, host: &str, port: u16) -> String {
 pub(super) fn source_rank(s: HostnameSource) -> u8 {
     match s {
         HostnameSource::User => 0,
-        HostnameSource::Scan | HostnameSource::Import => 1,
+        HostnameSource::Scan | HostnameSource::Import | HostnameSource::Job => 1,
         HostnameSource::Cert => 2,
         HostnameSource::Ptr => 3,
     }
 }
 
 /// The validated values one action may use.
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Values {
     ip: Option<IpAddr>,
     /// `{host}`: a validated name, or `None` to use the IP.
     name: Option<String>,
     port: u16,
     scheme: &'static str,
+    /// `{path}` (F3): `/` unless the run starts from a folder.
+    path: String,
     wordlist: Option<String>,
     output_file: Option<String>,
     credential: Option<CredentialRef>,
@@ -1185,6 +1430,7 @@ fn values(
         } else {
             "http"
         },
+        path: "/".to_owned(),
         wordlist,
         output_file,
         credential,
@@ -1196,6 +1442,57 @@ fn ip_text(ip: IpAddr, bare: bool) -> String {
         IpAddr::V6(v6) if !bare => format!("[{v6}]"),
         _ => ip.to_string(),
     }
+}
+
+/// One template element rendered with the checked values (the one
+/// rendering every prepared run and every "Edit command" preview uses).
+fn render_arg(e: &Element, v: &Values, wordlist: Option<&str>) -> Result<String, BlockReason> {
+    let cred = v.credential.as_ref();
+    let no_cred = || BlockReason::CredentialRequired;
+    e.render(|p, bare| -> Result<String, BlockReason> {
+        Ok(match p {
+            Placeholder::Ip => ip_text(v.ip.ok_or(BlockReason::NoAddress)?, bare),
+            Placeholder::Host => match (&v.name, v.ip) {
+                (Some(n), _) => n.clone(),
+                (None, Some(ip)) => ip_text(ip, bare),
+                (None, None) => return Err(BlockReason::NoAddress),
+            },
+            Placeholder::Port => v.port.to_string(),
+            Placeholder::Scheme => v.scheme.to_owned(),
+            Placeholder::Origin => {
+                let host = match (&v.name, v.ip) {
+                    (Some(n), _) => n.clone(),
+                    (None, Some(ip)) => ip_text(ip, false),
+                    (None, None) => return Err(BlockReason::NoAddress),
+                };
+                origin_text(v.scheme, &host, v.port)
+            }
+            Placeholder::Path => v.path.clone(),
+            Placeholder::Wordlist => {
+                v.wordlist
+                    .clone()
+                    .ok_or_else(|| BlockReason::WordlistMissing {
+                        name: wordlist.unwrap_or_default().to_owned(),
+                    })?
+            }
+            Placeholder::OutputFile => v
+                .output_file
+                .clone()
+                .ok_or_else(|| BlockReason::InvalidCommand("no output file".into()))?,
+            Placeholder::Creds(CredField::User) => cred.ok_or_else(no_cred)?.username.clone(),
+            Placeholder::Creds(CredField::Domain) => cred.ok_or_else(no_cred)?.domain.clone(),
+            // Left as markers: the job manager puts the file's path
+            // or the secret there, in its private copy of the spec.
+            Placeholder::Creds(CredField::File) => {
+                cred.ok_or_else(no_cred)?;
+                FILE_MARKER.to_owned()
+            }
+            Placeholder::Creds(CredField::Password) => {
+                cred.ok_or_else(no_cred)?;
+                SECRET_MARKER.to_owned()
+            }
+        })
+    })
 }
 
 /// Builds the vetted command for `def` on `service` of `host`.
@@ -1269,7 +1566,18 @@ pub fn prepare_with(
             }))
         }
     };
-    let v = values(def, host, service, env).map_err(blocked)?;
+    let mut v = values(def, host, service, env).map_err(blocked)?;
+    // F3: the folder `Run again from here…` starts in.
+    if let Some(p) = &options.path {
+        valid_run_path(p)
+            .map_err(|why| blocked(BlockReason::InvalidCommand(format!("path: {why}"))))?;
+        if !def.args.uses(Placeholder::Path) {
+            return Err(blocked(BlockReason::InvalidCommand(
+                "this command has no {path}: it cannot start from a folder".into(),
+            )));
+        }
+        v.path.clone_from(p);
+    }
 
     // Scope: the IP connected to, and the name passed as an argument.
     let name_allowed = v
@@ -1301,51 +1609,7 @@ pub fn prepare_with(
     let mut file_args = Vec::new();
     let mut argv_args = Vec::new();
     for (index, e) in def.args.elements().iter().enumerate() {
-        let cred = v.credential.as_ref();
-        let no_cred = || BlockReason::CredentialRequired;
-        let arg = e.render(|p, bare| -> Result<String, BlockReason> {
-            Ok(match p {
-                Placeholder::Ip => ip_text(v.ip.ok_or(BlockReason::NoAddress)?, bare),
-                Placeholder::Host => match (&v.name, v.ip) {
-                    (Some(n), _) => n.clone(),
-                    (None, Some(ip)) => ip_text(ip, bare),
-                    (None, None) => return Err(BlockReason::NoAddress),
-                },
-                Placeholder::Port => v.port.to_string(),
-                Placeholder::Scheme => v.scheme.to_owned(),
-                Placeholder::Origin => {
-                    let host = match (&v.name, v.ip) {
-                        (Some(n), _) => n.clone(),
-                        (None, Some(ip)) => ip_text(ip, false),
-                        (None, None) => return Err(BlockReason::NoAddress),
-                    };
-                    origin_text(v.scheme, &host, v.port)
-                }
-                Placeholder::Wordlist => {
-                    v.wordlist
-                        .clone()
-                        .ok_or_else(|| BlockReason::WordlistMissing {
-                            name: def.wordlist.clone().unwrap_or_default(),
-                        })?
-                }
-                Placeholder::OutputFile => v
-                    .output_file
-                    .clone()
-                    .ok_or_else(|| BlockReason::InvalidCommand("no output file".into()))?,
-                Placeholder::Creds(CredField::User) => cred.ok_or_else(no_cred)?.username.clone(),
-                Placeholder::Creds(CredField::Domain) => cred.ok_or_else(no_cred)?.domain.clone(),
-                // Left as markers: the job manager puts the file's path
-                // or the secret there, in its private copy of the spec.
-                Placeholder::Creds(CredField::File) => {
-                    cred.ok_or_else(no_cred)?;
-                    FILE_MARKER.to_owned()
-                }
-                Placeholder::Creds(CredField::Password) => {
-                    cred.ok_or_else(no_cred)?;
-                    SECRET_MARKER.to_owned()
-                }
-            })
-        });
+        let arg = render_arg(e, &v, def.wordlist.as_deref());
         if e.placeholders()
             .any(|p| p == Placeholder::Creds(CredField::File))
         {
@@ -1458,7 +1722,9 @@ pub fn prepare_with(
     }
     let is_ffuf = rule_names.iter().any(|t| t == "ffuf");
     let args_text = def.args_text();
-    let slot = is_ffuf.then(|| super::session::slot(&args_text)).flatten();
+    let slot = is_ffuf
+        .then(|| super::session::slot_at(&args_text, &v.path))
+        .flatten();
     let session_offer = slot.as_ref().and(env.session).cloned();
     let mut spec = spec;
     let session = match (options.session, &slot, env.session) {
@@ -1553,6 +1819,8 @@ pub fn prepare_with(
         recorder,
         session_offer,
         session,
+        values: v,
+        rule_names,
     })
 }
 
@@ -1602,12 +1870,12 @@ fn trust_key_of(
 /// `«cred:<label>»` (the secret in argv) and `«cred-file:<label>»` (its
 /// file), and its `secret_env` `NAME=«cred:<label>»`; a session request
 /// file (L11) `«session template #N»`.
-fn redacted_display(
+fn redacted_spec(
     spec: &CommandSpec,
     cred: Option<&CredUse>,
     session: Option<&SessionUse>,
     recorder: Option<&RecorderUse>,
-) -> String {
+) -> CommandSpec {
     let mut shown = spec.clone();
     if let Some(s) = session {
         if let Some(a) = shown.args.get_mut(s.file_arg) {
@@ -1621,7 +1889,7 @@ fn redacted_display(
         }
     }
     let Some(c) = cred else {
-        return shown.to_string();
+        return shown;
     };
     for &i in &c.argv_args {
         if let Some(a) = shown.args.get_mut(i) {
@@ -1636,5 +1904,14 @@ fn redacted_display(
     if let Some(var) = &c.env {
         shown.env.push((var.clone(), format!("«cred:{}»", c.label)));
     }
-    shown.to_string()
+    shown
+}
+
+fn redacted_display(
+    spec: &CommandSpec,
+    cred: Option<&CredUse>,
+    session: Option<&SessionUse>,
+    recorder: Option<&RecorderUse>,
+) -> String {
+    redacted_spec(spec, cred, session, recorder).to_string()
 }

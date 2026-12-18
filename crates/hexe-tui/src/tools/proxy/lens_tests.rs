@@ -410,7 +410,7 @@ fn a_second_host_unfolds_at_once_without_a_filter() {
     assert_eq!(p.table.facets().map(|f| f.max_response_len), Some(9_000));
     // A filtered list keeps its picture until the pass answers.
     let (fake, mut p) = proxy_over(&all, 0, true);
-    p.table.filter.hide_static = true;
+    p.table.filter.set_text("static:yes");
     p.table.on_added(&r, 21, Instant::now(), Some(&fake));
     assert!(has_host(&p));
 }
@@ -668,10 +668,14 @@ fn a_minimap_click_scrolls_and_keeps_the_selection() {
         "the selection stays:\n{screen}"
     );
     assert!(!screen.contains("▸   1"), "{screen}");
-    // The cell is a control (a hover region of its own, one cell); its
-    // colours are its encoding, so the hover keeps them (`Theme::hovered`).
+    // The minimap is the list's scroll bar (playtest A3): one control, a
+    // hover region of its own; its colours are its encoding, so the hover
+    // keeps them (`Theme::hovered`).
     let r = app.hits().hover_at(x, y).map(|h| h.rect);
-    assert_eq!(r, Some(ratatui::layout::Rect::new(x, y, 1, 1)));
+    assert!(
+        r.is_some_and(|r| r.x == x && r.width == 1 && r.y <= y),
+        "{r:?}"
+    );
 }
 
 /// QA-1685: the wheel over the minimap column scrolls the list exactly as

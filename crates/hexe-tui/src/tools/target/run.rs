@@ -65,7 +65,7 @@ use crate::ui::escape::escaped_text;
 
 /// The palette's "Run action on service…" with no service selected in
 /// Target › Services. (Toasts stay within 48 cells.)
-pub const NO_SERVICE_SELECTED: &str = "Select a service in Target › Services first";
+pub const NO_SERVICE_SELECTED: &str = "Select a service in Map › surface first";
 /// `Run ▸` when no action applies to the service.
 pub const NO_MATCH: &str = "no action matches this service";
 /// `Run ▸` while the engine looks the rows up.
@@ -112,6 +112,10 @@ pub struct RunRows {
     /// host/service, waiting for that service's rows to load before it goes
     /// through the ordinary [`Self::run`] path.
     orchestrate: Option<OrchestrateRun>,
+    /// F3: the next prepared run opens Edit command instead of its
+    /// confirm (`Run again from here…`: the folder is the one editable
+    /// part of the target).
+    edit_first: bool,
 }
 
 /// A pending orchestration run (M9c): run `action_id` on `service` of `host`
@@ -124,6 +128,8 @@ struct OrchestrateRun {
     host: Host,
     /// The service it applies to.
     service: Service,
+    /// The folder it starts in (`{path}`, F3).
+    from: Option<String>,
 }
 
 /// What the argument editor opens with (L5).
@@ -139,6 +145,12 @@ pub struct EditStart {
     pub defaults: Vec<String>,
     /// The definition, to check an edit before sending it.
     pub def: Option<std::sync::Arc<hexe_core::actions::ActionDef>>,
+    /// The run being confirmed (the typed dialog's preview, G2).
+    pub prepared: Box<PreparedAction>,
+    /// The configured wordlists (the typed dialog's List field).
+    pub wordlists: Vec<crate::engine::actions::WordlistInfo>,
+    /// Where job directories go (how `{output_file}` is shown).
+    pub job_root: std::path::PathBuf,
 }
 
 /// One run being set up: what [`RunRows::run`] prepared, and the choices
@@ -159,6 +171,9 @@ pub struct RunSetup {
     pub options: RunOptions,
     /// What the prepare does with the project's remembered edit (L5).
     pub saved: crate::engine::actions::SavedArgs,
+    /// The edited command is for this run only (G2 `Once`): the confirm
+    /// says so instead of "kept for this project".
+    pub once: bool,
 }
 
 /// What an info dialog's buttons do: the default one, and its extra.
@@ -330,6 +345,9 @@ impl RunRows {
         }
         if self.preparing.as_ref().is_some_and(|(r, _)| *r == request) {
             self.preparing = None;
+            // F3: only the first prepare of `Run again from here…` opens
+            // the editor first.
+            let edit_first = std::mem::take(&mut self.edit_first);
             match result {
                 Ok(ActionsReply::Prepared {
                     result: p,
@@ -348,7 +366,7 @@ impl RunRows {
                         );
                     }
                     match p.as_ref() {
-                        Ok(p) => self.start(p.clone(), api, cx),
+                        Ok(p) => self.start(p.clone(), edit_first, api, cx),
                         Err(b) => cx.toast(blocked_toast(&b.reason), ToastLevel::Info),
                     }
                 }
@@ -379,6 +397,22 @@ impl RunRows {
         cred: Option<u16>,
         host: &Host,
         service: &Service,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
+        self.edit_first = false;
+        self.run_with(n, cred, host, service, None, api, cx);
+    }
+
+    /// [`Self::run`] started in folder `from` (`{path}`, F3).
+    #[allow(clippy::too_many_arguments)]
+    fn run_with(
+        &mut self,
+        n: u16,
+        cred: Option<u16>,
+        host: &Host,
+        service: &Service,
+        from: Option<String>,
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
@@ -465,8 +499,12 @@ impl RunRows {
             host: host.clone(),
             service: service.clone(),
             cred: picked,
-            options: RunOptions::default(),
+            options: RunOptions {
+                path: from,
+                ..RunOptions::default()
+            },
             saved: crate::engine::actions::SavedArgs::UseSaved,
+            once: false,
         };
         self.prepare(setup, api, cx);
     }
@@ -489,13 +527,40 @@ impl RunRows {
             action_id,
             host: host.clone(),
             service: service.clone(),
+            from: None,
         });
+        self.edit_first = false;
         // Always re-ask for the rows: scope and availability may have changed
         // since the service was last looked at (the verdicts are part of the
         // rows). The run fires in `on_reply` once the entries arrive.
         self.invalidate();
         self.want(&host, &service, api);
         // Already loaded (same service, fresh rows): fire now.
+        self.try_orchestrate(api, cx);
+    }
+
+    /// F3 `Run again from here…`: action `action_id` on `service` of
+    /// `host`, started in folder `path` (`{path}`), through the ordinary
+    /// Run ▸ path; the typed Edit command opens on it (the folder
+    /// editable), and its confirm follows.
+    pub fn run_from_here(
+        &mut self,
+        action_id: String,
+        host: Host,
+        service: Service,
+        path: String,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
+        self.orchestrate = Some(OrchestrateRun {
+            action_id,
+            host: host.clone(),
+            service: service.clone(),
+            from: Some(path),
+        });
+        self.edit_first = true;
+        self.invalidate();
+        self.want(&host, &service, api);
         self.try_orchestrate(api, cx);
     }
 
@@ -506,10 +571,11 @@ impl RunRows {
         let Some(pending) = self.orchestrate.as_ref() else {
             return;
         };
-        let (host, service, action_id) = (
+        let (host, service, action_id, from) = (
             pending.host.clone(),
             pending.service.clone(),
             pending.action_id.clone(),
+            pending.from.clone(),
         );
         let Some(rows) = self.rows_for(&host, &service) else {
             return; // rows not loaded yet; on_reply retries
@@ -533,14 +599,45 @@ impl RunRows {
         self.orchestrate = None;
         match decision {
             Some((_, true)) => cx.toast(
-                "That tool needs a credential · add one in Target › Services (or Settings), then run the pivot again",
+                "That tool needs a credential · add one in Map › creds (or Settings), then run the pivot again",
                 ToastLevel::Info,
             ),
-            Some((n, false)) => self.run(n, None, &host, &service, api, cx),
-            None => cx.toast(
-                "That tool no longer applies to this service",
-                ToastLevel::Info,
-            ),
+            Some((n, false)) => self.run_with(n, None, &host, &service, from, api, cx),
+            None => {
+                cx.toast(
+                    "That tool no longer applies to this service",
+                    ToastLevel::Info,
+                );
+            }
+        }
+    }
+
+    /// What the editor opens with on prepared run `p`.
+    fn edit_start(&self, p: &PreparedAction) -> EditStart {
+        let def = self
+            .entries
+            .as_deref()
+            .unwrap_or_default()
+            .iter()
+            .find(|e| e.def.id == p.action_id())
+            .map(|e| std::sync::Arc::clone(&e.def));
+        EditStart {
+            label: p.label().to_owned(),
+            program: p.spec().program.display().to_string(),
+            args: p.args_text().to_vec(),
+            defaults: p.default_args().to_vec(),
+            def,
+            prepared: Box::new(p.clone()),
+            wordlists: self.context.wordlists.clone(),
+            job_root: self.context.job_root.clone(),
+        }
+    }
+
+    /// The folder the next prepare of the current run starts in (F3: the
+    /// typed dialog's `Start in`).
+    pub fn set_from(&mut self, path: Option<String>) {
+        if let (Some(setup), Some(p)) = (self.current.as_mut(), path) {
+            setup.options.path = Some(p);
         }
     }
 
@@ -558,14 +655,33 @@ impl RunRows {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        self.apply_edit_with(args, None, false, api, cx);
+    }
+
+    /// [`Self::apply_edit`] from the typed dialog (G2): with the
+    /// `[wordlists]` entry it picked, and `once` for `Once` (this run
+    /// only: nothing remembered or forgotten).
+    pub fn apply_edit_with(
+        &mut self,
+        args: Option<Vec<String>>,
+        wordlist: Option<String>,
+        once: bool,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
         let Some(mut setup) = self.current.clone() else {
             cx.toast("That run is gone · open the menu again", ToastLevel::Info);
             return;
         };
-        setup.saved = match args {
-            Some(_) => crate::engine::actions::SavedArgs::Save,
-            None => crate::engine::actions::SavedArgs::Forget,
+        setup.once = once && args.is_some();
+        setup.saved = match (&args, once) {
+            (_, true) => crate::engine::actions::SavedArgs::Keep,
+            (Some(_), false) => crate::engine::actions::SavedArgs::Save,
+            (None, false) => crate::engine::actions::SavedArgs::Forget,
         };
+        if wordlist.is_some() {
+            setup.options.wordlist = wordlist;
+        }
         // L11: an edit without one `-u {origin}/…` cannot carry the
         // session; the confirm comes back without it (the box hidden).
         if args
@@ -642,21 +758,7 @@ impl RunRows {
         }
         match pending.extras.get(usize::from(n)) {
             Some(RunExtra::Edit) => {
-                let p = &pending.prepared;
-                let def = self
-                    .entries
-                    .as_deref()
-                    .unwrap_or_default()
-                    .iter()
-                    .find(|e| e.def.id == p.action_id())
-                    .map(|e| std::sync::Arc::clone(&e.def));
-                self.edit = Some(EditStart {
-                    label: p.label().to_owned(),
-                    program: p.spec().program.display().to_string(),
-                    args: p.args_text().to_vec(),
-                    defaults: p.default_args().to_vec(),
-                    def,
-                });
+                self.edit = Some(self.edit_start(&pending.prepared));
             }
             Some(RunExtra::Wordlist) => {
                 let current = pending.prepared.wordlist().map(|(n, _)| n.to_owned());
@@ -727,7 +829,13 @@ impl RunRows {
     }
 
     /// A prepared run: approve it at once or ask.
-    fn start(&mut self, prepared: PreparedAction, api: Option<&dyn TargetApi>, cx: &mut ToolCx) {
+    fn start(
+        &mut self,
+        prepared: PreparedAction,
+        edit_first: bool,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
         let shown = Shown {
             wordlists: self
                 .context
@@ -736,9 +844,19 @@ impl RunRows {
                 .filter(|w| w.problem.is_none())
                 .count(),
             job_root: self.context.job_root.clone(),
+            once: self.current.as_ref().is_some_and(|s| s.once),
         };
         match RunConfirm::start_shown(prepared, ToolId::Target, &shown) {
             RunStart::Approved(a) => self.hand_off(&a, api, cx),
+            // F3: the typed dialog first (the folder editable); its Esc
+            // shows this confirm.
+            RunStart::Ask { pending, .. } if edit_first => {
+                if let Some(setup) = self.current.as_mut() {
+                    setup.options = pending.prepared.options().clone();
+                }
+                self.edit = Some(self.edit_start(&pending.prepared));
+                self.paused = Some(*pending);
+            }
             RunStart::Ask { pending, dialog } => {
                 self.questions.ask(&dialog, *pending);
                 cx.request(AppRequest::Confirm(dialog));
@@ -1365,15 +1483,19 @@ pub const EDIT_COMMAND: &str = "Edit command…";
 /// Cells the buttons of a dialog may take (the widest dialog's row).
 const DIALOG_ROW: u16 = 56;
 
-/// `Edited for this project · E edits it again or resets it` (L5).
-fn push_edited_line(p: &PreparedAction, message: &mut Vec<String>) {
+/// `Edited for this project · E edits it again or resets it` (L5), or
+/// the run-only note after the typed dialog's `Once` (G2).
+fn push_edited_line(p: &PreparedAction, once: bool, message: &mut Vec<String>) {
     if p.edited() {
-        message.push(EDITED_NOTE.to_owned());
+        message.push(if once { ONCE_NOTE } else { EDITED_NOTE }.to_owned());
     }
 }
 
 /// The line of a confirm whose command was edited (L5).
 pub const EDITED_NOTE: &str = "Edited command (kept for this project) · E edits or resets it";
+
+/// The confirm's note after `Once` in the typed Edit command (G2).
+pub const ONCE_NOTE: &str = "Edited command (this run only) · E edits it again";
 
 /// `Wordlist: common · W picks another` (L3), when there is a choice (the
 /// path is in the command).
@@ -1432,6 +1554,8 @@ pub struct RunConfirm {
     extras: Vec<RunExtra>,
     /// Where job directories are made (the shown output path).
     job_root: std::path::PathBuf,
+    /// The edit is for this run only (G2 `Once`).
+    once: bool,
 }
 
 /// An extra button of a run confirm.
@@ -1615,6 +1739,8 @@ pub struct Shown {
     pub wordlists: usize,
     /// Where job directories are made.
     pub job_root: std::path::PathBuf,
+    /// The edit is for this run only (G2 `Once`).
+    pub once: bool,
 }
 
 /// What an answer leads to.
@@ -1693,6 +1819,7 @@ impl RunConfirm {
             question,
             extras,
             job_root: shown.job_root.clone(),
+            once: shown.once,
         };
         let dialog = pending.full_dialog(tool);
         RunStart::Ask {
@@ -1828,7 +1955,7 @@ impl RunConfirm {
                     format!("Out of scope · run {label}?")
                 };
                 let warn = push_credential_lines(p, &mut message);
-                push_edited_line(p, &mut message);
+                push_edited_line(p, self.once, &mut message);
                 if self.extras.contains(&RunExtra::Wordlist) {
                     push_wordlist_line(p, &mut message);
                 }
@@ -1887,7 +2014,7 @@ impl RunConfirm {
                     );
                 }
                 let warn = push_credential_lines(p, &mut message);
-                push_edited_line(p, &mut message);
+                push_edited_line(p, self.once, &mut message);
                 if self.extras.contains(&RunExtra::Wordlist) {
                     push_wordlist_line(p, &mut message);
                 }
@@ -2568,6 +2695,7 @@ args = [\"smb\", \"{ip}\"]
         app.act(Action::Target(
             crate::tools::target::actions::TargetCmd::RunAction,
         ));
-        assert_eq!(app.toast(), NO_SERVICE_SELECTED);
+        // The Map's surface: nothing is selected before it is shown.
+        assert_eq!(app.toast(), "Select a host, service or path first");
     }
 }

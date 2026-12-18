@@ -82,6 +82,7 @@
 
 mod entry;
 pub mod facets;
+pub mod filter_lang;
 mod headmap;
 mod migrate_pieces;
 mod piecestore;

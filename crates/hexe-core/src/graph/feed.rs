@@ -53,12 +53,15 @@ pub const SCAN: &str = "scan";
 /// The source name an nmap scan's hosts and ports carry in [`Provenance`]
 /// (an asset row with no `source` of its own: XML or grepable).
 pub const NMAP: &str = "nmap";
+/// The source a host carries when a finished job filed it and no scan or
+/// import did (playtest F4: subfinder's names).
+pub const JOB: &str = "job";
 
 /// True when a [`Provenance`] source came from the asset tables (an nmap
 /// scan, or a row whose own `source` names its import, `ffuf import`),
 /// not from traffic.
 pub fn is_asset_source(source: &str) -> bool {
-    source == NMAP || source == SCAN || source.ends_with(" import")
+    source == NMAP || source == SCAN || source == JOB || source.ends_with(" import")
 }
 
 /// The [`Provenance`] source of an asset service row: its own `source`
@@ -518,7 +521,13 @@ pub fn assets_chunked(
                 },
             );
         }
-        let sources = host_sources.get(&row).map_or(&[NMAP][..], Vec::as_slice);
+        // Playtest F4: a host no scan imported was filed by a job.
+        let fallback: &[&str] = if h.last_import.is_some() {
+            &[NMAP]
+        } else {
+            &[JOB]
+        };
+        let sources = host_sources.get(&row).map_or(fallback, Vec::as_slice);
         c.set(target, scan_span(sources, h.first_seen, h.last_seen));
         chunks.here.insert(row, target);
         anchors.insert(row, anchor);

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -11,10 +12,10 @@ expression: app.screen()
                        No traffic yet                       
 ━ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━
  about  no selection attached                               
- ▸ Refused  cook_recipe                              refused
-   No operation named rot13-encode                          
-   step 3                                                   
-   HEXE has base64-encode, base32-encode, base58-encode,    
+ ▸ Refused  cook_recipe                             refused│
+   No operation named rot13-encode                         █
+   step 3                                                  █
+   HEXE has base64-encode, base32-encode, base58-encode,   │
  ↓ 4 more · PgDn                                            
  > prompts come from your MCP client · 1 connected          
  Apprentice │ Intercept off           Sh-F9 halt · Esc hide

@@ -1,0 +1,108 @@
+---
+source: crates/hexe-tui/src/shell/tree_tests.rs
+assertion_line: 53
+expression: snapshot(window(&app).tree())
+---
+Window "HEXE" #root
+  Opaque "Proxy" [focusable, focused] #tab-1
+  StatsBar "Stats bar" #stats
+    Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
+    Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
+    Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Region "Rail" [hidden] #rail
+    Button "Project" {app.project_open "Open project…" primary} #project
+    TabList "Lenses" #lenses
+      Tab "Traffic" [selected] {lens.traffic "Go to Traffic" primary agent=read} #traffic
+      Tab "Held" = "0" {lens.held "Go to Held" primary agent=read} #held
+      Tab "Map" = "0" {lens.map "Go to Map" primary agent=read} #map
+      Tab "Findings" {findings.show "Go to Findings" primary agent=read} #findings
+      Tab "Signals" = "0" {lens.signals "Go to Signals" primary agent=read} #signals
+      Tab "Jobs" = "0" {lens.jobs "Go to Jobs" primary agent=read} #jobs
+      Tab "Apprentice" = "0" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice
+    List "Bench" #bench
+      ListItem "Recast" = "0" {bench.open.1 "Go to bench item 1" primary agent=read} #recast
+      ListItem "Ritual" = "0" {bench.open.2 "Go to bench item 2" primary agent=read} #ritual
+      ListItem "Scanner" = "0" {bench.open.3 "Go to bench item 3" primary agent=read} #scanner
+    Button "Proxy" = "127.0.0.1:8080" {proxy.show_intercept "Go to Proxy intercept" primary agent=read} #proxy
+    Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  TabList "Places" [hidden] #places
+    Tab "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast
+    Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
+    Tab "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #transmuter
+    Tab "Scry" {tab.select.8 "Go to Scry" primary agent=read} #scry
+    Tab "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #dashboard
+    Tab "Extensions" {tab.select "Go to tool" primary agent=read} #extensions
+    Tab "Settings" {settings.show "Go to Settings" primary agent=read} #settings
+  Menu "Go to" [collapsed] {shell.go_menu "Open navigation menu" navigation agent=read} #go-menu
+    MenuItem "Traffic" {lens.traffic "Go to Traffic" primary agent=read} #lens.traffic
+    MenuItem "Held" {lens.held "Go to Held" primary agent=read} #lens.held
+    MenuItem "Map" {lens.map "Go to Map" primary agent=read} #lens.map
+    MenuItem "Findings" {findings.show "Go to Findings" primary agent=read} #findings.show
+    MenuItem "Signals" {lens.signals "Go to Signals" primary agent=read} #lens.signals
+    MenuItem "Jobs" {lens.jobs "Go to Jobs" primary agent=read} #lens.jobs
+    MenuItem "Apprentice" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice.show
+    MenuItem "Start the tutorial" {tutorial.start "Start the tutorial" primary} #tutorial.start
+    MenuItem "Practice tasks" {tutorial.practice "Practice tasks" primary} #tutorial.practice
+    MenuItem "Open example project" {example.open "Open example project" primary} #example.open
+    MenuItem "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast.switch_to
+    MenuItem "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #tab.select.4
+    MenuItem "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #tab.select.7
+    MenuItem "Scry" {tab.select.8 "Go to Scry" primary agent=read} #tab.select.8
+    MenuItem "HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #browser.launch
+    MenuItem "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "Settings" {settings.show "Go to Settings" primary agent=read} #settings.show
+    MenuItem "Extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
+    MenuItem "Recast" {bench.open.1 "Go to bench item 1" primary agent=read} #bench.open.1
+    MenuItem "Ritual" {bench.open.2 "Go to bench item 2" primary agent=read} #bench.open.2
+    MenuItem "Scanner" {bench.open.3 "Go to bench item 3" primary agent=read} #bench.open.3
+  Menu "Mode" [collapsed] {shell.mode_menu "Open mode menu" navigation agent=read} #mode-menu
+    MenuItem "Insertion points" [disabled] {insertion.toggle "Reveal insertion points" primary} #insertion.toggle
+    MenuItem "Mark rows" {mode.mark_rows "Mode: mark rows" primary} #mode.mark_rows
+    MenuItem "Resize panes" {mode.resize "Mode: resize panes" primary} #mode.resize
+    MenuItem "Intercept" {proxy.intercept_toggle "Toggle intercept" primary} #proxy.intercept_toggle
+  Menu "Space" [collapsed] {leader.open "Open Space menu" navigation agent=read} #space-menu
+    MenuItem "Traffic" {lens.traffic "Go to Traffic" primary agent=read} #lens.traffic
+    MenuItem "Held" {lens.held "Go to Held" primary agent=read} #lens.held
+    MenuItem "Map" {lens.map "Go to Map" primary agent=read} #lens.map
+    MenuItem "Findings" {findings.show "Go to Findings" primary agent=read} #findings.show
+    MenuItem "Signals" {lens.signals "Go to Signals" primary agent=read} #lens.signals
+    MenuItem "Jobs" {lens.jobs "Go to Jobs" primary agent=read} #lens.jobs
+    MenuItem "Apprentice" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice.show
+    MenuItem "views…" {shell.view_menu "Open view menu" primary agent=read} #shell.view_menu
+    MenuItem "recast" [disabled] {recast.send_to "Send to Recast" primary} #recast.send_to
+    MenuItem "ritual" [disabled] {ritual.send_to "Send to Ritual (selection becomes a payload position)" primary} #ritual.send_to
+    MenuItem "pick scan points…" [disabled] {insertion.toggle "Reveal insertion points" primary} #insertion.toggle
+    MenuItem "cast a check…" [disabled] {scan.quick_cast "Quick Cast… (fuzz or scan the selection)" primary} #scan.quick_cast
+    MenuItem "compare with…" [disabled] {scry.send_to "Send to Scry" primary} #scry.send_to
+    MenuItem "transmute…" [disabled] {transmuter.send_to "Send to Transmuter" primary} #transmuter.send_to
+    MenuItem "pipe to shell…" [disabled] {pipe.to_shell "Pipe to shell command…" primary} #pipe.to_shell
+    MenuItem "copy as…" [disabled] {act.copy_as "Copy as…" primary} #act.copy_as
+    MenuItem "make a finding" [disabled] {findings.create_from "Create finding from this" primary} #findings.create_from
+    MenuItem "filter" {nav.search "Search or filter" primary} #nav.search
+    MenuItem "search bodies" {find.search_bodies "Search bodies" primary} #find.search_bodies
+    MenuItem "pivot" [disabled] {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
+    MenuItem "go to id…" {find.go_to_id "Go to request id…" primary} #find.go_to_id
+    MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
+    MenuItem "last 5 minutes" {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary} #history.filter.since
+    MenuItem "newest 500" {history.filter.last "Toggle history filter: newest 500 (last:500)" primary} #history.filter.last
+    MenuItem "modes…" {shell.mode_menu "Open mode menu" primary agent=read} #shell.mode_menu
+    MenuItem "bench" {shell.bench "Show the bench" primary agent=read} #shell.bench
+    MenuItem "dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
+    MenuItem "settings" {settings.show "Go to Settings" primary agent=read} #settings.show
+    MenuItem "variables…" {vars.show "Variables…" primary} #vars.show
+    MenuItem "hooks…" {hooks.show "Hooks…" primary} #hooks.show
+    MenuItem "projects…" {project.menu "Projects…" primary} #project.menu
+    MenuItem "keys" {app.help "Show keyboard shortcuts" primary agent=read} #app.help
+    MenuItem "quit" {app.quit "Quit hexe" primary} #app.quit
+    MenuItem "peek" {traffic.peek "Peek / close peek" primary} #traffic.peek
+    MenuItem "mark response as A" {scry.anchor "Mark response as A (Scry)" primary} #scry.anchor
+    MenuItem "compare with A" {scry.compare "Compare with A (Scry)" primary} #scry.compare
+  Status "Status line" #status
+    Button "intercept" {proxy.intercept_toggle "Toggle intercept" primary} #proxy.intercept_toggle
+    Button "go to" {shell.go_menu "Open navigation menu" secondary agent=read} #shell.go_menu
+    Button "views" {shell.view_menu "Open view menu" secondary agent=read} #shell.view_menu
+    Button "mode" {shell.mode_menu "Open mode menu" secondary agent=read} #shell.mode_menu
+    Button "quit" {app.quit "Quit hexe" secondary} #app.quit
+    Button "palette" {app.palette "Open command palette" secondary agent=read} #app.palette
+    Button "menu" {leader.open "Open Space menu" secondary agent=read} #leader.open

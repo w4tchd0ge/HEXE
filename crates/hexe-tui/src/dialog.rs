@@ -62,9 +62,7 @@ pub enum Purpose {
     LeaveExample,
     /// Forget the tutorial's progress (Q8, Settings › Tutorial).
     TutorialReset,
-    /// The one-time "the lens shell is now the default" note (U7):
-    /// confirming switches to classic and writes `[ui] shell`.
-    ShellDefault,
+
     /// A config file did not load at start (playtest #6): confirming opens
     /// Settings › Problems, cancelling continues on the defaults.
     ConfigBroken,
@@ -403,7 +401,42 @@ pub struct CommandBlock {
     /// terminal is too small for them (a definition's `note`): they never
     /// make a review dialog unconfirmable.
     pub optional: usize,
+    /// A run of HEXE's own flags drawn as one token in [`Self::text`]
+    /// (`docs/ux/browser.md`, "Hexglass flags as one group").
+    pub group: Option<CommandGroup>,
 }
+
+/// A group of flags inside a [`CommandBlock`]: `[<label> · N flags ▸]`
+/// collapsed, `▾ <label>` then the flags expanded. Presentation only: the
+/// command that runs is the whole one either way.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandGroup {
+    /// What the flags are (`Hexglass 0.1`).
+    pub label: String,
+    /// The flags, exactly as they run (shell-quoted).
+    pub flags: Vec<String>,
+    /// Where they sit in the block's text (a byte offset before a space,
+    /// or the end).
+    pub at: usize,
+    /// Shown as the flags themselves.
+    pub expanded: bool,
+}
+
+impl CommandGroup {
+    /// The token in the command line: `[Hexglass 0.1 · 3 flags ▸]`, or
+    /// `▾ Hexglass 0.1` before the flags.
+    pub fn token(&self) -> String {
+        if self.expanded {
+            format!("▾ {}", self.label)
+        } else {
+            format!("[{} · {} flags ▸]", self.label, self.flags.len())
+        }
+    }
+}
+
+/// The letter that shows or hides a dialog's group of flags (its own
+/// accelerator, like an extra button's; [`Action::DialogExpandGroup`] too).
+pub const GROUP_KEY: char = 'x';
 
 impl Dialog {
     /// The quit confirmation (shell spec section 8, always shown).
@@ -727,9 +760,46 @@ impl Dialog {
             prompt: "$ ",
             after,
             optional: 0,
+            group: None,
         }));
         self.paragraphs = true;
         self
+    }
+
+    /// A command block whose `grouped` flags draw as one expandable token
+    /// (`docs/ux/browser.md`, "Hexglass flags as one group"); the key line
+    /// gains ` · x flags`.
+    pub fn with_grouped_command(mut self, grouped: &hexe_core::browser::args::GroupedArgv) -> Self {
+        self = self.with_command(grouped.text.clone(), Vec::new());
+        if let (Some(code), Some(g)) = (self.code.as_mut(), grouped.group.as_ref()) {
+            code.group = Some(CommandGroup {
+                label: g.label.clone(),
+                flags: g.flags.clone(),
+                at: g.at.min(grouped.text.len()),
+                expanded: false,
+            });
+            self.keys = format!("{} · {GROUP_KEY} flags", self.keys);
+        }
+        self
+    }
+
+    /// Whether the command block's group is shown expanded (`None`: no group).
+    pub fn group_expanded(&self) -> Option<bool> {
+        self.code
+            .as_deref()
+            .and_then(|c| c.group.as_ref())
+            .map(|g| g.expanded)
+    }
+
+    /// Shows or hides the group's flags; true if there is a group.
+    fn toggle_group(&mut self) -> bool {
+        match self.code.as_deref_mut().and_then(|c| c.group.as_mut()) {
+            Some(g) => {
+                g.expanded = !g.expanded;
+                true
+            }
+            None => false,
+        }
     }
 
     /// The code block's text, if any.
@@ -799,6 +869,11 @@ impl Dialog {
                 }
                 ReviewView::Scroll { max, page } => {
                     self.scroll = self.scroll.min(max);
+                    // A3: the body's scroll bar was dragged or paged.
+                    if let Action::ScrollTo { offset, .. } = action {
+                        self.scroll = u16::try_from(*offset).unwrap_or(u16::MAX).min(max);
+                        return Outcome::Open;
+                    }
                     if let Some(delta) = scroll_delta(action, page, scroll_lines) {
                         let at = i32::from(self.scroll).saturating_add(delta);
                         self.scroll = u16::try_from(at.clamp(0, i32::from(max))).unwrap_or(0);
@@ -828,6 +903,13 @@ impl Dialog {
                 }
                 return Outcome::Open;
             }
+        }
+        // The group of flags: its own action, its letter, or a click on the
+        // token (whose release fires the action).
+        let group_key = matches!(action, Action::Key(c)
+            if c.mods == Mods::NONE && c.key == Key::Char(GROUP_KEY));
+        if (*action == Action::DialogExpandGroup || group_key) && self.toggle_group() {
+            return Outcome::Open;
         }
         match action {
             Action::Confirm => self.activate(self.selected),

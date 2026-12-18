@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
-assertion_line: 814
+assertion_line: 825
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -42,4 +42,4 @@ Target         http://127.0.0.1:9000
                                                                                                                         
                                                                                                                         
                                                                                                                         
- 1/2 │ Intercept off        Enter detail · F8 mode · m mark to compare · ^R recast · ^G go to · ^P palette · Space menu
+ 1/2 │ Intercept off    Enter detail · m mark to compare · ^R recast · M-F finding · ^G go to · ^P palette · Space menu

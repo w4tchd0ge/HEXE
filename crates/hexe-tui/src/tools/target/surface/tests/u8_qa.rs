@@ -77,7 +77,8 @@ fn an_ffuf_import_shows_its_unseen_rows_at_once() {
     );
     // While the Map is hidden, a finished job only marks them stale; the
     // next show asks.
-    t.lens = false;
+    let shown = t.view;
+    t.view = View::Scope;
     t.surface.pending = None;
     t.on_notice(
         &EngineNotice::JobImported {
@@ -87,7 +88,7 @@ fn an_ffuf_import_shows_its_unseen_rows_at_once() {
         Some(&api),
         &mut cx,
     );
-    t.lens = true;
+    t.view = shown;
     let before = api.calls().len();
     t.surface.want_extras(Some(&api));
     assert_eq!(api.calls().get(before), Some(&Call::SurfaceExtras));
@@ -290,7 +291,6 @@ fn a_service_reads_its_hosts_tool_scope() {
     }
     t.tree.set_map(map);
     t.tree.on_scope(view, None);
-    t.lens = true;
     t.surface_refresh();
     assert_eq!(row(&t, "127.0.0.2").mark, Some(Mark::In));
     assert_eq!(row(&t, "18081 http").mark, None, "same as its host");

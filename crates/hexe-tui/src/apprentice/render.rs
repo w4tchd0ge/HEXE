@@ -225,7 +225,10 @@ pub fn render(state: &AppState, win: &Window, area: Rect, frame: &mut Frame, hit
     }
 
     let sheet = matches!(place, Placement::Sheet(_));
-    let lines = fit(state, &cards, focus, more, win, sheet, ex.width, ex.height);
+    // A3: the sheet's text runs to the screen's edge, so while it
+    // overflows it is laid out one cell short and the bar takes that cell
+    // (the window's bar lies on its frame).
+    let (lines, ex_w) = exchange_lines(state, &cards, focus, more, win, sheet, ex.width, ex.height);
     let follow = on_prompt && !win.held;
     // UA1 (APPRENTICE-01): rows cut off are named, never cut silently:
     // `↑ N above · PgUp` on the area's first row, `↓ N more · PgDn` on
@@ -239,7 +242,29 @@ pub fn render(state: &AppState, win: &Window, area: Rect, frame: &mut Frame, hit
         .enumerate()
     {
         let y = first_y + u16::try_from(i).unwrap_or(u16::MAX);
-        draw_line(line, Rect::new(ex.x, y, ex.width, 1), frame, hits);
+        draw_line(line, Rect::new(ex.x, y, ex_w, 1), frame, hits);
+    }
+    // A3: the exchange's scroll bar, beside the rows between the cues.
+    let bar_x = match place {
+        Placement::Window(r) => r.right().saturating_sub(1),
+        Placement::Sheet(_) => ex.x + ex_w,
+    };
+    if ex_w < ex.width || matches!(place, Placement::Window(_)) {
+        crate::ui::kit::scrollbar::render(
+            Rect::new(bar_x, first_y, 1, rows),
+            crate::hit::ScrollBar {
+                owner: crate::hit::ScrollOwner::Overlay { part: 0 },
+                axis: crate::hit::ScrollAxis::Vertical,
+                total: lines.len() as u64,
+                view: u64::from(rows),
+                offset: visible as u64,
+                goto: None,
+                jump: false,
+            },
+            frame.buffer_mut(),
+            hits,
+            &state.theme,
+        );
     }
     let labels = state.labeler();
     if up && visible > 0 {
@@ -1090,7 +1115,7 @@ pub fn scroll_max(state: &AppState, win: &Window, area: Rect) -> u16 {
         .saturating_sub(u16::from(super::answering(snapshot)));
     let h = bottom.saturating_sub(text.y + 1);
     let sheet = matches!(place, Placement::Sheet(_));
-    let lines = fit(state, &cards, focus, more, win, sheet, text.width, h);
+    let (lines, _) = exchange_lines(state, &cards, focus, more, win, sheet, text.width, h);
     // A focused card taller than the area ends with the `↑ N above` cue on
     // the area's first row (UA1), so its last row is one step further down.
     let card_rows = focus.map_or(0, |f| lines.iter().filter(|l| l.card == Some(f)).count());
@@ -1100,6 +1125,28 @@ pub fn scroll_max(state: &AppState, win: &Window, area: Rect) -> u16 {
         h
     };
     u16::try_from(lines.len().saturating_sub(usize::from(shown))).unwrap_or(u16::MAX)
+}
+
+/// The exchange's rows at `w` cells and the width they were laid out in:
+/// one cell less on the sheet while they overflow its `h` rows (A3, the
+/// bar's cell; narrower rows are never fewer).
+#[allow(clippy::too_many_arguments)] // the inputs of `fit`
+fn exchange_lines(
+    state: &AppState,
+    cards: &[Card],
+    focus: Option<u64>,
+    more: usize,
+    win: &Window,
+    sheet: bool,
+    w: u16,
+    h: u16,
+) -> (Vec<VLine>, u16) {
+    let lines = fit(state, cards, focus, more, win, sheet, w, h);
+    if sheet && lines.len() > usize::from(h) && w > 12 {
+        let narrow = fit(state, cards, focus, more, win, sheet, w - 1, h);
+        return (narrow, w - 1);
+    }
+    (lines, w)
 }
 
 /// The first row of the focused card, if it is shown.

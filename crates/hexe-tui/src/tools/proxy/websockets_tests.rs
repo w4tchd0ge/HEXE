@@ -299,13 +299,28 @@ pub(crate) fn shown_state() -> AppState {
     state_with(shown())
 }
 
+/// The Sockets line under the lens (row 1, the context line).
+fn sockets_line(app: &App) -> String {
+    app.screen()
+        .lines()
+        .find(|l| l.contains("Traffic ▾"))
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// QA-2753: under the lens the list takes the body; Enter opens the
+/// selected message under it (the count is on the context line).
 #[test]
 fn websockets_view_snapshots() {
-    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
+    let mut app = App::with_state(state_with(shown()), 120, 40);
     app.settle();
+    assert!(
+        sockets_line(&app).contains("12 messages"),
+        "{}",
+        app.screen()
+    );
+    app.keys("enter").settle();
     let screen = app.screen();
-    assert!(screen.contains("WebSockets history · 12"), "{screen}");
     assert!(screen.contains("→ server"), "{screen}");
     assert!(screen.contains("\"text\":\"hi there\""), "{screen}");
     assert!(screen.contains("edited · original 8 B"), "{screen}");
@@ -329,14 +344,23 @@ fn websockets_view_snapshots() {
 
 /// B5 UX (`websockets.md` §7 #3): `alt+t` switches text / hex from both
 /// panes (the viewer is a read-only editor, so bare `b` stays a typing key
-/// there); the viewer's hint names it.
+/// there); the viewer's hint names it. Lens (QA-2753): Enter opens the
+/// message, Esc goes back to the list with the message kept open.
 #[test]
 fn alt_t_toggles_hex_from_table_and_viewer() {
-    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
+    let mut app = App::with_state(state_with(shown()), 120, 40);
     app.settle();
     let hex_on = |app: &App| app.screen().contains("00000000");
+    app.keys("enter").settle();
+    assert!(app.screen().contains("hi there"), "{}", app.screen());
     assert!(!hex_on(&app), "{}", app.screen());
+    app.keys("esc").settle();
+    assert_eq!(app.chain()[0], Context::List, "Esc: back to the list");
+    assert!(
+        app.screen().contains("hi there"),
+        "still open: {}",
+        app.screen()
+    );
     app.keys("alt+t").settle();
     assert!(hex_on(&app), "table alt+t: {}", app.screen());
     app.keys("tab").settle();
@@ -398,20 +422,179 @@ fn chips_and_sub_tab_are_buttons() {
 
 #[test]
 fn ws_view_keys_reach_the_view() {
-    // ST0.a: lens differs — the lens WebSockets list at 120x40 has no `WebSockets history · N` title and no message viewer beside it (QA-2753)
-    // `t` (websockets.direction) in the table cycles the direction chip.
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(shown())), 120, 40);
+    // `t` (websockets.direction) in the table cycles the direction chip:
+    // it turns on and `clear` joins it on the context line.
+    let mut app = App::with_state(state_with(shown()), 120, 40);
     app.settle();
+    assert!(!sockets_line(&app).contains("clear"), "{}", app.screen());
     app.keys("t").settle();
+    let line = sockets_line(&app);
     assert!(
-        app.screen().contains("WebSockets history · 12 matching"),
+        line.contains("● ") && line.contains("clear"),
         "{}",
         app.screen()
     );
+    assert!(line.contains("12 messages"), "{}", app.screen());
     app.keys("x").settle();
+    let line = sockets_line(&app);
     assert!(
-        app.screen().contains("WebSockets history · 12 "),
+        !line.contains("clear") && !line.contains("● "),
         "{}",
         app.screen()
     );
+}
+
+/// QA-2753: a double-click opens a message the way Enter does, and the
+/// open message stays the one shown while new traffic arrives.
+#[test]
+fn a_double_click_opens_a_message_that_new_traffic_leaves_alone() {
+    let mut app = App::with_state(state_with(shown()), 120, 40);
+    app.settle();
+    assert!(!app.screen().contains("hi there"), "{}", app.screen());
+    // Row 4 is the selected (loaded) message.
+    let target = HitTarget::Row {
+        tool: ToolId::Proxy.tab(),
+        pane: TABLE,
+        row: 4,
+    };
+    let (x, y) = app.find(|t| *t == target);
+    app.act(Action::DoubleClick(crate::action::MouseAt {
+        column: x,
+        row: y,
+        target: Some(target),
+        mods: Mods::NONE,
+    }));
+    app.settle();
+    assert!(app.screen().contains("hi there"), "{}", app.screen());
+    assert_eq!(app.chain()[1], Context::WsMessage, "the message has focus");
+    for i in 13..=20 {
+        app.notice(EngineNotice::WsAdded(Box::new(msg(i))));
+    }
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("hi there"), "{screen}");
+    assert!(sockets_line(&app).contains("20 messages"), "{screen}");
+    assert_eq!(app.chain()[1], Context::WsMessage, "focus stays");
+    // Esc: back to the list.
+    app.keys("esc").settle();
+    assert_eq!(app.chain()[0], Context::List);
+}
+
+/// A Proxy like [`shown`] whose first message is loaded with `payload`.
+fn shown_with(payload: &[u8]) -> Proxy {
+    shown_frame(payload, None)
+}
+
+/// [`shown_with`], the loaded frame's opcode set to `opcode` when given.
+fn shown_frame(payload: &[u8], opcode: Option<Opcode>) -> Proxy {
+    let fake = Fake::default();
+    let mut p = Proxy {
+        view: View::WebSockets,
+        ..Proxy::default()
+    };
+    let mut cx = ToolCx::default();
+    p.ws.sync(Some(&fake));
+    // The first row is the loaded frame (its length and opcode), so the
+    // list and the viewer's title agree.
+    let mut all = rows(12);
+    if let Some(first) = all.first_mut() {
+        first.length = payload.len() as u64;
+        if let Some(op) = opcode {
+            first.opcode = op;
+        }
+    }
+    answer(&mut p.ws, &fake, &all);
+    p.ws.handle(&Action::ScrollTop, Some(&fake), &mut cx);
+    let (rid, ws) = *fake.loads.borrow().last().expect("load");
+    let s = all
+        .iter()
+        .find(|r| r.id == ws)
+        .cloned()
+        .unwrap_or_else(|| msg(ws.0));
+    p.ws.on_notice(
+        &EngineNotice::WsRecord {
+            request: rid,
+            result: Ok(Some(record(&s, payload))),
+        },
+        Some(&fake),
+    );
+    p
+}
+
+/// ST0 review (QA-2753): the lens message viewer opens, switches to hex
+/// and back, and returns to the list for an empty, a binary (every byte,
+/// terminal escapes included) and a 2 MiB payload, at the smallest and a
+/// common size, without a panic and without a raw control char on screen.
+#[test]
+fn the_lens_viewer_takes_empty_binary_and_huge_payloads() {
+    let every: Vec<u8> = (0..=255u8).cycle().take(4096).collect();
+    let mut hostile = b"\x1b]52;c;cGF5bG9hZA==\x07\x1b[2J\x1b[31mred\x00".to_vec();
+    hostile.extend_from_slice(&every);
+    let huge = vec![b'A'; 2 * 1024 * 1024];
+    for payload in [&b""[..], &hostile[..], &huge[..]] {
+        for (w, h) in [(60, 16), (80, 24), (120, 40)] {
+            let mut app = App::with_state(state_with(shown_with(payload)), w, h);
+            app.settle();
+            app.keys("enter").settle();
+            assert_eq!(app.chain()[1], Context::WsMessage, "{w}x{h}: opened");
+            for _ in 0..2 {
+                let screen = app.screen();
+                assert!(
+                    !screen
+                        .chars()
+                        .any(|c| (c.is_control() && c != '\n') || c == '\u{9b}'),
+                    "{w}x{h} len {}: a raw control char on screen:\n{screen:?}",
+                    payload.len()
+                );
+                app.keys("alt+t").settle();
+            }
+            app.keys("pagedown end home").settle();
+            app.keys("esc").settle();
+            assert_eq!(app.chain()[0], Context::List, "{w}x{h}: Esc back");
+        }
+    }
+}
+
+/// ST0 (U9): the lens message viewer for a binary frame and an empty one
+/// (opened with Enter, 120x40), and its focus state: peeked beside the
+/// focused list (`v`) and focused itself (Enter), styled, at 120x40 and
+/// 80x24.
+#[test]
+fn lens_viewer_snapshots() {
+    let binary: Vec<u8> = (0u8..48).chain([0xff, 0xfe, 0x1b, 0x9b]).collect();
+    for (name, proxy) in [
+        (
+            "websockets_viewer_binary_120x40",
+            shown_frame(&binary, Some(Opcode::Binary)),
+        ),
+        ("websockets_viewer_empty_120x40", shown_with(b"")),
+    ] {
+        let mut app = App::with_state(state_with(proxy), 120, 40);
+        app.settle();
+        app.keys("enter").settle();
+        assert_eq!(app.chain()[1], Context::WsMessage, "{name}: opened");
+        insta::assert_snapshot!(name, app.screen());
+    }
+
+    for (w, h) in [(120, 40), (80, 24)] {
+        let mut app = App::with_state(state_with(shown_with(br#"{"op":"hello"}"#)), w, h);
+        app.settle();
+        app.keys("v").settle();
+        assert_eq!(
+            app.chain()[0],
+            Context::List,
+            "{w}x{h}: the list keeps focus"
+        );
+        insta::assert_snapshot!(
+            format!("websockets_viewer_peek_{w}x{h}_styled"),
+            app.styled()
+        );
+        app.keys("enter").settle();
+        assert_eq!(app.chain()[1], Context::WsMessage, "{w}x{h}: focused");
+        insta::assert_snapshot!(format!("websockets_viewer_focused_{w}x{h}"), app.screen());
+        insta::assert_snapshot!(
+            format!("websockets_viewer_focused_{w}x{h}_styled"),
+            app.styled()
+        );
+    }
 }

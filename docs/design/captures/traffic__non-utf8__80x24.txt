@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- 14/19 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu
+ 14/19 │ Intercept off  1:1      ^R recast · Esc back · ^P palette · M-; menu

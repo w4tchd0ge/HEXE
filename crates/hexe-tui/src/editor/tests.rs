@@ -1573,3 +1573,49 @@ fn k3_delete_line_is_in_the_menu_and_the_palette_and_unbound() {
         );
     }
 }
+
+/// QA-2775 regression: `point_cells` walks the rows once and still finds
+/// exactly the cells `offset_at_cell` maps into each span, wrapped,
+/// scrolled and past the last row.
+#[test]
+fn point_cells_matches_the_per_cell_mapping() {
+    let raw = b"POST /a HTTP/1.1\r\nHost: x\r\nContent-Length: 40\r\n\r\nalpha=1&beta=22&gamma=333&delta=4444&e=5";
+    for (w, h, scroll) in [(20u16, 12u16, 0usize), (40, 6, 2), (12, 30, 1)] {
+        let mut e = ed(raw);
+        layout_view(&mut e, w, h);
+        for _ in 0..scroll {
+            e.handle(&Action::Scroll {
+                at: at(1, 1),
+                dir: ScrollDir::Down,
+            });
+        }
+        layout_view(&mut e, w, h);
+        let spans = [Span::new(0, 4), Span::new(50, 63), Span::new(70, raw.len())];
+        let text = e.view.text;
+        let mut want: Vec<(usize, Rect)> = Vec::new();
+        for y in text.y..text.bottom() {
+            let mut run: Option<(usize, u16)> = None;
+            for x in text.x..text.right() {
+                let here = e.offset_at_cell(x, y, false).and_then(|off| {
+                    spans
+                        .iter()
+                        .position(|s| !s.is_empty() && s.start <= off && off < s.end)
+                });
+                match (run, here) {
+                    (Some((i, _)), Some(c)) if i == c => {}
+                    (prev, cur) => {
+                        if let Some((i, sx)) = prev {
+                            want.push((i, Rect::new(sx, y, x - sx, 1)));
+                        }
+                        run = cur.map(|i| (i, x));
+                    }
+                }
+            }
+            if let Some((i, sx)) = run {
+                want.push((i, Rect::new(sx, y, text.right() - sx, 1)));
+            }
+        }
+        assert!(!want.is_empty());
+        assert_eq!(e.point_cells(&spans), want, "{w}x{h} scroll {scroll}");
+    }
+}

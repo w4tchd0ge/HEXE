@@ -21,7 +21,6 @@ use crate::engine::apprentice::{Activity, ApprenticeSnapshot, CageDropView};
 use crate::hit::HitTarget;
 use crate::testkit::{assert_screen, App};
 use crate::theme::Depth;
-use crate::tools::tab::TabId;
 use crate::tools::LensData as _;
 use crate::tools::ToolId;
 
@@ -391,16 +390,16 @@ fn mock_c_cell_by_cell() {
         );
     }
     // The status line: the tier on the left; `c copy` for the mock's `y copy`;
-    // the L12 order decided at the U6 merge (primary action, `^G go to · F8
-    // mode`, the pane's other hints, then the pinned `^P palette · Space
-    // menu`), which the mock predates.
+    // the L12 order (primary action, the pane's other hints, then the
+    // pinned `^P palette · Space menu`; `F8 mode` takes only the room the
+    // pane's hints leave, QA-2757), which the mock predates.
     assert!(
         got[44].starts_with(" Apprentice › Tier 1 read-only · local"),
         "{}",
         got[44]
     );
     assert!(
-        got[44].contains("Enter open · F8 mode · i import · c copy · d discard")
+        got[44].contains("Enter open · i import · c copy · d discard")
             && got[44]
                 .trim_end()
                 .ends_with("^G go to · ^P palette · Space menu"),
@@ -728,47 +727,23 @@ fn the_windows_line_names_the_space_menu_without_pushing_out_its_keys() {
             .trim_end()
             .to_owned()
     };
-    let hints = |line: &str| -> Vec<String> {
-        line.rsplit("  ")
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .split(" · ")
-            .map(str::to_owned)
-            .collect()
-    };
     for (w, h) in [(60u16, 16u16), (80, 24), (100, 30), (120, 40), (160, 45)] {
-        let mut lines = Vec::new();
-        for lens_shell in [false, true] {
-            pin_clock();
-            let mut app = App::sized(w, h);
-            if lens_shell {
-                app.lens();
-            } else {
-                // ST0.b: classic-only, delete with the classic shell (this half).
-                app.classic();
-            }
-            app.state.set_apprentice_snapshot(pending_state());
-            app.keys("ctrl+shift+a");
-            app.state.toast = None;
-            app.settle();
-            assert!(
-                matches!(app.state.overlay, Some(crate::app::Overlay::Apprentice(_))),
-                "{}",
-                app.screen()
-            );
-            lines.push(last(&app));
-        }
-        let (classic, lens) = (&lines[0], &lines[1]);
+        pin_clock();
+        let mut app = App::sized(w, h);
+        app.lens();
+        app.state.set_apprentice_snapshot(pending_state());
+        app.keys("ctrl+shift+a");
+        app.state.toast = None;
+        app.settle();
         assert!(
-            classic.contains("Sh-F9 halt") && classic.contains("hide = deny"),
-            "{w}: {classic}"
+            matches!(app.state.overlay, Some(crate::app::Overlay::Apprentice(_))),
+            "{}",
+            app.screen()
         );
-        let shown = hints(lens);
-        for want in hints(classic) {
-            assert!(shown.contains(&want), "{w}: {want} pushed out\n{lens}");
+        let lens = last(&app);
+        for want in ["Sh-F9 halt", "hide = deny"] {
+            assert!(lens.contains(want), "{w}: {want} pushed out\n{lens}");
         }
-        assert!(!classic.contains("M-; menu"), "{w}: classic unchanged");
         if w >= 100 {
             assert!(lens.contains("M-; menu"), "{w}: {lens}");
         }
@@ -1097,96 +1072,6 @@ fn every_way_in_opens_the_lens() {
     let (x, y) = app.find(|t| matches!(t, HitTarget::MenuRow { row: 1, .. }));
     app.press(x, y).release(x, y);
     assert_eq!(app.active(), ToolId::Apprentice, "{}", app.screen());
-    // Classic: a tab at the end.
-    // ST0.b: classic-only, delete with the classic shell (this part).
-    let mut app = App::sized(200, 40);
-    app.classic();
-    app.state.set_apprentice_snapshot(mock_c());
-    app.act(Action::Apprentice(Cmd::Show));
-    app.settle();
-    assert_eq!(app.active(), ToolId::Apprentice);
-    assert!(row(&app, 0).contains("Apprentice"), "{}", app.screen());
-    // Its own line under the tab bar: the whole view switcher (the tab bar
-    // names the tool, so no chip; UX review) and the short tier words.
-    assert!(
-        row(&app, 1).contains("inbox  thread  activity  cage"),
-        "{}",
-        app.screen()
-    );
-    assert!(row(&app, 1).contains("T1 · local"), "{}", app.screen());
-    assert_screen!(app, "classic_lens");
-}
-
-/// Classic shell: the Apprentice tab is appended last, so `tab.select.1..9`
-/// still pick the first nine tools, and at 80, 120, 138, 160 and 200
-/// columns the tab bar shows a run of whole tabs that holds the active one,
-/// with `‹` / `›` exactly where tabs are hidden.
-#[test]
-fn the_classic_tab_bar_fits_or_overflows_with_the_apprentice_tab() {
-    // ST0.b: classic-only, delete with the classic shell
-    assert_eq!(ToolId::ALL.last(), Some(&ToolId::Apprentice));
-    let km = crate::keymap::Keymap::defaults().unwrap_or_else(|e| panic!("{e}"));
-    for n in 1..=9usize {
-        let Some(action) = Action::from_id(&format!("tab.select.{n}")) else {
-            panic!("tab.select.{n}");
-        };
-        assert_eq!(
-            action,
-            Action::SelectTab(TabId((n - 1) as u32)),
-            "tab.select.{n}"
-        );
-        assert!(
-            km.lookup(
-                &[crate::keymap::Context::Global],
-                &format!("alt+{n}").parse().unwrap_or_else(|e| panic!("{e}"))
-            )
-            .is_none_or(|a| *a == action),
-            "alt+{n}"
-        );
-    }
-    for w in [80u16, 120, 138, 160, 200] {
-        for active in [ToolId::Dashboard, ToolId::Settings, ToolId::Apprentice] {
-            let mut app = App::sized(w, 24);
-            app.classic();
-            app.state.set_apprentice_snapshot(mock_c());
-            app.act(Action::SelectTab(active.tab()));
-            app.settle();
-            let tabs: Vec<usize> = app
-                .hits()
-                .regions()
-                .iter()
-                .filter_map(|(r, t)| match t {
-                    HitTarget::Tab(i) if r.y == 0 => Some(i.slot()),
-                    _ => None,
-                })
-                .collect();
-            let s = app.screen();
-            assert!(tabs.contains(&active.index()), "{w} {active:?}\n{s}");
-            // One contiguous run, each tab once.
-            for pair in tabs.windows(2) {
-                assert_eq!(pair[1], pair[0] + 1, "{w} {active:?}: {tabs:?}");
-            }
-            let first = tabs.first().copied().unwrap_or(0);
-            let last = tabs.last().copied().unwrap_or(0);
-            let row0 = row(&app, 0);
-            let back = app
-                .hits()
-                .regions()
-                .iter()
-                .any(|(r, t)| r.y == 0 && *t == HitTarget::Button(Box::new(Action::TabPrev)));
-            let fwd = app
-                .hits()
-                .regions()
-                .iter()
-                .any(|(r, t)| r.y == 0 && *t == HitTarget::Button(Box::new(Action::TabNext)));
-            assert_eq!(back, first > 0, "{w} {active:?} ‹\n{row0}");
-            assert_eq!(
-                fwd,
-                last + 1 < ToolId::ALL.len(),
-                "{w} {active:?} ›\n{row0}"
-            );
-        }
-    }
 }
 
 /// The Space menu's `a` (Go to Apprentice, `apprentice.show`) opens the
@@ -2161,3 +2046,42 @@ fn an_observer_write_is_one_activity_row_with_its_detail() {
 
 #[path = "ap6_tests.rs"]
 mod ap6;
+
+/// Playtest A3 "everywhere": an inbox longer than its pane has a bar; as
+/// its view follows the selection, a drag moves the selection (it opens
+/// nothing).
+#[test]
+fn a3_a_long_inbox_has_a_bar_that_moves_the_selection() {
+    let handoffs: Vec<Handoff> = (1..=40)
+        .map(|n| {
+            handoff(
+                n,
+                HandoffState::Accepted,
+                Payload::Note { note_id: n },
+                n * 1000,
+            )
+        })
+        .collect();
+    let mut app = lens_app(80, 24, with(running(Tier::ReadOnly, 1), handoffs));
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                crate::hit::HitTarget::ScrollBar(b) => Some((*r, **b)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no bar:\n{}", app.screen()))
+    };
+    let (track, b) = bar(&app);
+    assert_eq!((b.total, b.offset), (40, 0));
+    assert_screen!(app, "a3_apprentice_inbox_bar");
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    app.drag((track.x, track.y + t.pos), (track.x, 23));
+    let (_, end) = bar(&app);
+    assert_eq!(end.offset + end.view, end.total, "the last page");
+    assert_eq!(lens(&app).sel_index(), Some(39));
+    assert!(!lens(&app).opened, "nothing opened");
+}

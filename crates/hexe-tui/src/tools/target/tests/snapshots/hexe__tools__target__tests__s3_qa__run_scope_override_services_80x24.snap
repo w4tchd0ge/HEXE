@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
-assertion_line: 565
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path                                          Req Status Sev. 
-▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
-   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
-   ▶ internal.example                                                           
-           ┏ Out of scope · run nxc: spray? ━━━━━━━━━━━━━━━━━━━━━━━━┓           
-           ┃                                                        ┃           
-           ┃  Intrusive action on 192.0.2.10:443/tcp.               ┃           
-           ┃  192.0.2.10 is not in scope. Running anyway is logged  ┃           
-           ┃  as a scope override, with your user name and the      ┃           
-           ┃  time.                                                 ┃           
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
+   ▼ www.example  192.0.2.10                                                    
+       22 ssh  OpenSSH 9.7p1                                                    
+▸      443 ┏ Out of scope · run nxc: spray? ━━━━━━━━━━━━━━━━━━━━━━━━┓           
+   ▼ 192.0.┃                                                        ┃           
+       25 s┃  Intrusive action on 192.0.2.10:443/tcp.               ┃           
+       53/u┃  192.0.2.10 is not in scope. Running anyway is logged  ┃           
+   ▼ No Ope┃  as a scope override, with your user name and the      ┃           
+   ▶ intern┃  time.                                                 ┃           
            ┃  This exact command runs:                              ┃           
            ┃  $ /usr/bin/nxc smb 192.0.2.10                         ┃           
            ┃  Tab to Run anyway, then Enter · E edits · Esc cancels ┃           

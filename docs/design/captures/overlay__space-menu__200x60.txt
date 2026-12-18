@@ -28,7 +28,7 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │─ Response · 156 B · 56 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                              │─ Response · 156 B · 56 ms ──────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                              │  1 HTTP/1.1 201 Created
                  │                                                              │  2 Server: shopd/2.4
                  │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -44,11 +44,11 @@
   Go                       Act on #11               Find                     App
   Traffic            20  ▸ recast                   / filter                 modes…
   Held                0    ritual                   ; search bodies          bench               0
-  Map                 0    pick scan points…        . pivot                  event log
+  Map                 0    pick scan points…        . pivot                  l dashboard
   Findings                 z cast check  on text    go to id…                extensions
   Signals             0    d compare with…          palette                  , settings
-  Jobs                0    x transmute…                                      variables…
-  Apprentice          0    v pipe…       on text                             hooks…
+  Jobs                0    x transmute…             last 5 minutes           variables…
+  Apprentice          0    v pipe…       on text    newest 500               hooks…
   views…                   copy as…                                          projects…
                            make a finding                                    ? keys
                                                                              quit

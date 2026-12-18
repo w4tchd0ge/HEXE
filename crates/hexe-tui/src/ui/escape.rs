@@ -11,7 +11,22 @@ use ratatui::text::{Line, Span};
 
 use crate::theme::Theme;
 
+#[cfg(test)]
+thread_local! {
+    /// Texts laid out through the escape model on this thread (tests:
+    /// work budgets that count, not time, what a gesture lays out).
+    static LAID_OUT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many texts this thread has laid out through the escape model.
+#[cfg(test)]
+pub fn laid_out() -> usize {
+    LAID_OUT.with(std::cell::Cell::get)
+}
+
 fn glyphs(text: &str) -> Glyphs<'_> {
+    #[cfg(test)]
+    LAID_OUT.with(|n| n.set(n.get() + 1));
     let bytes = text.as_bytes();
     Glyphs::new(
         bytes,

@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Findings › 3/5 │ Intercept off  Ln 1, Col 1 · 0/114 B   read-only · Form · ascii · CRLF         M-Right response · F8 mode · M-Left request · ^R recast · ^Q quit · ^G go to · ^P palette · M-; menu
+ Findings › 3/5 │ Intercept off  Ln 1, Col 1 · 0/114 B   read-only · Form · ascii · CRLF         M-Right response · M-Left request · ^R recast · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

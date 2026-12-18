@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+assertion_line: 335
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
- Intercept   HTTP history   WebSockets history              
-┏ ▸ WebSockets history · 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                 both ways all types edited hex ┃
-┃     # Conn Dir      Type    Length Flags URL             ┃
-┃ ▸  #5   #3 → server text      25 B E     wss://chat.exa… ┃
-┃    #6   #3 ← client text      26 B D     wss://chat.exa… ┃
-┃    #7   #3 → server ping      27 B !     wss://chat.exa… ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Message #5 → server · text · 25 B · edited ──────────────┐
-│ {"type":"chat","text":"hi there"}                        │
-│                                                          │
-│                                                          │
-│                                                          │
-└─ edited · original 8 B ──────────────────────────────────┘
- Proxy │ Intercept off  / filter · t direction · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Traffic ▾ sockets ▾     both ways all types edited hex  12 
+     # Conn Dir      Type    Length Flags URL               
+ ▸  #5   #3 → server text      25 B E     wss://chat.examp…│
+    #6   #3 ← client text      26 B D     wss://chat.examp…│
+    #7   #3 → server ping      27 B !     wss://chat.examp…█
+    #8   #3 ← client text      28 B       wss://chat.examp…│
+━ ▸ Message #5 → server · text · 25 B · edited ━ edited ·… ━
+ {"type":"chat","text":"hi there"}                          
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ 5/12 │ Intercept off     M-T hex · ^T intercept · ^G go to

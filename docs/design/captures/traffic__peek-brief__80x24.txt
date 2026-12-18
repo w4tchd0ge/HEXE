@@ -21,4 +21,4 @@
  Content-Type: application/json
  +3 Server · Date · Content-Length
  {"ok": true, "items": 3}
- 10/19 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu
+ 10/19 │ Intercept off      Enter open · v close peek · ^P palette · Space menu

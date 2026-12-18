@@ -129,6 +129,7 @@ impl MemoryBackend {
             payload_id: payload.id().clone(),
             custom_data: payload.custom_data().map(str::to_owned),
             server: payload.server().cloned(),
+            provider: None,
         };
         match kind {
             InteractionKind::Dns => {

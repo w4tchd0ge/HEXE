@@ -10,8 +10,8 @@
 ┃ … HTTPS     Waiting for an https:// page                                     ┃
 ┃ Nothing yet? Check the browser's proxy settings (step 3).                    ┃
 ┃                                                                              ┃
-┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you ┃
-┃ test. The palette reopens this walkthrough.                                  ┃
+┃ Requests show up in Traffic. Set the scope in Map › scope before you test.   ┃
+┃ The palette reopens this walkthrough.                                        ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

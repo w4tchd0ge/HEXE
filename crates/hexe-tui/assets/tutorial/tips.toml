@@ -152,3 +152,47 @@ id = "assets-hidden"
 moment = "assets-hidden"
 text = "assets hides images, CSS, fonts and media here · click the chip to show them"
 short = "assets hides page assets · click it to show them"
+
+# Playtest E9 (`proxy-history.md` tutorial checklist): the first time
+# Traffic › proxy is filtered by words alone (the field closed). Look only:
+# it names a few terms of the filter language and asks for nothing.
+[[tip]]
+id = "filter-terms"
+moment = "filter-plain-text"
+text = "The filter also reads terms: host:example.com status:4xx -method:GET since:5m"
+short = "Try status:4xx or since:5m in the filter"
+
+# BX3 (`hexglass.md` tutorial checklist): the first jump from HEXE's browser.
+# It says nothing was sent and where every jump is listed; no task.
+[[tip]]
+id = "browser-jump"
+moment = "browser-jump"
+text = "HEXE's browser moved you · nothing sent · {glass.menu@browser} there lists every jump"
+short = "The browser moved you · nothing sent"
+
+# Playtest G2 (`map.md` §26 tutorial checklist): the first typed Edit
+# command. Look only; the tour follows once the tip is gone.
+[[tip]]
+id = "edit-command"
+moment = "edit-command-opened"
+text = "The Command line shows exactly what will run · nothing runs until you confirm"
+short = "The Command line is exactly what will run"
+
+# Playtest E3 (`proxy-history.md` tutorial checklist): the first peek.
+# Look only: it names the drag and the layout action (unbound: it reads as
+# its palette route); nothing is sent.
+[[tip]]
+id = "peek-resize"
+moment = "peek-opened"
+text = "Drag the peek's rule to resize it · layouts: {traffic.layout_next}"
+short = "Drag the peek's rule to resize it"
+
+# Playtest E3 (`recast.md` tutorial checklist): the first time Recast draws
+# the request above the response (auto under 80 cells, or stacked). Look
+# only: it names the drag and the layout action (unbound: it reads as its
+# palette route); nothing is sent.
+[[tip]]
+id = "recast-layout"
+moment = "recast-stacked"
+text = "Drag the response rule to resize · layouts: {recast.layout_next}"
+short = "Drag the response rule to resize"

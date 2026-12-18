@@ -331,6 +331,27 @@ pub(crate) fn line_count(r: &Rendered) -> usize {
     r.notes.len() + r.build_notes.len() + text
 }
 
+/// The furthest a text render scrolls at `cols` × `rows`: the line and the
+/// row within it that put the last row on the pane's last row (`(0, 0)`
+/// when everything fits). Walks back from the end, so it lays out no more
+/// lines than fit (A3).
+pub(crate) fn end_of(r: &Rendered, cols: u16, rows: u16) -> (usize, usize) {
+    let mut need = usize::from(rows.max(1));
+    let mut i = line_count(r);
+    while i > 0 {
+        i -= 1;
+        let tabular = line_tabular(r, i);
+        let n = with_line(r, i, |l| draw::line_rows(l, cols, tabular))
+            .unwrap_or(1)
+            .max(1);
+        if n >= need {
+            return (i, n - need);
+        }
+        need -= n;
+    }
+    (0, 0)
+}
+
 /// True when output line `i` of `r` is a fixed-width row that must not wrap
 /// (a hex dump body line; QA-141). The notices above the body always wrap.
 pub(crate) fn line_tabular(r: &Rendered, i: usize) -> bool {
@@ -1339,6 +1360,19 @@ impl RenderPane {
     /// [`crate::tools::wheel_delta`]), or, for a horizontal wheel or
     /// Shift+wheel (as in the editor), a pan of a wide page (R5-1).
     pub fn wheel(&mut self, delta: i32, wheel: &Action) {
+        // A3: the text's scroll bar is in lines: it shows line `to` at the
+        // top (a page screenshot has no bar).
+        if let Some((to, _)) = crate::ui::kit::scrollbar::asked(wheel) {
+            if let (false, State::Ready(r)) = (self.shows_page(), &self.state) {
+                let r = Arc::clone(r);
+                let n = line_count(&r);
+                self.scroll = usize::try_from(to)
+                    .unwrap_or(usize::MAX)
+                    .min(n.saturating_sub(1));
+                self.scroll_row = 0;
+                return;
+            }
+        }
         if let Action::Scroll { at, dir } = wheel {
             use crate::action::ScrollDir;
             let step = i32::from(PAN_COLS);

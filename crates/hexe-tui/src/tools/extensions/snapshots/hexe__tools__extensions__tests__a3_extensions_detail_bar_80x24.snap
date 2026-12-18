@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 1156
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Extensions ▾                                                                   
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────
+▸ ● ENABLED  Acme                   │Acme                                      █
+                                    │id       acme                             █
+                                    │version  1.0  api      1.0                █
+                                    │source   native  state    ENABLED         █
+                                    │surfaces command, view                    █
+                                    │commands ◇ c0      Command 0   unbound    █
+                                    │         ◇ c1      Command 1   unbound    █
+                                    │         ◇ c2      Command 2   unbound    █
+                                    │         ◇ c3      Command 3   unbound    █
+                                    │         ◇ c4      Command 4   unbound    █
+                                    │         ◇ c5      Command 5   unbound    █
+                                    │         ◇ c6      Command 6   unbound    │
+                                    │         ◇ c7      Command 7   unbound    │
+                                    │         ◇ c8      Command 8   unbound    │
+                                    │         ◇ c9      Command 9   unbound    │
+                                    │         ◇ c10     Command 10  unbound    │
+                                    │         ◇ c11     Command 11  unbound    │
+                                    │         ◇ c12     Command 12  unbound    │
+                                    │         ◇ c13     Command 13  unbound    │
+                                    │         ◇ c14     Command 14  unbound    │
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu

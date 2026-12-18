@@ -16,7 +16,6 @@ use super::{Scry, Shown, DIFF1, LIST2, SLOT_ROWS, SLOT_UNIFIED};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::scry::view::DiffLayout;
-use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::tools::tab::TabId;
 use crate::tools::transmuter::size_label;
@@ -72,12 +71,16 @@ fn halves(r: Rect) -> [Rect; 2] {
 /// default), the bar, then the diffs. `lists_override` is a resized lists-row
 /// percentage (resizable split panes); `None` keeps the default formula.
 pub fn layout(area: Rect, lists_override: Option<u16>) -> CmpLayout {
-    layout_in(area, lists_override, Shell::Classic)
+    layout_in(area, lists_override, crate::shell::Geometry::Flush)
 }
 
 /// [`layout`] for `shell`'s chrome: under the lens shell each right half
 /// gives its first cell to the `│` separator.
-pub fn layout_in(area: Rect, lists_override: Option<u16>, shell: Shell) -> CmpLayout {
+pub fn layout_in(
+    area: Rect,
+    lists_override: Option<u16>,
+    geo: crate::shell::Geometry,
+) -> CmpLayout {
     let lists_h = match lists_override {
         Some(pct) => {
             let hi = area
@@ -112,7 +115,7 @@ pub fn layout_in(area: Rect, lists_override: Option<u16>, shell: Shell) -> CmpLa
     // halves (below `STACK_BELOW`) keep the full width.
     for pair in [&mut lists, &mut diffs] {
         if pair[0].y == pair[1].y {
-            shell.carve_cols(pair);
+            geo.carve_cols(pair);
         }
     }
     CmpLayout { lists, bar, diffs }
@@ -123,17 +126,13 @@ pub fn layout_in(area: Rect, lists_override: Option<u16>, shell: Shell) -> CmpLa
 /// touch the screen edge or the `│` separator. Classic: unchanged (the
 /// border is the padding).
 fn lens_padded(inner: Rect, theme: &Theme) -> Rect {
-    if theme.shell.is_lens() {
-        crate::tools::proxy::render::padded(inner, theme)
-    } else {
-        inner
-    }
+    crate::tools::proxy::render::padded(inner, theme)
 }
 
 /// The lists/diffs resize gutter (boundary 0): a horizontal divider on the
 /// lists row's bottom border, when both the lists and the diffs are drawn.
-pub fn gutters(c: &Scry, area: Rect, shell: Shell) -> Vec<(usize, Rect)> {
-    let l = layout_in(area, c.lists_pct(), shell);
+pub fn gutters(c: &Scry, area: Rect, geo: crate::shell::Geometry) -> Vec<(usize, Rect)> {
+    let l = layout_in(area, c.lists_pct(), geo);
     let lists_h = l.lists.first().map_or(0, |r| r.height);
     let diff_h = l.diffs.first().map_or(0, |r| r.height);
     if lists_h == 0 || diff_h == 0 {
@@ -143,7 +142,7 @@ pub fn gutters(c: &Scry, area: Rect, shell: Shell) -> Vec<(usize, Rect)> {
     // diffs' header rule.
     // The lists row ends where the bar starts (`l.bar.y`, also when the bar
     // has no height): with stacked halves `lists_h` is only Item 1's list.
-    let y = if shell.is_lens() {
+    let y = if geo.is_drawn() {
         l.diffs.first().map_or(area.y, |r| r.y)
     } else {
         l.bar.y.saturating_sub(1)
@@ -558,8 +557,8 @@ pub fn render(
     if area.height < 3 || area.width < 10 {
         return;
     }
-    let shell = cx.theme.shell;
-    let l = layout_in(area, c.lists_pct(), shell);
+    let geo = cx.theme.shell.geometry();
+    let l = layout_in(area, c.lists_pct(), geo);
     for list in 0..=LIST2 {
         if let Some(r) = l.lists.get(list) {
             render_list(c, index, list, *r, frame, hits, cx);
@@ -588,5 +587,5 @@ pub fn render(
     crate::shell::draw_separators(frame.buffer_mut(), &l.diffs, cx.theme);
     // Resizable split panes: the lists/diffs divider on the lists' bottom
     // border (no control sits there, so topmost is safe and grabbable).
-    note_gutters(hits, index, area, &gutters(c, area, shell), shell);
+    note_gutters(hits, index, area, &gutters(c, area, geo));
 }

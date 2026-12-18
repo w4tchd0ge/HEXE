@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
+assertion_line: 158
 expression: out
 ---
 Dashboard:
@@ -57,52 +58,52 @@ Scry:
 Tools:
 80x24:
  Jobs ▾ tools  scans                                                     0 jobs 
- 0/0 │ Intercept off       n run · F8 mode · ^G go to · ^P palette · Space menu 
+ 0/0 │ Intercept off     n run · M-V views · ^G go to · ^P palette · Space menu 
 120x40:
  Jobs ▾ tools  scans                                                                                             0 jobs 
- 0/0 │ Intercept off                         n run · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ 0/0 │ Intercept off                         n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ tools  scans                                                                                                                                                                  0 jobs 
- Jobs › 0/0 │ Intercept off                                                                                                  n run · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ Jobs › 0/0 │ Intercept off                                                                                                  n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Jobs ▾ tools  scans                                 0 jobs 
- 0/0 │ Intercept off             n run · F8 mode · ^G go to 
+ 0/0 │ Intercept off           n run · M-V views · ^G go to 
 Oracle:
 80x24:
  Signals ▾ oracle  canary                                                       
- Signals │ Intercept off           F8 mode · ^G go to · ^P palette · M-; menu   
+ Signals │ Intercept off         M-V views · ^G go to · ^P palette · M-; menu   
 120x40:
  Signals ▾ oracle  canary                                                                                               
- Signals │ Intercept off                             F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu   
+ Signals │ Intercept off                             M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
  ◆               │ oracle  canary                                                                                                                                                                       
- Signals │ Intercept off                                                                                                             F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu   
+ Signals │ Intercept off                                                                                                             M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Signals ▾ oracle  canary                                   
- Signals │ Intercept off     F8 mode · M-V views · ^G go to 
+ Signals │ Intercept off     M-V views · F8 mode · ^G go to 
 Canary:
 80x24:
  Signals ▾ oracle  canary                                            0 canaries 
- Canaries │ Intercept off  n new · F8 mode · ^G go to · ^P palette · M-; menu   
+ Canaries │ Intercept off   n new · y copy · ^G go to · ^P palette · M-; menu   
 120x40:
  Signals ▾ oracle  canary                                                                                    0 canaries 
- Canaries │ Intercept off      n new · F8 mode · y copy · Space active · M-V views · ^G go to · ^P palette · M-; menu   
+ Canaries │ Intercept off      n new · y copy · Space active · M-V views · F8 mode · ^G go to · ^P palette · M-; menu   
 200x60:
  ◆               │ oracle  canary                                                                                                                                                            0 canaries 
- Canaries │ Intercept off                                                                            n new · F8 mode · y copy · Space active · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu   
+ Canaries │ Intercept off                                                                            n new · y copy · Space active · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Signals ▾ oracle  canary                        0 canaries 
  Canaries │ Intercept off         n new · y copy · ^G go to 
 Extensions:
 80x24:
  Extensions ▾                                                                   
- Extensions │ Intercept off         l load · ^G go to · ^P palette · Space menu 
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu 
 120x40:
  Extensions ▾                                                                                                           
- Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu 
+ Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ Extensions ▾                                                                                                                                                                         
- Extensions │ Intercept off                                                                                       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu 
+ Extensions │ Intercept off                                                                                       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Extensions ▾                                               
  Extensions │ Intercept off    l load · e enable · ^G go to 

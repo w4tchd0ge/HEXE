@@ -393,6 +393,8 @@ fn the_menu_rows_are_pinned() {
             (tab(T::Ritual), "Ritual"),
             (tab(T::Transmuter), "Transmuter"),
             (tab(T::Scry), "Scry"),
+            // QA-2767: the Dashboard leads the app's own pages.
+            (tab(T::Dashboard), "Dashboard"),
             (Action::Settings(SettingsCmd::Show), "Settings"),
             (Action::Shell(ShellCmd::Extensions), "Extensions"),
         ]
@@ -405,27 +407,21 @@ fn the_menu_rows_are_pinned() {
         (Action::Help, "keys"),
         (Action::Quit, "quit"),
     ];
-    assert_eq!(space_app_rows(false), common.to_vec());
     let mut lens = vec![
         (Action::Shell(ShellCmd::BenchShow), "bench"),
-        (tab(T::Dashboard), "event log"),
+        (tab(T::Dashboard), "dashboard"),
     ];
     lens.extend(common);
     // UX-03-08 #8: the lens shell's `projects…`, before `keys`.
     let at = lens.len() - 2;
     lens.insert(at, (Action::Shell(ShellCmd::Projects), "projects…"));
-    assert_eq!(space_app_rows(true), lens);
+    assert_eq!(space_app_rows(), lens);
 }
 
 /// An app whose every count source holds a different number.
-fn counted(lens: bool) -> App {
+fn counted() -> App {
     let mut app = App::sized(160, 40);
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    app.lens();
     app.state.proxy.history = Some(71);
     app.state.proxy.pending = 3;
     app.state.oast_unseen = 5;
@@ -435,7 +431,7 @@ fn counted(lens: bool) -> App {
 
 #[test]
 fn the_rail_count_sources_are_pinned() {
-    let mut app = counted(true);
+    let mut app = counted();
     let own = |app: &App, t: ToolId| {
         app.state
             .tools
@@ -462,8 +458,8 @@ fn the_rail_count_sources_are_pinned() {
 
 /// The navigation or Space menu's counted rows (the Go group and the
 /// pages): `action id | name | trail | dim`.
-fn quick(lens: bool, kind: QuickKind, active: ToolId) -> Vec<String> {
-    let mut app = counted(lens);
+fn quick(kind: QuickKind, active: ToolId) -> Vec<String> {
+    let mut app = counted();
     app.state.active = active.tab();
     app.state
         .quick_rows(kind)
@@ -492,19 +488,6 @@ fn the_quick_menu_counts_are_pinned() {
     const DIMMED: &str = "None | dim=true";
     let n = |n: u32| format!(r#"Count("{n}", false) | dim=false"#);
     let row = |id: &str, name: &str, trail: &str| format!("{id} | {name} | {trail}");
-    let tabs = |findings: &str| {
-        vec![
-            row("tab.select.1", "Dashboard", PLAIN),
-            row("tab.select.2", "Proxy", &n(71)),
-            row("tab.select.9", "Logger", PLAIN),
-            row("tab.select.5", "Target", N0),
-            row("scanner.show", "Scanner", N0),
-            row("findings.show", "Findings", findings),
-            row("oast.show", "Oracle", &n(5)),
-            row("canary.show", "Canary", N0),
-            row("jobs.show", "Tools", N0),
-        ]
-    };
     let lenses = |traffic: &str, findings: &str| {
         vec![
             row("lens.traffic", "Traffic", traffic),
@@ -525,14 +508,13 @@ fn the_quick_menu_counts_are_pinned() {
         row("tab.select.7", "Transmuter", PLAIN),
         row("tab.select.8", "Scry", PLAIN),
         row("browser.launch", "HEXE's browser", PLAIN),
+        // QA-2767: the Dashboard leads the app's own pages.
+        row("tab.select.1", "Dashboard", PLAIN),
         row("settings.show", "Settings", PLAIN),
         row("extensions.show", "Extensions", PLAIN),
     ];
     for active in [ToolId::Proxy, ToolId::Logger, ToolId::Scanner] {
         // The navigation menu: the same counts whichever tab shows.
-        let mut classic = tabs(UNKNOWN);
-        classic.extend(rest.clone());
-        assert_eq!(quick(false, QuickKind::Go, active), classic, "{active:?}");
         let mut lens = lenses(&n(71), UNKNOWN);
         lens.extend(rest.clone());
         // Under the lens: the Bench, one row per tool with its count.
@@ -541,21 +523,16 @@ fn the_quick_menu_counts_are_pinned() {
             row("bench.open.2", "Ritual", N0),
             row("bench.open.3", "Scanner", N0),
         ]);
-        assert_eq!(quick(true, QuickKind::Go, active), lens, "{active:?}");
+        assert_eq!(quick(QuickKind::Go, active), lens, "{active:?}");
         // The Space menu's Go group: a count not known yet dims the row,
         // and Traffic counts the Logger's rows while the Logger shows.
-        assert_eq!(
-            quick(false, QuickKind::Space, active),
-            tabs(DIMMED),
-            "{active:?}"
-        );
         let traffic = if active == ToolId::Logger {
             DIMMED.to_owned()
         } else {
             n(71)
         };
         assert_eq!(
-            quick(true, QuickKind::Space, active),
+            quick(QuickKind::Space, active),
             lenses(&traffic, DIMMED),
             "{active:?}"
         );

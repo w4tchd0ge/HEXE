@@ -468,10 +468,9 @@ mod tests {
 #[cfg(test)]
 mod app_tests {
     use super::*;
-    use crate::action::SettingsCmd;
-    use crate::hit::HitTarget;
+
     use crate::testkit::App;
-    use crate::tools::tab::{TabId, TabKey};
+    use crate::tools::tab::TabKey;
     use crate::tools::{PaneSet, PaneSpec, Split, ToolView};
 
     const PANES: &[PaneSpec] = &[PaneSpec {
@@ -495,90 +494,6 @@ mod app_tests {
         fn panes_mut(&mut self) -> &mut PaneSet {
             &mut self.0
         }
-    }
-
-    /// Registers a plugin tab with its own descriptor; gives its slot.
-    fn add(app: &mut App, view: &str, title: &str) -> TabId {
-        let key = match TabKey::plugin("demo", view) {
-            Ok(k) => k,
-            Err(e) => panic!("{e}"),
-        };
-        let desc = TabDescriptor {
-            title: Cow::Owned(title.to_owned()),
-            keymap_context: None,
-            layout_key: Cow::Owned(format!("plugin-demo-{view}")),
-            category: None,
-            settings_section: Some(SectionId::Jobs),
-            lens: Cow::Borrowed(&[]),
-            bench: None,
-            palette: Cow::Borrowed(&[]),
-        };
-        let probe = Box::new(Probe(PaneSet::new(PANES, Split::Rows(&[100]))));
-        match app.state.tools.register_with(key, desc, probe) {
-            Ok(id) => id,
-            Err(e) => panic!("{e}"),
-        }
-    }
-
-    #[test]
-    fn the_tab_bar_and_settings_read_the_registered_descriptor() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut app = App::sized(400, 30);
-        app.classic();
-        let slot = add(&mut app, "claims", "JWT claims");
-        app.act(Action::SelectTab(slot));
-        assert_eq!(app.state.active, slot);
-        // The title is the descriptor's, not the view's (`Extensions`).
-        let at = app.find(|t| *t == HitTarget::Tab(slot));
-        let row: String = app
-            .screen()
-            .lines()
-            .nth(usize::from(at.1))
-            .unwrap_or("")
-            .into();
-        assert!(row.contains(" JWT claims "), "{row}");
-        let desc = app.state.tools.desc(slot);
-        assert_eq!(
-            desc.map(|d| d.layout_key.as_ref()),
-            Some("plugin-demo-claims")
-        );
-        // `Open settings for this tool` goes to the descriptor's section.
-        app.act(Action::Settings(SettingsCmd::ShowForTool));
-        app.settle();
-        let mut want = App::sized(400, 30);
-        want.classic();
-        add(&mut want, "claims", "JWT claims");
-        want.act(Action::Settings(SettingsCmd::OpenSection(SectionId::Jobs)));
-        want.settle();
-        assert_eq!(app.active(), ToolId::Settings);
-        assert_eq!(app.screen(), want.screen());
-    }
-
-    /// TV1 review: with the active slot empty the strip was handed the slot
-    /// number as a position, which scrolled an overflowing bar to its end.
-    #[test]
-    fn an_empty_active_slot_leaves_the_tab_bar_at_its_start() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut app = App::sized(80, 30);
-        app.classic();
-        let gone = add(&mut app, "gone", "Gone");
-        let live = add(&mut app, "live", "Live");
-        assert!(app.state.tools.unregister(gone).is_some());
-        app.state.active = gone;
-        app.state.dirty = true;
-        app.settle();
-        let tabs: Vec<TabId> = app
-            .hits()
-            .regions()
-            .iter()
-            .filter_map(|(_, t)| match t {
-                HitTarget::Tab(i) => Some(*i),
-                _ => None,
-            })
-            .collect();
-        assert!(tabs.contains(&TabId(0)), "{tabs:?}");
-        assert!(!tabs.contains(&live), "{tabs:?}");
-        assert!(!tabs.contains(&gone), "{tabs:?}");
     }
 
     /// TV2 review: a lens's count comes from built-in tabs only. A plugin

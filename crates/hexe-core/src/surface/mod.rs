@@ -53,6 +53,8 @@
 //! discovered endpoints, [`MAX_METHODS`] methods a path. Every input is
 //! untrusted: nothing here indexes, unwraps or allocates without a bound.
 
+pub mod entries;
+
 #[cfg(test)]
 mod tests;
 
@@ -481,6 +483,10 @@ pub struct SurfaceHost {
     pub label: String,
     /// The asset host, if scanned or imported.
     pub asset: Option<HostId>,
+    /// The asset host came from a scan or an import (it has one); a host
+    /// only a job's results added (a subfinder name, playtest F4) was
+    /// never port-scanned.
+    pub scanned: bool,
     /// Its addresses, as text.
     pub addresses: Vec<String>,
     /// The asset state is not `up`.
@@ -650,6 +656,7 @@ impl SurfaceTree {
                 key: format!("asset:{}", h.id.0),
                 label,
                 asset: Some(h.id),
+                scanned: h.last_import.is_some(),
                 addresses,
                 down: !h.state.eq_ignore_ascii_case("up"),
                 os: h.os.clone(),
@@ -714,6 +721,7 @@ impl SurfaceTree {
                     key: o.host.clone(),
                     label: o.host.clone(),
                     asset: None,
+                    scanned: false,
                     addresses: Vec::new(),
                     down: false,
                     os: None,

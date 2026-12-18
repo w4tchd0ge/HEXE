@@ -157,18 +157,6 @@ fn a_vanished_selection_falls_to_the_nearest_row_above_and_clicks_go_by_key() {
     assert_eq!(t.surface.rows()[j].label, "/api/v1");
 }
 
-/// QA-2211: the classic Site map does not rebuild its rows while the Map
-/// pins it; they are rebuilt once when the pin goes.
-#[test]
-fn the_hidden_site_map_does_not_rebuild_while_the_map_shows() {
-    let mut t = mock_target();
-    let shown = t.tree.rows().len();
-    t.tree.set_text("cart");
-    assert_eq!(t.tree.rows().len(), shown, "stale, not rebuilt");
-    t.unpin();
-    assert_ne!(t.tree.rows().len(), shown, "rebuilt on unpin");
-}
-
 /// QA-2208: two traffic names (and so two origins) on one port are one
 /// service with one row per path, counted over both, the card naming both
 /// origins; QA-2209: Show in Traffic covers every name it counts.
@@ -227,7 +215,6 @@ fn a_shared_validated_name_is_said_on_the_rows() {
         ],
         Vec::new(),
     );
-    t.lens = true;
     t.surface_refresh();
     let warns: Vec<_> = t.surface.rows().iter().map(|r| r.warn).collect();
     assert_eq!(warns, [Some("shared name"), Some("shared name")]);
@@ -266,7 +253,6 @@ fn slash_look_alikes_in_a_segment_are_escaped() {
         &view,
     );
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     assert!(
         labels(&t).iter().any(|l| l.trim() == "/a\\u{2215}b"),
@@ -293,7 +279,6 @@ fn many_hosts(n: i64) -> Target {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     t
 }
@@ -509,6 +494,10 @@ fn snapshots_of_the_tree_states() {
     // Nothing known.
     let a = lens_app(Target::default(), 80, 24);
     assert_screen!(a, "map_state_empty");
+    // ST0 (U6): nothing to open or peek; the hints fill the Map.
+    let bar = a.screen().lines().last().unwrap_or_default().to_owned();
+    assert!(bar.contains("n scan · i import"), "{bar}");
+    assert!(!bar.contains("open") && !bar.contains("peek"), "{bar}");
     // The first build running.
     let mut t = Target::default();
     t.tree.request_rebuild(Some(&fake));

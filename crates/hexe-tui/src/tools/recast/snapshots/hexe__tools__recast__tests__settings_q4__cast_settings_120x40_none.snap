@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 718
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Recast ▾ 1 GET /search  to http://127.0.0.1:9000
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-25 text@surface bu | 25-28 text_muted@surface | 28-120 text@surface
- [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 79-89 accent | 91-108 accent bu | 110-119 accent
+ [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-89 accent | 91-108 accent bu | 110-119 accent
 ─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
     · 0-1 border | 2-9 text | 10-17 text_muted | 18-42 border | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-62 border | 63-71 text | 72-120 border
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │
@@ -81,5 +80,5 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 60-61 border | 76-105 text_muted
                                                             │
     · 60-61 border
- Recast │ Intercept off         Enter run · F8 mode · e edit decoded · t transmute · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-8 accent@surface b | 8-32 text_muted@surface | 32-38 key@surface b | 38-42 text@surface | 42-44 border@surface | 44-47 key@surface b | 47-52 text@surface | 52-54 border@surface | 54-56 key@surface b | 56-69 text@surface | 69-71 border@surface | 71-73 key@surface b | 73-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Recast │ Intercept off        Enter run · e edit decoded · t transmute · Esc back · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-31 text_muted@surface | 31-37 key@surface b | 37-41 text@surface | 41-43 border@surface | 43-45 key@surface b | 45-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-72 text@surface | 72-74 border@surface | 74-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

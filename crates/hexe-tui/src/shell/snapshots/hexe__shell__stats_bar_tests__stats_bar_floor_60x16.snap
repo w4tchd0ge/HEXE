@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
-assertion_line: 312
+assertion_line: 298
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0       14:00 
@@ -18,4 +18,4 @@ expression: app.screen()
                                                             
                                                             
                                                             
- HTTP history │ Intercept off           / filter · ^G go to
+ HTTP history │ Intercept off       ^T intercept · ^G go to

@@ -41,7 +41,8 @@ fn with_scope(t: &mut Target, api: &Fake, scope: Scope) {
 #[test]
 fn a_look_alike_regex_never_counts_as_covering() {
     let api = Fake::default();
-    let mut t = expanded();
+    // `/static` as a row of its own on the Map (not folded into its file).
+    let mut t = super::g1_fix::unfolded();
     with_scope(
         &mut t,
         &api,
@@ -156,14 +157,22 @@ fn remove_from_scope_says_no_rule_without_an_include() {
 
 // ---- QA-63 ------------------------------------------------------------------------
 
-fn note_text(map: &SiteMap, unconstrained: bool, width: u16) -> String {
-    render::tree_note(map, unconstrained, width, &Theme::default())
-        .map(|l| l.spans.iter().map(|s| s.content.as_ref()).collect())
-        .unwrap_or_default()
+/// The Map header's note in `room` cells for `map` (ST0.d, QA-2776).
+fn note_text(map: &SiteMap, unconstrained: bool, room: usize) -> String {
+    let facts = crate::tools::target::surface_render::NoteFacts {
+        unconstrained,
+        clipped: map.is_clipped() && !map.is_truncated(),
+        plain: false,
+    };
+    crate::tools::target::surface_render::map_note(&facts, room, &Theme::default())
+        .iter()
+        .map(|s| s.content.as_ref())
+        .collect()
 }
 
 /// One deep or long path clips that path only: the map is not "full",
-/// keeps growing, and the legend stays on the border.
+/// keeps growing, and the Map's header says so after the legend (ST0.d:
+/// the classic Site map's bottom note, QA-2776).
 #[test]
 fn one_hostile_path_clips_itself_not_the_map() {
     let deep: String = (0..MAX_DEPTH + 40).map(|_| "/deep").collect();
@@ -178,32 +187,34 @@ fn one_hostile_path_clips_itself_not_the_map() {
     map.insert(&shop(22, "/later", 200, MimeKind::Html), &everything());
     assert_eq!(map.len(), before + 1, "the map keeps growing");
     assert_eq!(
-        note_text(&map, true, 60),
+        note_text(&map, true, 54),
         "No rules · all in scope · Long paths cut"
     );
     assert_eq!(
-        note_text(&map, true, 42),
+        note_text(&map, true, 36),
         "No rules · all in scope · Paths cut"
     );
-    assert_eq!(note_text(&map, true, 32), "No rules · all in scope");
-    assert_eq!(note_text(&map, false, 32), "● in scope · ○ partly");
-    // The map's own cap is a different story, and says so where it fits.
+    assert_eq!(note_text(&map, true, 26), "No rules · all in scope");
+    assert_eq!(note_text(&map, false, 26), "● in scope · ○ partly");
+    assert_eq!(
+        note_text(&map, false, 33),
+        "● in scope · ○ partly · Paths cut"
+    );
+    // Too narrow for the legend: the short path note alone, then nothing.
+    assert_eq!(note_text(&map, false, 12), "Paths cut");
+    assert_eq!(note_text(&map, false, 8), "");
+    // A full map says so on its own cap row (`Map full`), not here.
     let mut full = SiteMap::with_cap(5);
     for r in fixture() {
         full.insert(&r, &everything());
     }
     assert!(full.is_truncated());
+    assert_eq!(note_text(&full, false, 60), "● in scope · ○ partly");
+    // An unclipped map: the legend only.
     assert_eq!(
-        note_text(&full, false, 60),
-        "● in scope · ○ partly · Truncated at 5 items"
+        note_text(&map_of(&fixture(), &everything()), true, 60),
+        "No rules · all in scope"
     );
-    assert_eq!(
-        note_text(&full, false, 40),
-        "● in scope · ○ partly · Map full"
-    );
-    assert_eq!(note_text(&full, false, 32), "● in scope · ○ partly");
-    // An empty map has no line at all.
-    assert_eq!(note_text(&SiteMap::new(), true, 60), "");
 }
 
 // ---- host order -------------------------------------------------------------------
@@ -228,74 +239,34 @@ fn hosts_sort_numerically_v4_then_v6_then_names() {
         .collect();
     let mut t = Target::default();
     t.tree.set_map(map_of(&rows, &everything()));
+    t.surface_refresh();
+    // The Map's host rows.
+    let hosts: Vec<&str> = t
+        .surface
+        .rows()
+        .iter()
+        .filter(|r| r.host)
+        .map(|r| r.label.as_str())
+        .collect();
     assert_eq!(
-        outline(&t),
+        hosts,
         [
-            "  http://10.0.0.2",
-            "  http://127.10.5.5",
-            "  http://127.10.5.50",
-            "  http://127.10.6.1",
-            "  http://127.10.9.1",
-            "  http://[::1]",
-            "  http://[fe80::1]",
-            "  http://a.test",
-            "  http://b.test",
+            "10.0.0.2",
+            "127.10.5.5",
+            "127.10.5.50",
+            "127.10.6.1",
+            "127.10.9.1",
+            "::1",
+            "fe80::1",
+            "a.test",
+            "b.test",
         ]
     );
 }
 
 // ---- legacy keyboard hint ---------------------------------------------------------
 
-/// Without the kitty protocol `ctrl+i` is Tab, so the Contents hint names
-/// the deliverable `alt+i` (`M-I`); with it, `^I`.
-#[test]
-fn the_ritual_hint_names_a_deliverable_chord() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let mut t = browsing();
-    t.map_panes.set_focus(CONTENTS);
-    let mut app = classic_app_with(t, 120, 40);
-    app.state.enhanced_keyboard = false;
-    app.settle();
-    let status = app.screen().lines().last().unwrap_or_default().to_owned();
-    assert!(status.contains("M-I Ritual"), "{status}");
-    assert!(!status.contains("^I"), "{status}");
-    app.state.enhanced_keyboard = true;
-    app.state.dirty = true;
-    app.settle();
-    let status = app.screen().lines().last().unwrap_or_default().to_owned();
-    assert!(status.contains("^I Ritual"), "{status}");
-}
-
 // ---- empty states (§14 #3, #4) -----------------------------------------------------
-
-#[test]
-fn empty_states_break_the_listener_and_say_no_hosts() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let app = classic_app_with(Target::default(), 80, 24);
-    let screen = app.screen();
-    assert!(screen.contains("No hosts yet"), "{screen}");
-    // 29 cells in a 30-cell pane: broken, so it keeps 1-cell gutters.
-    assert!(
-        !screen.contains("Browse through 127.0.0.1:8080"),
-        "{screen}"
-    );
-    let lines: Vec<&str> = screen.lines().collect();
-    let at = lines
-        .iter()
-        .position(|l| l.contains("Browse through"))
-        .unwrap();
-    assert!(lines[at + 1].contains("127.0.0.1:8080"), "{screen}");
-    // Contents: nothing to select yet.
-    assert_eq!(screen.matches("No hosts yet").count(), 2, "{screen}");
-    assert!(!screen.contains("Select a host or path"), "{screen}");
-    // Wide enough: one line, as before.
-    let app = classic_app_with(Target::default(), 120, 40);
-    assert!(
-        app.screen().contains("Browse through 127.0.0.1:8080"),
-        "{}",
-        app.screen()
-    );
-}
 
 // ---- snapshots (§14 #5) ------------------------------------------------------------
 
@@ -314,15 +285,4 @@ fn snapshot_first_include_dialog() {
     app.settle();
     assert!(app.screen().contains(START), "{}", app.screen());
     assert_styled!(app, "target_first_include");
-}
-
-#[test]
-fn snapshot_deck_with_request_focused() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let mut t = browsing();
-    t.map_panes.set_focus(REQUEST);
-    let mut app = classic_app_with(t, 60, 16);
-    app.settle();
-    assert!(app.screen().contains("▸ Request"), "{}", app.screen());
-    assert_styled!(app, "target_deck_request_focused");
 }

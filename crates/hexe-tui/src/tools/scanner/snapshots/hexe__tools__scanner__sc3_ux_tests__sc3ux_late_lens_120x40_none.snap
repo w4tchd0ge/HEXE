@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc3_ux_tests.rs
+assertion_line: 145
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -78,5 +79,5 @@ Target         http://127.0.0.1:9000
     · 0-6 text_muted | 15-36 text
 
 
- 1/1 │ Intercept off                       x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-5 text@surface | 5-43 text_muted@surface | 43-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-56 key@surface b | 56-61 text@surface | 61-63 border@surface | 63-67 key@surface b | 67-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ 1/1 │ Intercept off                       x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-43 text_muted@surface | 43-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

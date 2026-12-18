@@ -69,14 +69,18 @@ fn every_tab_answers_the_resize_questions_as_before() {
         .collect();
     let want: [&str; 17] = [
         r#"Dashboard views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
-        r#"Proxy views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0] horiz0=true why="one pane here""#,
+        // ST0: Proxy and Logger answer as the lens list (no first-frame
+        // flag left them on the classic split before a frame).
+        r#"Proxy views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=false why="one pane here · open the exchange""#,
         r#"Recast views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 50, 55] horiz0=false why="one pane here""#,
         r#"Ritual views=["positions", "results"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[60, 40, 50, 50] horiz0=false why="one pane here""#,
-        r#"Target views=["services", "map"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[25, 25, 25, 25] horiz0=false why="one pane here""#,
+        // ST0.c: Target answers as the lens Map (its tree alone before a
+        // frame sets the level), not the classic Site map's four panes.
+        r#"Target views=["services", "map"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0] horiz0=false why="the tree alone under 100 columns · the peek keeps its size""#,
         r#"Scanner views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0, 0, 0] horiz0=true why="one pane here""#,
         r#"Transmuter views=["main", "recipe", "recipe_two_ops", "recipe_two"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=true ratio=[0, 0] horiz0=true why="one pane here""#,
         r#"Scry views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[35] horiz0=true why="one pane here""#,
-        r#"Logger views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0] horiz0=true why="one pane here""#,
+        r#"Logger views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=true why="one pane here · peek or exchange""#,
         r#"Findings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 55] horiz0=false why="one pane here""#,
         r#"Tools views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
         r#"Oracle views=["interactions"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
@@ -175,15 +179,17 @@ fn a_flat_tool_resizes_and_restores_as_before() {
 fn a_hand_rolled_tool_resizes_and_restores_as_before() {
     let mut app = app();
     let got = round_trip(&mut app, ToolId::Proxy);
+    // ST0: the lens list's `│` (the third value) moves, never the removed
+    // classic detail split; E3 adds the stacked share (the fourth).
     let want: [&str; 8] = [
-        "start [55, 50, 0] (None, None)",
-        "resized [89, 50, 0] (None, Some([89, 50]))",
-        "focused [32, 50, 0] (None, Some([32, 50]))",
-        "toggled [32, 50, 0] (Some(Rows), Some([32, 50]))",
-        "toggled at [32, 50, 0] (Some(Cols), Some([32, 50]))",
-        "reset [55, 50, 0] (Some(Cols), Some([55, 50]))",
-        "applied [30, 70, 0] (Some(Cols), Some([30, 70]))",
-        "pair [45, 55, 0] (Some(Cols), Some([45, 55]))",
+        "start [55, 50, 0, 0] (None, None)",
+        "resized [55, 50, 56, 0] (None, Some([55, 50, 56]))",
+        "focused [55, 50, 43, 0] (None, Some([55, 50, 43]))",
+        "toggled [55, 50, 43, 0] (Some(Rows), Some([55, 50, 43]))",
+        "toggled at [55, 50, 43, 0] (Some(Cols), Some([55, 50, 43]))",
+        "reset [55, 50, 0, 0] (Some(Cols), Some([55, 50]))",
+        "applied [30, 70, 0, 0] (Some(Cols), Some([30, 70]))",
+        "pair [45, 55, 0, 0] (Some(Cols), Some([45, 55]))",
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
 }

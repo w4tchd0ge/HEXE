@@ -79,6 +79,10 @@ use crate::engine::RequestId;
 pub const PAGE: u32 = 200;
 /// Most rows held in memory.
 pub const CACHE_ROWS: usize = 600;
+/// How often a `since:` filter's window is moved on (E2; coarse: the
+/// count and the window are read again each time).
+const SINCE_SLIDE: Duration = Duration::from_secs(10);
+
 /// Typing in the filter bar waits this long before querying.
 pub const FILTER_DEBOUNCE: Duration = Duration::from_millis(150);
 /// Live rows that cannot be placed locally refresh after this long
@@ -156,6 +160,8 @@ struct CountReq {
 pub struct HistoryTable {
     /// Filter (text and quick toggles).
     pub filter: HistoryFilter,
+    /// When a `since:` filter's window moves on next ([`SINCE_SLIDE`]).
+    slide_due: Option<Instant>,
     /// Sorted column and direction.
     sort: (HistoryColumn, SortDir),
     /// The direction of `#` this table opens with and comes back to
@@ -307,6 +313,7 @@ impl Default for HistoryTable {
     fn default() -> Self {
         Self {
             filter: HistoryFilter::default(),
+            slide_due: None,
             sort: (HistoryColumn::Id, SortDir::Asc),
             home: SortDir::Asc,
             gen: 0,
@@ -461,10 +468,10 @@ impl HistoryTable {
 
     /// When [`HistoryTable::on_tick`] wants to run.
     pub fn deadline(&self) -> Option<Instant> {
-        match (self.due, self.facet_due) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
+        [self.due, self.facet_due, self.slide_due]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// The highest row id the last count covers (every row id at or below
@@ -481,14 +488,14 @@ impl HistoryTable {
         self.facets.as_deref()
     }
 
-    /// True while facets are wanted (the lens list is drawn).
+    /// True once the list has been drawn (facets are wanted from then on).
     #[allow(dead_code)] // state tests
     pub fn facets_wanted(&self) -> bool {
         self.facets_wanted
     }
 
-    /// Layout feedback: whether the lens list is drawn. Turning it on asks
-    /// for facets on the next tick (no engine here).
+    /// Layout feedback: the list was drawn. Turning it on asks for facets
+    /// on the next tick (no engine here).
     pub fn set_facets_wanted(&mut self, on: bool) {
         if on == self.facets_wanted {
             return;
@@ -723,6 +730,11 @@ impl HistoryTable {
             self.facet_dirty = true;
             self.request_facets(api);
         }
+        self.slide_due = self
+            .filter
+            .query()
+            .since
+            .map(|_| Instant::now() + SINCE_SLIDE);
     }
 
     /// Counts again and re-fetches the window (same filter and sort), e.g.
@@ -1200,6 +1212,7 @@ impl HistoryTable {
 
     /// Runs the debounced work that is due.
     pub fn on_tick(&mut self, now: Instant, api: Option<&dyn HistoryApi>) {
+        self.slide(now, api);
         if self.facet_due.is_some_and(|d| d <= now) {
             self.facet_due = None;
             if self.facet_dirty {
@@ -1216,6 +1229,23 @@ impl HistoryTable {
             self.request_count(api);
         }
         self.ensure(api);
+    }
+
+    /// A `since:` filter's window slides with the clock (E2): counted and
+    /// fetched again every [`SINCE_SLIDE`], so rows that grew too old go.
+    fn slide(&mut self, now: Instant, api: Option<&dyn HistoryApi>) {
+        if self.filter.query().since.is_none() {
+            self.slide_due = None;
+            return;
+        }
+        match self.slide_due {
+            Some(due) if due > now => {}
+            Some(_) => {
+                self.slide_due = Some(now + SINCE_SLIDE);
+                self.refresh(api);
+            }
+            None => self.slide_due = Some(now + SINCE_SLIDE),
+        }
     }
 
     // ---- view state changes ----------------------------------------------
@@ -1252,23 +1282,6 @@ impl HistoryTable {
         }
         self.ensure(api);
         true
-    }
-
-    /// Narrows the table to a site map node (Target › Contents); queries
-    /// after [`FILTER_DEBOUNCE`], so moving through the tree does not
-    /// query every node passed.
-    pub fn set_node(&mut self, node: Option<NodeFilter>, now: Instant) {
-        if self.node == node {
-            return;
-        }
-        self.node = node;
-        self.text_dirty = true;
-        self.due = Some(now + FILTER_DEBOUNCE);
-    }
-
-    /// The site map node the table is narrowed to.
-    pub fn node(&self) -> Option<&NodeFilter> {
-        self.node.as_ref()
     }
 
     /// The table opening newest first: `#` descending, the newest row on
@@ -1309,11 +1322,11 @@ impl HistoryTable {
         if self.filter.text == text {
             return;
         }
-        // Only a change to what is searched for queries again (leading or
-        // trailing spaces are not searched).
-        let same = self.filter.text.trim() == text.trim();
-        self.filter.text = text.to_owned();
-        if same && !self.text_dirty {
+        // Only a change to what is searched for queries again (spaces, or
+        // a text with an error, which keeps the last good filter: E9).
+        let before = self.filter.query();
+        self.filter.set_text(text);
+        if self.filter.query() == before && !self.text_dirty {
             return;
         }
         self.text_dirty = true;
@@ -1384,8 +1397,13 @@ impl HistoryTable {
     /// selects the newest one (so the list has a cursor and the send keys
     /// have a row), and keeps it on the newest while rows still arrive
     /// (the first pages land one by one); the first move by the user ends
-    /// that for good. Only for an id sort (else "newest" has no place).
+    /// that for good. Only for an id sort (else "newest" has no place),
+    /// and only once the list has been drawn (ST0: the list's own state,
+    /// not the shell; a list nobody has seen gets no cursor yet).
     pub fn select_newest_if_untouched(&mut self, api: Option<&dyn HistoryApi>) {
+        if !self.facets_wanted {
+            return;
+        }
         let untouched = self.selected.is_none() && self.moves == 0;
         let following = self.auto_at == Some(self.moves);
         if !(untouched || following) || self.seek.is_some() {

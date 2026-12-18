@@ -75,7 +75,7 @@ fn discovered_urls_are_drawn_at_every_check_size() {
         a.settle();
         let screen = a.screen();
         assert!(!screen.contains("1 marked"), "{w}x{h}\n{screen}");
-        assert!(screen.contains("Host, service, path"), "{w}x{h}\n{screen}");
+        assert!(screen.contains("Req Status"), "{w}x{h}\n{screen}");
         assert_eq!(
             a.chain().first(),
             Some(&crate::keymap::Context::MapTree),

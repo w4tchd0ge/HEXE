@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 211
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Traffic │ Intercept off · WS →   / filter · ^G go to · ^P palette · Space menu
+ HTTP history │ Intercept off · WS →     ^T intercept · ^P palette · Space menu

@@ -14,7 +14,7 @@
   Ritual       0 │                                                              │
   Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
                  │                                                              │
                  │                                                              │
@@ -28,7 +28,7 @@
                  │                                               ┃  ?      keys for this place         palette issue source           ┃
                  │                        No traffic yet         ┃  /      filter the list             palette pair: b against a      ┃
                  │             Point your browser at 127.0.0.1:80┃  v      peek a request or a card    palette inside encoded values  ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  Enter  open, and Esc goes back                                    ┃─────────────────────────────────────────────────────────────────
+                 │     Get the CA certificate at http://127.0.0.1┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃─────────────────────────────────────────────────────────────────
                  │                   Ctrl+T toggles intercept    ┃                                                                    ┃
                  │         Select a row · . pivots to every next ┃ Left for you: an account you should not be able to read.           ┃
                  │                                               ┃                                                                    ┃
@@ -43,7 +43,7 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │                                                 No response selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                                              │
                  │                                                              │
                  │                                                              │

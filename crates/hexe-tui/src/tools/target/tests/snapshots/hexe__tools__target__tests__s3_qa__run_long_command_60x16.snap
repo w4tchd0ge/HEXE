@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
-assertion_line: 558
+assertion_line: 565
 expression: app.screen()
 ---
  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
- ┃  Active action on www.example:443/tcp.                 ┃ 
- ┃  This exact command runs:                              ┃ 
-▸┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /      ┃ 
- ┃    home/tester/wordlists/seclists/Discovery/           ┃ 
- ┃    Web-Content/common.txt -ac -t 40 -rate 100 -of      ┃ 
- ┃    json -o $TMPDIR/hexe-job-XXXXXX/output              ┃ 
- ┃    -noninteractive                                     ┃ 
- ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃ 
- ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃ 
- ┃  it starts                                             ┃ 
- ┃                                                        ┃ 
- ┃  [ ] Record hits live through a private recorder · L  ▼┃ 
+ ┃  Active action on www.example:443/tcp.                 █ 
+ ┃  This exact command runs:                              █ 
+ ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /      █ 
+ ┃    home/tester/wordlists/seclists/Discovery/           █ 
+ ┃    Web-Content/common.txt -ac -t 40 -rate 100 -of      █ 
+▸┃    json -o $TMPDIR/hexe-job-XXXXXX/output              █ 
+ ┃    -noninteractive                                     █ 
+ ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      █ 
+ ┃  hexe-job-XXXXXX: the job's private folder, made when  █ 
+ ┃  it starts                                             █ 
+ ┃                                                        █ 
+ ┃  [ ] Record hits live through a private recorder · L   │ 
  ┃   Enter runs · E edits · L records live · Space ticks  ┃ 
  ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

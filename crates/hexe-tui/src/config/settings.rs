@@ -314,12 +314,19 @@ pub struct UiConfig {
     /// Show the project in the terminal's window title (OSC 2), restoring
     /// the previous title on exit (`docs/ux/projects.md` §7).
     pub set_title: bool,
-    /// `"classic"` or `"lens"` (U1; `"lens"` by default since U7; anything
-    /// else is a warning and means lens, see [`UiConfig::shell`]).
+    /// `"lens"` (U1, the default). `"classic"`, the shell removed in ST0,
+    /// is read and means lens with one start notice; anything else is a
+    /// warning and means lens, see [`UiConfig::shell`].
     pub shell: String,
     /// `"auto"`, `"unicode"` or `"plain"` (U3; anything else is a warning
     /// and means auto, see [`UiConfig::glyphs`]).
     pub glyphs: String,
+    /// Draw the panes without focus one step muted in the lens shell
+    /// (playtest K5; on by default). Truecolor and 256 colours only: in 16
+    /// colours and without colour the rule and the title carry the cue.
+    pub dim_unfocused: bool,
+    /// Draw the icon column in menus (playtest K6; on by default).
+    pub menu_icons: bool,
     /// `"auto"` or a terminal id (Q9; anything else is a warning and
     /// means auto, see [`UiConfig::terminal`]).
     pub terminal: String,
@@ -331,6 +338,14 @@ pub struct UiConfig {
     /// prefix. A bad entry is a warning and means the default (see
     /// [`UiConfig::fold_list`]).
     pub brief_fold_headers: FoldHeaders,
+    /// Where Traffic puts the exchange (playtest E3): `"auto"`, `"side"`
+    /// or `"bottom"` (anything else is a warning and means auto, see
+    /// [`UiConfig::traffic_layout`]).
+    pub traffic_layout: String,
+    /// How Recast's request and response share its area (playtest E3):
+    /// `"auto"`, `"side"` or `"stacked"` (anything else is a warning and
+    /// means auto, see [`UiConfig::recast_layout`]).
+    pub recast_layout: String,
 }
 
 /// `[ui] brief_fold_headers` as written: `"Host, Accept*"` or
@@ -393,8 +408,21 @@ impl UiConfig {
         crate::terminal::profile::MultiplexerSetting::parse(&self.multiplexer).unwrap_or_default()
     }
 
-    /// The shell to draw: `[ui] shell`, or the default (lens, U7) when it
-    /// is not one of the known values (the loader warns).
+    /// `[ui] traffic_layout`, or auto when it is not one of the known
+    /// values (the loader warns).
+    pub fn traffic_layout(&self) -> crate::tools::traffic_layout::TrafficLayout {
+        crate::tools::traffic_layout::TrafficLayout::parse(&self.traffic_layout).unwrap_or_default()
+    }
+
+    /// `[ui] recast_layout`, or auto when it is not one of the known
+    /// values (the loader warns).
+    pub fn recast_layout(&self) -> crate::tools::recast::layout::RecastLayout {
+        crate::tools::recast::layout::RecastLayout::parse(&self.recast_layout).unwrap_or_default()
+    }
+
+    /// The shell to draw: `[ui] shell`, or the default (lens) when it is
+    /// not one of the known values (the loader warns, except for the
+    /// removed `classic`).
     pub fn shell(&self) -> crate::shell::Shell {
         crate::shell::Shell::parse(&self.shell).unwrap_or_default()
     }
@@ -410,9 +438,13 @@ impl Default for UiConfig {
             set_title: true,
             shell: "lens".to_owned(),
             glyphs: "auto".to_owned(),
+            dim_unfocused: true,
+            menu_icons: true,
             terminal: "auto".to_owned(),
             multiplexer: "auto".to_owned(),
             brief_fold_headers: FoldHeaders::default(),
+            traffic_layout: "auto".to_owned(),
+            recast_layout: "auto".to_owned(),
         }
     }
 }
@@ -747,8 +779,9 @@ pub enum OracleBackend {
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct OracleConfig {
-    /// The backend.
-    pub backend: OracleBackend,
+    /// The backend: a built-in one or a plugin's provider (PC7).
+    #[serde(deserialize_with = "oracle_sel")]
+    pub backend: OracleSel,
     /// Server URL (`https://oast.example`); required for interactsh and
     /// hexe-oracle.
     pub server_url: Option<String>,
@@ -765,7 +798,7 @@ pub struct OracleConfig {
 impl Default for OracleConfig {
     fn default() -> Self {
         Self {
-            backend: OracleBackend::None,
+            backend: OracleSel::Builtin(OracleBackend::None),
             server_url: None,
             token: None,
             poll_interval_secs: 5,
@@ -784,6 +817,80 @@ impl std::fmt::Debug for OracleConfig {
             .field("accept_invalid_certs", &self.accept_invalid_certs)
             .finish()
     }
+}
+
+/// `[oracle] backend`: a built-in backend, or `plugin:<id>/<name>`, a
+/// plugin's Oracle provider (PC7, design §6.9).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OracleSel {
+    /// `none`, `interactsh` or `hexe-oracle`.
+    Builtin(OracleBackend),
+    /// A plugin's provider.
+    Plugin {
+        /// The plugin id.
+        plugin: String,
+        /// The provider's name.
+        name: String,
+    },
+}
+
+impl Default for OracleSel {
+    fn default() -> Self {
+        Self::Builtin(OracleBackend::None)
+    }
+}
+
+impl PartialEq<OracleBackend> for OracleSel {
+    fn eq(&self, other: &OracleBackend) -> bool {
+        *self == Self::Builtin(*other)
+    }
+}
+
+impl OracleSel {
+    /// The prefix of a plugin provider's value.
+    pub const PLUGIN_PREFIX: &'static str = "plugin:";
+
+    /// Reads `plugin:<id>/<name>`; `None` for anything else.
+    pub fn parse_plugin(value: &str) -> Option<Self> {
+        let rest = value.strip_prefix(Self::PLUGIN_PREFIX)?;
+        let (plugin, name) = rest.rsplit_once('/')?;
+        let id_ok = !plugin.is_empty()
+            && plugin.len() <= 64
+            && plugin
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b));
+        (id_ok && hexe_core::plugin::manifest::valid_oracle_name(name)).then(|| Self::Plugin {
+            plugin: plugin.to_owned(),
+            name: name.to_owned(),
+        })
+    }
+
+    /// True when Oracle is off.
+    pub fn is_off(&self) -> bool {
+        *self == OracleBackend::None
+    }
+
+    /// The plugin provider's id and name, when one is picked.
+    pub fn plugin(&self) -> Option<(&str, &str)> {
+        match self {
+            Self::Plugin { plugin, name } => Some((plugin, name)),
+            Self::Builtin(_) => None,
+        }
+    }
+}
+
+fn oracle_sel<'de, D: Deserializer<'de>>(d: D) -> Result<OracleSel, D::Error> {
+    use serde::de::{Error as _, IntoDeserializer as _};
+    let text = String::deserialize(d)?;
+    if text.starts_with(OracleSel::PLUGIN_PREFIX) {
+        return OracleSel::parse_plugin(&text).ok_or_else(|| {
+            D::Error::custom(format!(
+                "\"{text}\" is not plugin:<plugin id>/<provider name>"
+            ))
+        });
+    }
+    let de: serde::de::value::StringDeserializer<D::Error> = text.into_deserializer();
+    OracleBackend::deserialize(de).map(OracleSel::Builtin)
 }
 
 fn poll_interval_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
@@ -963,6 +1070,9 @@ pub struct BrowserConfig {
     /// Feature names merged into the one `--disable-features`.
     #[serde(deserialize_with = "browser_extra_features")]
     pub extra_disable_features: Vec<String>,
+    /// Load Hexglass, HEXE's own extension, and its bridge (on by default;
+    /// `false` gives Q10's argv, `docs/design/hexglass.md` §4).
+    pub extension: bool,
 }
 
 impl Default for BrowserConfig {
@@ -973,6 +1083,7 @@ impl Default for BrowserConfig {
             block_out_of_scope: false,
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
+            extension: true,
         }
     }
 }
@@ -989,6 +1100,7 @@ impl BrowserConfig {
             block_out_of_scope: self.block_out_of_scope,
             extra_flags: self.extra_flags.clone(),
             extra_disable_features: self.extra_disable_features.clone(),
+            extension: self.extension,
         }
     }
 }
@@ -1382,5 +1494,38 @@ mod tests {
         let m: Result<MouseConfig, _> = toml::from_str("hover = false");
         assert_eq!(m.map(|m| m.hover).ok(), Some(false));
         assert!(toml::from_str::<MouseConfig>("hover = \"yes\"").is_err());
+    }
+
+    /// PC7: `plugin:<id>/<name>` is a plugin's provider; a malformed one
+    /// is refused, and the built-in values read as before.
+    #[test]
+    fn a_plugin_backend_parses_and_a_bad_one_is_refused() {
+        let read = |v: &str| {
+            toml::from_str::<OracleConfig>(&format!("backend = \"{v}\""))
+                .map(|c| c.backend)
+                .map_err(|e| e.to_string())
+        };
+        assert_eq!(
+            read("plugin:acme.oast/acme").unwrap(),
+            OracleSel::Plugin {
+                plugin: "acme.oast".into(),
+                name: "acme".into()
+            }
+        );
+        for bad in [
+            "plugin:",
+            "plugin:acme",
+            "plugin:Acme/x",
+            "plugin:a/Bad Name",
+            "plugin:a/",
+        ] {
+            let e = read(bad).unwrap_err();
+            assert!(
+                e.contains("is not plugin:<plugin id>/<provider name>"),
+                "{bad}: {e}"
+            );
+        }
+        assert_eq!(read("hexe_oracle").unwrap(), OracleBackend::HexeOracle);
+        assert!(read("nope").unwrap_err().contains("unknown variant"));
     }
 }

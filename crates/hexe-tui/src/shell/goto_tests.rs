@@ -6,7 +6,6 @@
 //! new-tab key while one is bound.
 
 use super::quick_menu::{QuickKind, ShellCmd};
-use super::Shell;
 use crate::action::{Action, RitualCmd};
 use crate::app::{AppState, Overlay};
 use crate::hit::HitTarget;
@@ -53,7 +52,7 @@ fn recast_state(app: &App) -> (usize, Option<u64>, Option<usize>) {
     )
 }
 
-fn app_on(shell: Shell, extra: &str) -> App {
+fn app_on(extra: &str) -> App {
     let mut km = match Keymap::defaults() {
         Ok(k) => k,
         Err(e) => panic!("{e}"),
@@ -68,18 +67,15 @@ fn app_on(shell: Shell, extra: &str) -> App {
         }
     }
     let mut app = App::with_state(AppState::new(km), 120, 40);
-    match shell {
-        Shell::Lens => app.lens(),
-        Shell::Classic => app.classic(),
-    };
+    app.lens();
     app.settle();
     app
 }
 
 /// Two Recast tabs, the first active with its cursor moved off the end;
 /// two Ritual tabs, the first active on Payloads; then Traffic (Proxy).
-fn two_tabs_each(shell: Shell) -> App {
-    let mut app = app_on(shell, "");
+fn two_tabs_each() -> App {
+    let mut app = app_on("");
     app.act(Action::SwitchToRecast)
         .act(Action::RecastNewTab)
         .act(Action::RecastNewTab)
@@ -103,72 +99,64 @@ const RITUAL_BEFORE: (usize, usize, RitualView) = (2, 0, RitualView::Payloads);
 
 #[test]
 fn the_setup_is_what_the_tests_assume() {
-    for shell in [Shell::Classic, Shell::Lens] {
-        let app = two_tabs_each(shell);
-        assert_eq!(recast_state(&app), RECAST_BEFORE, "{shell:?}");
-        assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{shell:?}");
-    }
+    let app = two_tabs_each();
+    assert_eq!(recast_state(&app), RECAST_BEFORE);
+    assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE);
 }
 
 #[test]
 fn go_r_and_go_i_keep_the_tabs_the_active_tab_cursor_and_view() {
-    for shell in [Shell::Classic, Shell::Lens] {
-        let mut app = two_tabs_each(shell);
-        app.keys("ctrl+g r").settle();
-        assert_eq!(app.active(), ToolId::Recast, "{shell:?}");
-        assert_eq!(recast_state(&app), RECAST_BEFORE, "{shell:?}");
-        app.act(Action::SelectTab(ToolId::Proxy.tab()));
-        app.keys("ctrl+g i").settle();
-        assert_eq!(app.active(), ToolId::Ritual, "{shell:?}");
-        assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{shell:?}");
-        assert_eq!(recast_state(&app), RECAST_BEFORE, "{shell:?}");
-    }
+    let mut app = two_tabs_each();
+    app.keys("ctrl+g r").settle();
+    assert_eq!(app.active(), ToolId::Recast);
+    assert_eq!(recast_state(&app), RECAST_BEFORE);
+    app.act(Action::SelectTab(ToolId::Proxy.tab()));
+    app.keys("ctrl+g i").settle();
+    assert_eq!(app.active(), ToolId::Ritual);
+    assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE);
+    assert_eq!(recast_state(&app), RECAST_BEFORE);
 }
 
 #[test]
 fn a_click_on_the_go_row_keeps_them_too() {
-    for shell in [Shell::Classic, Shell::Lens] {
-        let mut app = two_tabs_each(shell);
-        app.keys("ctrl+g").settle();
-        let at = app.find(|t| *t == HitTarget::Button(Box::new(Action::SwitchToRecast)));
-        app.click(at.0, at.1).settle();
-        assert_eq!(app.active(), ToolId::Recast, "{shell:?}");
-        assert_eq!(recast_state(&app), RECAST_BEFORE, "{shell:?}");
-        app.act(Action::SelectTab(ToolId::Proxy.tab()));
-        app.keys("ctrl+g").settle();
-        let ritual_row = Action::SelectTab(ToolId::Ritual.tab());
-        let at = app.find(|t| *t == HitTarget::Button(Box::new(ritual_row.clone())));
-        app.click(at.0, at.1).settle();
-        assert_eq!(app.active(), ToolId::Ritual, "{shell:?}");
-        assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{shell:?}");
-    }
+    let mut app = two_tabs_each();
+    app.keys("ctrl+g").settle();
+    let at = app.find(|t| *t == HitTarget::Button(Box::new(Action::SwitchToRecast)));
+    app.click(at.0, at.1).settle();
+    assert_eq!(app.active(), ToolId::Recast);
+    assert_eq!(recast_state(&app), RECAST_BEFORE);
+    app.act(Action::SelectTab(ToolId::Proxy.tab()));
+    app.keys("ctrl+g").settle();
+    let ritual_row = Action::SelectTab(ToolId::Ritual.tab());
+    let at = app.find(|t| *t == HitTarget::Button(Box::new(ritual_row.clone())));
+    app.click(at.0, at.1).settle();
+    assert_eq!(app.active(), ToolId::Ritual);
+    assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE);
 }
 
 #[test]
 fn with_no_tab_go_shows_the_empty_state_and_names_the_new_tab_key() {
-    for shell in [Shell::Classic, Shell::Lens] {
-        let mut app = app_on(shell, "");
-        app.keys("ctrl+g r").settle();
-        assert_eq!(app.active(), ToolId::Recast, "{shell:?}");
-        assert_eq!(recast(&app).set().tabs().len(), 0, "{shell:?}");
-        // The shared Bench empty state, with the live create key.
-        let screen = app.screen();
-        assert!(screen.contains("Recast is empty"), "{screen}");
-        assert!(screen.contains("^N new request"), "{screen}");
-        app.keys("ctrl+g i").settle();
-        assert_eq!(app.active(), ToolId::Ritual, "{shell:?}");
-        assert_eq!(ritual(&app).nav_state().0, 0, "{shell:?}");
-        let screen = app.screen();
-        assert!(screen.contains("Ritual is empty"), "{screen}");
-        assert!(screen.contains("^N new attack"), "{screen}");
-        assert_eq!(recast(&app).set().tabs().len(), 0, "{shell:?}");
-    }
+    let mut app = app_on("");
+    app.keys("ctrl+g r").settle();
+    assert_eq!(app.active(), ToolId::Recast);
+    assert_eq!(recast(&app).set().tabs().len(), 0);
+    // The shared Bench empty state, with the live create key.
+    let screen = app.screen();
+    assert!(screen.contains("Recast is empty"), "{screen}");
+    assert!(screen.contains("^N new request"), "{screen}");
+    app.keys("ctrl+g i").settle();
+    assert_eq!(app.active(), ToolId::Ritual);
+    assert_eq!(ritual(&app).nav_state().0, 0);
+    let screen = app.screen();
+    assert!(screen.contains("Ritual is empty"), "{screen}");
+    assert!(screen.contains("^N new attack"), "{screen}");
+    assert_eq!(recast(&app).set().tabs().len(), 0);
 }
 
 #[test]
 fn an_unbound_new_tab_action_drops_its_empty_state_line() {
     let extra = "[recast]\n\"recast.tab_new\" = []\n[ritual]\n\"ritual.tab_new\" = []\n";
-    let mut app = app_on(Shell::Classic, extra);
+    let mut app = app_on(extra);
     app.act(Action::SwitchToRecast).settle();
     // The shared Bench empty state drops the unbound action's hint.
     let screen = app.screen();
@@ -184,7 +172,7 @@ fn an_unbound_new_tab_action_drops_its_empty_state_line() {
 
 #[test]
 fn tab_new_and_go_new_each_make_exactly_one_tab() {
-    let mut app = app_on(Shell::Classic, "");
+    let mut app = app_on("");
     app.act(Action::SwitchToRecast).act(Action::RecastNewTab);
     assert_eq!(recast(&app).set().tabs().len(), 1);
     app.act(Action::SelectTab(ToolId::Proxy.tab()))
@@ -202,17 +190,8 @@ fn tab_new_and_go_new_each_make_exactly_one_tab() {
 }
 
 #[test]
-fn tab_click_tab_select_and_next_prev_keep_them() {
-    let mut app = two_tabs_each(Shell::Classic);
-    // The tab bar (classic shell).
-    let at = app.find(|t| *t == HitTarget::Tab(ToolId::Recast.tab()));
-    app.click(at.0, at.1).settle();
-    assert_eq!(app.active(), ToolId::Recast);
-    assert_eq!(recast_state(&app), RECAST_BEFORE);
-    let at = app.find(|t| *t == HitTarget::Tab(ToolId::Ritual.tab()));
-    app.click(at.0, at.1).settle();
-    assert_eq!(app.active(), ToolId::Ritual);
-    assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE);
+fn tab_select_and_next_prev_keep_them() {
+    let mut app = two_tabs_each();
     // `tab.select.N`.
     app.act(Action::SelectTab(ToolId::Proxy.tab()))
         .act(Action::SelectTab(ToolId::Recast.tab()))
@@ -239,24 +218,93 @@ fn no_go_menu_row_changes_recast_or_ritual_tabs() {
             Action::Tutorial(_) | Action::ExampleOpen | Action::ExampleClose
         )
     };
-    for shell in [Shell::Classic, Shell::Lens] {
-        let rows = two_tabs_each(shell).state.quick_rows(QuickKind::Go).rows;
-        assert!(rows.len() > 10, "{shell:?}: {} rows", rows.len());
-        for row in rows.iter().filter(|r| !learn(&r.action)) {
-            let mut app = two_tabs_each(shell);
-            let Some(key) = row.key else {
-                panic!("{shell:?}: {} has no letter", row.name);
-            };
-            app.keys("ctrl+g").key(key).settle();
-            if let Some(Overlay::Quick(_)) = &app.state.overlay {
-                panic!("{shell:?}: {} left the menu open", row.name);
-            }
-            let r = recast(&app);
-            assert_eq!(r.set().tabs().len(), 2, "{shell:?}: {}", row.name);
-            assert_eq!(ritual(&app).nav_state().0, 2, "{shell:?}: {}", row.name);
-            // Every row, the Bench rows too, leaves the active tabs and view.
-            assert_eq!(r.set().active_id().map(|t| t.0), Some(1), "{}", row.name);
-            assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{}", row.name);
+    let rows = two_tabs_each().state.quick_rows(QuickKind::Go).rows;
+    assert!(rows.len() > 10, "{} rows", rows.len());
+    for row in rows.iter().filter(|r| !learn(&r.action)) {
+        let mut app = two_tabs_each();
+        let Some(key) = row.key else {
+            panic!("{} has no letter", row.name);
+        };
+        app.keys("ctrl+g").key(key).settle();
+        if let Some(Overlay::Quick(_)) = &app.state.overlay {
+            panic!("{} left the menu open", row.name);
+        }
+        let r = recast(&app);
+        assert_eq!(r.set().tabs().len(), 2, "{}", row.name);
+        assert_eq!(ritual(&app).nav_state().0, 2, "{}", row.name);
+        // Every row, the Bench rows too, leaves the active tabs and view.
+        assert_eq!(r.set().active_id().map(|t| t.0), Some(1), "{}", row.name);
+        assert_eq!(ritual(&app).nav_state(), RITUAL_BEFORE, "{}", row.name);
+    }
+}
+
+/// QA-2767: the navigation menu draws a Dashboard row (its `d`, the
+/// letter the keymap declares for it) and the Space menu names it; the
+/// help lists no navigation-menu letter of a row the menu does not draw,
+/// and no title keeps the old `(tool N)`.
+#[test]
+fn the_dashboard_has_menu_rows_and_help_lists_only_drawn_letters() {
+    let mut app = app_on("");
+    app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
+    app.keys("ctrl+g").settle();
+    let screen = app.screen();
+    assert!(screen.contains("Dashboard"), "{screen}");
+    app.keys("d").settle();
+    assert_eq!(app.active(), ToolId::Dashboard);
+    assert!(
+        app.state.overlay.is_none(),
+        "the row ran and closed the menu"
+    );
+    app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
+    app.keys("space").settle();
+    assert!(app.screen().contains("dashboard"), "{}", app.screen());
+    app.keys("esc").settle();
+    // The help, as the app builds it: under `Go to menu`, every listed
+    // action is a row the menu draws.
+    let drawn: Vec<(
+        crate::keymap::Context,
+        std::collections::HashSet<&'static str>,
+    )> = app.state.quick_menu_ids();
+    let groups = crate::help::groups(&app.state.help_source());
+    for ctx in [
+        crate::keymap::Context::GoMenu,
+        crate::keymap::Context::Leader,
+    ] {
+        let ids = drawn
+            .iter()
+            .find(|(c, _)| *c == ctx)
+            .map(|(_, ids)| ids.clone())
+            .unwrap_or_default();
+        let Some(g) = groups.iter().find(|g| g.title == ctx.title()) else {
+            panic!("no {} group", ctx.title());
+        };
+        for row in &g.rows {
+            assert!(!row.title.contains("(tool "), "{}", row.title);
+            let listed = crate::action::Action::all()
+                .iter()
+                .filter(|a| a.title() == row.title)
+                .any(|a| ids.contains(a.id()));
+            assert!(
+                listed
+                    || row.title.starts_with("Move")
+                    || row.title.contains("column")
+                    || row.title == "Open Space menu",
+                "{}: {} is not a drawn row",
+                ctx.title(),
+                row.title
+            );
         }
     }
+    // The Go menu letters that ran nothing before (Proxy `p`, Logger `g`)
+    // are no longer listed there.
+    let go = groups
+        .iter()
+        .find(|g| g.title == crate::keymap::Context::GoMenu.title())
+        .map(|g| g.rows.iter().map(|r| r.title.clone()).collect::<Vec<_>>())
+        .unwrap_or_default();
+    assert!(go.iter().any(|t| t == "Go to Dashboard"), "{go:?}");
+    assert!(
+        !go.iter().any(|t| t == "Go to Proxy" || t == "Go to Logger"),
+        "{go:?}"
+    );
 }

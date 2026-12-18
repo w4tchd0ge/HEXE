@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
+assertion_line: 844
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE thinks this is kitty. Is that right? This only      ┃
+┃ picks which keys and pictures to show first.             ┃
+┃▸ kitty            (detected · KITTY_WINDOW_ID)           █
+┃  WezTerm                                                 █
+┃  Ghostty                                                 │
+┃  Alacritty                                               │
+┃  foot                                                    │
+┃                                                          ┃
+┃ Also inside:  [x] tmux   [ ] zellij   [ ] screen         ┃
+┃ This sets: modified keys · kitty pictures · truecolor    ┃
+┃ tmux may hide some keys and pictures                     ┃
+┃ [ Use this ]  [ Skip ]                                   ┃
+┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━━ ↓ 8 more ┛
+ Terminal │ first start │ Intercept off       Esc keep auto

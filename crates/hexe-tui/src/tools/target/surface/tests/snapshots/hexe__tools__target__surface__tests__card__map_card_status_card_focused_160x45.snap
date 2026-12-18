@@ -3,4 +3,4 @@ source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 assertion_line: 1199
 expression: status_line(&a)
 ---
- Map › shop.acme.test │ Intercept off          Enter open · F8 mode · Esc back · t traffic · . pivot · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Map › shop.acme.test │ Intercept off          Enter open · Esc back · t traffic · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

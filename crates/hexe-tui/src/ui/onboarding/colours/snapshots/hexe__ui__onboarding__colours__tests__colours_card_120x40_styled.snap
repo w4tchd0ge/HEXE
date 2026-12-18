@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+assertion_line: 67
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -7,7 +8,7 @@ expression: app.styled()
  Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx scope ● assets │
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-26 key@surface b | 26-48 text_muted@surface | 48-56 key@surface br | 56-57 @surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
-    · 57-59 border | 60-67 text | 68-120 border
+    · 57-59 border | 60-67 text_muted | 68-120 border
                                                          │
     · 57-58 border
                                                          │
@@ -23,9 +24,9 @@ expression: app.styled()
                                                          │
     · 57-58 border
                                                          │                      No request selected
-    · 57-58 border | 80-99 text b
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ry
-    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface | 100-102 text_muted
+    · 57-58 border | 80-99 text_muted b
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface
                     ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual
     · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface | 100-103 text_muted
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃
@@ -61,9 +62,9 @@ expression: app.styled()
                                                          │
     · 57-58 border
                                                          │                     No response selected
-    · 57-58 border | 79-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
+    · 57-58 border | 79-99 text_muted b
+                                                         │                     Select one in Traffic
+    · 57-58 border | 79-100 text_muted
                                                          │
     · 57-58 border
                                                          │

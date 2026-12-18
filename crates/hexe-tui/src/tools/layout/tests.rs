@@ -7,9 +7,10 @@ use ratatui::layout::{Constraint, Layout, Rect};
 
 use super::grammar::{parse, TreeError};
 use super::*;
+use crate::shell::Geometry;
 
 /// The pre-PL1 `PaneSet::rects_in` (the oracle).
-fn old_rects(axis: Orientation, pcts: &[u16], area: Rect, shell: Shell) -> Vec<Rect> {
+fn old_rects(axis: Orientation, pcts: &[u16], area: Rect, shell: Geometry) -> Vec<Rect> {
     let rows = axis == Orientation::Rows || area.width < STACK_BELOW;
     let c: Vec<Constraint> = pcts.iter().map(|p| Constraint::Percentage(*p)).collect();
     let mut r = if rows {
@@ -26,7 +27,7 @@ fn old_rects(axis: Orientation, pcts: &[u16], area: Rect, shell: Shell) -> Vec<R
 }
 
 /// The pre-PL1 `PaneSet::gutters_in` (the oracle).
-fn old_gutters(axis: Orientation, pcts: &[u16], area: Rect, shell: Shell) -> Vec<(usize, Rect)> {
+fn old_gutters(axis: Orientation, pcts: &[u16], area: Rect, shell: Geometry) -> Vec<(usize, Rect)> {
     let rects = old_rects(axis, pcts, area, shell);
     let rows = axis == Orientation::Rows || area.width < STACK_BELOW;
     let mut out = Vec::new();
@@ -48,7 +49,7 @@ fn old_gutters(axis: Orientation, pcts: &[u16], area: Rect, shell: Shell) -> Vec
     out
 }
 
-const SHELLS: [Shell; 2] = [Shell::Classic, Shell::Lens];
+const SHELLS: [Geometry; 2] = [Geometry::Flush, Geometry::Drawn];
 const AXES: [Orientation; 2] = [Orientation::Cols, Orientation::Rows];
 
 #[test]
@@ -151,13 +152,13 @@ fn scanner() -> LayoutTree {
 #[test]
 fn nested_boundaries_number_in_pre_order() {
     let tree = scanner();
-    let f = tree.fit(Rect::new(0, 0, 100, 30), Shell::Classic);
+    let f = tree.fit(Rect::new(0, 0, 100, 30), Geometry::Flush);
     let b: Vec<usize> = f.gutters.iter().map(|g| g.boundary).collect();
     assert_eq!(b, vec![0, 1]);
     assert!(f.gutters[0].horizontal);
     assert!(!f.gutters[1].horizontal);
     // Narrow: the inner split stacks and its gutter turns horizontal.
-    let f = tree.fit(Rect::new(0, 0, 60, 30), Shell::Classic);
+    let f = tree.fit(Rect::new(0, 0, 60, 30), Geometry::Flush);
     assert!(f.gutters.iter().all(|g| g.horizontal));
     assert_eq!(tree.pane_boundary(2), Some((0, -1)));
     assert_eq!(tree.pane_boundary(1), Some((1, -1)));
@@ -170,11 +171,11 @@ fn content_fit_split_resizes_from_its_shares_on_screen() {
     let area = Rect::new(0, 0, 130, 30);
     // 50 % at ≥120 columns; a 13-cell drag is 10 %.
     assert!(tree.resize(1, 13, area));
-    let f = tree.fit(area, Shell::Classic);
+    let f = tree.fit(area, Geometry::Flush);
     assert_eq!(f.rects[0].width, 78);
     // Reset follows the width again (no override kept).
     assert!(tree.reset(1));
-    assert_eq!(tree.fit(area, Shell::Classic).rects[0].width, 65);
+    assert_eq!(tree.fit(area, Geometry::Flush).rects[0].width, 65);
 }
 
 #[test]
@@ -187,7 +188,7 @@ fn fixed_splits_record_no_gutter_and_take_no_resize() {
         .pct(&[50, 50]),
     ));
     let area = Rect::new(0, 0, 100, 30);
-    let f = tree.fit(area, Shell::Classic);
+    let f = tree.fit(area, Geometry::Flush);
     assert_eq!(f.gutter_rects().len(), 1);
     assert!(!tree.resize(1, 5, area));
     assert!(!tree.turn(1));
@@ -200,7 +201,7 @@ fn decks_show_one_member_and_hide_the_rest() {
     let tree = LayoutTree::new(Node::split(
         SplitNode::cols(vec![Node::pane(0), Node::deck(vec![1, 2])]).pct(&[50, 50]),
     ));
-    let f = tree.fit(Rect::new(0, 0, 100, 20), Shell::Classic);
+    let f = tree.fit(Rect::new(0, 0, 100, 20), Geometry::Flush);
     assert_eq!(f.rects[1], Rect::new(50, 0, 50, 20));
     assert_eq!(f.rects[2].area(), 0);
 }
@@ -326,7 +327,7 @@ proptest! {
         let mut tree = scanner();
         for (b, d) in steps {
             tree.resize(b, d, area);
-            let f = tree.fit(area, Shell::Lens);
+            let f = tree.fit(area, Geometry::Drawn);
             prop_assert_eq!(f.rects.len(), 3);
             for s in &f.splits {
                 let sum: u32 = s.children.iter().map(|r| u32::from(
@@ -348,7 +349,7 @@ proptest! {
 }
 
 /// The pre-PL1 Scanner `pane_rects` (the oracle for the migrated tree).
-fn old_scanner(area: Rect, shell: Shell) -> Vec<Rect> {
+fn old_scanner(area: Rect, shell: Geometry) -> Vec<Rect> {
     let rows =
         Layout::vertical([Constraint::Percentage(60), Constraint::Percentage(40)]).split(area);
     let (top, detail) = (rows[0], rows[1]);
@@ -375,7 +376,7 @@ fn old_scanner(area: Rect, shell: Shell) -> Vec<Rect> {
 }
 
 /// The pre-PL1 Canary `pane_rects` (the oracle for the migrated tree).
-fn old_canary(area: Rect, shell: Shell) -> Vec<Rect> {
+fn old_canary(area: Rect, shell: Geometry) -> Vec<Rect> {
     let rows =
         Layout::vertical([Constraint::Percentage(62), Constraint::Percentage(38)]).split(area);
     let (top, detail) = (rows[0], rows[1]);
@@ -435,7 +436,7 @@ fn nested_trees_match_the_old_hand_layouts_at_every_size() {
 fn a_turned_root_lays_its_children_side_by_side_from_80_columns() {
     let mut c = canary();
     assert!(c.turn(0));
-    let f = c.fit(Rect::new(0, 0, 200, 40), Shell::Lens);
+    let f = c.fit(Rect::new(0, 0, 200, 40), Geometry::Drawn);
     // Detail beside the top row (62 % of 200), the lens `│` before it.
     assert_eq!(f.rects[3].x, 125);
     assert_eq!(f.rects[3].height, 40);

@@ -6,15 +6,15 @@ expression: app.screen()
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surf┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   3 hosts 
    Host, se┃                                                        ┃tatus Sev. 
-▸  ▶ www.ex┃  Active action on www.example:443/tcp.                 ┃           
-   ▶ 192.0.┃  This exact command runs:                              ┃           
-   ▶ intern┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃           
-           ┃    share/seclists/Discovery/Web-Content/common.txt     ┃           
-           ┃    -ac -t 40 -rate 100 -of json -o                     ┃           
-           ┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃           
-           ┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
-           ┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
-           ┃  it starts                                             ┃           
+   ▼ Open P┃  Active action on www.example:443/tcp.                 ┃           
+   ▼ www.ex┃  This exact command runs:                              ┃           
+       22 s┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃           
+▸      443 ┃    share/seclists/Discovery/Web-Content/common.txt     ┃           
+   ▼ 192.0.┃    -ac -t 40 -rate 100 -of json -o                     ┃           
+       25 s┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃           
+       53/u┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
+   ▼ No Ope┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
+   ▶ intern┃  it starts                                             ┃           
            ┃                                                        ┃           
            ┃  [ ] Record hits live through a private recorder · L   ┃           
            ┃  [ ] Don't ask again for this action in this project   ┃           

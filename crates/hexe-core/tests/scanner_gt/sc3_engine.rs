@@ -50,6 +50,7 @@ fn interaction(id: &PayloadId, kind: InteractionKind, offset_secs: i64, n: u32) 
         payload_id: id.clone(),
         custom_data: None,
         server: Some(OastSide::location()),
+        provider: None,
     }
 }
 

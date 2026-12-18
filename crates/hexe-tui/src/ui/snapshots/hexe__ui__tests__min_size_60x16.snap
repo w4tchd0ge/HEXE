@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 131
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -17,4 +18,4 @@ expression: screen
                                                             
                                                             
                                                             
- HTTP history │ Intercept off           / filter · ^G go to
+ HTTP history │ Intercept off       ^T intercept · ^G go to

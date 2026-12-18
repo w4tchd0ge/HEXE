@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l11.rs
-assertion_line: 484
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
-                 │   Host, service, path                        Req Status Sev. │                                                                                                                       
-  Traffic      – │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…        ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
-  Held         0 │   ▶ 192.0.2.20  25 smtp · 53/udp domain             ┃                                                        ┃                                                                       
-▸ Map          3 │   ▶ internal.example                                ┃  Active action on www.example:443/tcp.                 ┃                                                                       
-  Findings     – │                                                     ┃  Session: #1234 GET /account                           ┃                                                                       
-  Signals      0 │                                                     ┃  Cookie, Authorization sent to www.example with every  ┃                                                                       
-  Jobs         0 │                                                     ┃  request                                               ┃                                                                       
-                 │                                                     ┃  This exact command runs:                              ┃                                                                       
-                 │                                                     ┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃                                                                       
-  Bench          │                                                     ┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃                                                                       
+ ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ 443 https on www.example                                                                                      service 
+                 │   No rules · all in scope                    Req Status Sev. │                                                                                                                       
+  Traffic      – │   ▼ Open Ports Identified  2 hosts                  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
+  Held         0 │   ▼ www.example  192.0.2.10                         ┃                                                        ┃                                                                       
+▸ Map          3 │       22 ssh  OpenSSH 9.7p1                         ┃  Active action on www.example:443/tcp.                 ┃                                                                       
+  Findings     – │▸      443 https  nginx 1.24.0 · not browsed…        ┃  Session: #1234 GET /account                           ┃                                                                       
+  Signals      0 │   ▼ 192.0.2.20                                      ┃  Cookie, Authorization sent to www.example with every  ┃                                                                       
+  Jobs         0 │       25 smtp  Postfix smtpd                        ┃  request                                               ┃                                                                       
+                 │       53/udp domain                                 ┃  This exact command runs:                              ┃                                                                       
+                 │   ▼ No Open Ports Identified  1 host                ┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃                                                                       
+  Bench          │   ▶ internal.example                                ┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃                                                                       
   Recast       0 │                                                     ┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃                                                                       
   Ritual       0 │                                                     ┃    -request-proto https -replay-proxy '«live           ┃                                                                       
   Scanner      0 │                                                     ┃    recorder»'                                          ┃                                                                       

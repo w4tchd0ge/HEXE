@@ -1,38 +1,38 @@
 ---
 source: crates/hexe-tui/src/ui/hover_tests.rs
-assertion_line: 120
+assertion_line: 122
 expression: "hovered(&mut app, at, &[sel.1, at.1], true)"
 ---
 before
 truecolor:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 border_focus | 2-5 accent@selection b | 5-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 ok@selection | 56-98 selection_fg@selection | 99-100 border_focus
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-80 text | 83-98 text_muted | 99-100 border_focus
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 accent@selection b | 3-6 selection_fg@selection | 6-13 selection_fg@selection b | 13-37 selection_fg@selection | 37-46 text_muted@selection | 46-51 ok@selection b | 51-55 selection_fg@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 3-5 text_muted | 6-9 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text_muted
 16 colours:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 border_focus | 2-5 text br | 5-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-80 text | 83-98 text_muted | 99-100 border_focus
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 text br | 3-6 text r | 6-13 text br | 13-46 text r | 46-51 text br | 51-55 text r | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 3-5 text_muted | 6-9 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text_muted
 no colour:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 default | 2-5 default br | 5-21 default r | 21-28 default br | 28-98 default r | 99-100 default
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-20 default | 21-24 default b | 28-100 default
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 default br | 3-6 default r | 6-13 default br | 13-46 default r | 46-51 default br | 51-55 default r | 56-82 default
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-60 default
 
-hovered at (2, 9)
+hovered at (0, 7)
 truecolor:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 border_focus | 2-5 accent@selection b | 5-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 ok@selection | 56-98 selection_fg@selection | 99-100 border_focus
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-1 border_focus | 2-5 @hover | 5-8 text_muted@hover | 8-21 text@hover | 21-28 text@hover b | 28-47 text@hover | 47-56 info@hover | 56-83 text@hover | 83-98 text_muted@hover | 99-100 border_focus
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 accent@selection b | 3-6 selection_fg@selection | 6-13 selection_fg@selection b | 13-37 selection_fg@selection | 37-46 text_muted@selection | 46-51 ok@selection b | 51-55 selection_fg@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 0-3 @hover | 3-6 text_muted@hover | 6-13 text@hover b | 13-36 text@hover | 36-46 text_muted@hover | 46-51 info@hover b | 51-56 text@hover | 56-57 border | 59-60 text_muted
 16 colours:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 border_focus | 2-5 text br | 5-21 text r | 21-28 text br | 28-98 text r | 99-100 border_focus
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-1 border_focus | 5-7 text_muted u | 8-20 text u | 21-24 text bu | 28-46 text u | 47-50 info u | 56-80 text u | 83-98 text_muted u | 99-100 border_focus
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 text br | 3-6 text r | 6-13 text br | 13-46 text r | 46-51 text br | 51-55 text r | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 3-5 text_muted u | 6-9 text bu | 13-36 text u | 36-45 text_muted u | 46-49 info bu | 51-55 text u | 56-57 border | 59-60 text_muted
 no colour:
- 6| ┃ ▸  19 www.example… GET    /search?q=hexe     200      1703 html   Page 19        22:13:39   49ms ┃
-    · 0-1 default | 2-5 default br | 5-21 default r | 21-28 default br | 28-98 default r | 99-100 default
- 9| ┃    16 www.example… GET    /login?next=/acco… 302      1592 html              ✓   22:13:36   46ms ┃
-    · 0-1 default | 5-20 default u | 21-24 default bu | 28-98 default u | 99-100 default
+ 4| ▸  19 GET    www.example.com  /search?q=hexe  200  1703 │  2 Host: www.example.com
+    · 0-3 default br | 3-6 default r | 6-13 default br | 13-46 default r | 46-51 default br | 51-55 default r | 56-82 default
+ 7|    16 GET    www.example.com  /login?next=/a… 302  1592 │  5
+    · 3-5 default u | 6-9 default bu | 13-45 default u | 46-49 default bu | 51-55 default u | 56-60 default

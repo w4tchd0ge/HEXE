@@ -1,6 +1,6 @@
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    [0m
 [1;7m Recast [0m▾[0m[1;4m 1 POST /api/v1/cart [0m to http://127.0.0.1:9000                                                                 [0m
- [0m[1;7m[ Cast ][0m                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] [0m
+ [0m[1;7m[ Cast ][0m  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] [0m
 ━[0m[1m ▸ Request[0m · 245 B[0m[1m [0m· 10 + 12 points ━━━━━ brief [0m[1;4m raw [0m hex ━│─ Response ────────────────────────────────────────────────[0m
   1 [0m[1mPOST[0m /[0m[4mapi[0m/[0m[4mv1[0m/[0m[4;7mcart[0m HTTP/1.1                              │                                                           [0m
   2 Host: [0m[4m127.0.0.1:9000[0m                                    │                                                           [0m

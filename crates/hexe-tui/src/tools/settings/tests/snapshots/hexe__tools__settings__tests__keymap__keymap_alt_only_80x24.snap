@@ -3,27 +3,27 @@ source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
 assertion_line: 690
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Context               ‹ Recast ›   [recast] · inherit… ┃
-│   Scope          │┃   Search                "recast.template_change" · 1 ma… ┃
-│   Browser        │┃   Default keys · no keymap.toml yet, your first change c…┃
-│   Display        │┃                                                          ┃
-│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
-│   Clipboard      │┃ ▸ Change request tem…   [Alt+T] + add                    ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃   [ Show keyboard shortcuts ]                            ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│ ▸ Keymap         │┃ [recast] "recast.template_change" ───────────────────────┃
-│ ── read-only ──  │┃ Change request template · Alt-only: unreliable on macOS …┃
-│   Editors        │┃ Default Alt+T · not in keymap.toml                       ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off     Enter change · Del remove · / search · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│   Context               ‹ Recast ›   [recast] · inherits… 
+   Scope           █│   Search                "recast.template_change" · 1 mat… 
+   Browser         █│   Default keys · no keymap.toml yet, your first change cr…
+   Display         █│                                                           
+   Mouse           █│   Bound here ────────────────────────────────────────     
+   Clipboard       █│ ▸ Change request tem…   [Alt+T] + add                     
+   Render          █│                                                           
+   Oracle          █│   [ Show keyboard shortcuts ]                             
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+ ▸ Keymap           │ [recast] "recast.template_change" ────────────────────────
+ ── read-only ──    │ Change request template · Alt-only: unreliable on macOS a…
+   Editors          │ Default Alt+T · not in keymap.toml                        
+ Settings │ Intercept off   Enter change · Del remove · ^P palette · M-; menu

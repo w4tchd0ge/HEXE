@@ -54,5 +54,5 @@ expression: app.styled_at(depth)
 
 
 
- Tier 1 read-only · local │ Intercept off        Enter open · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-49 text_muted@surface | 49-55 key@surface b | 55-60 text@surface | 60-62 border@surface | 62-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Tier 1 read-only · local │ Intercept off   Enter open · M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-26 text@surface | 26-44 text_muted@surface | 44-50 key@surface b | 50-55 text@surface | 55-57 border@surface | 57-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

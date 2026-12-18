@@ -487,6 +487,60 @@ async fn a_history_delete_or_clear_rebuilds_the_world_as_a_fresh_build() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// Playtest J1: traffic removed from the Map leaves the world too (the
+/// Graph view and the world-backed cards read it), the other hosts stay,
+/// a fresh build agrees, and the undo brings the host back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn traffic_removed_from_the_map_leaves_the_world_until_the_undo() {
+    let rig = RealEngine::start().await;
+    let handle = rig.engine.handle();
+    let history = handle.inner.history.clone().unwrap();
+    let assets = handle.inner.assets.clone().unwrap();
+    let inserted = history.insert(traffic(40)).await.unwrap();
+    settle(&handle).await;
+    let shared = world_of(&handle);
+    assert!(shared.read(|world, _| host_id(world, "api.other.test").is_some()));
+
+    let cut = inserted.iter().map(|s| s.id.0).max().unwrap();
+    let removal = assets
+        .remove(
+            vec![hexe_core::assets::RemoveTarget::Host {
+                asset: None,
+                names: vec!["api.other.test".to_owned()],
+            }],
+            cut,
+        )
+        .await
+        .unwrap();
+    assert!(removal.rules > 0, "{removal:?}");
+    wait_world(&handle, "the removed host gone", |world, coverage| {
+        current(&handle, coverage) && host_id(world, "api.other.test").is_none()
+    })
+    .await;
+    assert!(
+        shared.read(|world, _| host_id(world, "shop.example").is_some()),
+        "only the removed host goes"
+    );
+    let fresh = fresh_build(&handle).await;
+    assert!(fresh.read(|world, _| host_id(world, "api.other.test").is_none()));
+    assert_eq!(
+        shared.read(|w, _| feed::fingerprint(w)),
+        fresh.read(|w, _| feed::fingerprint(w))
+    );
+
+    // The undo lifts the rule: the stored traffic is folded in again.
+    assets
+        .restore_removed()
+        .await
+        .unwrap()
+        .expect("a removal to undo");
+    wait_world(&handle, "the host back", |world, coverage| {
+        current(&handle, coverage) && host_id(world, "api.other.test").is_some()
+    })
+    .await;
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
 // ---- lifetime --------------------------------------------------------------
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

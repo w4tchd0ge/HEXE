@@ -269,6 +269,17 @@ pub fn render(
         block = block.title_bottom(Line::styled(cue, theme.muted()).alignment(Alignment::Right));
     }
     frame.render_widget(block, rect);
+    // A3: the list's scroll bar, on the right border beside it.
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        list,
+        0,
+        TerminalId::ALL.len(),
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 
     for (n, line) in intro.iter().enumerate() {
         let y = content.y + u16::try_from(n).unwrap_or(0);

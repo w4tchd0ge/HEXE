@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1636
 expression: "draw_tool(&r, 120, 40)"
 ---
                                                                                                                         
- [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+ [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B ─── raw  render ─
   1 POST /api/login HTTP/1.1                                                        │  1 HTTP/1.1 200 OK                
   2 Host: shop.test                                                                 │  2 Content-Type: application/json 

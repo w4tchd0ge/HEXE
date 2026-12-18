@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1577
+assertion_line: 1714
 expression: "app.styled_at(Depth::C16)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-100 text@surface
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-24 key@surface b | 24-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-61 text@surface b | 61-63 border@surface | 63-69 text_muted@surface | 69-71 border@surface | 71-100 text_muted@surface
-    # Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
-    · 4-55 text_muted b | 56-58 border | 59-66 text | 67-74 text_muted | 75-82 border | 83-88 text_muted | 90-93 text bu | 95-98 text_muted | 99-100 border
+   #▲ Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
+    · 3-5 text b | 6-55 text_muted b | 56-58 border | 59-66 text | 67-74 text_muted | 75-82 border | 83-88 text_muted | 90-93 text bu | 95-98 text_muted | 99-100 border
     1 POST   www.example.com  /login?next=/a… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1
     · 4-5 text_muted | 6-10 text b | 13-36 text | 36-45 text_muted | 46-49 info b | 51-55 text | 56-57 border | 59-60 text_muted | 61-64 http.method b | 65-66 plain | 66-69 http.path | 69-70 plain | 70-72 http.path | 72-73 plain | 73-78 http.path | 78-79 plain | 79-81 http.path | 82-90 http.version
 ▸   2 GET    www.example.com  /api/v1/users/… 404  1074 │  2 Host: www.example.com
@@ -61,5 +61,5 @@ expression: "app.styled_at(Depth::C16)"
     · 56-57 border
                                                         │
     · 56-57 border
- 2/20 │ Intercept off         Enter open · F8 mode · ^R recast · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-6 text@surface | 6-30 text_muted@surface | 30-36 key@surface b | 36-41 text@surface | 41-43 border@surface | 43-46 key@surface b | 46-51 text@surface | 51-53 border@surface | 53-56 key@surface b | 56-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface
+ 2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-6 text@surface | 6-27 text_muted@surface | 27-33 key@surface b | 33-38 text@surface | 38-40 border@surface | 40-43 key@surface b | 43-50 text@surface | 50-52 border@surface | 52-56 key@surface b | 56-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface

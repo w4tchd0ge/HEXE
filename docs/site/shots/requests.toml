@@ -1,0 +1,384 @@
+# Scenes for the request tools guides (docs/site/guides/requests/).
+# Render: hexe docs-shots --scenes docs/site/shots/requests.toml --out docs/site/assets/shots
+
+[[scene]]
+name = "req-recast-sent"
+steps = [
+  { keys = "g j j j j j j j j j" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+]
+
+[[scene]]
+name = "req-recast"
+steps = [
+  { keys = "g j j j j j j j j j" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { click = "3,\"coupon\"" },
+  { keys = "delete" },
+  { type = "2" },
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { tick = 6000 },
+]
+
+[[scene]]
+name = "req-recast-tabs"
+steps = [
+  { keys = "g j j j j j j j j j" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { click = "3,\"coupon\"" },
+  { keys = "delete" },
+  { type = "2" },
+  { keys = "ctrl+space" },
+  { wait_for = "2 201" },
+  { tick = 6000 },
+  { keys = "alt+left" },
+  { wait = 300 },
+  { shot = "req-recast-history" },
+  { keys = "alt+right" },
+  { keys = "f2" },
+  { wait = 300 },
+  { shot = "req-recast-rename" },
+  { keys = "ctrl+a" },
+  { type = "cart qty\n" },
+  { keys = "ctrl+r" },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "req-recast-tabs" },
+  { keys = "shift+f4" },
+  { wait = 300 },
+  { shot = "req-recast-tabmenu" },
+]
+
+# Recast groups: a login and a cart request in one group, cast in order.
+[[scene]]
+name = "req-recast-groups"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j j j" },   # row 4: POST /login
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "k k k k k k k" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { keys = "ctrl+," },
+  { keys = "ctrl+f5" },
+  { wait_for = "Nothing is sent." },
+  { shot = "req-group-new" },
+  { click = "[ Add ]" },
+  { wait = 300 },
+  { keys = "ctrl+." },
+  { keys = "ctrl+f5" },
+  { wait_for = "Nothing is sent." },
+  { click = "[ Add ]" },
+  { wait = 300 },
+  { tick = 6000 },
+  { keys = "shift+f5" },
+  { wait_for = "attempts 1" },
+  { tick = 6000 },
+  { shot = "req-group-cast" },
+  { click = "Group 1 · 2 of 2 ▾" },
+  { wait = 300 },
+  { shot = "req-group-modes" },
+  { keys = "esc" },
+  { keys = "ctrl+f5" },
+  { wait_for = "[ + Capture ]" },
+  { keys = "up" },
+  { click = "[ + Capture ]" },
+  { wait_for = "[ Add capture ]" },
+  { type = "session" },
+  { keys = "tab" },
+  { keys = "right" },
+  { keys = "tab" },
+  { type = "Set-Cookie" },
+  { wait = 200 },
+  { shot = "req-group-capture" },
+]
+
+# Cast Settings: the selection view on the prefs cookie, the options view,
+# and an edit of the decoded value.
+[[scene]]
+name = "req-cast-settings"
+size = [120, 40]
+steps = [
+  { keys = "g j j j j j j j j j" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { click = "eyJ0aGVt", count = 2 },
+  { keys = "shift+f7" },
+  { wait_for = "base64-decode" },
+  { shot = "req-cs-selection" },
+  { click = "opts" },
+  { wait_for = "HTTP version" },
+  { shot = "req-cs-options" },
+  { click = "sel", nth = 1 },
+  { wait_for = "[ Edit decoded ]" },
+  { click = "[ Edit decoded ]" },
+  { wait_for = "encodes back through" },
+  { keys = "ctrl+a" },
+  { type = "{\"theme\":\"dark\"}" },
+  { wait = 200 },
+  { shot = "req-cs-edit" },
+  { click = "[ Apply ]" },
+  { wait_gone = "encodes back through" },
+  { tick = 6000 },
+  { shot = "req-cs-applied" },
+]
+
+# Quick Cast: select a value in Recast, open the menu, run a saved Cast,
+# read the results.
+[[scene]]
+name = "req-quick-cast"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },   # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { click = "hexe&", count = 2 },
+  { keys = "alt+;" },
+  { wait_for = "cast a check" },
+  { shot = "req-qc-1" },
+  { keys = "z" },
+  { wait_for = "Saved Casts" },
+  { keys = "down down down down" },   # Numbers 0-999
+  { shot = "req-qc-2" },
+  { keys = "enter" },
+  { wait_for = "finished", timeout = 60000 },
+  { tick = 6000 },
+  { shot = "req-qc-3" },
+]
+
+# Quick Cast: the New Cast configurator.
+[[scene]]
+name = "req-qc-new"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },   # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { click = "hexe&", count = 2 },
+  { keys = "alt+;" },
+  { wait_for = "cast a check" },
+  { keys = "z" },
+  { wait_for = "Saved Casts" },
+  { click = "New Cast…" },
+  { wait_for = "[ Run ]" },
+  { keys = "ctrl+a" },
+  { type = "Test values" },
+  { keys = "enter" },
+  { keys = "right right right" },
+  { keys = "enter" },
+  { keys = "ctrl+a" },
+  { type = "value-1,value-2,value-3" },
+  { wait = 200 },
+]
+
+# Ritual: one position on the q value, three neutral values, the results.
+[[scene]]
+name = "req-ritual"
+size = [120, 40]
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },   # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "alt+i" },
+  { wait_for = "Sent to Ritual" },
+  { keys = "ctrl+g i" },
+  { wait_for = "No positions yet" },
+  { tick = 6000 },
+  { click = "hexe&", nth = 2, count = 2 },
+  { keys = "ctrl+shift+a" },
+  { wait_for = "1 q URL param" },
+  { tick = 6000 },
+  { shot = "req-ritual-positions" },
+  { keys = "alt+right" },
+  { wait_for = "Payload set" },
+  { keys = "down down" },
+  { paste = "value-1\nvalue-2\nvalue-3" },
+  { wait_for = "3 requests" },
+  { shot = "req-ritual-payloads" },
+  { keys = "ctrl+enter" },
+  { wait_for = "finished", timeout = 30000 },
+  { tick = 6000 },
+  { shot = "req-ritual" },
+]
+
+# Ritual: a Numbers payload set with a prefix rule, run and sorted.
+[[scene]]
+name = "req-ritual-numbers"
+size = [120, 40]
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },   # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "alt+i" },
+  { wait_for = "Sent to Ritual" },
+  { keys = "ctrl+g i" },
+  { wait_for = "No positions yet" },
+  { tick = 6000 },
+  { click = "hexe&", nth = 2, count = 2 },
+  { keys = "ctrl+shift+a" },
+  { wait_for = "1 q URL param" },
+  { tick = 6000 },
+  { keys = "alt+right" },
+  { wait_for = "Payload set" },
+  { keys = "down right right" },
+  { wait_for = "Numbers" },
+  { keys = "down down down down down down" },
+  { keys = "enter" },
+  { type = "test-" },
+  { keys = "enter" },
+  { wait = 300 },
+  { shot = "req-ritual-numbers" },
+  { keys = "alt+right" },
+  { wait_for = "Grep · match" },
+  { shot = "req-ritual-options" },
+  { keys = "ctrl+enter" },
+  { wait_for = "finished", timeout = 30000 },
+  { tick = 6000 },
+  { keys = "s s s" },
+  { keys = "shift+s" },
+  { keys = "j" },
+  { wait = 300 },
+  { shot = "req-ritual-results" },
+]
+
+# Insertion points: reveal the points of a Recast request, move, mark, open.
+[[scene]]
+name = "req-insertion"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },   # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { keys = "f9" },
+  { wait_for = "INSERTION" },
+  { shot = "req-insertion-1" },
+  { keys = "tab" },
+  { wait = 200 },
+  { shot = "req-insertion-2" },
+  { keys = "m" },
+  { wait = 200 },
+  { shot = "req-insertion-3" },
+  { keys = "enter" },
+  { wait_for = "Saved Casts" },
+  { shot = "req-insertion-4" },
+]
+
+# Transmuter panels: the prefs cookie, smart decoded, then hex encoded.
+[[scene]]
+name = "req-transmuter"
+steps = [
+  { keys = "g j j j j j j j j j" },   # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { click = "eyJ0aGVt", count = 2 },
+  { keys = "alt+;" },
+  { wait_for = "transmute…" },
+  { keys = "x" },
+  { wait = 300 },
+  { keys = "ctrl+g u" },
+  { wait_for = "eyJ0aGVtZSI6ImxpZ2h0In0=" },
+  { tick = 6000 },
+  { keys = "ctrl+shift+s" },
+  { wait_for = "Output 1 · Base64 decode" },
+  { tick = 6000 },
+  { shot = "req-transmuter-smart" },
+  { keys = "ctrl+shift+e" },
+  { wait_for = "Hex encode" },
+  { shot = "req-transmuter-picker" },
+  { click = "Hex encode" },
+  { wait_for = "Output 2" },
+  { tick = 6000 },
+  { shot = "req-transmuter" },
+]
+
+# Transmuter recipe view: Base64 decode, Find & replace, Base64 encode.
+[[scene]]
+name = "req-transmuter-recipe"
+size = [140, 40]
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Transmuter: Recipe view" },
+  { keys = "enter" },
+  { wait_for = "No steps yet" },
+  { click = "Type or paste here" },
+  { paste = "eyJ0aGVtZSI6ImxpZ2h0In0=" },
+  { wait = 300 },
+  { shot = "req-recipe-view" },
+  { click = "Find & replace", nth = 1 },
+  { type = "base64 decode" },
+  { keys = "enter" },
+  { wait_for = "1 step" },
+  { keys = "esc" },
+  { type = "find & replace" },
+  { keys = "enter" },
+  { wait_for = "2 steps" },
+  { keys = "esc" },
+  { type = "base64 encode" },
+  { keys = "enter" },
+  { wait_for = "3 steps" },
+  { click = "Find & replace" },
+  { wait_for = "Match case" },
+  { type = "light" },
+  { keys = "tab" },
+  { type = "dark" },
+  { keys = "enter" },
+  { wait_for = "eyJ0aGVtZSI6ImRhcmsifQ==" },
+  { tick = 6000 },
+  { shot = "req-recipe" },
+  { click = "save" },
+  { wait_for = "Save recipe as" },
+  { keys = "ctrl+a" },
+  { type = "Prefs theme dark" },
+  { wait = 300 },
+  { shot = "req-recipe-save" },
+]
+
+# Scry: two responses, compared by words, stepped to a difference.
+[[scene]]
+name = "req-scry"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },   # row 7: the 200 of /api/v1/users/42
+  { keys = "ctrl+shift+p" },
+  { type = "Send response to Scry" },
+  { keys = "enter" },
+  { wait_for = "Sent to Scry #1" },
+  { keys = "k" },               # row 8: the 403 of /api/v1/users/1
+  { keys = "ctrl+shift+p" },
+  { type = "Send response to Scry" },
+  { keys = "enter" },
+  { wait_for = "Sent to Scry #2" },
+  { keys = "ctrl+g c" },
+  { wait_for = "Item 1 diff" },
+  { tick = 6000 },
+  { shot = "req-scry-items" },
+  { keys = "ctrl+shift+w" },
+  { wait_gone = "No comparison yet" },
+  { keys = "ctrl+shift+." },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "req-scry" },
+]

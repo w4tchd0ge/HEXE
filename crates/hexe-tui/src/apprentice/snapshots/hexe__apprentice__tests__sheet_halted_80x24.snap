@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 857
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
  > Apprentice is off · ^P › Start the Apprentice                                
- Apprentice │ Intercept off       Esc hide · ^G go to · ^P palette · M-; menu
+ Apprentice │ Intercept off         z open · Esc hide · ^P palette · M-; menu

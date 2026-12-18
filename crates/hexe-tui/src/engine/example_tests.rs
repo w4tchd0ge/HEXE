@@ -432,7 +432,17 @@ async fn a_taken_port_falls_back_to_the_next_and_the_scope_follows() {
         .scope()
         .url_in_scope(&format!("http://127.0.0.1:{port}/")));
     slot.stop().await;
-    assert!(TcpStream::connect(shop).await.is_err());
+    // QA-2938: the listener's socket closes with its task, which a loaded
+    // machine may run a moment after `stop` returns; give it that moment
+    // instead of failing on the first connect.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while TcpStream::connect(shop).await.is_ok() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the shop still listens on {shop} after stop"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     drop(held);
     // The proxy's 8080 taken (here: any taken port) falls back too.
     let taken =

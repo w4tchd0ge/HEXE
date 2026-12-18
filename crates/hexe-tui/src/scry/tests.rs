@@ -1106,3 +1106,52 @@ fn scry_notes_have_their_own_index() {
         assert_ne!(super::SCRY_NOTE, other);
     }
 }
+
+/// QA-2955: the side-by-side editors' scroll bars take a drag (they lie
+/// in no pane, so the overlay records them), and the other side follows.
+#[test]
+fn a_side_by_side_editor_bar_drags_and_the_other_side_follows() {
+    let long = |who: &str| {
+        let mut s = String::from("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\n");
+        for i in 0..200 {
+            s.push_str(&format!("{who} row {i}\n"));
+        }
+        s
+    };
+    let (a, b) = (long("alice"), long("bob"));
+    let mut app = open(
+        120,
+        40,
+        item("A", REQ, Some(a.as_str())),
+        item("B", REQ, Some(b.as_str())),
+    );
+    assert_eq!(scry(&app).layout(), DiffLayout::SideBySide);
+    let bars: Vec<(ratatui::layout::Rect, crate::hit::ScrollBar)> = app
+        .hits()
+        .regions()
+        .iter()
+        .filter_map(|(r, t)| match t {
+            crate::hit::HitTarget::ScrollBar(b)
+                if matches!(b.owner, crate::hit::ScrollOwner::Overlay { part } if part >= BAR_PART) =>
+            {
+                Some((*r, **b))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bars.len(), 2, "{bars:?}\n{}", app.screen());
+    let (track, bar) = bars[0];
+    let thumb = crate::ui::kit::scrollbar::thumb(track.height, bar.total, bar.view, bar.offset)
+        .unwrap_or_else(|| panic!("no thumb: {bar:?}"));
+    app.drag(
+        (track.x, track.y + thumb.pos),
+        (track.x, track.bottom() + 2),
+    );
+    let screen = app.screen();
+    assert!(screen.contains("alice row 199"), "{screen}");
+    assert!(screen.contains("bob row 199"), "{screen}");
+    assert!(
+        app.state.scry.is_some(),
+        "the drag did not close the overlay"
+    );
+}

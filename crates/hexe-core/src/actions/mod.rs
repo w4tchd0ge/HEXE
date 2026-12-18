@@ -32,9 +32,10 @@
 //!   engine resolves the name (async, bounded) and adds the addresses as
 //!   scope targets before anything is shown or run.
 //! - [`TrustedActions`]: "Don't ask again for this action in this project",
-//!   kept in the project manifest's `[settings]`, keyed by
-//!   [`PreparedAction::trust_key`] (definition fingerprint, resolved
-//!   program, wordlist path).
+//!   keyed by [`PreparedAction::trust_key`] (definition fingerprint,
+//!   resolved program, wordlist path) and kept machine-local in the
+//!   [`TrustStore`] per project id and path, never in the project folder
+//!   (PT-L3.0: a received project starts with none).
 //!
 //! # Safety rules
 //!
@@ -91,14 +92,17 @@ mod def;
 mod edit_rules;
 mod edits;
 mod example;
+pub mod forms;
 mod job;
+pub mod options;
 mod prepare;
 mod registry;
 pub mod replay;
 pub mod scan;
 pub mod session;
 mod template;
-mod trust;
+pub mod trust;
+pub mod trust_store;
 pub mod wordlists;
 
 pub use batch::{
@@ -111,12 +115,18 @@ pub use def::{
 };
 pub use edits::{EditedArgs, MAX_EDITED};
 pub use example::{example_request, example_url, service_is_http, ExampleRequest};
+pub use forms::{builtin_forms, form_for, parse_forms, FormDef, FormRun, DEFAULT_FORMS_TOML};
+pub use options::{
+    join_words, short_count, split_words, Assembly, ItemKind, OptionDef, OptionKind, OptionSet,
+    OptionValue, ReadBack, Source,
+};
 pub use prepare::trust_key;
 pub use prepare::{
     guard, local_user, prepare, prepare_with, Approval, ApprovalError, ApprovedAction,
-    Availability, BlockReason, Blocked, CredEnv, CredUse, PrepareEnv, PreparedAction, RunOptions,
-    ScopeCheck, ScopeOverride, MAX_RESOLVED,
+    Availability, BlockReason, Blocked, CredEnv, CredUse, PrepareEnv, PreparedAction, Preview,
+    RunOptions, ScopeCheck, ScopeOverride, MAX_RESOLVED, MAX_RUN_PATH,
 };
+pub use prepare::{run_path_of_url, valid_run_path};
 pub use prepare::{target_name, target_spelling};
 pub use registry::{
     detect_tools, ActionEntry, ActionRegistry, CredChoice, ToolInfo, DEFAULT_ACTIONS_TOML,
@@ -124,13 +134,15 @@ pub use registry::{
 };
 pub use replay::{plan_replay, replay, ReplayOptions, ReplayPlan, ReplayReport, ReplaySkip};
 pub use scan::{
-    address_count, host_targets, include_limits, prepare_scan, running_as_root, scope_targets,
-    size_warning, split_targets, PreparedScan, ScanBlocked, ScanProfile, ScopeTargets, SkipReason,
-    LARGE_SCAN, SCAN_PROFILES,
+    address_count, args_need_root, args_slow, host_targets, include_limits, prepare_scan,
+    prepare_scan_with, running_as_root, scope_targets, size_warning, size_warning_for,
+    split_targets, PreparedScan, ScanBlocked, ScanProfile, ScopeTargets, SkipReason, LARGE_SCAN,
+    SCAN_PROFILES,
 };
 pub use session::{session_origin, session_redactions, SessionSource, SessionUse};
 pub use template::{CredField, Element, Part, Placeholder, Template, TemplateError};
 pub use trust::TrustedActions;
+pub use trust_store::{LoadedTrust, ProjectKey, TrustStore, TrustStoreError};
 
 #[cfg(test)]
 mod tests;

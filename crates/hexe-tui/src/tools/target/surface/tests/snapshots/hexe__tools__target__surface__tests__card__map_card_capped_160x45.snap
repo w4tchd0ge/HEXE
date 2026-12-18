@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
-assertion_line: 1531
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope 
-                 │   Host, service, path                        Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────
+                 │   ● in scope · ○ partly                      Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │  #11  201    193 B  proxy                                                     
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  #21  201    193 B  recast                                                    
 ▸ Map          3 │       80 http  nginx · not browsed                           │  #22  400    231 B  recast  qty 0                                             
@@ -47,4 +46,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                               
     :8080        │                                                              │                                                                               
   Intercept off  │                                                              │                                                                               
- Map › shop.acme.test:443/api/v1/cart │ Intercept off   Enter open · F8 mode · ^R recast · t traffic · . pivot · a include · ^G go to · ^P palette · Space menu
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off             Enter open · ^R recast · t traffic · . pivot · a include · ^G go to · ^P palette · Space menu

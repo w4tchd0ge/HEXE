@@ -1137,8 +1137,7 @@ Written assuming each recommendation; say which to change.
    *Recommendation:* `ToolId::Apprentice` appended last in `ToolId::ALL`
    (`tab.select.N` unchanged), a seventh lens row with placement `Bottom`; the
    rail block per section 7; before U5 it is reached by `z`, the palette and
-   `Space a`; in the classic shell it is a 16th tab (the overflow window handles
-   it).
+   `Space a`.
 2. **Mock A's status line** reads `Apprentice › Recast, attempt 3 of 3` (the
    place underneath). L12 says modal and tool states name themselves and the
    intercept state never drops; mock B shows `Apprentice │ Intercept off`.

@@ -42,4 +42,4 @@ expression: app.screen()
                                                                           │                                             
                                                                           │                                             
                                                                           │                                             
- Discovered URLs │ Intercept off         ^R recast · F8 mode · Esc back · / filter · ^G go to · ^P palette · M-; menu
+ Discovered URLs │ Intercept off         ^R recast · Esc back · / filter · g group · ^G go to · ^P palette · M-; menu

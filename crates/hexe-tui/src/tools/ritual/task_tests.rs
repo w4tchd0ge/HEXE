@@ -65,13 +65,11 @@ fn selected_outlier(app: &mut App) -> (usize, bool) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_canonical_task_at_80x24() {
-    // ST0.a: lens differs — the 80-cell status line keeps only the first pane hint, QA-2757
     let mut rig = RealEngine::start().await;
     let shop = shop_origin("cnry_AAAAbbbb11".to_owned()).await;
     let port = shop.addr.port();
     let target = Target::new(Scheme::Http, "127.0.0.1", port);
     let mut app = App::sized(80, 24);
-    app.classic();
     app.attach(&rig);
 
     // 1. Select the parameter value and open Quick Cast.
@@ -140,6 +138,8 @@ async fn the_canonical_task_at_80x24() {
     let screen = app.screen();
     assert!(screen.contains(&format!("{payload} ")), "in view: {screen}");
     let bar = screen.lines().last().unwrap_or_default().to_owned();
+    // QA-2757 (ST0 ruling): below 100 columns `^G go to` gives way first,
+    // so `b vs baseline` fits beside `o outlier` at 80.
     for want in ["o outlier", "b vs baseline"] {
         assert!(bar.contains(want), "{want}: {bar}");
     }
@@ -183,7 +183,7 @@ async fn the_canonical_task_at_80x24() {
         "{screen}"
     );
     assert!(
-        screen.contains(&format!("Target http://127.0.0.1:{port}")),
+        screen.contains(&format!("to http://127.0.0.1:{port}")), // the lens context line
         "the row's own target: {screen}"
     );
     assert!(!screen.contains("elsewhere.test"), "{screen}");

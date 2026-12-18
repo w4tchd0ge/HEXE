@@ -192,9 +192,9 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
         "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        // `tick=D` since main's EG5: the Graph view's live tick records its
-        // clock on every tick (`GraphView::tick`), with or without an engine.
-        "Target fresh_t=false attach=- show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        // ST0.c: `tick=-` again, the Graph view (whose live tick recorded
+        // its clock on every tick) is gone.
+        "Target fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Scanner fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Transmuter fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Scry fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",

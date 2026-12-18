@@ -34,6 +34,9 @@ pub enum HostnameSource {
     /// The host of URLs an ffuf report listed, added by the tester as a
     /// service ("Add as service", L8).
     Import,
+    /// Found by a finished job and filed into the Map (playtest F4): a
+    /// subfinder name, or the host of a Jobs-form ffuf run's own target.
+    Job,
 }
 
 impl HostnameSource {
@@ -45,6 +48,7 @@ impl HostnameSource {
             Self::Scan => "scan",
             Self::Cert => "cert",
             Self::Import => "import",
+            Self::Job => "job",
         }
     }
 
@@ -56,6 +60,7 @@ impl HostnameSource {
             "scan" => Self::Scan,
             "cert" => Self::Cert,
             "import" => Self::Import,
+            "job" => Self::Job,
             _ => return None,
         })
     }

@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests.rs
-assertion_line: 749
 expression: a.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope
-    · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 text_muted@surface | 6-7 @selection | 7-15 selection_fg@selection b | 15-16 @surface | 16-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text b | 79-119 text_muted
-   Host, service, path                   Req Status Sev. │
+    · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 text_muted@surface | 6-7 @selection | 7-15 selection_fg@selection b | 15-16 @surface | 16-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text_muted b | 79-119 text_muted
+   ● in scope · ○ partly                 Req Status Sev. │
     · 3-56 text_muted | 57-58 border
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │
     · 1-4 text_muted | 5-19 text b | 21-31 text_muted | 42-44 text | 45-48 border | 48-49 info | 49-50 warn | 50-51 danger | 57-58 border
@@ -44,7 +43,7 @@ expression: a.styled()
          /backup  unseen · ffuf 200                      │
     · 9-35 text_disabled | 57-58 border
          /favicon.ico  GET                 1 ▄▄▄▄▄▄      │                           Loading…
-    · 9-21 text | 23-26 text_muted | 43-44 text | 45-51 warn | 57-58 border | 85-93 text b
+    · 9-21 text | 23-26 text_muted | 43-44 text | 45-51 warn | 57-58 border | 85-93 text_muted b
          /login  POST                      1 ▄▄▄▄▄▄      │
     · 9-15 text | 17-21 text_muted | 43-44 text | 45-51 info | 57-58 border
          /search  GET  ?page ?q ?sort      3 ▄▄▄▄▄▄      │
@@ -81,5 +80,5 @@ expression: a.styled()
     · 57-58 border
                                                          │
     · 57-58 border
- cart │ Intercept off       Enter open · F8 mode · ^R recast · t traffic · . pivot · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-6 text@surface | 6-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-44 key@surface b | 44-49 text@surface | 49-51 border@surface | 51-54 key@surface b | 54-61 text@surface | 61-63 border@surface | 63-65 key@surface b | 65-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ cart │ Intercept off     Enter open · ^R recast · t traffic · . pivot · a include · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-6 text@surface | 6-26 text_muted@surface | 26-32 key@surface b | 32-37 text@surface | 37-39 border@surface | 39-42 key@surface b | 42-49 text@surface | 49-51 border@surface | 51-53 key@surface b | 53-61 text@surface | 61-63 border@surface | 63-65 key@surface b | 65-71 text@surface | 71-73 border@surface | 73-75 key@surface b | 75-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

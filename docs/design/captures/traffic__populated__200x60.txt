@@ -28,7 +28,7 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │─ Response · 156 B · 56 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                              │─ Response · 156 B · 56 ms ──────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                              │  1 HTTP/1.1 201 Created
                  │                                                              │  2 Server: shopd/2.4
                  │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -57,4 +57,4 @@
   ● 127.0.0.1    │                                                              │
     :8080        │                                                              │
   Intercept off  │ assets hides 1: images, media, CSS, fonts, source maps       │
- Traffic › 10/19 │ Intercept off                              Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Traffic › 10/19 │ Intercept off                              Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

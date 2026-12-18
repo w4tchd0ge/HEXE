@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
-assertion_line: 817
+assertion_line: 828
 expression: wide.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
@@ -62,4 +62,4 @@ expression: wide.screen()
   ○ 127.0.0.1    │                                                                                                                                                                                      
     :8080        │                                                                                                                                                                                      
   Intercept off  │                                                                                                                                                                                      
- Jobs › 1/2 │ Intercept off                                             Enter detail · F8 mode · m mark to compare · ^R recast · M-F finding · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Jobs › 1/2 │ Intercept off                                             Enter detail · m mark to compare · ^R recast · M-F finding · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

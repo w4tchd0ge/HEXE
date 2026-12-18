@@ -12,7 +12,6 @@ use crate::hit::HitTarget;
 use crate::keymap::Context;
 use crate::shell::quick_menu::{self as qm, QuickKind, QuickMenu, Row, ShellCmd, ShellMode, Trail};
 use crate::toast::ToastLevel;
-use crate::tools::descriptor::Count;
 use crate::tools::{MarkCmd, ToolCx, ToolId};
 
 /// Cells one resize step moves a split (shell.md L23); `Shift` moves
@@ -141,29 +140,16 @@ impl AppState {
 
     fn go_rows(&self) -> qm::Menu {
         use crate::shell::lens::Lens;
-        let lens = self.theme.shell.is_lens();
-        let mut menu = qm::Menu::default();
-        if lens {
-            menu.headings = vec!["Lenses".into(), "Tools and pages".into()];
-            for (l, (action, name)) in Lens::ALL.into_iter().zip(qm::go_lens_rows()) {
-                // The lens's home tab says what it counts.
-                let def = l.def();
-                let n = self.tab_count(def.tool.tab(), def.home.count);
-                menu.rows
-                    .push(Row::new(action, name, 0).trail(Self::count(n)));
-            }
-        } else {
-            // `Tabs`, not `Tools`: a row of the column is called Tools.
-            menu.headings = vec!["Tabs".into(), "Tools and pages".into()];
-            for (tool, e) in qm::go_tool_entries() {
-                // A row that counts nothing has no trail.
-                let trail = match e.count {
-                    Count::None => Trail::None,
-                    count => Self::count(self.tab_count(tool.tab(), count)),
-                };
-                menu.rows
-                    .push(Row::new(e.action.clone(), e.label.as_ref(), 0).trail(trail));
-            }
+        let mut menu = qm::Menu {
+            headings: vec!["Lenses".into(), "Tools and pages".into()],
+            ..qm::Menu::default()
+        };
+        for (l, (action, name)) in Lens::ALL.into_iter().zip(qm::go_lens_rows()) {
+            // The lens's home tab says what it counts.
+            let def = l.def();
+            let n = self.tab_count(def.tool.tab(), def.home.count);
+            menu.rows
+                .push(Row::new(action, name, 0).trail(Self::count(n)));
         }
         // Q7: the `Learn` block closes the left column (both shells).
         let first = menu.rows.len();
@@ -173,8 +159,9 @@ impl AppState {
         }
         menu.left_heading = Some(("Learn".into(), first));
         for (action, name) in qm::go_page_rows() {
-            if action == Action::Settings(crate::tools::settings::actions::SettingsCmd::Show) {
-                // Playtest B4: HEXE's browser, before the app's own pages.
+            if action == Action::SelectTab(crate::tools::ToolId::Dashboard.tab()) {
+                // Playtest B4: HEXE's browser, before the app's own pages
+                // (the Dashboard leads them, QA-2767).
                 let (action, name) = qm::go_browser_row();
                 menu.rows.push(Row::new(action, name, 1));
             }
@@ -233,17 +220,15 @@ impl AppState {
                 }
             }
         }
-        if lens {
-            // The Bench: one row per tool with its item count, the rail's
-            // model. A row opens its tool and creates nothing.
-            let first = menu.rows.len();
-            for (i, (tool, n)) in self.bench().into_iter().take(qm::BENCH_SLOTS).enumerate() {
-                let row = Row::new(Action::Shell(ShellCmd::Bench(i)), tool.title(), 1)
-                    .trail(Self::count(u64::try_from(n).ok()));
-                menu.rows.push(row);
-            }
-            menu.inner_heading = Some(("Bench".into(), first));
+        // The Bench: one row per tool with its item count, the rail's
+        // model. A row opens its tool and creates nothing.
+        let first = menu.rows.len();
+        for (i, (tool, n)) in self.bench().into_iter().take(qm::BENCH_SLOTS).enumerate() {
+            let row = Row::new(Action::Shell(ShellCmd::Bench(i)), tool.title(), 1)
+                .trail(Self::count(u64::try_from(n).ok()));
+            menu.rows.push(row);
         }
+        menu.inner_heading = Some(("Bench".into(), first));
         menu
     }
 
@@ -301,29 +286,16 @@ impl AppState {
     fn space_rows(&self) -> qm::Menu {
         use crate::shell::lens::Lens;
         let mut menu = qm::Menu::default();
-        let lens = self.theme.shell.is_lens();
         // Go: the navigation menu's lens rows (the letters follow it); under
         // classic its tab rows (QA-2105: no lens name leaks into classic).
         // Each with its count, and whether it counts at all: a classic tab
         // that counts nothing has no trail and is not dimmed (it is not a
         // count in flight).
-        let go: Vec<(Action, &'static str, Option<u64>, bool)> = if lens {
+        let go: Vec<(Action, &'static str, Option<u64>, bool)> = {
             Lens::ALL
                 .into_iter()
                 .zip(qm::go_lens_rows())
                 .map(|(l, (action, name))| (action, name, self.lens_count(l), true))
-                .collect()
-        } else {
-            qm::go_tool_entries()
-                .into_iter()
-                .map(|(tool, e)| {
-                    (
-                        e.action.clone(),
-                        crate::tools::descriptor::text(&e.label),
-                        self.tab_count(tool.tab(), e.count),
-                        e.count != Count::None,
-                    )
-                })
                 .collect()
         };
         for (action, name, n, counts) in go {
@@ -338,15 +310,13 @@ impl AppState {
         }
         // UX-01-02: the shown lens's views (the view menu), so no view is
         // reachable by the palette only.
-        if lens {
-            let views = self
-                .active_builtin()
-                .is_some_and(crate::shell::lens::tool_has_views);
-            menu.rows.push(
-                Row::new(Action::ViewMenu, "views…", 0)
-                    .disabled_if((!views).then(|| "one view here".to_owned())),
-            );
-        }
+        let views = self
+            .active_builtin()
+            .is_some_and(crate::shell::lens::tool_has_views);
+        menu.rows.push(
+            Row::new(Action::ViewMenu, "views…", 0)
+                .disabled_if((!views).then(|| "one view here".to_owned())),
+        );
         // Act on <selection>: each verb looked up in the selection's menu.
         let (title, source) = self.act_source();
         let tool = self.active_tool();
@@ -440,6 +410,7 @@ impl AppState {
                 Action::Shell(ShellCmd::GoToId | ShellCmd::SearchBodies) if !traffic => {
                     Some("in Traffic".to_owned())
                 }
+                Action::History(_) if !traffic => Some("in Traffic".to_owned()),
                 Action::PivotOpen
                     if tool
                         .and_then(|t| crate::tools::sources_of(t).graph_node())
@@ -456,7 +427,7 @@ impl AppState {
         // at 80 columns; this row does not).
         menu.rows
             .push(Row::new(Action::Shell(ShellCmd::ModeMenu), "modes…", 3));
-        for (action, name) in qm::space_app_rows(lens) {
+        for (action, name) in qm::space_app_rows() {
             let mut row = Row::new(action.clone(), name, 3);
             if action == Action::Shell(ShellCmd::BenchShow) {
                 row = row.trail(Self::count(u64::try_from(self.bench_total()).ok()));
@@ -476,7 +447,6 @@ impl AppState {
             if !rows.is_empty() {
                 let name = self
                     .active_builtin()
-                    .filter(|_| lens)
                     .and_then(|id| Lens::ALL.into_iter().find(|l| l.def().tool == id))
                     .map_or_else(|| t.title().to_owned(), |l| l.title().to_owned());
                 menu.group_headings.push((3, menu.rows.len(), name));
@@ -782,6 +752,11 @@ impl AppState {
             Action::Scroll { dir, .. } => menu.step_in_column(at, matches!(dir, ScrollDir::Down)),
             Action::FocusNext => menu.step(at, true),
             Action::FocusPrev => menu.step(at, false),
+            // A3: the scroll bar moves the selection so the view starts
+            // where it asks.
+            Action::ScrollTo { offset, view, .. } => {
+                crate::ui::quick_menu::select_for_view(kind, &menu, at, *offset, *view)
+            }
             Action::ScrollTop | Action::PageUp => menu.edge(false),
             Action::ScrollBottom | Action::PageDown => menu.edge(true),
             Action::Shell(ShellCmd::ColumnNext) => menu.column_step(at, true),
@@ -916,6 +891,8 @@ impl AppState {
             ShellCmd::FindingsMenu => self.open_findings_menu(),
             // Only meaningful inside the findings menu.
             ShellCmd::FindingsFilter => {}
+            ShellCmd::TrafficLayout(l) => self.traffic_layout(l),
+            ShellCmd::RecastLayout(l) => self.recast_layout(l),
         }
     }
 
@@ -997,16 +974,27 @@ impl AppState {
             {
                 self.submit_go_to_id();
             }
+            // E7: Tab completes the typed path (K4's completion).
+            Action::FocusNext if p.kind == qm::PromptKind::SaveFile => self.save_complete(),
+            Action::Key(chord)
+                if p.kind == qm::PromptKind::SaveFile
+                    && chord.key == crate::keymap::chord::Key::Tab
+                    && chord.mods == crate::keymap::Mods::NONE =>
+            {
+                self.save_complete();
+            }
             // P0.4: while the prompt's command runs, typing is off.
             Action::Key(_) | Action::Paste(_) if p.busy => {}
             Action::Key(chord) => {
                 if p.input.key(chord).is_some() {
                     p.error = None;
+                    self.save_edited();
                 }
             }
             Action::Paste(text) => {
                 p.input.insert_str(text.lines().next().unwrap_or_default());
                 p.error = None;
+                self.save_edited();
             }
             Action::Cancel | Action::ContextMenuAt(_) => self.close_prompt(),
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at)
@@ -1031,6 +1019,7 @@ impl AppState {
             self.pipe_abandon();
         }
         self.var_value = None;
+        self.save_abandon();
         self.overlay = None;
     }
 
@@ -1044,6 +1033,7 @@ impl AppState {
         match p.kind {
             qm::PromptKind::Pipe => return self.submit_pipe(),
             qm::PromptKind::VarName => return self.submit_var_name(),
+            qm::PromptKind::SaveFile => return self.submit_save(),
             qm::PromptKind::GoToId => {}
         }
         let id = match qm::parse_go_to_id(p.input.text()) {
@@ -1395,7 +1385,14 @@ impl AppState {
                 }
             }
             Action::Shell(ShellCmd::ResizeTurn) | Action::SplitToggle => {
-                if let Some(t) = self.tools.view_mut(active) {
+                // E3: Recast's turn picks a layout (and saves it).
+                let turn = self
+                    .tools
+                    .view(active)
+                    .and_then(|t| t.resizable().turn_command(area));
+                if let Some(cmd) = turn {
+                    self.shell_action(cmd);
+                } else if let Some(t) = self.tools.view_mut(active) {
                     t.resizable_mut().toggle_split_at(boundary);
                     changed = true;
                 }

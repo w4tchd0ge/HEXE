@@ -152,24 +152,6 @@ fn every_empty_tool_shows_the_shared_empty_state() {
     }
 }
 
-/// One code path: the classic shell draws the same empty state.
-#[test]
-fn the_classic_shell_draws_the_same_empty_state() {
-    // ST0.b: classic-only, delete with the classic shell
-    for tool in BENCH {
-        let d = super::bench::descriptor(tool).expect("entry");
-        let mut app = App::sized(80, 24);
-        app.classic();
-        app.act(Action::SelectTab(tool.tab()));
-        let screen = app.screen();
-        assert!(screen.contains(d.empty_title.as_ref()), "{screen}");
-        assert_screen!(
-            app,
-            format!("bench_empty_classic_{}", tool.title().to_lowercase())
-        );
-    }
-}
-
 #[test]
 fn the_empty_state_fits_the_smallest_terminal() {
     for tool in BENCH {

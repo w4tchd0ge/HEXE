@@ -251,6 +251,89 @@ pub struct EditorView {
     pub footer: Option<Rect>,
     /// Screen position of the caret, if visible.
     pub cursor: Option<Position>,
+    /// The vertical scroll bar this render drew (playtest A3), for the
+    /// host's hit map ([`crate::hit::HitMap::note`] records it).
+    pub vbar: Option<EditorBar>,
+}
+
+/// A scroll bar the editor drew: its track and where the view stands, in
+/// lines without wrap and in bytes with it (a wrapped line may be taller
+/// than the pane, and no row is counted to draw the bar).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EditorBar {
+    /// The bar's column.
+    pub track: Rect,
+    /// Size of the content.
+    pub total: u64,
+    /// Size of the part in view.
+    pub view: u64,
+    /// Where the view starts.
+    pub offset: u64,
+}
+
+impl EditorBar {
+    /// The bar as the shared widget draws it. The owner is a placeholder:
+    /// the host's hit map names the pane ([`crate::hit::HitMap::note`]).
+    pub fn model(&self) -> crate::hit::ScrollBar {
+        crate::hit::ScrollBar {
+            owner: crate::hit::ScrollOwner::Overlay { part: 0 },
+            axis: crate::hit::ScrollAxis::Vertical,
+            total: self.total,
+            view: self.view,
+            offset: self.offset,
+            goto: None,
+            jump: false,
+        }
+    }
+}
+
+/// The narrowest text area that still gives a column to the scroll bar.
+const MIN_BAR_TEXT: u16 = 12;
+
+/// A wrapped editor's scroll bar scale ([`Editor::wrap_scale`]): estimated
+/// rows on the bar, the byte at the top of the view in the editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct WrapScale {
+    /// Estimated rows of the whole message (more than `view`).
+    total: u64,
+    /// Rows in view.
+    view: u64,
+    /// The byte at the top of the view when the last row is at the bottom.
+    max_byte: usize,
+}
+
+impl WrapScale {
+    /// `a * b / c` rounded down, without overflow (0 when `c` is 0).
+    fn scale(a: u64, b: u64, c: u64) -> u64 {
+        if c == 0 {
+            return 0;
+        }
+        u64::try_from(u128::from(a) * u128::from(b) / u128::from(c)).unwrap_or(u64::MAX)
+    }
+
+    /// The furthest bar offset.
+    fn max_offset(&self) -> u64 {
+        self.total.saturating_sub(self.view)
+    }
+
+    /// The bar offset of a view whose top row starts at `byte`.
+    fn offset_of(&self, byte: usize) -> u64 {
+        let max_byte = u64::try_from(self.max_byte).unwrap_or(u64::MAX);
+        let byte = u64::try_from(byte).unwrap_or(u64::MAX).min(max_byte);
+        Self::scale(byte, self.max_offset(), max_byte)
+    }
+
+    /// The byte a bar offset asks to show at the top.
+    fn byte_of(&self, offset: u64) -> usize {
+        let max_byte = u64::try_from(self.max_byte).unwrap_or(u64::MAX);
+        let max = self.max_offset();
+        let b = if offset >= max {
+            max_byte
+        } else {
+            Self::scale(offset, max_byte, max)
+        };
+        usize::try_from(b).unwrap_or(usize::MAX)
+    }
 }
 
 impl Default for EditorView {
@@ -263,6 +346,7 @@ impl Default for EditorView {
             status: Some(Rect::new(0, 23, 80, 1)),
             footer: None,
             cursor: None,
+            vbar: None,
         }
     }
 }
@@ -405,6 +489,10 @@ const HEAD_REBUILD_LIMIT: usize = 64 * 1024;
 struct Geometry {
     gutter: Rect,
     text: Rect,
+    /// The scroll bar's column, right of the text, when the content may
+    /// not fit (A3). It is kept out of the text so the bar never hides a
+    /// byte and a wrapped line never reflows under a moving thumb.
+    vbar: Option<Rect>,
     status: Option<Rect>,
     footer: Option<Rect>,
 }
@@ -756,8 +844,16 @@ impl Editor {
                 .iter()
                 .position(|s| !s.is_empty() && s.start <= off && off < s.end)
         };
+        // QA-2775: one walk down the rows (what `offset_at_cell` does per
+        // cell), so the cost is the cells, not cells × rows.
+        let g = self.geometry(self.view.area);
+        let lay = self.layout_for(g.text.width);
+        let hcol = if self.opts.wrap { 0 } else { self.hcol };
+        let mut at = Some(lay.clamp(self.top));
         let mut out: Vec<(usize, Rect)> = Vec::new();
         for y in text.y..text.bottom() {
+            let row = at.map(|a| lay.row(a));
+            at = at.and_then(|a| lay.next(a));
             // One run per row: the point owning the current cell, where it began.
             let mut run: Option<(usize, u16)> = None;
             let flush = |out: &mut Vec<(usize, Rect)>, run: Option<(usize, u16)>, end_x: u16| {
@@ -766,7 +862,14 @@ impl Editor {
                 }
             };
             for x in text.x..text.right() {
-                let here = self.offset_at_cell(x, y, false).and_then(owner);
+                let off = match &row {
+                    // Past the last row: the end of the message.
+                    None => Some(self.msg.len()),
+                    Some(None) => None,
+                    Some(Some(r)) if x < g.text.x => Some(r.start),
+                    Some(Some(r)) => Some(lay.offset_at_x(r, usize::from(x - g.text.x) + hcol)),
+                };
+                let here = off.and_then(owner);
                 match (run, here) {
                     (Some((idx, _)), Some(cur)) if idx == cur => {}
                     (prev, cur) => {
@@ -1052,11 +1155,54 @@ impl Editor {
         } else {
             0
         };
+        let text_w = area.width - gutter_w;
+        let bar = text_w >= MIN_BAR_TEXT && self.may_overflow(text_w, body_h);
+        let text_w = text_w - u16::from(bar);
+        let text_x = area.x + gutter_w;
         Geometry {
             gutter: Rect::new(area.x, area.y, gutter_w, body_h),
-            text: Rect::new(area.x + gutter_w, area.y, area.width - gutter_w, body_h),
+            text: Rect::new(text_x, area.y, text_w, body_h),
+            vbar: bar.then(|| Rect::new(text_x + text_w, area.y, 1, body_h)),
             status,
             footer,
+        }
+    }
+
+    /// True when the content may need more than `rows` rows of `width`
+    /// cells. Never counts rows: every line takes one, and wrapping adds at
+    /// most a row per `width` bytes (an escaped byte is wider, so binary
+    /// text can overflow unseen; its hex view is counted by line).
+    fn may_overflow(&self, width: u16, rows: u16) -> bool {
+        let rows = usize::from(rows);
+        let lines = self.line_count();
+        if rows == 0 {
+            return false;
+        }
+        lines > rows
+            || (self.opts.wrap
+                && lines.saturating_add(self.msg.len() / usize::from(width.max(1))) > rows)
+    }
+
+    /// The wrapped editor's scroll bar scale (QA-2956), for a view of
+    /// `text` over `lay` (a wrap layout of `text.width`). The bar is drawn
+    /// in **estimated rows**: the same bound [`Self::may_overflow`] uses
+    /// (every line a row, plus a row per `width` bytes), so the thumb keeps
+    /// one length for the whole message instead of changing between a
+    /// dense and a sparse page. The position is the byte at the top of the
+    /// view, scaled so the furthest top (the last row at the bottom) is the
+    /// end of the track. No row is counted; [`Layout::max_top`] walks one
+    /// view's rows back from the end.
+    fn wrap_scale(&self, lay: &Layout<'_>, text: Rect) -> WrapScale {
+        let view = u64::from(text.height.max(1));
+        let width = usize::from(text.width.max(1));
+        let est = lay.line_count().saturating_add(self.msg.len() / width);
+        let total = u64::try_from(est).unwrap_or(u64::MAX).max(view + 1);
+        let h = usize::from(text.height).max(1);
+        let max_byte = lay.row(lay.max_top(h)).map_or(0, |r| r.start);
+        WrapScale {
+            total,
+            view,
+            max_byte,
         }
     }
 

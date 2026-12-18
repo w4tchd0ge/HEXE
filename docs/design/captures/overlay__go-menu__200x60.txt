@@ -22,16 +22,16 @@
                  │    1 GET    /                                 200   4┃  Map                  0     Transmuter              ┃
                  │                                                      ┃  Findings             –     Scry                    ┃
                  │                                                      ┃  Signals              0     v HEXE's browser        ┃
-                 │                                                      ┃  Jobs                 0     Settings                ┃
-                 │                                                      ┃  Apprentice           0     Extensions              ┃
-                 │                                                      ┃                                                     ┃
-                 │                                                      ┃  Learn                      Bench                   ┃
-                 │                                                      ┃  k Start the tutorial       1 Recast               0┃
-                 │                                                      ┃  b Practice tasks           2 Ritual               0┃
-                 │                                                      ┃  w Open example project     3 Scanner              0┃────────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                      ┃  Jobs                 0     Dashboard               ┃
+                 │                                                      ┃  Apprentice           0     Settings                ┃
+                 │                                                      ┃                             Extensions              ┃
+                 │                                                      ┃  Learn                                              ┃
+                 │                                                      ┃  k Start the tutorial       Bench                   ┃
+                 │                                                      ┃  b Practice tasks           1 Recast               0┃
+                 │                                                      ┃  w Open example project     2 Ritual               0┃───────────────────────────────────────────── raw  decoded  hex  render ─
+                 │                                                      ┃                             3 Scanner              0┃
                  │                                                      ┃                                                     ┃
                  │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                 │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
                  │                                                              │  4 Content-Type: application/json
                  │                                                              │  5 Content-Length: 24
                  │                                                              │  6

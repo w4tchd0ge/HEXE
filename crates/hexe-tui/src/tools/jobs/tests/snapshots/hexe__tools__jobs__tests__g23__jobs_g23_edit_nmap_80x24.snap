@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/g23.rs
+assertion_line: 212
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                     0 jobs 
+─┏ Edit command · nmap · 10.0.0.5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓─
+ ┃ ── ▾ Detection ─────────────────────────────────────────────────────────── ┃ 
+ ┃   [x] Service versions (-sV)     Intensity [  ]                            ┃ 
+ ┃   [ ] OS detection (-O)     Scripts [None                 ▾]               ┃ 
+ ┃ ── ▾ Speed ─────────────────────────────────────────────────────────────── ┃ 
+ ┃   Timing [T4 aggressive    ▾]     Min rate [       ]     Retries [   ]     ┃ 
+ ┃   Host timeout [e.g. 30m  ]                                                ┃ 
+ ┃ ── ▾ Ports ─────────────────────────────────────────────────────────────── ┃ 
+ ┃   Ports [Top 1000               ▾]                                         ┃ 
+─┃   Port list [e.g. 22,80,443,8000-8100]                                     ┃─
+ ┃ ── ▾ Discovery and output ──────────────────────────────────────────────── ┃ 
+ ┃   [ ] Treat hosts as up (-Pn)     [ ] Reason (--reason)                    ┃ 
+ ┃   [ ] Open ports only (--open)                                             ┃ 
+ ┃ ── Raw arguments (anything else) ───────────────────────────────────────── ┃ 
+ ┃ [any other options, as you would type them                               ] ┃ 
+ ┃ Service versions (-sV): Probes each open port for the service name and ve… ┃ 
+ ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
+ ┃ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.5                               ┃ 
+ ┃                      [ Reset ]  [ Once ]  [ Cancel ]                       ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+ 0/0 │ Intercept off

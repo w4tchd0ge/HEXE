@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
+─ 445 smb on fs01.corp.acme.test ────────────────────────── service · in scope ─
+─ Facts ────────────────────────────────────────────────────────────────────────
+ Product     Windows Server 2016                                                
+ SMB         signing not required · SMBv1 on                                    
+ Seen        Nov 18 11:06 to Nov 18 11:07 UTC                                   
+─ Findings 1 ───────────────────────────────────────────────────────────────────
+▸ HIGH  SMB signing not required  F-3                                           
+─ Credentials 1 ────────────────────────────────────────────────────────────────
+  lab admin  password · CORP\admin  on host                                     
+─ Jobs 1 ───────────────────────────────────────────────────────────────────────
+  #9 nxc: smb enumeration  Nov 18 11:36 · done                                  
+─ Next ───────────────────────────────────────────────────────────── · r run ▸ ─
+  nxc: list shares · on 445                                                     
+  nxc: spray · on 445  ! intrusive                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

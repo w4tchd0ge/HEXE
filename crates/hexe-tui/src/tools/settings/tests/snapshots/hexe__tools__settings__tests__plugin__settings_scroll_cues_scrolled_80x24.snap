@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 265
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ ◇ Host notes · [plugins.host-notes] ━━━━━━━━━━━━━━━━━━━
+   Oracle           │ ◇ host.notes · a plugin's settings, checked by HEXE       
+   Apprentice       │                                                           
+   Scanner          │ ▸ Server URL      unset · https://…                max 64 
+   Jobs             │   Token           unset                                   
+   Findings         │   Timeout         10 s                              1–120 
+   Target          █│   Mode            [fast]  slow  careful            1 of 3 
+   Wordlists       █│   Allowed hosts   empty                             edit… 
+   Startup         █│   Labels          empty                             edit… 
+     Tutorial      █│   Verbose log     [ ] off                                 
+   Logging         █│   Ratio           0.35                          0.00–1.00 
+   Keymap          █│                                                           
+ ── read-only ──   █│                                                           
+   Editors         █│                                                           
+     Tools         █│                                                           
+     Actions       █│                                                           
+     Project       █│                                                           
+   Files           █│                                                           
+ ── Plugins ──     █│ [plugins.host-notes] server ──────────────── ◇ host.notes 
+   ◇ Acme OAST   •4█│ ◇ Where the collaborator runs                             
+ ▸ ◇ Host notes    █│ Default unset · default · applies now                     
+ Settings │ Intercept off      Enter edit · Del reset · ^P palette · M-; menu

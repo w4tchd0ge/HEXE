@@ -45,14 +45,6 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
-/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
-/// ST0.b: classic-only, delete with the classic shell.
-fn classic(mut s: AppState) -> AppState {
-    s.theme_inputs.shell = Shell::Classic;
-    s.theme = s.theme.with_shell(Shell::Classic);
-    s
-}
-
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -63,10 +55,8 @@ fn traffic(w: u16, h: u16) -> App {
     app(lens(state_with("")), w, h)
 }
 
-fn recast(shell: Shell) -> App {
+fn recast() -> App {
     let mut s = state_with("");
-    s.theme_inputs.shell = shell;
-    s.theme = s.theme.with_shell(shell);
     s.tools[ToolId::Recast.index()] = Box::new(crate::tools::recast::tests::tab_with_response());
     s.apply(Action::SwitchToRecast);
     app(s, 80, 24)
@@ -101,20 +91,11 @@ fn navigation_menu_snapshots() {
     insta::assert_snapshot!("go_menu_lens_120x40", a.screen());
     a.resize(60, 16);
     insta::assert_snapshot!("go_menu_lens_60x16", a.screen());
-    // ST0.b: classic-only, delete with the classic shell
-    let mut c = app(classic(state_with("")), 80, 24);
-    c.keys("ctrl+g");
-    insta::assert_snapshot!("go_menu_classic_80x24", c.screen());
-    insta::assert_snapshot!("go_menu_classic_80x24_none", c.styled_at(Depth::None));
-    c.resize(120, 40);
-    insta::assert_snapshot!("go_menu_classic_120x40", c.screen());
-    c.resize(60, 16);
-    insta::assert_snapshot!("go_menu_classic_60x16", c.screen());
 }
 
 #[tokio::test]
 async fn mode_menu_snapshots() {
-    let mut a = recast(Shell::Lens);
+    let mut a = recast();
     a.keys("f8");
     assert_eq!(open_kind(&a), Some(QuickKind::Mode));
     insta::assert_snapshot!("mode_menu_lens_80x24", a.screen());
@@ -125,10 +106,6 @@ async fn mode_menu_snapshots() {
     insta::assert_snapshot!("mode_menu_lens_120x40", a.screen());
     a.resize(60, 16);
     insta::assert_snapshot!("mode_menu_lens_60x16", a.screen());
-    // ST0.b: classic-only, delete with the classic shell
-    let mut c = recast(Shell::Classic);
-    c.keys("f8");
-    insta::assert_snapshot!("mode_menu_classic_80x24", c.screen());
 }
 
 #[tokio::test]
@@ -150,7 +127,7 @@ async fn the_frames_sit_where_the_mocks_put_them() {
     assert!(lines[top + 1].contains("Lenses") && lines[top + 1].contains("Tools and pages"));
     assert!(lines[top + 2].contains("▸ Traffic") && lines[top + 2].contains("20"));
     // Mock 2: 58 wide from column 11, the frame from row 6.
-    let mut m = recast(Shell::Lens);
+    let mut m = recast();
     m.keys("f8");
     let screen = m.screen();
     let lines: Vec<&str> = screen.lines().collect();
@@ -224,7 +201,7 @@ fn ctrl_g_opens_from_a_list_and_f_goes_to_findings() {
 
 #[tokio::test]
 async fn it_opens_from_inside_a_request_editor_and_changes_no_byte() {
-    let mut a = recast(Shell::Lens);
+    let mut a = recast();
     assert!(a.chain().contains(&Context::Editor), "{:?}", a.chain());
     let before = a
         .state
@@ -419,40 +396,37 @@ fn with_no_colour_every_letter_is_still_bold_and_underlined() {
 #[test]
 fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
     let all = Action::all();
-    for shell in [Shell::Lens, Shell::Classic] {
-        let mut s = state_with("");
-        s.theme = s.theme.with_shell(shell);
-        for kind in [QuickKind::Go, QuickKind::Mode] {
-            let menu = s.quick_rows(kind);
-            let mut keys = Vec::new();
-            for row in &menu.rows {
+    let s = state_with("");
+    for kind in [QuickKind::Go, QuickKind::Mode] {
+        let menu = s.quick_rows(kind);
+        let mut keys = Vec::new();
+        for row in &menu.rows {
+            assert!(
+                all.contains(&row.action),
+                "{kind:?} {}: not a palette action",
+                row.name
+            );
+            let key = row
+                .key
+                .unwrap_or_else(|| panic!("{kind:?} {}: no key", row.name));
+            assert!(!keys.contains(&key), "{kind:?}: {key} twice");
+            keys.push(key);
+            // A default letter is a letter of the name, or a digit cell;
+            // the `Learn` rows' provisional letters draw as a key cell
+            // before the name (`shell.md` L20, keybindings §3.11).
+            let learn = super::quick_menu::go_learn_rows(false, false)
+                .into_iter()
+                .chain(super::quick_menu::go_learn_rows(true, false))
+                .any(|(a, _)| a == row.action);
+            // Playtest B4: so does the browser row's (every letter of
+            // its name is another row's).
+            let learn = learn || row.action == super::quick_menu::go_browser_row().0;
+            if let Some(c) = super::quick_menu::key_char(&key).filter(|_| !learn) {
                 assert!(
-                    all.contains(&row.action),
-                    "{shell:?} {kind:?} {}: not a palette action",
+                    c.is_ascii_digit() || super::quick_menu::letter_at(&row.name, c).is_some(),
+                    "{} {c}",
                     row.name
                 );
-                let key = row
-                    .key
-                    .unwrap_or_else(|| panic!("{shell:?} {kind:?} {}: no key", row.name));
-                assert!(!keys.contains(&key), "{shell:?} {kind:?}: {key} twice");
-                keys.push(key);
-                // A default letter is a letter of the name, or a digit cell;
-                // the `Learn` rows' provisional letters draw as a key cell
-                // before the name (`shell.md` L20, keybindings §3.11).
-                let learn = super::quick_menu::go_learn_rows(false, false)
-                    .into_iter()
-                    .chain(super::quick_menu::go_learn_rows(true, false))
-                    .any(|(a, _)| a == row.action);
-                // Playtest B4: so does the browser row's (every letter of
-                // its name is another row's).
-                let learn = learn || row.action == super::quick_menu::go_browser_row().0;
-                if let Some(c) = super::quick_menu::key_char(&key).filter(|_| !learn) {
-                    assert!(
-                        c.is_ascii_digit() || super::quick_menu::letter_at(&row.name, c).is_some(),
-                        "{} {c}",
-                        row.name
-                    );
-                }
             }
         }
     }
@@ -544,7 +518,7 @@ fn a_disabled_row_says_why_and_stays_open() {
 
 #[tokio::test]
 async fn f8_then_i_enters_insertion_mode_and_f9_still_does() {
-    let mut a = recast(Shell::Lens);
+    let mut a = recast();
     a.keys("f8 i");
     assert!(a.state.insertion.is_some());
     a.keys("esc");
@@ -698,7 +672,7 @@ async fn mark_rows_is_refused_where_the_list_takes_no_marks() {
 
 #[tokio::test]
 async fn resize_panes_moves_the_split_turns_resets_and_esc_leaves() {
-    let mut a = recast(Shell::Lens);
+    let mut a = recast();
     let ratio = |a: &App| {
         a.state
             .active_tool()
@@ -765,10 +739,10 @@ fn one_mode_at_a_time() {
     assert_eq!(a.state.mode, None, "its own row leaves it");
 }
 
-/// U4 × Q1: under the lens the Traffic list fills the body and the peek
-/// keeps its size, so Resize panes is refused there with the reason (Mark
-/// rows stays on); an opened exchange's request │ response is the split it
-/// moves, and only that one.
+/// U4 × Q1: under the lens the Traffic list alone fills the body, so
+/// Resize panes is refused there with the reason (Mark rows stays on); E3:
+/// the peek's rule is a divider; an opened exchange's request │ response is
+/// the split it moves, and only that one.
 #[test]
 fn resize_panes_under_the_lens_follows_the_traffic_layout() {
     let mut a = traffic(80, 24);
@@ -792,7 +766,7 @@ fn resize_panes_under_the_lens_follows_the_traffic_layout() {
     assert!(a.state.gutters.is_empty(), "the list draws no gutter");
     assert_eq!(
         reason(&a).as_deref(),
-        Some("one pane here · open the exchange")
+        Some("one pane here · peek or exchange")
     );
     a.keys("f8 r");
     assert_eq!(open_kind(&a), Some(QuickKind::Mode), "a disabled row stays");
@@ -804,21 +778,18 @@ fn resize_panes_under_the_lens_follows_the_traffic_layout() {
     assert_eq!(a.state.mode, Some(ShellMode::MarkRows), "nothing left");
     a.keys("esc esc");
     assert_eq!(a.state.mode, None);
-    // The peek is not a split either (U4: no gutter); the palette route
-    // says the same.
+    // E3: the peek's rule is the list/peek divider (boundary 0).
     a.keys("v");
-    assert!(a.state.gutters.is_empty(), "{}", a.screen());
-    assert_eq!(
-        reason(&a).as_deref(),
-        Some("the peek keeps its size · open the exchange")
-    );
+    assert!(!a.state.gutters.is_empty(), "{}", a.screen());
+    assert_eq!(reason(&a), None);
     a.act(Action::Shell(super::quick_menu::ShellCmd::ResizePanes));
-    assert_eq!(a.state.mode, None);
     assert!(
-        a.toast().contains("the peek keeps its size"),
-        "{}",
-        a.toast()
+        matches!(a.state.mode, Some(ShellMode::Resize { boundary: 0, .. })),
+        "{:?}",
+        a.state.mode
     );
+    a.keys("esc");
+    assert_eq!(a.state.mode, None);
     // An opened exchange: request │ response over the whole body.
     let before = ratio(&a);
     a.keys("enter");
@@ -1005,7 +976,7 @@ fn the_resize_row_snapshots_disabled_and_enabled() {
     a.keys("f8");
     let screen = a.screen();
     assert!(
-        screen.contains("one pane here · open the exchange"),
+        screen.contains("one pane here · peek or exchange"),
         "{screen}"
     );
     insta::assert_snapshot!("mode_menu_resize_disabled_80x24", screen);

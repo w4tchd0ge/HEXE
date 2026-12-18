@@ -886,67 +886,14 @@ fn mixed() -> (Vec<HistorySummary>, Fake, Logger) {
     (all, fake, l)
 }
 
+/// The Logger with 24 rows, its second loaded (ST0.b1 resize test).
+pub(crate) fn one_selected() -> Logger {
+    mixed().2
+}
+
 /// E6: an app state with the Logger active, its second row loaded.
 pub(crate) fn one_selected_state() -> AppState {
     state_with(mixed().2)
-}
-
-#[test]
-fn log_snapshots_at_80x24_and_200x60() {
-    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let (_, _, l) = mixed();
-        let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), w, h);
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("Log · 24"), "{screen}");
-        assert!(screen.contains("Recast"), "Tool column: {screen}");
-        assert!(screen.contains("Ritual"), "{screen}");
-        // Newest first (playtest B3): the second row is #23.
-        assert!(screen.contains("GET /search?q=x HTTP/1.1"), "{screen}");
-        insta::assert_snapshot!(format!("logger_table_{w}x{h}"), screen);
-        // Mouse: headers sort, chips filter, the border buttons pause and
-        // clear, rows select.
-        for want in [
-            HitTarget::Button(Box::new(Action::History(HistoryAction::SortBy(
-                HistoryColumn::Tool,
-            )))),
-            HitTarget::Button(Box::new(Action::Logger(LoggerCmd::Source(
-                SourceChip::Proxy,
-            )))),
-            HitTarget::Button(Box::new(Action::Logger(LoggerCmd::TogglePause))),
-            HitTarget::Button(Box::new(Action::Logger(LoggerCmd::Clear))),
-        ] {
-            app.find(|t| *t == want);
-        }
-        app.find(|t| matches!(t, HitTarget::Row { pane: LOG, .. }));
-    }
-}
-
-#[test]
-fn paused_and_filtered_snapshot() {
-    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
-    let (all, fake, mut l) = mixed();
-    act(&mut l, &fake, Action::Logger(LoggerCmd::TogglePause));
-    act(
-        &mut l,
-        &fake,
-        Action::Logger(LoggerCmd::Source(SourceChip::Proxy)),
-    );
-    serve(&mut l, &fake, &all);
-    let mut more = all.clone();
-    for _ in 0..2 {
-        added(&mut l, &fake, &mut more, Instant::now());
-    }
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 80, 24);
-    app.settle();
-    let screen = app.screen();
-    assert!(
-        screen.contains("Log · 8 of 24 · paused · 2 left out"),
-        "{screen}"
-    );
-    assert!(screen.contains("resume"), "{screen}");
-    insta::assert_snapshot!("logger_paused_filtered_80x24", screen);
 }
 
 #[test]
@@ -973,42 +920,6 @@ fn empty_states_teach() {
         screen.contains("Show cleared and paused requests"),
         "{screen}"
     );
-}
-
-#[test]
-fn clicks_reach_the_logger() {
-    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
-    let (_, _, l) = mixed();
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 120, 40);
-    app.settle();
-    let (x, y) = app.find(|t| {
-        matches!(
-            t,
-            HitTarget::Row {
-                pane: LOG,
-                row: 5,
-                ..
-            }
-        )
-    });
-    app.right_click(x + 2, y);
-    let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
-        panic!("no menu");
-    };
-    assert!(m.item(&Action::Logger(LoggerCmd::Clear)).is_some());
-    assert_eq!(app.chain(), [Context::Menu]);
-    app.keys("esc");
-    assert_eq!(
-        app.chain(),
-        [Context::List, Context::History, Context::Logger]
-    );
-    // The border button pauses; p resumes from the table.
-    let want = Action::Logger(LoggerCmd::TogglePause);
-    let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(want.clone())));
-    app.click(x, y);
-    assert!(app.screen().contains("· paused"), "{}", app.screen());
-    app.keys("p");
-    assert!(!app.screen().contains("· paused"), "{}", app.screen());
 }
 
 // ---- real engine ----------------------------------------------------------
@@ -1132,15 +1043,15 @@ fn line_with<'a>(screen: &'a str, needle: &str) -> &'a str {
 /// way), not clipped to `St`.
 #[test]
 fn status_column_is_whole_at_60x16() {
-    // ST0.a: lens differs — the lens Traffic list header shows no sort arrow (`#▲`) (QA-2755)
     let (_, _, l) = mixed();
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 60, 16);
+    let mut app = App::with_state(state_with(l), 60, 16);
     app.settle();
     let screen = app.screen();
     let header = line_with(&screen, "#▼");
     assert!(header.contains("Status"), "{screen}");
     assert!(header.contains("Host"), "{screen}");
-    assert!(header.contains("URL"), "{screen}");
+    // The lens names the URL column `Path` (L8).
+    assert!(header.contains("Path"), "{screen}");
     // 302 shows in full.
     assert!(screen.contains(" 302 "), "{screen}");
     insta::assert_snapshot!("logger_table_60x16", screen);
@@ -1209,7 +1120,6 @@ fn the_filter_placeholder_is_readable_at_80x24() {
 /// chips while on, clickable to turn off.
 #[test]
 fn every_active_filter_has_a_visible_chip() {
-    // ST0.a: lens differs — the lens Traffic filter row drops the on `params`, `scope` and `mime:` chips (QA-2754)
     let (_, fake, mut l) = mixed();
     for t in [
         FilterToggle::Status(StatusClass::ServerError),
@@ -1225,31 +1135,105 @@ fn every_active_filter_has_a_visible_chip() {
         &fake,
         Action::Logger(LoggerCmd::Source(SourceChip::Scanner)),
     );
-    let mime = format!("mime:{}", l.table.filter.mime.label());
+    let mime = l
+        .table
+        .filter
+        .value_label(FilterToggle::MimeNext)
+        .unwrap_or_default();
+    let wants = [
+        "5xx",
+        "scanner",
+        "hide:static",
+        "params",
+        "scope",
+        mime.as_str(),
+    ];
     for (w, h) in [(120, 40), (80, 24), (60, 16)] {
         let mut l2 = Logger::default();
         l2.table.filter = l.table.filter.clone();
-        let mut app = App::with_state(crate::testkit::classic_state(state_with(l2)), w, h);
+        let mut app = App::with_state(state_with(l2), w, h);
         app.settle();
         let screen = app.screen();
-        let bar = line_with(&screen, "params");
-        for want in ["5xx", "scanner", "hide:static", "params", "scope", &mime] {
-            assert!(bar.contains(want), "{w}x{h}: {want} in {screen}");
+        // QA-2754: under the lens the on chips that do not fit are counted
+        // in one `● +N` chip, and the view menu it opens lists each.
+        let line = line_with(&screen, "Traffic ▾");
+        // PT-E9.1: the filter field reads the chips' terms (`status:5xx
+        // params:yes`); only the chips after it count.
+        let bar = line
+            .split_once("/ ")
+            .and_then(|(_, rest)| rest.split_once("  "))
+            .map_or(line, |(_, chips)| chips);
+        let shown = wants.iter().filter(|want| bar.contains(**want)).count();
+        let folded = wants.len() - shown;
+        // The field reads the terms, so every chip may fold into `● +N`.
+        assert!(
+            shown > 0 || line.contains("/ status:5xx"),
+            "{w}x{h}: {screen}"
+        );
+        if folded > 0 {
+            let chip = format!("● +{folded}");
+            assert!(bar.contains(&chip), "{w}x{h}: {chip} in {screen}");
+            let (x, y) = app.find_text(&chip);
+            assert_eq!(
+                app.hits().hit(x, y),
+                Some(&HitTarget::Button(Box::new(Action::ViewMenu))),
+                "{w}x{h}"
+            );
+            app.click(x, y);
+            let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
+                panic!("{w}x{h}: no menu\n{}", app.screen());
+            };
+            let labels: Vec<String> = m
+                .entries()
+                .iter()
+                .filter(|e| matches!(e, crate::menu::Entry::Item(_)))
+                .map(|e| e.label().to_owned())
+                .collect();
+            for want in wants {
+                assert!(
+                    labels.iter().any(|l| l.contains(want)),
+                    "{w}x{h}: {want} in the menu {labels:?}"
+                );
+            }
         }
-        if w <= 80 {
-            // Off chips gave way first.
-            assert!(!bar.contains("2xx"), "{w}x{h}: {screen}");
-        }
+        // Off chips gave way first.
+        assert!(!bar.contains("2xx"), "{w}x{h}: {screen}");
     }
-    // Clicking a toggle chip turns it off.
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 120, 40);
+    // Clicking a filter's row in that menu turns it off (one fewer folded).
+    let mut app = App::with_state(state_with(l), 120, 40);
     app.settle();
-    let want = Action::History(HistoryAction::Filter(FilterToggle::HideStatic));
-    let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(want.clone())));
+    // The filters that are on: the chips shown plus the folded count.
+    let on = |line: &str| {
+        let shown = line.matches("● ").count() - line.matches("● +").count();
+        let folded = line
+            .split("● +")
+            .nth(1)
+            .and_then(|t| t.split_whitespace().next())
+            .and_then(|n| n.parse::<usize>().ok())
+            .unwrap_or(0);
+        shown + folded
+    };
+    let before = on(line_with(&app.screen(), "Traffic ▾"));
+    assert!(
+        line_with(&app.screen(), "Traffic ▾").contains("● +"),
+        "{}",
+        app.screen()
+    );
+    let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(Action::ViewMenu)));
     app.click(x, y);
-    let screen = app.screen();
-    assert!(!screen.contains("hide:static"), "{screen}");
-    assert!(screen.contains("params"), "{screen}");
+    let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
+        panic!("no menu\n{}", app.screen());
+    };
+    let row = m
+        .entries()
+        .iter()
+        .position(|e| e.label().contains("hide:static"))
+        .unwrap_or_else(|| panic!("no hide:static row"));
+    let (x, y) = app.find(|t| *t == HitTarget::MenuRow { level: 0, row });
+    app.click(x, y);
+    let line = line_with(&app.screen(), "Traffic ▾").to_owned();
+    assert!(!line.contains("hide:static"), "{line}");
+    assert_eq!(on(&line), before - 1, "{line}");
 }
 
 /// Playtest B8: the hide list is Proxy history's. The Logger opens with no
@@ -1332,7 +1316,7 @@ fn a_late_source_chip_shows_once_its_tool_has_rows() {
     assert!(l.has_rows_from(SourceChip::Scanner));
     // The chip's action (a click, the palette) filters to the source.
     act(&mut l, &fake, scanner);
-    assert!(l.table.filter.sources.contains(&ToolSource::Scanner));
+    assert!(l.table.filter.sources().contains(&ToolSource::Scanner));
     act(
         &mut l,
         &fake,
@@ -1346,13 +1330,12 @@ fn a_late_source_chip_shows_once_its_tool_has_rows() {
     assert!(line_with(&screen, "ritual").contains("scanner"), "{screen}");
 }
 
-/// #4, #9, #14: pause reads from the title (`paused` in warn, `N left
-/// out`), the empty state and the status bar say so, the tab label turns
-/// warn on other tabs, and at 60 columns the title shortens before the
-/// resume button drops.
+/// ST0.b1 (the lens home of `pause_copy_and_state`): under the lens the
+/// paused state and its count are a warn badge on the context line, the
+/// status line offers `p resume`, a click on the badge resumes, and so does
+/// `p` from the list.
 #[test]
-fn pause_copy_and_state() {
-    // ST0.b: classic-only, delete with the classic shell (the Log frame's title and border buttons; the lens Traffic list carries the Logger, map.md)
+fn the_lens_says_paused_and_resumes_by_badge_and_key() {
     let (all, fake, mut l) = mixed();
     act(&mut l, &fake, Action::Logger(LoggerCmd::TogglePause));
     serve(&mut l, &fake, &all);
@@ -1360,16 +1343,14 @@ fn pause_copy_and_state() {
     for _ in 0..3 {
         added(&mut l, &fake, &mut more, Instant::now());
     }
-    let mut app = App::with_state(crate::testkit::classic_state(state_with(l)), 80, 24);
+    let mut app = App::with_state(state_with(l), 120, 40);
     app.settle();
     let screen = app.screen();
-    assert!(
-        screen.contains("Log · 24 · paused · 3 left out"),
-        "{screen}"
-    );
-    assert!(screen.contains("p resume"), "{screen}");
+    line_with(&screen, "paused · 3 left out");
+    let bar = screen.lines().last().unwrap_or_default();
+    assert!(bar.contains("p resume"), "{screen}");
     let warn = app.state.theme.warn;
-    let (x, y) = app.find_text("paused");
+    let (x, y) = app.find_text("paused · 3 left out");
     for dx in 0..6 {
         assert_eq!(
             app.buffer()[(x + dx, y)].fg,
@@ -1377,15 +1358,16 @@ fn pause_copy_and_state() {
             "paused in warn: {screen}"
         );
     }
-    // 60 columns: the count of left-out rows goes before the button.
-    app.resize(60, 16);
-    let screen = app.screen();
-    let top = line_with(&screen, "paused");
-    assert!(top.contains("resume"), "{screen}");
-    // Another tab: the Logger's label is in warn.
-    app.act(Action::TabPrev);
-    let (x, y) = app.find_text(" Logger ");
-    assert_eq!(app.buffer()[(x + 1, y)].fg, warn, "{}", app.screen());
+    let want = HitTarget::Button(Box::new(Action::Logger(LoggerCmd::TogglePause)));
+    assert_eq!(app.hits().hit(x, y), Some(&want), "the badge resumes");
+    // The context line says it; the toasts say more.
+    let row0 = |app: &App| line_with(&app.screen(), "Traffic ▾").to_owned();
+    app.click(x, y);
+    assert!(!row0(&app).contains("paused"), "{}", app.screen());
+    app.keys("p");
+    assert!(row0(&app).contains("paused"), "{}", app.screen());
+    app.keys("p");
+    assert!(!row0(&app).contains("paused"), "{}", app.screen());
 }
 
 #[test]

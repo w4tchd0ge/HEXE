@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 861
+assertion_line: 864
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━┓┌ Details ─────────────────────────────────┐
-┃▸ ● ENABLED  Long                 ┃│Long                                      │
-┃                                  ┃│id                                        │
-┃                                  ┃│script.pstorelongnamethatgoesonandonandonf│
-┃                                  ┃│orever                                    │
-┃                                  ┃│version  1.0  api      1.0                │
-┃                                  ┃│source   Rhai  state    ENABLED           │
-┃                                  ┃│surfaces settings                         │
-┃                                  ┃│settings 1 field · open                   │
-┃                                  ┃│stored   project 12 keys · 3.4 KiB        │
-┃                                  ┃│         user 12 keys · 3.4 KiB           │
-┃                                  ┃│         [ Delete project… ]              │
-┃                                  ┃│         [ Delete user… ]                 │
-┃                                  ┃│                                          │
-┃                                  ┃│Long sample                               │
-┃                                  ┃│                                          │
-┃                                  ┃│                                          │
-┃                                  ┃│                                          │
-┃                                  ┃│                                          │
-┃                                  ┃│                                          │
-┃                                  ┃│                                          │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────┘
- Extensions │ Intercept off           l load · e enable · x unload · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Extensions ▾                                                                   
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────
+▸ ● ENABLED  Long                   │Long                                       
+                                    │id                                         
+                                    │script.pstorelongnamethatgoesonandonandonfo
+                                    │rever                                      
+                                    │version  1.0  api      1.0                 
+                                    │source   Rhai  state    ENABLED            
+                                    │surfaces settings                          
+                                    │settings 1 field · open                    
+                                    │stored   project 12 keys · 3.4 KiB         
+                                    │         user 12 keys · 3.4 KiB            
+                                    │         [ Delete project… ]               
+                                    │         [ Delete user… ]                  
+                                    │                                           
+                                    │Long sample                                
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+                                    │                                           
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu

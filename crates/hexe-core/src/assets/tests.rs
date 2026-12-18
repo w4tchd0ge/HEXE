@@ -877,6 +877,12 @@ async fn parse_errors_never_carry_raw_control_characters() {
 /// an open connection.
 /// Takes a current file back to v7 (L8's ffuf import columns).
 fn undo_v8(c: &rusqlite::Connection) {
+    // v11 (playtest F4): the job links of hosts.
+    c.execute_batch("DROP INDEX job_hosts_host; DROP TABLE job_hosts;")
+        .unwrap();
+    // v10 (playtest J1): the removal rules.
+    c.execute_batch("DROP INDEX map_removed_at; DROP TABLE map_removed;")
+        .unwrap();
     for col in [
         "urls_kept",
         "urls_services",
@@ -991,7 +997,7 @@ async fn v1_files_migrate_and_newer_files_are_refused() {
         let v: i64 = c
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(v, 9);
+        assert_eq!(v, 11);
         c.execute_batch("PRAGMA user_version = 99;").unwrap();
     }
     assert!(matches!(
@@ -1063,7 +1069,7 @@ async fn v2_files_with_job_rows_migrate_to_v3() {
     let v: i64 = c
         .pragma_query_value(None, "user_version", |r| r.get(0))
         .unwrap();
-    assert_eq!(v, 9);
+    assert_eq!(v, 11);
 }
 
 /// L4: a v5 file (imports without the skip counts) migrates to v6; its

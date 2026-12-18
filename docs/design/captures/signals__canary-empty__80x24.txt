@@ -21,4 +21,4 @@
 
 
 
- Canaries │ Intercept off  n new · F8 mode · ^G go to · ^P palette · M-; menu
+ Canaries │ Intercept off   n new · y copy · ^G go to · ^P palette · M-; menu

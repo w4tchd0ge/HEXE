@@ -132,7 +132,8 @@ fn scope_gate_cannot_be_slipped() {
         vec!["http://allowed.com@evil.com/"],
         vec!["http://evil.com#@allowed.com"],
         vec!["EVIL.COM."],
-        vec!["allowed.com", "https://evil.com:8443/x"],
+        // Both name a port: nmap scans the same ports on every host (QA-2980).
+        vec!["allowed.com:8443", "https://evil.com:8443/x"],
         vec!["allowed.com", "a.allowed.com", "evil.com"],
     ] {
         let t = ToolTarget::many(&target).unwrap();
@@ -279,7 +280,8 @@ mod display_matches_exec {
         let generic = generic(&["-u", "{target}", "--h={host}", "{target}{host}"]);
         // nmap scans one address family per run (`-6` for IPv6).
         let hosts4 = ToolTarget::many(["a.example", "10.0.0.0/24"]).unwrap();
-        let hosts6 = ToolTarget::many(["a.example", "[::1]:22"]).unwrap();
+        // Every target names its port or none does (QA-2980: `-p 22`).
+        let hosts6 = ToolTarget::many(["a.example:22", "[::1]:22"]).unwrap();
         let specs = [
             Nmap.command(&hosts4, &opts).unwrap(),
             Nmap.command(&hosts6, &opts).unwrap(),

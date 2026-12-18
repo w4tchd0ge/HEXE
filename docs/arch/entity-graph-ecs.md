@@ -31,6 +31,8 @@ as recommended. They are listed in section 15.
 
 ## 2. Agents
 
+> **Process note (2026-12-13):** the `qa-engineer`, `ux-engineer` and `qa-tester` agents named in this plan were retired by the harness change in `docs/design/decisions.md`. Read their rows as the checks each phase needs (fresh-eyes review where the diff is risky, UX review via the `hexe-tui-design` skill, a real-app run via `drive-the-tui`); one owner builds each item and checks it against `CLAUDE.md` "Definition of done".
+
 `.claude/agents/` holds five definitions. None covers architecture audit or
 design, so Phase 0's audit and this document were done in the main session
 (with two read-only search agents for the reader and writer inventories).

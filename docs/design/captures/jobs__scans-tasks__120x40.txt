@@ -37,4 +37,4 @@ Target         http://127.0.0.1:9000
 
 
 
- 1/4 │ Intercept off                       x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ 1/4 │ Intercept off                       x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

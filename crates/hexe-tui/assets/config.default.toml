@@ -62,16 +62,6 @@ color = "auto"
 # The previous title is saved on start and restored on exit (xterm title
 # stack); terminals without one ignore it.
 set_title = true
-# Which shell (screen chrome) hexe draws:
-#   "lens"     the default: no tool tab bar, frameless panes (a header rule
-#              plus content, side-by-side panes split by one `│` you can
-#              drag), a context line per column, the rail and the Space
-#              menu
-#   "classic"  framed panes, the tool tab bar and sub-tab strips (the
-#              default before this release; still fully supported)
-# Settings › Display › Shell changes it too. Anything else is a warning and
-# means "lens". Applies at once.
-shell = "lens"
 # Which glyphs the lens shell draws for the Traffic list's size bars and
 # minimap and the peek's dashed rule:
 #   "auto"     plain on the Linux console (TERM=linux) or when the locale
@@ -80,6 +70,32 @@ shell = "lens"
 #   "plain"    ASCII: bars as #, the dashed rule as -, no minimap
 # Anything else is a warning and means "auto". Applies at once.
 glyphs = "auto"
+# Where Traffic (proxy and all) shows the selected exchange:
+#   "auto"    list | exchange from 100 columns; under 100 the list alone,
+#             and the peek opens under it
+#   "side"    list | exchange at every width
+#   "bottom"  the list on top, request | response under it (stacked when
+#             narrow)
+# Drag the divider (or Resize panes) to size it; the size is kept in
+# [layout.proxy] / [layout.logger]. Anything else is a warning and means
+# "auto". Applies at once.
+traffic_layout = "auto"
+# How Recast shows the request and the response:
+#   "auto"     request | response from 80 columns of Recast; under 80 the
+#              request above the response
+#   "side"     request | response at every width
+#   "stacked"  the request above the response at every width
+# Drag the divider (or Resize panes) to size it; the size is kept in
+# [layout.recast] ratio. Anything else is a warning and means "auto".
+# Applies at once.
+recast_layout = "auto"
+# Lens shell: draw the panes that do not have focus one step muted, so the
+# focused one stands out (truecolor and 256 colours; in 16 colours and
+# "none" the cue is the pane rule's weight and the title, as without it).
+dim_unfocused = true
+# A small icon before the common rows of context menus (copy, paste, send,
+# save, delete, filter, open, scope, run). ASCII with glyphs = "plain".
+menu_icons = true
 # The terminal hexe runs in (the first start's "Your terminal" step, or the
 # palette's "Choose your terminal"). It sets defaults and hints only: which
 # of an action's keys is shown first, and what "auto" means for color,
@@ -329,6 +345,13 @@ profile = "project"
 # Refused either way: hosts a scope exclude rule names, the browser's own
 # background traffic, HEXE's own ports and link-local or metadata addresses.
 block_out_of_scope = false
+# Hexglass, HEXE's own extension in this browser: a toolbar button that shows
+# whether the browser is connected to HEXE, over a control channel on
+# 127.0.0.1 that only this browser's extension can use (a per-launch secret
+# in the profile). It never sends a request to a target. The launch dialog
+# names it. false starts the browser with extensions off, as before; Google
+# Chrome ignores the extension (use Chromium).
+# extension = true
 # Extra command-line flags (--flag or --flag=value). Flags that weaken the
 # sandbox, route around HEXE or override what HEXE sets (profile, proxy,
 # certificate pin, feature lists) are refused and block the launch.

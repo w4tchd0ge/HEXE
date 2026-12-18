@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/g23.rs
+assertion_line: 212
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ tools  scans                                                                                                                          0 jobs 
+                 │─ Jobs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── + Run a tool ─
+  Traffic      – │                                                                                                                                              
+  Held         0 │                                                                                                                                              
+  Map          0 │                                                                                                                                              
+  Findings     – │                                                                                                                                              
+  Signals      0 │                                                                                                                                              
+▸ Jobs         0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                  No jobs yet                                                                 
+  Bench          │                                              n runs nmap, ffuf, subfinder or sslscan on a target                                             
+  Recast       0 │                                                   You see the exact command before it runs                                                   
+  Ritual       0 │                                              Out-of-scope targets ask first · excluded never run                                             
+  Scanner      0 │                                                                                                                                              
+                 │           ┏ Edit command · nmap · 10.0.0.5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+                 │           ┃ ── ▾ Detection ───────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │           ┃   [x] Service versions (-sV)     Intensity [  ]     [ ] OS detection (-O)     Scripts [None                 ▾]       ┃           
+                 │           ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │           ┃   Timing [T4 aggressive    ▾]     Min rate [       ]     Retries [   ]     Host timeout [e.g. 30m  ]                 ┃           
+                 │           ┃ ── ▾ Ports ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │─ Output ──┃   Ports [Top 1000               ▾]     Port list [e.g. 22,80,443,8000-8100]                                          ┃───────────
+                 │           ┃ ── ▾ Discovery and output ────────────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │           ┃   [ ] Treat hosts as up (-Pn)     [ ] Reason (--reason)     [ ] Open ports only (--open)                             ┃           
+                 │           ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │           ┃ [any other options, as you would type them                                                                         ] ┃           
+                 │           ┃ Service versions (-sV): Probes each open port for the service name and version.                                      ┃           
+                 │           ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
+                 │           ┃ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.5                                                                         ┃           
+                 │           ┃                                           [ Reset ]  [ Once ]  [ Cancel ]                                            ┃           
+                 │           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                 │                                                                                                                                              
+                 │                                                                No job selected                                                               
+                 │                                                   A job's live output and results show here                                                  
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Jobs › 0/0 │ Intercept off

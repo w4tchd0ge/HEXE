@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 147
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -7,7 +8,7 @@ expression: app.styled()
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
-    · 57-59 border | 60-67 text | 68-120 border
+    · 57-59 border | 60-67 text_muted | 68-120 border
                                                          │
     · 57-58 border
                                                          │
@@ -23,9 +24,9 @@ expression: app.styled()
                                                          │
     · 57-58 border
                                                          │                      No request selected
-    · 57-58 border | 80-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
+    · 57-58 border | 80-99 text_muted b
+                                                         │                     Select one in Traffic
+    · 57-58 border | 79-100 text_muted
                                                          │                 Ctrl+R Recast · Alt+I Ritual
     · 57-58 border | 75-81 key b | 82-90 text_muted | 91-96 key b | 97-103 text_muted
                                                          │
@@ -43,7 +44,7 @@ expression: app.styled()
           Point your browser at 127.0.0.1:8080           │
     · 10-46 text_muted | 57-58 border
   Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
-    · 2-54 text_muted | 57-59 border | 60-68 text | 69-120 border
+    · 2-54 text_muted | 57-59 border | 60-68 text_muted | 69-120 border
                 Ctrl+T toggles intercept                 │
     · 16-22 key b | 23-40 text_muted | 57-58 border
       Select a row · . pivots to every next action       │
@@ -61,9 +62,9 @@ expression: app.styled()
                                                          │
     · 57-58 border
                                                          │                     No response selected
-    · 57-58 border | 79-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
+    · 57-58 border | 79-99 text_muted b
+                                                         │                     Select one in Traffic
+    · 57-58 border | 79-100 text_muted
                                                          │
     · 57-58 border
                                                          │
@@ -80,5 +81,5 @@ expression: app.styled()
     · 57-58 border
                                                          │
     · 57-58 border
- HTTP history │ Intercept off             / filter · F8 mode · . pivot · ^R recast · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-14 text@surface | 14-42 text_muted@surface | 42-44 key@surface b | 44-51 text@surface | 51-53 border@surface | 53-56 key@surface b | 56-61 text@surface | 61-63 border@surface | 63-65 key@surface b | 65-71 text@surface | 71-73 border@surface | 73-76 key@surface b | 76-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ HTTP history │ Intercept off         ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-38 text_muted@surface | 38-41 key@surface b | 41-51 text@surface | 51-53 border@surface | 53-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

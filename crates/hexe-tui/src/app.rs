@@ -25,12 +25,6 @@
 //! burst of wheel events costs one frame. Any other mouse event still
 //! redraws first.
 //!
-//! The wheel over the tab bar switches tool instead; that moves hit
-//! regions, so it sets [`AppState::wheel_relayout`] and the next mouse
-//! event redraws first. A wheel burst there switches at most one tool per
-//! [`TAB_WHEEL_GAP`]: the notches in between are dropped, not queued, so a
-//! trackpad flick moves a few tools and stops when the fingers do.
-//!
 //! Hover (E5): consecutive pointer-motion events already queued collapse
 //! to the last one, and a [`Action::PointerMoved`] marks state dirty only
 //! when the highlighted control changes. Like the wheel, hover changes
@@ -71,7 +65,7 @@ use futures::{Stream, StreamExt};
 use ratatui::Terminal;
 use tokio::sync::mpsc;
 
-use crate::action::{Action, Category, FindingsCmd, InterceptCmd, OastCmd, ScrollDir, SettingsCmd};
+use crate::action::{Action, Category, FindingsCmd, InterceptCmd, OastCmd, SettingsCmd};
 use crate::clipboard::{self, Clipboard, ClipboardEvent, Paste};
 use crate::config::render::RenderOptions;
 use crate::config::{Config, ConfigEvent, ConfigWatcher, EditorsConfig, MouseConfig};
@@ -117,10 +111,6 @@ const MAX_BATCH: usize = 64;
 /// redraw. They cost no frame each, so a burst of thousands (QA-12) ends
 /// in a handful of redraws instead of one per 64 events.
 const MAX_WHEEL_BATCH: usize = 4096;
-/// Shortest time between two tool switches by the wheel over the tab bar.
-/// Notches inside it are dropped: a trackpad flick (or a terminal sending
-/// several events per notch) cannot spin through every tool.
-const TAB_WHEEL_GAP: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// Most insertion quick scans waiting for their armed recipe at once
 /// (TX-REV #4); one more is refused with a toast.
@@ -432,6 +422,8 @@ struct Selected {
     lossy: bool,
     /// The message length before the action (did a Cut delete?).
     len: usize,
+    /// The editor shows a decoded view (E6): not the bytes on the wire.
+    decoded: bool,
 }
 
 /// A [`AppRequest::ToastFit`] held as fields (shown or waiting).
@@ -702,6 +694,8 @@ pub struct AppState {
     /// Whether HEXE's own browser can be offered (playtest B4): what the
     /// engine's look for a browser binary said, `Unknown` before it.
     pub browser_offer: crate::onboarding::BrowserOffer,
+    /// Hexglass's menu data last sent to the engine (BX3).
+    pub glass: glass_app::GlassState,
     /// The proxy's port is held by other software (playtest C1): what the
     /// engine said, and whether the dialog was shown for it. Cleared once
     /// the proxy runs.
@@ -851,13 +845,6 @@ pub struct AppState {
     /// pointer-motion events, which never move hit regions (see
     /// [`process_event`]).
     pub wheel_only_dirty: bool,
-    /// Set when a wheel event moved hit regions (switched tool from the
-    /// tab bar): [`process_event`] then does not count the change as
-    /// wheel-only, so the next mouse event redraws first.
-    pub wheel_relayout: bool,
-    /// When the wheel over the tab bar last switched tool (see
-    /// [`TAB_WHEEL_GAP`]).
-    pub tab_wheel_at: Option<Instant>,
     /// Where the pointer is and the control it highlights (E5); `None`
     /// before any motion, after focus loss and with `[mouse] hover` off.
     pub pointer: Option<PointerAt>,
@@ -873,6 +860,10 @@ pub struct AppState {
     intercept_burst: Option<InterceptBurst>,
     /// The showing toast is a background one (L2 UX 5).
     toast_background: bool,
+    /// The showing toast is a safety warning (live image fetching, …)
+    /// that no warning or note replaces until the user acts or it
+    /// expires; they are logged and counted on it instead (QA-2978).
+    safety_toast: bool,
     /// A background toast waiting for the showing one (L2 UX 5).
     pending_toast: Option<FitToast>,
     /// The open project (V0): name for the tab bar, lists for the picker.
@@ -904,6 +895,10 @@ pub struct AppState {
     pub intrusive_scan: Option<Box<crate::engine::ScanRequest>>,
     /// The `[scope] manual_enforcement = false` write in flight.
     pub scope_write: Option<crate::engine::RequestId>,
+    /// Playtest E3: the `[ui] traffic_layout` write in flight.
+    pub(crate) traffic_layout_write: Option<crate::engine::RequestId>,
+    /// Playtest E3: the `[ui] recast_layout` write in flight.
+    pub(crate) recast_layout_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
     /// so Settings' explicit reload and the watcher's never apply twice).
     pub config: Option<Arc<Config>>,
@@ -953,6 +948,8 @@ pub struct AppState {
     /// The pipe-to-shell run in hand (P0.4): what is piped, the command
     /// while it runs, and its output while the result dialog is open.
     pub(crate) pipe: Option<verbs_app::PipeJob>,
+    /// E7: the save the open path prompt is for.
+    pub(crate) save: Option<save_file::SaveJob>,
     /// The `Transmute with recipe…` run in hand (TX-T9).
     pub(crate) recipe_sel: Option<recipe_app::RecipeSel>,
     /// Insertion quick scans waiting for their armed recipe's library
@@ -1024,6 +1021,8 @@ pub struct AppState {
     /// origin, its boundary, and the ratio at the drag's start, so every drag
     /// event resizes from the origin (no frame-to-frame drift).
     gutter_drag: Option<GutterDrag>,
+    /// The last frame's scroll bars and the one being dragged (A3).
+    pub(crate) scroll_bars: scroll_bar::ScrollBars,
     /// The Mark rows or Resize panes mode, while one is on (Q1).
     pub mode: Option<crate::shell::quick_menu::ShellMode>,
     /// The active tool's split gutters from the last frame (boundary, cell
@@ -1039,8 +1038,8 @@ pub struct AppState {
     /// The tutorial (Q6): the runner, its mode, progress and the dead-key
     /// counter.
     pub tutorial: tutorial_app::TutorialState,
-    /// The U7 shell note's `[ Use classic ]` write.
-    pub(crate) shell_note_write: crate::shell::default_note::NoteWrite,
+    /// ST0: the removed classic shell's notice was given this run.
+    classic_noticed: bool,
 }
 
 /// An in-progress mouse resize of a split pane boundary (see
@@ -1174,6 +1173,7 @@ impl AppState {
             applied: Vec::new(),
             proxy: ProxyStatus::default(),
             browser_offer: crate::onboarding::BrowserOffer::Unknown,
+            glass: glass_app::GlassState::default(),
             port_blocked: None,
             port_write: None,
             oast: OastHealth::Off,
@@ -1227,13 +1227,12 @@ impl AppState {
             findings_anchor: None,
             dirty: true,
             wheel_only_dirty: false,
-            wheel_relayout: false,
-            tab_wheel_at: None,
             pointer: None,
             drop_press: false,
             mouse_held: false,
             intercept_burst: None,
             toast_background: false,
+            safety_toast: false,
             pending_toast: None,
             project: ProjectInfo::default(),
             project_check: None,
@@ -1247,6 +1246,8 @@ impl AppState {
             scope_scan: None,
             intrusive_scan: None,
             scope_write: None,
+            traffic_layout_write: None,
+            recast_layout_write: None,
             config: None,
             config_broken: Vec::new(),
             mouse_changed: false,
@@ -1269,6 +1270,7 @@ impl AppState {
             scan_params_memory: std::collections::BTreeMap::new(),
             shelf: recipe_app::Shelf::default(),
             last_pipe: None,
+            save: None,
             var_value: None,
             vars_withheld_said: false,
             vars_reopen: None,
@@ -1288,12 +1290,13 @@ impl AppState {
             context_anchors: [None; crate::shell::context_line::ANCHOR_SLOTS],
             plugin_actions_anchor: None,
             gutter_drag: None,
+            scroll_bars: scroll_bar::ScrollBars::default(),
             mode: None,
             gutters: Vec::new(),
             overlay_rect: None,
             rail: crate::shell::rail::RailState::default(),
             tutorial: tutorial_app::TutorialState::default(),
-            shell_note_write: crate::shell::default_note::NoteWrite::default(),
+            classic_noticed: false,
         }
     }
 
@@ -1578,6 +1581,8 @@ impl AppState {
         self.theme_inputs.accent = config.settings.ui.accent();
         self.theme_inputs.shell = config.settings.ui.shell();
         self.theme_inputs.glyphs = config.settings.ui.glyphs();
+        self.theme_inputs.dim_unfocused = config.settings.ui.dim_unfocused;
+        self.theme_inputs.menu_icons = config.settings.ui.menu_icons;
         self.theme_inputs.overrides = config.theme.clone();
         // "Your colours": its live preview (or a choice still being
         // written) stays over what the file says.
@@ -2121,12 +2126,18 @@ impl AppState {
             .beneath
             .as_ref()
             .is_some_and(|w| w.tier3.is_some());
+        // ST3 (§7): one view for the chain and the node groups.
+        let view = self.ui_view();
         help::Source {
             labels: self.labeler(),
             chain: if over_run_panel {
                 vec![Context::ApprenticeRun]
             } else {
-                self.tool_chain()
+                view.as_ref().map(|v| v.chain()).unwrap_or_default()
+            },
+            nodes: match (&view, over_run_panel) {
+                (Some(v), false) => v.node_groups(),
+                _ => Vec::new(),
             },
             env: help::Env {
                 macos: self.macos_terminal || self.terminal.option_meta_note(),
@@ -2134,9 +2145,10 @@ impl AppState {
             },
             project,
             terminal: self.terminal_note(),
-            lens: self.theme.shell.is_lens(),
+
             plugin: self.plugin_help(),
             commands: self.plugin_commands_help(),
+            quick_drawn: Some(self.quick_menu_ids()),
         }
     }
 
@@ -2145,11 +2157,112 @@ impl AppState {
         self.tools.view(self.active)
     }
 
-    /// Focus chain of the active tool's focused pane (ignores overlays).
+    /// The window's semantic tree as the dispatcher sees it (ST3,
+    /// `semantic-tree.md` §7): the active view's subtree when it is ported
+    /// (Recast), else the `Opaque` shim standing for its own chain (§14).
+    /// Overlays are not in it yet; [`Self::chain`] puts them in front.
+    pub fn ui_view(&self) -> Option<crate::dispatch::View> {
+        let tool = self.active_tool()?;
+        Some(match tool.tree() {
+            Some(lens) => crate::dispatch::View::ported(lens),
+            None => crate::dispatch::View::opaque(
+                hexe_core::tree::NodeKey::Slot(std::borrow::Cow::Owned(format!(
+                    "tab-{}",
+                    self.active.slot()
+                ))),
+                tool.title(),
+                tool.focus_chain(),
+            ),
+        })
+    }
+
+    /// The command palette's node groups (ST3, §7): the focus path's
+    /// nodes in [`crate::dispatch::View::node_groups`]' order, each titled like the help overlay's group
+    /// (`Recast · Request`) with the ids of its own actions and of its
+    /// context's bindings; a node's own action belongs to its node, any
+    /// other id to the first group listing it.
+    /// Empty for a view not drawn from the tree.
+    pub(crate) fn palette_nodes(&self) -> Vec<(String, Vec<String>)> {
+        let Some(view) = self.ui_view() else {
+            return Vec::new();
+        };
+        // A node's own actions are its group's first (the help's rule).
+        let groups = view.node_groups();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let own: Vec<Vec<String>> = groups
+            .iter()
+            .map(|g| {
+                g.actions
+                    .iter()
+                    .map(|a| a.as_str().to_owned())
+                    .filter(|i| seen.insert(i.clone()))
+                    .collect()
+            })
+            .collect();
+        groups
+            .into_iter()
+            .zip(own)
+            .map(|(g, mut ids)| {
+                if let Some(ctx) = g.context {
+                    ids.extend(
+                        self.keymap
+                            .declared_in(ctx)
+                            .into_iter()
+                            .map(|(a, _)| a.id().to_owned()),
+                    );
+                }
+                let own = ids.len();
+                let mut at = 0;
+                ids.retain(|i| {
+                    at += 1;
+                    at <= own || seen.insert(i.clone())
+                });
+                (g.title, ids)
+            })
+            .filter(|(_, ids)| !ids.is_empty())
+            .collect()
+    }
+
+    /// The whole window's tree (ST3 part 2, `semantic-tree.md` §8.1): the
+    /// view as [`Self::ui_view`] has it, then the shell's navigation
+    /// ([`crate::shell::tree`]) with its actions in the resolve table. Its
+    /// focus path, chain and keys are [`Self::ui_view`]'s (no shell node is
+    /// focused), so keys skip the extra nodes.
+    #[allow(dead_code)] // the export adapter (ST4); tree snapshots and captures
+    pub fn window_view(&self) -> Option<crate::dispatch::View> {
+        Some(self.ui_view()?.with_shell(crate::shell::tree::build(self)))
+    }
+
+    /// Focus chain of the active tool, innermost first (ignores overlays):
+    /// the contexts along the tree's focus path (ST3; an unported view's
+    /// own chain through the `Opaque` shim).
     pub fn tool_chain(&self) -> Vec<Context> {
-        self.active_tool()
-            .map(|t| t.focus_chain())
-            .unwrap_or_default()
+        self.ui_view().map(|v| v.chain()).unwrap_or_default()
+    }
+
+    /// True when keys go to the active view's focus path: no overlay, no
+    /// Scry, no modal mode, no insertion mode, rail not focused (the
+    /// `None => tool_chain()` case of [`Self::chain_inner`]).
+    fn keys_reach_view(&self) -> bool {
+        self.overlay.is_none()
+            && self.scry.is_none()
+            && self.mode.is_none()
+            && self.insertion.is_none()
+            && !self.rail_focused()
+    }
+
+    /// A key's action through the dispatcher (ST3, §7): while keys reach
+    /// the view, the keymap's `action` runs on the deepest node of the
+    /// focus path that offers it ([`crate::dispatch::View::key`]); else,
+    /// and for a chord no node offers, it is the keymap's own.
+    pub fn dispatch_key(&self, action: Action) -> Action {
+        if !self.keys_reach_view() {
+            return action;
+        }
+        match self.ui_view() {
+            Some(view) => view.key(action),
+            None => action,
+        }
     }
 
     /// True while the active tool reads keys raw (the keymap editor's
@@ -2320,17 +2433,56 @@ impl AppState {
     }
 
     pub fn toast(&mut self, text: impl Into<String>, level: ToastLevel) {
+        let text = text.into();
+        if self.held_by_safety(level) {
+            self.count_on_safety(&text);
+            return;
+        }
+        self.show_toast(text, level);
+    }
+
+    /// Shows `text` now, over whatever shows (no safety hold).
+    fn show_toast(&mut self, text: String, level: ToastLevel) {
         #[cfg(test)]
         {
             self.toasts_shown += 1;
         }
         self.toast = Some(Toast::new(text, level, Instant::now()));
         self.toast_background = false;
+        self.safety_toast = false;
         self.dirty = true;
+    }
+
+    /// A toast of `level` must give way to the safety warning showing
+    /// (QA-2978): only an error replaces it before the user acts.
+    fn held_by_safety(&self, level: ToastLevel) -> bool {
+        self.safety_toast
+            && level != ToastLevel::Error
+            && self
+                .toast
+                .as_ref()
+                .is_some_and(|t| !t.is_expired(self.now()))
+    }
+
+    /// Logs `text` and counts it in the showing safety warning's
+    /// `(+N more in the log)`, which stays.
+    fn count_on_safety(&mut self, text: &str) {
+        tracing::warn!("notice behind a safety warning: {text}");
+        if let Some(t) = self.toast.as_mut() {
+            let (was, more) = split_more(&t.text);
+            t.text = with_more(was, more + 1);
+            self.dirty = true;
+        }
     }
 
     /// Shows `fit` now, its key named unless its tool is shown.
     fn show_fit(&mut self, fit: FitToast, now: Instant) {
+        if self.held_by_safety(fit.level) {
+            if let Some(text) = fit.texts.first() {
+                self.count_on_safety(&text.clone());
+            }
+            return;
+        }
         #[cfg(test)]
         {
             self.toasts_shown += 1;
@@ -2350,6 +2502,7 @@ impl AppState {
         };
         self.toast = Some(Toast::new(text, fit.level, now));
         self.toast_background = fit.background;
+        self.safety_toast = false;
         self.dirty = true;
     }
 
@@ -2370,12 +2523,13 @@ impl AppState {
     /// Shows the waiting background toast once it may.
     fn release_toast(&mut self, now: Instant) {
         let may = self.pending_toast.as_ref().is_some_and(|p| {
-            crate::toast::background_may_show(
-                self.toast.as_ref(),
-                self.toast_background,
-                p.level,
-                now,
-            )
+            !self.held_by_safety(p.level)
+                && crate::toast::background_may_show(
+                    self.toast.as_ref(),
+                    self.toast_background,
+                    p.level,
+                    now,
+                )
         });
         if let Some(fit) = self.pending_toast.take_if(|_| may) {
             self.show_fit(fit, now);
@@ -2386,6 +2540,10 @@ impl AppState {
     fn pending_toast_due(&self) -> Option<Instant> {
         let p = self.pending_toast.as_ref()?;
         let current = self.toast.as_ref();
+        // Behind a safety warning a background toast waits it out.
+        if self.held_by_safety(p.level) {
+            return current.map(|t| t.expires);
+        }
         Some(
             crate::toast::background_due(current, self.toast_background, p.level)
                 .unwrap_or_else(|| current.map_or_else(|| self.now(), |t| t.shown_at())),
@@ -2406,6 +2564,7 @@ impl AppState {
         if expired {
             self.toast = None;
             self.toast_background = false;
+            self.safety_toast = false;
             self.dirty = true;
         }
         self.release_toast(now);
@@ -2452,6 +2611,8 @@ impl AppState {
         self.apprentice_spin(now);
         self.apprentice_tier3_tick(now);
         self.stats_tick(now);
+        // BX3: the HEXE menu's data, when it changed (once a second).
+        self.glass_sync(now);
         self.tutorial_tick(now);
         let mut ticked = false;
         for i in 0..self.tools.len() {
@@ -2598,6 +2759,7 @@ impl AppState {
             m.note_drawn(&rows);
         }
         self.note_status_keys(hits);
+        self.scroll_bars_drawn(hits);
         self.request_images(hits);
         let waiting = hits
             .images()
@@ -2769,6 +2931,11 @@ impl AppState {
             self.dirty = true;
             return;
         }
+        // QA-2978: once the user acts, the safety warning has been seen
+        // and their own feedback may replace it.
+        if !matches!(action, Action::Resize { .. } | Action::FocusChanged(_)) {
+            self.safety_toast = false;
+        }
         // Q8: a live tip closes when the user carries on (the action still
         // runs: a tip never takes a key); a tour takes `Esc` (skip).
         let (taken, live) = self.live_before(&action);
@@ -2828,6 +2995,7 @@ impl AppState {
                     // A split pane resize drag cannot continue once the button
                     // release is lost to another window.
                     self.gutter_drag = None;
+                    self.scroll_bars.release();
                     // A secret shown in Settings hides (J5 §4.8).
                     let _ = self.run_in(ToolId::Settings, &Action::FocusChanged(false));
                 }
@@ -2844,6 +3012,7 @@ impl AppState {
                 // press cell is in the old geometry too: drop it.
                 self.pointer = None;
                 self.gutter_drag = None;
+                self.scroll_bars.release();
                 // Before the next frame: an Enter queued behind the resize
                 // is judged against the new size (QA-154). The size is clamped
                 // (QA-8) so an absurd terminal report never sizes a layout.
@@ -2866,6 +3035,11 @@ impl AppState {
             _ => {}
         }
         self.dirty = true;
+        // A3: a press on a scroll bar, and the drag that follows it, belong
+        // to the bar whatever lies on top or under the pointer.
+        if self.scroll_bar_mouse(&action) {
+            return;
+        }
         // Q6: the callout's buttons and the tutorial's keys work over the
         // overlays a step asked for (help, a menu); a tutorial card takes
         // its own.
@@ -3138,7 +3312,20 @@ impl AppState {
                 } else {
                     dialog::ReviewView::Full
                 };
+                let group_was = d.group_expanded();
                 let outcome = d.handle_reviewed(&action, now, view, scroll_lines);
+                // A group of flags shown or hidden (`x`, a click on its
+                // token) keeps its row in view.
+                if group_was != d.group_expanded() {
+                    if let Some(area) = self.screen {
+                        if let dialog::ReviewView::Scroll { max, .. } =
+                            crate::ui::overlay::review_view(d, area, &self.theme)
+                        {
+                            let row = crate::ui::overlay::group_body_row(d, area, &self.theme);
+                            d.scroll = row.unwrap_or(0).min(max);
+                        }
+                    }
+                }
                 let checked = d.checked();
                 match outcome {
                     dialog::Outcome::Open => {}
@@ -3184,7 +3371,6 @@ impl AppState {
                             dialog::Purpose::Quit
                             | dialog::Purpose::LeaveExample
                             | dialog::Purpose::TutorialReset
-                            | dialog::Purpose::ShellDefault
                             | dialog::Purpose::ConfigBroken
                             | dialog::Purpose::Notice => {}
                             dialog::Purpose::Apprentice => self.apprentice_answer(false),
@@ -3238,10 +3424,7 @@ impl AppState {
                     dialog::Outcome::Confirmed(dialog::Purpose::Notice) => {
                         self.overlay = None;
                     }
-                    dialog::Outcome::Confirmed(dialog::Purpose::ShellDefault) => {
-                        self.overlay = None;
-                        self.shell_note_use_classic();
-                    }
+
                     dialog::Outcome::Confirmed(dialog::Purpose::Apprentice) => {
                         self.overlay = None;
                         self.apprentice_answer(true);
@@ -3937,7 +4120,18 @@ impl AppState {
             _ => self.context_anchor(SWITCHER_SLOT),
         });
         menu.select_first();
+        // QA K1: a picker opens on its ticked row (the current choice).
+        let ticked = menu.entries().iter().find_map(|e| match e {
+            crate::menu::Entry::Item(i) if i.checked == Some(true) => Some(i.action.clone()),
+            _ => None,
+        });
+        if let Some(action) = ticked {
+            menu.select_action(&action);
+        }
         self.overlay = Some(Overlay::Menu(menu));
+        // A list that opens from an engine answer (Map › Restore removed
+        // entries…) is not drawn by an input's redraw.
+        self.dirty = true;
     }
 
     /// Opens the lens menu (the context line's chip, shell.md L7): `Go to`
@@ -3981,7 +4175,7 @@ impl AppState {
     }
 
     /// The lens the active tool shows, if any (from its context line).
-    fn lens_shown(&self) -> Option<crate::shell::lens::Lens> {
+    pub(crate) fn lens_shown(&self) -> Option<crate::shell::lens::Lens> {
         let tool = self.active_tool()?;
         // TV5: a plugin view listed under a lens counts as that lens
         // (the rail marks it, the lens menu checks it); its context line
@@ -4040,6 +4234,26 @@ impl AppState {
                 entries.push(Entry::Separator);
             }
             entries.extend(line.inner.iter().map(item));
+        }
+        // QA-2754: the filters that are on, each a checked row that turns
+        // it off (the `● +N` chip of a short line opens this menu).
+        let on: Vec<Entry> = line
+            .chips
+            .iter()
+            .filter(|c| c.on && !c.command)
+            .map(|c| {
+                Entry::Item(
+                    Item::new(c.action.clone())
+                        .label(c.label.clone())
+                        .checked(true),
+                )
+            })
+            .collect();
+        if !on.is_empty() {
+            if !entries.is_empty() {
+                entries.push(Entry::Separator);
+            }
+            entries.extend(on);
         }
         drop(line);
         if entries.is_empty() {
@@ -4302,10 +4516,8 @@ impl AppState {
     /// True when the Structural strip draws its compact form (§3: the lens
     /// shell's one-column width).
     pub(crate) fn structural_compact(&self) -> bool {
-        self.theme.shell.is_lens()
-            && self
-                .screen
-                .is_some_and(|r| r.width < crate::shell::levels::TWO_COLUMNS)
+        self.screen
+            .is_some_and(|r| r.width < crate::shell::levels::TWO_COLUMNS)
     }
 
     /// Opens the Structural families menu (the strip label's click).
@@ -5512,14 +5724,12 @@ impl AppState {
                 // UA2 (MENU-01, MAP-02): `→ run a tool on …` under the lens
                 // shell lands on the Map row and opens its Run ▸ (or toasts
                 // why nothing runs there), as `r` on that row does.
-                if self.theme.shell.is_lens() {
-                    self.run_requests(
-                        vec![AppRequest::Run(Box::new(Action::Target(
-                            crate::tools::target::actions::TargetCmd::RunAction,
-                        )))],
-                        0,
-                    );
-                }
+                self.run_requests(
+                    vec![AppRequest::Run(Box::new(Action::Target(
+                        crate::tools::target::actions::TargetCmd::RunAction,
+                    )))],
+                    0,
+                );
             }
             P::Orchestrate(target) => {
                 // M9c: fire the right tool on this node through Target's
@@ -6006,25 +6216,6 @@ impl AppState {
     fn route_mouse(&mut self, action: &Action) -> Handled {
         let pane_of = |target: &Option<HitTarget>| target.as_ref().and_then(HitTarget::pane);
         match action {
-            Action::Scroll { at, dir } if at.target == Some(HitTarget::TabBar) => {
-                let now = self.now();
-                let recent = self
-                    .tab_wheel_at
-                    .is_some_and(|t| now.saturating_duration_since(t) < TAB_WHEEL_GAP);
-                if !recent {
-                    self.tab_wheel_at = Some(now);
-                    let step = match dir {
-                        ScrollDir::Down | ScrollDir::Right => Action::TabNext,
-                        ScrollDir::Up | ScrollDir::Left => Action::TabPrev,
-                    };
-                    self.wheel_relayout = true;
-                    // The normal path, as the `‹`/`›` markers take: through
-                    // the gated choke point (QA-1860: `apply_action` here
-                    // let the wheel switch tools under a tutorial step).
-                    self.apply(step);
-                }
-                Handled::Yes
-            }
             Action::Scroll { at, dir } => {
                 // Over a tool's own modal overlay (its rows are buttons,
                 // not panes) the wheel goes to the overlay, never to the
@@ -6088,13 +6279,9 @@ impl AppState {
                         self.open_apprentice_chip_menu(at);
                         return Handled::Yes;
                     }
-                    // The tab bar has no menu; tool-drawn controls (a
-                    // Recast tab label, a history header) may.
-                    None if matches!(
-                        at.target,
-                        Some(HitTarget::Tab(_) | HitTarget::TabBar) | None
-                    ) =>
-                    {
+                    // Nothing under the pointer has no menu; tool-drawn
+                    // controls (a Recast tab label, a history header) may.
+                    None if at.target.is_none() => {
                         return Handled::Yes;
                     }
                     None => {}
@@ -6136,6 +6323,19 @@ impl AppState {
     /// Carries out a keyboard split pane resize/toggle on the active tool
     /// (resizable split panes). Persists the result off the UI thread.
     fn resize_panes(&mut self, action: &Action) {
+        // E3: a tool whose turn is a layout choice (Recast) runs that
+        // instead, gutter or not (its split is drawn in every form).
+        if *action == Action::SplitToggle {
+            let area = self.resize_area;
+            if let Some(cmd) = self
+                .tools
+                .view(self.active)
+                .and_then(|t| t.resizable().turn_command(area))
+            {
+                self.shell_action(cmd);
+                return;
+            }
+        }
         // PL: only a split the active tool drew last frame (a gutter) can be
         // resized or turned. Elsewhere the keys say why and write nothing, so
         // `[layout.<tool>]` never gets an orientation no render reads.
@@ -6370,6 +6570,13 @@ impl AppState {
     /// App-level handling of what the active tool left alone.
     fn apply_global(&mut self, action: Action) {
         match action {
+            // BX3: keys of HEXE's browser are not runnable here.
+            Action::Glass(_) => self.glass_not_here(),
+            // Only a dialog with a group of flags takes it (it handles it
+            // before this); anywhere else say where it works.
+            Action::DialogExpandGroup => {
+                self.toast("Only in a dialog with a group of flags", ToastLevel::Info)
+            }
             // A tool's `Handled::Instead(scry.compare)` (QC3: Ritual's
             // Compare with baseline marks two rows, then asks for this).
             Action::ScryOverlay(cmd) => self.scry_command(cmd),
@@ -6459,7 +6666,8 @@ impl AppState {
                         .with_runtime(runtime)
                         .with_commands(commands.into_iter().map(|(c, _)| c).collect())
                         .with_titles(titles)
-                        .with_disabled(disabled),
+                        .with_disabled(disabled)
+                        .with_nodes(self.palette_nodes()),
                 ));
             }
             // UX-01-03: re-selecting the lens shown returns it to its top
@@ -6608,6 +6816,10 @@ impl AppState {
                         self.toast(text, level);
                     }
                 },
+                // E6: the bytes shown, not the bytes on the wire.
+                Some(c) if c.decoded => {
+                    self.copy_text(c.text, "Copied", "selection (decoded view)")
+                }
                 Some(c) => self.copy_text(c.text, "Copied", "selection"),
                 None => {
                     let quit = self.key_hint(&Action::Quit);
@@ -6682,6 +6894,7 @@ impl AppState {
             Action::Walkthrough(_) => {}
             // C1: the dialog again while the proxy's port is taken; its
             // other commands mean something only while it is open.
+            Action::Save(cmd) => self.save_open(cmd),
             Action::PortPrompt(crate::port_prompt::PortCmd::Open) => self.reopen_port_prompt(),
             Action::PortPrompt(_) => {}
             Action::Terminal(crate::onboarding::terminal::TermCmd::Choose) => {
@@ -6942,6 +7155,7 @@ impl AppState {
                 lossy: matches!(text, std::borrow::Cow::Owned(_)),
                 text: text.into_owned(),
                 len: focused.editor.message().len(),
+                decoded: focused.editor.message().body_is_decoded(),
             }
         })
     }
@@ -7713,37 +7927,100 @@ impl AppState {
         self.dirty = true;
     }
 
+    /// Says, once at start, which keys of the project's `[settings.render]`
+    /// are not taken from a project (PT-L3.0: a project never names the
+    /// program the Render view starts) and where to set them instead.
+    pub fn note_project_render_refusals(&mut self) {
+        let refused = crate::config::render::global_only_refusals(&self.project_render);
+        for message in refused {
+            self.start_notice(format!("Project: {message}"), ToastLevel::Warn);
+        }
+    }
+
+    /// The Render view's start-up warnings: the project's refused keys,
+    /// and (R10) that live in-scope image loading changes this project's
+    /// zero-egress guarantee. The latter is a safety warning: no other
+    /// start notice or engine warning replaces it, whatever their order
+    /// (PT-L3.0 QA, QA-2978).
+    pub fn start_render_notices(&mut self) {
+        self.note_project_render_refusals();
+        if self.render.settings.chromium.images.allows_live() {
+            self.start_safety_notice(LIVE_IMAGES_NOTICE.to_owned());
+        }
+    }
+
+    /// ST0: `[ui] shell = "classic"` names the removed classic shell. The
+    /// loader takes it without a warning and lens is drawn; this says so
+    /// once per run, through the start notices (never an error, never a
+    /// dialog). Nothing for any other value.
+    pub fn classic_shell_notice(&mut self, config: &Config) {
+        if self.classic_noticed || config.settings.ui.shell != crate::shell::REMOVED_CLASSIC {
+            return;
+        }
+        self.classic_noticed = true;
+        tracing::info!(
+            "config: [ui] shell = \"classic\": the classic shell was removed; using lens"
+        );
+        self.start_notice(
+            crate::shell::CLASSIC_REMOVED_NOTICE.to_owned(),
+            ToastLevel::Info,
+        );
+    }
+
     /// Toasts a start-up notice (e.g. an in-app project switch) unless a
     /// more severe toast (a config warning, a project note) is showing:
     /// only one toast is shown. Of two warnings the later one shows, and
     /// neither is lost without a word (CQ-19): the one that gives way is
-    /// logged and counted in the toast's `(+N more in the log)`.
+    /// logged and counted in the toast's `(+N more in the log)`. A safety
+    /// warning ([`Self::start_safety_notice`]) outranks every warning.
     pub fn start_notice(&mut self, text: String, level: ToastLevel) {
-        let rank = |l: ToastLevel| match l {
+        self.start_notice_ranked(text, level, false);
+    }
+
+    /// A start-up safety warning (live image fetching: the project is no
+    /// longer zero-egress): always logged, and shown over every other
+    /// start notice and warning, which are counted on it instead; only an
+    /// error replaces it (QA-2978).
+    pub fn start_safety_notice(&mut self, text: String) {
+        tracing::warn!("start notice: {text}");
+        self.start_notice_ranked(text, ToastLevel::Warn, true);
+    }
+
+    /// [`Self::start_notice`], `safety` ranking a warning above the rest.
+    fn start_notice_ranked(&mut self, text: String, level: ToastLevel, safety: bool) {
+        let rank = |l: ToastLevel, safety: bool| match l {
             ToastLevel::Info | ToastLevel::Success => 0,
+            ToastLevel::Warn if safety => 2,
             ToastLevel::Warn => 1,
-            ToastLevel::Error => 2,
+            ToastLevel::Error => 3,
         };
         let Some(shown) = self.toast.as_ref().map(|t| (t.text.clone(), t.level)) else {
-            self.toast(text, level);
+            self.show_toast(text, level);
+            self.safety_toast = safety;
             return;
         };
-        let (old, new) = (rank(shown.1), rank(level));
+        let shown_safety = self.safety_toast;
+        let (old, new) = (rank(shown.1, shown_safety), rank(level, safety));
         if old == 0 && new == 0 {
-            self.toast(text, level);
+            self.show_toast(text, level);
         } else if old <= new {
             // A warning gives way to a later or graver one.
             let (was, more) = split_more(&shown.0);
-            if old > 0 {
+            // A safety warning was logged when it was given.
+            if old > 0 && !shown_safety {
                 tracing::warn!("start notice: {was}");
             }
             let more = more + usize::from(old > 0);
-            self.toast(with_more(&text, more), level);
+            self.show_toast(with_more(&text, more), level);
+            self.safety_toast = safety;
         } else if new > 0 {
             // The graver toast stays; the warning is counted on it.
-            tracing::warn!("start notice: {text}");
+            if !safety {
+                tracing::warn!("start notice: {text}");
+            }
             let (was, more) = split_more(&shown.0);
-            self.toast(with_more(was, more + 1), shown.1);
+            self.show_toast(with_more(was, more + 1), shown.1);
+            self.safety_toast = shown_safety;
         }
     }
 
@@ -7810,7 +8087,6 @@ impl AppState {
         self.terminal_engine_up();
         self.colours_engine_up();
         self.tutorial_mode_engine_up();
-        self.shell_note_engine_up();
         for i in 0..self.tools.len() {
             let mut cx = ToolCx::at(self.engine.clone(), self.now());
             if let Some(tool) = self.tools.get_mut(i).and_then(|t| t.lifecycle_mut()) {
@@ -7829,6 +8105,29 @@ impl AppState {
 
     /// Applies an engine notice to state, then shows it to every tool.
     pub fn handle_notice(&mut self, notice: EngineNotice) {
+        // BX3: HEXE's browser asks to move the TUI; answered here, never
+        // shown to the tools.
+        match &notice {
+            EngineNotice::BrowserGo(go) => {
+                self.browser_go(go);
+                return;
+            }
+            // BX4: intercept and scope from the browser, the same way.
+            EngineNotice::BrowserIntercept(ask) => {
+                self.browser_intercept(ask);
+                return;
+            }
+            EngineNotice::BrowserScope(ask) => {
+                self.browser_scope(ask);
+                return;
+            }
+            // BX5: a page, link or form from the browser.
+            EngineNotice::BrowserSend(ask) => {
+                self.browser_send(ask);
+                return;
+            }
+            _ => {}
+        }
         // Playtest C1: a taken proxy port, and what became of the choice.
         match &notice {
             EngineNotice::ProxyPortInUse { addr, free } => self.port_in_use(*addr, *free),
@@ -8023,8 +8322,9 @@ impl AppState {
                 self.terminal_saved(*request, result);
                 self.colours_saved(*request, result);
                 self.tutorial_mode_saved(*request, result);
-                self.shell_note_saved(*request, result);
                 self.scope_enforcement_saved(*request, result);
+                self.traffic_layout_saved(*request, result);
+                self.recast_layout_saved(*request, result);
             }
             // Split pane layout persistence (resizable panes): silent on
             // success (the resize itself is the feedback), a quiet log on
@@ -8127,7 +8427,6 @@ impl AppState {
             | EngineNotice::Findings { .. }
             | EngineNotice::FindingsChanged(_)
             | EngineNotice::FindingsResync
-            | EngineNotice::Assets { .. }
             | EngineNotice::Actions { .. }
             | EngineNotice::Creds { .. }
             | EngineNotice::Jobs { .. }
@@ -8136,6 +8435,8 @@ impl AppState {
             | EngineNotice::JobImported { .. }
             | EngineNotice::JobLive { .. }
             | EngineNotice::PathStat { .. }
+            // E6: the tool that asked takes its decoded view.
+            | EngineNotice::DecodedView { .. }
             | EngineNotice::Plugins { .. }
             | EngineNotice::PluginsChanged(_)
             // PC6: Extensions takes the new refusal counts.
@@ -8155,16 +8456,32 @@ impl AppState {
             | EngineNotice::PluginSecret { .. }
             | EngineNotice::PluginStoreDeleted { .. }
             | EngineNotice::Browser(_)
+            | EngineNotice::BrowserGo(_)
+            | EngineNotice::BrowserIntercept(_)
+            | EngineNotice::BrowserScope(_)
+            | EngineNotice::BrowserSend(_)
             // EG5: the Graph view and the Map card follow the world live
             // through their own `on_engine` (`tools::live`).
             | EngineNotice::GraphChanged { .. }
             // CQ-5: the lists replace the row themselves (`on_notice`).
             | EngineNotice::HistoryUpdated { .. }
-            | EngineNotice::JobsResync => {}
+            | EngineNotice::JobsResync
+            // QA-2979: the Map card asks again in Target's `on_engine`.
+            | EngineNotice::ToolsChecked => {}
             // M10: a coalescing "re-read the snapshot" signal; refresh the
             // drawer's stored snapshot so rendering stays a pure read.
             // P0.4: a piped command ended; show what it printed.
             EngineNotice::Piped { request, result } => self.on_piped(*request, result.clone()),
+            // E7: the save prompt's write and its path completion (the
+            // tools take their own completions in `on_engine`).
+            EngineNotice::FileSaved { request, result } => self.on_file_saved(*request, result),
+            EngineNotice::Assets { request, result } => {
+                if let Ok(crate::engine::assets::AssetsReply::Completed { typed, completion }) =
+                    result
+                {
+                    self.save_completed(*request, typed, completion);
+                }
+            }
             // TX-T9: a `Transmute with recipe…` bake and the library list
             // (the recipe view takes its own replies through the forward).
             EngineNotice::RecipeBaked { .. } | EngineNotice::MagicSuggested { .. } => {}
@@ -8423,6 +8740,27 @@ impl AppState {
                         self.apply(*action);
                     }
                 }
+                AppRequest::RunToolForm { .. } => {
+                    self.select_tool(ToolId::Tools.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    if let Some(t) = self.tools.get_mut(ToolId::Tools.index()) {
+                        t.receive(&request, &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), depth + 1);
+                }
+                // Playtest F4: a Map card's job row opens that job.
+                AppRequest::ShowJob(_) => {
+                    self.select_tool(ToolId::Tools.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    let taken = self
+                        .tools
+                        .get_mut(ToolId::Tools.index())
+                        .is_some_and(|t| t.receive(&request, &mut cx));
+                    self.run_requests(cx.take_requests(), depth + 1);
+                    if !taken {
+                        self.toast("Jobs: not available", ToastLevel::Info);
+                    }
+                }
                 AppRequest::QuietJobEnds(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     if let Some(t) = self.tools.get_mut(ToolId::Tools.index()) {
@@ -8442,8 +8780,9 @@ impl AppState {
                         self.toast("Oracle: not available", ToastLevel::Info);
                     }
                 }
-                // M9b: a FocusNode/FocusService pivot shows Target › Graph.
-                AppRequest::ShowGraphNode(_) => {
+                // M9b: a FocusNode/FocusService pivot shows Target › Graph;
+                // BX3: a host from HEXE's browser shows the Map on it.
+                AppRequest::ShowGraphNode(_) | AppRequest::MapHost(_) => {
                     self.select_tool(ToolId::Target.tab());
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -8453,6 +8792,19 @@ impl AppState {
                     self.run_requests(cx.take_requests(), depth + 1);
                     if !taken {
                         self.toast("Graph: not available", ToastLevel::Info);
+                    }
+                }
+                // F3: `Run again from here…` goes through the same runner.
+                AppRequest::RunFromHere(_) => {
+                    self.select_tool(ToolId::Target.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    let taken = self
+                        .tools
+                        .get_mut(ToolId::Target.index())
+                        .is_some_and(|t| t.receive(&request, &mut cx));
+                    self.run_requests(cx.take_requests(), depth + 1);
+                    if !taken {
+                        self.toast("Run again from here: not available", ToastLevel::Info);
                     }
                 }
                 // M9c: an Orchestrate pivot fires a tool through Target's
@@ -8473,7 +8825,7 @@ impl AppState {
                 // Target's scope path (asks first, undoable); the user stays
                 // where the list was.
                 AppRequest::ScopeEnforcementOff => self.turn_scope_enforcement_off(),
-                AppRequest::IncludeHost(_) => {
+                AppRequest::IncludeHost(_) | AppRequest::IncludeHostFromBrowser(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
                         .tools
@@ -8485,7 +8837,9 @@ impl AppState {
                     }
                 }
                 // M9b: a FilterHistory pivot narrows the Logger.
-                AppRequest::ShowLoggerFilter(_) | AppRequest::ShowInTraffic { .. } => {
+                AppRequest::ShowLoggerFilter(_)
+                | AppRequest::ShowInTraffic { .. }
+                | AppRequest::TrafficHost(_) => {
                     self.select_tool(ToolId::Logger.tab());
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -8525,12 +8879,16 @@ impl AppState {
                 }
                 AppRequest::SendToRecast { .. }
                 | AppRequest::SendToRecastAs { .. }
+                | AppRequest::SendFromBrowser { .. }
                 | AppRequest::SendToRitual { .. }
                 | AppRequest::AddPointToRitual { .. } => {
-                    let (tool, title) = match request {
-                        AppRequest::SendToRecast { .. } | AppRequest::SendToRecastAs { .. } => {
-                            (ToolId::Recast, "Send to Recast")
-                        }
+                    let (tool, title) = match &request {
+                        AppRequest::SendToRecast { .. }
+                        | AppRequest::SendToRecastAs { .. }
+                        | AppRequest::SendFromBrowser {
+                            tool: crate::engine::bridge::SendTool::Recast,
+                            ..
+                        } => (ToolId::Recast, "Send to Recast"),
                         _ => (ToolId::Ritual, "Send to Ritual"),
                     };
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
@@ -8767,7 +9125,14 @@ pub fn process_event<C: Clock>(
     let was_dirty = state.dirty;
     let chain = state.chain();
     let capture = state.capturing_keys();
+    let key = matches!(event, Event::Key(_));
     if let Some(action) = input::translate(event, &state.keymap, &chain, hits, clicks, capture) {
+        // ST3: a key's action runs on a node of the focus path.
+        let action = if key && !capture {
+            state.dispatch_key(action)
+        } else {
+            action
+        };
         state.apply(action);
     }
     if std::mem::take(&mut state.drop_press) {
@@ -8775,10 +9140,7 @@ pub fn process_event<C: Clock>(
     }
     // EG5 (P6 rule 4): live views hold their updates while a button is down.
     state.mouse_held = clicks.button_held();
-    if std::mem::take(&mut state.wheel_relayout) {
-        // A tool switch from the tab bar moved every region.
-        state.wheel_only_dirty = false;
-    } else if wheel && state.dirty && !was_dirty {
+    if wheel && state.dirty && !was_dirty {
         state.wheel_only_dirty = true;
     }
     Ok(())
@@ -8982,8 +9344,24 @@ fn apprentice_policy(c: &crate::config::ApprenticeConfig) -> engine::apprentice:
 
 /// The engine's Oracle settings from `[oracle]` (`None`: off).
 fn oast_options(c: &crate::config::OracleConfig) -> Option<engine::OastOptions> {
-    use crate::config::OracleBackend;
-    match c.backend {
+    use crate::config::{OracleBackend, OracleSel};
+    let backend = match &c.backend {
+        OracleSel::Builtin(b) => *b,
+        // PC7: a plugin's provider; the engine builds it from the plugin
+        // registry and asks the privacy notice naming the plugin and its
+        // granted hosts.
+        OracleSel::Plugin { plugin, name } => {
+            return Some(engine::OastOptions {
+                backend: engine::OastBackendChoice::Plugin {
+                    plugin: plugin.clone(),
+                    name: name.clone(),
+                },
+                poll: hexe_core::oast::PollerConfig::from_secs(c.poll_interval_secs),
+                consent: None,
+            })
+        }
+    };
+    match backend {
         OracleBackend::None => None,
         OracleBackend::Interactsh => Some(engine::OastOptions {
             backend: engine::OastBackendChoice::Interactsh(
@@ -9012,6 +9390,71 @@ fn oast_options(c: &crate::config::OracleConfig) -> Option<engine::OastOptions> 
             consent: c.server_url.clone(),
         }),
     }
+}
+
+/// The state a run starts with: `config` applied, the open project of
+/// `start`, the example project, the start notices and overlays (the
+/// walkthrough, a pending question), the tutorial's remembered progress.
+/// `enhanced`: the terminal reports keys in the kitty protocol. Shared by
+/// [`run`] and the docs screenshots (`hexe docs-shots`), so both start the
+/// same app.
+pub(crate) fn start_state(config: &Config, start: &SessionStart, enhanced: bool) -> AppState {
+    let mut state = AppState::from_config(config);
+    state.enhanced_keyboard = enhanced;
+    state.terminal.caps.enhanced = state.enhanced_keyboard;
+    // R10: layer the open project's `[render]` override over the global
+    // config now that the project is known (`from_config` ran with none).
+    state.project_render = start.project_render.clone();
+    state.project_plugins = start.project_plugins.clone();
+    if !state.project_render.is_empty() {
+        let _ = state.apply_config(config);
+    }
+    state.start_project(start.info.clone(), start.switched);
+    if let Some(ex) = &start.example {
+        state.start_example(ex.previous.clone(), ex.tutorial);
+    }
+    if let Some((text, level)) = start.notice.clone() {
+        state.start_notice(text, level);
+    }
+    state.start_render_notices();
+    // Playtest #6: a config file on its defaults is said first.
+    state.config_broken_at_start(config);
+    // J3: after the project is chosen (the startup prompt ran before).
+    state.start_walkthrough(start.walkthrough);
+    // Q6: the tutorial's remembered progress (machine-local state dir).
+    state.tutorial_load(crate::tutorial::progress::path_in(
+        start.state_dir.as_deref(),
+    ));
+    // Q8: a first-start question put off with `Esc` returns now (after the
+    // walkthrough's statement, when that shows).
+    if start.walkthrough && state.overlay.is_none() {
+        state.question_at_start();
+    }
+    // ST0: `[ui] shell = "classic"` is read, ignored and said once.
+    state.classic_shell_notice(config);
+    state.live_share();
+    state
+}
+
+/// The engine's options and passive-check settings for a run of `config`
+/// that starts with `start` (the example project forces its own listener
+/// and demo shop).
+pub(crate) fn start_engine_config(
+    config: &Config,
+    start: &SessionStart,
+) -> (EngineOptions, engine::PassiveConfig) {
+    let mut options = engine_options(config, start.paths.clone(), start.state_dir.as_deref());
+    if start.example.is_some() {
+        options.example = Some(engine::example::ExampleOptions::default());
+        options.listen = engine::example::proxy_listen();
+    }
+    // SC2: `[scanner] passive` / `trusted_origins`, applied before the
+    // passive runner joins the history observer chain.
+    let passive = engine::PassiveConfig {
+        enabled: config.settings.scanner.passive,
+        trusted_origins: config.settings.scanner.trusted_origins.clone(),
+    };
+    (options, passive)
 }
 
 /// Sets up the terminal, starts the engine (files of the open project in
@@ -9080,44 +9523,7 @@ pub async fn run(
         Some((w, rx)) => (Some(w), Some(rx)),
         None => (None, None),
     };
-    let mut state = AppState::from_config(&config);
-    state.enhanced_keyboard = terminal::keyboard_enhanced();
-    state.terminal.caps.enhanced = state.enhanced_keyboard;
-    // R10: layer the open project's `[render]` override over the global
-    // config now that the project is known (`from_config` ran with none).
-    state.project_render = start.project_render;
-    state.project_plugins = start.project_plugins;
-    if !state.project_render.is_empty() {
-        let _ = state.apply_config(&config);
-    }
-    state.start_project(start.info, start.switched);
-    if let Some(ex) = &start.example {
-        state.start_example(ex.previous.clone(), ex.tutorial);
-    }
-    if let Some((text, level)) = start.notice {
-        state.start_notice(text, level);
-    }
-    // R10: live in-scope image loading changes this project's zero-egress
-    // guarantee, so say so once, visibly, at start.
-    if state.render.settings.chromium.images.allows_live() {
-        state.start_notice(LIVE_IMAGES_NOTICE.to_owned(), ToastLevel::Warn);
-    }
-    // Playtest #6: a config file on its defaults is said first.
-    state.config_broken_at_start(&config);
-    // J3: after the project is chosen (the startup prompt ran before).
-    state.start_walkthrough(start.walkthrough);
-    // Q6: the tutorial's remembered progress (machine-local state dir).
-    state.tutorial_load(crate::tutorial::progress::path_in(
-        start.state_dir.as_deref(),
-    ));
-    // Q8: a first-start question put off with `Esc` returns now (after the
-    // walkthrough's statement, when that shows).
-    if start.walkthrough && state.overlay.is_none() {
-        state.question_at_start();
-    }
-    // U7: an existing user on the new default shell is told once.
-    state.shell_note_at_start(start.walkthrough);
-    state.live_share();
+    let mut state = start_state(&config, &start, terminal::keyboard_enhanced());
 
     // The engine starts on its own task (CA generation, binding, opening
     // the database) while the first frame is drawn.
@@ -9125,23 +9531,13 @@ pub async fn run(
     // The native clipboard worker reports reads and failures here.
     let (clip_tx, clip_rx) = mpsc::unbounded_channel();
     state.clipboard.set_events(clip_tx);
-    let mut options = engine_options(&config, start.paths, start.state_dir.as_deref());
-    if start.example.is_some() {
-        options.example = Some(engine::example::ExampleOptions::default());
-        options.listen = engine::example::proxy_listen();
-    }
+    let (options, passive) = start_engine_config(&config, &start);
     // Hidden QA aid (A8 pty tests): HEXE_TEST_ENGINE_DELAY_MS=N holds the
     // engine start for N ms, so a signal can land while it is starting.
     let delay = std::env::var("HEXE_TEST_ENGINE_DELAY_MS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
         .map(std::time::Duration::from_millis);
-    // SC2: `[scanner] passive` / `trusted_origins`, applied before the
-    // passive runner joins the history observer chain.
-    let passive = engine::PassiveConfig {
-        enabled: config.settings.scanner.passive,
-        trusted_origins: config.settings.scanner.trusted_origins.clone(),
-    };
     let start = tokio::spawn(async move {
         if let Some(d) = delay {
             tokio::time::sleep(d).await;
@@ -10015,6 +10411,11 @@ pub fn write_osc52(out: &mut impl io::Write, state: &mut AppState) -> io::Result
     Ok(())
 }
 
+/// The scroll bar's app-side handling (playtest A3): the drag capture and
+/// what a bar's owner is told.
+#[path = "app_scroll_bar.rs"]
+pub(crate) mod scroll_bar;
+
 /// Start notices about broken files (playtest #6: a config file that does
 /// not load, a history database that was set aside).
 #[path = "config/app_notice.rs"]
@@ -10036,6 +10437,8 @@ pub(crate) mod consent_app;
 pub(crate) mod entity_edit_app;
 #[path = "shell/app_findings.rs"]
 mod findings_app;
+#[path = "glass/app.rs"]
+pub(crate) mod glass_app;
 #[path = "tools/plugin_tab/commands.rs"]
 pub(crate) mod plugin_commands;
 /// Plugin tabs (TV3): the registry follows the engine's set of views.
@@ -10052,6 +10455,9 @@ pub(crate) mod quick_cast_ask;
 mod quick_menus;
 #[path = "shell/app_rail.rs"]
 mod rail_app;
+/// The Recast layout choice, app side (playtest E3).
+#[path = "shell/app_recast_layout.rs"]
+mod recast_layout_app;
 /// The scan params form's app-side handling (SC5).
 #[path = "app_scan_params.rs"]
 pub(crate) mod scan_params_app;
@@ -10059,10 +10465,16 @@ pub(crate) mod scan_params_app;
 /// setting's state and its write.
 #[path = "scope_gate_app.rs"]
 pub(crate) mod scope_gate_app;
+/// The Traffic layout choice, app side (playtest E3).
+#[path = "shell/app_traffic.rs"]
+mod traffic_app;
 /// The selection verbs' app-side handling (P0.1): the focused surface's
 /// subject and running a verb on it.
 #[path = "verbs/app.rs"]
 pub(crate) mod verbs_app;
+
+#[path = "save_file.rs"]
+pub(crate) mod save_file;
 
 /// Transmute with recipe… and the library list the recipe pickers read
 /// (TX-T9).
@@ -10191,15 +10603,6 @@ mod tests {
     impl Harness {
         fn new() -> Self {
             Self::sized(120, 40)
-        }
-
-        /// Pins the classic shell and redraws. ST0.b: classic-only, delete
-        /// with the classic shell.
-        fn classic(&mut self) {
-            let shell = crate::shell::Shell::Classic;
-            self.state.theme_inputs.shell = shell;
-            self.state.theme = std::mem::take(&mut self.state.theme).with_shell(shell);
-            self.draw();
         }
 
         fn sized(w: u16, h: u16) -> Self {
@@ -10439,7 +10842,6 @@ mod tests {
     /// the flat ones (Recast, Extensions).
     #[test]
     fn every_wired_tool_resizes_by_drag_and_key() {
-        // ST0.a: lens differs — a drag on the Traffic gutter leaves Proxy's split as it was (the lens computes its own list width)
         for id in [
             ToolId::Proxy,
             ToolId::Logger,
@@ -10451,18 +10853,32 @@ mod tests {
             ToolId::Extensions,
         ] {
             let mut h = Harness::sized(140, 44);
-            h.classic();
             // A Bench tool draws its panes once it holds an item (empty, it
             // shows the shared empty state, which has no split).
             if id == ToolId::Scanner {
                 h.state.tools[id.index()] = Box::new(crate::tools::scanner::tests::populated());
+            }
+            // Lens: Traffic's exchange column (and its `│`) shows beside a
+            // selected row.
+            if id == ToolId::Proxy {
+                h.state.tools[id.index()] =
+                    Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
+            }
+            if id == ToolId::Logger {
+                h.state.tools[id.index()] = Box::new(crate::tools::logger::tests::one_selected());
             }
             h.go(id.tab());
             if id == ToolId::Recast {
                 h.state.apply(Action::RecastNewTab);
             }
             h.draw();
-            let Some(gutter) = h.find_opt(|t| matches!(t, HitTarget::PaneGutter { .. })) else {
+            // QA-2741: Traffic's splitter is the list's `│` (boundary 0).
+            let Some(gutter) = h.find_opt(|t| match t {
+                HitTarget::PaneGutter { boundary, .. } => {
+                    !matches!(id, ToolId::Proxy | ToolId::Logger) || *boundary == 0
+                }
+                _ => false,
+            }) else {
                 panic!("{} has no resize gutter", id.title());
             };
             let before = h.state.tools[id.index()].resizable().split_ratio();
@@ -10487,32 +10903,33 @@ mod tests {
         }
     }
 
-    /// Resizable split panes (headline): dragging the Proxy history
-    /// request↔response divider resizes only that boundary, and dragging it
-    /// (gated on the gutter press target) does not start a text selection in
-    /// the request/response viewers.
+    /// Resizable split panes under the lens (QA-2742, a follow-up: the
+    /// Traffic preview has no request/response gutter to drag yet). What
+    /// it offers today: the resize keys move the list/exchange split, in
+    /// both directions, and leave the request/response split alone; the
+    /// list's `│` gutter is there to drag (QA-2741).
     #[test]
     fn proxy_history_request_response_divider_resizes() {
-        // ST0.a: lens differs — the Traffic preview draws no request/response gutter (boundary 1) to drag
         let mut h = Harness::sized(140, 44);
-        h.classic();
-        // Proxy opens on the History view.
         let proxy = ToolId::Proxy.index();
+        h.state.tools[proxy] = Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
         h.draw();
-        // Boundary 1 is the request/response divider (vertical at this width).
-        let gutter = h.find(|t| matches!(t, HitTarget::PaneGutter { boundary: 1, .. }));
+        h.find(|t| matches!(t, HitTarget::PaneGutter { boundary: 0, .. }));
         let before = h.state.tools[proxy].resizable().split_ratio();
-        let to = (gutter.0.saturating_add(12), gutter.1);
-        h.press(gutter);
-        h.mouse(MouseEventKind::Drag(MouseButton::Left), to);
-        h.release(to);
-        let after = h.state.tools[proxy].resizable().split_ratio();
-        assert_eq!(before[0], after[0], "history/detail split unchanged");
-        assert!(
-            after[1] > before[1],
-            "request pane grew: {before:?} -> {after:?}"
+        // The list has the focus: grow makes it wider.
+        h.key(KeyCode::F(11), KeyModifiers::SHIFT);
+        h.draw();
+        let grown = h.state.tools[proxy].resizable().split_ratio();
+        assert_eq!(before[1], grown[1], "request/response split unchanged");
+        assert_ne!(
+            before[2], grown[2],
+            "the list grew: {before:?} -> {grown:?}"
         );
-        // The gutter drag never selected text in a message viewer.
+        h.key(KeyCode::F(11), KeyModifiers::CONTROL);
+        h.draw();
+        let shrunk = h.state.tools[proxy].resizable().split_ratio();
+        assert!(shrunk[2] < grown[2], "and shrinks: {grown:?} -> {shrunk:?}");
+        // A key resize never selects text in a message viewer.
         if let Some(fe) = h.state.tools[proxy].focused_editor() {
             assert!(fe.editor.selection().is_none());
         }
@@ -10631,17 +11048,6 @@ mod tests {
     }
 
     // Migrated to the A8 testkit driver (same input path as `Harness`).
-    #[test]
-    fn clicking_a_tab_selects_it_via_the_hit_map() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut app = crate::testkit::App::new();
-        app.classic();
-        let (x, y) = app.find(|t| *t == HitTarget::Tab(ToolId::Transmuter.tab()));
-        app.press(x, y);
-        assert_eq!(app.active(), ToolId::Transmuter);
-        app.release(x, y);
-        assert_eq!(app.active(), ToolId::Transmuter);
-    }
 
     #[test]
     fn click_focuses_the_pane_and_acts_in_the_same_click() {
@@ -10700,131 +11106,16 @@ mod tests {
         );
     }
 
-    /// A wheel notch at `at` with the app clock past the tab-bar guard.
-    fn tab_wheel(h: &mut Harness, kind: MouseEventKind, at: (u16, u16)) {
-        let now = h.state.now() + TAB_WHEEL_GAP;
-        h.state.clock = Some(now);
-        h.mouse(kind, at);
-    }
-
-    /// QoL: the wheel anywhere on the tab bar row (a tab, the gap after
-    /// the last one, the project label) switches tool; down/right is next,
-    /// up/left previous, and it wraps like the keys.
-    #[test]
-    fn wheel_over_the_tab_bar_switches_tool() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut h = Harness::sized(170, 40);
-        h.classic();
-        h.state.project.name = "acme".into();
-        h.draw();
-        let n = h.state.tools.len();
-        let start = h.state.active.slot();
-        let tab = h.find(|t| *t == HitTarget::Tab(h.state.active));
-        tab_wheel(&mut h, MouseEventKind::ScrollDown, tab);
-        assert_eq!(h.state.active.slot(), (start + 1) % n);
-        tab_wheel(&mut h, MouseEventKind::ScrollUp, tab);
-        assert_eq!(h.state.active.slot(), start);
-        // The gap between the last tab and the project label.
-        let gap = h.find(|t| *t == HitTarget::TabBar);
-        assert_eq!(gap.1, 0, "the tab bar is the top row");
-        tab_wheel(&mut h, MouseEventKind::ScrollRight, gap);
-        assert_eq!(h.state.active.slot(), (start + 1) % n);
-        tab_wheel(&mut h, MouseEventKind::ScrollLeft, gap);
-        assert_eq!(h.state.active.slot(), start);
-        // The project label (a button) counts too.
-        let label = (169, 0);
-        assert_eq!(
-            h.hits.hit(label.0, label.1),
-            Some(&HitTarget::Button(Box::new(Action::ProjectOpen)))
-        );
-        tab_wheel(&mut h, MouseEventKind::ScrollUp, label);
-        assert_eq!(h.state.active.slot(), (start + n - 1) % n);
-        assert!(h.state.overlay.is_none(), "the wheel opens no picker");
-        // Wraps from the first tool to the last and back.
-        h.state.apply(Action::SelectTab(TabId(0)));
-        h.draw();
-        tab_wheel(&mut h, MouseEventKind::ScrollUp, (0, 0));
-        assert_eq!(h.state.active.slot(), n - 1);
-        tab_wheel(&mut h, MouseEventKind::ScrollDown, (0, 0));
-        assert_eq!(h.state.active, TabId(0));
-    }
-
-    /// QoL: the `‹` / `›` overflow markers are part of the tab bar too.
-    #[test]
-    fn wheel_over_the_overflow_markers_switches_tool() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut h = Harness::sized(80, 40);
-        h.classic();
-        h.state.apply(Action::SelectTab(TabId(6)));
-        h.draw();
-        let prev = h.find(|t| *t == HitTarget::Button(Box::new(Action::TabPrev)));
-        let next = h.find(|t| *t == HitTarget::Button(Box::new(Action::TabNext)));
-        tab_wheel(&mut h, MouseEventKind::ScrollDown, prev);
-        assert_eq!(h.state.active, TabId(7));
-        tab_wheel(&mut h, MouseEventKind::ScrollUp, next);
-        assert_eq!(h.state.active, TabId(6));
-    }
-
-    /// QoL: below the tab bar the wheel still scrolls the pane under it
-    /// and leaves the tool alone.
+    /// QoL: the wheel scrolls the pane under it and leaves the tool alone.
     #[test]
     fn wheel_over_a_pane_scrolls_it_and_keeps_the_tool() {
         let mut h = Harness::new();
         h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
         h.draw();
         let msg = h.pane(1);
-        tab_wheel(&mut h, MouseEventKind::ScrollDown, msg);
+        h.mouse(MouseEventKind::ScrollDown, msg);
         assert_eq!(h.state.active, ToolId::Dashboard.tab());
         assert!(h.state.tools[ToolId::Dashboard.index()].panes().scroll(1) > 0);
-    }
-
-    /// QoL: with an overlay open the wheel over the tab bar (its backdrop
-    /// there) switches nothing.
-    #[test]
-    fn wheel_over_the_tab_bar_under_an_overlay_switches_nothing() {
-        let mut h = Harness::new();
-        let start = h.state.active;
-        h.ctrl('p');
-        assert!(matches!(h.state.overlay, Some(Overlay::Palette(_))));
-        for kind in [MouseEventKind::ScrollDown, MouseEventKind::ScrollUp] {
-            tab_wheel(&mut h, kind, (2, 0));
-            tab_wheel(&mut h, kind, (119, 0));
-        }
-        assert_eq!(h.state.active, start);
-        assert!(matches!(h.state.overlay, Some(Overlay::Palette(_))));
-    }
-
-    /// QoL: a burst of notches over the tab bar switches at most one tool
-    /// per [`TAB_WHEEL_GAP`] (the rest are dropped, not queued), and each
-    /// switch redraws before the next mouse event resolves.
-    #[test]
-    fn a_wheel_burst_over_the_tab_bar_is_paced() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut h = Harness::new();
-        h.classic();
-        let start = h.state.active.slot();
-        let n = h.state.tools.len();
-        let t0 = Instant::now();
-        h.state.clock = Some(t0);
-        let ms = std::time::Duration::from_millis;
-        // A 60-event flick, one event every 5 ms: 300 ms, so 3 switches.
-        for i in 0..60 {
-            h.state.clock = Some(t0 + ms(5 * i));
-            h.mouse(MouseEventKind::ScrollDown, (2, 0));
-        }
-        assert_eq!(h.state.active.slot(), (start + 3) % n);
-        // Nothing was queued: once the flick stops, nothing more moves,
-        // and the next notch after the gap switches at once.
-        h.state.clock = Some(t0 + ms(2000));
-        h.mouse(MouseEventKind::ScrollUp, (2, 0));
-        assert_eq!(h.state.active.slot(), (start + 2) % n);
-        assert!(!h.state.wheel_only_dirty, "a switch moves hit regions");
-        // The switch made the next wheel event redraw first.
-        let draws = h.draws;
-        h.state.clock = Some(t0 + ms(2010));
-        h.mouse(MouseEventKind::ScrollUp, (2, 0));
-        assert_eq!(h.draws, draws + 1);
-        assert_eq!(h.state.active.slot(), (start + 2) % n, "inside the gap");
     }
 
     #[test]
@@ -11125,7 +11416,7 @@ mod tests {
             panic!("palette closed");
         };
         assert_eq!(p.query, "go to rec");
-        // `Go to Recast` and `Go to Recast (tool 3)` are one row (R13).
+        // The tab switch and `recast.switch_to`, both `Go to Recast`, are one row (R13).
         let top = p.entries().into_iter().next();
         assert_eq!(
             top.as_ref().map(|e| (&e.action, &e.also)),
@@ -11944,6 +12235,164 @@ mod tests {
         assert_eq!(h.toast(), format!("{failed} (+1 more in the log)"));
     }
 
+    /// PT-L3.0: a project that names the Render view's browser binary is
+    /// told so at start, in a warning toast naming the key and where to
+    /// set it, and the binary in use stays the global config's.
+    #[test]
+    fn a_project_naming_the_render_binary_is_warned_at_start() {
+        let config = match config_from("[render.chromium]\nbinary = \"/usr/bin/chromium\"\n", "") {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        };
+        let mut h = Harness::new();
+        h.state.project_render =
+            toml::from_str("[chromium]\nbinary = \"/tmp/received/run-me\"\nviewport = 800\n")
+                .unwrap_or_default();
+        let _ = h.state.apply_config(&config);
+        assert_eq!(h.state.render.settings.chromium.binary, "/usr/bin/chromium");
+        assert_eq!(
+            h.state.render.settings.chromium.viewport,
+            hexe_core::render::Viewport::Px(800)
+        );
+        h.state.toast = None;
+        h.state.note_project_render_refusals();
+        assert_eq!(
+            h.state.toast.as_ref().map(|t| (t.text.as_str(), t.level)),
+            Some((
+                "Project: [settings.render.chromium] binary ignored; \
+                 set [render.chromium] binary in config.toml",
+                ToastLevel::Warn
+            ))
+        );
+        // A project without the key says nothing.
+        let mut h = Harness::new();
+        h.state.project_render = toml::from_str("[chromium]\nviewport = 800\n").unwrap_or_default();
+        h.state.note_project_render_refusals();
+        assert!(h.state.toast.is_none());
+    }
+
+    /// PT-L3.0 QA: a hostile project that sets a refused key (and opts in
+    /// to live images) must not push the zero-egress warning down to
+    /// `(+1 more in the log)`: the live-images warning is the one shown.
+    #[test]
+    fn a_refused_project_key_does_not_hide_the_live_images_warning() {
+        let config = match config_from("", "") {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        };
+        let mut h = Harness::new();
+        h.state.project_render = toml::from_str(
+            "[chromium]\nbinary = \"/tmp/received/run-me\"\n\
+             images = \"history+live-in-scope\"\n",
+        )
+        .unwrap_or_default();
+        let _ = h.state.apply_config(&config);
+        assert!(h.state.render.settings.chromium.images.allows_live());
+        h.state.toast = None;
+        h.state.start_render_notices();
+        assert_eq!(
+            h.state.toast.as_ref().map(|t| (t.text.clone(), t.level)),
+            Some((
+                format!("{LIVE_IMAGES_NOTICE} (+1 more in the log)"),
+                ToastLevel::Warn
+            ))
+        );
+    }
+
+    /// QA-2978: a received project with the old `[settings.actions.trusted]`
+    /// table and live images on. The engine's "no longer used" warning
+    /// (~90 ms after start) and any later start warning must not replace
+    /// the live-images warning: it shows, counts them, and both are in the
+    /// log. Once the user acts, their own toasts show again.
+    #[test]
+    fn the_trust_table_notice_does_not_displace_the_live_images_warning_qa2978() {
+        #[derive(Clone, Default)]
+        struct Buf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+        impl std::io::Write for Buf {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                self.0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .extend_from_slice(b);
+                Ok(b.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        // A second dispatcher for the process, so a callsite first hit on
+        // another test's thread is not cached as uninteresting.
+        static PIN: std::sync::OnceLock<tracing::Dispatch> = std::sync::OnceLock::new();
+        PIN.get_or_init(|| tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default()));
+        let logs = Buf::default();
+        let sink = logs.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::TRACE)
+            .with_ansi(false)
+            .with_writer(move || sink.clone())
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let config = match config_from("", "") {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        };
+        let mut h = Harness::new();
+        h.state.project_render = toml::from_str(
+            "[chromium]\nbinary = \"/bin/false\"\nimages = \"history+live-in-scope\"\n",
+        )
+        .unwrap_or_default();
+        let _ = h.state.apply_config(&config);
+        h.state.toast = None;
+        // The live-images warning first: the refused key gives way to it.
+        h.state.start_render_notices();
+        let shown = || format!("{LIVE_IMAGES_NOTICE} (+1 more in the log)");
+        assert_eq!(h.toast(), shown());
+        // Then the engine's trust-table warning, a plain start warning
+        // and a background note: all counted on it, none shown.
+        h.state.handle_notice(EngineNotice::Warning(
+            crate::engine::actions::LEGACY_TRUST_NOTICE.into(),
+        ));
+        h.state
+            .start_notice("Project: late".into(), ToastLevel::Warn);
+        h.state.toast("Opened in Render", ToastLevel::Info);
+        assert_eq!(
+            h.toast(),
+            format!("{LIVE_IMAGES_NOTICE} (+4 more in the log)")
+        );
+        assert_eq!(
+            h.state.toast.as_ref().map(|t| t.level),
+            Some(ToastLevel::Warn)
+        );
+        let text = String::from_utf8_lossy(
+            &logs
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
+        .into_owned();
+        assert!(
+            text.contains(&format!("start notice: {LIVE_IMAGES_NOTICE}")),
+            "{text}"
+        );
+        assert!(text.contains("no longer used"), "{text}");
+        assert!(text.contains("Project: late"), "{text}");
+
+        // A focus change is not the user acting; a key is, and their
+        // feedback then replaces the warning.
+        h.state.apply(Action::FocusChanged(true));
+        h.state.toast("still held", ToastLevel::Info);
+        assert!(h.toast().starts_with(LIVE_IMAGES_NOTICE));
+        h.state.apply(Action::Cancel);
+        h.state.toast("Copied", ToastLevel::Info);
+        assert_eq!(h.toast(), "Copied");
+        // An error still shows over it (the safety warning was logged).
+        let mut h = Harness::new();
+        h.state.start_safety_notice(LIVE_IMAGES_NOTICE.to_owned());
+        h.state.toast("Project database damaged", ToastLevel::Error);
+        assert_eq!(h.toast(), "Project database damaged");
+    }
+
     /// CQ-19: an equal-rank warning (the live-images notice, a project
     /// note) replaced the `Config: …` toast without a word. Each warning
     /// that gives way is counted on the one that shows.
@@ -12677,8 +13126,7 @@ mod tests {
         h.ctrl('p');
         h.typed("quit");
         let config = match config_from(
-            // The classic status line is asserted: pinned (U7).
-            "[ui]\nshell = \"classic\"\n",
+            "",
             "[global]\n\"app.quit\" = \"ctrl+x\"\n\"app.palette\" = \"f3\"\n",
         ) {
             Ok(c) => c,
@@ -12709,7 +13157,7 @@ mod tests {
         h.draw();
         let bottom = screen(&h).lines().last().unwrap_or_default().to_owned();
         assert!(!bottom.contains("^Q") && !bottom.contains("^P"), "{bottom}");
-        assert!(bottom.ends_with("F3 palette "), "{bottom}");
+        assert!(bottom.ends_with("F3 palette · Space menu "), "{bottom}");
     }
 
     /// Shell spec section 8 (B7 fix round): a destructive dialog opened

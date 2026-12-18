@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "Hexglass",
+  "version": "0.1",
+  "description": "HEXE's eyes and hands inside HEXE's own browser.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0wl8aeMiRdVVLrOcP5GbkCsiHgvqcocOJgN/biJp/At6AORmsbC/aKWCYz3krVlSr0uvfhU+zmRO7SrQ65o7I+qxRE6CwmoYnDODt2rdLntvqyMgRRbhq/xPV9u17zdfYC6WB1BPRY+ekHgF4s8d+hkOQygQZSGUuVERW/tAg00PmNGzyipzaB3zy5BQIpjnfgfhFp/Hk2baFec44GC4Ea92dRG++vPZixeI+eJpyqEFSO6dMVRNXPnixA/gzv/GksiLoUZS1wON9tXQC8sgEzu6k6dX0MBWrekDMWRPsseSgYwp5ao5SPZi6NppQK9exWPw6jRfUl1GQY2sK/YhMwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "cookies",
+    "webRequest",
+    "webNavigation",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/main.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "HEXE",
+    "default_popup": "ui/menu.html"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+G"
+      },
+      "description": "Open the HEXE menu"
+    },
+    "intercept": {
+      "suggested_key": {
+        "default": "Alt+T"
+      },
+      "description": "Intercept on/off"
+    },
+    "recast": {
+      "suggested_key": {
+        "default": "Alt+R"
+      },
+      "description": "This page's request to Recast"
+    },
+    "scope": {
+      "suggested_key": {
+        "default": "Alt+A"
+      },
+      "description": "Add this host to scope"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' ws://127.0.0.1:*"
+  }
+}

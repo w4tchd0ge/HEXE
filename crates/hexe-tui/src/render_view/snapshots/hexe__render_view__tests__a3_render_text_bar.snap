@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/render_view/tests.rs
+assertion_line: 1627
+expression: screen
+---
+                                                                                
+                                                                                
+                ━ ▸ Response · 200 · 1 KiB ━━━━━ Raw ━ Render ━━                
+                 HTML · Decoded body                                            
+                 line 0 of the decoded body                    █                
+                 line 1 of the decoded body                    █                
+                 line 2 of the decoded body                    █                
+                 line 3 of the decoded body                    │                
+                 line 4 of the decoded body                    │                
+                 line 5 of the decoded body                    │                
+                 line 6 of the decoded body                    │                
+                 line 7 of the decoded body                    │                
+                 line 8 of the decoded body                    │                
+                 line 9 of the decoded body                    │                
+                 line 10 of the decoded body                   │

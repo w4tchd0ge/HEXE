@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/recast/scope_man_tests.rs
-assertion_line: 191
 expression: "no_port(&app.screen(), addr)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Recast ▾ 1 GET /item  to http://127.0.0.1:PPPPP                                                                        
- [ Cast ]  scope not enforced                                                  [ Group… ]  [ Cast Settings ]  [ + New ] 
+ [ Cast ]  [ GET ▾ ]  scope not enforced                                       [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 36 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 GET /item HTTP/1.1                                      │                                                           
   2 Host: a.test                                            │                                                           
@@ -42,4 +41,4 @@ expression: "no_port(&app.screen(), addr)"
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Recast › Request │ Intercept off · scope not enforced  1:1  ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
+ Recast │ Intercept off · scope not enforced  1:1     ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu

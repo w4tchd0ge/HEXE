@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 1025
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -41,4 +42,4 @@ expression: app.screen()
                           │ [plugins.acme-oast] server ──────────────────────────────────────────────────── ◇ acme.oast 
                           │ ◇ Where the collaborator runs                                                               
                           │ Default unset · set in config.toml:14 · applies when enabled · [ Reset to unset ]           
- Settings › ◇ Acme OAST │ Intercept off           Enter edit · F8 mode · Del reset · ^G go to · ^P palette · M-; menu
+ Settings › ◇ Acme OAST │ Intercept off           Enter edit · Del reset · F8 mode · ^G go to · ^P palette · M-; menu

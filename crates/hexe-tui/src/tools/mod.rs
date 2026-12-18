@@ -25,6 +25,7 @@ pub mod canary;
 pub mod cast_settings;
 mod dashboard;
 pub mod deck;
+pub mod decoded;
 pub mod descriptor;
 pub mod evidence;
 pub mod extensions;
@@ -63,6 +64,7 @@ pub mod tab;
 #[cfg(test)]
 mod tab_pins;
 pub mod target;
+pub mod traffic_layout;
 pub mod transmuter;
 #[cfg(test)]
 mod tutorial_facts_pins;
@@ -92,7 +94,6 @@ use crate::keymap::chord::Key;
 use crate::keymap::label::Labeler;
 use crate::keymap::{Context, KeyChord, Mods};
 use crate::menu::{Menu, MenuTarget};
-use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::toast::ToastLevel;
 
@@ -246,6 +247,20 @@ pub enum Handled {
     Instead(Action),
 }
 
+/// What `Run again from here…` runs (playtest F3): a job's service
+/// action on its service, started in a found URL's folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunFrom {
+    /// The service action (`http.ffuf.common`).
+    pub action_id: String,
+    /// The asset host the job ran on.
+    pub host: hexe_core::assets::HostId,
+    /// The asset service the job ran on.
+    pub service: hexe_core::assets::ServiceId,
+    /// The folder (`{path}`), checked by the sender and by the prepare.
+    pub path: String,
+}
+
 /// Something a tool asks the app to do (the app carries it out after the
 /// tool returns, so tools never reach into each other or the overlays).
 #[derive(Debug, Clone)]
@@ -320,6 +335,15 @@ pub enum AppRequest {
         title: String,
         /// What the toast says after the tab number.
         caution: &'static str,
+    },
+    /// BX5: a request from HEXE's browser into a preloaded Recast or Ritual
+    /// tab that says where it came from (`docs/ux/hexglass.md` §8.4); never
+    /// sent (rule 9).
+    SendFromBrowser {
+        /// Recast or Ritual.
+        tool: crate::engine::bridge::SendTool,
+        /// The request, its target and its provenance.
+        prepared: Box<crate::engine::bridge::Prepared>,
     },
     /// Open a preloaded Ritual tab with these payload positions (byte
     /// ranges into `request`); never starts an attack (rule 9).
@@ -444,6 +468,12 @@ pub enum AppRequest {
     /// through Target's scope path: the first include asks, the change is
     /// undoable there (Q10: a host HEXE's browser refused).
     IncludeHost(String),
+    /// G2 (BX4): HEXE's browser asks to add a host, or a host and its
+    /// subdomains (`Exact` + `*.` rules), to the scope. Target **always**
+    /// asks (the browser is not the operator's own hand in HEXE), answers
+    /// the ask at once and the operator's decision once given; the change
+    /// is undoable like any other.
+    IncludeHostFromBrowser(Box<crate::engine::bridge::ScopeAsk>),
     /// SCOPE-MAN: a tool's `[ Turn enforcement off ]` — manual scope
     /// enforcement off at once and `[scope] manual_enforcement = false`
     /// written through the J5 queue. The tool sends what it asked about
@@ -453,6 +483,14 @@ pub enum AppRequest {
     /// `FilterHistory` pivot — "→ requests carrying this param"). The app
     /// switches to Logger and hands it off.
     ShowLoggerFilter(String),
+    /// Open Traffic's every-tool list (the Logger) with a `host:` term for
+    /// this host added to its filter (BX3: `hexe.go traffic` from HEXE's
+    /// browser). The user's own filter stays; the term is the chip.
+    TrafficHost(String),
+    /// Show the Map on this host's entity (BX3: `hexe.go map` from HEXE's
+    /// browser): selected when the Map has it, else the Map stays where it
+    /// is and the toast says `not mapped yet`. Never creates an entity.
+    MapHost(String),
     /// Open Traffic's every-tool list (the Logger) with history row `id`
     /// selected and shown (UA2: a scan issue's, a finding's or a canary
     /// hit's exchange). `filter` narrows the list first (`scan:<id>`);
@@ -496,6 +534,23 @@ pub enum AppRequest {
         /// The renderer (or `auto` / `off`).
         choice: hexe_core::render::Choice,
     },
+    /// Open the Tools tab's Run a tool form with `tool` chosen and
+    /// `target` filled in (playtest I4). Nothing runs: the form reviews,
+    /// checks scope and confirms as always.
+    RunToolForm {
+        /// The tool's id (`subfinder`).
+        tool: &'static str,
+        /// The target text (checked by the sender; the form checks again).
+        target: String,
+    },
+    /// Run service action `action_id` again from a folder (playtest F3,
+    /// Jobs › Results `Run again from here…`): Target opens its typed
+    /// Edit command on it, the folder editable; the confirm follows.
+    RunFromHere(Box<RunFrom>),
+    /// Show job `0` in Jobs (playtest F4: a Map card's job row): the job
+    /// selected, its output in the lower pane. A job the list does not
+    /// hold says so.
+    ShowJob(hexe_core::jobs::JobId),
     /// The end toasts of a batch's jobs are its own summary's (L10): the
     /// Tools tab's Jobs panel stays quiet about them.
     QuietJobEnds(Box<crate::tools::jobs::notify::JobQuiet>),
@@ -784,7 +839,7 @@ pub struct RenderCx<'a> {
     /// Pictures for the Render view (R3): the encoded store and the mode.
     pub images: crate::render_view::image::ImageCx<'a>,
     /// The lens shell's width level of the terminal (U5, shell.md L3):
-    /// whether an exchange column sits beside a list. Classic ignores it.
+    /// whether an exchange column sits beside a list.
     pub level: crate::shell::levels::Level,
     /// The wall clock for "is this timestamp from today" ([`wall_now`]; a
     /// fixed day in tests), so a header can print `11-17 13:46 UTC`.
@@ -1136,24 +1191,25 @@ impl PaneSet {
         }
     }
 
-    /// Pane rectangles inside `area`, in reading order (classic chrome),
-    /// from the layout tree: the user's shares and turns over the default,
-    /// side-by-side splits stacked below [`STACK_BELOW`].
+    /// Pane rectangles inside `area`, in reading order, edge to edge
+    /// ([`crate::shell::Geometry::Flush`]), from the layout tree: the user's
+    /// shares and turns over the default, side-by-side splits stacked below
+    /// [`STACK_BELOW`].
     pub fn rects(&self, area: Rect) -> Vec<Rect> {
-        self.fit(area, Shell::Classic).rects
+        self.fit(area, crate::shell::Geometry::Flush).rects
     }
 
-    /// [`Self::rects`] for the `shell`'s chrome: under the lens shell
-    /// side-by-side panes leave one cell for the `│` separator between them
-    /// ([`Shell::carve_cols`]); stacked panes and the classic shell are
+    /// [`Self::rects`] in `geo`: drawn, side-by-side panes leave one cell
+    /// for the `│` separator between them
+    /// ([`crate::shell::Geometry::carve_cols`]); stacked panes are
     /// unchanged.
-    pub fn rects_in(&self, area: Rect, shell: Shell) -> Vec<Rect> {
-        self.fit(area, shell).rects
+    pub fn rects_in(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
+        self.fit(area, geo).rects
     }
 
-    /// The whole layout at `area` for `shell` (rects, gutters, splits).
-    pub fn fit(&self, area: Rect, shell: Shell) -> layout::Fitted {
-        let mut f = self.layout.fit(area, shell);
+    /// The whole layout at `area` in `geo` (rects, gutters, splits).
+    pub fn fit(&self, area: Rect, geo: crate::shell::Geometry) -> layout::Fitted {
+        let mut f = self.layout.fit(area, geo);
         f.rects.resize(self.specs.len(), Rect::default());
         f
     }
@@ -1190,6 +1246,13 @@ impl PaneSet {
     /// Sets the root split's orientation.
     pub fn set_orientation(&mut self, orientation: Orientation) {
         self.layout.set_root_axis(orientation);
+    }
+
+    /// Whether a side-by-side root split stacks below [`STACK_BELOW`]
+    /// (`true`, the default) or stays side by side at every width
+    /// (playtest E3, Recast's `side` layout).
+    pub fn set_narrow_stack(&mut self, on: bool) {
+        self.layout.set_root_narrow_stack(on);
     }
 
     /// Turns the root split (keyboard [`Action::SplitToggle`]); the first
@@ -1232,48 +1295,40 @@ impl PaneSet {
     /// pane (a hidden deck member) is skipped: there is nothing to grab.
     #[cfg(test)]
     pub fn gutters(&self, area: Rect) -> Vec<(usize, Rect)> {
-        self.gutters_in(area, Shell::Classic)
+        self.gutters_in(area, crate::shell::Geometry::Flush)
     }
 
-    /// [`Self::gutters`] for the `shell`'s chrome ([`Self::rects_in`]): the
-    /// classic borders, or the lens shell's `│` separator and the lower
-    /// pane's header rule.
-    pub fn gutters_in(&self, area: Rect, shell: Shell) -> Vec<(usize, Rect)> {
-        self.layout.fit(area, shell).gutter_rects()
+    /// [`Self::gutters`] in `geo` ([`Self::rects_in`]): drawn, the lens
+    /// shell's `│` separator and the lower pane's header rule.
+    pub fn gutters_in(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<(usize, Rect)> {
+        self.layout.fit(area, geo).gutter_rects()
     }
 }
 
 /// Records tool `tool`'s pane gutters into `hits` and notes the pane-layout
 /// `area` (see [`PANES_AREA_NOTE`]), to be called right after a tool draws
 /// its panes with [`PaneSet::rects`]. Single-pane sets add no gutter.
-pub fn note_pane_gutters(
-    hits: &mut HitMap,
-    tool: TabId,
-    panes: &PaneSet,
-    area: Rect,
-    shell: Shell,
-) {
-    note_gutters(hits, tool, area, &panes.gutters_in(area, shell), shell);
+pub fn note_pane_gutters(hits: &mut HitMap, tool: TabId, panes: &PaneSet, area: Rect) {
+    note_gutters(
+        hits,
+        tool,
+        area,
+        &panes.gutters_in(area, crate::shell::Geometry::Drawn),
+    );
 }
 
 /// Records the pane-layout `area` (so the app can map a resize delta) and one
 /// [`HitTarget::PaneGutter`] per `(boundary, rect)` for a tool whose layout is
 /// hand-rolled rather than a flat [`PaneSet::rects`] (Proxy, Logger, …). Empty
-/// gutter rects are skipped by the hit map. Under the lens shell a stacked
-/// splitter is the lower pane's header rule, which also carries controls
-/// (view switches, deck titles, badges): the gutter takes only the rule cells
-/// no control already claims ([`HitMap::push_beneath_controls`]).
-pub fn note_gutters(
-    hits: &mut HitMap,
-    tool: TabId,
-    area: Rect,
-    gutters: &[(usize, Rect)],
-    shell: Shell,
-) {
+/// gutter rects are skipped by the hit map. A stacked splitter is the lower
+/// pane's header rule, which also carries controls (view switches, deck
+/// titles, badges): the gutter takes only the rule cells no control already
+/// claims ([`HitMap::push_beneath_controls`]).
+pub fn note_gutters(hits: &mut HitMap, tool: TabId, area: Rect, gutters: &[(usize, Rect)]) {
     hits.note(tool, PANES_AREA_NOTE, crate::hit::LayoutNote::Area(area));
     for &(boundary, rect) in gutters {
         let target = HitTarget::PaneGutter { tool, boundary };
-        if shell.is_lens() && rect.height == 1 {
+        if rect.height == 1 {
             hits.push_beneath_controls(rect, target);
         } else {
             hits.push(rect, target);
@@ -1284,8 +1339,8 @@ pub fn note_gutters(
 /// [`note_gutters`] for a tool that records its gutters after its panes drew
 /// (PL: Jobs, Ritual), when each pane has already pushed a region over its
 /// whole rect, border or rule row included: a one-row gutter takes only the
-/// cells no control claimed ([`HitMap::push_beneath_controls`]) in both
-/// shells, so a button on that row keeps its click.
+/// cells no control claimed ([`HitMap::push_beneath_controls`]), so a
+/// button on that row keeps its click.
 pub fn note_gutters_late(hits: &mut HitMap, tool: TabId, area: Rect, gutters: &[(usize, Rect)]) {
     hits.note(tool, PANES_AREA_NOTE, crate::hit::LayoutNote::Area(area));
     for &(boundary, rect) in gutters {
@@ -1492,12 +1547,6 @@ pub trait ToolView: fmt::Debug {
         None
     }
 
-    /// True if the tab label should be drawn in the warn colour (a state
-    /// the user must not forget, such as a paused Logger).
-    fn tab_warn(&self) -> bool {
-        false
-    }
-
     /// Tool-level keybinding context (`[proxy]`, `[recast]`, …), if any.
     fn tool_context(&self) -> Option<Context> {
         None
@@ -1656,6 +1705,15 @@ pub trait ToolView: fmt::Debug {
         chain
     }
 
+    /// The view's subtree of the window's semantic tree and its resolve
+    /// table, for the dispatcher (ST3, `semantic-tree.md` §7, §14): a
+    /// ported view returns its `Place` / `Lens` node keyed under the
+    /// window root. `None` (not ported yet) puts the `Opaque` shim in its
+    /// place, which stands for [`ToolView::focus_chain`] unchanged.
+    fn tree(&self) -> Option<crate::dispatch::LensTree> {
+        None
+    }
+
     /// Focus chain of the focused pane, innermost first (`global` implicit).
     fn focus_chain(&self) -> Vec<Context> {
         self.pane_chain(self.panes().focus())
@@ -1702,14 +1760,6 @@ pub trait ToolView: fmt::Debug {
     /// row. The default starts on the first row.
     fn menu_default(&self) -> Option<Action> {
         None
-    }
-
-    /// True if the focused pane has a context menu with something to run
-    /// (the status bar then offers `M-m menu`). Builds it by default;
-    /// override if that is dear.
-    fn has_context_menu(&self) -> bool {
-        self.context_menu(&MenuTarget::Keyboard)
-            .is_some_and(|m| m.entries().iter().any(crate::menu::Entry::enabled))
     }
 
     /// UX-03-03 #3: whether a hint for `action` is a promise this pane can
@@ -1825,7 +1875,7 @@ pub trait ToolView: fmt::Debug {
         cx: &RenderCx,
     ) {
         let panes = self.panes();
-        let area_for_panes = panes.rects_in(area, cx.theme.shell);
+        let area_for_panes = panes.rects_in(area, cx.theme.shell.geometry());
         for (i, rect) in area_for_panes.iter().copied().enumerate() {
             let chain = self.pane_chain(i);
             render_placeholder_pane(panes, i, &chain, rect, frame, cx);
@@ -1838,7 +1888,7 @@ pub trait ToolView: fmt::Debug {
             );
         }
         crate::shell::draw_separators(frame.buffer_mut(), &area_for_panes, cx.theme);
-        note_pane_gutters(hits, index, panes, area, cx.theme.shell);
+        note_pane_gutters(hits, index, panes, area);
     }
 }
 
@@ -1908,6 +1958,14 @@ pub trait Resizable {
     /// hand-rolled layout keeps its own [`Resizable::toggle_split`].
     fn toggle_split_at(&mut self, _boundary: usize) {
         self.toggle_split();
+    }
+
+    /// The shell command a turn runs instead of [`Self::toggle_split`]
+    /// (playtest E3: Recast's turn picks a layout and saves it); `area` is
+    /// the pane-layout area the last frame drew. `None` (the default):
+    /// the split itself turns.
+    fn turn_command(&self, _area: Option<Rect>) -> Option<crate::shell::quick_menu::ShellCmd> {
+        None
     }
 
     /// The layout to persist to `[layout.<id>]`: `(orientation, ratio)`, each
@@ -2129,8 +2187,8 @@ pub trait LensData {
     /// Lens shell (U2): true when the tool's first row is a sub-tab strip
     /// that the context line replaces. The app then hands the tool an area
     /// that starts on the context line's row, so the tool's layout (and
-    /// every geometry it derives from that area) is the classic one, and
-    /// the tool leaves that row undrawn under the lens shell.
+    /// every geometry it derives from that area) keeps that row, and the
+    /// tool leaves it undrawn.
     fn strip_row(&self) -> bool {
         false
     }
@@ -2176,6 +2234,27 @@ pub trait LensData {
     /// feedback ([`ToolView::on_layout`]) so event handling lays out as the
     /// frame did. No-op by default.
     fn set_level(&mut self, _level: crate::shell::levels::Level) {}
+
+    /// Playtest E3: the Traffic layout this view draws (`None`: not a
+    /// Traffic view).
+    fn traffic_layout(&self) -> Option<crate::tools::traffic_layout::TrafficLayout> {
+        None
+    }
+
+    /// Playtest E3: draw with Traffic layout `layout` from the next frame
+    /// (the config's on every reload, the layout action's at once). No-op
+    /// by default.
+    fn set_traffic_layout(&mut self, _layout: crate::tools::traffic_layout::TrafficLayout) {}
+
+    /// Playtest E3: Recast's layout (`None`: not Recast).
+    fn recast_layout(&self) -> Option<crate::tools::recast::layout::RecastLayout> {
+        None
+    }
+
+    /// Playtest E3: draw Recast in `layout` from the next frame (the
+    /// config's on every reload, the layout action's at once). No-op by
+    /// default.
+    fn set_recast_layout(&mut self, _layout: crate::tools::recast::layout::RecastLayout) {}
 
     /// The Space menu's Act rows for this tool's selection, when they are not
     /// the request verbs (U8: the Map's host, service and path rows, `map.md`
@@ -2369,6 +2448,13 @@ pub trait Modal {
         false
     }
 
+    /// True while the open modal is one the tutorial's cards may light
+    /// (the typed Edit command, playtest G2): its tour and tip show over
+    /// it. Every other modal hides them (`tour.md` §11).
+    fn modal_hosts_cards(&self) -> bool {
+        false
+    }
+
     /// True while the tool wants the next key raw, before the keymap (the
     /// keymap editor's capture, J2): it then arrives as
     /// [`Action::CapturedKey`].
@@ -2494,6 +2580,33 @@ pub trait TutorialFacts {
     fn assets_hidden_on_screen(&self) -> bool {
         false
     }
+
+    /// True while Traffic › proxy is filtered by words alone, the filter
+    /// field closed (playtest E9, the filter-language live tip). Read
+    /// after a state change, never in render.
+    fn plain_filter_on_screen(&self) -> bool {
+        false
+    }
+
+    /// True while Traffic › proxy's filter field is open (playtest E9, the
+    /// filter tour). Read after a state change, never in render.
+    fn filter_field_open(&self) -> bool {
+        false
+    }
+
+    /// True while a Traffic view shows its peek under the list (playtest
+    /// E3, the `peek-resize` live tip). Read after a state change, never
+    /// in render.
+    fn peek_on_screen(&self) -> bool {
+        false
+    }
+
+    /// True while the tool shows its request above its response in an
+    /// area `width` cells wide (playtest E3, Recast's `recast-layout` live
+    /// tip). Read after a state change, never in render.
+    fn panes_stacked_at(&self, _width: u16) -> bool {
+        false
+    }
 }
 
 /// `tool`'s tutorial facts: its own answer, else the old default
@@ -2563,6 +2676,13 @@ pub trait Sources {
     /// request with no row (a Recast draft); the scan keeps a copy of the
     /// bytes either way.
     fn insertion_base_row(&self) -> Option<hexe_core::history::HistoryId> {
+        None
+    }
+
+    /// What Save to file (E7) takes: the shown exchange's messages as
+    /// stored, whole (never a viewer's cut or decoded bytes), and its URL
+    /// for the suggested name. `None` (the default): nothing to save here.
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
         None
     }
 
@@ -2756,9 +2876,7 @@ pub fn wheel_delta(dir: ScrollDir, lines: u16) -> i32 {
     }
 }
 
-/// Bordered pane block: thick accent border plus title marker when
-/// focused, plain border otherwise. Under the lens shell (`theme.shell`,
-/// U1) the header rule only ([`lens_block`]).
+/// A pane's chrome: the header rule only ([`lens_block`], U1).
 pub fn pane_block<'a>(title: &'a str, focused: bool, theme: &Theme) -> PaneBlock<'a> {
     pane_block_marked(title, focused, false, theme)
 }
@@ -2882,58 +3000,25 @@ pub(crate) fn cut_rule_title(spans: Vec<Span<'_>>, max: u16, lead: u16) -> Vec<S
 /// chunked, a `Content-Length` mismatch, …): under the lens shell, while the
 /// pane is not focused, its rule shows a `!` in `warn` right after the
 /// title's name (`Request ! · 275 B`, shell.md L9), since the status line
-/// only carries the focused editor's caveat. The classic shell draws its
-/// caveat in the bottom border instead, so `caveat` changes nothing there.
+/// only carries the focused editor's caveat.
 pub fn pane_block_marked<'a>(
     title: &'a str,
     focused: bool,
     caveat: bool,
     theme: &Theme,
 ) -> PaneBlock<'a> {
-    if theme.shell.is_lens() {
-        return lens_block(title, focused, caveat && !focused, theme);
-    }
-    let (border_type, border_style, title_line) = if focused {
-        (
-            BorderType::Thick,
-            Style::default().fg(theme.border_focus),
-            Line::from(vec![
-                Span::styled(format!(" {FOCUS_MARKER}"), theme.accented()),
-                Span::styled(format!("{title} "), theme.accented()),
-            ]),
-        )
-    } else {
-        (
-            BorderType::Plain,
-            Style::default().fg(theme.border),
-            Line::styled(format!(" {title} "), Style::default().fg(theme.text)),
-        )
-    };
-    Block::default()
-        .borders(Borders::ALL)
-        .border_type(border_type)
-        .border_style(border_style)
-        .title(title_line)
-        .style(theme.base())
-        .into()
+    lens_block(title, focused, caveat && !focused, theme)
 }
 
-/// Cells a control right-aligned in a pane's top border keeps clear of the
-/// pane's right edge: a border cell and the corner (2) under the classic
-/// shell, the one closing rule cell (1) under the lens shell (shell.md L5).
-pub fn rule_end_inset(theme: &Theme) -> u16 {
-    if theme.shell.is_lens() {
-        1
-    } else {
-        2
-    }
-}
+/// Cells a control right-aligned in a pane's top rule keeps clear of the
+/// pane's right edge: the one closing rule cell (shell.md L5).
+pub const RULE_END_INSET: u16 = 1;
 
 /// Cells the lens caveat marker adds to a title ([`pane_block_marked`]): 2
 /// (` !`) when it is drawn, else 0. For callers that place rule controls
 /// after the title from its width.
-pub fn caveat_mark_width(caveat: bool, focused: bool, theme: &Theme) -> u16 {
-    if theme.shell.is_lens() && caveat && !focused {
+pub fn caveat_mark_width(caveat: bool, focused: bool, _theme: &Theme) -> u16 {
+    if caveat && !focused {
         2
     } else {
         0
@@ -2942,7 +3027,7 @@ pub fn caveat_mark_width(caveat: bool, focused: bool, theme: &Theme) -> u16 {
 
 /// The lens shell's pane chrome (shell.md L5, L6): the header rule only, so
 /// `inner` loses the top row and no column. One rule cell, then the title
-/// exactly where the classic border puts it (`rect.x + 1`, so title-relative
+/// one cell in (`rect.x + 1`, so title-relative
 /// control math is shared), the fill, and one rule cell at the right edge.
 /// Focused: `━` in `border_focus`, `▸ Title` bold accent; otherwise `─` in
 /// `border`, title `text`. The meta after the title's first ` · ` is
@@ -3200,7 +3285,6 @@ pub fn fill_toast(text: &str, chain: &[Context], labels: &Labeler, values: &Valu
 fn place_words(part: &str) -> Option<String> {
     let action = crate::toast::link_of(part)?;
     let place = action.title().strip_prefix("Go to ")?;
-    let place = place.split(" (tool ").next().unwrap_or(place);
     Some(format!("goes to {place}"))
 }
 
@@ -3717,6 +3801,11 @@ mod tests {
             for t in all_tools() {
                 let rects = t.pane_rects(body);
                 for (i, spec) in t.panes().specs().iter().enumerate() {
+                    // A pane not drawn at this size has no empty state to
+                    // fit (the Map's card and preview below 100 columns).
+                    if rects.get(i).is_none_or(|r| r.area() == 0) {
+                        continue;
+                    }
                     // Border plus 1 cell of padding on each side.
                     let inner = rects[i].width.saturating_sub(4);
                     let rows = rects[i].height.saturating_sub(2);

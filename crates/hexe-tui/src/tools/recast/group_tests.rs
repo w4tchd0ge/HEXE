@@ -248,6 +248,11 @@ async fn the_dialog_state_two_by_key_reorder_done_and_cancel() {
         Some(super::group::GroupDialog::Edit(_))
     ));
     insta::assert_snapshot!("recast_group_dialog_edit_120x40", app.screen());
+    // QA-2777: the dialog is a tree `Dialog` of fields, lists and buttons.
+    insta::assert_snapshot!(
+        "tree__recast__group-dialog-edit",
+        super::tree::dialog_snapshot(recast(&app))
+    );
     // Shift+Up moves the shown /search above /account; Done applies.
     app.keys("shift+up");
     app.keys("enter");
@@ -295,6 +300,10 @@ async fn the_capture_editor_validates_and_adds() {
     let screen = app.screen();
     assert!(screen.contains("regex does not compile"), "{screen}");
     insta::assert_snapshot!("recast_group_dialog_capture_error", screen);
+    insta::assert_snapshot!(
+        "tree__recast__group-dialog-capture",
+        super::tree::dialog_snapshot(recast(&app))
+    );
     for _ in 0..5 {
         app.keys("backspace");
     }
@@ -330,6 +339,10 @@ async fn the_dialog_state_one_adds_and_says_nothing_is_sent() {
     assert!(screen.contains("Add GET /api/v1/cart to"), "{screen}");
     assert!(screen.contains("Nothing is sent."), "{screen}");
     insta::assert_snapshot!("recast_group_dialog_add_120x40", screen);
+    insta::assert_snapshot!(
+        "tree__recast__group-dialog-add",
+        super::tree::dialog_snapshot(recast(&app))
+    );
     // `New group…` reveals Name and Mode.
     app.keys("down");
     let screen = app.screen();
@@ -624,7 +637,6 @@ fn large_change_marks_are_diffed_off_the_ui_thread() {
         },
         &mut c,
     );
-    r.lens = true;
     let id = active(&r).id();
     // An edit on line 0 (the request line).
     let edited = {
@@ -802,17 +814,6 @@ async fn an_item_has_the_group_rows_in_its_right_click_menu() {
     assert!(r.active_group().is_none());
 }
 
-#[tokio::test]
-async fn the_classic_shell_draws_no_change_marks() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut app = App::with_state(app_with(one_tab()), 120, 40);
-    app.classic();
-    app.click(30, 4);
-    app.keys("end");
-    app.type_text("x");
-    assert!(!app.screen().contains('▎'));
-}
-
 #[test]
 fn every_group_command_is_in_the_palette_with_an_id() {
     for cmd in GroupCmd::all() {
@@ -904,42 +905,33 @@ fn the_mode_note_gives_way_in_whole_parts() {
 
 /// QA-1924: a member the last group cast never reached shows the `Not
 /// sent` state alone — no older response under it, nor its status on the
-/// rule — in both shells; picking the older attempt shows it again.
+/// rule; picking the older attempt shows it again.
 #[tokio::test]
 async fn not_sent_stands_alone_over_an_older_response() {
-    for lens in [true, false] {
-        let mut r = tab_with_response();
-        if let Some(id) = r.set.active_id() {
-            if let Some(ui) = r.tabs.get_mut(&id) {
-                ui.not_sent = Some("{{tok}} not found in POST /xlogin's response".into());
-            }
+    let mut r = tab_with_response();
+    if let Some(id) = r.set.active_id() {
+        if let Some(ui) = r.tabs.get_mut(&id) {
+            ui.not_sent = Some("{{tok}} not found in POST /xlogin's response".into());
         }
-        let mut app = App::with_state(app_with(r), 120, 40);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        let screen = app.screen();
-        assert!(
-            screen.contains("not sent · {{tok}} not found in POST /xlogin's response"),
-            "{screen}"
-        );
-        assert!(
-            !screen.contains("HTTP/1.1 200 OK"),
-            "stale response: {screen}"
-        );
-        assert!(!screen.contains("\"alice\"}"), "stale body: {screen}");
-        assert!(!screen.contains("200 OK"), "stale status: {screen}");
-        if lens {
-            insta::assert_snapshot!("recast_group_not_sent_alone_lens_120x40", screen);
-        }
-        app.act(Action::RecastHistorySelect(Some(0)));
-        let screen = app.screen();
-        assert!(!screen.contains("not sent ·"), "{screen}");
-        assert!(screen.contains("\"alice\"}"), "the attempt again: {screen}");
     }
+    let mut app = App::with_state(app_with(r), 120, 40);
+    app.lens();
+    let screen = app.screen();
+    assert!(
+        screen.contains("not sent · {{tok}} not found in POST /xlogin's response"),
+        "{screen}"
+    );
+    assert!(
+        !screen.contains("HTTP/1.1 200 OK"),
+        "stale response: {screen}"
+    );
+    assert!(!screen.contains("\"alice\"}"), "stale body: {screen}");
+    assert!(!screen.contains("200 OK"), "stale status: {screen}");
+    insta::assert_snapshot!("recast_group_not_sent_alone_lens_120x40", screen);
+    app.act(Action::RecastHistorySelect(Some(0)));
+    let screen = app.screen();
+    assert!(!screen.contains("not sent ·"), "{screen}");
+    assert!(screen.contains("\"alice\"}"), "the attempt again: {screen}");
 }
 
 /// A group of /login (captures `csrf`) and /account, whose request reads
@@ -1063,12 +1055,6 @@ fn placeholders_follow_the_mode_and_the_shell() {
         "{}",
         app.screen()
     );
-    // The classic shell shows no groups in the editor: no marks.
-    let (r, _) = reader("X-Csrf: {{csrf}}\r\n");
-    // ST0.b: classic-only, delete with the classic shell
-    let mut classic = App::with_state(app_with(r), 120, 40);
-    classic.classic();
-    assert!(var_marks(&classic).is_empty());
 }
 
 #[test]
@@ -1111,4 +1097,42 @@ fn hostile_placeholder_names_are_escaped_and_bounded() {
     // Bounded scan: a request over the cap shows none.
     let big = "{{csrf}}".repeat(super::vars::MAX_SCAN / 8 + 1);
     assert!(mark(big.as_bytes()).is_empty());
+}
+
+/// QA-2777: the dialog's controls are tree nodes under the pointer (§9):
+/// `[ Done ]` and the Mode field are `HitTarget::Node`s whose gestures are
+/// what they did before, and a click on Mode steps the mode.
+#[tokio::test]
+async fn the_dialogs_controls_are_nodes_under_the_pointer() {
+    use crate::action::{DialogButton, DialogPress};
+    use crate::hit::HitTarget;
+    use hexe_core::tree::{NodeId, NodeKey};
+    let mut app = lens_at(mock3(), 120, 40);
+    app.keys("ctrl+f5");
+    let dialog = NodeId::root(&NodeKey::slot("root"))
+        .child(&NodeKey::slot("recast"))
+        .child(&NodeKey::slot("group-dialog"));
+    let done = dialog
+        .child(&NodeKey::slot("buttons"))
+        .child(&NodeKey::slot("done"));
+    let (x, y) = app.find_text("[ Done ]");
+    assert_eq!(app.hits().node_at(x + 1, y), Some(done));
+    assert_eq!(
+        app.hits().hit(x + 1, y),
+        Some(&HitTarget::ReleaseButton(Box::new(Action::RecastGroup(
+            GroupCmd::Press(DialogPress::Button(DialogButton::Done))
+        ))))
+    );
+    let mode = dialog.child(&NodeKey::slot("mode"));
+    let (x, y) = app.find_text("Mode        ");
+    assert_eq!(app.hits().node_at(x, y), Some(mode));
+    let before = match &recast(&app).group_dialog {
+        Some(super::group::GroupDialog::Edit(e)) => e.mode,
+        other => panic!("{other:?}"),
+    };
+    app.click(x + 2, y);
+    match &recast(&app).group_dialog {
+        Some(super::group::GroupDialog::Edit(e)) => assert_ne!(e.mode, before),
+        other => panic!("{other:?}"),
+    }
 }

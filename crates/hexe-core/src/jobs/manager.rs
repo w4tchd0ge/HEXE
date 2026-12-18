@@ -562,6 +562,23 @@ impl JobManager {
         }
     }
 
+    /// Files finished job `id`'s results into the Map again (playtest F4;
+    /// done once when it ends): what is already there is found, never
+    /// duplicated. `None` when the job has nothing the Map takes.
+    pub async fn file_in_map(&self, id: JobId) -> Result<Option<super::MapFiled>, JobError> {
+        let store = self.inner.store.as_ref().ok_or(JobError::NotFound(id))?;
+        let filed = store
+            .file_job_results(id)
+            .await
+            .map_err(|e| JobError::Store(e.to_string()))?;
+        if let Some(f) = &filed {
+            if let Some(live) = lock(&self.inner.state).live.get_mut(&id) {
+                live.summary.import = Some(JobImport::Filed(f.clone()));
+            }
+        }
+        Ok(filed)
+    }
+
     async fn stored(&self, id: JobId) -> Result<JobRecord, JobError> {
         let store = self.inner.store.as_ref().ok_or(JobError::NotFound(id))?;
         let cap = self
@@ -952,6 +969,20 @@ async fn run_job(inner: Arc<Inner>, id: JobId) {
                 live.summary.import = Some(kept);
             }
             let _ = inner.events.send(JobEvent::Imported { id, result });
+        } else if outcome.state == JobState::Done {
+            // F4: any other finished job's results go into the Map,
+            // wherever it was started; kept with the job and on its row.
+            match store.file_job_results(id).await {
+                Ok(Some(filed)) => {
+                    if let Some(live) = lock(&inner.state).live.get_mut(&id) {
+                        live.summary.import = Some(JobImport::Filed(filed));
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    tracing::warn!(job = id.0, error = %e, "job results not filed into the Map");
+                }
+            }
         }
     }
     release(&inner, id, Some((outcome, ended)));

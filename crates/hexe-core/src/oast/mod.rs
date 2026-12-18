@@ -56,6 +56,7 @@ mod key;
 mod memory;
 pub mod payload;
 pub mod poller;
+pub mod scripted;
 mod state;
 pub mod store;
 #[cfg(any(test, feature = "test-support"))]
@@ -78,6 +79,10 @@ pub use payload::{
 };
 pub use poller::{
     OastPoller, PollReport, PollerConfig, PollerHandle, PollerStartError, PollerStats,
+};
+pub use scripted::{
+    LiveCheck, ParsedPoll, ProviderNotice, ScriptInteraction, ScriptSession, ScriptedBackend,
+    ScriptedProvider, ScriptedStats, MAX_INTERACTIONS_PER_POLL,
 };
 pub use state::{BackendState, ClientState, SecretBytes};
 pub use store::{

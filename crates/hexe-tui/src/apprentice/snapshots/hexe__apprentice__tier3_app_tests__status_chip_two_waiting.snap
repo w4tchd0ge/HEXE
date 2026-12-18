@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
+assertion_line: 1415
 expression: row
 ---
- HTTP history  Run ● 2 waiting for you │ Intercept off     / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ HTTP history  Run ● 2 waiting for you │ Intercept off                                                                ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

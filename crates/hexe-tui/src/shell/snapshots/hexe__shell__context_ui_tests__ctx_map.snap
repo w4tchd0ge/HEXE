@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
-assertion_line: 117
+assertion_line: 129
 expression: at_every_size(&mut t)
 ---
 80x24:
@@ -8,10 +8,10 @@ expression: at_every_size(&mut t)
  Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
  Map ▾ surface  scope 1  creds      in scope hide:404  2 │ cdn.test                                 host · out of scope 
- cdn.test │ Intercept off             Enter open · F8 mode · a include · e exclude · ^G go to · ^P palette · Space menu 
+ cdn.test │ Intercept off           Enter open · a include · e exclude · t traffic · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ surface  scope 1  creds     in scope hide:404 hide:static  2 │ cdn.test                                                                                          host · out of scope 
- Map › cdn.test │ Intercept off                                Enter open · F8 mode · a include · e exclude · t traffic · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ Map › cdn.test │ Intercept off                                Enter open · a include · e exclude · t traffic · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Map ▾ surface  scope 1  creds   in scope hide:404  2 hosts 
  cdn.test │ Intercept off    Enter open · v peek · ^G go to

@@ -1,36 +1,36 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 468
 expression: "app.styled_at(Depth::None)"
 ---
-‹  Oracle  Canary  Extensions  Settings  Apprentice
-    · 0-3 accent@surface b | 3-18 text_muted@surface | 18-19 @surface r | 19-30 accent@surface br | 30-31 @surface | 31-60 text_muted@surface
-┏ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-35 text_muted@surface | 35-37 border@surface | 37-46 text_muted@surface | 46-60 text@surface
+ Extensions ▾
+    · 0-1 @surface r | 1-12 accent@surface br | 12-60 text_muted@surface
+━ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-1 border_focus | 2-18 accent b | 19-60 border_focus
-┃  ● ENABLED  Demo                                         ┃
-    · 0-1 border_focus | 3-12 ok b | 14-18 text | 59-60 border_focus
-┃  ○ DISABLED Demo (Rhai)                                  ┃
-    · 0-1 border_focus | 3-13 text_muted | 14-25 text | 59-60 border_focus
-┃  ✖ FAULTED  broken                                       ┃
-    · 0-1 border_focus | 3-12 danger b | 14-20 text | 59-60 border_focus
-┃▸ ◌ LOADING  Demo slow start (HEXE…                       ┃
-    · 0-1 border_focus | 1-3 text r | 3-14 text br | 14-59 text r | 59-60 border_focus
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 0-60 border_focus
-┌ Details ─────────────────────────────────────────────────┐
+  ● ENABLED  Demo
+    · 2-11 ok b | 13-17 text
+  ○ DISABLED Demo (Rhai)
+    · 2-12 text_muted | 13-24 text
+  ✖ FAULTED  broken
+    · 2-11 danger b | 13-19 text
+▸ ◌ LOADING  Demo slow start (HEXE…
+    · 0-2 text r | 2-13 text br | 13-60 text r
+
+─ Details ──────────────────────────────────────────────────
     · 0-1 border | 2-9 text | 10-60 border
-│Demo slow start (HEXE_DEMO_PLUGINS)                       │
-    · 0-1 border | 1-36 accent b | 59-60 border
-│id       hexe.demo.slow_start                             │
-    · 0-1 border | 1-3 text_muted | 10-30 text | 59-60 border
-│version  1.0  api      1.0                                │
-    · 0-1 border | 1-8 text_muted | 10-13 text | 15-18 text_muted | 24-27 text | 59-60 border
-│source   native  state    LOADING                         │
-    · 0-1 border | 1-7 text_muted | 10-16 text | 18-23 text_muted | 27-34 warn | 59-60 border
-│surfaces none                                             │
-    · 0-1 border | 1-9 text_muted | 10-14 text | 59-60 border
-│                                                          │
-    · 0-60 border
-└──────────────────────────────────────────────────────────┘
-    · 0-60 border
- Extensions │ Intercept off  l load · e enable · ^P palette
-    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-31 key@surface b | 31-36 text@surface | 36-38 border@surface | 38-40 key@surface b | 40-47 text@surface | 47-49 border@surface | 49-52 key@surface b | 52-60 text@surface
+Demo slow start (HEXE_DEMO_PLUGINS)                        █
+    · 0-35 accent b | 59-60 text_muted
+id       hexe.demo.slow_start                              █
+    · 0-2 text_muted | 9-29 text | 59-60 text_muted
+version  1.0  api      1.0                                 █
+    · 0-7 text_muted | 9-12 text | 14-17 text_muted | 23-26 text | 59-60 text_muted
+source   native  state    LOADING                          █
+    · 0-6 text_muted | 9-15 text | 17-22 text_muted | 26-33 warn | 59-60 text_muted
+surfaces none                                              █
+    · 0-8 text_muted | 9-13 text | 59-60 text_muted
+                                                           │
+    · 59-60 border
+ Extensions │ Intercept off    l load · e enable · ^G go to
+    · 0-1 @surface | 1-12 accent@surface b | 12-31 text_muted@surface | 31-33 key@surface b | 33-38 text@surface | 38-40 border@surface | 40-42 key@surface b | 42-49 text@surface | 49-51 border@surface | 51-54 key@surface b | 54-60 text@surface

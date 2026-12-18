@@ -47,14 +47,41 @@ fn overlay_kind(app: &App) -> &'static str {
 fn a_fresh_config_dir_and_an_empty_file_draw_the_lens_shell() {
     for text in [None, Some(""), Some("[ui]\n")] {
         let (app, _dir) = fresh(80, 24, text);
-        assert!(app.state.theme.shell.is_lens(), "{text:?}");
+        assert_eq!(app.state.theme.shell, crate::shell::Shell::Lens, "{text:?}");
         let screen = app.screen();
         assert!(!screen.contains('┏'), "no frames:\n{screen}");
         assert!(screen.contains("Traffic"), "the lens chip:\n{screen}");
     }
-    let (app, _dir) = fresh(80, 24, Some("[ui]\nshell = \"classic\"\n"));
-    assert!(!app.state.theme.shell.is_lens());
-    assert!(app.screen().contains('┏'), "{}", app.screen());
+}
+
+/// ST0: an old config naming the removed classic shell still loads, with
+/// no warning; hexe draws lens and says so once, at start.
+#[test]
+fn an_old_classic_config_loads_draws_lens_and_says_so_once() {
+    let (mut app, _dir) = fresh(80, 24, Some("[ui]\nshell = \"classic\"\n"));
+    let config = app.state.config.clone().expect("a config");
+    assert!(config.warnings.is_empty(), "{:?}", config.warnings);
+    assert!(config.broken.is_empty(), "{:?}", config.broken);
+    assert_eq!(app.state.theme.shell, crate::shell::Shell::Lens);
+    let screen = app.screen();
+    assert!(!screen.contains('┏'), "no frames:\n{screen}");
+    assert!(screen.contains("Traffic"), "the lens chip:\n{screen}");
+    let shown = app.toasts_shown();
+    app.state.classic_shell_notice(&config);
+    assert_eq!(app.toast(), crate::shell::CLASSIC_REMOVED_NOTICE);
+    assert_eq!(app.toasts_shown(), shown + 1);
+    // Once per run: a second call (or a hot reload) says nothing more.
+    app.state.toast = None;
+    app.state.classic_shell_notice(&config);
+    assert_eq!(app.toasts_shown(), shown + 1);
+    // A config naming lens, or none, gets no notice.
+    for text in [Some("[ui]\nshell = \"lens\"\n"), None] {
+        let (mut app, _dir) = fresh(80, 24, text);
+        let config = app.state.config.clone().expect("a config");
+        let shown = app.toasts_shown();
+        app.state.classic_shell_notice(&config);
+        assert_eq!(app.toasts_shown(), shown, "{text:?}");
+    }
 }
 
 #[test]
@@ -62,10 +89,6 @@ fn the_first_start_flows_in_order_under_the_default_at_80x24_and_60x16() {
     for (w, h) in [(80, 24), (60, 16)] {
         let (mut app, _dir) = fresh(w, h, None);
         app.state.start_walkthrough(true);
-        // As at start: a new user is never told the shell changed, and
-        // that is settled for good.
-        app.state.shell_note_at_start(true);
-        assert!(app.state.tutorial.progress.shell_default_noted);
         app.settle();
         assert_eq!(overlay_kind(&app), "walkthrough");
         let screen = app.screen();

@@ -437,8 +437,12 @@ impl Tool for Sslscan {
     }
 
     fn command(&self, target: &ToolTarget, opts: &ToolOptions) -> Result<CommandSpec, ToolError> {
+        // PT-G2.3: the Run a tool form's options (and extra arguments) go
+        // before the target: sslscan reads its target only as its last
+        // argument.
         let mut spec = CommandSpec::new(super::program_for(self, opts))
             .args(["--no-colour", "--xml=-"])
+            .args(super::base_args(opts, &[]))
             .arg(target.value());
         spec.env.clone_from(&opts.env);
         Ok(spec)
@@ -539,6 +543,25 @@ trailing junk <<<"#;
         assert_eq!(kinds[0], TlsIssueKind::NullCipher);
         let d = Sslscan.into_discoveries(&Sslscan.parse(REPORT.as_bytes()).unwrap());
         assert!(matches!(d.as_slice(), [Discovery::Tls(_)]));
+    }
+
+    /// PT-G2.3: the form's options go between the fixed flags and the
+    /// target (sslscan reads its target only as its last argument).
+    #[test]
+    fn command_puts_options_before_the_target() {
+        let t = ToolTarget::parse("a.test:8443").unwrap();
+        let spec = Sslscan.command(&t, &ToolOptions::default()).unwrap();
+        assert_eq!(spec.args, ["--no-colour", "--xml=-", "a.test:8443"]);
+        let opts = ToolOptions {
+            args: Some(vec!["--tls12".into()]),
+            extra_args: vec!["--ocsp".into()],
+            ..ToolOptions::default()
+        };
+        let spec = Sslscan.command(&t, &opts).unwrap();
+        assert_eq!(
+            spec.args,
+            ["--no-colour", "--xml=-", "--tls12", "--ocsp", "a.test:8443"]
+        );
     }
 
     #[test]

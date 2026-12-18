@@ -8,10 +8,10 @@ expression: at_every_size(&mut l)
  2/24 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
  Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #23 · ritual · 11-14 22:13 UTC                               
- 2/24 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu 
+ 2/24 │ Intercept off    Enter open · ^R recast · M-I ritual · F9 points · . pivot · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ all ▾     from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 │ #23 · ritual · 11-14 22:13 UTC                                                                                        
- Traffic › 2/24 │ Intercept off                               Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ Traffic › 2/24 │ Intercept off                               Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ all ▾     from proxy recast ritual ffuf  2xx  24 
  2/24 │ Intercept off        Enter open · v peek · ^G go to

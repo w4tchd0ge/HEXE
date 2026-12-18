@@ -3,12 +3,9 @@
 //! on rule controls and the `│` splitter, the config switch (hot reload,
 //! a bad value) and the classic guard.
 
-use std::sync::Arc;
-
 use super::Shell;
 use crate::action::Action;
 use crate::app::AppState;
-use crate::config::watch::ConfigEvent;
 use crate::hit::{HitTarget, LayoutNote};
 use crate::keymap::Keymap;
 use crate::testkit::App;
@@ -26,14 +23,6 @@ fn state() -> AppState {
 fn lens(mut s: AppState) -> AppState {
     s.theme_inputs.shell = Shell::Lens;
     s.theme = s.theme.with_shell(Shell::Lens);
-    s
-}
-
-/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
-/// ST0.b: classic-only, delete with the classic shell.
-fn classic(mut s: AppState) -> AppState {
-    s.theme_inputs.shell = Shell::Classic;
-    s.theme = s.theme.with_shell(Shell::Classic);
     s
 }
 
@@ -474,63 +463,13 @@ fn load(text: &str) -> crate::config::Config {
     }
 }
 
-/// `[ui] shell` hot-reloads: the next frame draws the other chrome; a bad
-/// value is a warning and means the default, lens (U7); an explicit
-/// `"classic"` brings back exactly the classic frame.
-#[tokio::test]
-async fn the_shell_hot_reloads_and_a_bad_value_warns() {
-    // ST0.b: classic-only, delete with the classic shell
-    let mut app = app(classic(recast_state()), 80, 24);
-    let classic = app.screen();
-    assert!(classic.contains('┏'), "{classic}");
-    let _ = app
-        .state
-        .handle_config_event(ConfigEvent::Reloaded(Arc::new(load(
-            "[ui]\nshell = \"lens\"\n",
-        ))));
-    app.settle();
-    assert_eq!(app.state.theme.shell, Shell::Lens);
-    let lensed = app.screen();
-    assert!(!lensed.contains('┏') && lensed.contains('━'), "{lensed}");
-    let _ = app
-        .state
-        .handle_config_event(ConfigEvent::Reloaded(Arc::new(load(
-            "[ui]\nshell = \"frames\"\n",
-        ))));
-    app.settle();
-    assert_eq!(app.state.theme.shell, Shell::Lens);
-    assert!(
-        app.toast().contains("[ui] shell `frames` is not"),
-        "{}",
-        app.toast()
-    );
-    // No key at all: lens too (the U7 default).
-    let _ = app
-        .state
-        .handle_config_event(ConfigEvent::Reloaded(Arc::new(load(
-            "[ui]\ntheme = \"auto\"\n",
-        ))));
-    app.settle();
-    assert_eq!(app.state.theme.shell, Shell::Lens);
-    let _ = app
-        .state
-        .handle_config_event(ConfigEvent::Reloaded(Arc::new(load(
-            "[ui]\nshell = \"classic\"\n",
-        ))));
-    app.settle();
-    assert_eq!(app.state.theme.shell, Shell::Classic);
-    // The same frame as before, but for the status bar's reload toast.
-    let body = |s: &str| s.lines().take(23).collect::<Vec<_>>().join("\n");
-    assert_eq!(body(&app.screen()), body(&classic));
-}
-
 #[test]
 fn a_bad_shell_value_is_a_warning_naming_the_choices() {
     let c = load("[ui]\nshell = \"Lens\"\n");
     assert_eq!(c.settings.ui.shell(), Shell::Lens);
     let w: Vec<&str> = c.warnings.iter().map(|w| w.message.as_str()).collect();
     assert!(
-        w.contains(&"[ui] shell `Lens` is not \"classic\" or \"lens\"; using lens"),
+        w.contains(&"[ui] shell `Lens` is not \"lens\"; using lens"),
         "{w:?}"
     );
     assert!(load("[ui]\nshell = \"lens\"\n").warnings.is_empty());
@@ -538,7 +477,7 @@ fn a_bad_shell_value_is_a_warning_naming_the_choices() {
 
 /// The default guard (U7): with the key absent and with `"lens"` every tool
 /// draws byte for byte the same frame; an empty file and a bare `[ui]` are
-/// lens too, and an explicit `"classic"` is honoured.
+/// lens too, and the removed `"classic"` value means lens (ST0).
 #[tokio::test]
 async fn the_default_shell_is_lens_with_the_key_absent_or_an_empty_file() {
     let frames = |text: &str| -> Vec<String> {
@@ -570,9 +509,10 @@ async fn the_default_shell_is_lens_with_the_key_absent_or_an_empty_file() {
     }
     assert_eq!(load("").settings.ui.shell(), Shell::Lens);
     assert_eq!(load("[ui]\n").settings.ui.shell(), Shell::Lens);
+    // ST0: the removed classic shell's value means lens.
     let classic = load("[ui]\nshell = \"classic\"\n");
-    assert_eq!(classic.settings.ui.shell(), Shell::Classic);
-    assert_eq!(AppState::from_config(&classic).theme.shell, Shell::Classic);
+    assert_eq!(classic.settings.ui.shell(), Shell::Lens);
+    assert_eq!(AppState::from_config(&classic).theme.shell, Shell::Lens);
     assert_eq!(
         AppState::from_config(&load("")).theme.shell,
         Shell::Lens,
@@ -691,7 +631,15 @@ async fn the_length_cue_names_its_switch_where_there_is_room() {
         app.settle();
         let screen = app.screen();
         assert!(screen.contains(&row), "{w}x{h}: {row}\n{screen}");
-        assert!(!screen.contains("on cast"), "{w}x{h}\n{screen}");
+        // No menu row says `on cast` (the Request rule's cue does, QA-2759:
+        // the menu's frame rows are the ones checked).
+        assert!(
+            !screen
+                .lines()
+                .filter(|l| l.contains('┃'))
+                .any(|l| l.contains("on cast")),
+            "{w}x{h}\n{screen}"
+        );
         // QA-2918: the switch says its state in words, and its sibling
         // (the one-off edit) cannot be taken for it.
         let line = screen

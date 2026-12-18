@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Findings │ Intercept off          / filter · F8 mode · . pivot · n new · s status · ^G go to · ^P palette · Space menu
+ Findings │ Intercept off          / filter · . pivot · n new · s status · F8 mode · ^G go to · ^P palette · Space menu

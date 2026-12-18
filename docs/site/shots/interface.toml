@@ -1,0 +1,237 @@
+# Scenes for the workspace guides about the interface (navigation, lenses,
+# shells, bench, palette, help, mouse, panes, editor, clipboard, dialogs).
+# Format: README.md next to this file. Every shot name starts with `ui-`.
+#
+# Rows of the example session: `g` is row 1, each `j` one row down.
+
+# ---- navigation ------------------------------------------------------------
+
+# The lens shell at 160 columns: rail, list, exchange.
+[[scene]]
+name = "ui-rail"
+size = [160, 40]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },   # row 7: GET /api/v1/users/42
+]
+
+# The navigation menu (Ctrl+G).
+[[scene]]
+name = "ui-nav-menu"
+steps = [
+  { keys = "ctrl+g" },
+  { wait_for = "Tools and pages" },
+]
+
+# The Space menu on row 7.
+[[scene]]
+name = "ui-space-menu"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "space" },
+  { wait_for = "Act on #7" },
+]
+
+# The mode menu (F8).
+[[scene]]
+name = "ui-mode-menu"
+steps = [
+  { keys = "f8" },
+  { wait_for = "Esc leaves any mode" },
+]
+
+# Space menu › go to id…, then the jump.
+[[scene]]
+name = "ui-go-to-id"
+steps = [
+  { keys = "space" },
+  { keys = "g" },
+  { wait_for = "Go to id" },
+  { type = "11" },
+  { shot = "ui-go-to-id" },
+]
+
+# ---- lenses ----------------------------------------------------------------
+
+# The lens menu, opened from the lens chip.
+[[scene]]
+name = "ui-lens-menu"
+steps = [
+  { click = "Traffic ▾" },
+  { wait_for = "Go to Held" },
+]
+
+# The view menu of Traffic (Alt+V).
+[[scene]]
+name = "ui-view-menu"
+steps = [
+  { keys = "alt+v" },
+  { wait_for = "sockets" },
+]
+
+# The Map lens with the rail.
+[[scene]]
+name = "ui-lens-map"
+size = [160, 40]
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+]
+
+# ---- shells ----------------------------------------------------------------
+
+# Below 100 columns: one column.
+[[scene]]
+name = "ui-width-80"
+size = [80, 30]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+]
+
+# ---- bench -----------------------------------------------------------------
+
+# Two Recast tabs and one Ritual attack on the bench, then the navigation menu.
+[[scene]]
+name = "ui-bench"
+size = [160, 40]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },          # row 7
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "g j j j j j j j j j" },  # row 11: POST /api/v1/cart
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast #2" },
+  { keys = "alt+i" },
+  { wait_for = "Sent to Ritual" },
+  { tick = 6000 },
+  { shot = "ui-bench" },
+  { keys = "ctrl+g" },
+  { wait_for = "Tools and pages" },
+  { shot = "ui-bench-menu" },
+]
+
+# ---- palette and help ------------------------------------------------------
+
+[[scene]]
+name = "ui-palette"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { wait_for = "Command palette" },
+  { type = "resize" },
+]
+
+[[scene]]
+name = "ui-help"
+steps = [
+  { keys = "?" },
+  { wait_for = "Keyboard shortcuts" },
+]
+
+[[scene]]
+name = "ui-help-filter"
+steps = [
+  { keys = "?" },
+  { wait_for = "Keyboard shortcuts" },
+  { type = "copy" },
+]
+
+# ---- mouse and menus -------------------------------------------------------
+
+# Right click on row 7 of the list.
+[[scene]]
+name = "ui-context-menu"
+steps = [
+  { right_click = "GET    /api/v1/users/42" },
+  { wait_for = "Send to Recast" },
+]
+
+# The pivot popup (.) on row 7.
+[[scene]]
+name = "ui-pivot"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "." },
+  { wait_for = "Related" },
+]
+
+# Dragging the list / exchange separator in Traffic.
+[[scene]]
+name = "ui-drag-split"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { drag = [57, 12], to = [80, 12] },
+]
+
+# ---- panes -----------------------------------------------------------------
+
+# Resize panes mode in Recast: enter it, move the split, leave.
+[[scene]]
+name = "ui-resize"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { tick = 6000 },
+  { keys = "f8" },
+  { keys = "r" },
+  { wait_for = "Resize panes" },
+  { shot = "ui-resize-1" },
+  { keys = "shift+left shift+left" },
+  { wait_for = "35/65" },
+  { shot = "ui-resize-2" },
+  { keys = "esc" },
+  { tick = 6000 },
+  { shot = "ui-resize-3" },
+]
+
+# ---- editor ----------------------------------------------------------------
+
+# Recast's request editor: double click a cookie value, then expand.
+[[scene]]
+name = "ui-editor"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { tick = 6000 },
+  { click = "demo-0001", dx = 6, count = 2 },
+  { wait_for = "9 B sel" },
+  { shot = "ui-editor-1" },
+  { keys = "ctrl+shift+up" },
+  { shot = "ui-editor-2" },
+]
+
+# ---- clipboard, dialogs, toasts --------------------------------------------
+
+[[scene]]
+name = "ui-copy-as"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "space" },
+  { keys = "y" },
+  { wait_for = "Copy as curl command" },
+  { shot = "ui-copy-as" },
+  { keys = "enter" },
+  { wait = 300 },
+  { shot = "ui-copied" },
+]
+
+[[scene]]
+name = "ui-quit"
+steps = [
+  { keys = "ctrl+q" },
+  { wait_for = "[ Cancel ]" },
+]
+
+[[scene]]
+name = "ui-toast"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+]

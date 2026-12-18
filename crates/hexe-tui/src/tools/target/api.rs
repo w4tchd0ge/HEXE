@@ -103,6 +103,20 @@ pub trait TargetApi: HistoryApi {
     fn assets_observations(&self, service: ServiceId) -> RequestId;
     /// The URLs, TLS and SMB results jobs filed under `service` (S5, S7).
     fn assets_results(&self, service: ServiceId) -> RequestId;
+    /// Removes `targets` from the Map (playtest J1, J2; an `Assets`
+    /// notice with `Removed`). Captured traffic stays in history.
+    fn assets_remove(&self, targets: Vec<hexe_core::assets::RemoveTarget>) -> RequestId;
+    /// Puts back what the last removal of this session took (`Restored`).
+    fn assets_restore(&self) -> RequestId;
+    /// The stored removals, newest first (`Removals`).
+    fn assets_removals(&self) -> RequestId;
+    /// Lifts one stored removal, or all with `None` (`Lifted`).
+    fn assets_lift_removals(&self, removed_us: Option<i64>) -> RequestId;
+    /// Counts what a "Remove…" rule would take (playtest J2;
+    /// `RemoveCount`), off the UI thread.
+    fn assets_remove_count(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId;
+    /// Removes what a "Remove…" rule names (`Removed`).
+    fn assets_remove_matching(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId;
     /// Requests `service`'s ffuf hits again through hexe into history,
     /// in-scope hosts only, paced (S5; asked first by the UI).
     fn assets_replay(&self, service: ServiceId, only: Option<Vec<i64>>, session: bool)
@@ -275,6 +289,30 @@ impl TargetApi for EngineHandle {
         session: bool,
     ) -> RequestId {
         self.assets().replay(service, only, session)
+    }
+
+    fn assets_remove(&self, targets: Vec<hexe_core::assets::RemoveTarget>) -> RequestId {
+        self.assets().remove(targets)
+    }
+
+    fn assets_restore(&self) -> RequestId {
+        self.assets().restore_removed()
+    }
+
+    fn assets_removals(&self) -> RequestId {
+        self.assets().removals()
+    }
+
+    fn assets_lift_removals(&self, removed_us: Option<i64>) -> RequestId {
+        self.assets().lift_removals(removed_us)
+    }
+
+    fn assets_remove_count(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId {
+        self.assets().remove_count(spec)
+    }
+
+    fn assets_remove_matching(&self, spec: hexe_core::surface::entries::EntrySpec) -> RequestId {
+        self.assets().remove_matching(spec)
     }
 
     fn assets_stop_replay(&self, service: ServiceId) -> bool {

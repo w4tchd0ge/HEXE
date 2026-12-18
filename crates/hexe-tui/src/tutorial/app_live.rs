@@ -23,7 +23,7 @@
 //!   ends, the tutorial is left, or stops on a panic.
 //!
 //! Tips and tours follow the mode (off with `off`), never show during the
-//! tutorial, over an overlay or under the classic shell.
+//! tutorial or over an overlay.
 
 use super::tutorial_app::ModeWrite;
 use super::*;
@@ -91,10 +91,7 @@ impl AppState {
     /// A config must be loaded: its `[tutorial] mode` decides (the bare
     /// state of unit tests has none, so they see no tips or tours).
     pub fn live_on(&self) -> bool {
-        self.theme.shell.is_lens()
-            && self.config.is_some()
-            && self.tutorial.mode != Mode::Off
-            && !self.tutorial.running()
+        self.config.is_some() && self.tutorial.mode != Mode::Off && !self.tutorial.running()
     }
 
     /// Something the user is answering covers the screen: an overlay, or
@@ -105,7 +102,7 @@ impl AppState {
             || self
                 .active_tool()
                 .and_then(|t| t.modal())
-                .is_some_and(|m| m.modal_open())
+                .is_some_and(|m| m.modal_open() && !m.modal_hosts_cards())
     }
 
     /// A first-visit tour is on screen with nothing over it.
@@ -204,8 +201,14 @@ impl AppState {
         self.pair_issue_moment();
         self.layered_reveal_moment();
         self.assets_hidden_moment();
+        self.edit_command_moment();
+        self.plain_filter_moment();
+        self.peek_opened_moment();
         self.params_row_moment();
         self.offer_tour();
+        // After the tours: a first-visit tour of Recast goes first, the tip
+        // waits for it.
+        self.recast_stacked_moment();
     }
 
     /// SC5: the first time a pair issue's strip is on screen (a rising
@@ -247,6 +250,92 @@ impl AppState {
         let was = std::mem::replace(&mut self.tutorial.assets_hidden, now);
         if now && !was {
             self.offer_tip(Moment::AssetsHidden);
+        }
+    }
+
+    /// Playtest G2: the typed Edit command opened (a rising edge, checked
+    /// after actions, never in render). The tip says the Command line is
+    /// what runs; the tour follows once it is gone.
+    fn edit_command_moment(&mut self) {
+        let now = self.live_on() && self.edit_command_open();
+        let was = std::mem::replace(&mut self.tutorial.edit_command, now);
+        if now && !was {
+            self.offer_tip(Moment::EditCommandOpened);
+        }
+    }
+
+    /// The active tool shows a modal the cards may light (the typed Edit
+    /// command) and no overlay covers it.
+    fn edit_command_open(&self) -> bool {
+        self.overlay.is_none()
+            && self
+                .active_tool()
+                .and_then(|t| t.modal())
+                .is_some_and(|m| m.modal_open() && m.modal_hosts_cards())
+    }
+
+    /// E9: Traffic › `proxy` is filtered by words alone, the field closed
+    /// (a rising edge, checked after actions, never in render). The tip
+    /// names a few terms; it asks for nothing.
+    fn plain_filter_moment(&mut self) {
+        let now = self.live_on()
+            && self.active == ToolId::Proxy.tab()
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.plain_filter_on_screen());
+        let was = std::mem::replace(&mut self.tutorial.plain_filter, now);
+        if now && !was {
+            self.offer_tip(Moment::FilterPlainText);
+        }
+    }
+
+    /// E3: a Traffic peek is on screen (a rising edge, checked after
+    /// actions, never in render). The tip names the drag; it asks for
+    /// nothing.
+    fn peek_opened_moment(&mut self) {
+        let traffic = self.active == ToolId::Proxy.tab() || self.active == ToolId::Logger.tab();
+        let now = self.live_on()
+            && traffic
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.peek_on_screen());
+        let was = std::mem::replace(&mut self.tutorial.peek_open, now);
+        if now && !was {
+            self.offer_tip(Moment::PeekOpened);
+        }
+    }
+
+    /// E3: Recast shows an item with its request above its response (the
+    /// first time this session the tip can show: checked after actions,
+    /// never in render, and not spent while a tour, a tip or a dialog is
+    /// up; the width is the last frame's, less the rail). The tip names the
+    /// drag and the layouts; it asks for nothing.
+    fn recast_stacked_moment(&mut self) {
+        if self.tutorial.recast_stacked {
+            return;
+        }
+        let width = self.screen.map_or(0, |r| r.width);
+        let rail = if self.rail_shown() {
+            crate::shell::levels::RAIL_COLS
+        } else {
+            0
+        };
+        let free = self.tutorial.user_acted
+            && self.tutorial.tip.is_none()
+            && self.tutorial.tour.is_none()
+            && !self.live_covered();
+        let now = self.live_on()
+            && free
+            && self.active == ToolId::Recast.tab()
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.panes_stacked_at(width.saturating_sub(rail)));
+        if now {
+            self.tutorial.recast_stacked = true;
+            self.offer_tip(Moment::RecastStacked);
         }
     }
 
@@ -708,9 +797,21 @@ impl AppState {
         if self.tutorial.params_row_seen {
             out.push(TourWhen::ParamsCheckRow);
         }
+        // E9: Traffic › proxy's filter field is open.
+        if active(ToolId::Proxy)
+            && tool
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.filter_field_open())
+        {
+            out.push(TourWhen::TrafficFilter);
+        }
         // SC7: the reveal drew an Inside strip.
         if self.layered_reveal_shown() {
             out.push(TourWhen::InsertionInside);
+        }
+        // G2: the typed Edit command is open (its card lights its parts).
+        if self.edit_command_open() {
+            out.push(TourWhen::EditCommand);
         }
         out
     }
@@ -940,8 +1041,7 @@ impl AppState {
     /// True if the first-start flow asks the question now: the lens shell,
     /// a config directory, no `[tutorial] mode` and no answer yet.
     pub fn question_due(&self) -> bool {
-        self.theme.shell.is_lens()
-            && !self.tutorial.mode_set
+        !self.tutorial.mode_set
             && !self.tutorial.progress.answered
             && self
                 .config

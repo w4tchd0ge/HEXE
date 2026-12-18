@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
-assertion_line: 507
 expression: "a.styled_at(Depth::None)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ shop.acme.test                               host · in scope
     · 0-1 @surface r | 1-5 accent@surface br | 5-7 text_muted@surface | 7-16 text@surface bu | 16-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-73 text b | 104-119 text_muted
-   Host, service, path                   Req Status Sev. │─ Facts ──────────────────────────────────────────────────────
+   ● in scope · ○ partly                 Req Status Sev. │─ Facts ──────────────────────────────────────────────────────
     · 3-56 text_muted | 57-59 border | 60-65 text | 66-120 border
 ▸● ▼ shop.acme.test  192.0.2.10           23 5xx         │ Address     192.0.2.10
     · 0-1 text br | 1-5 text r | 5-21 text br | 21-57 text r | 57-58 border | 59-66 text_muted | 71-81 text
@@ -81,5 +80,5 @@ expression: "a.styled_at(Depth::None)"
     · 57-58 border
                                                          │
     · 57-58 border
- shop.acme.test │ Intercept off           Enter open · F8 mode · a include · r run · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-16 text@surface | 16-42 text_muted@surface | 42-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-58 key@surface b | 58-63 text@surface | 63-65 border@surface | 65-67 key@surface b | 67-75 text@surface | 75-77 border@surface | 77-79 key@surface b | 79-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ shop.acme.test │ Intercept off         Enter open · a include · e exclude · r run · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-16 text@surface | 16-40 text_muted@surface | 40-46 key@surface b | 46-51 text@surface | 51-53 border@surface | 53-55 key@surface b | 55-63 text@surface | 63-65 border@surface | 65-67 key@surface b | 67-75 text@surface | 75-77 border@surface | 77-79 key@surface b | 79-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

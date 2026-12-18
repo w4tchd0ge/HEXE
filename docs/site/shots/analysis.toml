@@ -1,0 +1,272 @@
+# Scenes for the Analysis guides (docs/site/guides/analysis/). Shot names start with `an-`.
+# Rows of the example session: `g` is row 1, each `j` one row down.
+
+# Scanner: reveal points on #6 (GET /search?q=hexe...), pick a check, read the result.
+[[scene]]
+name = "an-scan"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },          # row 6: GET /search?q=hexe&sort=name&page=1
+  { keys = "f9" },
+  { wait_for = "INSERTION" },
+  { keys = "tab" },                  # point 2/9: the q parameter
+  { wait_for = "q=hexe" },
+  { tick = 6000 },
+  { shot = "an-scan-1" },
+  { keys = "enter" },
+  { wait_for = "checks match" },
+  { click = "Checks for param.value" },
+  { wait_for = "Reflected input    " },
+  { shot = "an-scan-2" },
+  { click = "Reflected input    " },
+  { keys = "ctrl+shift+s" },
+  { wait_for = "1 INFO", timeout = 30000 },
+  { tick = 6000 },
+  { shot = "an-scan-3" },
+  { keys = "enter" },
+  { wait_for = "payload ·" },
+  { tick = 6000 },
+  { shot = "an-scan-4" },
+]
+
+# Scanner: the Rerun with changes form.
+[[scene]]
+name = "an-scan-rerun"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },
+  { keys = "f9" },
+  { wait_for = "INSERTION" },
+  { keys = "tab" },
+  { keys = "enter" },
+  { wait_for = "checks match" },
+  { click = "Checks for param.value" },
+  { click = "Reflected input    " },
+  { keys = "ctrl+shift+s" },
+  { wait_for = "1 INFO", timeout = 30000 },
+  { keys = "R" },
+  { wait_for = "Run as it was" },
+  { tick = 6000 },
+]
+
+# Active checks: the checks offered for the session cookie.
+[[scene]]
+name = "an-active-cookie"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },
+  { keys = "f9" },
+  { wait_for = "INSERTION" },
+  { keys = "tab tab tab tab tab tab tab" },   # point 8/9: cookie sid
+  { wait_for = "sid=demo-0001   8/9" },
+  { keys = "enter" },
+  { wait_for = "match" },
+  { click = "Checks for cookie.value" },
+  { wait = 300 },
+  { tick = 6000 },
+]
+
+# Passive checks: the occurrences of one passive issue, source filter set to passive.
+[[scene]]
+name = "an-passive"
+steps = [
+  { keys = "ctrl+shift+s" },
+  { wait_for = "Scan tasks" },
+  { click = "Referrer-Policy missing or weak", nth = 2 },
+  { keys = "ctrl+shift+p" },
+  { type = "Show the issue's occurrences" },
+  { keys = "enter" },
+  { wait_for = "#20 · passive" },
+  { keys = "ctrl+shift+p" },
+  { type = "Issues: passive only" },
+  { keys = "enter" },
+  { wait_for = "source: passive" },
+  { tick = 6000 },
+]
+
+# Passive checks: Settings › Scanner.
+[[scene]]
+name = "an-scanner-settings"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "ctrl+shift+p" },
+  { type = "Settings: Scanner" },
+  { keys = "enter" },
+  { wait_for = "Trusted origins" },
+  { tick = 6000 },
+]
+
+# Findings: a finding made from a passive issue, its evidence, the export dialog.
+[[scene]]
+name = "an-findings"
+steps = [
+  { keys = "ctrl+shift+s" },
+  { wait_for = "Scan tasks" },
+  { click = "Error text in a response" },
+  { wait_gone = "No issue selected" },
+  { keys = "ctrl+shift+b" },
+  { wait_for = "Created F-1" },
+  { keys = "alt+shift+f" },
+  { wait_for = "Detail · F-1" },
+  { tick = 6000 },
+  { shot = "an-findings-detail" },
+  { click = "1 Exchange" },
+  { keys = "enter" },
+  { wait_for = "Evidence 1" },
+  { keys = "alt+right" },
+  { wait = 300 },
+  { tick = 6000 },
+  { shot = "an-findings-evidence" },
+  { keys = "ctrl+shift+p" },
+  { type = "Export findings" },
+  { keys = "enter" },
+  { wait_for = "[ Export ]" },
+  { shot = "an-findings-export" },
+]
+
+# Canary: make a canary, send it in Recast, read the hits.
+[[scene]]
+name = "an-canary"
+steps = [
+  { keys = "ctrl+shift+m" },
+  { wait_for = "No canaries yet" },
+  { keys = "n" },
+  { wait_for = "New canary" },
+  { type = "search box" },
+  { shot = "an-canary-1" },
+  { keys = "enter" },
+  { wait_for = "cnry_" },
+  { shot = "an-canary-2" },
+  { keys = "ctrl+g t" },
+  { keys = "g j j j j j j j j j j j j j j" },          # row 6: GET /search?q=hexe...
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  { keys = "ctrl+g r" },
+  { wait_for = "[ Cast ]" },
+  { click = "hexe&", count = 2 },    # select the value hexe
+  { keys = "ctrl+v" },
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { tick = 6000 },
+  { shot = "an-canary-3" },
+  { keys = "ctrl+shift+m" },
+  { wait_for = "Hits (2)" },
+  { click = "resp" },
+  { keys = "enter" },
+  { wait_for = "Hit detail · response" },
+  { tick = 6000 },
+  { shot = "an-canary-4" },
+  { click = "Forms" },
+  { keys = "a" },
+  { wait_for = "Add form" },
+  { type = "base64 -> hex" },
+  { shot = "an-canary-form" },
+]
+
+# Map: host, service, path, then the request behind it.
+[[scene]]
+name = "an-map"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { tick = 6000 },
+  { shot = "an-map-1" },
+  { keys = "j" },
+  { keys = "enter" },
+  { wait_for = "service · in scope" },
+  { shot = "an-map-2" },
+  { click = "/search" },
+  { keys = "enter" },
+  { wait_for = "Requests 3" },
+  { click = "#6 " },
+  { wait = 300 },
+  { shot = "an-map-3" },
+  { keys = "enter" },
+  { wait_for = "Esc back" },
+  { shot = "an-map-4" },
+]
+
+# Map: the pivot menu on a path, and the method rows.
+[[scene]]
+name = "an-map-pivot"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { click = "/search" },
+  { keys = "enter" },
+  { wait_for = "Requests 3" },
+  { keys = "." },
+  { wait_for = "requests under /search" , timeout = 15000 },
+  { tick = 6000 },
+]
+
+# Tags and notes on the host.
+[[scene]]
+name = "an-tags"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { keys = "ctrl+shift+p" },
+  { type = "Add a tag" },
+  { keys = "enter" },
+  { wait_for = "Tags · 127.0.0.1" },
+  { type = "login-flow" },
+  { keys = "enter" },
+  { wait_for = "1 of 256 tags" },
+  { shot = "an-tags-1" },
+  { click = "[ Done ]" },
+  { keys = "ctrl+shift+p" },
+  { type = "Edit the note" },
+  { keys = "enter" },
+  { wait_for = "Note · 127.0.0.1" },
+  { type = "Demo shop. Admin panel answers 401." },
+  { shot = "an-tags-2" },
+  { click = "[ Save ]" },
+  { wait_gone = "Note · 127.0.0.1" },
+  { tick = 6000 },
+  { shot = "an-tags-3" },
+]
+
+# Credentials: the view on a machine without a keychain (the example project's runner has none).
+[[scene]]
+name = "an-creds"
+steps = [
+  { keys = "ctrl+g m" },
+  { wait_for = "/api/v1" },
+  { click = "creds" },
+  { wait_for = "Credentials" },
+  { tick = 6000 },
+]
+
+# Signals lens, switched to its canary view.
+[[scene]]
+name = "an-signals"
+steps = [
+  { keys = "ctrl+g s" },
+  { wait_for = "Oracle is off" },
+  { click = "canary" },
+  { wait_for = "No canaries yet" },
+  { tick = 6000 },
+]
+
+# Brief view of a request.
+[[scene]]
+name = "an-brief"
+steps = [
+  { keys = "g j j j j j j j j j j j j j j" },
+  { keys = "enter" },
+  { wait_for = "‹ back" },
+  { click = "brief" },
+  { wait_for = "+4 Host" },
+  { tick = 6000 },
+]
+
+# A deck on a small terminal: Detail and Description share one slot.
+[[scene]]
+name = "an-deck"
+size = [70, 20]
+steps = [
+  { keys = "ctrl+shift+b" },
+  { wait_for = "Created F-1" },
+  { keys = "alt+shift+f" },
+  { wait_for = "Detail · F-1" },
+  { tick = 6000 },
+]

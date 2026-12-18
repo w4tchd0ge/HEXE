@@ -3,14 +3,11 @@
 //! the Imports list says what was skipped (QA-190); the URLs detail says
 //! what the last ffuf run dropped (QA-176).
 
-use hexe_core::assets::{ImportCounts, ImportOutcome, ServiceId, UrlTally};
+use hexe_core::assets::{ImportCounts, ImportOutcome};
 use hexe_core::jobs::JobId;
 
 use super::*;
-use crate::tools::tab::TabId;
-use crate::tools::target::services::{fixture, Group, Key};
-
-const TLS_SVC: ServiceId = ServiceId(12);
+use crate::tools::target::services::{fixture, Key};
 
 fn services() -> Target {
     let mut t = Target {
@@ -21,16 +18,6 @@ fn services() -> Target {
     t.services.set_data(hosts, svcs);
     t.services.set_imports(fixture::imports());
     t
-}
-
-fn select_key(t: &mut Target, key: Key) {
-    let i = t
-        .services
-        .rows()
-        .iter()
-        .position(|r| r.key == key)
-        .unwrap_or_else(|| panic!("{key:?} not shown"));
-    t.services.select(i);
 }
 
 fn job_record(counts: ImportCounts) -> hexe_core::assets::ImportRecord {
@@ -63,7 +50,7 @@ fn a_job_import_reloads_services_without_a_toast_of_its_own() {
     );
     assert!(toasts(&reqs).is_empty());
     assert_eq!(
-        api.calls(),
+        super::tree_calls(&api),
         [Call::AssetsHosts, Call::AssetsServices, Call::AssetsImports],
         "the tree reloads"
     );
@@ -139,155 +126,6 @@ fn a_refusal_is_shown_in_full_and_wraps() {
     assert!(app.screen().contains("[ Import ]"), "{}", app.screen());
 }
 
-/// QA-190: the Imports list says what each import skipped.
-#[test]
-fn imports_list_what_was_skipped() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = services();
-        let mut imports = fixture::imports();
-        imports.push({
-            let mut r = job_record(ImportCounts {
-                hosts_new: 1,
-                services_new: 1,
-                services_seen: 1,
-                hosts_skipped: 3,
-                hosts_down: 1,
-                hosts_unaddressed: 1,
-                hosts_zoned: 1,
-                ports_skipped: 2,
-                ..ImportCounts::default()
-            });
-            r.id = hexe_core::assets::ImportId(3);
-            r
-        });
-        t.services.set_imports(imports);
-        // The first host; the detail ends with the imports (scrolled to
-        // them at 80×24).
-        t.services.select(0);
-        if h < 30 {
-            t.services.detail_offset = 1000;
-        }
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("job #4 nmap"), "{screen}");
-        assert!(screen.contains("1 host skipped (no usable"), "{screen}");
-        assert_screen!(app, "target_l4_imports_skipped");
-    }
-}
-
-/// QA-176: the URLs detail says what the last run dropped, also when it
-/// kept nothing.
-#[test]
-fn urls_say_what_the_last_run_dropped() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let tally = UrlTally {
-        foreign_hosts: Vec::new(),
-        job_id: Some(JobId(6)),
-        kept: 2,
-        invalid: 10,
-        foreign: 4,
-        capped: 0,
-    };
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = services();
-        select_key(&mut t, Key::Service(TLS_SVC));
-        t.services.expand();
-        let mut r = super::s5::results();
-        r.tally = Some(tally.clone());
-        t.services.set_results(TLS_SVC, r);
-        select_key(&mut t, Key::Group(TLS_SVC, Group::Urls));
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("Last run kept 2 of 16 hits"), "{screen}");
-        assert_screen!(app, "target_l4_urls_tally");
-    }
-    let mut t = services();
-    select_key(&mut t, Key::Service(TLS_SVC));
-    t.services.expand();
-    let mut r = super::s5::results();
-    r.urls.clear();
-    r.tally = Some(UrlTally {
-        kept: 0,
-        capped: 0,
-        ..tally
-    });
-    t.services.set_results(TLS_SVC, r);
-    select_key(&mut t, Key::Group(TLS_SVC, Group::Urls));
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    assert!(
-        app.screen().contains("Last run kept 0 of 14 hits"),
-        "{}",
-        app.screen()
-    );
-}
-
-/// L1 end to end: an nmap job (`cat` printing a scan, parsed as nmap)
-/// through the real engine fills Target › Services and toasts, from
-/// whatever tab is shown; no real nmap runs.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_real_nmap_job_fills_services_and_toasts() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    use hexe_core::jobs::{JobMeta, JobRequest, JobScope};
-    use hexe_core::tools::{CommandSpec, Nmap};
-    let step = std::time::Duration::from_secs(30);
-    let mut rig = RealEngine::start().await;
-    let mut app = App::sized(120, 40);
-    app.classic();
-    app.attach(&rig);
-    app.act(Action::SelectTab(TabId(4)));
-    let (x, y) = app.find_text(" Services ");
-    app.click(x + 1, y);
-    app.wait_for_screen_within(&mut rig, "No scanned hosts yet", step)
-        .await;
-    let scan = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../hexe-core/tests/fixtures/assets/scan1.xml");
-    let mut req = JobRequest::new(
-        CommandSpec::new("cat").arg(scan.to_string_lossy()),
-        JobMeta::new(
-            "nmap",
-            "nmap: top 1000 ports",
-            "local",
-            Vec::new(),
-            JobScope::allowed(),
-        ),
-    );
-    req.meta.parser = Some(std::sync::Arc::new(Nmap));
-    let _ = rig.engine.handle().jobs().submit(req);
-    app.wait_for_screen_within(&mut rig, "Services · 3 hosts", step)
-        .await;
-    // Exactly one toast for the job: its end, with the import's counts.
-    assert_eq!(app.toast(), "nmap done · 3 new hosts · 7 services");
-    let screen = app.screen();
-    assert!(
-        screen.contains("443/tcp   open     ssl/http ⚑ nginx 1.24.0"),
-        "{screen}"
-    );
-    // L1 must-fix 1: Jobs › Results says it, and `[ Show in Services ]`
-    // comes back here with the import's first host selected.
-    let (x, y) = app.find_text("443/tcp ");
-    app.click(x, y);
-    app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Show));
-    app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Results));
-    app.wait_for_screen_within(&mut rig, "[ Show in Services ]", step)
-        .await;
-    assert!(
-        app.screen()
-            .contains("Imported into Target › Services as job #1 nmap"),
-        "{}",
-        app.screen()
-    );
-    let (x, y) = app.find_text("[ Show in Services ]");
-    app.click(x + 2, y);
-    assert_eq!(app.active(), ToolId::Target);
-    app.wait_for_screen_within(&mut rig, "Host · 192.0.2.10", step)
-        .await;
-    rig.shutdown(std::time::Duration::from_secs(3)).await;
-}
-
 /// L1/L4 UX should-fix 2 and 7: editing the path keeps the refusal
 /// (muted) and the prompt's width; a blank row parts it from the keys.
 #[test]
@@ -316,27 +154,6 @@ fn a_refusal_stays_while_the_path_is_edited() {
     );
 }
 
-/// L1/L4 UX should-fix 3, then L9: the empty Services view points to
-/// running nmap (Scan with nmap…; the interim Tools line is gone).
-#[test]
-fn the_empty_state_points_to_running_nmap() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(
-        Target {
-            view: View::Services,
-            ..Target::default()
-        },
-        100,
-        24,
-    );
-    app.settle();
-    let screen = app.screen();
-    assert!(
-        screen.contains("[ Scan with nmap… ]") && !screen.contains("Or run nmap from Tools"),
-        "{screen}"
-    );
-}
-
 /// L1: `Services::show_import` selects the import's first host and
 /// clears filters that hid it; none found is said.
 #[test]
@@ -361,4 +178,85 @@ fn show_import_selects_its_hosts() {
         "the first host of the import"
     );
     assert_eq!(t.services.show_import(hexe_core::assets::ImportId(999)), 0);
+}
+
+/// ST0 review: the lens twin of the deleted classic
+/// `a_real_nmap_job_fills_services_and_toasts` (L1 end to end, the only
+/// test of job runner → nmap parser → import → notice → UI): an nmap job
+/// (`cat` printing a scan) through the real engine toasts its import once
+/// and puts the hosts on Map › surface; Jobs › Results'
+/// `[ Show in Services ]` comes back to the Target. No real nmap runs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_real_nmap_job_reaches_the_map_and_toasts() {
+    use hexe_core::jobs::{JobMeta, JobRequest, JobScope};
+    use hexe_core::tools::{CommandSpec, Nmap};
+    let step = std::time::Duration::from_secs(30);
+    let mut rig = RealEngine::start().await;
+    let mut app = App::sized(120, 40);
+    app.attach(&rig);
+    app.act(Action::SelectTab(TabId(4)));
+    app.settle();
+    let scan = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../hexe-core/tests/fixtures/assets/scan1.xml");
+    let mut req = JobRequest::new(
+        CommandSpec::new("cat").arg(scan.to_string_lossy()),
+        JobMeta::new(
+            "nmap",
+            "nmap: top 1000 ports",
+            "local",
+            Vec::new(),
+            JobScope::allowed(),
+        ),
+    );
+    req.meta.parser = Some(std::sync::Arc::new(Nmap));
+    let _ = rig.engine.handle().jobs().submit(req);
+    app.wait_for_screen_within(&mut rig, "nmap done", step)
+        .await;
+    // Exactly one toast for the job: its end, with the import's counts.
+    assert_eq!(app.toast(), "nmap done · 3 new hosts · 7 services");
+    app.wait_for_screen_within(&mut rig, "www.example", step)
+        .await;
+    assert!(app.screen().contains("Map ▾ surface"), "{}", app.screen());
+    app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Show));
+    app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Results));
+    app.wait_for_screen_within(&mut rig, "[ Show in Map ]", step)
+        .await;
+    let (x, y) = app.find_text("[ Show in Map ]");
+    app.click(x + 2, y);
+    assert_eq!(app.active(), ToolId::Target);
+    app.wait_for_screen_within(&mut rig, "www.example", step)
+        .await;
+    rig.shutdown(std::time::Duration::from_secs(3)).await;
+}
+
+/// Playtest F4: a finished job that filed hosts into the Map (subfinder
+/// from the Jobs form) reloads the hosts, as an nmap import does; one that
+/// filed only URLs under a known service does not.
+#[test]
+fn a_job_that_filed_hosts_reloads_the_map() {
+    use hexe_core::jobs::{JobImport, JobState, MapFiled};
+    let api = Fake::default();
+    let mut t = services();
+    let mut j = super::l10::job(8, 1, 1, JobState::Done, 3);
+    j.service_id = None;
+    j.import = Some(JobImport::Filed(MapFiled {
+        names: 2,
+        hosts_new: 2,
+        ..MapFiled::default()
+    }));
+    let reqs = notice(&mut t, &api, EngineNotice::JobChanged(Box::new(j.clone())));
+    assert!(toasts(&reqs).is_empty());
+    assert_eq!(
+        super::tree_calls(&api),
+        [Call::AssetsHosts, Call::AssetsServices, Call::AssetsImports],
+        "the hosts reload"
+    );
+    api.clear();
+    j.id = JobId(9);
+    j.import = Some(JobImport::Filed(MapFiled {
+        urls: 3,
+        ..MapFiled::default()
+    }));
+    notice(&mut t, &api, EngineNotice::JobChanged(Box::new(j)));
+    assert!(super::tree_calls(&api).is_empty());
 }

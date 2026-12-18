@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 918 437" width="918" height="437" role="img" aria-label="start-projects-quit-temp">
+<title>start-projects-quit-temp</title>
+<rect width="918" height="437" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M9 38h891v19h-891zM90 57h9v19h-9zM162 57h243v19h-243zM477 57h36v19h-36zM198 152h522v114h-522zM198 266h162v19h-162zM432 266h288v19h-288zM198 285h522v19h-522zM9 399h459v19h-459z"/>
+<path fill="#33415a" d="M99 57h63v19h-63z"/>
+<path fill="#4a505c" d="M405 57h72v19h-72z"/>
+<path fill="#f47067" d="M360 266h72v19h-72z"/>
+<path fill="#ff8c42" d="M9 57h81v19h-81z"/>
+<path fill="#4a505c" d="M148 38h1v19h-1zM229 38h1v19h-1zM328 38h1v19h-1zM445 38h1v19h-1zM841 38h1v19h-1zM517 57h1v95h-1zM522 85h9v1h-9zM612 85h297v1h-297zM720 237h189v1h-189zM517 304h1v95h-1zM211 399h1v19h-1zM355 399h1v19h-1z"/>
+<path fill="#ff8c42" d="M201 160h3v136h-3zM201 160h6v3h-6zM315 160h402v3h-402zM714 160h3v136h-3zM201 293h516v3h-516z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --temp</text>
+<text x="18" y="52" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">intercept off</text>
+<text x="162" y="52" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">held 0</text>
+<text x="243" y="52" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0.0 Mb/s</text>
+<text x="342" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ram 115 MB</text>
+<text x="459" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">findings 0</text>
+<text x="729" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="747" y="52" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">temporary</text>
+<text x="855" y="52" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18:58</text>
+<text x="18" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="90" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="108" y="71" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">proxy</text>
+<text x="162" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="198" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">/</text>
+<text x="261" y="71" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2xx 3xx 4xx 5xx</text>
+<text x="405" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">●</text>
+<text x="423" y="71" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">assets</text>
+<text x="495" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">0</text>
+<text x="540" y="90" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Request</text>
+<text x="630" y="147" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">No request selected</text>
+<text x="216" y="166" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Quit hexe?</text>
+<text x="720" y="166" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">in Traffic</text>
+<text x="729" y="185" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Alt+I</text>
+<text x="783" y="185" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Ritual</text>
+<text x="297" y="204" textLength="333" lengthAdjust="spacingAndGlyphs">The temporary project will be deleted</text>
+<text x="99" y="223" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Point your</text>
+<text x="288" y="223" textLength="342" lengthAdjust="spacingAndGlyphs">The proxy on 127.0.0.1:34573 will stop</text>
+<text x="27" y="242" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Get the CA certific</text>
+<text x="315" y="242" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Enter or Ctrl+Q quits · Esc stays</text>
+<text x="153" y="261" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Ctrl+</text>
+<text x="63" y="280" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Select a row ·</text>
+<text x="360" y="280" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">[ Quit ]</text>
+<text x="459" y="280" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">[ Cancel ]</text>
+<text x="621" y="318" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">No response selected</text>
+<text x="621" y="337" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Select one in Traffic</text>
+<text x="18" y="413" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="90" y="413" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#4a505c">› Quit hexe?</text>
+<text x="225" y="413" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept off</text>
+<text x="369" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="387" y="413" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">temporary</text>
+</g>
+</svg>

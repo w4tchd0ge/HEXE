@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 408
+assertion_line: 499
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Double-click      400 ms                       50–2000 ┃
-│   Scope          │┃ ▸ Scroll lines    • [7▏                         ]  1–100 ┃
-│   Browser        │┃   ! Changed in config.toml to 9 meanwhile                ┃
-│   Display        │┃   Enter overwrites with 7 · Esc keeps 9                  ┃
-│ ▸ Mouse       •2 │┃   Hover highlight • [x] on                               ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [mouse] scroll_lines ────────────────────────────────────┃
-│ ── read-only ──  │┃ Lines scrolled per mouse-wheel notch                     ┃
-│   Editors        │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off                                     ✓ Config reloaded
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│   Double-click      400 ms                        50–2000 
+   Scope           █│ ▸ Scroll lines    • [7▏                          ]  1–100 
+   Browser         █│   ! Changed in config.toml to 9 meanwhile                 
+   Display         █│   Enter overwrites with 7 · Esc keeps 9                   
+ ▸ Mouse         •2█│   Hover highlight • [x] on                                
+   Clipboard       █│                                                           
+   Render          █│                                                           
+   Oracle          █│                                                           
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [mouse] scroll_lines ─────────────────────────────────────
+ ── read-only ──    │ Lines scrolled per mouse-wheel notch                      
+   Editors          │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+ Settings                ✓ Config reloaded · ^G go to · ^P palette · M-; menu

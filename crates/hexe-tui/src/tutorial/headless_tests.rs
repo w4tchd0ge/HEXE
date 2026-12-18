@@ -969,6 +969,12 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
             // `the_params_tour_follows_a_real_dropdown_row`; here it is
             // the Traffic list a dropdown is opened from.
             model::TourWhen::ParamsCheckRow => Action::GoLens(Lens::Traffic),
+            // Its moment (E9 `traffic-filter`): Traffic › proxy's filter
+            // field open.
+            model::TourWhen::TrafficFilter => {
+                app.act(Action::GoLens(Lens::Traffic));
+                Action::Search
+            }
             // Its moment: the Scanner listing an out-of-band task that is
             // still listening (SC3 `scan-oast`), fed as the engine sends it.
             model::TourWhen::ScanOast => {
@@ -977,6 +983,21 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
                     update: crate::engine::ScanUpdate::Task(Box::new(listening_oob_task())),
                 });
                 Action::SelectTab(crate::tools::ToolId::Scanner.tab())
+            }
+            // Its moment (G2 `edit-command`): Target's typed Edit command
+            // open, as the run confirm's `Edit command…` leaves it.
+            model::TourWhen::EditCommand => {
+                app.act(Action::SelectTab(crate::tools::ToolId::Target.tab()));
+                if let Some(t) = app
+                    .state
+                    .tools
+                    .get_mut(crate::tools::ToolId::Target.index())
+                    .and_then(|t| t.as_any_mut())
+                    .and_then(|t| t.downcast_mut::<crate::tools::target::Target>())
+                {
+                    crate::tools::target::edit_command::open_example(t);
+                }
+                Action::SelectTab(crate::tools::ToolId::Target.tab())
             }
             // Its moment (SC7 `insertion-inside`): the reveal on a request
             // with a base64-JSON cookie, so the Inside strip is drawn. A
@@ -1085,6 +1106,20 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
             }
         }
         app.state.tutorial.tour = None;
+        // G2: the Edit command opened for its card is closed again.
+        if tour.when == model::TourWhen::EditCommand {
+            if let Some(t) = app
+                .state
+                .tools
+                .get_mut(crate::tools::ToolId::Target.index())
+                .and_then(|t| t.as_any_mut())
+                .and_then(|t| t.downcast_mut::<crate::tools::target::Target>())
+            {
+                crate::tools::target::edit_command::close_modal(t);
+            }
+            app.state.dirty = true;
+            app.settle();
+        }
     }
     // Practice hints, on the Traffic list the tasks start from.
     app.act(Action::GoLens(Lens::Traffic));

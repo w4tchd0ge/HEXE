@@ -88,3 +88,66 @@ fn the_example_loads_with_its_manifest_section() {
     assert_eq!(s[0].section.title, "Token echo");
     assert_eq!(s[0].key, "example-token-echo");
 }
+
+/// PC7: the shipped Oracle provider example reads, loads and, granted,
+/// lists its one provider; ungranted it lists none and Oracle says why.
+#[test]
+fn the_oracle_provider_example_registers_only_when_granted() {
+    let dir = example().join("../line-oast");
+    let pkg = read_package(&dir, "line-oast").unwrap();
+    let m = pkg.manifest.clone();
+    assert_eq!(m.api.to_string(), "1.7");
+    assert_eq!(
+        m.capabilities,
+        [
+            Capability::OracleProvider,
+            Capability::Net("127.0.0.1".to_owned())
+        ]
+    );
+    let names: Vec<String> = m.oracle.iter().map(|o| o.name.clone()).collect();
+    assert_eq!(names, ["line"]);
+    for granted in [true, false] {
+        let meta = PluginMeta {
+            id: m.id.clone(),
+            name: m.name.clone(),
+            version: m.version.clone(),
+            api_version: m.api,
+            description: m.description.clone(),
+        };
+        let plugin = load_rhai_with(
+            meta,
+            pkg.entry_source().unwrap(),
+            Budget::default(),
+            m.settings.clone(),
+        )
+        .unwrap();
+        let registry = PluginRegistry::new();
+        registry.set_access(
+            &m.id,
+            PluginAccess::manifest(
+                m.capabilities.clone(),
+                if granted {
+                    m.capabilities.clone()
+                } else {
+                    Vec::new()
+                },
+                m.settings.as_ref().map(DeclaredField::all),
+                names.clone(),
+            ),
+        );
+        let mut host = PluginHost::new(registry.clone());
+        host.load(plugin).unwrap();
+        assert_eq!(host.state(&m.id), Some(PluginState::Enabled));
+        let listed = registry.oracle_providers();
+        if granted {
+            assert_eq!(listed.len(), 1);
+            assert_eq!(listed[0].backend_value(), "plugin:example.line-oast/line");
+        } else {
+            assert!(listed.is_empty());
+            assert_eq!(
+                registry.oracle_unavailable(&m.id, "line").unwrap(),
+                "provider refused · needs oracle.provider · not granted"
+            );
+        }
+    }
+}

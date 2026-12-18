@@ -21,4 +21,4 @@
 
 
 
- 5/12 │ Intercept off           Enter open · ^G go to · ^P palette · Space menu
+ 5/12 │ Intercept off  Enter open · v peek · / filter · ^P palette · Space menu

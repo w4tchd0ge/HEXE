@@ -7,22 +7,22 @@ expression: screen
                                                          │─ Request ────────────────────────────────────────────────────
                 ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
                 ┃› Type to filter actions                                                              ┃                
-                ┃▸ Proxy: Toggle intercept                                                      Ctrl+T ┃                
-                ┃  Proxy: Forward intercepted message                                           Ctrl+F ┃                
-                ┃  Proxy: Drop intercepted message                                              Ctrl+D ┃                
-                ┃  Proxy: Sort history by next column                                                s ┃                
-                ┃  Proxy: Reverse history sort order                                           Shift+S ┃                
-                ┃  Proxy: Highlight history item (next colour)                                       h ┃                
-                ┃  Proxy: Highlight history item (previous colour)                             Shift+H ┃                
-                ┃  Proxy: Comment on history item                                                    c ┃                
-                ┃  Proxy: Delete history item                                                      Del ┃                
-                ┃  Proxy: Restart proxy                                                                ┃                
-                ┃  Proxy: Forward all intercepted messages                                             ┃                
-                ┃  Proxy: Toggle intercepting responses                                                ┃                
-                ┃  Proxy: Select newest history item                                                   ┃                
-                ┃  Proxy: Toggle intercepting WebSocket messages to the server                         ┃                
-          Point ┃  Proxy: Toggle intercepting WebSocket messages to the client                         ┃                
-  Get the CA cer┃  Proxy: Cycle WebSockets direction filter                    t in WebSockets history ┃────────────────
+                ┃▸ Proxy: Toggle intercept                                                      Ctrl+T █                
+                ┃  Proxy: Forward intercepted message                                           Ctrl+F │                
+                ┃  Proxy: Drop intercepted message                                              Ctrl+D │                
+                ┃  Proxy: Sort history by next column                                                s │                
+                ┃  Proxy: Reverse history sort order                                           Shift+S │                
+                ┃  Proxy: Highlight history item (next colour)                                       h │                
+                ┃  Proxy: Highlight history item (previous colour)                             Shift+H │                
+                ┃  Proxy: Comment on history item                                                    c │                
+                ┃  Proxy: Delete history item                                                      Del │                
+                ┃  Proxy: Restart proxy                                                                │                
+                ┃  Proxy: Forward all intercepted messages                                             │                
+                ┃  Proxy: Toggle intercepting responses                                                │                
+                ┃  Proxy: Select newest history item                                                   │                
+                ┃  Proxy: Complete the filter's field name                                             │                
+          Point ┃  Proxy: Toggle intercepting WebSocket messages to the server                         │                
+  Get the CA cer┃  Proxy: Toggle intercepting WebSocket messages to the client                         │────────────────
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
       Select a row · . pivots to every next action       │                                                              
                                                          │                                                              
@@ -32,7 +32,7 @@ expression: screen
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

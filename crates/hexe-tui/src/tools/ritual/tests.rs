@@ -491,7 +491,6 @@ fn enter_or_double_click_on_a_result_reads_the_response() {
 /// Start); no pause/cancel override hides `^R Recast`.
 #[test]
 fn running_hints_are_the_panes_own() {
-    // ST0.a: lens differs — the 80-cell status line keeps only the first pane hint, QA-2757
     let (mut i, _) = with_positions(vec![span_of("abc")]);
     feed(&mut i, vec![result(0, "zero", Some(200))], 5);
     assert!(tab(&i).attack.is_live());
@@ -509,11 +508,17 @@ fn running_hints_are_the_panes_own() {
     tab_mut(&mut i).view = RitualView::Results;
     feed(&mut i, vec![], 5);
     let mut app = App::sized(80, 24);
-    app.classic();
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
+    // QA-2757 (ST0 ruling): below 100 cells `^G go to` gives way first,
+    // so the pane's second hint fits at 80, before `F8 mode`.
     let bottom = app.screen().lines().last().unwrap_or_default().to_owned();
-    assert!(bottom.contains("s sort · ^R Recast"), "{bottom}");
+    assert!(bottom.contains("s sort · ^R recast"), "{bottom}");
+    assert!(!bottom.contains("pause"), "{bottom}");
+    app.resize(100, 30);
+    let bottom = app.screen().lines().last().unwrap_or_default().to_owned();
+    assert!(bottom.contains("s sort · ^R recast"), "{bottom}");
+    assert!(bottom.contains("^G go to"), "{bottom}");
     assert!(!bottom.contains("pause"), "{bottom}");
 }
 
@@ -767,7 +772,7 @@ fn starting_again_asks_before_replacing_results() {
         panic!("one synchronous question: {reqs:?}");
     };
     assert_eq!(d.title, "Replace 2 results?");
-    assert_eq!(d.message, ["The requests stay in Proxy › HTTP history"]);
+    assert_eq!(d.message, ["The requests stay in Traffic"]);
     assert_eq!(d.selected, crate::dialog::Button::Cancel);
     assert_eq!(d.trigger, None);
     assert!(!d.accelerators);

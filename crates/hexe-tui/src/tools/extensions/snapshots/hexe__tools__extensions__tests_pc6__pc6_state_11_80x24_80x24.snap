@@ -26,4 +26,4 @@ expression: app.screen()
                                     │                                           
                                     │                                           
                                     │                                           
- Extensions │ Intercept off         l load · ^G go to · ^P palette · Space menu
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu

@@ -117,6 +117,7 @@
 pub mod actions;
 pub mod apprentice;
 pub mod assets;
+pub(crate) mod bridge;
 pub mod browser;
 pub mod canary;
 pub(crate) mod cast;
@@ -211,8 +212,9 @@ use hexe_core::net::{Client, ClientConfig, Target};
 use hexe_core::oast::hexe_oracle::{HexeOracleBackend, HexeOracleConfig};
 use hexe_core::oast::interactsh::{InteractshBackend, InteractshConfig};
 use hexe_core::oast::{
-    OastBackend, OastError, OastPoller, OastQuery, OastSeq, OastStore, OastStoreError, Payload,
-    PayloadId, PayloadOptions, PollerConfig, PollerHandle, PollerStartError,
+    BackendState, OastBackend, OastError, OastPoller, OastQuery, OastSeq, OastStore,
+    OastStoreError, Payload, PayloadId, PayloadOptions, PollerConfig, PollerHandle,
+    PollerStartError,
 };
 use hexe_core::project::ProjectDir;
 use hexe_core::proxy::{
@@ -397,6 +399,16 @@ pub enum OastBackendChoice {
     /// A ready backend (tests, demos: `MemoryBackend`).
     #[allow(dead_code)] // tests
     Custom(Arc<dyn OastBackend>),
+    /// A plugin's Oracle provider (PC7): built from the plugin registry
+    /// when Oracle starts, and again when the provider is reloaded. Never
+    /// replaced by another backend: while it cannot be had, Oracle is off
+    /// with the reason.
+    Plugin {
+        /// The plugin id.
+        plugin: String,
+        /// The provider's name.
+        name: String,
+    },
 }
 
 impl fmt::Debug for OastBackendChoice {
@@ -407,6 +419,11 @@ impl fmt::Debug for OastBackendChoice {
             // HexeOracleConfig's Debug redacts the token too.
             Self::HexeOracle(c) => f.debug_tuple("HexeOracle").field(c).finish(),
             Self::Custom(b) => f.debug_tuple("Custom").field(b).finish(),
+            Self::Plugin { plugin, name } => f
+                .debug_struct("Plugin")
+                .field("plugin", plugin)
+                .field("name", name)
+                .finish(),
         }
     }
 }
@@ -417,6 +434,9 @@ impl PartialEq for OastBackendChoice {
             (Self::Interactsh(a), Self::Interactsh(b)) => a == b,
             (Self::HexeOracle(a), Self::HexeOracle(b)) => a == b,
             (Self::Custom(a), Self::Custom(b)) => std::ptr::addr_eq(Arc::as_ptr(a), Arc::as_ptr(b)),
+            (Self::Plugin { plugin, name }, Self::Plugin { plugin: p, name: n }) => {
+                plugin == p && name == n
+            }
             _ => false,
         }
     }
@@ -563,6 +583,8 @@ struct Inner {
     facet_passes: facets::FacetPasses,
     /// The Map's row build in flight (U8, QA-2201): a newer one cancels it.
     surface_build: surface::BuildSlot,
+    /// The Map's entries as last indexed for "Remove…" (playtest J2).
+    entry_index: assets::EntryCache,
     /// The Map card's derivation in flight (U9): a newer one aborts it.
     card_task: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// The end of the tag/note edit chain (`graph::GraphApi::edit`): it
@@ -577,6 +599,8 @@ struct Inner {
     intercept_hooks: Arc<dyn ProxyHooks>,
     /// The managed browser (Q10).
     browser: browser::BrowserSlot,
+    /// Hexglass's menu and shortcuts (BX3).
+    bridge: bridge::BridgeState,
     /// The example project (Q7): the demo shop and its policy.
     example: Option<Arc<example::ExampleSlot>>,
     /// Cancelled by shutdown: the demo shop and the example seed.
@@ -603,6 +627,11 @@ struct OastSlot {
     events: mpsc::UnboundedSender<EngineEvent>,
     /// Set while start waits for the privacy consent.
     awaiting_consent: StdMutex<bool>,
+    /// The plugin provider registration the running backend was built
+    /// from (PC7; [`PluginRegistry::oracle_slot`](hexe_core::plugin::PluginRegistry::oracle_slot)).
+    provider_slot: StdMutex<Option<u64>>,
+    /// Set while a provider change restarts Oracle.
+    provider_restart: AtomicBool,
 }
 
 impl OastSlot {
@@ -633,6 +662,14 @@ impl OastSlot {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// Whether start waits for the privacy consent.
+    fn awaiting(&self) -> bool {
+        *self
+            .awaiting_consent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Sets the consent wait; returns what it was.
@@ -793,11 +830,21 @@ impl EngineHandle {
     pub fn rebuild_sitemap(&self) -> RequestId {
         let request = self.next_request();
         let store = self.inner.history.clone();
+        let assets = self.inner.assets.clone();
         let ui = self.inner.ui.clone();
         let view = self.scope_view();
         tokio::spawn(async move {
+            // Playtest J1: what the user removed from the Map stays out
+            // (a failed read shows everything rather than nothing).
+            let removed = match assets {
+                Some(a) => a.removed_set().await.unwrap_or_else(|e| {
+                    tracing::warn!(error = %e, "Map removal rules not read");
+                    Default::default()
+                }),
+                None => Default::default(),
+            };
             let result = match store {
-                Some(s) => sitemap::build(&s, view, sitemap::MAX_NODES)
+                Some(s) => sitemap::build_without(&s, view, sitemap::MAX_NODES, Arc::new(removed))
                     .await
                     .map(Arc::new)
                     .map_err(|e| e.to_string()),
@@ -1212,6 +1259,50 @@ impl EngineHandle {
                 kind,
             })
             .await;
+        });
+        request
+    }
+
+    /// Writes `part` of `message` to the typed path (playtest E7) on the
+    /// blocking pool; answers with [`EngineNotice::FileSaved`]. An existing
+    /// file is replaced only with `overwrite`.
+    pub fn save_part(
+        &self,
+        typed: String,
+        name: String,
+        message: HttpMessage,
+        part: hexe_core::http::save::SavePart,
+        overwrite: bool,
+    ) -> RequestId {
+        let request = self.next_request();
+        let ui = self.inner.ui.clone();
+        tokio::spawn(async move {
+            let result = tokio::task::spawn_blocking(move || {
+                crate::app::save_file::write(&typed, &name, &message, part, overwrite)
+            })
+            .await
+            .unwrap_or_else(|e| Err(crate::app::save_file::SaveError::Failed(e.to_string())));
+            ui.deliver(EngineNotice::FileSaved { request, result })
+                .await;
+        });
+        request
+    }
+
+    /// Builds the decoded view of `msg` (playtest E6: head as received,
+    /// body with its codings undone, bounded) on the blocking pool;
+    /// answers with [`EngineNotice::DecodedView`].
+    pub fn decode_view(&self, msg: HttpMessage) -> RequestId {
+        let request = self.next_request();
+        let ui = self.inner.ui.clone();
+        tokio::spawn(async move {
+            let view = tokio::task::spawn_blocking(move || {
+                hexe_core::http::decode::decoded_view(&msg, &crate::tools::decoded::limits())
+            })
+            .await
+            .ok()
+            .map(Box::new);
+            ui.deliver(EngineNotice::DecodedView { request, view })
+                .await;
         });
         request
     }
@@ -2020,6 +2111,8 @@ impl Engine {
             health,
             events: oast_tx,
             awaiting_consent: StdMutex::new(false),
+            provider_slot: StdMutex::new(None),
+            provider_restart: AtomicBool::new(false),
         };
 
         // P0.2: the variable store, filled from its two files on a
@@ -2101,6 +2194,8 @@ impl Engine {
         }
 
         let assets = assets::open_assets(options.paths.as_ref(), &ui).await;
+        // PT-L3.0: "don't ask again" lives in the data folder, not the project.
+        let trust_data_dir = options.data_dir.clone();
         let project_dir = options
             .paths
             .as_ref()
@@ -2274,7 +2369,7 @@ impl Engine {
             compares: Arc::default(),
             scry_compares: Arc::default(),
             creds,
-            actions: actions::ActionsSlot::new(project_dir),
+            actions: actions::ActionsSlot::new(project_dir, trust_data_dir.as_deref()),
             render,
             config_writer,
             replays: hexe_core::actions::replay::CancellationToken::new(),
@@ -2300,11 +2395,13 @@ impl Engine {
             apprentice: apprentice_slot,
             facet_passes: facets::FacetPasses::default(),
             surface_build: surface::BuildSlot::default(),
+            entry_index: assets::EntryCache::default(),
             card_task: std::sync::Mutex::new(None),
             edit_chain: std::sync::Mutex::new(None),
             world: world_slot,
             intercept_hooks,
             browser: browser::BrowserSlot::default(),
+            bridge: bridge::BridgeState::default(),
             example,
             example_stop,
             stats: stats::StatsSlot::default(),
@@ -2360,6 +2457,17 @@ impl Engine {
         }
         // No network I/O here: a new client registers on the poller's task.
         start_oast(&inner).await;
+        // PC7: a plugin provider that loads, reloads, faults or loses its
+        // grant restarts or stops Oracle (never another backend).
+        {
+            let weak = Arc::downgrade(&inner);
+            let rt = tokio::runtime::Handle::current();
+            inner.plugins.on_change(Arc::new(move || {
+                if let Some(inner) = weak.upgrade() {
+                    rt.spawn(async move { provider_changed(&inner).await });
+                }
+            }));
+        }
         // After every other start-up warning, so it is the one on screen
         // (the status bar shows only the newest toast).
         if let Some(warning) = history_warning {
@@ -2371,6 +2479,15 @@ impl Engine {
         {
             let inner = Arc::clone(&inner);
             tokio::spawn(async move { inner.actions.warm_availability().await });
+        }
+        // PT-L3.0: the machine-local "don't ask again" set loads now, so a
+        // project that still carries such entries is told at its first open
+        // that they are not used (on its own task: file I/O).
+        {
+            let handle = EngineHandle {
+                inner: Arc::clone(&inner),
+            };
+            tokio::spawn(async move { actions::announce_trust(&handle).await });
         }
         // QA-1769: throwaway browser profiles a crashed session left behind.
         tokio::spawn(browser::sweep_orphans());
@@ -2569,14 +2686,14 @@ async fn report_oast(inner: &Inner, health: OastHealth) {
 
 /// Builds the backend, opens the store and starts the poller, telling the
 /// UI how it went. Does nothing when Oracle is off.
-async fn start_oast(inner: &Inner) {
+async fn start_oast(inner: &Arc<Inner>) {
     let slot = &inner.oast;
     let Some(options) = slot.options.clone() else {
         return;
     };
     let ui = &inner.ui;
     report_oast(inner, OastHealth::Starting).await;
-    let backend: Arc<dyn OastBackend> = match options.backend {
+    let backend: Arc<dyn OastBackend> = match options.backend.clone() {
         OastBackendChoice::Interactsh(config) => match InteractshBackend::new(config) {
             Ok(b) => Arc::new(b),
             Err(e) => {
@@ -2602,6 +2719,19 @@ async fn start_oast(inner: &Inner) {
             }
         },
         OastBackendChoice::Custom(b) => b,
+        OastBackendChoice::Plugin { plugin, name } => {
+            match provider_backend(inner, &plugin, &name) {
+                Ok(b) => b,
+                Err(reason) => {
+                    tracing::warn!(target: "hexe::oast", %plugin, %name, %reason, "oracle provider not available; oracle off");
+                    // The Oracle tab says why; no toast: at start an
+                    // autoloaded plugin may still be on its way, and its
+                    // arrival starts Oracle (`provider_changed`).
+                    report_oast(inner, oast_stopped(&reason, false)).await;
+                    return;
+                }
+            }
+        }
     };
     *slot.backend.lock().unwrap_or_else(PoisonError::into_inner) = Some(backend.clone());
     let Some(store) = open_oast_store(inner.options.paths.as_ref(), ui).await else {
@@ -2609,10 +2739,15 @@ async fn start_oast(inner: &Inner) {
         return;
     };
     *slot.store.lock().unwrap_or_else(PoisonError::into_inner) = Some(store.clone());
-    if let Some(server) = &options.consent {
-        // A saved client (or an unreadable one: start reports it) was
-        // agreed to before; so was a recorded consent for this server.
-        let saved = !matches!(store.load_client().await, Ok(None));
+    if let Some(server) = &consent_of(inner, &options) {
+        // A saved client of this backend (or an unreadable one: start
+        // reports it) was agreed to before; so was a recorded consent for
+        // this server. Another backend's client agreed to nothing here.
+        let saved = match store.load_client().await {
+            Ok(None) => false,
+            Ok(Some(state)) => client_of_choice(&state.backend, &options.backend, server),
+            Err(_) => true,
+        };
         let agreed = agreed_to(&store, server).await;
         if !saved && !agreed {
             slot.set_awaiting(true);
@@ -2625,6 +2760,165 @@ async fn start_oast(inner: &Inner) {
         }
     }
     launch_poller(inner, backend, store, options.poll).await;
+}
+
+/// Builds plugin provider `plugin`/`name`'s backend (PC7): fetches refuse
+/// hosts in the project's scope, every fetch is a line in the Extensions
+/// activity log. `Err` is why Oracle stays off.
+fn provider_backend(
+    inner: &Arc<Inner>,
+    plugin: &str,
+    name: &str,
+) -> Result<Arc<dyn OastBackend>, String> {
+    let registry = inner.plugins.registry();
+    let slot_id = registry.oracle_slot(plugin, name);
+    let scope = inner.scope.clone();
+    let in_scope: hexe_core::plugin::fetch::ScopeCheck =
+        Arc::new(move |host: &str| scope.get().host_in_scope(host));
+    let own = own_listeners_of(inner);
+    let policy = hexe_core::plugin::fetch::FetchPolicy::new(in_scope).with_own_listeners(own);
+    let ui = inner.ui.clone();
+    let observer: hexe_core::plugin::fetch::FetchObserver = Arc::new(move |log| {
+        ui.offer(EngineNotice::PluginActivity(Box::new(
+            plugins::PluginActivity::fetch(log),
+        )));
+    });
+    // A cut answer is a toast and an activity line: interactions past the
+    // cut may be missing, which the user must know (not only the script).
+    let ui = inner.ui.clone();
+    let notice: hexe_core::oast::ProviderNotice = Arc::new(move |text: &str| {
+        ui.offer(EngineNotice::Warning(text.to_owned()));
+        ui.offer(EngineNotice::PluginActivity(Box::new(
+            plugins::PluginActivity::provider_note(text),
+        )));
+    });
+    let backend = registry.oracle_backend(plugin, name, policy, Some(observer), Some(notice))?;
+    *inner
+        .oast
+        .provider_slot
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = slot_id;
+    Ok(backend)
+}
+
+/// Whether a saved client `state` was made by the chosen backend (for an
+/// interactsh or hexe-oracle server: that server, `server` being the one
+/// the notice names). Only such a client stands for an earlier consent:
+/// another backend's file says nothing about this one's privacy notice.
+fn client_of_choice(state: &BackendState, choice: &OastBackendChoice, server: &str) -> bool {
+    match (choice, state) {
+        (
+            OastBackendChoice::Plugin { plugin, name },
+            BackendState::Plugin {
+                plugin: p, name: n, ..
+            },
+        ) => p == plugin && n == name,
+        (OastBackendChoice::Interactsh(_), BackendState::Interactsh { server_url, .. })
+        | (OastBackendChoice::HexeOracle(_), BackendState::HexeOracle { server_url }) => {
+            consent_key(server_url) == consent_key(server)
+        }
+        // A ready backend (tests, demos) names no state of its own.
+        (OastBackendChoice::Custom(_), _) => true,
+        _ => false,
+    }
+}
+
+/// HEXE's own listeners as they are when a provider fetch asks: the
+/// configured proxy address, the bound one (and a restart's) when the slot
+/// is free, and the managed browser's. Holds the engine weakly: the
+/// backend lives in the engine.
+fn own_listeners_of(inner: &Arc<Inner>) -> hexe_core::plugin::fetch::OwnListeners {
+    let weak = Arc::downgrade(inner);
+    Arc::new(move || {
+        let Some(inner) = weak.upgrade() else {
+            return Vec::new();
+        };
+        let mut own = vec![inner.options.listen];
+        if let Ok(slot) = inner.proxy.try_lock() {
+            own.extend(slot.running.as_ref().map(ProxyHandle::local_addr));
+            own.extend(slot.listen);
+        }
+        own.extend(inner.browser.live_addr());
+        own.extend(inner.browser.live_bridge_addr());
+        own
+    })
+}
+
+/// What the privacy notice names: the configured server, or for a plugin
+/// provider the plugin and its granted hosts.
+fn consent_of(inner: &Inner, options: &OastOptions) -> Option<String> {
+    match &options.backend {
+        OastBackendChoice::Plugin { plugin, .. } => Some(provider_consent(inner, plugin)),
+        _ => options.consent.clone(),
+    }
+}
+
+/// The consent text of a plugin provider: the plugin and the hosts it may
+/// reach, so the user agrees to exactly those (design §6.9).
+fn provider_consent(inner: &Inner, plugin: &str) -> String {
+    let hosts = inner.plugins.registry().granted_hosts(plugin);
+    if hosts.is_empty() {
+        format!("◇ {plugin} (no granted host)")
+    } else {
+        format!("◇ {plugin} ({})", hosts.join(", "))
+    }
+}
+
+/// A plugin changed (PC7): when the chosen provider's registration is not
+/// the one the running backend was built from, Oracle stops with the
+/// reason, and starts again on the new registration when there is one.
+/// Never another backend.
+async fn provider_changed(inner: &Arc<Inner>) {
+    let slot = &inner.oast;
+    let Some(OastBackendChoice::Plugin { plugin, name }) =
+        slot.options.as_ref().map(|o| o.backend.clone())
+    else {
+        return;
+    };
+    if slot.awaiting() {
+        return;
+    }
+    let registry = inner.plugins.registry();
+    let now = registry.oracle_slot(&plugin, &name);
+    let built = *slot
+        .provider_slot
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if now == built {
+        return;
+    }
+    // Not started yet (the engine's start does it), starting, or turned
+    // off by the user's answer to the privacy notice: nothing to redo.
+    if built.is_none() && matches!(slot.health(), OastHealth::Off | OastHealth::Starting) {
+        return;
+    }
+    if slot.provider_restart.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let taken = slot.poller.lock().await.take();
+    if let Some(p) = taken {
+        p.shutdown(Duration::from_secs(2)).await;
+    }
+    *slot.handle.write().unwrap_or_else(PoisonError::into_inner) = None;
+    *slot
+        .provider_slot
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = None;
+    // The backend built from the old registration goes too (rule 8):
+    // nothing of an unloaded provider outlives it, and "Start a new Oracle
+    // client" cannot reach it.
+    *slot.backend.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    match now {
+        Some(_) => start_oast(inner).await,
+        None => {
+            let reason = registry
+                .oracle_unavailable(&plugin, &name)
+                .unwrap_or_else(|| "provider not available".to_owned());
+            tracing::warn!(target: "hexe::oast", %plugin, %name, %reason, "oracle provider gone; oracle off");
+            report_oast(inner, oast_stopped(&reason, false)).await;
+        }
+    }
+    slot.provider_restart.store(false, Ordering::Release);
 }
 
 /// The form a consent is recorded and compared in: the normalised server
@@ -2671,7 +2965,7 @@ async fn answer_consent(inner: &Inner, accept: bool) {
         report_oast(inner, OastHealth::Off).await;
         return;
     }
-    if let Some(server) = &options.consent {
+    if let Some(server) = &consent_of(inner, &options) {
         if let Err(e) = store.save_consent(&consent_key(server)).await {
             tracing::warn!(target: "hexe::oast", error = %e, "oracle consent not saved; it will be asked again");
         }
@@ -2779,8 +3073,9 @@ async fn reset_oast(inner: &Inner) {
     };
     report_oast(inner, OastHealth::Starting).await;
     // A new client for a server the user never agreed to: ask first (the
-    // old client is set aside now, as start_fresh would).
-    if let Some(server) = &options.consent {
+    // old client is set aside now, as start_fresh would). For a plugin
+    // provider that is its notice, never `options.consent` (QA-3013).
+    if let Some(server) = &consent_of(inner, &options) {
         if !agreed_to(&store, server).await {
             if let Err(e) = store.backup_client().await {
                 tracing::error!(target: "hexe::oast", error = %e, "old oracle client not set aside");

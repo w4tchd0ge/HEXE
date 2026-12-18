@@ -52,6 +52,22 @@ pub enum Invocation {
     RenderWorker(String),
     /// `hexe launch`: open HEXE in its own terminal window.
     Launch(LaunchOptions),
+    /// `hexe docs-shots`: render the documentation's screenshots (hidden
+    /// dev command, not shown in `--help`; see [`crate::docs_shots`]).
+    DocsShots(DocsShotsOptions),
+}
+
+/// `hexe docs-shots --scenes <FILE> --out <DIR> [--only <NAME>]... [--text]`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DocsShotsOptions {
+    /// `--scenes`: the scene file (TOML).
+    pub scenes: PathBuf,
+    /// `--out`: the directory the SVGs are written to (created).
+    pub out: PathBuf,
+    /// `--only`: run just these scenes (repeatable; default: all).
+    pub only: Vec<String>,
+    /// `--text`: also write each shot's plain text as `<shot>.txt`.
+    pub text: bool,
 }
 
 /// `hexe launch [--term T] [--no-user-style] [-- <hexe args>]`.
@@ -185,6 +201,11 @@ where
         args.next();
         return parse_launch(args);
     }
+    // Hidden dev command: the documentation's screenshots.
+    if args.peek().is_some_and(|a| a == "docs-shots") {
+        args.next();
+        return parse_docs_shots(args);
+    }
     let mut opts = Options::default();
     let mut first_error: Option<ArgError> = None;
     while let Some(arg) = args.next() {
@@ -317,12 +338,62 @@ where
                 Invocation::Version => "--version",
                 Invocation::PrintDefaultConfig => "--print-default-config",
                 Invocation::RenderWorker(_) => "--render-worker",
+                Invocation::DocsShots(_) => "docs-shots",
                 Invocation::Launch(_) | Invocation::Run(_) => "launch",
             };
             return Err(ArgError::NotLaunchable(flag.to_owned()));
         }
     };
     Ok(Invocation::Launch(opts))
+}
+
+/// Parses what follows `docs-shots`. Value flags accept `--flag VALUE`
+/// and `--flag=VALUE`; `--scenes` and `--out` are required.
+fn parse_docs_shots<I>(mut args: I) -> Result<Invocation, ArgError>
+where
+    I: Iterator<Item = OsString>,
+{
+    const FLAGS: [&str; 3] = ["--scenes", "--out", "--only"];
+    let mut scenes: Option<PathBuf> = None;
+    let mut out: Option<PathBuf> = None;
+    let mut opts = DocsShotsOptions::default();
+    while let Some(arg) = args.next() {
+        if arg == "--text" {
+            opts.text = true;
+            continue;
+        }
+        let found = FLAGS.into_iter().find_map(|flag| {
+            if arg == flag {
+                return Some((flag, None));
+            }
+            eq_value(&arg, flag).map(|v| (flag, Some(v)))
+        });
+        let Some((flag, inline)) = found else {
+            return Err(ArgError::Unknown(arg.to_string_lossy().into_owned()));
+        };
+        let value = match inline {
+            Some(v) => Some(v),
+            None => args.next(),
+        };
+        let Some(value) = value.filter(|v| !v.is_empty()) else {
+            return Err(ArgError::MissingValue(flag));
+        };
+        let single = match flag {
+            "--scenes" => &mut scenes,
+            "--out" => &mut out,
+            _ => {
+                opts.only.push(value.to_string_lossy().into_owned());
+                continue;
+            }
+        };
+        if single.is_some() {
+            return Err(ArgError::Duplicate(flag));
+        }
+        *single = Some(PathBuf::from(value));
+    }
+    opts.scenes = scenes.ok_or(ArgError::MissingValue("--scenes"))?;
+    opts.out = out.ok_or(ArgError::MissingValue("--out"))?;
+    Ok(Invocation::DocsShots(opts))
 }
 
 /// Sets a boolean flag, recording a [`ArgError::Duplicate`] if it was already
@@ -867,6 +938,46 @@ mod tests {
             p(&["--render-worker", "pdf"]),
             Ok(Invocation::RenderWorker("pdf".to_owned()))
         );
+    }
+
+    /// `docs-shots` is a hidden dev command with its own flags.
+    #[test]
+    fn docs_shots_parses_its_flags() {
+        assert_eq!(
+            p(&[
+                "docs-shots",
+                "--scenes",
+                "s.toml",
+                "--out=shots",
+                "--only",
+                "a",
+                "--only=b",
+                "--text"
+            ]),
+            Ok(Invocation::DocsShots(DocsShotsOptions {
+                scenes: PathBuf::from("s.toml"),
+                out: PathBuf::from("shots"),
+                only: vec!["a".to_owned(), "b".to_owned()],
+                text: true,
+            }))
+        );
+        assert_eq!(
+            p(&["docs-shots", "--out", "o"]),
+            Err(ArgError::MissingValue("--scenes"))
+        );
+        assert_eq!(
+            p(&["docs-shots", "--scenes", "s", "--out"]),
+            Err(ArgError::MissingValue("--out"))
+        );
+        assert_eq!(
+            p(&["docs-shots", "--scenes", "s", "--scenes", "t", "--out", "o"]),
+            Err(ArgError::Duplicate("--scenes"))
+        );
+        assert_eq!(
+            p(&["docs-shots", "--bogus"]),
+            Err(ArgError::Unknown("--bogus".to_owned()))
+        );
+        assert!(!usage().contains("docs-shots"), "hidden from --help");
     }
 
     #[test]

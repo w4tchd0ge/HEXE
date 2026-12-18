@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/glass/tests.rs
+assertion_line: 317
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+                                                                                
+  ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+  ┃› HEXE's browser ›                                                        ┃  
+  ┃▸ Proxy: HEXE's browser › Menu                     Alt+G (in the browser) █  
+  ┃  Proxy: HEXE's browser › Intercept on/off         Alt+T (in the browser) █  
+  ┃  Proxy: HEXE's browser › Recast this page         Alt+R (in the browser) █  
+  ┃  Proxy: HEXE's browser › Add host to scope        Alt+A (in the browser) █  
+  ┃  Proxy: HEXE's browser › Traffic                      t (in the browser) █  
+  ┃  Proxy: HEXE's browser › Held                         h (in the browser) █  
+  ┃  Proxy: HEXE's browser › Map                          m (in the browser) █  
+  ┃  Proxy: HEXE's browser › Findings                     f (in the browser) █  
+  ┃  Proxy: HEXE's browser › Signals                      s (in the browser) █  
+  ┃  Proxy: HEXE's browser › Jobs                         j (in the browser) █  
+  ┃  Proxy: HEXE's browser › Apprentice                   a (in the browser) █  
+  ┃  Proxy: HEXE's browser › Recast                       r (in the browser) █  
+  ┃  Proxy: HEXE's browser › Ritual                       i (in the browser) █  
+  ┃  Proxy: HEXE's browser › Intercept                    n (in the browser) █  
+  ┃  Proxy: HEXE's browser › Add to scope                 d (in the browser) │  
+  ┃  Proxy: HEXE's browser › Capture state…               p (in the browser) │  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛  
+                                                                                
+ Traffic › Command palette │ Intercept off                Enter run · Esc close

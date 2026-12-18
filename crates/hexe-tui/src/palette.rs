@@ -9,12 +9,17 @@
 //! row is never Quit. The matcher is a small dependency-free subsequence
 //! scorer.
 //!
-//! J1 polish (shell spec section 7, R13): a `Go to <Tool> (tool N)` row and
-//! a bare `Go to <Tool>` action are one row ([`Entry::also`]) carrying
+//! J1 polish (shell spec section 7, R13): a `Go to <Tool>` tab switch and
+//! another action titled `Go to <Tool>` are one row ([`Entry::also`]) carrying
 //! both actions' chords, and rows whose action has no binding in the
 //! chain the palette opened over ([`Palette::unbound_here`]: palette-only
 //! actions, and those bound in other contexts, drawn dimmed as `Ctrl+Space
 //! in Recast`) rank after the rows bound here within each group.
+//!
+//! ST3 (`semantic-tree.md` §7): over a view drawn from the semantic tree
+//! (Recast) the rows its focus path offers are grouped by node like the
+//! help overlay's: they read `Recast · Request: Title` and, with an empty
+//! query, lead deepest node first ([`Palette::nodes`]).
 
 use std::collections::BTreeSet;
 
@@ -89,17 +94,19 @@ fn keywords(action: &Action) -> &'static [&'static str] {
         | Action::SendResponseToScry => &["diff"],
         // C5 UX #2: the copy says "cast"; habit says "send".
         Action::RecastAutoContentLength => &["fix content-length on send"],
+        // K1: the words people look for.
+        Action::RecastMethodMenu => &["get post put patch delete head options verb"],
         _ => &[],
     }
 }
 
-/// Pairs of rows merged into one: a `Go to <Tool> (tool N)` switch and
-/// the action titled `Go to <Tool>`, as `(kept, merged)`.
-fn merged_pairs(all: &[Action]) -> Vec<(Action, Action)> {
+/// Pairs of rows merged into one: a `Go to <Tool>` tab switch and the
+/// other action titled `Go to <Tool>`, as `(kept, merged)`.
+pub(crate) fn merged_pairs(all: &[Action]) -> Vec<(Action, Action)> {
     all.iter()
         .filter(|a| matches!(a, Action::SelectTab(_)))
         .filter_map(|tab| {
-            let base = tab.title().split(" (tool ").next()?;
+            let base = tab.title();
             all.iter()
                 .find(|a| !matches!(a, Action::SelectTab(_)) && a.title() == base)
                 .map(|twin| (tab.clone(), twin.clone()))
@@ -156,6 +163,10 @@ pub struct Palette {
     /// hint, `suggests F5`, the reason a row cannot run). Their actions
     /// are among [`Palette::runtime`].
     pub commands: Vec<PaletteCmd>,
+    /// ST3: the focus path's node groups, deepest first: each title
+    /// (`Recast · Request`) and the action ids its rows are (the node's
+    /// own actions and its context's bindings, each id in one group).
+    pub nodes: Vec<(String, Vec<String>)>,
 }
 
 /// One plugin command row of the palette (PC3, `plugin-views.md` §12.2),
@@ -323,6 +334,22 @@ impl Palette {
         self
     }
 
+    /// Groups the focus path's rows by node (see [`Palette::nodes`]).
+    pub fn with_nodes(mut self, nodes: Vec<(String, Vec<String>)>) -> Self {
+        self.nodes = nodes;
+        self
+    }
+
+    /// The node group `action`'s row is in, by index, and its title.
+    fn node_of(&self, action: &Action) -> Option<(usize, &str)> {
+        let id = action.id();
+        self.nodes
+            .iter()
+            .enumerate()
+            .find(|(_, (_, ids))| ids.iter().any(|i| i == id))
+            .map(|(k, (title, _))| (k, title.as_str()))
+    }
+
     /// Adds rows that exist only now (see [`Palette::runtime`]).
     pub fn with_runtime(mut self, rows: Vec<(Action, String)>) -> Self {
         self.runtime = rows;
@@ -368,8 +395,15 @@ impl Palette {
             .filter(|(_, (a, _))| !merged.iter().any(|(_, twin)| twin == a))
             .filter(|(_, (a, _))| !is_recipe_add(a) || (self.recipe_adds && !empty))
             .filter_map(|(order, (action, own))| {
+                // ST3: a row of a focus-path node reads under the node.
+                let node = if own.is_none() && !action.is_navigation_primitive() {
+                    self.node_of(&action)
+                } else {
+                    None
+                };
                 let label = own
                     .or_else(|| self.titled(&action))
+                    .or_else(|| node.map(|(_, title)| format!("{title}: {}", action.title())))
                     .unwrap_or_else(|| row_label_in(&action, self.home));
                 // A keyword match ranks like a title match but highlights
                 // nothing (the word is not on the row).
@@ -384,8 +418,12 @@ impl Palette {
                         })
                         .min_by_key(|(s, _, t)| (*t, std::cmp::Reverse(*s)))?,
                 };
+                let nodes = u8::try_from(self.nodes.len()).unwrap_or(u8::MAX);
                 let group = if empty {
-                    empty_query_group(&action, self.home)
+                    match node {
+                        Some((k, _)) => u8::try_from(k).unwrap_or(u8::MAX),
+                        None => nodes.saturating_add(empty_query_group(&action, self.home)),
+                    }
                 } else {
                     u8::from(action.is_navigation_primitive())
                 };
@@ -518,6 +556,15 @@ impl Palette {
                     None => Outcome::Open,
                 }
             }
+            // A3: the list shows the rows that end at the selection, so
+            // its scroll bar moves the selection to the last row of the
+            // page asked for.
+            Action::ScrollTo { offset, view, .. } => {
+                let n = self.entries().len();
+                self.selected = offset
+                    .saturating_add(view.saturating_sub(1))
+                    .min(n.saturating_sub(1));
+            }
             Action::Scroll { at, dir } => {
                 if matches!(
                     at.target,
@@ -636,8 +683,8 @@ mod tests {
     fn empty_query_lists_every_action_with_navigation_last() {
         let p = Palette::new();
         let entries = p.entries();
-        // `Go to Recast` is merged into `Go to Recast (tool 3)` and
-        // `Go to Scanner` into `Go to Scanner (tool 6)` (M6): two merges.
+        // `Go to Recast` (recast.switch_to) is merged into the tab switch
+        // `Go to Recast` and `Go to Scanner` likewise (M6): two merges.
         // The recipe view's `Add step: …` rows need a query (TX-T8 U11).
         let adds = Action::all().iter().filter(|a| is_recipe_add(a)).count();
         assert!(adds > 50);

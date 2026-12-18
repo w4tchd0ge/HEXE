@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 1025
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -10,19 +11,19 @@ expression: app.screen()
    Apprentice       │ ▸ Server URL    • https://oast.acme.test           max 64 
    Scanner          │   Token           unset                                   
    Jobs             │   Timeout       • 30 s                              1–120 
-   Findings         │   Mode            [fast]  slow  careful            1 of 3 
-   Target           │   Allowed hosts • 3 items · a.example.test, b.exa…  edit… 
-   Wordlists        │   Labels        • 2 entries · env, team             edit… 
-   Startup          │   Verbose log     [ ] off                                 
-     Tutorial       │   Ratio           0.35                          0.00–1.00 
-   Logging          │                                                           
-   Keymap           │                                                           
- ── read-only ──    │                                                           
-   Editors          │                                                           
-     Tools          │                                                           
-     Actions        │                                                           
-     Project        │                                                           
-   Files            │ [plugins.acme-oast] server ────────────────── ◇ acme.oast 
- ── Plugins ──      │ ◇ Where the collaborator runs                             
- ▸ ◇ Acme OAST   •4 │ Default unset · [ Reset to unset ]                        
- Settings │ Intercept off       Enter edit · ^G go to · ^P palette · M-; menu
+   Findings        █│   Mode            [fast]  slow  careful            1 of 3 
+   Target          █│   Allowed hosts • 3 items · a.example.test, b.exa…  edit… 
+   Wordlists       █│   Labels        • 2 entries · env, team             edit… 
+   Startup         █│   Verbose log     [ ] off                                 
+     Tutorial      █│   Ratio           0.35                          0.00–1.00 
+   Logging         █│                                                           
+   Keymap          █│                                                           
+ ── read-only ──   █│                                                           
+   Editors         █│                                                           
+     Tools         █│                                                           
+     Actions       █│                                                           
+     Project       █│                                                           
+   Files           █│ [plugins.acme-oast] server ────────────────── ◇ acme.oast 
+ ── Plugins ──     █│ ◇ Where the collaborator runs                             
+ ▸ ◇ Acme OAST   •4█│ Default unset · [ Reset to unset ]                        
+ Settings │ Intercept off      Enter edit · Del reset · ^P palette · M-; menu

@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 221
+assertion_line: 309
 expression: app.screen()
 ---
-‹  Oracle  Canary  Extensions  Settings  Apprentice         
-┏ Sections │ ▸ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   Double-click      400 ms                       50–2000 ┃
-┃ ▸ Scroll lines    • 5 lines                        1–100 ┃
-┃   Hover highlight   [x] on                               ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃                                                          ┃
-┃ Lines scrolled per mouse-wheel notch · default 3         ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Mouse │ Intercept off   Right more · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Settings ▾ / filter…                                       
+━ Sections │ ▸ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Double-click      400 ms                         50–2000 
+ ▸ Scroll lines    • 5 lines                          1–100 
+   Hover highlight   [x] on                                 
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ Lines scrolled per mouse-wheel notch · default 3           
+ Settings › Mouse │ Intercept off     Right more · ^G go to

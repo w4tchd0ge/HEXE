@@ -51,8 +51,11 @@ mod card_render;
 pub(crate) mod cert_names;
 mod change;
 pub mod creds;
-pub mod graph;
+pub(crate) mod edit_command;
+pub(crate) mod edit_command_render;
 mod origins;
+pub(crate) mod remove;
+pub(crate) mod remove_form;
 mod render;
 pub mod run;
 pub mod scan;
@@ -70,7 +73,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use hexe_core::assets::ImportOutcome;
-use hexe_core::history::{HistoryId, HistoryRecord};
 use hexe_core::scope::{HostMatcher, PathMatcher, Protocol, Scope, ScopeRule};
 use hexe_core::sitemap::ScopeView;
 use ratatui::layout::{Position, Rect};
@@ -86,39 +88,31 @@ use self::scope::{
 use self::services::{text as svc_text, Services};
 use self::tree::Tree;
 pub(crate) use self::url_actions::plain_request;
+use super::proxy::columns;
 use super::proxy::filter::LineInput;
-use super::proxy::table::HistoryTable;
-use super::proxy::{self, columns, HistoryApi};
 use super::{
     Hint, PaneSet, PaneSpec, RenderCx, Split, ToolCx, ToolId, ToolView, HINT_FILTER, HINT_PIVOT,
     HINT_TO_RECAST,
 };
 use crate::action::{Action, MouseAt};
 use crate::dialog::{Dialog, DialogId, Questions};
-use crate::editor::{Editor, EditorOutcome};
 use crate::engine::actions::ActionsReply;
 use crate::engine::assets::AssetsReply;
 use crate::engine::scope_file::FileError;
 use crate::engine::{EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::Context;
-use crate::menu::{self, Entry, Item, Menu, MenuTarget};
+use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::recast::input::InputOutcome;
 use crate::tools::tab::TabId;
 use crate::tools::AppRequest;
 
-/// Site map view panes.
 /// The replay confirm's checkbox (L7): carry a same-origin session.
 /// The replay confirm's Logger line (gives way to the session line).
 const REPLAY_LOGGER: &str = "Responses show in Logger as tool:ffuf";
 /// (L7 UX review 2: say what leaves, not how it is picked.)
 const REPLAY_SESSION: &str = "Send my session (Cookie/Authorization) with each request";
-
-const TREE: usize = 0;
-const CONTENTS: usize = 1;
-const REQUEST: usize = 2;
-const RESPONSE: usize = 3;
 
 /// Scope view pane.
 const RULES: usize = 0;
@@ -130,19 +124,7 @@ const SVC_DETAIL: usize = 1;
 /// Credentials view pane (S6).
 const CREDS: usize = 0;
 
-/// Graph view pane (M9b).
-const GRAPH: usize = 0;
-/// A breadcrumb crumb in the Graph view (QA-1266): the hit `row` is the trail
-/// depth to return to (0 = the Hosts root list). A distinct pane id so a crumb
-/// click is told apart from a list-row click in the same view.
-const GRAPH_CRUMB: usize = 1;
-/// The Graph view's `N new ↓` badge (EG5, spec P6): a click scrolls to the
-/// first new row.
-const GRAPH_BADGE: usize = 2;
-
 /// Layout-note slots (editors use their pane index).
-const SLOT_TREE: usize = 10;
-const SLOT_CONTENTS: usize = 11;
 const SLOT_RULES: usize = 12;
 const SLOT_SVC_TREE: usize = 13;
 const SLOT_SVC_DETAIL: usize = 14;
@@ -151,8 +133,6 @@ const SLOT_CREDS: usize = 15;
 const SLOT_SVC_URLS: usize = 16;
 /// The Services view's whole body (the URL table's wide or narrow form).
 const SLOT_SVC_BODY: usize = 17;
-/// The Graph view's list area (M9b).
-const SLOT_GRAPH: usize = 18;
 /// Layout slot: the Map lens's surface tree rows (U8).
 const SLOT_SURF_ROWS: usize = 19;
 /// Layout slot: the frame was drawn under the lens shell (U8).
@@ -170,6 +150,8 @@ const EX_REQUEST: usize = 5;
 const EX_RESPONSE: usize = 6;
 /// Layout slot: the card's section lines (U9).
 const SLOT_CARD_ROWS: usize = 21;
+/// Layout slot: the typed Edit command's fields area (G2).
+const SLOT_EDIT_FIELDS: usize = 22;
 
 /// Toast when a host has no address and no validated name to copy.
 const NO_COPYABLE_NAME: &str = "No address or verified name to copy";
@@ -223,43 +205,8 @@ fn thousands(n: usize) -> String {
     out
 }
 
-/// Reason on item entries with nothing selected.
-const NO_ITEM: &str = "no item selected";
-/// Reason on row entries with no Contents row selected.
-const NO_ROW: &str = "no request selected";
 /// Reason on rule entries with no rule selected.
 const NO_RULE: &str = "no rule selected";
-
-const MAP_PANES: &[PaneSpec] = &[
-    PaneSpec {
-        title: "Site map",
-        context: Context::List,
-        empty: &[
-            "No hosts yet",
-            "Browse through {proxy.listener}",
-            "Hosts and paths appear here",
-        ],
-        hints: TREE_HINTS,
-    },
-    PaneSpec {
-        title: "Contents",
-        context: Context::List,
-        empty: &["No item selected", "Select a host or path in Site map"],
-        hints: CONTENTS_HINTS,
-    },
-    PaneSpec {
-        title: "Request",
-        context: Context::Editor,
-        empty: &["No request selected", "Select one in Contents"],
-        hints: ROW_HINTS,
-    },
-    PaneSpec {
-        title: "Response",
-        context: Context::Editor,
-        empty: &["No response selected", "Select one in Contents"],
-        hints: ROW_HINTS,
-    },
-];
 
 const SCOPE_PANES: &[PaneSpec] = &[PaneSpec {
     title: "Scope",
@@ -311,19 +258,6 @@ const CREDS_PANES: &[PaneSpec] = &[PaneSpec {
     hints: CREDS_HINTS,
 }];
 
-/// The Graph view pane (M9b): one scrollable list of the focused node's typed
-/// neighbours grouped by edge kind, with reverse-enrichment lines.
-const GRAPH_PANES: &[PaneSpec] = &[PaneSpec {
-    title: "Graph",
-    context: Context::List,
-    empty: &[
-        "No hosts yet — capture traffic first",
-        "Select a host in Services or a row in Proxy, then pivot",
-        "Pivot (.) anywhere → every sensible next action",
-    ],
-    hints: GRAPH_HINTS,
-}];
-
 /// The Map lens's surface panes (U8, `map.md` §4, §5).
 const SURFACE_PANES: &[PaneSpec] = &[
     PaneSpec {
@@ -372,6 +306,74 @@ const SURFACE_NARROW_HINTS: &[Hint] = &[
     Hint::new(Action::Target(TargetCmd::MapShowInTraffic), "traffic"),
     HINT_PIVOT,
     HINT_FILTER,
+];
+
+/// [`SURFACE_TREE_HINTS`] on a service whose results can make a finding
+/// (ST0.d, QA-2776: `M-f finding` after `r run`).
+const SURFACE_TREE_FINDING_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "open"),
+    Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
+    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    HINT_FINDING.lead(),
+    Hint::new(Action::Target(TargetCmd::MapShowInTraffic), "traffic"),
+    HINT_PIVOT,
+    HINT_FILTER,
+];
+
+/// [`SURFACE_NARROW_HINTS`] on a service whose results can make a finding
+/// (ST0.d).
+const SURFACE_NARROW_FINDING_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "open"),
+    Hint::new(Action::Target(TargetCmd::MapPeek), "peek").kept(),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    HINT_FINDING.lead(),
+    Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
+    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
+    Hint::new(Action::Target(TargetCmd::MapShowInTraffic), "traffic"),
+    HINT_PIVOT,
+    HINT_FILTER,
+];
+
+/// [`SURFACE_PEEK_HINTS`] on a service whose results can make a finding
+/// (ST0.d).
+const SURFACE_PEEK_FINDING_HINTS: &[Hint] = &[
+    Hint::new(Action::Target(TargetCmd::MapPeek), "close peek").kept(),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    HINT_FINDING.lead(),
+    Hint::new(Action::Confirm, "open"),
+];
+
+/// The tree's hints while an action runs on many services (ST0.d,
+/// QA-2776; L10 UX §15.32 #1): `stop batch` leads.
+const SURFACE_BATCH_HINTS: &[Hint] = &[
+    Hint::new(Action::Target(TargetCmd::ServicesBatchStop), "stop batch"),
+    Hint::new(Action::Confirm, "open"),
+    Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
+    Hint::new(Action::Target(TargetCmd::MapShowInTraffic), "traffic"),
+    HINT_PIVOT,
+    HINT_FILTER,
+];
+
+/// [`SURFACE_BATCH_HINTS`] under 100 cells (`v peek` kept, as the tree's).
+const SURFACE_BATCH_NARROW_HINTS: &[Hint] = &[
+    Hint::new(Action::Target(TargetCmd::ServicesBatchStop), "stop batch"),
+    Hint::new(Action::Confirm, "open"),
+    Hint::new(Action::Target(TargetCmd::MapPeek), "peek").kept(),
+    Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
+    HINT_FILTER,
+];
+
+/// [`SURFACE_BATCH_HINTS`] while the peek is open (`v close peek` kept).
+const SURFACE_BATCH_PEEK_HINTS: &[Hint] = &[
+    Hint::new(Action::Target(TargetCmd::ServicesBatchStop), "stop batch"),
+    Hint::new(Action::Target(TargetCmd::MapPeek), "close peek").kept(),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    Hint::new(Action::Confirm, "open"),
 ];
 
 /// The surface tree's hints while its peek is open (`v close peek` kept,
@@ -517,12 +519,6 @@ const SURFACE_EXCHANGE_HINTS: &[Hint] = &[
     Hint::new(Action::SendToRitual, "ritual"),
 ];
 
-const GRAPH_HINTS: &[Hint] = &[
-    Hint::new(Action::Confirm, "focus"),
-    Hint::new(Action::PivotOpen, "pivot"),
-    Hint::new(Action::Cancel, "back"),
-];
-
 const CREDS_HINTS: &[Hint] = &[
     Hint::new(Action::Target(TargetCmd::CredAdd), "add"),
     Hint::new(Action::Target(TargetCmd::CredEdit), "edit"),
@@ -616,27 +612,6 @@ const HTTP_SERVICE_FINDING_HINTS: &[Hint] = &[
 /// `u undo`, offered while the undo stack is not empty.
 const HINT_UNDO: Hint = Hint::new(Action::Target(TargetCmd::UndoScope), "undo");
 
-const TREE_HINTS: &[Hint] = &[
-    HINT_FILTER,
-    Hint::new(Action::Target(TargetCmd::Include), "include"),
-    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
-];
-
-const TREE_UNDO_HINTS: &[Hint] = &[
-    HINT_FILTER,
-    Hint::new(Action::Target(TargetCmd::Include), "include"),
-    HINT_UNDO,
-    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
-];
-
-const CONTENTS_HINTS: &[Hint] = &[
-    HINT_FILTER,
-    HINT_TO_RECAST,
-    Hint::new(Action::SendToRitual, "Ritual"),
-];
-
-const ROW_HINTS: &[Hint] = &[HINT_TO_RECAST, Hint::new(Action::SendToRitual, "Ritual")];
-
 const RULE_HINTS: &[Hint] = &[
     Hint::new(Action::Target(TargetCmd::RuleAddInclude), "include"),
     Hint::new(Action::Target(TargetCmd::RuleAddExclude), "exclude"),
@@ -711,10 +686,14 @@ enum Modal {
     Cred(Box<creds::CredForm>),
     /// Edit a run's arguments (L5 "Edit command…").
     Args(Box<args::ArgsEditor>),
+    /// Edit a run's command with typed fields (playtest G2).
+    Edit(Box<edit_command::EditCommand>),
     /// Scan with nmap (L9).
     Scan(Box<scan::ScanForm>),
     /// "Add which origins as services?" (L8, more than one origin).
     Origins(Box<origins::OriginAsk>),
+    /// "Remove…" on the Map (playtest J2).
+    Remove(Box<remove_form::RemoveForm>),
 }
 
 /// What a confirmation dialog is about.
@@ -734,6 +713,9 @@ enum Pending {
     /// Add this host (named elsewhere: HEXE's browser's refused list) as the
     /// first enabled include rule.
     StartScopeHost(String),
+    /// HEXE's browser asks to add this host (and its subdomains): the
+    /// answer goes back on the ask's `decided` (BX4).
+    FromBrowser(Box<crate::engine::bridge::ScopeAsk>),
     /// Add a Services host's addresses as the first enabled include rules
     /// (with its tool name as chosen).
     StartHostScope(hexe_core::assets::HostId, NameChoice),
@@ -745,6 +727,8 @@ enum Pending {
     Origin,
     /// `Already imported · ffuf.json`: Import again (L8 UX review 4).
     ImportAgain(String),
+    /// Remove this from the Map (playtest J1).
+    MapRemove(Box<remove::RemovePlan>),
     /// The hosts-file preview (QA-2914): `Copy` copies this line, the
     /// one the dialog listed, or (`command`) the command that adds it.
     HostsCopy {
@@ -753,6 +737,66 @@ enum Pending {
         /// The command, not the bare line.
         command: bool,
     },
+}
+
+/// The include rules for a host HEXE's browser names (G2, D9): `Exact`,
+/// plus `*.host` with `subdomains` (a wildcard alone leaves the apex out).
+fn browser_rules(
+    host: &str,
+    subdomains: bool,
+) -> Result<Vec<ScopeRule>, hexe_core::scope::ScopeError> {
+    let mut rules = vec![ScopeRule {
+        host: HostMatcher::literal(host)?,
+        ..ScopeRule::default()
+    }];
+    if subdomains {
+        rules.push(ScopeRule {
+            host: format!("*.{host}").parse()?,
+            ..ScopeRule::default()
+        });
+    }
+    Ok(rules)
+}
+
+/// How a browser's ask names what it adds: `shop.example`, or
+/// `shop.example and its subdomains` (the host cleaned for display).
+fn browser_what(host: &str, subdomains: bool) -> String {
+    let host = columns::clean(host);
+    if subdomains {
+        format!("{host} and its subdomains")
+    } else {
+        host
+    }
+}
+
+/// [`browser_what`] for the dialog, at most `max` cells: the host is cut,
+/// never the fixed words, and the cut keeps its tail labels (the domain
+/// that owns it), so `target-corp.com.qqqq….attacker.net` still reads as
+/// attacker.net and `and its subdomains` always shows (BX4 review).
+fn browser_what_fit(host: &str, subdomains: bool, max: usize) -> String {
+    const SUFFIX: &str = " and its subdomains";
+    let host = columns::clean(host);
+    let room = if subdomains {
+        max.saturating_sub(SUFFIX.len())
+    } else {
+        max
+    };
+    let chars: Vec<char> = host.chars().collect();
+    let host = if chars.len() <= room || room < 12 {
+        host
+    } else {
+        // A short head, then as much of the tail as fits.
+        let head = 6;
+        let tail = room - head - 1;
+        let h: String = chars[..head].iter().collect();
+        let t: String = chars[chars.len() - tail..].iter().collect();
+        format!("{h}…{t}")
+    };
+    if subdomains {
+        format!("{host}{SUFFIX}")
+    } else {
+        host
+    }
 }
 
 /// What `a` does with a host's PTR or certificate tool name (M1).
@@ -766,30 +810,13 @@ enum NameChoice {
     AddressOnly,
 }
 
-/// The loaded message pair of the selected Contents row.
-struct Loaded {
-    record: Box<HistoryRecord>,
-    request: Editor,
-    response: Option<Editor>,
-}
-
-impl std::fmt::Debug for Loaded {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Loaded")
-            .field("id", &self.record.summary.id)
-            .finish_non_exhaustive()
-    }
-}
-
 /// The Target tool.
 #[derive(Debug)]
 pub struct Target {
     view: View,
-    map_panes: PaneSet,
     scope_panes: PaneSet,
     services_panes: PaneSet,
     creds_panes: PaneSet,
-    graph_panes: PaneSet,
     /// The Map lens's surface panes (U8): tree, card.
     surface_panes: PaneSet,
     /// The Map lens's surface tree (U8): under the lens shell it stands in
@@ -803,8 +830,19 @@ pub struct Target {
     /// An engine was at hand once: the Map's rows are built off the UI
     /// thread from then on (QA-2201).
     engine_seen: bool,
-    /// The last frame was drawn under the lens shell.
-    lens: bool,
+    /// The last frame showed a card still to be asked for (it went stale
+    /// while hidden: the rows build before the Map is first drawn): the
+    /// next tick asks (ST0.c).
+    card_kick: bool,
+    /// The node the last kick was for: one kick per node, so a card that
+    /// cannot be asked for (no engine, a refused read) does not keep a
+    /// tick due every frame.
+    card_kicked: Option<hexe_core::graph::view::EntityRef>,
+    /// A frame has drawn this tab (sticky). Until then live traffic does
+    /// not rebuild the Map's rows: each build shares the site map, and a
+    /// hidden Map rebuilt on every row kept the rows arriving out of it
+    /// (ST0.c; the old `lens` flag held the same until the first draw).
+    drawn: bool,
     /// A pivot's node waiting for the Map's tree to be built (UA2, MENU-01):
     /// selected once the rows land; `true` also opens its Run ▸.
     pending_node: Option<surface_ops::PendingNode>,
@@ -816,6 +854,9 @@ pub struct Target {
     /// open on whatever row is selected instead. Cleared by that Run or the
     /// next frame.
     pivot_missed: bool,
+    /// BX3: the host HEXE's browser asked the Map to show, until it is
+    /// placed or found missing (a miss toasts `… not mapped yet`).
+    pub(super) from_browser: Option<String>,
     /// The terminal's width level, as the app last drew it.
     level: crate::shell::levels::Level,
     /// The service whose `Run ▸` rows the last menu showed (QA-2206): a
@@ -827,8 +868,17 @@ pub struct Target {
     /// the Map lens reads them only when asked, so the first use asks
     /// and finishes when they land).
     hosts_pending: Option<cert_names::HostsPending>,
-    /// The entity-graph view's state (M9b).
-    graph: graph::GraphView,
+    /// A Map removal the engine is working on, and what it names
+    /// (playtest J1).
+    removing: Option<(RequestId, String)>,
+    /// A restore of the last removal in flight.
+    restoring: Option<RequestId>,
+    /// The stored removals asked for (their list opens on the answer).
+    listing_removals: Option<RequestId>,
+    /// A lift of stored removals in flight.
+    lifting: Option<RequestId>,
+    /// A removal of this session can still be restored.
+    can_restore: bool,
     /// The Credentials view (S6).
     creds: creds::CredsView,
     tree: Tree,
@@ -847,10 +897,6 @@ pub struct Target {
     filter: Option<LineInput>,
     /// The filter text when the field opened (Esc restores it).
     filter_before: String,
-    contents: HistoryTable,
-    loaded: Option<Loaded>,
-    load: Option<(RequestId, HistoryId)>,
-    load_error: Option<(HistoryId, String)>,
     rules: RulesView,
     modal: Option<Modal>,
     /// Remove and start-scope confirmations not answered yet, by dialog id.
@@ -865,7 +911,6 @@ pub struct Target {
     undo: Vec<Scope>,
     /// Row areas of the last frame (keyboard menus open there).
     tree_area: Option<Rect>,
-    contents_area: Option<Rect>,
     rules_area: Option<Rect>,
     services_area: Option<Rect>,
     creds_area: Option<Rect>,
@@ -885,24 +930,29 @@ impl Default for Target {
     fn default() -> Self {
         Self {
             view: View::SiteMap,
-            map_panes: PaneSet::new(MAP_PANES, Split::Cols(&[40, 60])),
             scope_panes: PaneSet::new(SCOPE_PANES, Split::Rows(&[100])),
             services_panes: PaneSet::new(SERVICES_PANES, Split::Cols(&[55, 45])),
             creds_panes: PaneSet::new(CREDS_PANES, Split::Rows(&[100])),
-            graph_panes: PaneSet::new(GRAPH_PANES, Split::Rows(&[100])),
             surface_panes: PaneSet::new(SURFACE_PANES, Split::Cols(&[50, 50])),
             surface: surface::Surface::default(),
             card: card::CardState::default(),
             surface_pct: None,
             engine_seen: false,
-            lens: false,
+            card_kick: false,
+            card_kicked: None,
+            drawn: false,
             pending_node: None,
             just_placed: false,
             pivot_missed: false,
+            from_browser: None,
             level: crate::shell::levels::Level::default(),
             run_menu_for: None,
             hosts_pending: None,
-            graph: graph::GraphView::default(),
+            removing: None,
+            restoring: None,
+            listing_removals: None,
+            lifting: None,
+            can_restore: false,
             creds: creds::CredsView::default(),
             tree: Tree::default(),
             services: Services::default(),
@@ -912,10 +962,6 @@ impl Default for Target {
             wordlist_for: None,
             filter: None,
             filter_before: String::new(),
-            contents: HistoryTable::default(),
-            loaded: None,
-            load: None,
-            load_error: None,
             rules: RulesView::default(),
             modal: None,
             pending: Questions::default(),
@@ -923,7 +969,6 @@ impl Default for Target {
             project_gone: false,
             undo: Vec::new(),
             tree_area: None,
-            contents_area: None,
             rules_area: None,
             services_area: None,
             creds_area: None,
@@ -986,12 +1031,6 @@ impl Target {
         Some((kind, i, kind.list(self.scope()).get(i)?))
     }
 
-    /// The loaded record of the selected Contents row.
-    fn selected_record(&self) -> Option<&Loaded> {
-        let id = self.contents.selected_id()?;
-        self.loaded.as_ref().filter(|l| l.record.summary.id == id)
-    }
-
     // ---- syncing ---------------------------------------------------------
 
     /// The actions or `[wordlists]` changed (config reload): the Run rows
@@ -1003,60 +1042,29 @@ impl Target {
         }
     }
 
-    /// Points Contents at the selected item and loads the selected row.
-    fn sync(&mut self, api: Option<&dyn TargetApi>, now: Instant) {
+    /// Asks for what the selection shows: its Run rows, the pinned
+    /// service's results, the Map's extras and card.
+    fn sync(&mut self, api: Option<&dyn TargetApi>, _now: Instant) {
         if let (Some(h), Some(s)) = self.services.selection() {
             self.run.want(h, s, api);
         }
-        // U8: the Map lens's tree reads no Contents table (the card does,
-        // in U9); its extras are asked for once it shows.
+        // U8: the Map's extras are asked for once it shows, and its card;
+        // ST0.d: on a service row its results and observations too (the
+        // `finding` hint and the `Show discovered URLs` row read them; a
+        // path row leaves them to its `r` menu, as before).
         if self.surface_on() {
             self.surface.want_extras(api);
             self.card_sync(api);
+            if self
+                .surface
+                .selected_row()
+                .is_some_and(|r| matches!(r.kind, surface::RowKind::Service(..)))
+            {
+                self.services.sync_selected(api);
+            }
             return;
         }
         self.services.sync(api);
-        let want = self.tree.node_filter();
-        if self.contents.node() != want.as_ref() {
-            self.contents.set_node(want, now);
-        }
-        let Some(api) = api else { return };
-        let Some(want) = self.contents.selected_id() else {
-            return;
-        };
-        if self.contents.node().is_none() || self.load.is_some() {
-            return;
-        }
-        if self.loaded.as_ref().map(|l| l.record.summary.id) == Some(want)
-            || self.load_error.as_ref().is_some_and(|(id, _)| *id == want)
-        {
-            return;
-        }
-        self.load_error = None;
-        self.load = Some((HistoryApi::load(api, want), want));
-    }
-
-    fn on_record(
-        &mut self,
-        request: RequestId,
-        result: &Result<Option<Box<HistoryRecord>>, String>,
-    ) {
-        let Some((id, hid)) = self.load else { return };
-        if id != request {
-            return;
-        }
-        self.load = None;
-        match result {
-            Ok(Some(rec)) => {
-                self.loaded = Some(Loaded {
-                    request: proxy::viewer(&rec.request),
-                    response: rec.response.as_ref().map(proxy::viewer),
-                    record: rec.clone(),
-                });
-            }
-            Ok(None) => self.load_error = Some((hid, "This item was deleted".into())),
-            Err(e) => self.load_error = Some((hid, e.clone())),
-        }
     }
 
     /// Engine notices, with `api` for follow-ups (the engine, or a fake).
@@ -1088,7 +1096,6 @@ impl Target {
         if cx.engine().is_some() {
             self.engine_seen = true;
         }
-        let hist = api.map(|a| a as &dyn HistoryApi);
         if matches!(notice, EngineNotice::ProjectGone(_)) {
             self.project_gone = true;
         }
@@ -1114,43 +1121,18 @@ impl Target {
             return;
         }
         match notice {
-            EngineNotice::HistoryAdded { summary, total } => {
+            EngineNotice::HistoryAdded { summary, .. } => {
                 self.tree.on_added_with(summary, now, api);
-                if self.contents.node().is_some() {
-                    self.contents.on_added(summary, *total, now, hist);
-                }
             }
             // CQ-5: a pending row got its end. Its path is in the tree
             // since it appeared, counted without a response; the end
             // changes the counts on every node above it (status class,
             // MIME, 404, static), so the map is built again (QA-CQ4-6; one
-            // rebuild at a time, further ends fold into the next). The
-            // contents row changes in place and the exchange shown for it
-            // is read again.
-            EngineNotice::HistoryUpdated { summary } => {
+            // rebuild at a time, further ends fold into the next).
+            EngineNotice::HistoryUpdated { .. }
+            | EngineNotice::HistoryChanged { .. }
+            | EngineNotice::Resync(_) => {
                 self.tree.request_rebuild(api);
-                if self.contents.node().is_some() {
-                    self.contents.on_updated(summary, now, hist);
-                }
-                if self
-                    .loaded
-                    .as_ref()
-                    .is_some_and(|l| l.record.summary.id == summary.id)
-                {
-                    self.loaded = None;
-                }
-            }
-            EngineNotice::HistoryChanged { total } => {
-                self.tree.request_rebuild(api);
-                if self.contents.node().is_some() {
-                    self.contents.on_changed(*total, hist);
-                }
-            }
-            EngineNotice::Resync(snap) => {
-                self.tree.request_rebuild(api);
-                if self.contents.node().is_some() {
-                    self.contents.on_changed(snap.history, hist);
-                }
             }
             EngineNotice::Sitemap { request, result } => {
                 self.tree.on_map(*request, result, api, now);
@@ -1173,21 +1155,9 @@ impl Target {
             EngineNotice::ScopeExported { request, result } => {
                 self.on_exported(*request, result, cx);
             }
-            EngineNotice::HistoryPage {
-                request,
-                result,
-                tally,
-            } => self
-                .contents
-                .on_page(*request, result, tally.as_ref(), hist),
-            EngineNotice::HistoryCount { request, result } => {
-                self.contents.on_count(*request, result, hist);
-            }
             EngineNotice::HistoryRecord { request, result } => {
-                // U9: the card's preview record first.
-                if !self.card.on_record(*request, result) {
-                    self.on_record(*request, result);
-                }
+                // U9: the card's preview record.
+                self.card.on_record(*request, result);
             }
             EngineNotice::Assets { request, result } => {
                 self.on_assets(*request, result, api, cx);
@@ -1216,6 +1186,8 @@ impl Target {
                         self.on_wordlist_checked(*request, result, cx);
                     }
                     self.run.on_reply(*request, result, api, cx);
+                    // F3: `Run again from here…` opens the editor first.
+                    self.open_run_edit();
                 }
             }
             EngineNotice::Jobs { request, result } => {
@@ -1226,6 +1198,9 @@ impl Target {
             }
             // L10 (QA-471): a batch whose job ends were missed re-reads them.
             EngineNotice::JobsResync => self.batch.on_jobs_resync(api),
+            // QA-2979: a tool check the card was answered without ended:
+            // its action rows are read again.
+            EngineNotice::ToolsChecked => self.card_invalidate(),
             EngineNotice::Creds { request, result } => self.on_creds(*request, result, cx),
             // A finished job may have filed URLs or a TLS result (S5).
             EngineNotice::JobChanged(job) => {
@@ -1236,6 +1211,13 @@ impl Target {
                 }
                 if let Some(s) = job.service_id {
                     self.services.invalidate_results(s);
+                }
+                // Playtest F4: a job that filed hosts or services into the
+                // Map (from anywhere) reloads them, as an nmap import does.
+                if let (Some(a), Some(f)) = (api, job.import.as_ref().and_then(|i| i.filed())) {
+                    if f.hosts_new + f.services_new + f.names > 0 {
+                        self.services.request_load(a);
+                    }
                 }
                 // QA-2220: its output may have filed URLs (asked at once
                 // under the Map, else when it shows).
@@ -1250,9 +1232,7 @@ impl Target {
             // ids and says whether the answer was its: the Map card first,
             // then the Graph view (focus, roots, its facts card).
             EngineNotice::Entity { request, result } => {
-                if !self.card_on_entity(*request, result, api, now, cx.held()) {
-                    self.graph.on_entity(*request, result, cx);
-                }
+                self.card_on_entity(*request, result, api, now, cx.held());
                 return;
             }
             // EG5 (P6): the world changed; the card and the Graph view
@@ -1261,8 +1241,6 @@ impl Target {
                 if let Some(n) = crate::tools::live::GraphNotice::of(notice) {
                     self.card_graph_changed(n, now);
                 }
-                let visible = self.view == View::Graph && !self.lens;
-                self.graph.on_graph_changed(notice, visible, cx);
                 return;
             }
             _ => return,
@@ -1270,7 +1248,7 @@ impl Target {
         self.services.set_scope(self.tree.view().scope());
         if self.surface_on() {
             self.surface_notice(notice, api, cx);
-        } else if self.lens && matches!(notice, EngineNotice::ScopeChanged) {
+        } else if matches!(notice, EngineNotice::ScopeChanged) {
             // F-KB-04 (ux-loop iter 2): a rule removed in the Scope view
             // rebuilds the surface's marks once it shows again (the card
             // kept `host · in scope` after the last rule went).
@@ -1303,6 +1281,10 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        // Playtest J1: a Map removal or its restore.
+        if self.on_removed(request, result, api, cx) {
+            return;
+        }
         // L8: a Tab completion of the import prompt.
         if let Some(Modal::Path(p)) = self.modal.as_mut() {
             if p.completing == Some(request) {
@@ -1693,12 +1675,12 @@ impl Target {
         start: (TargetCmd, Pending),
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
-    ) {
+    ) -> bool {
         let mut scope = self.current_scope(api);
         if kind == RuleKind::Include && scope.is_empty() && !confirmed {
             if api.is_none() {
                 cx.toast("The engine is still starting · try again", ToastLevel::Info);
-                return;
+                return false;
             }
             let (cmd, pending) = start;
             let dialog = Dialog::affirm(
@@ -1715,7 +1697,7 @@ impl Target {
             );
             self.pending.ask(&dialog, pending);
             cx.request(AppRequest::Confirm(Box::new(dialog)));
-            return;
+            return false;
         }
         let list = kind.list_mut(&mut scope);
         for rule in rules {
@@ -1724,13 +1706,15 @@ impl Target {
                 None => list.push(rule),
             }
         }
-        if self.commit(scope, api, cx) {
-            let change = match kind {
-                RuleKind::Include => Change::Added(what),
-                RuleKind::Exclude => Change::Excluded(what),
-            };
-            change.toast(cx);
+        if !self.commit(scope, api, cx) {
+            return false;
         }
+        let change = match kind {
+            RuleKind::Include => Change::Added(what),
+            RuleKind::Exclude => Change::Excluded(what),
+        };
+        change.toast(cx);
+        true
     }
 
     /// Adds `host` (taken literally, host-wide) as an include through the
@@ -1776,6 +1760,102 @@ impl Target {
             api,
             cx,
         );
+    }
+
+    /// G2 (BX4): HEXE's browser asks to include `ask.host` (with
+    /// `ask.subdomains`, also `*.host`). Unlike [`Self::include_host`] this
+    /// **always** asks: the browser is not the operator's hand in HEXE. The
+    /// ask is answered at once (on screen, already in, excluded, not a
+    /// rule); the operator's decision follows on `ask.decided`.
+    pub fn ask_from_browser(
+        &mut self,
+        ask: crate::engine::bridge::ScopeAsk,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
+        use crate::engine::bridge::ScopeAnswer;
+        use hexe_core::scope::ScopeStatus;
+        let Ok(rules) = browser_rules(&ask.host, ask.subdomains) else {
+            ask.reply.send(ScopeAnswer::NotARule);
+            return;
+        };
+        if api.is_none() {
+            ask.reply.send(ScopeAnswer::Busy);
+            return;
+        }
+        let scope = self.current_scope(api);
+        // With subdomains, in scope means the wildcard is there too.
+        let wildcard_in = rules.get(1).is_none_or(|w| {
+            scope
+                .include
+                .iter()
+                .any(|r| r.enabled && same_matcher(r, w))
+        });
+        match scope.host_status(&ask.host) {
+            ScopeStatus::Excluded => {
+                ask.reply.send(ScopeAnswer::Excluded);
+                return;
+            }
+            ScopeStatus::InScope if wildcard_in => {
+                ask.reply.send(ScopeAnswer::AlreadyIn);
+                return;
+            }
+            _ => {}
+        }
+        let what = browser_what_fit(&ask.host, ask.subdomains, 44);
+        let effect = if scope.is_empty() {
+            "Only it will be in scope · tools run there unasked"
+        } else {
+            "Intercept and the scope filters follow it at once"
+        };
+        let mut dialog = Dialog::confirm(
+            ToolId::Target,
+            "Add to scope?",
+            vec![
+                "HEXE's browser asks to add".to_owned(),
+                what,
+                effect.to_owned(),
+            ],
+            "Tab, Enter adds it · Esc cancels".to_owned(),
+            "Add to scope",
+            false,
+        );
+        // It arrives on its own: a key meant for HEXE cannot answer it.
+        dialog.accelerators = false;
+        dialog.grace = crate::tools::ritual::SCOPE_GRACE;
+        // Cancel is the default: an Enter meant for a field in HEXE, even
+        // after the grace, must not widen scope (BX4 review).
+        dialog.selected = crate::dialog::Button::Cancel;
+        self.pending
+            .ask(&dialog, Pending::FromBrowser(Box::new(ask.clone())));
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
+        ask.reply.send(ScopeAnswer::Asking);
+    }
+
+    /// The operator said yes to HEXE's browser: the rules go in (undoable,
+    /// the usual toast). True when the scope changed.
+    fn include_from_browser(
+        &mut self,
+        ask: &crate::engine::bridge::ScopeAsk,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) -> bool {
+        let Ok(rules) = browser_rules(&ask.host, ask.subdomains) else {
+            return false;
+        };
+        let what = browser_what(&ask.host, ask.subdomains);
+        self.add_rules(
+            RuleKind::Include,
+            rules,
+            &what,
+            true,
+            (
+                TargetCmd::IncludeHost,
+                Pending::StartScopeHost(ask.host.clone()),
+            ),
+            api,
+            cx,
+        )
     }
 
     /// Add host to scope / Exclude host from scope in Services: the
@@ -2315,6 +2395,11 @@ impl Target {
     // ---- actions ---------------------------------------------------------
 
     fn handle_modal(&mut self, action: &Action, api: Option<&dyn TargetApi>, cx: &mut ToolCx) {
+        // Playtest J2: the "Remove…" form takes its own clicks and keys.
+        if matches!(self.modal, Some(Modal::Remove(_))) {
+            self.remove_form_action(action, api, cx);
+            return;
+        }
         // Mouse: a field click focuses it; buttons send Confirm / Cancel.
         if let Action::Target(TargetCmd::FormField(n)) = action {
             if let Some(Modal::Rule(f)) = self.modal.as_mut() {
@@ -2398,6 +2483,72 @@ impl Target {
                     }
                 }
             }
+            // H2: the typed Edit command of a "Scan with nmap…" confirm.
+            Modal::Edit(dialog) if dialog.form_run().is_some() => {
+                let outcome = dialog.handle(action);
+                let args = match outcome {
+                    edit_command::Outcome::Open => return,
+                    edit_command::Outcome::Menu(i) => {
+                        let m = dialog.choices_menu(i);
+                        cx.request(AppRequest::OpenOverlay(Box::new(
+                            crate::app::Overlay::Menu(m),
+                        )));
+                        return;
+                    }
+                    edit_command::Outcome::Cancel => {
+                        self.modal = None;
+                        let start = self.scans.resume(cx);
+                        self.scan_started(start, cx);
+                        return;
+                    }
+                    edit_command::Outcome::Reset | edit_command::Outcome::Save(None, _) => None,
+                    edit_command::Outcome::Once(args, _)
+                    | edit_command::Outcome::Save(Some(args), _) => Some(args),
+                };
+                let literal = match (args, dialog.form_run()) {
+                    (Some(args), Some(run)) => match run.options_for(&args) {
+                        Ok(opts) => opts.args,
+                        Err(why) => {
+                            cx.toast(format!("Not changed · {}", why.message), ToastLevel::Warn);
+                            return;
+                        }
+                    },
+                    _ => None,
+                };
+                self.modal = None;
+                let start = self.scans.edited(literal, cx);
+                self.scan_started(start, cx);
+            }
+            Modal::Edit(dialog) => match dialog.handle(action) {
+                edit_command::Outcome::Open => {}
+                edit_command::Outcome::Cancel => {
+                    self.modal = None;
+                    self.run.resume(cx);
+                }
+                edit_command::Outcome::Reset => {
+                    // F3: the folder typed stays (Reset is the command's).
+                    self.run.set_from(dialog.path_value());
+                    self.modal = None;
+                    self.run.apply_edit(None, api, cx);
+                }
+                edit_command::Outcome::Save(args, wordlist) => {
+                    self.run.set_from(dialog.path_value());
+                    self.modal = None;
+                    self.run.apply_edit_with(args, wordlist, false, api, cx);
+                }
+                edit_command::Outcome::Once(args, wordlist) => {
+                    self.run.set_from(dialog.path_value());
+                    self.modal = None;
+                    self.run
+                        .apply_edit_with(Some(args), wordlist, true, api, cx);
+                }
+                edit_command::Outcome::Menu(i) => {
+                    let m = dialog.choices_menu(i);
+                    cx.request(AppRequest::OpenOverlay(Box::new(
+                        crate::app::Overlay::Menu(m),
+                    )));
+                }
+            },
             Modal::Origins(ask) => {
                 let outcome = ask.handle(action);
                 if outcome != origins::ListOutcome::Open {
@@ -2409,6 +2560,8 @@ impl Target {
                     }
                 }
             }
+            // Handled above.
+            Modal::Remove(_) => {}
             Modal::Scan(form) => match form.handle(action) {
                 scan::FormOutcome::Open => {}
                 scan::FormOutcome::Cancel => {
@@ -2492,7 +2645,6 @@ impl Target {
             _ => {}
         }
         self.services.close_field(true);
-        let hist = api.map(|a| a as &dyn HistoryApi);
         let map_view = !cmd.wants_scope_view()
             && !matches!(
                 cmd,
@@ -2504,6 +2656,11 @@ impl Target {
             );
         if map_view && self.view != View::SiteMap {
             self.view = View::SiteMap;
+            // ST0.c: a Map command from Scope or Credentials acts on the
+            // Map it now shows.
+            if self.surface_on() && self.surface_command(cmd, api, cx) {
+                return;
+            }
         }
         match cmd {
             TargetCmd::ShowSiteMap => self.close_filter(true),
@@ -2515,21 +2672,13 @@ impl Target {
             TargetCmd::ShowGraph => {
                 self.close_filter(true);
                 self.view = View::Graph;
-                self.graph_panes.set_focus(GRAPH);
-                self.graph.show(cx);
             }
-            TargetCmd::Expand => self.tree.expand(),
-            TargetCmd::Collapse => self.tree.collapse(),
-            TargetCmd::ExpandAll => match self.tree.expand_all() {
-                (0, _) => cx.toast("Nothing to expand", ToastLevel::Info),
-                (n, true) => cx.toast(format!("Expanded the first {n} items"), ToastLevel::Info),
-                _ => {}
-            },
-            TargetCmd::CollapseAll => self.tree.collapse_all(),
-            TargetCmd::ToggleRow(i) => {
-                self.map_panes.set_focus(TREE);
-                self.tree.toggle(usize::try_from(i).unwrap_or(usize::MAX));
-            }
+            // The Map's own (`surface_command`); nothing off the Map.
+            TargetCmd::Expand
+            | TargetCmd::Collapse
+            | TargetCmd::ExpandAll
+            | TargetCmd::CollapseAll
+            | TargetCmd::ToggleRow(_) => {}
             TargetCmd::Filter(t) => {
                 if t == TreeToggle::Clear {
                     self.filter_before.clear();
@@ -2552,10 +2701,6 @@ impl Target {
             TargetCmd::ExcludeHost => self.scope_item(RuleKind::Exclude, true, false, api, cx),
             TargetCmd::RemoveFromScope => self.remove_item(api, cx),
             TargetCmd::UndoScope => self.undo_scope(api, cx),
-            TargetCmd::ShowPane(n) => {
-                self.close_filter(true);
-                self.map_panes.set_focus(usize::from(n));
-            }
             TargetCmd::RuleToggleAt(i) => {
                 self.view = View::Scope;
                 self.rules.selected = usize::try_from(i).ok();
@@ -2581,11 +2726,6 @@ impl Target {
             TargetCmd::Rebuild => {
                 self.tree.request_rebuild(api);
                 cx.toast("Rebuilding the site map", ToastLevel::Info);
-            }
-            TargetCmd::SortBy(c) => {
-                if !self.contents.sort_by(c, hist) {
-                    cx.toast(format!("{} is not sortable", c.header()), ToastLevel::Info);
-                }
             }
             TargetCmd::FormField(_) => {}
             // Handled by `services_command` above.
@@ -2630,6 +2770,20 @@ impl Target {
             | TargetCmd::ServicesBatchStop => {}
             // The open scan form's own (`handle_modal`); nothing without it.
             TargetCmd::ScanProfile(_) => {}
+            // The open Edit command's own (`handle_modal`); nothing without it.
+            TargetCmd::EditApply
+            | TargetCmd::EditOnce
+            | TargetCmd::EditResetField
+            | TargetCmd::EditResetAll
+            | TargetCmd::EditNextGroup
+            | TargetCmd::EditPrevGroup
+            | TargetCmd::EditFoldGroup
+            | TargetCmd::EditFocusRaw
+            | TargetCmd::EditCancel
+            | TargetCmd::EditClick(_)
+            | TargetCmd::EditFoldAt(_)
+            | TargetCmd::EditResetAt(_)
+            | TargetCmd::EditPick(_) => {}
             // Handled before the site map's routing above.
             TargetCmd::RunAction
             | TargetCmd::RunEntry(_)
@@ -2645,7 +2799,7 @@ impl Target {
             | TargetCmd::CredTest
             | TargetCmd::CredRecheck => {}
             // U8: the Map lens's own (`surface_command` above); nothing
-            // under the classic shell.
+            // off the Map.
             TargetCmd::MapPeek
             | TargetCmd::MapFocusCard
             | TargetCmd::MapScrollTo(_)
@@ -2655,6 +2809,12 @@ impl Target {
             | TargetCmd::MapRevealValue
             | TargetCmd::MapRevealAt(_)
             | TargetCmd::MapCopyCertName
+            | TargetCmd::MapFindSubdomains
+            | TargetCmd::MapRemove
+            | TargetCmd::MapRestore
+            | TargetCmd::MapRemoveMatching
+            | TargetCmd::MapRestoreRemoved
+            | TargetCmd::MapLiftRemoval(_)
             | TargetCmd::MapCardRetry => {}
             TargetCmd::MapShowInTraffic => {
                 cx.toast("Show in Traffic is the Map lens's", ToastLevel::Info);
@@ -3049,12 +3209,24 @@ impl Target {
                     cx.toast("Services are loading · try again", ToastLevel::Info);
                     return;
                 }
-                let pairs = self.services.shown_services();
+                // ST0.d (QA-2776): the services the Map's own filter shows.
+                let Some(shown) = self.surface.shown_services(&self.tree.filter) else {
+                    self.surface_rebuild(api, Some(cx));
+                    cx.toast("The Map is updating · try again", ToastLevel::Info);
+                    return;
+                };
                 let svc = &self.services;
+                let pairs: Vec<(hexe_core::assets::Host, hexe_core::assets::Service)> = shown
+                    .iter()
+                    .filter_map(|id| {
+                        let s = svc.service(*id)?;
+                        Some((svc.host(s.host_id)?.clone(), s.clone()))
+                    })
+                    .collect();
                 let in_scope = |h: &hexe_core::assets::Host| {
                     svc.host_scope(h) == hexe_core::scope::ScopeStatus::InScope
                 };
-                let filter = self.services.filter.describe();
+                let filter = self.tree.filter.describe_services();
                 self.batch.start(pairs, filter, in_scope, api, cx);
             }
             TargetCmd::BatchPick(n) => self.batch_pick(batch::Source::Shown, n, api, cx),
@@ -3528,10 +3700,18 @@ impl Target {
             .find(|o| self.tree.map().locate(o, "").is_some());
         match found {
             Some(o) => {
+                // The service's row on the Map (its paths are below it); a
+                // Map filter that would hide it clears first.
                 self.close_filter(true);
-                self.view = View::SiteMap;
-                self.map_panes.set_focus(TREE);
-                self.tree.reveal(&o);
+                if self.tree.filter.is_active() {
+                    self.tree.toggle_filter(TreeToggle::Clear);
+                }
+                let api = api_of(cx);
+                let node = hexe_core::graph::NodeId::Service {
+                    host: o.host.clone(),
+                    port: o.port,
+                };
+                self.show_node(node, api.as_ref().map(|a| a as &dyn TargetApi), cx);
             }
             None => cx.toast(
                 "Not in the site map yet · browse it first",
@@ -3785,141 +3965,34 @@ impl Target {
 
     fn open_filter(&mut self) {
         self.view = View::SiteMap;
-        self.map_panes.set_focus(TREE);
         self.filter_before = self.tree.filter.text.clone();
         self.filter = Some(LineInput::with_text(&self.tree.filter.text));
     }
 
-    /// Send, copy-as and Copy URL of the selected Contents row (Copy URL
-    /// in the tree copies the item's URL).
+    /// Copy URL and Send to Recast of the selected service, and the open
+    /// URL table's row verbs.
     fn row_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
         if self.view == View::Scope || self.view == View::Credentials {
             return false;
         }
-        if self.view == View::Services {
-            if self.urls_on() && self.url_row_action(action, cx) {
-                return true;
-            }
-            match action {
-                Action::CopyUrl => self.copy_service_url(cx),
-                // S5: Send to Recast is the example request.
-                Action::SendToRecast => self.example_request(cx),
-                _ => return false,
-            }
+        if self.urls_on() && self.url_row_action(action, cx) {
             return true;
         }
-        if *action == Action::CopyUrl && self.map_panes.focus() == TREE {
-            match self.tree.selected_id() {
-                Some(id) => cx.request(AppRequest::Copy {
-                    text: self.tree.map().url(id),
-                    what: "URL",
-                }),
-                None => cx.toast("Select a site map item first", ToastLevel::Info),
-            }
-            return true;
-        }
-        let Some(row) = self.contents.selected_row().cloned() else {
-            cx.toast("Select a request in Contents first", ToastLevel::Info);
-            return true;
-        };
-        if *action == Action::CopyUrl {
-            cx.request(AppRequest::Copy {
-                text: format!("{}{}", row.origin(), row.url),
-                what: "URL",
-            });
-            return true;
-        }
-        let Some(request) = self.selected_record().map(|l| l.record.request.clone()) else {
-            cx.toast("Request still loading · try again", ToastLevel::Info);
-            return true;
-        };
-        let target = proxy::target_of(&row);
         match action {
-            Action::SendToRecast => cx.request(AppRequest::SendToRecast { request, target }),
-            Action::SendToRitual => {
-                let positions = if self.map_panes.focus() == REQUEST {
-                    self.selected_record()
-                        .and_then(|l| l.request.selection())
-                        .map(|s| std::iter::once(s.start..s.end).collect())
-                        .unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
-                cx.request(AppRequest::SendToRitual {
-                    request,
-                    target,
-                    positions,
-                });
-            }
-            Action::CopyAsHttp => cx.request(AppRequest::Copy {
-                text: String::from_utf8_lossy(request.as_bytes()).into_owned(),
-                what: "HTTP request",
-            }),
-            _ => cx.request(AppRequest::Copy {
-                text: hexe_core::recast::to_curl(&request, &target),
-                what: "curl command",
-            }),
+            Action::CopyUrl => self.copy_service_url(cx),
+            // S5: Send to Recast is the example request.
+            Action::SendToRecast => self.example_request(cx),
+            _ => return false,
         }
         true
     }
 
-    fn editor_action(&mut self, pane: usize, action: &Action, cx: &mut ToolCx) -> bool {
-        let Some(loaded) = self.loaded.as_mut() else {
-            return false;
-        };
-        let ed = match pane {
-            REQUEST => Some(&mut loaded.request),
-            RESPONSE => loaded.response.as_mut(),
-            _ => None,
-        };
-        let Some(ed) = ed else { return false };
-        match ed.handle(action) {
-            EditorOutcome::Ignored => false,
-            EditorOutcome::Handled | EditorOutcome::Edited => true,
-            EditorOutcome::Rejected(r) => {
-                cx.toast(r.message(), ToastLevel::Info);
-                true
-            }
-        }
-    }
-
     /// Pointer actions; they carry their own pane.
     fn pointer(&mut self, action: &Action, api: Option<&dyn TargetApi>, cx: &mut ToolCx) -> bool {
-        let hist = api.map(|a| a as &dyn HistoryApi);
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 let double = !matches!(action, Action::Click(_));
                 match (self.view, &at.target) {
-                    (
-                        View::SiteMap,
-                        Some(HitTarget::Row {
-                            pane: TREE, row, ..
-                        }),
-                    ) => {
-                        self.close_filter(true);
-                        self.map_panes.set_focus(TREE);
-                        let i = usize::try_from(*row).unwrap_or(usize::MAX);
-                        if double {
-                            self.tree.toggle(i);
-                        } else {
-                            self.tree.select(i);
-                        }
-                    }
-                    (
-                        View::SiteMap,
-                        Some(HitTarget::Row {
-                            pane: CONTENTS,
-                            row,
-                            ..
-                        }),
-                    ) => {
-                        self.close_filter(true);
-                        self.map_panes.set_focus(CONTENTS);
-                        self.contents.select(*row, hist);
-                        if double {
-                            self.map_panes.set_focus(REQUEST);
-                        }
-                    }
                     (
                         View::Scope,
                         Some(HitTarget::Row {
@@ -3930,16 +4003,6 @@ impl Target {
                         self.rules.clamp(rule_count(self.scope()));
                         if double {
                             self.open_form(None, cx);
-                        }
-                    }
-                    (View::SiteMap, Some(HitTarget::Pane { pane, .. })) => {
-                        let pane = *pane;
-                        if pane != TREE {
-                            self.close_filter(true);
-                        }
-                        self.map_panes.set_focus(pane);
-                        if pane == REQUEST || pane == RESPONSE {
-                            self.editor_action(pane, action, cx);
                         }
                     }
                     (View::Scope, Some(HitTarget::Pane { .. })) => {}
@@ -3956,44 +4019,6 @@ impl Target {
                         }
                     }
                     (View::Credentials, Some(HitTarget::Pane { .. })) => {}
-                    (
-                        View::Graph,
-                        Some(HitTarget::Row {
-                            pane: GRAPH, row, ..
-                        }),
-                    ) => {
-                        self.graph_panes.set_focus(GRAPH);
-                        self.graph.select_row(*row);
-                        if double {
-                            self.graph.focus_selected(cx);
-                        }
-                    }
-                    (
-                        View::Graph,
-                        Some(HitTarget::Row {
-                            pane: GRAPH_CRUMB,
-                            row,
-                            ..
-                        }),
-                    ) => {
-                        // A breadcrumb crumb: jump to that trail depth (QA-1266).
-                        self.graph_panes.set_focus(GRAPH);
-                        self.graph
-                            .go_to_depth(usize::try_from(*row).unwrap_or(0), cx);
-                    }
-                    (
-                        View::Graph,
-                        Some(HitTarget::Row {
-                            pane: GRAPH_BADGE, ..
-                        }),
-                    ) => {
-                        // EG5 (P6): the `N new ↓` badge shows the new rows.
-                        self.graph_panes.set_focus(GRAPH);
-                        self.graph.show_new();
-                    }
-                    (View::Graph, Some(HitTarget::Pane { .. })) => {
-                        self.graph_panes.set_focus(GRAPH);
-                    }
                     (View::Services, Some(HitTarget::Row { pane, row, .. }))
                         if self.services.urls.is_some() && *pane == self.services.table_pane() =>
                     {
@@ -4032,17 +4057,6 @@ impl Target {
                 }
                 true
             }
-            Action::Drag { from, .. } | Action::DragEnd { from, .. } => {
-                match (self.view, &from.target) {
-                    (View::SiteMap, Some(HitTarget::Pane { pane, .. }))
-                        if *pane == REQUEST || *pane == RESPONSE =>
-                    {
-                        self.editor_action(*pane, action, cx);
-                        true
-                    }
-                    _ => false,
-                }
-            }
             _ => false,
         }
     }
@@ -4069,7 +4083,7 @@ impl Target {
         // Lens (UA1, MAP-01): the URL table is the Services view's; a move
         // to another view closes it, so it never comes back stale (nor
         // hides the surface's keys) when a row selects a service again.
-        if self.lens && self.view != View::Services && self.services.urls.is_some() {
+        if self.view != View::Services && self.services.urls.is_some() {
             self.services.close_urls();
         }
         if self.view == View::Scope && !matches!(action, Action::Scroll { .. }) {
@@ -4084,7 +4098,6 @@ impl Target {
     }
 
     fn dispatch(&mut self, action: &Action, api: Option<&dyn TargetApi>, cx: &mut ToolCx) -> bool {
-        let hist = api.map(|a| a as &dyn HistoryApi);
         if let Action::Target(cmd) = action {
             self.command(*cmd, api, cx);
             return true;
@@ -4144,9 +4157,6 @@ impl Target {
             self.creds_into_view();
             return true;
         }
-        if self.view == View::Graph {
-            return self.graph.handle(action, cx);
-        }
         if self.view == View::Scope {
             let n = rule_count(self.scope());
             let page = i64::from(self.rules.view_rows.max(1));
@@ -4162,131 +4172,11 @@ impl Target {
             }
             return true;
         }
-        match self.map_panes.focus() {
-            TREE if self.filter.is_some() => match action {
-                Action::Key(chord) => {
-                    use crate::keymap::chord::Key;
-                    if chord.mods == crate::keymap::Mods::NONE {
-                        match chord.key {
-                            Key::Enter => {
-                                self.close_filter(true);
-                                return true;
-                            }
-                            Key::Up | Key::Down => {
-                                self.tree.move_by(if chord.key == Key::Up { -1 } else { 1 });
-                                return true;
-                            }
-                            _ => {}
-                        }
-                    }
-                    let Some(field) = self.filter.as_mut() else {
-                        return false;
-                    };
-                    match field.key(chord) {
-                        Some(changed) => {
-                            if changed {
-                                let text = field.text().to_owned();
-                                self.tree.set_text(&text);
-                            }
-                            true
-                        }
-                        None => false,
-                    }
-                }
-                Action::Paste(text) => {
-                    let first = text.lines().next().unwrap_or_default();
-                    if let Some(f) = self.filter.as_mut() {
-                        f.insert_str(first);
-                        let t = f.text().to_owned();
-                        self.tree.set_text(&t);
-                    }
-                    true
-                }
-                Action::Cancel => {
-                    self.close_filter(false);
-                    true
-                }
-                Action::Confirm => {
-                    self.close_filter(true);
-                    true
-                }
-                _ => false,
-            },
-            TREE => {
-                match action {
-                    Action::ScrollUp => self.tree.move_by(-1),
-                    Action::ScrollDown => self.tree.move_by(1),
-                    Action::PageUp => self.tree.page_by(-1),
-                    Action::PageDown => self.tree.page_by(1),
-                    Action::ScrollTop => self.tree.select_first(),
-                    Action::ScrollBottom => self.tree.select_last(),
-                    Action::Search => self.open_filter(),
-                    Action::Confirm => match self.tree.selected() {
-                        Some(i) => self.tree.toggle(i),
-                        None => return false,
-                    },
-                    _ => return false,
-                }
-                true
-            }
-            CONTENTS => {
-                let page = self.contents.page_rows();
-                match action {
-                    Action::ScrollUp => self.contents.move_by(-1, hist),
-                    Action::ScrollDown => self.contents.move_by(1, hist),
-                    Action::PageUp => self.contents.move_by(-page, hist),
-                    Action::PageDown => self.contents.move_by(page, hist),
-                    Action::ScrollTop => self.contents.select_first(hist),
-                    Action::ScrollBottom => self.contents.select_last(hist),
-                    Action::Search => self.open_filter(),
-                    Action::Confirm if self.contents.selected().is_some() => {
-                        self.map_panes.set_focus(REQUEST);
-                    }
-                    _ => return false,
-                }
-                true
-            }
-            pane => self.editor_action(pane, action, cx),
-        }
+        // Off the Map only Scope, Credentials and the URL table (above).
+        false
     }
 
     // ---- menus -----------------------------------------------------------
-
-    fn item_menu(&self) -> Menu {
-        let any = self.tree.selected_id().is_some();
-        let item = |cmd: TargetCmd, label: &str| -> Entry {
-            Item::new(Action::Target(cmd))
-                .label(label)
-                .enabled_if(any, NO_ITEM)
-                .into()
-        };
-        // T16: rows that would only toast are disabled with the reason.
-        let remove = match self.removable(self.scope()) {
-            Ok(_) => None,
-            Err(why) => Some(why.reason()),
-        };
-        Menu::new(vec![
-            item(TargetCmd::Include, "Add to scope"),
-            item(TargetCmd::IncludeHost, "Add host to scope"),
-            item(TargetCmd::Exclude, "Exclude from scope"),
-            item(TargetCmd::ExcludeHost, "Exclude host from scope"),
-            Item::new(Action::Target(TargetCmd::RemoveFromScope))
-                .label("Remove from scope…")
-                .enabled_if(remove.is_none(), remove.unwrap_or(NO_ITEM))
-                .into(),
-            self.undo_entry(),
-            Entry::Separator,
-            Item::new(Action::CopyUrl)
-                .label("Copy URL")
-                .enabled_if(any, NO_ITEM)
-                .into(),
-            Entry::Separator,
-            item(TargetCmd::ExpandAll, "Expand everything below"),
-            Item::new(Action::Target(TargetCmd::CollapseAll))
-                .label("Collapse the whole site map")
-                .into(),
-        ])
-    }
 
     /// `Undo scope change`, disabled while there is nothing to undo.
     fn undo_entry(&self) -> Entry {
@@ -4294,21 +4184,6 @@ impl Target {
             .label("Undo scope change")
             .enabled_if(!self.undo.is_empty(), "nothing to undo")
             .into()
-    }
-
-    fn row_menu(&self) -> Menu {
-        let blocked = self.contents.selected_row().is_none().then_some(NO_ROW);
-        let mut entries = menu::send_entries(blocked);
-        // H3 UX #6: from the loaded record, as in Proxy history.
-        let loaded = self.selected_record();
-        let request = blocked.or(loaded.is_none().then_some("loading"));
-        let response = request.or(loaded
-            .is_some_and(|l| l.record.response.is_none())
-            .then_some("no response"));
-        entries.extend(menu::scry_row_entries(request, response));
-        entries.push(Entry::Separator);
-        entries.extend(menu::copy_as_entries(blocked));
-        Menu::new(entries)
     }
 
     fn rule_menu(&self) -> Menu {
@@ -4406,12 +4281,6 @@ impl Target {
 /// keys, not the form's).
 fn base_chain(t: &Target, pane: usize) -> Vec<Context> {
     let mut chain = match (t.view, pane) {
-        (View::SiteMap, TREE) if t.filter.is_some() => {
-            vec![Context::TextInput, Context::List, Context::Sitemap]
-        }
-        (View::SiteMap, TREE) => vec![Context::List, Context::Sitemap],
-        (View::SiteMap, CONTENTS) => vec![Context::List],
-        (View::SiteMap, _) => vec![Context::Editor],
         (View::Services, p) if t.services.urls.is_some() && p == t.services.table_pane() => {
             match t.services.urls.as_ref().is_some_and(|u| u.field.is_some()) {
                 true => vec![Context::TextInput, Context::List, Context::Services],
@@ -4424,7 +4293,8 @@ fn base_chain(t: &Target, pane: usize) -> Vec<Context> {
         (View::Services, _) => vec![Context::List, Context::Services],
         (View::Scope, _) => vec![Context::List, Context::ScopeRules],
         (View::Credentials, _) => vec![Context::List, Context::Credentials],
-        (View::Graph, _) => vec![Context::List],
+        // Off the Map only with the URL table open, which is Services'.
+        (View::SiteMap | View::Graph, _) => vec![Context::List, Context::Services],
     };
     chain.push(Context::Target);
     chain
@@ -4502,12 +4372,11 @@ impl ToolView for Target {
         if self.surface_on() {
             return &self.surface_panes;
         }
+        // Off the Map, its views show the URL table (ST0.c).
         match self.view {
-            View::SiteMap => &self.map_panes,
-            View::Services => &self.services_panes,
+            View::SiteMap | View::Services | View::Graph => &self.services_panes,
             View::Scope => &self.scope_panes,
             View::Credentials => &self.creds_panes,
-            View::Graph => &self.graph_panes,
         }
     }
 
@@ -4516,11 +4385,9 @@ impl ToolView for Target {
             return &mut self.surface_panes;
         }
         match self.view {
-            View::SiteMap => &mut self.map_panes,
-            View::Services => &mut self.services_panes,
+            View::SiteMap | View::Services | View::Graph => &mut self.services_panes,
             View::Scope => &mut self.scope_panes,
             View::Credentials => &mut self.creds_panes,
-            View::Graph => &mut self.graph_panes,
         }
     }
 
@@ -4545,9 +4412,10 @@ impl ToolView for Target {
         // The status bar names an open prompt (review should-fix 5).
         match &self.modal {
             Some(Modal::Path(p)) => return p.title(),
-            Some(Modal::Args(_)) => return "Edit command",
+            Some(Modal::Args(_) | Modal::Edit(_)) => return "Edit command",
             Some(Modal::Scan(_)) => return scan::TITLE,
             Some(Modal::Origins(_)) => return origins::TITLE,
+            Some(Modal::Remove(_)) => return remove_form::TITLE,
             _ => {}
         }
         if self.surface_on() {
@@ -4566,19 +4434,11 @@ impl ToolView for Target {
         if self.view == View::Credentials {
             return "Credentials";
         }
-        if self.view == View::Graph {
-            return "Graph";
-        }
         if self.urls_focused() {
             return "Discovered URLs";
         }
-        if self.view == View::Services {
-            return SERVICES_PANES
-                .get(self.services_panes.focus())
-                .map_or("", |s| s.title);
-        }
-        MAP_PANES
-            .get(self.map_panes.focus())
+        SERVICES_PANES
+            .get(self.services_panes.focus())
             .map_or("", |s| s.title)
     }
 
@@ -4624,30 +4484,8 @@ impl ToolView for Target {
                     _ => SERVICE_HINTS,
                 }
             }
-            View::SiteMap => match self.map_panes.focus() {
-                TREE if self.filter.is_some() => FIELD_HINTS,
-                TREE if undo => TREE_UNDO_HINTS,
-                i => MAP_PANES.get(i).map_or(&[], |s| s.hints),
-            },
-            View::Graph => GRAPH_HINTS,
+            View::SiteMap | View::Graph => &[],
         }
-    }
-
-    fn focused_editor(&self) -> Option<super::FocusedEditor<'_>> {
-        if self.view != View::SiteMap {
-            return None;
-        }
-        let loaded = self.selected_record()?;
-        let (editor, stem) = match self.map_panes.focus() {
-            REQUEST => (&loaded.request, "sitemap-request"),
-            RESPONSE => (loaded.response.as_ref()?, "sitemap-response"),
-            _ => return None,
-        };
-        Some(super::FocusedEditor {
-            editor,
-            context: crate::config::EditorContext::Other,
-            stem,
-        })
     }
 
     fn point_at(&mut self, at: &MouseAt, cx: &mut ToolCx) {
@@ -4657,27 +4495,7 @@ impl ToolView for Target {
         }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn TargetApi);
-        let hist = api.map(|a| a as &dyn HistoryApi);
         match (self.view, &at.target) {
-            (
-                View::SiteMap,
-                Some(HitTarget::Row {
-                    pane: TREE, row, ..
-                }),
-            ) => {
-                self.tree
-                    .select(usize::try_from(*row).unwrap_or(usize::MAX));
-            }
-            (
-                View::SiteMap,
-                Some(HitTarget::Row {
-                    pane: CONTENTS,
-                    row,
-                    ..
-                }),
-            ) => {
-                self.contents.select(*row, hist);
-            }
             (
                 View::Scope,
                 Some(HitTarget::Row {
@@ -4712,32 +4530,6 @@ impl ToolView for Target {
             ) => {
                 self.services
                     .select(usize::try_from(*row).unwrap_or(usize::MAX));
-            }
-            // M9b (QA-1260): a right press on a graph row selects it so the
-            // pivot popup stands on the clicked node, not the previous one.
-            (
-                View::Graph,
-                Some(HitTarget::Row {
-                    pane: GRAPH, row, ..
-                }),
-            ) => {
-                self.graph_panes.set_focus(GRAPH);
-                self.graph.select_row(*row);
-            }
-            (View::SiteMap, Some(HitTarget::Pane { pane, .. }))
-                if *pane == REQUEST || *pane == RESPONSE =>
-            {
-                let pane = *pane;
-                if let Some(l) = self.loaded.as_mut() {
-                    let ed = if pane == REQUEST {
-                        Some(&mut l.request)
-                    } else {
-                        l.response.as_mut()
-                    };
-                    if let Some(ed) = ed {
-                        ed.point_at(at.column, at.row);
-                    }
-                }
             }
             _ => {}
         }
@@ -4786,12 +4578,6 @@ impl ToolView for Target {
                 }
             }
             return self.surface_menu();
-        }
-        // M9b (QA-1260): the Graph view has no tool menu of its own — the
-        // pivots for the selected node are the whole menu (built by the app
-        // from `graph_node`), so never fall through to the Site-map menu.
-        if self.view == View::Graph {
-            return None;
         }
         if self.view == View::Credentials {
             if let MenuTarget::Pointer(p) = at {
@@ -4856,12 +4642,6 @@ impl ToolView for Target {
         }
         if let MenuTarget::Pointer(p) = at {
             match (&p.target, self.view) {
-                (Some(HitTarget::Row { pane: TREE, .. }), View::SiteMap) => {
-                    return Some(self.item_menu())
-                }
-                (Some(HitTarget::Row { pane: CONTENTS, .. }), View::SiteMap) => {
-                    return Some(self.row_menu())
-                }
                 (Some(HitTarget::Row { .. }), View::Scope) => return Some(self.rule_menu()),
                 (Some(HitTarget::Button(_)), _) => return None,
                 _ => {}
@@ -4875,43 +4655,7 @@ impl ToolView for Target {
                 None => m,
             });
         }
-        Some(match self.map_panes.focus() {
-            TREE => {
-                let m = self.item_menu();
-                match row_cell(self.tree_area, self.tree.selected(), self.tree.offset()) {
-                    Some(p) => m.at(p),
-                    None => m,
-                }
-            }
-            CONTENTS => {
-                let m = self.row_menu();
-                let sel = self
-                    .contents
-                    .selected()
-                    .and_then(|i| usize::try_from(i).ok());
-                let top = usize::try_from(self.contents.offset()).unwrap_or(0);
-                match row_cell(self.contents_area, sel, top) {
-                    Some(p) => m.at(p),
-                    None => m,
-                }
-            }
-            pane => {
-                let ed = self.selected_record().and_then(|l| match pane {
-                    REQUEST => Some(&l.request),
-                    _ => l.response.as_ref(),
-                });
-                match ed {
-                    Some(ed) => {
-                        let m = Menu::new(menu::editor_entries(ed, None));
-                        match ed.caret_cell() {
-                            Some(p) => m.at(p),
-                            None => m,
-                        }
-                    }
-                    None => self.row_menu(),
-                }
-            }
-        })
+        None
     }
 
     fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> super::Handled {
@@ -4920,12 +4664,15 @@ impl ToolView for Target {
         self.handle_with(action, api, cx)
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, _wheel: &Action, cx: &mut ToolCx) {
+        // G2: the wheel scrolls the typed Edit command's fields.
+        if let Some(Modal::Edit(e)) = self.modal.as_mut() {
+            e.scroll_by(delta);
+            return;
+        }
         if self.modal.is_some() {
             return;
         }
-        let api = api_of(cx);
-        let hist = api.as_ref().map(|a| a as &dyn HistoryApi);
         if self.surface_on() {
             // The wheel scrolls the pane under it, never a selection (§11).
             match pane {
@@ -4940,11 +4687,6 @@ impl ToolView for Target {
             return;
         }
         match (self.view, pane) {
-            (View::SiteMap, TREE) => self.tree.scroll_by(delta),
-            (View::SiteMap, CONTENTS) => self.contents.scroll_by(delta, hist),
-            (View::SiteMap, p) => {
-                self.editor_action(p, wheel, cx);
-            }
             (View::Services, p)
                 if self.services.urls.is_some() && p == self.services.table_pane() =>
             {
@@ -4956,7 +4698,7 @@ impl ToolView for Target {
                 self.services.detail_scroll_by(i64::from(delta), lines);
             }
             (View::Scope, _) => {
-                let lines = rule_count(self.scope()) + 3;
+                let lines = render::rule_lines(self.scope());
                 let next = i64::try_from(self.rules.offset)
                     .unwrap_or(0)
                     .saturating_add(i64::from(delta));
@@ -4971,7 +4713,8 @@ impl ToolView for Target {
                 let max = lines.saturating_sub(usize::from(self.creds.list.view_rows.max(1)));
                 self.creds.list.offset = usize::try_from(next.max(0)).unwrap_or(0).min(max);
             }
-            (View::Graph, _) => self.graph.scroll_by(delta, cx.now()),
+            // Off the Map only with the URL table open, under Services.
+            (View::SiteMap | View::Graph, _) => {}
         }
     }
 
@@ -5057,24 +4800,43 @@ impl ToolView for Target {
         if let AppRequest::ShowGraphNode(node) = request {
             let handle = api_of(cx);
             let api = handle.as_ref().map(|h| h as &dyn TargetApi);
-            if self.lens {
-                self.show_node((**node).clone(), api, cx);
-                return true;
-            }
-            self.view = View::Graph;
-            self.graph_panes.set_focus(GRAPH);
-            self.graph.focus_id((**node).clone(), cx);
-            // The lens may draw it before the Target ever did (the Map was
-            // never opened): the tree selects it once built.
-            self.pending_node = Some(surface_ops::PendingNode::new((**node).clone()));
+            self.show_node((**node).clone(), api, cx);
+            return true;
+        }
+        // BX3: a host from HEXE's browser, selected on the Map when it is
+        // there (a miss says `not mapped yet`; nothing is created).
+        if let AppRequest::MapHost(host) = request {
+            let handle = api_of(cx);
+            let api = handle.as_ref().map(|h| h as &dyn TargetApi);
+            self.from_browser = Some(host.clone());
+            let node = hexe_core::graph::NodeId::Host(host.clone());
+            // One shell since ST0 (rule 11): the lens shows the node.
+            self.show_node(node, api, cx);
             return true;
         }
         // M9c: an Orchestrate pivot fires a service action on the carried
         // host/service through the existing Run ▸ runner (scope-confirmed).
+        // F3: `Run again from here…` on a found URL (Jobs › Results): the
+        // service it was found on, its action, started in the URL's
+        // folder; the typed dialog opens on it, nothing runs before the
+        // confirm.
+        if let AppRequest::RunFromHere(from) = request {
+            let handle = api_of(cx);
+            let api = handle.as_ref().map(|h| h as &dyn TargetApi);
+            self.run_from_here((**from).clone(), api, cx);
+            return true;
+        }
         if let AppRequest::OrchestrateRun(target) = request {
             let handle = api_of(cx);
             let api = handle.as_ref().map(|h| h as &dyn TargetApi);
             self.orchestrate_with((**target).clone(), api, cx);
+            return true;
+        }
+        // BX4: HEXE's browser asks (always a question).
+        if let AppRequest::IncludeHostFromBrowser(ask) = request {
+            let handle = api_of(cx);
+            let api = handle.as_ref().map(|h| h as &dyn TargetApi);
+            self.ask_from_browser((**ask).clone(), api, cx);
             return true;
         }
         // Q10: Add to scope from HEXE's browser's refused-hosts list.
@@ -5095,17 +4857,16 @@ impl ToolView for Target {
         hits: &mut HitMap,
         cx: &RenderCx,
     ) {
-        if cx.theme.shell.is_lens() {
-            hits.note(index, SLOT_LENS, LayoutNote::Area(area));
-        }
+        hits.note(index, SLOT_LENS, LayoutNote::Area(area));
         // U8: under the lens shell Site map, Services and Graph are the
         // Map's surface view (the tree records `region:map`).
         if surface_render::shown(self, cx) {
             surface_render::render(self, index, area, frame, hits, cx);
-            render::render_modal_only(self, area, frame, hits, cx);
+            render::render_modal_only(self, index, area, frame, hits, cx);
             return;
         }
-        // Q6: the tutorial's `region:map` (the classic shell's Target).
+        // Q6: the tutorial's `region:map` (Scope, Credentials, the URL
+        // table).
         hits.name(area, crate::tutorial::anchor::Region::Map);
         render::render(self, index, area, frame, hits, cx);
     }
@@ -5145,28 +4906,6 @@ impl crate::tools::Sources for Target {
         Err(super::findings::source::NO_SOURCE)
     }
 
-    fn compare_source(&self, part: super::ComparePart) -> Option<super::CompareSource> {
-        // H3 UX #6: a Contents row's request or response, once loaded.
-        if self.view != View::SiteMap || self.map_panes.focus() != CONTENTS {
-            return None;
-        }
-        let record = &self.selected_record()?.record;
-        let id = record.summary.id;
-        let (bytes, what) = match part {
-            super::ComparePart::Request => (record.request.clone(), "request"),
-            super::ComparePart::Response => (record.response.clone()?, "response"),
-        };
-        Some(super::CompareSource {
-            bytes,
-            label: format!("Target {id} · {what}"),
-            origin: Some(super::CompareOrigin {
-                id,
-                source: Some(record.summary.source.clone()),
-            }),
-            pasted: false,
-        })
-    }
-
     fn graph_node(&self) -> Option<hexe_core::graph::view::EntityRef> {
         use hexe_core::graph::NodeId;
         // The Map's selected row as the card asks it (a method row is its
@@ -5191,9 +4930,6 @@ impl crate::tools::Sources for Target {
                     },
                 ))
             }
-            // The Graph view pivots from the highlighted row's entity
-            // (QA-1260), falling back to the standing one.
-            View::Graph => self.graph.selected_ref(),
             _ => None,
         }
     }
@@ -5210,8 +4946,7 @@ impl crate::tools::Sources for Target {
 
     fn edit_entity(&self) -> Option<hexe_core::graph::view::EntityRef> {
         // EG5b: the lens edits the card on screen (the drilled node when
-        // the trail grew), else the selected tree row; the Graph view its
-        // standing entity, else the highlighted row's.
+        // the trail grew), else the selected tree row.
         if self.surface_on() {
             if self.card_visible() && self.card.current() {
                 if let Some(s) = self.card.shown.as_ref() {
@@ -5220,35 +4955,25 @@ impl crate::tools::Sources for Target {
             }
             return self.card_ref();
         }
-        match self.view {
-            View::Graph => self
-                .graph
-                .focused_ref()
-                .cloned()
-                .or_else(|| self.graph.selected_ref()),
-            _ => self.graph_node(),
-        }
+        self.graph_node()
     }
 
     fn menu_edit(&self) -> Option<crate::tools::MenuEdit> {
-        // EG5b review: only an entity's own menu (the Map's card and tree,
-        // the Graph view) carries `Edit`; the classic Services menu is an
-        // action list (`Run ▸`, scope, copy) and does not.
-        if !self.surface_on() && self.view != View::Graph {
+        // EG5b review: only an entity's own menu (the Map's card and tree)
+        // carries `Edit`; the Services menu is an action list (`Run ▸`,
+        // scope, copy) and does not.
+        if !self.surface_on() {
             return None;
         }
         let entity = self
             .edit_entity()
             .filter(hexe_core::graph::view::ref_may_edit)?;
-        let block = if self.surface_on() {
-            self.card
-                .shown
-                .as_ref()
-                .filter(|s| s.key == entity)
-                .and_then(|s| s.edit_block)
-        } else {
-            self.graph.edit_block_for(&entity)
-        };
+        let block = self
+            .card
+            .shown
+            .as_ref()
+            .filter(|s| s.key == entity)
+            .and_then(|s| s.edit_block);
         use hexe_core::graph::view::EditPart;
         Some(crate::tools::MenuEdit {
             tags: block.and_then(|b| b.blocks(EditPart::Tags)),
@@ -5339,6 +5064,10 @@ impl crate::tools::Modal for Target {
         self.modal.is_some()
     }
 
+    fn modal_hosts_cards(&self) -> bool {
+        matches!(self.modal, Some(Modal::Edit(_)))
+    }
+
     fn on_dialog(&mut self, id: DialogId, confirmed: bool, cx: &mut ToolCx) {
         self.on_dialog_checked(id, confirmed, false, cx);
     }
@@ -5365,9 +5094,8 @@ impl crate::tools::Lifecycle for Target {
     fn deadline(&self) -> Option<Instant> {
         [
             self.tree.deadline(),
-            self.contents.deadline(),
             self.surface.deadline().filter(|_| self.surface_on()),
-            self.graph.deadline(),
+            self.card_kick.then(Instant::now),
             self.card.live_deadline().filter(|_| self.surface_on()),
         ]
         .into_iter()
@@ -5381,30 +5109,19 @@ impl crate::tools::Lifecycle for Target {
         if api.is_some() {
             self.engine_seen = true;
         }
-        // EG5 (P6): the Graph view's live list; a dialog of the Target's, a
-        // held mouse button or an open menu or dialog of the app's holds its
-        // updates.
+        self.card_kick = false;
         let held = cx.held();
-        let gesture = crate::tools::live::Gesture {
-            dialog: held.dialog || self.modal.is_some(),
-            ..held
-        };
-        self.graph.tick(now, gesture);
         let tree_due = self.tree.deadline().is_some_and(|d| d <= now);
         let applied = self.tree.tick_with(now, api);
         if self.surface_on() {
             // Only once the waiting rows are in the map: a build started
             // while they wait would share the map again and keep them out.
-            if tree_due && applied {
+            if tree_due && applied && self.drawn {
                 self.surface.touch(now);
             }
             self.surface_tick(now, api, Some(cx));
             // EG5 (P6): a parked live card answer, the `+` marks, the hint.
             self.card_live_tick(now, held);
-        }
-        if self.contents.node().is_some() || self.contents.deadline().is_some() {
-            self.contents
-                .on_tick(now, api.map(|a| a as &dyn HistoryApi));
         }
         self.sync(api, now);
     }
@@ -5447,7 +5164,7 @@ impl crate::tools::Lifecycle for Target {
 impl crate::tools::LensData for Target {
     fn menu_count(&self) -> Option<u64> {
         // U8: the Map lens counts the surface tree's hosts once built.
-        if self.lens && self.surface.loaded() {
+        if self.surface.loaded() {
             return u64::try_from(self.surface.host_count()).ok();
         }
         // Q1: the Map lens counts the requested hosts (as its context line).
@@ -5551,61 +5268,41 @@ impl crate::tools::Resizable for Target {
                 .first()
                 .copied()
                 .and_then(crate::tools::peek::list_pct);
-            return;
         }
-        let _ = self.panes_mut().set_ratio(ratio);
     }
 
-    fn split_boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
-        if self.surface_on() {
-            return false;
-        }
-        let _ = boundary;
-        self.panes().stacked_at(area)
+    // ST0.c: the Map's tree │ card is the one split Target resizes; Scope,
+    // Credentials and the URL table are one pane each.
+    fn split_boundary_horizontal(&self, _boundary: usize, _area: Rect) -> bool {
+        false
     }
 
     fn resize_split(&mut self, boundary: usize, delta_cells: i32, area: Rect) {
-        if self.surface_on() {
-            if boundary == 0 && self.level.has_exchange() {
-                self.surface_pct = Some(crate::shell::levels::resize(
-                    self.level,
-                    area.width,
-                    self.surface_pct,
-                    delta_cells,
-                ));
-            }
-            return;
+        if self.surface_on() && boundary == 0 && self.level.has_exchange() {
+            self.surface_pct = Some(crate::shell::levels::resize(
+                self.level,
+                area.width,
+                self.surface_pct,
+                delta_cells,
+            ));
         }
-        self.panes_mut()
-            .resize_boundary(boundary, delta_cells, area);
     }
 
     fn resize_focused_split(&mut self, delta_cells: i32, area: Rect) {
-        if self.surface_on() {
-            let d = if self.surface_panes.focus() == SURF_TREE {
-                delta_cells
-            } else {
-                -delta_cells
-            };
-            self.resize_split(0, d, area);
-            return;
-        }
-        self.panes_mut().resize_focused(delta_cells, area);
+        let d = if self.surface_panes.focus() == SURF_TREE {
+            delta_cells
+        } else {
+            -delta_cells
+        };
+        self.resize_split(0, d, area);
     }
 
-    fn toggle_split(&mut self) {
-        if self.surface_on() {
-            return;
-        }
-        self.panes_mut().toggle_orientation();
-    }
+    fn toggle_split(&mut self) {}
 
-    fn reset_split(&mut self, boundary: usize) {
+    fn reset_split(&mut self, _boundary: usize) {
         if self.surface_on() {
             self.surface_pct = None;
-            return;
         }
-        self.panes_mut().reset_boundary(boundary);
     }
 
     fn no_split_reason(&self) -> &'static str {
@@ -5615,23 +5312,23 @@ impl crate::tools::Resizable for Target {
         "one pane here"
     }
 
-    // PL2: two saved views — Services' tree │ details (the default view,
-    // a layout tree) and the lens Map's tree │ card share (a pair). An old
-    // `[layout.target]` holds either (the Map's ends in a 0 marker).
+    // PL2, ST0.c: `services` is the retired classic Services split. It is
+    // kept as the first view so a save clears what an older hexe wrote for
+    // it (its `[layout.target.services]` tree and the `[layout.target]`
+    // pair) and never writes it again; an old file still loads (its tree is
+    // ignored with a log line). The Map's tree │ card share is `map`.
     fn layout_views(&self) -> &'static [&'static str] {
         &["services", "map"]
     }
 
     fn view_tree(&self, view: usize) -> Option<&crate::tools::layout::LayoutTree> {
+        // Never resized any more, so always the default: saving it removes
+        // the old table.
         (view == 0).then(|| self.services_panes.layout())
     }
 
-    fn view_tree_mut(&mut self, view: usize) -> Option<&mut crate::tools::layout::LayoutTree> {
-        if view == 0 {
-            Some(self.services_panes.layout_mut())
-        } else {
-            None
-        }
+    fn view_tree_mut(&mut self, _view: usize) -> Option<&mut crate::tools::layout::LayoutTree> {
+        None
     }
 
     fn view_pair(&self, view: usize) -> (Option<crate::tools::Orientation>, Option<Vec<u16>>) {
@@ -5662,39 +5359,63 @@ impl crate::tools::Resizable for Target {
     }
 
     fn split_persist(&self) -> (Option<crate::tools::Orientation>, Option<Vec<u16>>) {
-        if self.surface_on() {
-            // Three values (the classic panes take 1, 2 or 4): the tree's
-            // percent, the card's, and a 0 marking the Map's split.
-            return (
-                None,
-                self.surface_pct
-                    .map(|p| vec![p, 100u16.saturating_sub(p), 0]),
-            );
-        }
-        // PL: under the classic shell the Services tree│details split is
-        // the only one Target draws a gutter for, so `[layout.target]` is
-        // that split's whatever view is shown when it is saved or restored
-        // (the app restores at startup, on Site map).
+        // Three values: the tree's percent, the card's, and a 0 marking the
+        // Map's split (the form an earlier hexe wrote in `[layout.target]`).
         (
-            self.services_panes.orientation(),
-            self.services_panes.ratio().map(<[u16]>::to_vec),
+            None,
+            self.surface_pct
+                .map(|p| vec![p, 100u16.saturating_sub(p), 0]),
         )
     }
 
     fn apply_split(
         &mut self,
-        orientation: Option<crate::tools::Orientation>,
+        _orientation: Option<crate::tools::Orientation>,
         ratio: Option<&[u16]>,
     ) {
-        if let Some(&[p, _, 0]) = ratio {
-            self.surface_pct = crate::tools::peek::list_pct(p);
-            return;
+        // Only the Map's 0-marked form: an old Services pair is ignored.
+        match ratio {
+            Some(&[p, _, 0]) => self.surface_pct = crate::tools::peek::list_pct(p),
+            Some(r) => tracing::debug!(ratio = ?r, "old Services split ignored (ST0.c)"),
+            None => {}
         }
-        self.services_panes.apply_layout(orientation, ratio);
     }
 }
 
 impl Target {
+    /// F3 `Run again from here…`: the job's service action on its
+    /// service, started in `from.path`; the typed Edit command opens on
+    /// it once its rows are in.
+    pub fn run_from_here(
+        &mut self,
+        from: crate::tools::RunFrom,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
+        let service = self
+            .services
+            .services()
+            .iter()
+            .find(|s| s.id == from.service && s.host_id == from.host)
+            .cloned();
+        let host = self
+            .services
+            .hosts()
+            .iter()
+            .find(|h| h.id == from.host)
+            .cloned();
+        let (Some(host), Some(service)) = (host, service) else {
+            cx.toast(
+                "That service is not in the Map any more · run the tool from Run a tool…",
+                ToastLevel::Info,
+            );
+            return;
+        };
+        self.view = View::Services;
+        self.run
+            .run_from_here(from.action_id, host, service, from.path, api, cx);
+    }
+
     /// M9c orchestration-from-node: switch to Services and fire `target`'s
     /// service action through the existing Run ▸ runner, with `api` the engine
     /// or a fake. The scope-confirm / argv-review / job path is the ordinary
@@ -5723,6 +5444,30 @@ impl Target {
         self.on_dialog_with_checked(id, confirmed, false, api, cx);
     }
 
+    /// L5: `Edit command…` opens the argument editor (after the confirm's
+    /// button, or F3's `Run again from here…`, which opens it first).
+    /// G2: typed fields when the action declares options and its command
+    /// reads back into them; else the list.
+    fn open_run_edit(&mut self) {
+        let Some(e) = self.run.take_edit() else {
+            return;
+        };
+        let typed = e.def.as_ref().and_then(|def| {
+            edit_command::EditCommand::new(edit_command::EditSetup {
+                prepared: e.prepared.clone(),
+                def: std::sync::Arc::clone(def),
+                wordlists: e.wordlists.clone(),
+                job_root: e.job_root.clone(),
+            })
+        });
+        self.modal = Some(match typed {
+            Some(t) => Modal::Edit(Box::new(t)),
+            None => Modal::Args(Box::new(args::ArgsEditor::new(
+                &e.label, &e.program, &e.args, e.defaults, e.def,
+            ))),
+        });
+    }
+
     /// Extra button `n` of dialog `id` (L3/L5: `Choose file…`,
     /// `Wordlist…`), with `api` the engine or a fake.
     pub fn on_dialog_extra_with(
@@ -5732,16 +5477,26 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        // H2: `Edit command…` on a "Scan with nmap…" confirm.
+        if let Some(ask) = self.scans.answer_extra(id, n) {
+            match ask.dialog() {
+                Some(e) => self.modal = Some(Modal::Edit(Box::new(e))),
+                None => {
+                    cx.toast(
+                        "This command does not fit the nmap fields · run it as shown",
+                        ToastLevel::Info,
+                    );
+                    let start = self.scans.resume(cx);
+                    self.scan_started(start, cx);
+                }
+            }
+            return;
+        }
         if self.run.answer_extra(id, n, api, cx) {
             if let Some(f) = self.run.take_follow() {
                 self.info_follow(f, api, cx);
             }
-            // L5: `Edit command…` opens the argument editor.
-            if let Some(e) = self.run.take_edit() {
-                self.modal = Some(Modal::Args(Box::new(args::ArgsEditor::new(
-                    &e.label, &e.program, &e.args, e.defaults, e.def,
-                ))));
-            }
+            self.open_run_edit();
             return;
         }
         // `Address only` of `Also put <name> in scope?` (M1); `Skip all`
@@ -5802,6 +5557,11 @@ impl Target {
                 }
                 return;
             }
+            Some(Pending::FromBrowser(ask)) => {
+                let added = confirmed && self.include_from_browser(&ask, api, cx);
+                ask.decided.send(added);
+                return;
+            }
             Some(Pending::StartHostScope(host, name)) => {
                 if confirmed {
                     self.scope_host(RuleKind::Include, Some(host), true, name, api, cx);
@@ -5818,6 +5578,12 @@ impl Target {
                         api,
                         cx,
                     );
+                }
+                return;
+            }
+            Some(Pending::MapRemove(plan)) => {
+                if confirmed {
+                    self.map_remove_confirmed(*plan, api, cx);
                 }
                 return;
             }
@@ -5890,17 +5656,21 @@ impl Target {
     /// Layout feedback of the last frame (see [`ToolView::on_layout`]).
     fn layout(&mut self, hits: &HitMap, index: TabId) -> bool {
         let mut changed = false;
-        // U8: the frame tells whether the lens shell drew it; under it Site
-        // map, Services and Graph are the Map's surface view.
+        // U8: Site map, Services and Graph are the Map's surface view; the
+        // first frame that shows it asks for its rows.
         self.just_placed = false;
         self.pivot_missed = false;
-        let lens = hits.notes_for(index).any(|(slot, _)| slot == SLOT_LENS);
-        if lens != self.lens {
-            self.lens = lens;
+        if !self.drawn && hits.notes_for(index).any(|(slot, _)| slot == SLOT_LENS) {
+            self.drawn = true;
             changed = true;
-            if !self.surface_on() {
-                self.unpin();
-            } else if self.engine_seen {
+            if self.surface_on() && !self.surface.unasked() {
+                // Built before it showed: the traffic since is not in it.
+                self.surface.mark_stale(Instant::now());
+            }
+        }
+        if self.surface_on() && self.surface.unasked() {
+            changed = true;
+            if self.engine_seen {
                 // The next tick sends the build (layout has no engine at
                 // hand; the rows never build on the UI thread).
                 self.surface.mark_stale(Instant::now());
@@ -5910,6 +5680,16 @@ impl Target {
         }
         if self.surface_on() {
             self.surface.note_drawn();
+            let standing = self.card.standing().cloned();
+            if self.card_visible()
+                && self.card.pending.is_none()
+                && !self.card.current()
+                && standing.is_some()
+                && standing != self.card_kicked
+            {
+                self.card_kick = true;
+                self.card_kicked = standing;
+            }
             // U9: whether the card's preview was drawn (a Tab stop).
             let shown = !self.card.exchange
                 && hits
@@ -5935,13 +5715,10 @@ impl Target {
                 (pane @ (EX_REQUEST | EX_RESPONSE), LayoutNote::Editor(view)) => {
                     self.card_editor_view(pane, view);
                 }
-                (SLOT_TREE, LayoutNote::Area(r)) => {
-                    changed |= self.tree.set_view_rows(r.height);
-                    self.tree_area = Some(r);
-                }
-                (SLOT_CONTENTS, LayoutNote::Area(r)) => {
-                    changed |= self.contents.set_view_rows(r.height, None);
-                    self.contents_area = Some(r);
+                (SLOT_EDIT_FIELDS, LayoutNote::Area(r)) => {
+                    if let Some(Modal::Edit(e)) = self.modal.as_mut() {
+                        changed |= e.set_view(r.width, r.height);
+                    }
                 }
                 (SLOT_RULES, LayoutNote::Area(r)) => {
                     let first = self.rules.view_rows == 0;
@@ -5957,9 +5734,6 @@ impl Target {
                 (SLOT_SVC_TREE, LayoutNote::Area(r)) => {
                     changed |= self.services.set_view_rows(r.height);
                     self.services_area = Some(r);
-                }
-                (SLOT_GRAPH, LayoutNote::Area(r)) => {
-                    changed |= self.graph.set_view_rows(r.height);
                 }
                 (SLOT_CREDS, LayoutNote::Area(r)) => {
                     changed |= self.creds.list.view_rows != r.height;
@@ -5987,19 +5761,6 @@ impl Target {
                     let area = (r.height, r.width);
                     changed |= self.services.detail_area != area;
                     self.services.detail_area = area;
-                }
-                (pane, LayoutNote::Editor(view)) => {
-                    if let Some(l) = self.loaded.as_mut() {
-                        match pane {
-                            REQUEST => l.request.set_view(view),
-                            RESPONSE => {
-                                if let Some(ed) = l.response.as_mut() {
-                                    ed.set_view(view);
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
                 }
                 _ => {}
             }

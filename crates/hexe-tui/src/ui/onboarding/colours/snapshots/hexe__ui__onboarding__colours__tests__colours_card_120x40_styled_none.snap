@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+assertion_line: 62
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -24,8 +25,8 @@ expression: app.styled_at(depth)
     · 57-58 border
                                                          │                      No request selected
     · 57-58 border | 80-99 text b
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ry
-    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface | 100-102 text_muted
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface
                     ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual
     · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface | 100-103 text_muted
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃
@@ -62,8 +63,8 @@ expression: app.styled_at(depth)
     · 20-22 border_focus@surface | 22-79 text_muted@surface | 79-100 border_focus@surface
                                                          │                     No response selected
     · 57-58 border | 79-99 text b
-                                                         │                  Select one in HTTP history
-    · 57-58 border | 76-102 text_muted
+                                                         │                     Select one in Traffic
+    · 57-58 border | 79-100 text_muted
                                                          │
     · 57-58 border
                                                          │

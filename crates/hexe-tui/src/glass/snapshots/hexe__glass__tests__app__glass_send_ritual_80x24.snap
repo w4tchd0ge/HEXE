@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/glass/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Ritual ▾ 1 POST /login  +                                                      
+ Positions  Payloads  Options  Results                 no positions  ▶ Start F4 
+ Target https://shop.example:443                                        ^L edit 
+━ ▸ Template · browser form (POST multipart) ━━━│─ Positions · Single ──────────
+  1 POST /login HTTP/1.1                        │  Attack ‹ Single ›            
+  2 Host: shop.example                          │  Encode payloads default      
+  3 Content-Type: application/x-www-form-urlenco│  [Add point] [Clear points]   
+    ded                                         │  [Auto points]                
+  4 Content-Length: 8                           │                               
+  5                                             │                               
+  6 user=ann                                    │                               
+                                                │                               
+                                                │                               
+                                                │        No positions yet       
+                                                │   Select text in the template 
+                                                │         and press Alt+A       
+                                                │ or Alt+U marks every parameter
+                                                │                               
+                                                │                               
+                                                │                               
+                                                │                               
+                                                │                               
+ Ritual         Ritual #1 · from the browser · not sent · ^G go to · ^P palette

@@ -2,7 +2,7 @@
 //! its row on a click (rule 3, mouse parity), so a new menu cannot ship
 //! with rows that only the keyboard reaches.
 //!
-//! Table-driven, but the table is discovered: for each shell and each tool
+//! Table-driven, but the table is discovered: for each tool
 //! (Recast seeded with tabs, so its tab strip has labels) a right press on
 //! one cell of every kind of hit region (panes, list rows, labels, tabs,
 //! bench rows) and each quick-menu chord. Every distinct menu found is
@@ -21,13 +21,6 @@ use crate::menu::Entry;
 use crate::shell::quick_menu::ShellCmd;
 use crate::tools::ToolId;
 
-/// Which shell a case runs under.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Shell {
-    Classic,
-    Lens,
-}
-
 /// How a case opens its menu.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Open {
@@ -40,7 +33,6 @@ enum Open {
 /// One menu: where it was found and the rows it showed.
 #[derive(Debug, Clone)]
 struct Case {
-    shell: Shell,
     tool: ToolId,
     open: Open,
     rows: Vec<String>,
@@ -48,12 +40,10 @@ struct Case {
 
 const SIZE: (u16, u16) = (160, 45);
 
-/// A fresh app on `tool` under `shell`, with something to act on.
-fn base(shell: Shell, tool: ToolId) -> App {
+/// A fresh app on `tool`, with something to act on.
+fn base(tool: ToolId) -> App {
     let mut app = App::sized(SIZE.0, SIZE.1);
-    if shell == Shell::Lens {
-        app.lens();
-    }
+    app.lens();
     app.act(Action::SelectTab(tool.tab()));
     if tool == ToolId::Recast {
         // Two tabs: the strip has labels, and "Close other tabs" is live.
@@ -121,7 +111,8 @@ fn quick_rows(app: &App) -> Vec<(Rect, Action)> {
 fn probes(app: &App) -> Vec<(u16, u16)> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
-    for (r, t) in app.hits().regions() {
+    // As the pointer meets them (a tree node as its gesture, ST3).
+    for (r, t) in app.hits().lowered() {
         if r.width == 0 || r.height == 0 {
             continue;
         }
@@ -129,7 +120,6 @@ fn probes(app: &App) -> Vec<(u16, u16)> {
             HitTarget::Pane { pane, .. } => format!("pane {pane}"),
             HitTarget::Row { pane, .. } => format!("row {pane}"),
             HitTarget::Label { press, .. } => format!("label {}", press.id()),
-            HitTarget::Tab(_) => "tab".to_owned(),
             HitTarget::Button(a) if matches!(**a, Action::Shell(ShellCmd::Bench(_))) => {
                 "bench".to_owned()
             }
@@ -153,35 +143,32 @@ fn probes(app: &App) -> Vec<(u16, u16)> {
 /// Every distinct menu the testkit opens.
 fn discover() -> Vec<Case> {
     let mut cases: Vec<Case> = Vec::new();
-    let mut known: BTreeSet<(Shell, Vec<String>)> = BTreeSet::new();
-    for shell in [Shell::Classic, Shell::Lens] {
-        for tool in ToolId::ALL {
-            let mut app = base(shell, tool);
-            let mut tries: Vec<Open> = probes(&app)
-                .into_iter()
-                .map(|(x, y)| Open::Right(x, y))
-                .collect();
-            if matches!(tool, ToolId::Proxy | ToolId::Recast) {
-                tries.extend([Open::Keys("ctrl+g"), Open::Keys("f8"), Open::Keys("alt+;")]);
-            }
-            for how in tries {
-                // The probe may have changed the tool's state (a right press
-                // selects what it lands on): replay from a fresh app.
-                let mut app2 = base(shell, tool);
-                open(&mut app2, &how);
-                if let Some(rows) = shown(&app2) {
-                    if known.insert((shell, rows.clone())) {
-                        cases.push(Case {
-                            shell,
-                            tool,
-                            open: how,
-                            rows,
-                        });
-                    }
+    let mut known: BTreeSet<Vec<String>> = BTreeSet::new();
+    for tool in ToolId::ALL {
+        let mut app = base(tool);
+        let mut tries: Vec<Open> = probes(&app)
+            .into_iter()
+            .map(|(x, y)| Open::Right(x, y))
+            .collect();
+        if matches!(tool, ToolId::Proxy | ToolId::Recast) {
+            tries.extend([Open::Keys("ctrl+g"), Open::Keys("f8"), Open::Keys("alt+;")]);
+        }
+        for how in tries {
+            // The probe may have changed the tool's state (a right press
+            // selects what it lands on): replay from a fresh app.
+            let mut app2 = base(tool);
+            open(&mut app2, &how);
+            if let Some(rows) = shown(&app2) {
+                if known.insert(rows.clone()) {
+                    cases.push(Case {
+                        tool,
+                        open: how,
+                        rows,
+                    });
                 }
             }
-            app.keys("esc");
         }
+        app.keys("esc");
     }
     cases
 }
@@ -189,7 +176,7 @@ fn discover() -> Vec<Case> {
 /// Clicks every enabled row of `case`'s menu, each from a fresh app.
 fn click_every_row(case: &Case) -> usize {
     let fresh = || {
-        let mut app = base(case.shell, case.tool);
+        let mut app = base(case.tool);
         open(&mut app, &case.open);
         assert_eq!(
             shown(&app).as_ref(),
@@ -313,7 +300,7 @@ fn a_click_without_moving_after_a_right_press_runs_the_first_row() {
         let Open::Right(x, y) = case.open else {
             continue;
         };
-        let mut app = base(case.shell, case.tool);
+        let mut app = base(case.tool);
         let before = app.state.menu_runs.len();
         app.right_click(x, y);
         let Some(Overlay::Menu(m)) = &app.state.overlay else {
@@ -368,14 +355,15 @@ fn a_click_without_moving_after_a_right_press_runs_the_first_row() {
         }
         checked += 1;
     }
-    assert!(checked > 20, "{checked} pointer menus");
+    // Lens menus only: the classic shell's half went with it (ST0).
+    assert!(checked > 12, "{checked} pointer menus");
 }
 
 /// A keyboard-opened menu keeps its anchor: below the caret or row, first
 /// row lit.
 #[test]
 fn a_keyboard_menu_keeps_its_anchor() {
-    let mut app = base(Shell::Classic, ToolId::Recast);
+    let mut app = base(ToolId::Recast);
     app.keys("alt+m");
     let Some(Overlay::Menu(m)) = &app.state.overlay else {
         panic!("no menu:\n{}", app.screen());
@@ -384,25 +372,23 @@ fn a_keyboard_menu_keeps_its_anchor() {
     assert!(m.levels().first().is_some_and(|l| l.selected.is_some()));
 }
 
-/// The Recast tab menu by itself (QA-2170's steps), under both shells: a
-/// right press on a tab label, then a hover and a click on `New tab`.
+/// The Recast tab menu by itself (QA-2170's steps): a right press on a
+/// tab label, then a hover and a click on `New tab`.
 #[test]
 fn the_recast_tab_menu_runs_new_tab_on_a_click() {
-    for shell in [Shell::Classic, Shell::Lens] {
-        let mut app = base(shell, ToolId::Recast);
-        let (x, y) = app.find(|t| {
-            matches!(t, HitTarget::Label { press, .. }
-                if matches!(**press, Action::RecastSelectTab(0)))
-        });
-        app.right_click(x, y);
-        let (x, y) = app.find_text("New tab");
-        app.hover(x + 1, y).click(x + 1, y);
-        assert_eq!(
-            app.state.menu_runs.last(),
-            Some(&Action::RecastNewTab),
-            "{shell:?}:\n{}",
-            app.screen()
-        );
-        assert!(app.state.overlay.is_none());
-    }
+    let mut app = base(ToolId::Recast);
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Label { press, .. }
+            if matches!(**press, Action::RecastSelectTab(0)))
+    });
+    app.right_click(x, y);
+    let (x, y) = app.find_text("New tab");
+    app.hover(x + 1, y).click(x + 1, y);
+    assert_eq!(
+        app.state.menu_runs.last(),
+        Some(&Action::RecastNewTab),
+        "{}",
+        app.screen()
+    );
+    assert!(app.state.overlay.is_none());
 }

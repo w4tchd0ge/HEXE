@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/ui/scroll_bar_tests.rs
+assertion_line: 176
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Recast ▾ 1 GET /a  to https://a.test:443                                       
+ [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 4.1 KiB  brief  raw  hex ━│─ Response ────────────────────────────
+  1 GET /a HTTP/1.1                    █│                                       
+  2 Host: a.test                       ││                                       
+  3 X-Row-0: value 0                   ││                                       
+  4 X-Row-1: value 1                   ││                                       
+  5 X-Row-2: value 2                   ││                                       
+  6 X-Row-3: value 3                   ││                                       
+  7 X-Row-4: value 4                   ││                                       
+  8 X-Row-5: value 5                   ││                                       
+  9 X-Row-6: value 6                   ││            No response yet            
+ 10 X-Row-7: value 7                   ││  Appears after you send the request   
+ 11 X-Row-8: value 8                   ││                                       
+ 12 X-Row-9: value 9                   ││                                       
+ 13 X-Row-10: value 10                 ││                                       
+ 14 X-Row-11: value 11                 ││                                       
+ 15 X-Row-12: value 12                 ││                                       
+ 16 X-Row-13: value 13                 ││                                       
+ 17 X-Row-14: value 14                 ││                                       
+ 18 X-Row-15: value 15                 ││                                       
+ 19 X-Row-16: value 16                 ││                                       
+ Recast    ✓ Sent to Recast #1 · Alt+Shift+R shows it ↗ · ^G go to · ^P palette

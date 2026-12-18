@@ -107,13 +107,16 @@ const PIPE_HINTS: &[Hint] = &[
     Hint::typed(Action::Confirm, "run", "enter"),
     Hint::new(Action::Cancel, "cancel"),
 ];
+/// Hints of the save prompt (E7).
+const SAVE_FILE_HINTS: &[Hint] = &[
+    Hint::typed(Action::Confirm, "save", "enter"),
+    Hint::typed(Action::FocusNext, "complete", "tab"),
+    Hint::new(Action::Cancel, "cancel"),
+];
 /// Hints while a piped command runs (P0.4): only the way to stop it.
 const PIPE_BUSY_HINTS: &[Hint] = &[Hint::new(Action::Cancel, "cancel")];
 /// Lowest-priority hint, shown only when there is room.
 static QUIT_HINT: Hint = Hint::new(Action::Quit, "quit");
-/// `M-m menu`, last before the pinned hints, where the focused pane has a
-/// context menu (interaction spec section 8).
-static MENU_HINT: Hint = Hint::with_key(Action::ContextMenu, "menu", "alt+m");
 /// Pinned rightmost hint, never dropped.
 static PALETTE_HINT: Hint = Hint::new(Action::CommandPalette, "palette");
 /// `cast.quick`, offered after the tool's own hints while the focused pane
@@ -270,7 +273,7 @@ pub struct ShownHint {
     /// Give-way rank among the unpinned hints, lowest kept longest; equal
     /// ranks go in list order. Lens: the pane's two highest hints 0, `go
     /// to · mode` 1, the rest 2 (shell.md L12; a [`crate::tools::Hint::lead`]
-    /// hint 0 too); classic: all 0.
+    /// hint 0 too).
     pub rank: u8,
     /// The pinned `^P palette` gives way before this hint does
     /// ([`crate::tools::Hint::over_palette`]).
@@ -414,7 +417,7 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
         Some(Overlay::Apprentice(_)) => apprentice
             .iter()
             .map(|(h, p)| (h, *p))
-            .chain(state.theme.shell.is_lens().then_some((&SPACE_HINT, false)))
+            .chain([(&SPACE_HINT, false)])
             .collect(),
         // (Quick menus returned above.)
         Some(Overlay::Quick(_)) => Vec::new(),
@@ -443,6 +446,7 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             crate::shell::quick_menu::PromptKind::Pipe if p.busy => PIPE_BUSY_HINTS,
             crate::shell::quick_menu::PromptKind::Pipe => PIPE_HINTS,
             crate::shell::quick_menu::PromptKind::VarName => VAR_NAME_HINTS,
+            crate::shell::quick_menu::PromptKind::SaveFile => SAVE_FILE_HINTS,
             crate::shell::quick_menu::PromptKind::GoToId => GO_TO_ID_HINTS,
         })
         .iter()
@@ -511,18 +515,18 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             .map(|h| (h, false))
             .chain([(&PALETTE_HINT, true)])
             .collect(),
-        None if state.theme.shell.is_lens() => {
+        None => {
             // L12 / keybindings §3.10.5, decided at the U6 merge. Drawn
             // (additions mock 3): the pane's primary action (its first
-            // deliverable hint), `^G go to · F8 mode`, the pane's other
-            // hints, `^Q quit`, and the pinned tail `^P palette · Space
+            // deliverable hint), `^G go to`, the pane's other hints,
+            // `F8 mode`, `^Q quit`, and the pinned tail `^P palette · Space
             // menu` (`Space menu` rightmost). Given way (first to go
             // first): `^Q quit` and the pane's hints from the lowest up to
             // its third, then `F8 mode`, `^G go to`, the pane's second hint;
             // then the tail goes bare before the primary action drops
             // ([`fit_hints`]). The Space menu's Act group is the context
             // menu's verbs, so no second `menu` hint.
-            let tool: Vec<&Hint> = state
+            let mut tool: Vec<&Hint> = state
                 .active_tool()
                 .map_or(&[][..], |t| t.hints())
                 .iter()
@@ -534,6 +538,14 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
                         .is_none_or(|t| t.hint_enabled(&h.action))
                 })
                 .collect();
+            // QA-2757: a user-bound quick-cast key is offered right
+            // after the pane's leading pair.
+            if state.insertion.is_none()
+                && offers_quick_cast(state)
+                && hint_key(&labels, &chain, &QUICK_CAST_HINT).is_some()
+            {
+                tool.insert(tool.len().min(2), &QUICK_CAST_HINT);
+            }
             primary = tool.first().copied();
             lead = tool.get(1).copied();
             let (top, rest) = tool.split_at(tool.len().min(1));
@@ -541,72 +553,53 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             // view`): two `view` hints would read as one key twice.
             let own_view = tool.iter().any(|h| h.verb == "view");
             let views = (has_views(state) && !own_view).then_some((&VIEW_HINT, false));
+            // ST0 fix round (U7): `F8 mode` is drawn after the pane's
+            // own hints and the view menu, before `^Q quit`.
             top.iter()
                 .map(|h| (*h, false))
-                .chain([(&GO_HINT, false), (&MODE_HINT, false)])
+                .chain([(&GO_HINT, false)])
                 .chain(rest.iter().map(|h| (*h, false)))
                 // After the pane's own keys, so it never pushes one out.
                 .chain(views)
-                .chain([(&QUIT_HINT, false)])
+                .chain([(&MODE_HINT, false), (&QUIT_HINT, false)])
                 .chain(apprentice.iter().map(|(h, p)| (h, *p)))
                 .chain([(&PALETTE_HINT, true), (&SPACE_HINT, true)])
                 .collect()
         }
-        None => {
-            let menu = state
-                .active_tool()
-                .is_some_and(|t| t.has_context_menu())
-                .then_some((&MENU_HINT, false));
-            let mut tool: Vec<(&Hint, bool)> = state
-                .active_tool()
-                .map_or(&[][..], |t| t.hints())
-                .iter()
-                .filter(|h| {
-                    state
-                        .active_tool()
-                        .is_none_or(|t| t.hint_enabled(&h.action))
-                })
-                .map(|h| (h, false))
-                .collect();
-            // Right after the pane's leading pair (`expand`, `cast`), so it
-            // survives a narrow bar before the navigation hints do.
-            if state.insertion.is_none() && offers_quick_cast(state) {
-                tool.insert(tool.len().min(2), (&QUICK_CAST_HINT, false));
-            }
-            tool.into_iter()
-                .chain(menu)
-                .chain([(&QUIT_HINT, false)])
-                .chain(apprentice.iter().map(|(h, p)| (h, *p)))
-                .chain([(&PALETTE_HINT, true)])
-                .collect()
-        }
     };
-    let lens = state.theme.shell.is_lens();
+    // QA-2750: while a request is held, its way on (`^F forward · ^D drop`)
+    // holds its room ahead of `F8 mode` and the pane's other hints.
+    let held = state.proxy.pending > 0;
+    let holds = |h: &Hint| held && matches!(h.action, Action::Forward | Action::Drop);
     list.into_iter()
         .filter_map(|(hint, pinned)| {
             hint_key(&labels, &chain, hint).map(|key| ShownHint {
                 key,
-                verb: if lens {
-                    lens_verb(hint.verb)
-                } else {
-                    hint.verb
-                },
+                verb: lens_verb(hint.verb),
                 action: hint.action.clone(),
                 pinned,
                 // A kept hint (`v close peek`) holds its room like a pin.
-                kept: hint.keep && !pinned,
+                // QA-2757: so does a quick-cast key the user bound.
+                kept: (hint.keep || holds(hint) || (std::ptr::eq(hint, &QUICK_CAST_HINT)))
+                    && !pinned,
                 primary: primary.is_some_and(|p| std::ptr::eq(p, hint)),
-                rank: if !lens
-                    || primary.is_none()
+                // QA-2757: a quick-cast key the user bound holds its room.
+                rank: if primary.is_none()
                     || hint.lead
+                    || holds(hint)
+                    || std::ptr::eq(hint, &QUICK_CAST_HINT)
                     || [primary, lead]
                         .iter()
                         .flatten()
                         .any(|p| std::ptr::eq(*p, hint))
                 {
                     0
-                } else if std::ptr::eq(hint, &GO_HINT) || std::ptr::eq(hint, &MODE_HINT) {
+                } else if std::ptr::eq(hint, &GO_HINT) {
                     1
+                } else if std::ptr::eq(hint, &MODE_HINT) || std::ptr::eq(hint, &QUIT_HINT) {
+                    // QA-2757: the pane's own hints take the free room
+                    // before `F8 mode` (and `^Q quit`) do.
+                    3
                 } else {
                     2
                 },
@@ -627,7 +620,7 @@ fn has_views(state: &AppState) -> bool {
 }
 
 /// A hint verb under the lens shell: tool-name verbs are lowercase as in
-/// the mocks (`^R recast`, shell.md L12); classic keeps `^R Recast`.
+/// the mocks (`^R recast`, shell.md L12).
 fn lens_verb(verb: &'static str) -> &'static str {
     match verb {
         "Recast" => "recast",
@@ -1053,15 +1046,15 @@ fn indicator_missing(state: &AppState, form: Form) -> bool {
         && state.plugin_command_segment().is_none()
 }
 
-/// `order` without the forms `room` has no space for or that duplicate
-/// another (asking for an indicator that does not show).
-fn usable(state: &AppState, room: u16, order: &[Form]) -> Vec<Form> {
+/// `order` without the forms that duplicate another (asking for an
+/// indicator that does not show).
+fn usable(state: &AppState, order: &[Form]) -> Vec<Form> {
     order
         .iter()
         .copied()
         // The lens status line never shows the listener or the history
         // count (shell.md L12: the rail shows the listener from 150).
-        .filter(|f| (room >= WIDE && !state.theme.shell.is_lens()) || !f.wide())
+        .filter(|f| !f.wide())
         .filter(|f| !indicator_missing(state, *f))
         .collect()
 }
@@ -1088,7 +1081,7 @@ fn only_command_outlasts(state: &AppState) -> bool {
 /// count go together, and the Oracle indicator (K4) is the first
 /// thing to go at each width; with unseen hits it outlasts the listener
 /// and the history count (K5).
-fn toast_forms(state: &AppState, room: u16) -> Vec<Form> {
+fn toast_forms(state: &AppState) -> Vec<Form> {
     let order: &[Form] = if outlasts(state) {
         &[
             Form::new(true, true, true),
@@ -1103,14 +1096,14 @@ fn toast_forms(state: &AppState, room: u16) -> Vec<Form> {
             Form::new(false, false, false),
         ]
     };
-    usable(state, room, order)
+    usable(state, order)
 }
 
 /// Middle forms while hints show, widest first, in the give-way order of
 /// shell spec section 4, rule 5: (after the pane) the history count, then
 /// the listener. The Oracle indicator goes first, unless it carries
 /// unseen hits, when it outlasts both (K5).
-fn hint_forms(state: &AppState, room: u16) -> Vec<Form> {
+fn hint_forms(state: &AppState) -> Vec<Form> {
     let order: &[Form] = if outlasts(state) {
         &[
             Form::new(true, true, true),
@@ -1127,7 +1120,7 @@ fn hint_forms(state: &AppState, room: u16) -> Vec<Form> {
             Form::new(false, false, false),
         ]
     };
-    usable(state, room, order)
+    usable(state, order)
 }
 
 /// The middle segment after `used` cells while a toast shows: the widest
@@ -1151,7 +1144,7 @@ fn choose_middle(
     toast_w: u16,
     anchored: bool,
 ) -> Option<Middle> {
-    let mut forms: Vec<Middle> = toast_forms(state, room)
+    let mut forms: Vec<Middle> = toast_forms(state)
         .into_iter()
         .map(|f| build(state, f))
         .collect();
@@ -1212,7 +1205,7 @@ fn choose_layout(
     project: bool,
 ) -> (bool, Option<Middle>) {
     let total = all.iter().filter(|h| is_tool_hint(h)).count();
-    let forms = hint_forms(state, room);
+    let forms = hint_forms(state);
     let candidates = forms
         .first()
         .map(|f| (true, *f))
@@ -1222,7 +1215,6 @@ fn choose_layout(
     // for and whether the project item fits too.
     // U6: under the lens the pinned tail (`^P palette · Space menu`) counts
     // first, so `› Pane` gives way before a pinned hint would.
-    let lens = state.theme.shell.is_lens();
     // Each row's score: pinned hints shown, tool hints shown, pinned hints
     // in their full form (L12: a bare `^P` is a cost), project item.
     let mut rows: Vec<(bool, Middle, RowScore)> = Vec::new();
@@ -1234,22 +1226,20 @@ fn choose_layout(
         }
         let free = hint_room(room, used);
         let shown = tool_hints_shown(all, free);
-        let (pinned, full) = if lens {
+        let (pinned, full) = {
             let fit = fit_hints(all.to_vec(), free);
             let pinned = fit.iter().filter(|h| h.pinned);
             (
                 pinned.clone().count(),
                 pinned.filter(|h| !h.verb.is_empty()).count(),
             )
-        } else {
-            (0, 0)
         };
         let named = project && project_item(state, all, room, used).is_some();
         rows.push((pane, m, (pinned, shown, full, named)));
         // The narrow forms only carry what never gives way to hints (the
         // intercept state, `N pending`, an Oracle problem or unseen
         // hits): the first that fits is the barest row.
-        let all_pinned = !lens || full == all.iter().filter(|h| h.pinned).count();
+        let all_pinned = full == all.iter().filter(|h| h.pinned).count();
         // PC3 §12.4: a running plugin command outlasts the listener but
         // gives way before the key hints, so the form without it is
         // weighed too.
@@ -1264,7 +1254,7 @@ fn choose_layout(
     // L12 (U6 review): once a pinned hint has to drop whole, everything
     // that gives way before it is gone too: no `› Pane`.
     let pinned_all = all.iter().filter(|h| h.pinned).count();
-    let short = lens && best.is_some_and(|b| b.0 < pinned_all);
+    let short = best.is_some_and(|b| b.0 < pinned_all);
     let at = rows
         .iter()
         .position(|r| Some(r.2) == best && !(short && r.0))
@@ -1291,7 +1281,7 @@ fn project_item(state: &AppState, all: &[ShownHint], room: u16, used: u16) -> Op
     }
     let item = format!(
         "│ ◆ {} ",
-        super::tab_bar::project_name(&state.project.name, PROJECT_MAX)
+        super::project_name(&state.project.name, PROJECT_MAX)
     );
     let ranked: Vec<ShownHint> = all
         .iter()
@@ -1681,20 +1671,31 @@ fn render_mode_bar(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut H
             // Lens (L12, L22): the Space menu acts on the marked set; `space`
             // marks here, so the hint names the alternate (`M-; menu`). Kept
             // with the way out, before it.
-            if state.theme.shell.is_lens() {
-                if let Some(k) = hint_key(&labels, &chain, &SPACE_HINT) {
-                    let at = hints.len().saturating_sub(1);
-                    hints.insert(at, (k, SPACE_HINT.verb, SPACE_HINT.action.clone()));
-                    kept_tail = 2;
-                }
+            if let Some(k) = hint_key(&labels, &chain, &SPACE_HINT) {
+                let at = hints.len().saturating_sub(1);
+                hints.insert(at, (k, SPACE_HINT.verb, SPACE_HINT.action.clone()));
+                kept_tail = 2;
             }
         }
         ShellMode::Resize { boundary, .. } => {
-            let rows = state
-                .gutters
-                .iter()
-                .find(|(b, _)| *b == boundary)
-                .is_some_and(|(_, g)| g.width > g.height);
+            // QA-2590 as above: the boundary's runs taken together (a
+            // stacked rule's first run is one cell, E3's pair and peek
+            // rules too); a square span asks the tool.
+            let span = gutter_span(
+                state
+                    .gutters
+                    .iter()
+                    .filter(|(b, _)| *b == boundary)
+                    .map(|(_, g)| *g),
+            );
+            let rows = match span {
+                Some(g) if g.width != g.height => g.width > g.height,
+                Some(_) => state.active_tool().is_some_and(|t| {
+                    let area = state.screen_resize_area().unwrap_or_default();
+                    t.resizable().split_boundary_horizontal(boundary, area)
+                }),
+                None => false,
+            };
             // The active split's axis: a stacked split moves up / down.
             let step = |n: i8| {
                 let (dx, dy) = if rows { (0, n) } else { (n, 0) };
@@ -1742,7 +1743,7 @@ fn render_mode_bar(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut H
     let fits = |label: &str, hints: &[(String, &'static str, Action)]| {
         width(label) + mid_w + total(hints) + 2 <= area.width
     };
-    if mode == ShellMode::MarkRows && state.theme.shell.is_lens() {
+    if mode == ShellMode::MarkRows {
         // L12, L22 (U6 review): the mode's verb is its primary action and
         // the way out stays; the mode's other keys give way from the right,
         // then the label shortens (`Mark rows · 0`), then `M-; menu` goes.
@@ -2145,9 +2146,8 @@ const HELD_SLACK_CELLS: u16 = 16;
 /// (`3:14   ! Length 3≠17`, at most [`MIN_CAVEAT_CELLS`]): first its
 /// detection gives way, then the rest of
 /// it down to that, and only then `› Pane` and the tool hints (in
-/// [`choose_layout`]); the pinned hints always keep their room. `None` under
-/// the classic shell (its editors use their bottom border), with no focused
-/// editor, or when not even the caret fits.
+/// [`choose_layout`]); the pinned hints always keep their room. `None`
+/// with no focused editor, or when not even the caret fits.
 fn editor_segment(
     state: &AppState,
     hits: &HitMap,
@@ -2155,9 +2155,6 @@ fn editor_segment(
     widths: (u16, u16),
     all: &[ShownHint],
 ) -> Option<Line<'static>> {
-    if !state.theme.shell.is_lens() {
-        return None;
-    }
     let (tool_w, pane_w) = widths;
     let seg = hits.editor_status()?;
     let bare = span_w(&build(state, Form::new(false, false, false)).0);
@@ -2279,6 +2276,17 @@ fn editor_segment(
     Some(clip_line(line, w))
 }
 
+/// The lens shell's Render-view selection segment (QA-2743): `25 ch sel`
+/// in `text_muted` while a Render view holds a selection, in the editor
+/// segment's place (the Render view has no editor status of its own).
+fn render_selection_segment(state: &AppState, hits: &HitMap) -> Option<Line<'static>> {
+    let n = hits.render_selection()?;
+    Some(Line::styled(
+        format!("{n} ch sel"),
+        Style::default().fg(state.theme.text_muted),
+    ))
+}
+
 /// `line` cut to `w` cells (the editor's fitter keeps the position even when
 /// it alone overflows).
 fn clip_line(line: Line<'static>, w: u16) -> Line<'static> {
@@ -2336,13 +2344,11 @@ pub fn lens_left(
 
 /// True when the project item is wanted in a status bar `room` cells wide
 /// (`projects.md` section 7): not under a toast or the project picker, not
-/// beside a rail (which names it), and under the classic shell only where
-/// the tab bar has no room for it.
+/// beside a rail (which names it).
 fn wants_project(state: &AppState, room: u16) -> bool {
     state.toast.is_none()
         && !matches!(state.overlay, Some(Overlay::Projects(_)))
         && !state.rail_shown_at(room)
-        && (state.theme.shell.is_lens() || !super::tab_bar::shows_project(state, room))
 }
 
 /// The status line's name for an active plugin tab in a bar `room` cells
@@ -2412,7 +2418,63 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
     // Apprentice). Everything else is drawn in the room to their left.
     // UX-03-01: a toast never moves an anchor; it is ellipsized to the
     // room the full cluster leaves, its link clause kept (`toast_text`).
-    if let Some(cluster) = fixed_cluster(state, area.width) {
+    if let Some(cluster) = fixed_cluster(state, area.width)
+        .and_then(|c| toast_cluster(state, area.width, &left, c))
+        .and_then(|c| held_cluster(state, area.width, &left, c))
+    {
+        // QA-2757 (ST0 ruling): from 64 to 99 columns `^G go to` gives way
+        // first: where the row drops one of the pane's own hints beside the
+        // full cluster and its room shows more of them, the row is drawn
+        // without it (`^G` stays in the Go to menu, the palette and help).
+        let narrow = (CLUSTER_FULL_ROOM..GO_GIVES_WAY_BELOW).contains(&area.width);
+        let go_at = cluster
+            .iter()
+            .position(|h| h.action == GO_HINT.action)
+            .filter(|_| narrow && cluster.len() > 1);
+        // QA-2761: an empty cluster (a held request's keys took its room
+        // below 64 cells): the body has the row, anchors still left out.
+        if cluster.is_empty() {
+            render_body(state, area, frame, hits, left, Some(area.width));
+            return;
+        }
+        let Some(at) = go_at else {
+            render_cluster(state, area, frame, hits, left, cluster);
+            return;
+        };
+        let before = hits.clone();
+        let (dropped, shown) =
+            render_cluster(state, area, frame, hits, left.clone(), cluster.clone());
+        if !dropped {
+            return;
+        }
+        *hits = before.clone();
+        frame.render_widget(ratatui::widgets::Clear, area);
+        let mut without = cluster.clone();
+        without.remove(at);
+        let (_, more) = render_cluster(state, area, frame, hits, left.clone(), without);
+        if more > shown {
+            return;
+        }
+        // No pane hint gained: the full cluster stays.
+        *hits = before;
+        frame.render_widget(ratatui::widgets::Clear, area);
+        render_cluster(state, area, frame, hits, left, cluster);
+        return;
+    }
+    render_body(state, area, frame, hits, left, None);
+}
+
+/// [`render`] with the fixed anchor `cluster` at the right edge: whether
+/// the body dropped one of the pane's own hints, and how many it shows.
+fn render_cluster(
+    state: &AppState,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    left: Left,
+    cluster: Vec<ShownHint>,
+) -> (bool, usize) {
+    {
         let theme = &state.theme;
         let bar = Style::default().bg(theme.surface).fg(theme.text);
         let total = row_width(&cluster);
@@ -2448,17 +2510,16 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
                 width: sep_x.saturating_sub(area.x).saturating_add(1),
                 ..area
             };
-            render_body(state, body, frame, hits, left, Some(area.width));
-            return;
+            return render_body(state, body, frame, hits, left, Some(area.width));
         }
     }
-    render_body(state, area, frame, hits, left, None);
+    render_body(state, area, frame, hits, left, None)
 }
 
 /// The fixed anchor cluster's hints (UX-02-03), or `None` where the line
-/// has none (classic shell, a modal, a mode bar).
+/// has none (a modal, a mode bar).
 fn fixed_cluster(state: &AppState, room: u16) -> Option<Vec<ShownHint>> {
-    if !state.theme.shell.is_lens() || is_modal(state) || modal_keys(state, room).is_some() {
+    if is_modal(state) || modal_keys(state, room).is_some() {
         return None;
     }
     // A quick menu (Go to, Mode, Space) or the Go to id prompt is a menu of
@@ -2539,11 +2600,156 @@ fn fixed_cluster(state: &AppState, room: u16) -> Option<Vec<ShownHint>> {
     (!out.is_empty()).then_some(out)
 }
 
+/// QA-2737 (UX-01-06 beats UX-03-01): a toast of at most [`TOAST_MIN`]
+/// cells shows whole. Where the fixed cluster leaves it too little room,
+/// the cluster drops `Space menu`, then gives up its fixed place (the
+/// anchors then take what the toast leaves, [`render_body`]). `None`: no
+/// fixed cluster this frame.
+fn toast_cluster(
+    state: &AppState,
+    room: u16,
+    left: &Left,
+    mut cluster: Vec<ShownHint>,
+) -> Option<Vec<ShownHint>> {
+    let Some(toast) = &state.toast else {
+        return Some(cluster);
+    };
+    // The toast's own cells (UX-01-06 measures these), then its padding.
+    let text_w = width(toast.level.glyph()).saturating_add(width(&toast.text));
+    if text_w > TOAST_MIN {
+        return Some(cluster);
+    }
+    let toast_w = text_w.saturating_add(if toast.link.is_some() { 3 } else { 1 });
+    let name = left
+        .name
+        .or_else(|| state.active_tool().map(|t| t.title()))
+        .unwrap_or("");
+    // The left segment beside the toast (` HTTP history `, ` Traffic `),
+    // and the body's trailing cell.
+    let left_w = width(name).max(left.text.as_deref().map_or(0, width));
+    // QA-2752: a running plugin command (PC3 §12.4) is state, not a hint:
+    // the middle segment that carries it keeps its room beside the toast.
+    let run_w = if state.plugin_command_segment().is_some() {
+        span_w(&build(state, Form::new(false, false, true)).0)
+    } else {
+        0
+    };
+    let need = left_w
+        .saturating_add(2)
+        .saturating_add(run_w)
+        .saturating_add(toast_w)
+        .saturating_add(1);
+    loop {
+        let body = room.saturating_sub(row_width(&cluster).saturating_add(width(SEP)));
+        if body >= need {
+            return Some(cluster);
+        }
+        let space = cluster.iter().position(|h| is_anchor_space(&h.action))?;
+        cluster.remove(space);
+    }
+}
+
+/// QA-2750: while a request is held its way on (`^F forward · ^D drop`)
+/// is pinned: where the fixed cluster leaves the left segment, the held
+/// count and those two hints too little room, the cluster drops `Space
+/// menu`, then `^P palette` (both are in the Go to and palette menus);
+/// below 64 cells `^G go to` too (QA-2761).
+fn held_cluster(
+    state: &AppState,
+    room: u16,
+    left: &Left,
+    mut cluster: Vec<ShownHint>,
+) -> Option<Vec<ShownHint>> {
+    if state.toast.is_some() || state.proxy.pending == 0 {
+        return Some(cluster);
+    }
+    let mut held: Vec<ShownHint> = hints(state)
+        .into_iter()
+        .filter(|h| h.kept && matches!(h.action, Action::Forward | Action::Drop))
+        .collect();
+    held_short_forms(&mut held, room);
+    if held.is_empty() {
+        return Some(cluster);
+    }
+    let name = left
+        .name
+        .or_else(|| state.active_tool().map(|t| t.title()))
+        .unwrap_or("");
+    // The narrowest middle the body would draw (`Intercept on · 1 pending`),
+    // with its `│` separator.
+    let middle_w = toast_forms(state)
+        .into_iter()
+        .map(|f| span_w(&build(state, f).0))
+        .min()
+        .unwrap_or(0)
+        .saturating_add(3);
+    let need = width(name)
+        .saturating_add(2)
+        .saturating_add(middle_w)
+        .saturating_add(row_width(&held))
+        .saturating_add(1 + HINT_GAP);
+    loop {
+        let body = room.saturating_sub(row_width(&cluster).saturating_add(width(SEP)));
+        if body >= need {
+            return Some(cluster);
+        }
+        // QA-2761: below 64 cells `^F fwd · ^D drop` outrank `^G go to`
+        // (in the Go to menu, the palette and help): the cluster is empty.
+        if cluster.len() <= 1 {
+            if room < CLUSTER_FULL_ROOM && room.saturating_sub(1) >= need {
+                cluster.clear();
+            }
+            return Some(cluster);
+        }
+        let next = cluster
+            .iter()
+            .position(|h| is_anchor_space(&h.action))
+            .or_else(|| {
+                cluster
+                    .iter()
+                    .position(|h| h.action == Action::CommandPalette)
+            });
+        match next {
+            Some(i) => {
+                cluster.remove(i);
+            }
+            None => return Some(cluster),
+        }
+    }
+}
+
+/// QA-2761 (U8): below [`CLUSTER_FULL_ROOM`] columns a held request's
+/// way on reads `^F fwd · ^D drop` so both keys fit beside `^G go to`.
+fn held_short_forms(hints: &mut [ShownHint], room: u16) {
+    if room >= CLUSTER_FULL_ROOM {
+        return;
+    }
+    for h in hints.iter_mut() {
+        if h.kept && h.action == Action::Forward {
+            h.verb = "fwd";
+        }
+    }
+}
+
 /// Cells the progress indicator takes at most (UX-02-03 #3).
 const PROGRESS_MAX: u16 = 40;
 
 /// Width below which the cluster drops `Space menu` (UX-02-03).
 const CLUSTER_FULL_ROOM: u16 = 64;
+
+/// Width below which `^G go to` gives way to the pane's own hints
+/// (QA-2757 ruling, ST0).
+const GO_GIVES_WAY_BELOW: u16 = 100;
+
+/// True for one of the focused pane's own hints (not an anchor, `F8 mode`,
+/// the view menu, `^Q quit` or `halt`).
+fn is_pane_hint(h: &ShownHint) -> bool {
+    is_tool_hint(h)
+        && !is_anchor(&h.action)
+        && h.action != MODE_HINT.action
+        && h.action != VIEW_HINT.action
+        && h.action != HALT_HINT.action
+}
 
 fn is_anchor_space(a: &Action) -> bool {
     *a == Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu)
@@ -2584,7 +2790,7 @@ fn render_body(
     hits: &mut HitMap,
     left: Left,
     cluster: Option<u16>,
-) {
+) -> (bool, usize) {
     let Left {
         text: lens_left,
         lens: left_lens,
@@ -2605,11 +2811,7 @@ fn render_body(
         plugin: Option<&'a str>,
     ) -> &'a str {
         let tool = plugin.unwrap_or_else(|| state.active_tool().map_or("", |t| t.title()));
-        if state.theme.shell.is_lens() {
-            lens_name.unwrap_or(tool)
-        } else {
-            tool
-        }
+        lens_name.unwrap_or(tool)
     }
     let tool_name = |state| tool_name(state, lens_name, plugin_name.as_deref());
     if let Some(keys) = modal_keys(state, room) {
@@ -2630,7 +2832,7 @@ fn render_body(
             Span::styled(rest, Style::default().fg(theme.text_muted)),
         ]);
         frame.render_widget(Paragraph::new(line).style(bar), area);
-        return;
+        return (false, 0);
     }
     // QA-TX9-T6: the highlighted menu row's reason, whole, where a toast
     // goes (a toast still wins).
@@ -2654,15 +2856,8 @@ fn render_body(
     let tool = tool_name(state);
     // The Apprentice window names itself, then the intercept state (AP2,
     // apprentice.md §13 item 2: `Apprentice │ Intercept off`, mock B).
-    // Under the lens shell a quick menu is named after the lens it opened
-    // over, like every other overlay (QA-2100's rule: `Traffic › Mode`,
-    // `Traffic › Space`); the classic shell keeps `Mode │ …` (mock 2).
-    let quick = match &state.overlay {
-        _ if state.theme.shell.is_lens() => None,
-        Some(Overlay::Quick(q)) => Some(q.kind.title()),
-        Some(Overlay::GoToId(p)) => Some(p.kind.title()),
-        _ => None,
-    };
+    // A quick menu is named after the lens it opened over, like every
+    // other overlay (QA-2100's rule: `Traffic › Mode`, `Traffic › Space`).
     // "Your terminal" (Q9, onboarding.md §6.3) names itself, not the tool
     // beneath it: `Terminal │ first start` at the first start (the suffix
     // is kept at every width), `Terminal` when `terminal.choose` reopened it.
@@ -2678,16 +2873,14 @@ fn render_body(
     // A tool's self-naming modal too (`Rerun scan │ …`, mock 4).
     let own = tool_window(state).map(|(title, _)| title);
     let window = matches!(state.overlay, Some(Overlay::Apprentice(_)))
-        || quick.is_some()
         || terminal.is_some()
         || own.is_some();
     let lens_left = lens_left.filter(|_| !window);
-    let tool = match (quick, terminal, own) {
-        (Some(title), _, _) => title,
-        (None, Some((name, _)), _) => name,
-        (None, None, Some(title)) => title,
-        (None, None, None) if window => "Apprentice",
-        (None, None, None) => tool,
+    let tool = match (terminal, own) {
+        (Some((name, _)), _) => name,
+        (None, Some(title)) => title,
+        (None, None) if window => "Apprentice",
+        (None, None) => tool,
     };
     // L12 (U6 review): a long left segment that leaves the hints that never
     // give way (the primary action, a kept hint, the pinned tail) no room
@@ -2696,8 +2889,7 @@ fn render_body(
     // flow · 3 of 3` → `Recast`; a lens's pane name, `Site map` → `Map`),
     // before `^P palette` drops.
     let bare_name = lens_name.unwrap_or(tool);
-    let bare_left = state.theme.shell.is_lens()
-        && toast.is_none()
+    let bare_left = toast.is_none()
         && lens_prefix.is_none()
         && lens_left.as_ref().is_some_and(|text| {
             let mid = span_w(&build(state, Form::new(false, false, false)).0);
@@ -2740,7 +2932,7 @@ fn render_body(
     let pane = pane_title(state);
     // QA-2103: a pane named like its tool (`Extensions › Extensions`) is
     // not named twice under the lens shell.
-    let pane_dup = state.theme.shell.is_lens() && pane == tool;
+    let pane_dup = pane == tool;
     let pane_part = (
         format!("{PATH_SEP}{pane} "),
         Style::default().fg(theme.text_muted),
@@ -2769,18 +2961,12 @@ fn render_body(
     };
     let all_hints = if toast.is_none() {
         let mut all = hints(state);
-        if let Some(full) = cluster {
-            // The anchors are in the fixed cluster; `F8 mode` keeps its
-            // room right after them from 80 columns (UX-02-03 #2).
+        held_short_forms(&mut all, cluster.unwrap_or(room));
+        if cluster.is_some() {
+            // The anchors are in the fixed cluster; `F8 mode` takes the
+            // room the pane's own hints leave (QA-2757).
             all.retain(|h| !is_anchor(&h.action));
             for h in &mut all {
-                if full >= 80
-                    && h.action == Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)
-                {
-                    // Ranked with the pane's highest hints: a pane's kept
-                    // hint (`Esc back`, the way out) still outlasts it.
-                    h.rank = 0;
-                }
                 // The pinned tail is the cluster now: another pinned hint
                 // (`Sh-F9 halt`) is kept, never above the primary action.
                 if h.pinned {
@@ -2807,6 +2993,7 @@ fn render_body(
     // after the middle one; it takes its room before any tool hint drops.
     let editor = if toast.is_none() && !modal {
         editor_segment(state, hits, room, (tool_w, pane_w), &all_hints)
+            .or_else(|| render_selection_segment(state, hits))
     } else {
         None
     };
@@ -2821,8 +3008,7 @@ fn render_body(
     // With the rail shown the project is on its first row (U5, L10).
     let want_project = toast.is_none()
         && !matches!(state.overlay, Some(Overlay::Projects(_)))
-        && !state.rail_shown_at(area.width)
-        && (state.theme.shell.is_lens() || !super::tab_bar::shows_project(state, room));
+        && !state.rail_shown_at(area.width);
     let (with_pane, middle) = if toast.is_some() {
         // The chips drawn after the tool name take their room before the
         // middle segment chooses its form (QC4 review U6: the toast then
@@ -2851,12 +3037,8 @@ fn render_body(
     // A quick menu under the lens is `Traffic › Go to`; where only one name
     // fits it is the menu's (`Go to │ …`), never the lens alone.
     let tool_part = match &state.overlay {
-        Some(Overlay::Quick(q)) if state.theme.shell.is_lens() && !with_pane => {
-            (format!(" {} ", q.kind.title()), tool_part.1)
-        }
-        Some(Overlay::GoToId(p)) if state.theme.shell.is_lens() && !with_pane => {
-            (format!(" {} ", p.kind.title()), tool_part.1)
-        }
+        Some(Overlay::Quick(q)) if !with_pane => (format!(" {} ", q.kind.title()), tool_part.1),
+        Some(Overlay::GoToId(p)) if !with_pane => (format!(" {} ", p.kind.title()), tool_part.1),
         _ => tool_part,
     };
     let mut spans: Vec<Span> = Vec::new();
@@ -3026,7 +3208,7 @@ fn render_body(
         let toast_w = width(toast.level.glyph())
             .saturating_add(width(&toast.text))
             .min(TOAST_MIN);
-        let anchors = if state.theme.shell.is_lens() && !modal && cluster.is_none() {
+        let anchors = if !modal && cluster.is_none() {
             fit_hints(
                 anchor_hints(state),
                 free.saturating_sub(toast_w).saturating_sub(width(SEP)),
@@ -3069,14 +3251,18 @@ fn render_body(
             hits.push(rect, HitTarget::Button(Box::new(link)));
         }
         frame.render_widget(Paragraph::new(Span::styled(text, style)).style(bar), rect);
-        return;
+        return (false, 0);
     }
     let (key_style, verb_style) = if modal {
         (theme.muted(), theme.muted())
     } else {
         (theme.key_label(), Style::default().fg(theme.text))
     };
-    let shown = fit_hints(all_hints, hint_room(room, used));
+    let shown = fit_hints(all_hints.clone(), hint_room(room, used));
+    let dropped = all_hints
+        .iter()
+        .any(|h| is_pane_hint(h) && !shown.contains(h));
+    let pane_shown = shown.iter().filter(|h| is_pane_hint(h)).count();
     let border = Style::default().fg(theme.border);
     let (_, targets) = draw_hint_row(
         shown,
@@ -3105,6 +3291,7 @@ fn render_body(
             }
         }
     }
+    (dropped, pane_shown)
 }
 
 /// UX-03-01: the toast as drawn in `free` cells: glyph, text and, for a
@@ -3188,39 +3375,6 @@ fn draw_hint_row(
         x = x.saturating_add(w);
     }
     (total, out)
-}
-
-/// For QA-68's sweep: the cells left on the barest row (the tool name,
-/// the narrowest middle form, then every tool hint and `^P palette` that
-/// fit; not `M-M menu` nor `^Q quit`), and the width of the project item. Whenever the
-/// first is at least the second, the name must show in one of the bars.
-#[cfg(test)]
-pub(crate) fn project_room(state: &AppState, room: u16) -> Option<(u16, u16)> {
-    if state.project.name.is_empty() {
-        return None;
-    }
-    let item = format!(
-        "│ ◆ {} ",
-        super::tab_bar::project_name(&state.project.name, PROJECT_MAX)
-    );
-    let plugin_name = plugin_tool_name(state, room);
-    let tool = plugin_name
-        .as_deref()
-        .unwrap_or_else(|| state.active_tool().map_or("", |t| t.title()));
-    let tool_w = width(&format!(" {tool} ")).min(room);
-    let form = hint_forms(state, room).last().copied()?;
-    let used = tool_w.saturating_add(span_w(&build(state, form).0));
-    let free = hint_room(room, used);
-    let all: Vec<ShownHint> = hints(state)
-        .into_iter()
-        .filter(|h| h.pinned || is_tool_hint(h))
-        .collect();
-    let taken = fit_hints(all, free)
-        .iter()
-        .enumerate()
-        .map(|(n, h)| h.width().saturating_add(if n > 0 { width(SEP) } else { 0 }))
-        .fold(0u16, u16::saturating_add);
-    Some((free.saturating_sub(taken), width(&item)))
 }
 
 #[cfg(test)]

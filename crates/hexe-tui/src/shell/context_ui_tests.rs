@@ -29,14 +29,6 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
-/// `s` drawing the classic shell (as `[ui] shell = "classic"` would set it).
-/// ST0.b: classic-only, delete with the classic shell.
-fn classic(mut s: AppState) -> AppState {
-    s.theme_inputs.shell = Shell::Classic;
-    s.theme = s.theme.with_shell(Shell::Classic);
-    s
-}
-
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -416,8 +408,7 @@ fn held_status_names_the_lens_not_the_intercept_state() {
     assert_eq!(status.matches("Intercept").count(), 1, "{status}");
 }
 
-/// L12: tool-name hints are lowercase verbs under the lens; classic keeps
-/// its capitalised `^R Recast`.
+/// L12: tool-name hints are lowercase verbs under the lens.
 #[test]
 fn tool_hints_are_lowercase_under_lens_only() {
     let status = |a: &App| a.screen().lines().last().unwrap_or_default().to_owned();
@@ -426,9 +417,6 @@ fn tool_hints_are_lowercase_under_lens_only() {
     // shows.
     let l = app(lens(history_state()), 120, 24);
     assert!(status(&l).contains("^R recast"), "{}", status(&l));
-    // ST0.b: classic-only, delete with the classic shell
-    let c = app(classic(history_state()), 80, 24);
-    assert!(status(&c).contains("^R Recast"), "{}", status(&c));
 }
 
 /// The Map's quick filter says `in scope`: `scope` is a view on the line.
@@ -861,9 +849,8 @@ fn transmuter_editor_status_is_in_the_status_line() {
 }
 
 /// QA-2104: the palette names a quick-menu letter only for a row that menu
-/// draws in the shell in use: Logger and Dashboard have no navigation-menu
-/// row under the lens shell, so no `… in Go to menu` there; classic keeps
-/// them.
+/// draws: the Logger has no navigation-menu row, so no `… in Go to menu`
+/// there; the Dashboard has one (QA-2767).
 #[test]
 fn the_palette_names_only_menu_letters_the_menu_draws() {
     use crate::keymap::Context;
@@ -877,44 +864,14 @@ fn the_palette_names_only_menu_letters_the_menu_draws() {
     let dashboard = Action::SelectTab(ToolId::Dashboard.tab());
     let l = lens(history_state());
     assert!(!go_letter(&l, &logger));
-    assert!(!go_letter(&l, &dashboard));
+    // QA-2767: the Dashboard has a navigation-menu row now, with its letter.
+    assert!(go_letter(&l, &dashboard));
     // The lens rows keep theirs.
     assert!(go_letter(&l, &Action::GoLens(super::lens::Lens::Map)));
-    // ST0.b: classic-only, delete with the classic shell
-    let c = classic(history_state());
-    assert!(go_letter(&c, &logger));
-    assert!(go_letter(&c, &dashboard));
     // On screen: the palette row for the Logger names no Go-menu letter.
     let mut a = app(lens(history_state()), 120, 40);
     a.act(Action::CommandPalette);
     a.type_text("Go to Logger");
     a.settle();
     assert!(!a.screen().contains("in Go to menu"), "{}", a.screen());
-}
-
-/// QA-2105: the classic shell's Space menu names classic's tabs, with no
-/// lens name and no lens-only row (`bench`, `event log`).
-#[test]
-fn the_classic_space_menu_names_tabs() {
-    // ST0.b: classic-only, delete with the classic shell
-    let s = classic(history_state());
-    let menu = s.quick_rows(super::quick_menu::QuickKind::Space);
-    let names: Vec<&str> = menu.rows.iter().map(|r| r.name.as_str()).collect();
-    for lens in super::lens::Lens::ALL {
-        if lens != super::lens::Lens::Findings {
-            assert!(!names.contains(&lens.title()), "{names:?}");
-        }
-    }
-    assert!(!names.contains(&"bench") && !names.contains(&"event log"));
-    for tab in ["Dashboard", "Proxy", "Logger", "Target", "Scanner", "Tools"] {
-        assert!(names.contains(&tab), "{tab}: {names:?}");
-    }
-    // Every row that has a letter has its own (unique in the menu).
-    let keys: Vec<_> = menu.rows.iter().filter_map(|r| r.key).collect();
-    let unique: std::collections::HashSet<_> = keys.iter().collect();
-    assert_eq!(unique.len(), keys.len(), "{names:?}");
-    // The lens shell keeps its lenses.
-    let l = lens(history_state()).quick_rows(super::quick_menu::QuickKind::Space);
-    assert!(l.rows.iter().any(|r| r.name == "Traffic"));
-    assert!(l.rows.iter().any(|r| r.name == "bench"));
 }

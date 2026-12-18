@@ -120,6 +120,16 @@ pub enum BackendState {
         /// The server's base URL as configured when registering.
         server_url: String,
     },
+    /// A client of a plugin's Oracle provider (PC7): the key is hexe's,
+    /// the provider names the payload domain.
+    Plugin {
+        /// The plugin id.
+        plugin: String,
+        /// The provider's name within the plugin.
+        name: String,
+        /// The payload domain the provider named for this client.
+        domain: String,
+    },
 }
 
 impl BackendState {
@@ -129,6 +139,7 @@ impl BackendState {
             Self::None => "none",
             Self::Interactsh { .. } => "interactsh",
             Self::HexeOracle { .. } => "hexe-oracle",
+            Self::Plugin { .. } => "plugin",
         }
     }
 }
@@ -150,6 +161,16 @@ impl fmt::Debug for BackendState {
             Self::HexeOracle { server_url } => f
                 .debug_struct("HexeOracle")
                 .field("server_url", server_url)
+                .finish(),
+            Self::Plugin {
+                plugin,
+                name,
+                domain,
+            } => f
+                .debug_struct("Plugin")
+                .field("plugin", plugin)
+                .field("name", name)
+                .field("domain", domain)
                 .finish(),
         }
     }

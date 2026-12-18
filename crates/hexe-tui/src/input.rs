@@ -551,7 +551,10 @@ mod tests {
     #[test]
     fn mouse_resolves_through_hit_map() {
         let mut hits = HitMap::new();
-        hits.push(Rect::new(0, 0, 5, 1), HitTarget::Tab(TabId(3)));
+        hits.push(
+            Rect::new(0, 0, 5, 1),
+            HitTarget::Button(Box::new(Action::SelectTab(TabId(3)))),
+        );
         let mut clicks = ClickTracker::new(FakeClock::new(), ClickConfig::default());
         let ev = Event::Mouse(MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
@@ -667,9 +670,9 @@ mod tests {
             ) {
                 let km = defaults();
                 let mut hits = HitMap::new();
-                hits.push(Rect::new(0, 0, u16::MAX, 1), HitTarget::Tab(TabId(0)));
+                hits.push(Rect::new(0, 0, u16::MAX, 1), HitTarget::Button(Box::new(Action::SelectTab(TabId(0)))));
                 hits.push(Rect::new(10, 0, 5, 3), HitTarget::Button(Box::new(Action::Quit)));
-                hits.push(Rect::new(u16::MAX - 1, u16::MAX - 1, 1, 1), HitTarget::Tab(TabId(7)));
+                hits.push(Rect::new(u16::MAX - 1, u16::MAX - 1, 1, 1), HitTarget::Button(Box::new(Action::SelectTab(TabId(7)))));
                 let clock = FakeClock::new();
                 let mut clicks = ClickTracker::new(clock.clone(), ClickConfig::default());
                 for (event, ms) in events {

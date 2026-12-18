@@ -14,7 +14,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
   Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Recast       0 │                                                              │                             Select one in Traffic                             
   Ritual       0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓cast · Alt+I Ritual                          
   Scanner      0 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃                                             
                  │                           ┃                                                                    ┃                                             
@@ -36,7 +36,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                             No response selected                              
-                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                             Select one in Traffic                             
                  │                                                              │                                                                               
   Apprentice   0 │                                                              │                                                                               
   ○ off          │                                                              │                                                                               

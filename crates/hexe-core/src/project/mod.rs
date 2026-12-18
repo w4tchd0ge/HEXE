@@ -601,6 +601,7 @@ impl Project {
     pub fn rename(&mut self, name: &str) -> Result<(), ProjectError> {
         let mut m = self.manifest.clone();
         m.name = manifest::clean_name(name);
+        strip_retired(&mut m.settings);
         write_manifest(&self.dir, &m)?;
         self.manifest = m;
         Ok(())
@@ -611,6 +612,7 @@ impl Project {
     pub fn mark_example(&mut self) -> Result<(), ProjectError> {
         let mut m = self.manifest.clone();
         m.mark_example();
+        strip_retired(&mut m.settings);
         write_manifest(&self.dir, &m)?;
         self.manifest = m;
         Ok(())
@@ -695,7 +697,8 @@ pub fn read_id(dir: &ProjectDir) -> Result<ProjectId, ProjectError> {
 }
 
 /// Lets `edit` change the `[settings]` of the project in `dir` and writes
-/// the manifest back atomically (other keys kept). The caller must hold
+/// the manifest back atomically (other keys kept, except the ones a
+/// project may not set, which are dropped: [`strip_retired`]). The caller must hold
 /// the project open (its lock), so nothing else rewrites the manifest
 /// meanwhile; the engine serialises its own calls. Blocks.
 pub fn update_settings(
@@ -713,7 +716,19 @@ pub fn update_settings(
         None => return Err(ProjectError::NotFound(dir.manifest())),
     };
     edit(&mut manifest.settings);
+    strip_retired(&mut manifest.settings);
     write_manifest(dir, &manifest)
+}
+
+/// Drops from a manifest's `[settings]` what a project may not hold
+/// (playtest PT-L3.0), at every manifest save: the old "don't ask again"
+/// table, which is not read any more, and the `[settings.render]` keys only
+/// the global config may set
+/// ([`render::project_keys`](crate::render::project_keys)), which are
+/// refused with a warning at start until they are gone.
+fn strip_retired(settings: &mut toml::Table) {
+    crate::actions::trust::strip_legacy(settings);
+    crate::render::project_keys::strip_from_settings(settings);
 }
 
 fn write_manifest(dir: &ProjectDir, m: &Manifest) -> Result<(), ProjectError> {

@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/oracle_tests.rs
+assertion_line: 504
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
- 1 GET /?q=abc  +                                                               
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Ritual ▾ 1 GET /?q=abc  +                                            5 results 
  Positions  Payloads  Options  Results 5               5/5 finished  ▶ Start F4 
-┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ ██████████ 5/5 · finished   hits differs refl outliers 2xx 3xx 4xx 5xx error ┃
-┃   #▲ Payload      Status   Length      W     L Δ  ◆  Interactions       Time ┃
-┃    1 …1.oast.test 200         120                                        5ms ┃
-┃ ▸  2 …2.oast.test 200         121                    2 DNS HTTP          6ms ┃
-┃    3 …3.oast.test 200         122                                        7ms ┃
-┃    4 …4.oast.test 200         123                                        8ms ┃
-┃    5 …5.oast.test 200         124                    1 DNS               9ms ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
-│                                      ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-│     Not recorded (history is off)    ││     Not recorded (history is off)    │
-│                                      ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-│                                      ││                                      │
-└──────────────────────────────────────┘└──────────────────────────────────────┘
- Ritual │ Intercept off        i interactions · s sort · ^R Recast · ^P palette
+━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ██████████ 5/5 · finished      hits differs refl outliers 2xx 3xx 4xx 5xx error
+   #▲ Payload         Status   Length      W     L Δ  ◆  Interactions       Time
+    1 …k601.oast.test 200         120                                        5ms
+ ▸  2 …k612.oast.test 200         121                    2 DNS HTTP          6ms
+    3 …k623.oast.test 200         122                                        7ms
+    4 …k634.oast.test 200         123                                        8ms
+    5 …k645.oast.test 200         124                    1 DNS               9ms
+                                                                                
+                                                                                
+─ Request ──────────────────────────────│─ Response ────────────────────────────
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+      Not recorded (history is off)     │     Not recorded (history is off)     
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Ritual │ Intercept off       i interactions · s sort · ^P palette · Space menu

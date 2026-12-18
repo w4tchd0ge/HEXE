@@ -783,6 +783,13 @@ impl ProjectPicker {
                 self.selected = (*i).min(n.saturating_sub(1));
                 return self.pick(&rows, *i);
             }
+            // A3: as in the palette, the bar moves the selection to the
+            // last row of the page asked for.
+            Action::ScrollTo { offset, view, .. } => {
+                self.selected = offset
+                    .saturating_add(view.saturating_sub(1))
+                    .min(n.saturating_sub(1));
+            }
             Action::Scroll { at, dir } => {
                 if matches!(
                     at.target,
@@ -1085,32 +1092,6 @@ mod tests {
         for c in text.chars() {
             s.apply(Action::Key(KeyChord::new(Mods::NONE, Key::Char(c))));
         }
-    }
-
-    #[test]
-    fn the_tab_bar_names_the_project_when_there_is_room() {
-        // ST0.b: classic-only, delete with the classic shell
-        let mut s = app();
-        s.theme_inputs.shell = crate::shell::Shell::Classic;
-        s.theme = std::mem::take(&mut s.theme).with_shell(crate::shell::Shell::Classic);
-        // AP3: the Apprentice tab, last, takes the row up to 150 cells.
-        let (wide, hits) = draw(&s, 170, 24);
-        let top = wide.lines().next().unwrap_or_default().to_owned();
-        assert!(top.trim_end().ends_with("◆ default"), "{top}");
-        let x = u16::try_from(top.chars().count())
-            .unwrap_or(0)
-            .saturating_sub(4);
-        assert_eq!(
-            hits.hit(x, 0),
-            Some(&HitTarget::Button(Box::new(Action::ProjectOpen)))
-        );
-        // At 80 columns the tools need the room.
-        let (narrow, _) = draw(&s, 80, 24);
-        assert!(!narrow.lines().next().unwrap_or_default().contains('◆'));
-        // A hostile name is drawn inert.
-        s.project.name = "a\u{202e}b\u{1b}".into();
-        let (wide, _) = draw(&s, 170, 24);
-        assert!(wide.lines().next().unwrap_or_default().contains("◆ a·b·"));
     }
 
     fn alone() -> ProjectInfo {

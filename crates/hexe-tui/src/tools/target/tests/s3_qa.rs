@@ -13,7 +13,7 @@ use super::s3::*;
 use super::*;
 use crate::dialog::Button;
 use crate::engine::actions::ActionsReply;
-use crate::menu::{Entry, Menu, MenuTarget, Outcome as MenuOutcome};
+use crate::menu::{Entry, Menu, Outcome as MenuOutcome};
 use crate::testkit::assert_screen;
 use crate::tools::jobs::actions::JobsCmd;
 use crate::tools::target::run;
@@ -26,8 +26,8 @@ fn key(c: char) -> Action {
 }
 
 /// The service menu of `t` with `Run ▸` open (keyboard: first row, →).
-fn open_run(t: &Target) -> Menu {
-    let mut m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+fn open_run(t: &mut Target, api: &Fake) -> Menu {
+    let mut m = super::s3::r_menu(t, Some(api));
     m.select_first();
     assert_eq!(m.handle(&Action::Confirm), MenuOutcome::Open);
     assert_eq!(m.levels().len(), 2, "Run ▸ opened");
@@ -41,7 +41,7 @@ fn a_letter_never_runs_a_run_row_even_when_it_is_the_only_match() {
     let api = Fake::default();
     let mut t = fixture_on(&api, "443/tcp");
     answer_rows(&mut t, &api, &AlwaysAllow);
-    let mut m = open_run(&t);
+    let mut m = open_run(&mut t, &api);
     // `s`: the only enabled row starting with s is the trusted sslscan.
     let starts_s = m.levels()[1]
         .entries
@@ -83,7 +83,7 @@ fn disabled_rows_show_the_short_reason_and_open_an_info_dialog() {
     let api = Fake::default();
     let mut t = fixture_on(&api, "443/tcp");
     answer_rows(&mut t, &api, &AlwaysAllow);
-    let rows = run_menu(&t);
+    let rows = run_menu(&mut t, &api);
     let ffuf = row(&rows, "ffuf: common paths");
     assert_eq!(ffuf.reason(), Some("not installed"));
     assert!(ffuf.selectable(), "reachable by keyboard");
@@ -94,7 +94,7 @@ fn disabled_rows_show_the_short_reason_and_open_an_info_dialog() {
     }
     // Activating it (Enter on the highlighted row) runs RunEntry, which
     // opens the dialog: no toast, nothing prepared.
-    let mut m = open_run(&t);
+    let mut m = open_run(&mut t, &api);
     let level = &m.levels()[1];
     let at = level
         .entries
@@ -223,7 +223,7 @@ fn intrusive_rows_carry_the_mark_in_the_right_column() {
     let api = Fake::default();
     let mut t = fixture_on(&api, "443/tcp");
     answer_rows(&mut t, &api, &AlwaysAllow);
-    let rows = run_menu(&t);
+    let rows = run_menu(&mut t, &api);
     let spray = row(&rows, "nxc: spray");
     let Entry::Item(i) = spray else {
         panic!("{spray:?}");
@@ -253,10 +253,10 @@ fn run_rows_are_asked_again_after_a_config_reload() {
     // yet the rows are asked for again at once.
     t.on_actions_config(Some(&api));
     assert_eq!(asked(&api), 2);
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = super::s3::r_menu(&mut t, Some(&api));
     assert_eq!(m.entries()[0].reason(), Some(run::CHECKING));
     answer_rows(&mut t, &api, &AlwaysAllow);
-    assert!(run_menu(&t).len() > 3);
+    assert!(run_menu(&mut t, &api).len() > 3);
 }
 
 #[test]
@@ -264,8 +264,15 @@ fn the_app_tells_target_when_the_actions_config_changes() {
     let (t, _) = services_with_rows(&AlwaysAllow);
     let mut app = super::app_with(t, 80, 24);
     app.settle();
+    select_443(&mut app);
+    app.settle();
     app.keys("alt+m");
     assert!(app.screen().contains("Run"), "{}", app.screen());
+    assert!(
+        !app.screen().contains("for a scanned service"),
+        "{}",
+        app.screen()
+    );
     assert!(!app.screen().contains(run::NO_ENGINE), "{}", app.screen());
     app.keys("esc");
     let config = crate::config::from_sources(
@@ -281,18 +288,37 @@ fn the_app_tells_target_when_the_actions_config_changes() {
         .handle_config_event(crate::config::ConfigEvent::Reloaded(std::sync::Arc::new(
             config,
         )));
-    // The reloaded config's default shell is lens (U7), where Services is
-    // the Map's surface tree (U8); this test is about the Services rows.
-    app.classic();
     assert_eq!(
         app.state.action_setup.wordlists.get("common"),
         Some(&std::path::PathBuf::from("/lists/common.txt"))
     );
     // The rows were dropped (here, with no engine, Run says so; with one,
-    // they are asked for again at once).
+    // they are asked for again at once). In the Map's surface tree Run
+    // reads them on a service row: 443/tcp, selected there.
+    app.settle();
+    select_443(&mut app);
     app.settle();
     app.keys("alt+m");
     assert!(app.screen().contains(run::NO_ENGINE), "{}", app.screen());
+}
+
+/// Selects 443/tcp in the Map's surface tree (the lens's Services rows).
+fn select_443(app: &mut crate::testkit::App) {
+    app.act(Action::Target(TargetCmd::ExpandAll)).settle();
+    let Some(t) = app.state.tools[ToolId::Target.index()]
+        .as_any_mut()
+        .and_then(|a| a.downcast_mut::<Target>())
+    else {
+        panic!("no Target");
+    };
+    let Some(i) = t.surface.rows().iter().position(|r| {
+        matches!(r.kind, crate::tools::target::surface::RowKind::Service(..))
+            && r.label.starts_with("443")
+    }) else {
+        panic!("no 443 row");
+    };
+    t.surface.select(i);
+    t.sync_pins();
 }
 
 // ---- #4: the hand-off toast and its key -----------------------------------------------
@@ -511,25 +537,6 @@ fn services_with_rows(policy: &dyn hexe_core::tools::TargetPolicy) -> (Target, F
 }
 
 #[test]
-fn snapshots_run_submenu() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let (t, _) = services_with_rows(&AlwaysAllow);
-        let mut app = super::classic_app_with(t, w, h);
-        app.settle();
-        app.keys("alt+m");
-        app.keys("enter");
-        let screen = app.screen();
-        assert!(screen.contains("! intrusive"), "{screen}");
-        assert!(screen.contains("not installed"), "{screen}");
-        assert_screen!(app, "run_submenu");
-        // A letter only moves the highlight: no dialog, no job.
-        app.keys("s");
-        assert!(app.screen().contains("! intrusive"), "menu still open");
-    }
-}
-
-#[test]
 fn snapshots_run_dialogs_over_services() {
     let long = run_confirm_dialog(&AlwaysAllow, "http.ffuf.common");
     for (w, h, name) in [(60, 16, "run_long_command"), (80, 24, "run_long_command")] {
@@ -600,13 +607,18 @@ fn a_command_too_long_for_the_terminal_scrolls_and_stays_reviewable() {
     assert!(screen.contains("$ /usr/bin/ffuf"), "{screen}");
     assert!(screen.contains("[ Run ]"), "{screen}");
     assert!(screen.contains("[ Cancel ]"), "{screen}");
-    // A scroll cue shows there is more below.
-    assert!(screen.contains('▼'), "{screen}");
-    // Paging down scrolls the body; the buttons stay reachable.
+    // The scroll bar shows there is more below (it replaced the old ▼/▲
+    // cues, batch 3 fix round): its thumb starts at the top.
+    let thumb_top = |s: &str| s.lines().position(|l| l.trim_end().ends_with('█'));
+    let before = thumb_top(&screen);
+    assert!(before.is_some(), "{screen}");
+    assert!(!screen.contains('▼'), "{screen}");
+    // Paging down scrolls the body; the buttons stay reachable and the
+    // thumb moves down.
     app.keys("pagedown");
     let scrolled = app.screen();
     assert!(scrolled.contains("[ Run ]"), "{scrolled}");
-    assert!(scrolled.contains('▲'), "{scrolled}");
+    assert!(thumb_top(&scrolled) > before, "{scrolled}");
     // Wide enough to show it all: the normal confirm, buttons and all.
     app.resize(200, 60);
     assert!(app.screen().contains("[ Run ]"), "{}", app.screen());

@@ -138,8 +138,26 @@ impl ScanProfile {
     /// Whether it probes many ports per address (all TCP ports, or UDP),
     /// so a large range takes very long (QA-312).
     pub fn is_slow(&self) -> bool {
-        self.args.iter().any(|a| *a == "-p-" || *a == "-sU")
+        args_slow(self.args)
     }
+}
+
+/// Whether nmap arguments `args` probe many ports per address (all TCP
+/// ports, or UDP): [`ScanProfile::is_slow`] of an edited scan (PT-G2.3).
+pub fn args_slow<S: AsRef<str>>(args: &[S]) -> bool {
+    args.iter().any(|a| matches!(a.as_ref(), "-p-" | "-sU"))
+}
+
+/// Whether nmap refuses arguments `args` without root (raw sockets: a
+/// UDP or SYN scan, OS detection): [`ScanProfile::needs_root`] of an
+/// edited scan (PT-G2.3).
+pub fn args_need_root<S: AsRef<str>>(args: &[S]) -> bool {
+    args.iter().any(|a| {
+        matches!(
+            a.as_ref(),
+            "-sU" | "-sS" | "-O" | "-sA" | "-sW" | "-sN" | "-sF" | "-sX"
+        )
+    })
 }
 
 /// How many addresses `hosts` (as [`ToolTarget::hosts`]: names, addresses,
@@ -180,6 +198,12 @@ pub fn grouped(n: u128) -> String {
 /// addresses (QA-312): `10.0.0.0/8 · 16 777 216 addresses`, and how much
 /// a slow profile does on each.
 pub fn size_warning(profile: &ScanProfile, hosts: &[String]) -> Option<String> {
+    size_warning_for(profile.name, profile.is_slow(), hosts)
+}
+
+/// [`size_warning`] of a scan named `name` (an edited one, PT-G2.3) that
+/// is `slow` ([`args_slow`]).
+pub fn size_warning_for(name: &str, slow: bool, hosts: &[String]) -> Option<String> {
     let n = address_count(hosts);
     if n <= LARGE_SCAN {
         return None;
@@ -195,10 +219,9 @@ pub fn size_warning(profile: &ScanProfile, hosts: &[String]) -> Option<String> {
         format!("{} addresses", grouped(n))
     };
     let mut line = format!("! Large scan: {} · {count}", blocks.join(", "));
-    if profile.is_slow() {
+    if slow {
         line.push_str(&format!(
-            " · {} probes many ports on each and takes very long",
-            profile.name
+            " · {name} probes many ports on each and takes very long"
         ));
     }
     Some(line)
@@ -439,13 +462,26 @@ pub fn prepare_scan(
     program: Option<PathBuf>,
     policy: &dyn TargetPolicy,
 ) -> Result<PreparedScan, ScanBlocked> {
+    prepare_scan_with(profile, None, targets, program, policy)
+}
+
+/// [`prepare_scan`] with `args` (literal nmap arguments, checked by the
+/// nmap form's edit rules: [`super::FormRun::literal`]) instead of the
+/// profile's (PT-G2.3, the typed Edit command of "Scan with nmap…").
+pub fn prepare_scan_with(
+    profile: &ScanProfile,
+    args: Option<Vec<String>>,
+    targets: &[String],
+    program: Option<PathBuf>,
+    policy: &dyn TargetPolicy,
+) -> Result<PreparedScan, ScanBlocked> {
     if targets.is_empty() {
         return Err(ScanBlocked::NoTarget);
     }
     let target = ToolTarget::many(targets).map_err(|e| ScanBlocked::Invalid(e.to_string()))?;
     let opts = ToolOptions {
         binary_path: program,
-        args: Some(profile.args_vec()),
+        args: Some(args.unwrap_or_else(|| profile.args_vec())),
         ..ToolOptions::default()
     };
     let prepared = ToolRunner::default()
@@ -741,6 +777,36 @@ mod tests {
             s(&["10.0.0.1", "app.test", "10.0.0.0/30"])
         );
         assert!(split_targets("  ").is_empty());
+    }
+
+    /// PT-G2.3: an edited scan's warnings follow its arguments, and its
+    /// command is the adapter's with those arguments.
+    #[test]
+    fn edited_scans_warn_by_their_arguments() {
+        assert!(args_slow(&["-sV", "-p-"]) && args_slow(&["-sU"]));
+        assert!(!args_slow(&["-sV", "--top-ports", "1000"]));
+        assert!(args_need_root(&["-O"]) && args_need_root(&["-sS", "-T4"]));
+        assert!(!args_need_root(&["-sV", "-sT"]));
+        for p in SCAN_PROFILES.iter() {
+            assert_eq!(args_slow(p.args), p.is_slow(), "{}", p.name);
+            assert_eq!(args_need_root(p.args), p.needs_root, "{}", p.name);
+        }
+        let quick = &SCAN_PROFILES[0];
+        let args: Vec<String> = ["-sV", "-O", "-T4"].map(str::to_owned).to_vec();
+        let s = prepare_scan_with(
+            quick,
+            Some(args),
+            &["192.0.2.1".to_owned()],
+            None,
+            &crate::tools::AlwaysAllow,
+        )
+        .unwrap();
+        assert_eq!(
+            s.request.spec.args,
+            ["-sV", "-O", "-T4", "-oX", "-", "192.0.2.1"]
+        );
+        assert!(size_warning_for("x", true, &["10.0.0.0/8".to_owned()])
+            .is_some_and(|l| l.contains("x probes many ports")));
     }
 
     /// `-sC` runs in the built-in `Scripts + versions` profile, and stays

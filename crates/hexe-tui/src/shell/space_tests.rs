@@ -46,14 +46,6 @@ fn lens(mut s: AppState) -> AppState {
     s
 }
 
-/// `s` drawing the classic shell. ST0.b: classic-only, delete with the
-/// classic shell.
-fn classic(mut s: AppState) -> AppState {
-    s.theme_inputs.shell = Shell::Classic;
-    s.theme = s.theme.with_shell(Shell::Classic);
-    s
-}
-
 fn app(s: AppState, w: u16, h: u16) -> App {
     let mut app = App::with_state(s, w, h);
     app.settle();
@@ -122,12 +114,6 @@ fn space_menu_snapshots() {
     assert!(!a.screen().contains("━ Space ━"));
     a.resize(80, 24);
     assert!(is_space(&a));
-    // Classic opens it too (by the alternate), naming its tabs (QA-2105).
-    // ST0.b: classic-only, delete with the classic shell
-    let mut c = app(classic(state_with("")), 80, 24);
-    c.keys("alt+;");
-    assert!(is_space(&c));
-    insta::assert_snapshot!("space_menu_classic_80x24", c.screen());
 }
 
 #[test]
@@ -558,6 +544,8 @@ fn space_rule(c: Context) -> Space {
         // The recipe view's argument form and Operations search (TX-T8).
         | C::TransmuterArgs
         | C::TransmuterCatalog => Space::Types,
+        // HEXE's browser's keys (BX3): remote, in no chain of this window.
+        C::Browser | C::BrowserMenu => Space::Unbound,
         // Tool levels: `space` is the inner pane's to decide (the Held
         // queue, Ritual's attack list, Target's contents and Graph read the
         // alternate; L11 "As built (U6)").
@@ -675,48 +663,53 @@ fn the_focused_rail_opens_it_with_bare_space() {
 #[test]
 fn every_row_is_a_palette_action_once_and_letters_are_unique() {
     let all = Action::all();
-    for shell in [Shell::Lens, Shell::Classic] {
-        let mut s = state_with("");
-        s.theme = s.theme.with_shell(shell);
-        let menu = s.quick_rows(QuickKind::Space);
-        let mut keys = Vec::new();
-        let mut seen = Vec::new();
-        for row in &menu.rows {
-            assert_eq!(
-                all.iter().filter(|a| **a == row.action).count(),
-                1,
-                "{}: in the palette once",
-                row.name
-            );
-            assert!(!seen.contains(&row.action), "{}: twice", row.name);
-            seen.push(row.action.clone());
-            // P0.2: `variables…` waits for a free letter (keybindings.md
-            // section 3.11: all 26 are taken in `[leader]`).
-            // UX-01-02 / UX-01-05: `views…` and `modes…` likewise.
-            if matches!(
+    let s = state_with("");
+    let menu = s.quick_rows(QuickKind::Space);
+    let mut keys = Vec::new();
+    let mut seen = Vec::new();
+    for row in &menu.rows {
+        assert_eq!(
+            all.iter().filter(|a| **a == row.action).count(),
+            1,
+            "{}: in the palette once",
+            row.name
+        );
+        assert!(!seen.contains(&row.action), "{}: twice", row.name);
+        seen.push(row.action.clone());
+        // P0.2: `variables…` waits for a free letter (keybindings.md
+        // section 3.11: all 26 are taken in `[leader]`).
+        // UX-01-02 / UX-01-05: `views…` and `modes…` likewise.
+        if matches!(
+            row.action,
+            Action::VarsShow
+                | Action::HooksShow
+                | Action::ViewMenu
+                | Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)
+                // UX-03-08 #8: `projects…` waits for a letter too.
+                | Action::Shell(crate::shell::quick_menu::ShellCmd::Projects)
+        ) || crate::tools::SCRY_SPACE_ROWS
+            .iter()
+            .any(|(a, _)| *a == row.action)
+            // UX-03-02: the peek and the view switch (letter-less);
+            // UX-03-08 #5: Recast's `tab…`.
+            || matches!(row.action, Action::View(_) | Action::RecastTabMenu)
+            // Playtest E2: `last 5 minutes` and `newest 500` (letter-less).
+            || matches!(
                 row.action,
-                Action::VarsShow
-                    | Action::HooksShow
-                    | Action::ViewMenu
-                    | Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)
-                    // UX-03-08 #8: `projects…` waits for a letter too.
-                    | Action::Shell(crate::shell::quick_menu::ShellCmd::Projects)
-            ) || crate::tools::SCRY_SPACE_ROWS
-                .iter()
-                .any(|(a, _)| *a == row.action)
-                // UX-03-02: the peek and the view switch (letter-less);
-                // UX-03-08 #5: Recast's `tab…`.
-                || matches!(row.action, Action::View(_) | Action::RecastTabMenu)
-            {
-                assert!(row.key.is_none(), "{} has a letter now", row.name);
-                continue;
-            }
-            let key = row.key.unwrap_or_else(|| panic!("{}: no key", row.name));
-            assert!(!keys.contains(&key), "{key} twice");
-            keys.push(key);
+                Action::History(crate::tools::proxy::actions::HistoryAction::Filter(
+                    crate::tools::proxy::actions::FilterToggle::Since
+                        | crate::tools::proxy::actions::FilterToggle::Last
+                ))
+            )
+        {
+            assert!(row.key.is_none(), "{} has a letter now", row.name);
+            continue;
         }
-        assert_eq!(menu.columns(), 4);
+        let key = row.key.unwrap_or_else(|| panic!("{}: no key", row.name));
+        assert!(!keys.contains(&key), "{key} twice");
+        keys.push(key);
     }
+    assert_eq!(menu.columns(), 4);
     // The keymap check reports no conflict in `[leader]`.
     let km = keymap_with("");
     let issues = km.check(crate::keymap::KNOWN_CHAINS);
@@ -1104,9 +1097,8 @@ async fn the_pinned_tail_names_the_first_deliverable_chord() {
                 "{w}: {last}"
             );
         }
-        if w >= 120 {
-            assert!(trimmed.contains("F8 mode"), "{w}: {last}");
-        }
+        // QA-2757: `F8 mode` only takes the room the list's own hints
+        // leave (none at these widths); the give-way table checks it.
     }
     // An editor, a field and an opened exchange read the alternate.
     let a = recast();
@@ -1280,19 +1272,80 @@ async fn the_status_line_gives_way_in_one_order() {
                 );
             }
             // UX-02-03 (ux-loop iter 2): `^G go to` is in the fixed anchor
-            // cluster; `F8 mode` ranks with the pane's highest hints (it
-            // outlasts every hint but the primary action and a kept one).
+            // cluster. QA-2757 (ST0.b1): the pane's own hints take the free
+            // room before `F8 mode`, so `F8 mode` shows only while no pane
+            // hint of the wider row has given way.
             let nav = |s: &String| s == "F8 mode";
-            let pane: Vec<&String> = body.iter().filter(|s| !nav(s) && *s != "^Q quit").collect();
             let navs = body.iter().filter(|s| nav(s)).count();
             let _ = &mut widest;
-            if *name != "mark rows" && *name != "apprentice window" && *w >= 80 && pane.len() > 2 {
-                assert_eq!(navs, 1, "{name} {w}: a hint before F8 mode: {body:?}");
+            if let (1, Some(wide)) = (navs, wider.as_ref()) {
+                let lost: Vec<&String> = wide
+                    .iter()
+                    .filter(|s| !nav(s) && *s != "^Q quit" && !body.contains(s))
+                    .collect();
+                assert!(
+                    lost.is_empty() || *name == "mark rows" || *name == "apprentice window",
+                    "{name} {w}: F8 mode kept while {lost:?} gave way: {body:?}"
+                );
             }
             wider = Some(body);
         }
     }
     insta::assert_snapshot!("status_give_way_table", table);
+}
+
+/// A U10 case of [`the_status_line_at_60_and_200_columns`].
+fn edge_case(name: &str, w: u16, h: u16) -> App {
+    let mut s = lens(state_with(""));
+    match name {
+        "recast" => {
+            s.tools[ToolId::Recast.index()] =
+                Box::new(crate::tools::recast::tests::tab_with_response());
+            s.active = ToolId::Recast.tab();
+        }
+        "ritual" => {
+            s.tools[ToolId::Ritual.index()] =
+                Box::new(crate::tools::ritual::tests::results_with_response());
+            s.active = ToolId::Ritual.tab();
+        }
+        "settings" => s.active = ToolId::Settings.tab(),
+        _ => s.active = ToolId::Extensions.tab(),
+    }
+    app(s, w, h)
+}
+
+/// ST0 (U10): the status line at 60 and 200 columns for Recast, Ritual,
+/// Settings and Extensions. Nothing is cut and no hint is a bare key; at
+/// 200 the anchors `^P palette` and the menu hint are there, at 60 the
+/// cluster is `^G go to` alone (UX-02-03).
+#[tokio::test]
+async fn the_status_line_at_60_and_200_columns() {
+    let mut table = String::new();
+    for name in ["recast", "ritual", "settings", "extensions"] {
+        for (w, h) in [(60u16, 16u16), (200, 60)] {
+            let a = edge_case(name, w, h);
+            let line = last_line(&a);
+            table.push_str(&format!("{name:>10} {w:>3} │{}\n", line.trim_end()));
+            assert!(line.contains("Intercept off"), "{name} {w}: {line}");
+            assert!(!line.contains('…'), "{name} {w}: cut: {line}");
+            let segs = hint_segments(&line);
+            assert!(
+                segs.iter().all(|s| s.trim().contains(' ')),
+                "{name} {w}: a bare key: {line}"
+            );
+            assert!(line.ends_with(' '), "{name} {w}: no right margin: {line:?}");
+            if w >= 200 {
+                assert!(line.contains("^P palette"), "{name} {w}: {line}");
+                assert!(
+                    segs.last().is_some_and(|s| s.ends_with(" menu")),
+                    "{name} {w}: {line}"
+                );
+            } else {
+                assert!(line.contains("^G go to"), "{name} {w}: {line}");
+            }
+        }
+    }
+    insta::assert_snapshot!("status_line_60_and_200", table);
 }
 
 /// U6 × U5: the Act group names the focused selection in the rail │ list │

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 605
+assertion_line: 607
 expression: steady(app.screen())
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000 
@@ -15,7 +15,7 @@ expression: steady(app.screen())
    14┃  ?      keys for this place         palette issue source           ┃0 ms 
    13┃  /      filter the list             palette pair: b against a      ┃0 ms 
    12┃  v      peek a request or a card    palette inside encoded values  ┃0 ms 
-   11┃  Enter  open, and Esc goes back                                    ┃0 ms 
+   11┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃0 ms 
    10┃                                                                    ┃0 ms 
     9┃ Left for you: an account you should not be able to read.           ┃0 ms 
     8┃                                                                    ┃0 ms 

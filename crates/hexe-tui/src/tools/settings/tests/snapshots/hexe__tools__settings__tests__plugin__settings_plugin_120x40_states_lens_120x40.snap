@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
+assertion_line: 229
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -41,4 +42,4 @@ expression: app.screen()
                           │ [plugins.acme-oast] timeout ─────────────────────────────────────────────────── ◇ acme.oast 
                           │ ◇ Seconds to wait for one poll                                                              
                           │ Default 10 s · acme.oast uses 10 s until fixed · Enter fixes it · Del removes the value     
- Settings │ Intercept off            Right more · F8 mode · Left less · Enter edit · ^G go to · ^P palette · M-; menu
+ Settings │ Intercept off          Right more · Left less · Enter edit · Del reset · ^G go to · ^P palette · M-; menu

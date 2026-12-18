@@ -42,23 +42,6 @@ pub use engine::{
     counting_origin, echo_origin, fixed_origin, notices, roundtrip, FakeEngine, RealEngine,
 };
 
-/// `s` drawing the classic shell. ST0.b: classic-only, delete with the
-/// classic shell.
-#[allow(dead_code)] // pins of the areas that still have classic-only tests
-pub fn classic_state(mut s: crate::app::AppState) -> crate::app::AppState {
-    let shell = crate::shell::Shell::Classic;
-    s.theme_inputs.shell = shell;
-    s.theme = s.theme.with_shell(shell);
-    s
-}
-
-/// The dark theme drawing the classic shell (a tool drawn alone). ST0.b:
-/// classic-only, delete with the classic shell.
-#[allow(dead_code)]
-pub fn classic_theme() -> crate::theme::Theme {
-    crate::theme::Theme::dark().with_shell(crate::shell::Shell::Classic)
-}
-
 /// Held by tests that need their jobs' credential files (S6) to stay on
 /// disk while the job runs, and by tests that run the process-wide
 /// wipe of every live credential file ([`crate::terminal`]'s panic hook,

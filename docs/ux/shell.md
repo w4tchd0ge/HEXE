@@ -1,11 +1,11 @@
-# Shell spec: lens shell, classic shell, shared overlays
+# Shell spec: the lens shell and shared overlays
 
 Owner: ux-engineer. **Status: the lens shell (Part 1) was specified in U0
-(2026-11-18), built in U1–U6 and is the default since U7 (L26).** The classic shell (Part 2, §1–§4) is built
-and stays selectable with `[ui] shell = "classic"`; it must keep
-rendering exactly as before. Part 3 (§5–§12: toasts, empty states,
-palette, help, dialogs, too-small state, change log) is **shared by both
-shells**. Section numbers §1–§12 are stable because other specs cite them;
+(2026-11-18), built in U1–U6 and is hexe's one shell.** The classic shell
+(the old Part 2, §1–§4) was removed in ST0 (L26); `[ui] shell = "classic"`
+still loads and means lens. Part 3 (§5–§12: toasts, empty states,
+palette, help, dialogs, too-small state, change log) is the shared
+overlays. Section numbers §1–§12 are stable because other specs cite them;
 the lens shell's sections are L1–L25, tagged **[U0]** where U0 decided
 something and **[Q0]** where the Phase Q spec (L18–L25: the header
 correction, quick menus, the navigation and mode menus, the Mark rows and
@@ -13,7 +13,7 @@ Resize panes modes, the Space menu redrawn) decided it. The user's build brief (
 with the 12 mocks) is authoritative for the lens shell and supersedes §1–§2
 of this file and the design skill's §4–§5 *for the lens shell only*.
 
-Classic history: **A4 signed off at `c9cb129`** (first review at
+History (the classic shell, removed in ST0): **A4 signed off at `c9cb129`** (first review at
 `b2007d1`). Amended by the B3-UI/D-UI review at `5c7e4f9` (sub-tab strips
 §2.1, hint rules 4–5, toast budget, destructive dialogs default to Cancel
 §8; see `intercept.md`, `recast.md`). The **[change Rn]** tags
@@ -28,10 +28,7 @@ menu and the peek: `keybindings.md` §3.9.
 
 **Stale-fact fix [U0].** There are **15** tools (`ToolId::ALL`: Dashboard,
 Proxy, Recast, Ritual, Target, Scanner, Transmuter, Scry, Logger,
-Findings, Tools, Oracle, Canary, Extensions, Settings). Where Part 2 says
-13 or 14 tools or quotes the widths at which they fit (117, 125, 138
-columns), that is history: the classic bar computes its own fit, and 15
-labels need more width than 14.
+Findings, Tools, Oracle, Canary, Extensions, Settings).
 
 ---
 
@@ -39,12 +36,10 @@ labels need more width than 14.
 
 ## L1. Switch, scope and names
 
-- `[ui] shell = "classic" | "lens"` (U1: documented, validated, hot-reloaded,
-  editable in Settings). Lens is the default since U7 (L26). Both shells draw
-  the same tools from the same state; the lens shell changes **chrome**
-  (tab bar, strips, frames, status bar), not tools, `Action`s, keymap
-  contexts, config keys or theme tokens. No tool, key or context is renamed
-  in Phase U.
+- `[ui] shell = "lens"` (U1), the one value since ST0 (L26). The lens shell
+  is **chrome** (rail, context line, frameless panes, status line) over the
+  tools, `Action`s, keymap contexts, config keys and theme tokens; no tool,
+  key or context was renamed in Phase U.
 - **Names live in one place [U0].** Lens names (Traffic, Held, Map,
   Findings, Signals, Jobs, Bench) are working titles. One table in code
   (`shell/lens.rs`: id, title, the `ToolId`/view each lens opens in Phase U,
@@ -212,6 +207,33 @@ unfocused (§3 R3, unchanged); a context menu does not dim (theme §5).
 | Space menu | top edge `━` in `border_focus`, ` Space ` bold accent | same, `c16` | `━`, bold ` Space ` |
 | Context line | never carries focus | | |
 
+- **[Playtest K5, 2026-12-13] Unfocused panes are dimmed** (user decision:
+  "dim the unfocused panes", not a tint on the focused one). In truecolor
+  and 256 colours every pane of the tool that does not have focus is drawn
+  one step muted: `text` becomes `text_muted`, also on a selected row, which
+  keeps its `selection` band and its `▸`. Rules were `border` already; the
+  unfocused title goes from `text` to `text_muted`. Status, severity, syntax
+  and scope colours stay: they carry meaning, and a pane that is only read
+  (a response beside the request being edited) must stay readable.
+  `text_muted` on `bg` is ≥ 4.5 in every palette, dark and light
+  (`theme.md` §4). On the `selection` band a dimmed row's text takes
+  `text_muted` only where that keeps 4.5:1, else `selection_fg` (the
+  theme's `selection_dim`; batch 3 fix round, test
+  `an_unfocused_selected_row_keeps_four_point_five_to_one`). The Settings
+  row reads "Dim unfocused panes" and says it has no effect in 16 colours
+  or no colour. **16
+  colours and `none`: nothing is dimmed** (the muted tokens are bright black
+  or nothing there); the cue is the rule's weight, the `▸` and the bold
+  title, as in the table above. It is one pass over the finished cells of
+  the tool's panes (`shell/dim.rs`), so no tool draws differently; a view
+  that records no pane for its focus is left undimmed. While an overlay or
+  the rail has focus the tool's own focused pane stays undimmed (it gets the
+  focus back). `[ui] dim_unfocused = false` turns it off (`docs/CONFIG.md`).
+  *Tree schema:* no node, role, key or action is added; the dimming is the
+  renderer's reading of the `focused` state every pane node already has.
+  *Tutorial checklist (K5):* main tutorial none · first visit none · live
+  tip none · practice none · last card/help none (a setting, in Settings ›
+  Display) · data and test not needed.
 - **The list's `none`-mode cue [U0]** (open point 2). The list has no rule,
   so its cue is the selected row. The rule: *a reverse-video bar is the focus
   cue in 16 colours and `none`.* The focused list's selected row is
@@ -539,8 +561,8 @@ is silent:
   the highest counted id (stable while scrolling). Headers right-align over
   number columns and may reach left over free cells (`Status` over 3 cells).
   **Sort arrow:** the sorted header carries `▲` (ascending) or `▼`
-  (descending), bold `text`; only an **ascending default order** draws
-  none (the mocks). Traffic › `proxy` opens `#` descending (newest first,
+  (descending), bold `text`, plain `^`/`v`; since ST0.b1 (QA-2755) an
+  ascending default order draws its `▲` too (it drew none in the mocks). Traffic › `proxy` opens `#` descending (newest first,
   playtest B3) and shows it: `#▼` from the start, `#▲` when reversed
   (playtest review, 2026-12-12: an order that is not the usual one must be
   visible). Traffic › `all` (the Logger) opens the same way since
@@ -608,6 +630,9 @@ is silent:
   (asked off the UI thread as before). A click in the peek moves no focus;
   the wheel over its request or response part scrolls that part (brief:
   lines; raw: the editor). The peek is not resizable (no gutter).
+  *[E3] It is now: its rule is the list/peek divider, and `[ui]
+  traffic_layout` chooses side by side, the pair at the bottom or this
+  width rule (`proxy-history.md` §14).*
 - **Rule.** `#id · source · HH:MM:SS` (UTC, as the list's UTC column) on
   the left; on the right the response size and time, the status only while
   its line 1 is off screen, then `  brief  raw ─` (two spaces before the
@@ -670,7 +695,36 @@ is silent:
   Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*`.
 - **Sockets.** A WebSocket message has no brief view: `v` (or `Enter`)
   shows the message pane as a peek-sized pane under the table, `Esc`
-  closes it.
+  closes it. [ST0.b1, QA-2753] Enter and a double-click open the selected
+  message there (focus on it), `alt+t` toggles text/hex from the table and
+  the message, `Esc` from the message returns to the table, and the open
+  message stays put while new traffic arrives.
+- **Exchange rules [ST0.b1].** A message shown cut says `Showing first 256
+  KiB` on its rule, outlasting the size and timing meta (QA-2751); the
+  request carries one muted `derived · …` line above it when the history
+  enriches it (QA-2748, QA-1246); a held request's framing caveat (`!
+  Content-Length …`) stays on the Held rule whatever has focus, a safety
+  cue (QA-2749); Recast's Request rule carries the length cue naming the
+  switch that keeps the length as written where it fits (QA-2759) and
+  names withheld variables in short as `! {{token}} +1 not filled ·
+  scope` (QA-2746).
+- **Other lens parity [ST0.b1].** The Traffic list's `│` is the
+  list/exchange splitter: a drag stores the split in `[layout.proxy]`
+  (QA-2741); the preview's request/response rule resizes by key
+  (`shift+F11`/`ctrl+F11`), its drag is an open follow-up (QA-2742). The
+  lens list has no Title column and no `HTTP history · N` title: the
+  context line's count says it (QA-2745, intended). A context line folds the
+  on chips it has no room for into one `● +N` chip that opens the view
+  menu, where each is a checked row (Logger: `params`, `scope`, `mime:`;
+  QA-2754). Oracle's context line carries the server, its health, the
+  insecure markers (never dropped while any form shows) and the
+  Poll/Retry/Start action as one clickable crumb that shortens before it
+  goes (QA-2758). Findings' Detail rule drops `· F-3 · v1` before it cuts
+  the picked CVSS metric, and makes the metric its title where even
+  `Detail` leaves no room (QA-2756). The Map's Scope rule sheds its counts,
+  then says `Not saved · folder gone: reopen project` (QA-2747). A hovered
+  menu row never lights the menu frame (QA-2740); the selected row keeps
+  its selection background under the pointer (QA-2739, intended).
 
 ## L9. Editor status has one home: the status line [U0]
 
@@ -867,10 +921,6 @@ border**; frameless panes have none. Decision:
   `,` settings, `?` keys, `q` quit. Two free App rows fit for the tools the
   brief files under App (event log = Dashboard, Extensions); the palette
   remains the route to everything unbound.
-- **Classic shell [QA-2105].** The menu names classic's own places: Go lists
-  the tabs (as the navigation menu's `Tabs` column, L20) and App has no
-  `bench` (classic has none) and no `event log` (Dashboard is a Go row).
-  No lens name reaches the classic shell (see "As built (U6)").
 - **Opening it [Q0: `F8` moved to the mode menu, L21].** `Space` in
   non-text-entry contexts; `Alt+;` everywhere, including text-entry
   contexts (`F8` was the U0 choice and is now the mode menu's, L25 item 1);
@@ -1065,6 +1115,34 @@ border**; frameless panes have none. Decision:
   note on the left for 5 s, like progress, never a toast. Reason: a wrong
   action costs more than a cut toast (it sent rows to Recast and Ritual)
   (`ux-loop/iter-03/roadmap.md` UX-03-01).
+  **[ST0.b1, 2026-12-13]** Parity fixes before the classic shell goes:
+  a toast of at most 48 cells shows whole again (UX-01-06 beats UX-03-01:
+  the cluster drops `Space menu`, then its fixed place, only while that
+  toast shows; QA-2737). The pane's own hints take the free room before
+  `F8 mode` and `^Q quit` (both rank last now; QA-2757), and a user-bound
+  quick-cast key is offered after the pane's leading pair as on the classic
+  bar. While a request is held, `^F forward · ^D drop` (live keys) are kept
+  ahead of every other hint; where the cluster leaves them too little room
+  it drops `Space menu`, then `^P palette` (QA-2750). Tab stops only on the
+  panes the lens draws (the empty Traffic list alone), so the pinned tail
+  always shows (QA-2744). A Render-view selection shows `N ch
+  sel` (`text_muted`) in the editor segment's place (QA-2743). A running
+  plugin command (`running ◇ id: Title`, PC3 §12.4) shows beside a toast
+  as without one (QA-2752). The Oracle indicator keeps its narrow form
+  (`OAST ✗`), clickable, at every width (QA-2738, intended).
+  **[ST0 fix round, 2026-12-13]** `F8 mode` is drawn after the pane's own
+  hints and the view menu, before `^Q quit` (U7; the order drawn above
+  reads: primary action, `^G go to`, the other hints, `F8 mode`, `^Q
+  quit`, the tail). From 64 to 99 columns `^G go to` gives way first: where
+  the row would drop one of the pane's own hints beside the full cluster
+  and its 11 cells show more of them, the cluster is `^P palette · Space
+  menu` (`^P` and `Space` keep their cells; QA-2757 ruling; `^G` stays in
+  the Go to menu, the palette and help). Below 64 columns a held request's
+  keys read `^F fwd · ^D drop` (the one shortened verb) and outrank `^G go
+  to`, which leaves the row where they would not fit beside it (QA-2761;
+  the held line has no anchor then). An empty
+  Map (no host) offers `n scan · i import`, not `Enter open · v peek`
+  (U6).
 
 ## L13. Phase U: lens → today's tool
 
@@ -1083,7 +1161,7 @@ existing go-to chords, which now resolve through this table).
 | Apprentice **[AP3]** | Apprentice (`ToolId::Apprentice`, appended last; placement `Bottom`: the rail's block above Proxy, not the Space menu's Go group) | `inbox`, `thread`, `activity`, `cage` (`apprentice.md` §7, §7.1) |
 | Bench | Recast tabs, Ritual attacks, Scanner tasks | an item opens that tool on that tab |
 | Space ▸ Act | Transmuter (`x`), Scry (`d`) | Phase U opens the tool; later they become sheets on a selection |
-| Space ▸ App | Dashboard (event log), Extensions, Settings | |
+| Space ▸ App | Dashboard (event log), Extensions, Settings; the navigation menu's Tools and pages column also has a `d` Dashboard row (QA-2767) | |
 
 `proxy.show_intercept` = Go to Held; `proxy.show_history` = Traffic ›
 `proxy`; `proxy.show_websockets` = Traffic › `sockets`; `findings.show`,
@@ -1117,6 +1195,8 @@ Every lens snapshot and the qa pass use these four, plus the minimum:
 | `▏▎▍▌▋▊▉█` | size-bar steps (8 per cell, 4 cells = 32 steps) | `#`, one per started eighth-run of a cell (bar of 4 cells = up to `####`) |
 | `▄` | the Map's status bar, one cell per status class (reserved for U8) | the worst class in text (`4xx`) |
 | `▎` | change mark (later merge), `warn` | `*` |
+| `│` `█` (`─` lying) | scroll bar track and thumb (playtest A3, `scroll-bar.md`) | `\|` `#` (`-`) |
+| `□` `▣` `↦` `↓` `−` `≡` `↗` | menu icons: copy, paste, send, save, delete, filter, open (playtest K6, `interaction.md` §8.1; scope and run reuse `●` `×` `↻`) | `=` `"` `>` `v` `-` `%` `^` |
 
 Single-width in common fonts, no emoji, no Nerd Font icons. **Fallback
 trigger** (Linux console `TERM=linux` has no eighth blocks or `┄`; a non-UTF-8
@@ -1408,13 +1488,6 @@ its own spec line.
   (`keybindings.md` §3.11); until then a row draws as a leading key cell like any
   letter that is not inside its name (L19), and the uniqueness lint (guard test 8)
   covers it. At 60×16 the block gives way first (it is the menu's last rows).
-- **Classic shell: the same menu lists the tools** in the left column
-  (`Tabs`; not `Tools`, which is one of its rows [Q1 review]): Dashboard `d`, Proxy `p`, Logger `g`, Target `t`, Scanner `s`,
-  Findings `f`, Oracle `o`, Canary `n`, Tools `l` (each its `Go to <Tool>`
-  action, with a count where there is one). The right column is unchanged
-  except that the `Bench` block is absent (classic has no bench). Letters
-  are unique in the menu (a test lints it) and live in the same `[go_menu]`
-  context; a row whose action does not exist in a shell is not drawn there.
 - **Opening it.** From a list, from inside a request editor and from the
   Apprentice prompt (acceptance 1). Without the kitty protocol a terminal
   delivers `ctrl+shift+g` as `ctrl+g`, which is bound to the **same**
@@ -1652,15 +1725,8 @@ row.
 
 **As built (U6).** The Space menu is `QuickKind::Space` on the Q1 component
 (`[leader]`, `Context::Leader`, help section `Space menu`), opened by
-`leader.open` (palette `Open Space menu`; the id of keybindings §3.9). It
-opens in **both shells** (under classic only the alternate and bare `space`
-open it, no hint). **[QA-2105, 2026-11-20]** The rows follow the shell
-like the navigation menu's (L20 "Classic shell"): under classic the Go group
-lists the tabs (Dashboard `l`, Proxy `o`, Logger `u`, Target `t`, Scanner
-`s`, Findings `f`, Oracle `a`, Canary `n`, Tools `j`; provisional, a letter
-shared only with a lens-only row) and App has no `bench` and no `event log`
-(the Go group has the Dashboard); Act and Find are the same in both shells.
-No lens name and no lens-only row is drawn under classic. Drawn as mock 7: column 0, `min(W, 100)`
+`leader.open` (palette `Open Space menu`; the id of keybindings §3.9).
+Drawn as mock 7: column 0, `min(W, 100)`
 wide, a top edge `━ Space ━…` only (no side or bottom frame, as the mock;
 L24's "frame as L19" read as the edge), `surface`, the screen dimmed, four
 equal columns (content at `2, 22, 42, 62` at 80 cells; the mock's hand-drawn
@@ -1676,7 +1742,8 @@ of the selection's menu as a small menu), `k` make a finding
 (`find.search_bodies`: the Traffic filter with `HistoryQuery::search_bodies`,
 the prompt reads `/ bodies: …`), `.` pivot, `g` go to id… (`find.go_to_id`),
 `p` palette (L17 item 1); App `b` bench (`shell.bench`: focuses the rail's
-bench, below 150 cells the navigation menu), `l` event log (Dashboard), `e`
+bench, below 150 cells the navigation menu), `l` dashboard (the event log;
+named `dashboard` since QA-2767), `e`
 extensions, `,` settings, `?` keys, `q` quit. Height 1 + 1 + 7 rows. The L17
 quiet rows `c` recast / `n` ritual are **not** drawn (re-checked at the U6
 merge): the navigation menu already has them (`Recast` /
@@ -1732,339 +1799,90 @@ each row as `button(<row action>)` (e.g. `button(lens.map)`,
 the step `row(selected)` · `{leader.open}` lists what you can do ·
 `leader.open` then no overlay, plus a Do check "Space menu closed by a row".
 
-## L26. The default flip [U7]
+## L26. The classic shell removed [ST0]
 
-**As built (U7).** `[ui] shell` defaults to `"lens"`: `UiConfig::default`,
-`config.default.toml` (and so `--print-default-config`), the loader (an
-unknown value warns `…; using lens` and means lens), Settings › Display ›
-Shell (`classic  [lens]` with no key). `shell = "classic"` is honoured as
-before and hot-reloads both ways. The classic shell is not removed: Part 2
-renders as before. A bare `AppState::new` and `ThemeInputs::default()` still
-build the classic `Theme::default()` (no config read yet); only
-`AppState::from_config` applies the lens default. The testkit's
-`App::new`/`App::sized` pin classic explicitly (`App::lens()` and
-`App::classic()` switch), and the pty harness writes `shell = "classic"`
-unless a test asks for `default_shell()`.
+**As built (ST0, user decision 2026-12-12, D13).** The classic shell, its
+tool tab bar, sub-tab strips and framed panes are gone; `Shell` has one
+value, `Lens`. Settings › Display has no Shell row, and
+`config.default.toml` no `[ui] shell` key. `[ui] shell = "lens"` is valid;
+`[ui] shell = "classic"` (an old config) loads without a warning, lens is
+drawn, and one start notice says `classic shell removed · using lens`
+(once per run, a toast, never a dialog or an error). Any other value warns
+`…; using lens` as before. The U7 one-time "lens is now the default" note
+and its `[ Use classic ]` button went with it.
 
-**The one-time note.** A user whose `config.toml` names no shell and whose
-statement was acknowledged on an earlier start (`[startup] walkthrough_seen`)
-gets one dialog at start (`shell::default_note`): title `The lens shell is
-now the default`, two paragraphs (what changed; `Settings › Display › Shell`
-or `[ui] shell = "classic"` in `config.toml`), buttons `[ Use classic ]`
-and `[ Keep lens ]`, **`Keep lens` selected** (Enter and Esc keep lens; `Y`
-or the button uses classic, which switches at once and writes the key
-through the J5 queue, held until the engine is up). Never shown to a new
-user (their first start is the lens first-start flow), to a config that sets
-the key either way, in `--temp` or example runs, or over another start
-overlay (then it waits for the next start). Remembered in the machine-local
-`<state dir>/tutorial.toml` (`shell_default_noted`, kept by
-`tutorial.reset`), never in `config.toml`.
+**Tutorial checklist (ST0).** `none`: nothing new to teach; the tutorial
+lost its "lens shell only" refusal.
 
-**"Until U7" items.** Applied: the default, the docs (`KEYBINDINGS.md`
-"Getting around", `CONFIG.md` `[ui] shell`, `README.md`, the wiki). **Not
-applied, waiting for the user:** unbinding the eight go-to chords
-(`proxy.show_intercept`/`show_history`/`show_websockets`, `oast.show`,
-`canary.show`, `scanner.show`, `jobs.show`, plus `findings.show`'s
-`alt+shift+f`; `recast.switch_to` stays either way) — keybindings §3.10.2 is
-silent on the classic shell, the keymap has no per-shell layer, and
-unbinding them globally changes classic (its tab-hint and toast texts name
-them, e.g. `Alt+Shift+C shows it`, `Alt+Shift+H HTTP history`), so they stay
-bound until the user says whether classic keeps them. Already built before
-U7: the `^G go to · F8 mode` status hints (U6 merge).
+## L27. Tree schema: the shell's navigation [ST3, built]
 
-**Tutorial checklist (U7).** `none`: U7 adds no interactive surface a
-tutorial step should teach. The one-time note is a plain two-button dialog
-shown once to existing users only (a new user, the tutorial's audience,
-never sees it), and the flip makes the lens shell the tutorial already
-teaches (Q6–Q8) the default, so the tutorial now runs without a
-`[ui] shell = "lens"` step; the headless tutorial runs (keyboard and
-mouse-only) stay green.
+The lens shell as nodes under the window root (`docs/arch/semantic-tree.md`
+§8.1, rule 11, D13; builder `crates/hexe-tui/src/shell/tree.rs`, the window
+`AppState::window_view`, pinned by `tree__shell__<scenario>` in
+`shell/snapshots/`). Keys after `#`, actions in `{}` (keymap ids;
+`agent=read` marks the agent-exposed ones), `◇` marks a plugin's text
+(`Origin::Plugin`). The view comes first (focus falls back to it), the chrome
+after it. A layout may hide a node (`HIDDEN`), never remove it.
+
+```text
+Window "HEXE"                                                     #root
+├─ <the view>: Place(recast) "Recast" … (recast.md "Tree schema"),
+│    or Opaque "<pane title>" [focused] for a view not ported yet   #tab-<slot>
+├─ StatsBar "Stats bar"                                           #stats
+│  ├─ Button "Intercept" = "on" | "off" {proxy.intercept_toggle primary}   #intercept
+│  ├─ Button "Held" = n {proxy.show_intercept navigation agent=read}     #held
+│  └─ Button "Findings" = "n" | "n · m new" {shell.findings_menu agent=read}   #findings
+├─ Region "Rail" [hidden while the rail is not drawn]             #rail
+│  ├─ Button "Project" {app.project_open}                              #project
+│  ├─ TabList "Lenses"                                             #lenses
+│  │  └─ Tab "Traffic" = count? [selected?] {lens.traffic primary agent=read}   #traffic … #apprentice
+│  ├─ List "Bench" → ListItem "<tool>" = n [selected?] {shell.bench… agent=read}   #<tool config id>
+│  ├─ Button "Proxy" = "<listener>" {proxy.show_intercept agent=read}    #proxy
+│  └─ Button "Apprentice" {apprentice.toggle | apprentice.tier3_show agent=read}   #apprentice
+├─ TabList "Places" [hidden: the lens and Go to menus list them]  #places
+│  ├─ Tab "Recast" [selected?] {recast.switch_to | tab.select.N | settings.show … agent=read}         #<tool config id>  (Recast, Ritual,
+│  │    Transmuter, Scry, Dashboard, Extensions, Settings: `GoList::Place`)
+│  └─ Tab ◇"<title>" {tab.select… agent=read}                      #plugin:<plugin>:<view>
+├─ Menu "Go to" [collapsed | expanded] {shell.go_menu navigation agent=read}   #go-menu
+│  └─ MenuItem "<row name>" [disabled?] {<row action> primary, agent=read for navigation}   #<action id>
+├─ Menu "Mode" … {shell.mode_menu}                                 #mode-menu
+├─ Menu "Space" … {leader.open}                                    #space-menu
+│  └─ MenuItem ◇"<plugin command or view action>" {plugin.command | plugin.view}   #plugin:<plugin>:<id>
+└─ Status "Status line"                                           #status
+   └─ Button "<hint verb>" {<hint action> primary | secondary}     #<action id>
+```
+
+- **Keys.** A row's key is its action id; a plugin's row its plugin key
+  (`plugin:<plugin>:<command>`); a key already taken among its siblings (two
+  `+n more` rows), or a plugin key past 64 bytes, falls back to the row's
+  ordinal. Ids never start at a shell-specific parent (§8.1).
+- **Rows.** A menu lists its rows as the menu would draw them now (counts as
+  values are not repeated: the lens tab carries its count, the menu row its
+  name). The status line lists every hint it can show now; the line drops
+  some for room. The Space menu's verbs follow the selection.
+- **Focus.** No shell node is `FOCUSED` or `MODAL`, so the focus path, the
+  keymap chain, the keys and the help and palette groups are the view's, with
+  the chrome or without (pinned by `shell_nodes_leave_focus_chain_and_keys_alone`).
+  A focused rail is not a tree focus yet (it keeps `App::chain`'s rule).
+- **Mouse.** Not drawn from the tree yet: the stats bar, rail, menus and
+  status line keep their `HitTarget::Button`s; a test asserts every such
+  click is an action some node offers (`every_chrome_click_is_a_node_action`).
+  Drawing them through role renderers and `HitTarget::Node` is the shell's
+  port (ST5 / the hacker's shell).
+- **Agents (§12).** `Read`: going to a lens or place, opening a quick menu,
+  the lens or view menu, help, the palette, the findings menu, Held, a bench
+  row, Settings, the Apprentice window. `Never`: everything else, including
+  intercept on/off, the project picker, every verb and mode row, and the
+  plugin rows.
+
+**Tutorial checklist (ST3).** `none`: the tree adds no visible behaviour.
+The help overlay over Recast groups its Here section by node (`Recast`,
+then `Recast · Request`); the existing help steps read the overlay as a
+region and keep working.
 
 ---
 
-# Part 2: the classic shell (`[ui] shell = "classic"`), as built
-
-Everything in §1–§4 below is the shell as it renders today and **must not
-change** (U7 kept it byte for byte). Since U7 it is the alternative behind
-`shell = "classic"`; lens is the default. §5–§12 after it are shared by both
-shells.
-
-## 1. Screen grid (classic)
-
-```
-row 0        tab bar (1 row, `surface`)
-rows 1..h-2  body: the active tool's panes
-row h-1      status bar (1 row, `surface`)
-```
-
-- Panes sit directly next to each other. A pane's border is its gutter, so
-  there are no blank columns between panes. Content inside a border gets
-  1 cell of horizontal padding. Placeholder empty states are centred, so
-  they already have it.
-- Pane order is reading order (left to right, then top to bottom), which
-  is also the Tab order.
-- Splits are percentages per tool (`Split::Rows` / `Split::Cols`). As built:
-  Target `Cols` 40/60, Extensions `Cols` 45/55, Recast `Cols` 50/50,
-  Proxy `Rows` 55/45 with the lower half `Cols` 50/50 (B7,
-  `proxy-history.md` §2).
-  Tools is stacked `Rows` 40/60. Its lists are short and its copy has to
-  fit at 80×24 (accepted A4 deviation). Settings (J5) is Sections at
-  `clamp(18, 24 %, 26)` cells beside Settings, one deck slot below 80
-  columns (`settings.md` §3).
-  **[change R10]** When the body is narrower than 80 columns, a `Cols`
-  split falls back to `Rows` with the same percentages and order. Between
-  60 and 79 columns, two side-by-side panes would each be about 28 cells,
-  which is too narrow for a request line.
-- Splitters are not draggable yet. When they are (C3/D1), they get a static
-  grip glyph in `border` colour. **[E5]** Controls get a hover highlight
-  (interaction §6); a splitter does once it is a hit region.
-- **Minimum size 60×16 (decided, unchanged).** At 60×16 the body is 14 rows,
-  so two stacked panes keep 5 content rows each, and the status bar holds
-  the tool, the intercept state and two hints. 80×24 is the design target.
-  Every snapshot is checked at 80×24 and must also hold at 200×60.
-- **Decks (G1 review).** A `PaneSet` slot may hold several panes and show
-  one at a time, with every pane's title in the slot's top border as a
-  click target (` Request · 69 B │ Response · 200 `; the shown one in the
-  title style, the others `text_muted`). Focus order is unchanged: Tab
-  still visits every pane, and the slot shows the focused one (else the
-  last focused). Use a deck instead of stacking when a stacked pane would
-  get fewer than 4 content rows. Target uses it first (`target.md` §2);
-  Proxy and Oracle adopt it later. This replaces the "tabbed
-  Request/Response below 80 columns" question left open for D1.
-  Built in `tools/deck.rs` (signed off with G1): the focus marker `▸` and
-  the accent go on the shown title only when the slot has focus; titles
-  shrink in steps (all full, then the shown one full and the others
-  bare, then all bare) before the border cuts them.
-
-## 2. Tab bar (classic)
-
-- One label per tool, padded by 1 cell on each side (` Proxy `). The active
-  tool is `accent` background, `accent_fg` foreground and bold. Inactive
-  tools are `text_muted` on `surface`. In 16-colour and no-colour mode the
-  active tool is reverse plus bold (`theme.md` §5).
-- **[change R8]** Remove the extra 1-cell gap between padded labels. Names
-  are then separated by 2 spaces, and all 13 tools fit from 117 columns
-  (today the bar needs 129 and overflows at 120).
-- **Overflow (decided: keep as built).** The visible window always contains
-  the active tool and grows around it, alternating left and right, so both
-  neighbours are visible. `‹` / `›` sit in fixed 2-cell slots at the edges,
-  in `accent` (they are controls). They are drawn only when tools are
-  hidden on that side. Clicking `‹` / `›` runs Previous / Next tool. Hidden
-  tools are also reachable with the palette (`Go to <Tool>`) and Next /
-  Previous tool. `Alt+1…9` are not bound by default (user decision
-  2026-11-08); `tab.select.1…9` can be bound in `keymap.toml`.
-  The window is a pure function of (widths, active, width): no stored
-  scroll offset and no surprises after a resize.
-- Mouse: press on a label selects that tool. The wheel anywhere on the tab
-  bar row (a label, the gaps, `‹` / `›`, the project label) runs Next tool
-  (down/right) / Previous tool (up/left), one tool per notch and at most one
-  per 100 ms, so a trackpad flick moves a few tools and stops; notches in
-  between are dropped, not queued. Not while an overlay is open (its
-  backdrop takes the wheel). Below the bar the wheel scrolls panes as
-  before. Dragging tabs to reorder them is not planned.
-- Tool order is `ToolId::ALL` (Dashboard, Proxy, Recast, Ritual, Target,
-  Scanner, Transmuter, Scry, Logger, Findings, Tools, Oracle, Canary,
-  Extensions, Settings: 15 tools **[U0 stale-fact fix]**). `tab.select.N` (`Go to <Tool> (tool N)`) numbers follow this
-  order, so it is frozen. Changing it breaks users' own `tab.select.N`
-  bindings.
-- **(K5)** The `OAST` tool is titled `Oracle` (see
-  `oracle.md` §1). All 13 tools now fit from 125 columns (was 117);
-  below that the overflow window applies. `Alt+Shift+C` goes there.
-- **(V2)** `Findings` sits after Logger (the organizer slot), so
-  `tab.select.1…9` are unchanged; it is tool 10 and `Alt+Shift+F` goes there
-  (`findings.md` §2). All 14 tools fit from 138 columns. Below 80
-  columns Findings puts Detail and Viewer in one deck slot under the
-  list, so no stacked pane drops under 5 content rows at 60×16
-  (`findings.md` §3, V2/V3 review).
-- **(V0)** The open project's name sits at the right end of the tab bar as
-  ` ◆ acme ` in `text_muted` (at most 24 cells, hidden characters drawn as
-  `·`), drawn only when every tool label fits beside it: tools never give
-  way to it. A click opens Open project… (V0 review; built: Recent
-  projects). Narrower than that, the name moves to the status bar's
-  leftover room and is always in the terminal title. The pickers, the
-  `Switch project?` dialog (§8 rules: Cancel by default when something
-  is held), copy and empty states are specified in `projects.md`.
-
-### 2.1 Sub-tab strips (classic; B3-UI/D-UI review)
-
-Tools with several views or tabs (Proxy: `Intercept N` / `HTTP history`;
-Recast tabs; later Ritual attacks) draw a one-row strip as the first
-body row. Every strip uses the same style:
-- Active sub-tab: `selection_fg` on `selection`, bold (16 colours and
-  `none`: bold + underline). This is one level below the tool tab
-  (`accent`), so two accent bars never stack (`theme.md` §5).
-- Inactive: `text_muted`. Badges (`Intercept 3`) are `warn` bold when not
-  active.
-- State markers after a title, one cell each: `↻` sending (`accent`),
-  `✗` failed (`danger`), `•` unsent edits (`warn`). `•` is also the edited
-  marker in list rows (intercept Pending).
-- Overflow uses the tool bar's `‹ `/` ›` slots and window algorithm. A
-  `+` (new) button is pinned at the right edge.
-- A one-row bar directly under the strip (intercept toolbar, Recast
-  target bar) belongs to the view. It is not a pane and takes no focus.
-  Everything in it is also a palette action.
-
-## 3. Focus (classic; overlays rule shared)
-
-- Exactly one focused pane: **thick border in `border_focus`, plus `▸ ` and
-  a bold accent title**. Unfocused panes have a plain border in `border` and
-  a title in `text`. The glyph change (┏━ vs ┌─) and the `▸` marker carry
-  focus without colour, so focus survives 16-colour, no-colour and
-  light-terminal setups. Colour is the third, redundant signal.
-- **[change R3]** While an overlay (palette, dialog, later menus and help) is
-  open, the overlay owns focus. The panes underneath render **unfocused**:
-  plain border, no `▸`. Today the dimmed pane keeps its thick border and
-  marker, so two thick frames compete. Focus returns to the same pane when
-  the overlay closes (already built).
-- Shadowed navigation never dead-ends **[change R6]**. If a tool-local
-  binding shadows a global one (`Alt+.` is Next Recast tab inside
-  Recast) and the local action has nowhere to go, it carries on as the
-  global action (Next tool).
-- Click focuses and acts in the same press. Tab / Shift+Tab cycle panes.
-  Wheel scrolling never moves focus (built per interaction §6–7).
-
-## 4. Status bar (classic; hint rules shared)
-
-```
- Proxy › HTTP history │ 127.0.0.1:8080 · Intercept off      / filter · ^R Recast · ^T intercept · ^P palette
- └ tool (accent, bold) └ pane (muted)  └ proxy state                                     hints or toast (right-aligned) ┘
-```
-
-- **[change R4] Left: `Tool › Pane title`**, not the context chain. The
-  chain (`proxy > list`) is keymap jargon. It moves to the help overlay
-  header (J1) and to the `--debug` log. With an overlay open the pane part
-  reads `Command palette` or the dialog title.
-- Middle: `│ <listener> · Intercept on|off`. The listener appears from 100
-  columns up. `Intercept on` is `warn` and bold, `Intercept off` is
-  `text_muted`.
-- Right: quick-action hints in compact labels (`^R`, `M-.`), each one
-  clickable (fires its Action on press).
-- **Hint rules (decided):**
-  1. Order is fixed per pane (table below). When space runs short, the
-     lowest-priority hints are dropped first. `^P palette` is pinned (never
-     dropped) and always rightmost. `^Q quit` has the lowest priority and
-     shows only when there is room.
-  2. **Kitty-only chords are hidden, not dimmed** (as built). A hint shows
-     the first deliverable chord in the current chain. If none is
-     deliverable, the hint is omitted. One row has no room for `(kitty)`
-     suffixes. The palette and help do the dimming.
-  3. `Tab next pane` is dropped (Tab is universal and the mouse focuses).
-     `? help` is shown only where `?` is not typing, which is already true
-     because `bindings_for` applies the text-entry stop.
-  4. **(B3-UI review)** At least 2 blank cells separate the middle segment
-     from the first hint. Drop a hint rather than let them touch. As
-     built, `1 pending ^F forward` has a single space.
-  5. **(B3-UI review)** Before the highest-priority tool hint is dropped,
-     the left segment shrinks from `Tool › Pane` to `Tool`. The intercept
-     state and `N pending` are never dropped. At 60×16 with 1 pending,
-     `^F forward` must still show (built).
-     **Widened at the B7/B3-UI/D-UI sign-off (fold into A6):** shrink
-     before *any* tool hint is dropped, not only the first. Give way in
-     this order: the pane name, then the wide-only `N in history` count
-     (it repeats the history title), then the listener, then tool hints
-     from the lowest priority up. The focused pane names itself in its
-     thick title, so `› Pane` is the cheapest thing on the row. Today
-     Intercept at 80×24 loses `^D drop`, and HTTP history at 120×40
-     loses `^T intercept` to the history count.
-     **Built at `8cef100` (A6 sign-off), with one refinement:** the row
-     gives way only as far as that shows more hints. When even the
-     barest row (tool, intercept state, `N pending`, an Oracle
-     problem or unseen hits) cannot hold every tool hint, the richest
-     row that shows as many hints as the barest one is drawn, so
-     `› Pane` is not given up for nothing. Unseen Oracle hits
-     outlast the count and the listener (K5).
-     **Decided at the A6 sign-off: `M-M menu` is not a tool hint for
-     this rule.** Like `^Q quit` it only takes the room left once the
-     left and middle segments are settled (menu before quit). As built
-     it counts, so HTTP history at 120×40 drops the listener whenever a
-     row is selected and shows it again when none is; the middle segment
-     must not change with the selection (`theme.md` §10, folded into J1).
-     *Built in J1: `is_tool_hint` excludes `M-M menu`.*
-     **J1 review (approved):** I checked the 12 status rows that changed
-     in `3c7f651` one by one, and each is better or neutral. HTTP
-     history, Intercept and Recast at 120×40 get the listener back
-     and keep it (the middle segment no longer depends on the
-     selection). Ritual Options and Payloads at 80×24 and Target Scope
-     at 120×40 get `› Pane` back. In each case they give up only `M-M
-     menu` / `^Q quit`. `M-M menu` now rarely shows below about 130
-     columns. That is accepted: right click opens the menu, and the
-     palette and the help list `Open context menu`.
-     **V0 decision (QA-68, `projects.md` §7):** the status-bar project
-     item `│ ◆ acme` is the last part of the middle segment and is
-     settled with it. Full give-way order, first to go first: `› Pane`,
-     `N in history`, the listener, `◆ name`, then tool hints from the
-     lowest priority up. `M-M menu`, then `^Q quit`, take only the room
-     left after that. They never make the name give way (as built at
-     `a013a95` they do, so the selection flips the listener: request
-     17 there). The intercept state, `N pending`, `Proxy stopped`,
-     an Oracle problem and unseen hits never give way. The name
-     outranks the listener so that growing the window never removes it:
-     the listener only exists from 100 columns, and below it the name
-     would come and go.
-     *Built in the V0 polish round: `project_item` measures the name
-     against the tool hints and `^P palette` only.*
-  6. Hints follow state (`ToolView::hints()`): a hint whose action would
-     only toast "nothing to do" is not shown. Example: `^F forward` with
-     nothing pending, or `^Space cast` with no Recast tab.
-- **(B3-UI review)** The `N pending` part of the middle segment is a mouse
-  target for `Go to Proxy intercept`.
-- **(K5)** The Oracle indicator (`OAST ✓`, `OAST ✗ unreachable`) is a
-  mouse target for `Go to Oracle` (inside Oracle: `Show
-  Oracle status`). It gains an unseen-hit count (`OAST ✓ 3`), kept
-  longer than the listener (`oracle.md` §11).
-- **[change R5] Per-pane hints**, replacing the single global `HINTS` list.
-  Verbs are 1–2 words, lowercase. Keys use the compact notation of
-  `interaction.md` §5: an ASCII letter in upper case after the modifier
-  (`M-I`), and named keys spelled out (`M-Right`, not `M-→`), because the
-  compact form stays ASCII. Rows marked (item) are built with that item:
-
-| Tool › pane | Hints, highest priority first |
-|---|---|
-| Dashboard › Tasks, Event log | `? help` |
-| Proxy › HTTP history | `/ filter` · `^R Recast` · `^T intercept` · `h highlight` · `c comment` (B7 review) |
-| Proxy › HTTP history, field open | `Esc cancel` (filter and comment; Enter is a typing key in `[text_input]`, `proxy-history.md` §4) |
-| Proxy › Request, Response | `^R Recast` · `M-I Ritual` · `^T intercept` |
-| Proxy › Intercept, message loaded | `^F forward` · `^D drop` · `^R Recast` · `^T intercept` (`intercept.md` §8) |
-| Proxy › Intercept, nothing pending | `^T intercept` |
-| Proxy › Pending, items | `^F forward` · `^D drop` · `Enter edit` · `^T intercept` |
-| Proxy › Pending, empty | `^T intercept` |
-| Recast › Request | `^Space cast` · `M-Right history` · `M-. next tab` · `^N new tab` (`recast.md` §8) |
-| Recast › Response | `^Space cast` · `M-Right history` · `M-. next tab` |
-| Recast, no tab | `^N new tab` |
-| Recast, sending | `Esc cancel` · `M-. next tab` |
-| Recast, target bar editing | `Esc cancel` (the bar prints `Enter sets · Esc cancels` itself) |
-| any editor with a selection (C3 #8) | `M-Up expand` first |
-| Ritual › Template, Positions | `M-A add point` · `F4 start` · `M-Right view` · `^N new tab` (`ritual.md` §9.1; `F4` reads `^Enter` with kitty) |
-| Ritual › Payloads, Options | `F4 start` · `M-Right view` · `^N new tab` |
-| Ritual › Results, Request, Response | `s sort` · `^R Recast` · `M-Right view` |
-| Ritual, attack running | the pane's own hints without `F4 start` (Pause and Cancel live in the view strip) |
-| Ritual, no tab | `^N new tab` |
-| Ritual, target, rename or form field open | `Esc cancel` |
-| Target › Site map | `/ filter` · `a include` · `u undo` (only with something to undo) · `e exclude` (`target.md` §7, G1 review) |
-| Target › Contents | `/ filter` · `^R Recast` · `M-I Ritual` |
-| Target › Services | `/ filter` · `s site map` (only on an HTTP service) · `i import` (`target.md` §15) |
-| Target › Scope | `a include` · `e exclude` · `Space toggle` · `Del remove` (both only with a selected rule) · `u undo` |
-| Scanner › Scan tasks / Issues | `/ filter` |
-| Transmuter › Input / Output | `M-S smart` · `M-D decode` · `M-E encode` · `M-H hash`; with a selection `M-Up expand` first; on a JWT `M-T view` first; empty panel: none (`transmuter.md` §5) |
-| Scry › Item 1 / Item 2 | `M-W words` · `M-B bytes` (two items or more; `scry.md` §6) |
-| Scry › Item 1 diff / Item 2 diff | `M-Right next` · `M-Left prev` · `M-T view` (`scry.md` §6) |
-| Logger › Log | `/ filter` · `^R Recast` · `p pause` (`p resume` while paused, `logger.md` §10 #4) · `h highlight` |
-| Oracle › Interactions | `M-C copy payload` · `F5 poll` · `p by payload` · `x clear` (`oracle.md` §10, which has every state) |
-| Oracle › Interaction | `M-Right response` (HTTP) · `M-C copy payload` · `^R Recast` |
-| Oracle › Payloads | `Enter interactions` · `M-C new payload` · `n custom data` · `c note` |
-| Findings › Findings, Detail, Viewer | per state, `findings.md` §9 |
-| Tools, Extensions, Settings | `/ filter` in lists |
-| any pane with a context menu (E3) | `M-M menu`, last before the pinned items, only when the menu has an enabled row (built at `3a7a646`); it never makes the left or middle segment give way (rule 5) |
-| palette open | `Enter run` · `Esc close` (no pinned `^P palette`, R15) |
-| help open (J1) | `Esc close`, then the pinned `^P palette` (it switches to the palette) |
-| project picker open (V0) | `Enter pick` · `Esc close` (`projects.md` §4) |
-| dialog open, including tool-drawn modals (Recast rename/paste) | none (the dialog prints its own keys) |
-
-  Then the pinned tail: `^P palette` (always), `^Q quit` (if room).
-
----
-
-# Part 3: shared by both shells
+# Part 3: shared overlays
 
 Under the lens shell these sections apply as written, with these readings
 **[U0]**: toasts and the empty-state copy table (§6) are unchanged (`Tool ›
@@ -2169,7 +1987,7 @@ Copy table **[change R7]** (as-built text is replaced):
 | Transmuter › Output | per state: failed, waiting, working, empty result | `transmuter.md` §4 |
 | Scry › Item 1 | Nothing to compare yet | Use Send to Scry on two messages / Or paste text here (H3) |
 | Scry › Item 2, diffs | per state | `scry.md` §4 |
-| Logger › Log | Nothing logged yet | Requests from Proxy, Recast and Ritual appear here / Browse through {proxy.listener} or send one from Recast / {logger.pause_toggle} pauses logging · {nav.search} filters (cleared, paused and no-match states: `logger.md` §6) |
+| Logger › Logger | Nothing logged yet | Requests from Proxy, Recast and Ritual appear here / Browse through {proxy.listener} or send one from Recast / {logger.pause_toggle} pauses logging · {nav.search} filters (cleared, paused and no-match states: `logger.md` §6) |
 | Logger › Request | No request selected | Select one in Logger / {recast.send_to} Recast · {ritual.send_to} Ritual |
 | Tools › Tools | No tool runs yet | nmap, ffuf and subfinder, in scope only / You confirm each command before it runs |
 | Tools › Output | No output yet | Live output of the running tool appears here |
@@ -2470,7 +2288,7 @@ Overlays still draw on top, so quit works. Approved as built.
 | A3 # | Item | Status |
 |---|---|---|
 | 4 | `Category::Message` | done |
-| 5 | `tab.select.N` titled by tool | done (`Go to Proxy (tool 2)`) |
+| 5 | `tab.select.N` titled by tool | done (`Go to Proxy`; the `(tool N)` suffix went in ST0.c, QA-2767) |
 | 6 | palette ranks nav.* last | done |
 | 7 | overlays trap Tab / Shift+Tab | done (palette moves the selection, dialog moves between buttons) |
 | 8 | toasts for empty copy and send-to-Recast | done |

@@ -1,9 +1,9 @@
 //! Run an action on every matching service (L10, UX audit P5).
 //!
-//! Two ways in: `Run action on matching services…` (palette, the Services
-//! menu with nothing selected) takes the services the Services filter and
-//! chips show ([`super::services::Services::shown_services`]: `name:http`
-//! with the `scope` chip means "the 7 shown"); a host's menu has `Run on
+//! Two ways in: `Run action on matching services…` (palette) takes the
+//! scanned services the Map's own filter shows, collapsed hosts included
+//! ([`super::surface::Surface::shown_services`], ST0.d: `name:http` with
+//! the `in scope` chip means "the 7 shown"); a host's menu has `Run on
 //! this host's HTTP services ▸`. Both ask the engine for the actions that
 //! match at least one of the services
 //! ([`crate::engine::actions::ActionsApi::batch_choices`]): the palette
@@ -209,8 +209,8 @@ impl Batches {
             cx.request(AppRequest::ToastWithKey {
                 text: "No service shown".to_owned(),
                 level: ToastLevel::Info,
-                action: Box::new(Action::Target(TargetCmd::ServicesFilter(
-                    super::actions::ServiceToggle::Clear,
+                action: Box::new(Action::Target(TargetCmd::Filter(
+                    super::actions::TreeToggle::Clear,
                 ))),
                 verb: "clears the filter",
             });

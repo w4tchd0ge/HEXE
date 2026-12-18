@@ -1,0 +1,16 @@
+---
+source: crates/hexe-tui/src/tree/tests.rs
+expression: tree_text
+---
+Window "HEXE" #root
+  StatsBar "project · clock" #stats
+  Place(recast) "Recast" ctx=recast #recast
+    TabList "Recast tabs" #tabs
+      Tab "#3" = «GET /login» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.close_tab "Close" destructive} #recast-tab:3
+    Toolbar "Cast bar" #bar
+      Button "Cast" {recast.cast "Cast" primary} #cast
+      EntityRef(host:app.example.test) "Target" {graph.pivot "Pivot" navigation} #target
+    RequestView(editable) "Request" = «POST /login HTTP/1.1 · 312 B» ctx=editor #request
+      InsertionPoint "user" = «alice» #insertion:118-123
+    Document "Body" = plugin(acme)«first line» count=10000@40 #body
+  Status "status line" #status

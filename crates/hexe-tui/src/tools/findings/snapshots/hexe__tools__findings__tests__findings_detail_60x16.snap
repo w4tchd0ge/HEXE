@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
-assertion_line: 2100
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -8,14 +7,14 @@ expression: screen
 ─ Findings · 5 ─────────────────────────────────────────────
  / filter                                                   
    #▼     Sev      Status         Title                CVSS 
-   F-5    Low      False positive Missing HSTS header       
-   F-4    Critical Retest         Default credentials…      
- ▸ F-3    Critical Draft          SQL injection in lo…  9.3 
-   F-2    Medium   Confirmed      Reflected XSS in se…      
+   F-5    Low      False positive Missing HSTS header      █
+   F-4    Critical Retest         Default credentials…     █
+ ▸ F-3    Critical Draft          SQL injection in lo…  9.3█
+   F-2    Medium   Confirmed      Reflected XSS in se…     │
 ━ ▸ Detail · F-3 · v1 │ Description ━━━━━━━━━━━━━ ↓ 8 more ━
- Title       SQL injection in login                         
- Status      [Draft] Confirmed  False positive  Fixed       
- Severity    follows CVSS (Critical)                        
- CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:
- Asset       api.shop.test                                  
+ Title       SQL injection in login                        █
+ Status      [Draft] Confirmed  False positive  Fixed      █
+ Severity    follows CVSS (Critical)                       │
+ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI│
+ Asset       api.shop.test                                 │
  3/5 │ Intercept off       Enter edit · s status · ^G go to

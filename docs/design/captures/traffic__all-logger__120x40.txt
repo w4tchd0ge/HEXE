@@ -18,7 +18,7 @@
    10 Recast  POST   shop.test        /api/us… 404   510 │
     9 Proxy   GET    api.shop.test    /login   302   509 │
     8 Ritual  GET    shop.test        /        ERR       │
-    7 Recast  GET    api.shop.test    /search… 500   507 │─ Response · 65 B · 53 ms ────────────────────────────────────
+    7 Recast  GET    api.shop.test    /search… 500   507 │─ Response · 65 B · 53 ms ───────────────────── raw  decoded ─
     6 Proxy   GET    shop.test        /api/us… 404   506 │  1 HTTP/1.1 200 OK
  ●  5 Ritual  POST   api.shop.test    /login   302   505 │  2 Content-Type: text/html
     4 Recast  GET    shop.test        /        200   504 │  3 Content-Length: 2
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- 2/24 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu
+ 2/24 │ Intercept off    Enter open · ^R recast · M-I ritual · F9 points · . pivot · ^G go to · ^P palette · Space menu

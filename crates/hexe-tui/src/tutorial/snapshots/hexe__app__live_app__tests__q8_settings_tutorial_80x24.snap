@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Settings ▾ / filter…                                                           
-─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Proxy            │ ▸ Help         • full  [tips]  off                 2 of 3 
-   Scope            │                                                           
-   Browser          │   Live tips ────────────────────────────────────────      
-   Display          │   [ ] All tips                                            
-   Mouse            │   [x] Select bytes: Cast Settings decodes …  shown 2 of 3 
-   Clipboard        │   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3 
-   Render           │   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3 
-   Oracle           │   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3 
-   Apprentice       │   [x] Alt+Z toggles wrapping.                shown 0 of 3 
-   Scanner          │   [x] Requests wait in Held until you forw…  shown 0 of 3 
-   Jobs             │   [ ] Paste a curl command into Recast.            hidden 
-   Findings         │   [x] F1 lists the keys here.                shown 0 of 3 
-   Target           │   [x] Tasks: thread view · memory: memory …  shown 0 of 3 
-   Wordlists        │   [x] ! probes the target · HEXE asks firs…  shown 0 of 3 
-   Startup          │   [x] Flags are leads · Extensions: palett…  shown 0 of 3 
- ▸   Tutorial    •1 │   [x] Variables fill in-scope hosts only, …  shown 0 of 3 
-   Logging          │   [x] palette › Reload this plugin reloads…  shown 0 of 3 
+─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━ ↓ 19 more ━
+   Proxy           █│ ▸ Help         • full  [tips]  off                 2 of 3█
+   Scope           █│                                                          █
+   Browser         █│   Live tips ────────────────────────────────────────     █
+   Display         █│   [ ] All tips                                           █
+   Mouse           █│   [x] Select bytes: Cast Settings decodes …  shown 2 of 3█
+   Clipboard       █│   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3█
+   Render          █│   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3█
+   Oracle          █│   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3█
+   Apprentice      █│   [x] Alt+Z toggles wrapping.                shown 0 of 3│
+   Scanner         █│   [x] Requests wait in Held until you forw…  shown 0 of 3│
+   Jobs            █│   [ ] Paste a curl command into Recast.            hidden│
+   Findings        █│   [x] F1 lists the keys here.                shown 0 of 3│
+   Target          █│   [x] Tasks: thread view · memory: memory …  shown 0 of 3│
+   Wordlists       █│   [x] ! probes the target · HEXE asks firs…  shown 0 of 3│
+   Startup         █│   [x] Flags are leads · Extensions: palett…  shown 0 of 3│
+ ▸   Tutorial    •1█│   [x] Variables fill in-scope hosts only, …  shown 0 of 3│
+   Logging         █│   [x] palette › Reload this plugin reloads…  shown 0 of 3│
    Keymap           │ [tutorial] mode ──────────────────────────────────────────
  ── read-only ──    │ How much help appears by itself                           
    Editors          │ Unset by default · set in config.toml:2 · [ Reset ]       
- Settings │ Intercept off       Right next · ^G go to · ^P palette · M-; menu
+ Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu

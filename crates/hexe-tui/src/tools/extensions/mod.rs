@@ -368,6 +368,19 @@ impl Extensions {
 
     /// Records a hook's output in the activity log.
     fn push_activity(&mut self, activity: &PluginActivity) {
+        // A host-performed fetch (PC7) is its own line.
+        if activity.source == crate::engine::plugins::FETCH_SOURCE {
+            if let Some(line) = activity.notes.first() {
+                self.activity.push_back(ActivityEntry {
+                    source: activity.source,
+                    summary: crate::ui::escape::escaped_text(line),
+                });
+                while self.activity.len() > ACTIVITY_CAP {
+                    self.activity.pop_front();
+                }
+            }
+            return;
+        }
         // A hook's flag (P0.3) names the hook, the finding and the history
         // row it was raised on (Go to id… opens it).
         if let (Some(hook), Some(row)) = (&activity.hook, activity.row) {
@@ -1027,7 +1040,17 @@ impl ToolView for Extensions {
     }
 
     fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
-        if pane == LIST {
+        let bar = crate::ui::kit::scrollbar::asked(wheel);
+        if let (LIST, Some((to, view))) = (pane, bar) {
+            // A3: the list shows the rows that end at its selection, so its
+            // bar moves the selection.
+            let n = self.plugins.len();
+            let sel = crate::ui::kit::scrollbar::select_for(self.selected, to, view, n);
+            let by = i64::try_from(sel).unwrap_or(0) - i64::try_from(self.selected).unwrap_or(0);
+            if by != 0 {
+                self.move_selection(i32::try_from(by).unwrap_or(0));
+            }
+        } else if pane == LIST {
             self.move_selection(delta.signum());
         } else {
             // The wheel always scrolls the pane, never the cursor (PC3

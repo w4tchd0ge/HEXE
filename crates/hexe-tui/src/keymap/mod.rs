@@ -238,6 +238,13 @@ pub enum Context {
     /// of the scanner's issues with a detail view. Not text entry, so bare
     /// keys drive it. Chain: `findings_menu > global`.
     FindingsMenu,
+    /// HEXE's browser's Chrome shortcuts (BX3, `docs/ux/hexglass.md` §3):
+    /// a **remote** context. No chain holds it, so the TUI never resolves
+    /// its keys; they are written into Hexglass's manifest at launch.
+    Browser,
+    /// The HEXE menu's letters in HEXE's browser (BX3): a **remote**
+    /// context, sent to the popup in `status.menu`.
+    BrowserMenu,
     /// A plugin view's own table (TV4): `[plugin-<plugin>-<view>]`, behind
     /// the pane's context in the chain of a focused plugin pane. The slot
     /// is an interned id; [`plugin`] owns the table from slot to name.
@@ -251,7 +258,7 @@ impl Context {
     /// ([`Context::PluginView`]) exists only while its tab does, so it is
     /// not here: code that means "every context there is now" iterates
     /// [`Keymap::contexts`].
-    pub const ALL: [Context; 61] = [
+    pub const ALL: [Context; 63] = [
         Context::Global,
         Context::Proxy,
         Context::Recast,
@@ -313,6 +320,8 @@ impl Context {
         Context::MapCard,
         Context::ScryOverlay,
         Context::FindingsMenu,
+        Context::Browser,
+        Context::BrowserMenu,
     ];
 
     /// Table name in `keymap.toml`.
@@ -379,6 +388,8 @@ impl Context {
             Context::MapCard => "map_card",
             Context::ScryOverlay => "scry_overlay",
             Context::FindingsMenu => "findings_menu",
+            Context::Browser => "browser",
+            Context::BrowserMenu => "browser_menu",
             Context::PluginView(slot) => plugin::name(slot),
         }
     }
@@ -447,6 +458,8 @@ impl Context {
             Context::MapCard => "Map card",
             Context::ScryOverlay => "Scry overlay",
             Context::FindingsMenu => "Findings menu",
+            Context::Browser => "HEXE's browser",
+            Context::BrowserMenu => "HEXE's browser menu",
             // The table's name: hexe's own word for a plugin's place, never
             // a title the plugin chose.
             Context::PluginView(slot) => plugin::name(slot),
@@ -483,6 +496,12 @@ impl Context {
                 | Context::TransmuterArgs
                 | Context::TransmuterCatalog
         )
+    }
+
+    /// True for the remote contexts (`[browser]`, `[browser_menu]`): keys
+    /// of HEXE's browser, never resolved in the TUI and in no chain.
+    pub fn is_remote(self) -> bool {
+        matches!(self, Context::Browser | Context::BrowserMenu)
     }
 
     /// True for the quick menus (`[go_menu]`, `[mode_menu]`, `[leader]`),
@@ -1216,6 +1235,16 @@ impl Keymap {
             .get(&context)
             .and_then(|t| t.get(action.id()))
             .map_or(&[][..], |(_, chords)| chords.as_slice())
+    }
+
+    /// Sets `action`'s chords in exactly `context` (the loader's lint
+    /// restoring a default; empty unbinds it there).
+    pub fn replace_entry(&mut self, context: Context, action: &Action, chords: Vec<KeyChord>) {
+        self.tables
+            .entry(context)
+            .or_default()
+            .insert(action.id(), (action.clone(), chords));
+        self.reindex();
     }
 
     /// Action bound to `chord` in exactly `context`.

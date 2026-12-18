@@ -170,6 +170,12 @@ impl ManagedListener {
         self.hooks.own_listeners().set(addrs);
     }
 
+    /// What this listener would do now with a request to `target` and
+    /// `path` (Hexglass's `scope.check`); nothing is sent or counted.
+    pub fn verdict_for(&self, target: &crate::net::Target, path: &[u8]) -> super::policy::Verdict {
+        self.hooks.verdict_for(target, path)
+    }
+
     /// Hot-reloads `[browser] block_out_of_scope`.
     pub fn set_block_out_of_scope(&self, on: bool) {
         self.hooks.set_block_out_of_scope(on);

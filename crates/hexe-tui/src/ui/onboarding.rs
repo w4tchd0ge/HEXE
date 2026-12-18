@@ -396,6 +396,17 @@ pub fn render(
         block
     };
     frame.render_widget(block, rect);
+    // A3: the body's scroll bar, on the right border beside it.
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        body,
+        0,
+        lines.len(),
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
     for (i, line) in lines.iter().skip(offset).take(rows).enumerate() {
         let y = body.y.saturating_add(u16::try_from(i).unwrap_or(u16::MAX));
         match line {

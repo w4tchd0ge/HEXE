@@ -137,8 +137,11 @@ pub fn plugin_dotted(key: &str, field: &str) -> String {
     format!("{}.{key}.{field}", crate::config::registry::PLUGINS_TABLE)
 }
 
-/// Keys the loader reads that have no row of their own (aliases).
-const HIDDEN: [&str; 1] = ["render.graphics"];
+/// Keys the loader reads that have no row of their own: aliases, and
+/// `[ui] shell` (QA-2770: `"lens"` is the only shell and `"classic"` is
+/// accepted and ignored with the one start-up notice, so neither is an
+/// unknown key to remove; a bad value is the loader's warning).
+const HIDDEN: [&str; 2] = ["render.graphics", "ui.shell"];
 
 impl FileView {
     /// Reads `text` (`None`: absent).
@@ -563,6 +566,19 @@ mod tests {
         assert_eq!(v.unknown[0].line, 3);
         let bad = FileView::build(Some("[mouse\n"));
         assert!(bad.unparseable.is_some());
+    }
+
+    /// QA-2770: `[ui] shell` is read by the loader (`"lens"`, or the
+    /// removed `"classic"` with its one notice), never an unknown key with a
+    /// Remove button, while a real unknown key beside it still is.
+    #[test]
+    fn the_shell_key_is_not_an_unknown_key() {
+        for value in ["lens", "classic"] {
+            let text = format!("[ui]\nshell = \"{value}\"\nshelll = 1\n");
+            let v = FileView::build(Some(&text));
+            let unknown: Vec<String> = v.unknown.iter().map(Unknown::dotted).collect();
+            assert_eq!(unknown, ["ui.shelll"], "{value}");
+        }
     }
 
     #[test]

@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/st0d.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
+                 │   ● in scope · ○ partly · Long paths cut     Req Status Sev. │                                                                                                                       
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                24 ▄▄▄▄▄▄      │                                                                                                                       
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │                                                                                                                       
+▸ Map          3 │       80 http  nginx · not browsed                           │                                                                                                                       
+  Findings     – │     ▼ 443 https  nginx 1.24.0                 24 ▄▄▄▄▄▄      │                                                                                                                       
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │                                                                                                                       
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │                                                                                                                       
+  Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │                                                                                                                       
+  Recast       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │                                                                                                                       
+  Ritual       0 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                                                                       
+  Scanner      0 │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                                                                       
+                 │             1  GET                             1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                                                                       
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │                                                                                                                       
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │                                                                                                                       
+                 │       8080 http  Jetty 11 · not browsed                      │                                                                                                                       
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │                                                                                                                       
+                 │       445 smb  Windows Server 2016                      HIGH │                                                                                                                       
+                 │       3389 rdp                                               │                                                                                                                       
+                 │       5985 winrm                                             │                                                                                                                       
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                       Loading…                                                        
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off          Enter open · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · M-V views · ^G go to · ^P palette · Space menu

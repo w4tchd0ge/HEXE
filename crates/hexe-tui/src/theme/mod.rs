@@ -131,6 +131,17 @@ pub struct Theme {
     /// against the terminal. Not a colour; rides with the theme like
     /// [`Self::shell`].
     pub glyphs: crate::shell::glyphs::Glyphs,
+    /// `[ui] dim_unfocused` (playtest K5): the lens shell draws the panes
+    /// without focus one step muted ([`crate::shell::dim`]). Not a colour;
+    /// rides with the theme like [`Self::shell`].
+    pub dim_unfocused: bool,
+    /// The text of a selected row in a dimmed pane (K5): `text_muted` where
+    /// it reads at 4.5:1 on `selection`, else `selection_fg` (the band and
+    /// `▸` still tell the pane is not the focused one).
+    pub selection_dim: Color,
+    /// `[ui] menu_icons` (playtest K6): menus draw their icon column
+    /// ([`crate::menu::icons`]). Rides with the theme like [`Self::shell`].
+    pub menu_icons: bool,
     /// What `[ui] accent` became in this palette (`None`: the palette's
     /// own accent, or `theme.toml` set it): the colours card and Settings
     /// show the adjusted value.
@@ -807,6 +818,24 @@ impl Resolved {
             palette: self.palette,
             shell: crate::shell::Shell::Lens,
             glyphs: crate::shell::glyphs::Glyphs::Unicode,
+            dim_unfocused: true,
+            selection_dim: {
+                // The pair as this depth shows it.
+                let rgb = |t: Tok| {
+                    let tc = self.get(t);
+                    if depth == Depth::C256 {
+                        color::xterm_rgb(tc.c256)
+                    } else {
+                        tc.hex
+                    }
+                };
+                if contrast(rgb(Tok::TextMuted), rgb(Tok::Selection)) >= 4.5 {
+                    c(Tok::TextMuted)
+                } else {
+                    c(Tok::SelectionFg)
+                }
+            },
+            menu_icons: true,
             accent_note: None,
         }
     }
@@ -1018,6 +1047,10 @@ pub struct ThemeInputs {
     pub shell: crate::shell::Shell,
     /// `[ui] glyphs` (U3): resolved against [`Self::env`] onto the theme.
     pub glyphs: crate::shell::glyphs::GlyphSetting,
+    /// `[ui] dim_unfocused` (K5): carried onto the built theme.
+    pub dim_unfocused: bool,
+    /// `[ui] menu_icons` (K6): carried onto the built theme.
+    pub menu_icons: bool,
     /// The terminal profile's hints for `auto` colour and glyphs (Q9).
     pub hints: crate::terminal::profile::ThemeHints,
     /// `[ui] accent` (§6.7): applied over the palette unless `theme.toml`
@@ -1038,6 +1071,8 @@ impl Default for ThemeInputs {
             background: None,
             shell: crate::shell::Shell::Lens,
             glyphs: crate::shell::glyphs::GlyphSetting::default(),
+            dim_unfocused: true,
+            menu_icons: true,
             hints: crate::terminal::profile::ThemeHints::default(),
             accent: accent::AccentChoice::default(),
         }
@@ -1088,6 +1123,8 @@ impl ThemeInputs {
             .with_shell(self.shell)
             .with_glyphs(self.glyphs.resolve_hinted(&self.env, self.hints.glyphs));
         theme.accent_note = note;
+        theme.dim_unfocused = self.dim_unfocused;
+        theme.menu_icons = self.menu_icons;
         (theme, warnings)
     }
 }

@@ -425,3 +425,36 @@ fn outcome_refusal(o: &crate::editor::EditorOutcome) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// BX5: the `From the browser` line's text after its label: `page #12 ·
+/// GET https://shop.example/cart · wire bytes, not sent`, with the page it
+/// came from when it was another URL (`· on https://shop.example/`). The
+/// request and the page are a target's text (the caller escapes it).
+///
+/// At most `max` characters: only the request and the page are cut (in the
+/// middle, so both ends stay), never what it is or `how()` (`1 file left
+/// out, not sent`), and the page's host stays readable (BX5 review).
+pub fn browser_text(p: &crate::engine::bridge::Provenance, max: usize) -> String {
+    use crate::ui::kit::form::middle_cut;
+    const SEP: usize = 3; // " · "
+    let what = p.what();
+    let how = p.how();
+    let page = p
+        .page
+        .as_ref()
+        .filter(|page| !p.request.ends_with(page.as_str()));
+    let len = |t: &str| t.chars().count();
+    let fixed = len(&what) + len(&how) + SEP * 2 + page.map_or(0, |_| SEP + 3);
+    let room = max.saturating_sub(fixed);
+    let (req_room, page_room) = match page {
+        Some(_) => (room - room / 2, room / 2),
+        None => (room, 0),
+    };
+    let cut = |t: &str, n: usize| middle_cut(t, u16::try_from(n).unwrap_or(u16::MAX));
+    let mut parts = vec![what, cut(&p.request, req_room)];
+    if let Some(page) = page {
+        parts.push(format!("on {}", cut(page, page_room)));
+    }
+    parts.push(how);
+    parts.join(" · ")
+}

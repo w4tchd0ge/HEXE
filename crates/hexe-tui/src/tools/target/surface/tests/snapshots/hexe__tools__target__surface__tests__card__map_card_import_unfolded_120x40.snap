@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
-assertion_line: 1702
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
  Map ▾ surface  scope 3  creds      in scope hide:404  3 │ shop.acme.test                               host · in scope 
-   Host, service, path                   Req Status Sev. │─ Facts ──────────────────────────────────────────────────────
+   ● in scope · ○ partly                 Req Status Sev. │─ Facts ──────────────────────────────────────────────────────
 ▸● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │ Address     192.0.2.10                                       
        22 ssh  OpenSSH 9.7p1                             │ Names       shop.acme.test certificate                       
        80 http  nginx · not browsed                      │ Name        ! www.acme.test ptr · unverified                 
@@ -42,4 +41,4 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- shop.acme.test │ Intercept off        Enter fold · F8 mode · Esc back · t traffic · ^G go to · ^P palette · Space menu
+ shop.acme.test │ Intercept off        Enter fold · Esc back · t traffic · . pivot · ^G go to · ^P palette · Space menu

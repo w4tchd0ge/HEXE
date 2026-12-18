@@ -6,7 +6,7 @@ use ratatui::layout::Rect;
 use ratatui::Frame;
 
 use super::actions::InterceptCmd;
-use super::render::{empty_state, truncation_caveat};
+use super::render::{empty_state, enrich_summary, truncation_caveat, truncation_note};
 use super::{columns, Proxy, PANES, REQUEST, RESPONSE};
 use crate::action::{Action, ViewCmd};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
@@ -80,15 +80,47 @@ pub(super) fn render_message(
             peek::rule_titles(name, None, Some(l.record.request.len() as u64), None)
         }
         Some(l) => match l.record.response.as_ref() {
-            Some(m) => peek::rule_titles(
-                name,
-                status,
-                Some(m.len() as u64),
-                peek::response_took(&l.record.summary, true),
-            ),
+            Some(m) => {
+                // E6: while the viewer shows decoded bytes the rule says so.
+                let label = p.decoded.label(Some(m)).filter(|_| !rendering);
+                crate::tools::decoded::names(
+                    name,
+                    label,
+                    theme.glyphs == crate::shell::glyphs::Glyphs::Plain,
+                )
+                .iter()
+                .flat_map(|n| {
+                    peek::rule_titles(
+                        n,
+                        status.clone(),
+                        Some(m.len() as u64),
+                        peek::response_took(&l.record.summary, true),
+                    )
+                })
+                .collect()
+            }
             None => vec![name.to_owned()],
         },
         None => vec![name.to_owned()],
+    };
+    // QA-2751: a message shown cut says so on its rule, outlasting the meta.
+    let cut = record.and_then(|l| {
+        if pane == REQUEST {
+            truncation_note(l.record.request.len())
+        } else {
+            l.record
+                .response
+                .as_ref()
+                .and_then(|m| truncation_note(m.len()))
+        }
+    });
+    let titles = match cut {
+        Some(note) => titles
+            .iter()
+            .map(|t| format!("{t} · {note}"))
+            .chain(titles.iter().cloned())
+            .collect(),
+        None => titles,
     };
     // UA2 (EDITOR-03): each chip carries its own pane, so a click switches
     // the pane it sits on whichever is focused; the response gets `hex`.
@@ -105,15 +137,36 @@ pub(super) fn render_message(
         ));
     } else if pane == RESPONSE && (editor.is_some() || render_on) {
         let hex = p.traffic.resp_view == MsgView::Hex;
-        switch.push(("raw", pane_view(true, ViewCmd::Raw), !rendering && !hex));
+        // E6: `decoded` is a view of the raw text; hex is the wire's.
+        let decoded = p.traffic.resp_decoded && !hex;
+        switch.push((
+            "raw",
+            pane_view(true, ViewCmd::Raw),
+            !rendering && !hex && !decoded,
+        ));
+        switch.push((
+            crate::tools::decoded::SWITCH,
+            Action::ResponseDecoded(true),
+            !rendering && decoded,
+        ));
         switch.push(("hex", pane_view(true, ViewCmd::Hex), !rendering && hex));
         if render_on {
             switch.push(("render", Action::Render(RenderCmd::ShowRender), rendering));
         }
     }
     // QA-1623, U5: the selected row's comment is on the exchange header
-    // (`LensData::exchange_line`), not in the rule.
-    let comment = None;
+    // (`LensData::exchange_line`), not in the rule; E3: the pair at the
+    // bottom has no exchange header, so its request rule carries it.
+    let comment = record
+        .filter(|_| pane == REQUEST && p.traffic.pair_shown())
+        .and_then(|l| l.record.summary.comment.as_deref());
+    // E6: `decoded` where the rule has the room, the label first.
+    let switch = crate::tools::decoded::fit_switch(
+        switch,
+        &titles,
+        pane == RESPONSE && p.traffic.resp_decoded && !rendering,
+        |sw| peek::title_room(sw, is_focused, caveat, rect, theme),
+    );
     let inner = peek::message_rule(
         &titles, &switch, is_focused, caveat, comment, rect, frame, hits, theme,
     );
@@ -123,14 +176,37 @@ pub(super) fn render_message(
     // in that cell budget instead (mock 5: `  1 POST …` from the edge).
     let numbered = !brief && editor.is_some_and(|e| e.options().line_numbers);
     let pad = u16::from(!numbered);
-    let content = Rect {
+    let mut content = Rect {
         x: inner.x.saturating_add(pad),
         width: inner.width.saturating_sub(pad),
         ..inner
     };
+    // QA-2748 (QA-1246): one muted `derived ·` line above the request, so
+    // the reverse enrichment shows without opening the Graph view.
+    if pane == REQUEST && editor.is_some() && content.height > 2 {
+        if let Some(enrich) = p.enrichment() {
+            let line = enrich_summary(enrich);
+            let r = Rect {
+                height: 1,
+                ..content
+            };
+            frame.render_widget(
+                ratatui::widgets::Paragraph::new(ratatui::text::Span::styled(
+                    columns::fit(&line, r.width),
+                    theme.muted(),
+                )),
+                r,
+            );
+            content = Rect {
+                y: content.y.saturating_add(1),
+                height: content.height.saturating_sub(1),
+                ..content
+            };
+        }
+    }
     if rendering {
-        render_view::draw::body(&p.render, content, &chain, frame, hits, cx);
-        render_view::draw::selection_status(&p.render, rect, frame, theme);
+        render_view::draw::body(&p.render, content, &chain, frame, hits, cx, (index, pane));
+        render_view::draw::selection_status(&p.render, hits);
         return;
     }
     if let (Some(ed), Some((status, caveat))) = (editor, shown) {

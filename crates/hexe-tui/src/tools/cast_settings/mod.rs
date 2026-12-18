@@ -25,6 +25,7 @@
 //! with.
 
 pub mod actions;
+pub mod form;
 pub mod render;
 
 use std::time::{Duration, Instant};

@@ -908,7 +908,7 @@ impl ToolView for Canary {
     }
 
     fn pane_rects(&self, area: Rect) -> Vec<Rect> {
-        render::pane_rects(self, area, crate::shell::Shell::Classic)
+        render::pane_rects(self, area, crate::shell::Geometry::Flush)
     }
 
     crate::tools::resizable_self!();

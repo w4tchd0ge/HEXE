@@ -18,7 +18,7 @@
 [90m    6 [0m[1;90mGET   [0m[90m /search?q=hexe&sor[0m[96m┃[0m                                                        [0m[96m┃[0m[90m                               [0m
 [90m    5 [0m[1;90mGET   [0m[90m /account          [0m[96m┃[0m          The proxy on 127.0.0.1:8080 will stop         [0m[96m┃[0m[90m                               [0m
 [90m    4 [0m[1;90mPOST  [0m[90m /login            [0m[96m┃[0m            [0m[90mEnter or Ctrl+Q quits · Esc stays[0m           [0m[96m┃[0m[90m                               [0m
-[90m    2 [0m[1;90mGET   [0m[90m /static/app.js    [0m[96m┃[0m                                                        [0m[96m┃[0m[90m────────────[0m[1;4;90m raw [0m[90m hex  render ─[0m
+[90m    2 [0m[1;90mGET   [0m[90m /static/app.js    [0m[96m┃[0m                                                        [0m[96m┃[0m[90m───[0m[1;4;90m raw [0m[90m decoded  hex  render ─[0m
 [90m    1 [0m[1;90mGET   [0m[90m /                 [0m[96m┃[0m                 [0m[1;7;96m[ Quit ][0m   [0m[96m[ Cancel ][0m                  [0m[96m┃[0m[90m                               [0m
 [90m                               [0m[96m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[90m                               [0m
 [90m                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m

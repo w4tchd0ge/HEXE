@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
-assertion_line: 304
+assertion_line: 305
 expression: "app.styled_at(Depth::None)"
 ---
  intercept off | held 0 | 0.0 Mb/s | findings 0
@@ -81,5 +81,5 @@ expression: "app.styled_at(Depth::None)"
     · 54-55 border
                                                       │
     · 54-55 border
- Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-12 accent@surface b | 12-34 text_muted@surface | 34-36 key@surface b | 36-41 text@surface | 41-43 border@surface | 43-46 key@surface b | 46-51 text@surface | 51-53 border@surface | 53-55 key@surface b | 55-62 text@surface | 62-64 border@surface | 64-66 key@surface b | 66-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-34 text_muted@surface | 34-36 key@surface b | 36-41 text@surface | 41-43 border@surface | 43-45 key@surface b | 45-52 text@surface | 52-54 border@surface | 54-56 key@surface b | 56-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

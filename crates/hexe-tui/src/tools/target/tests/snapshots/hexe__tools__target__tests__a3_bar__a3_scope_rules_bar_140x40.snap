@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/a3_bar.rs
+assertion_line: 65
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                        
+ Map ▾ surface  scope  creds                                                                                                       40 rules 
+━ ▸ Scope · 40 include · 0 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ + Include  + Exclude  Edit  Remove  Import…  Export…                                                                                       
+                                                                                                                                            
+ Include (40)                                                                                                                              █
+ ▸ [x] host-number-0.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-1.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-2.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-3.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-4.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-5.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-6.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-7.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-8.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-9.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                      █
+   [x] host-number-10.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-11.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-12.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-13.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-14.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-15.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-16.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-17.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-18.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-19.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-20.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-21.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-22.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-23.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-24.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-25.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     █
+   [x] host-number-26.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-27.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-28.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-29.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-30.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-31.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+   [x] host-number-32.shop.test /a/rather/long/path/that/will/be/cut/at/eighty/columns                                                     │
+ Scope │ Intercept off         a include · e exclude · Space toggle · Del remove · M-V views · F8 mode · ^G go to · ^P palette · M-; menu

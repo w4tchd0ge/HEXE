@@ -18,6 +18,8 @@
 //! cancels (`scan_cancel`) and navigates. Evidence is loaded through
 //! `load_history`, exactly like the Canary hit viewer.
 
+#[cfg(test)]
+mod a3_bar_tests;
 pub mod actions;
 pub mod form;
 mod form_render;
@@ -2112,7 +2114,7 @@ impl ToolView for Scanner {
     }
 
     fn pane_rects(&self, area: Rect) -> Vec<Rect> {
-        render::pane_rects(self, area, crate::shell::Shell::Classic)
+        render::pane_rects(self, area, crate::shell::Geometry::Flush)
     }
 
     crate::tools::resizable_self!();
@@ -2156,10 +2158,6 @@ impl ToolView for Scanner {
         }
     }
 
-    fn tab_warn(&self) -> bool {
-        self.tasks.iter().any(ScanTask::running)
-    }
-
     fn focused_title(&self) -> &'static str {
         if self.form.is_some() {
             return "Rerun scan";
@@ -2189,9 +2187,30 @@ impl ToolView for Scanner {
         changed
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
-        match pane {
-            DETAIL => self.evidence.scroll(wheel),
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, cx: &mut ToolCx) {
+        // A3: the lists show the rows that end at their selection, so their
+        // scroll bar moves the selection (as the palette's does).
+        let bar = crate::ui::kit::scrollbar::asked(wheel);
+        match (pane, bar) {
+            (DETAIL, _) => self.evidence.scroll(wheel),
+            (TASKS, Some((to, view))) => {
+                self.sel_task = crate::ui::kit::scrollbar::select_for(
+                    self.sel_task,
+                    to,
+                    view,
+                    self.tasks.len(),
+                );
+            }
+            (ISSUES, Some((to, view))) => {
+                self.settle_selection();
+                self.sel_issue = crate::ui::kit::scrollbar::select_for(
+                    self.sel_issue,
+                    to,
+                    view,
+                    self.line_count(),
+                );
+                self.load_detail(cx);
+            }
             _ => self.panes.scroll_by(pane, delta),
         }
     }
@@ -2790,59 +2809,54 @@ impl crate::tools::LensData for Scanner {
 
     fn context_line<'a>(&'a self, cx: &RenderCx) -> crate::shell::context_line::ContextLine<'a> {
         use crate::shell::context_line::{ContextLine, Count, Crumb};
-        if cx.theme.shell.is_lens() {
-            // Under the lens shell scans are a Jobs view (menu-layout §5.1,
-            // user decision; shell.md L25 item 3): ` Jobs  tools  scans
-            // 3 tasks`, `1 running` right (QA-2101: the switcher leads back).
-            use crate::shell::lens::{Lens, LensView};
-            let mut line = ContextLine::lens(Lens::Jobs, Some(LensView::Scans));
-            let n = self.tasks.len();
-            let noun = if n == 1 { "task" } else { "tasks" };
-            line.crumbs.push(Crumb {
-                text: format!("{n} {noun}"),
-                action: None,
-            });
-            let running = self.tasks.iter().filter(|t| t.running()).count();
-            if running > 0 {
-                line.count = Some(Count::of(running as u64, "running"));
-            }
-            if self.form.is_none() && n > 0 {
-                line.position = Some(format!("{}/{n}", self.sel_task + 1));
-            }
-            // SC2 §3: the source filter is a chip (a click cycles it),
-            // once there is an issue to filter.
-            if !self.issues.is_empty() {
-                line.chips
-                    .push(crate::shell::context_line::QuickChip::filter(
-                        format!("source: {}", self.source.word()),
-                        self.source != rows::SourceFilter::All,
-                        Action::Scanner(ScannerCmd::SourceNext),
-                    ));
-            }
-            // §6: the sweep's status-line chip (the left segment reads the
-            // position).
-            if let Some(sw) = &self.sweep {
-                line.position = Some(format!(
-                    "passive sweep {}/{}",
-                    render::thousands(sw.done),
-                    render::thousands(sw.total)
-                ));
-            }
-            // §9: from 150 cells the passive and active row counts.
-            if cx.level == crate::shell::levels::Level::Three {
-                let (passive, active) = self.source_counts();
-                if passive + active > 0 {
-                    line.badges.push(crate::shell::context_line::Badge {
-                        text: format!("passive {passive} · active {active}"),
-                        kind: crate::shell::context_line::BadgeKind::Quiet,
-                        action: Some(Action::Scanner(ScannerCmd::SourceNext)),
-                    });
-                }
-            }
-            return line;
+        // Under the lens shell scans are a Jobs view (menu-layout §5.1,
+        // user decision; shell.md L25 item 3): ` Jobs  tools  scans
+        // 3 tasks`, `1 running` right (QA-2101: the switcher leads back).
+        use crate::shell::lens::{Lens, LensView};
+        let mut line = ContextLine::lens(Lens::Jobs, Some(LensView::Scans));
+        let n = self.tasks.len();
+        let noun = if n == 1 { "task" } else { "tasks" };
+        line.crumbs.push(Crumb {
+            text: format!("{n} {noun}"),
+            action: None,
+        });
+        let running = self.tasks.iter().filter(|t| t.running()).count();
+        if running > 0 {
+            line.count = Some(Count::of(running as u64, "running"));
         }
-        let mut line = ContextLine::chip(self.id().title());
-        line.count = Some(Count::of(self.all_rows().len() as u64, "issues"));
+        if self.form.is_none() && n > 0 {
+            line.position = Some(format!("{}/{n}", self.sel_task + 1));
+        }
+        // SC2 §3: the source filter is a chip (a click cycles it),
+        // once there is an issue to filter.
+        if !self.issues.is_empty() {
+            line.chips
+                .push(crate::shell::context_line::QuickChip::filter(
+                    format!("source: {}", self.source.word()),
+                    self.source != rows::SourceFilter::All,
+                    Action::Scanner(ScannerCmd::SourceNext),
+                ));
+        }
+        // §6: the sweep's status-line chip (the left segment reads the
+        // position).
+        if let Some(sw) = &self.sweep {
+            line.position = Some(format!(
+                "passive sweep {}/{}",
+                render::thousands(sw.done),
+                render::thousands(sw.total)
+            ));
+        }
+        // §9: from 150 cells the passive and active row counts.
+        if cx.level == crate::shell::levels::Level::Three {
+            let (passive, active) = self.source_counts();
+            if passive + active > 0 {
+                line.badges.push(crate::shell::context_line::Badge {
+                    text: format!("passive {passive} · active {active}"),
+                    kind: crate::shell::context_line::BadgeKind::Quiet,
+                    action: Some(Action::Scanner(ScannerCmd::SourceNext)),
+                });
+            }
+        }
         line
     }
 }

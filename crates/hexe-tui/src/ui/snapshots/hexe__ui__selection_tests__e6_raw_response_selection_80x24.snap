@@ -4,7 +4,7 @@ assertion_line: 385
 expression: styled
 ---
  2| ─ Request · 101 B ──── brief  raw  hex ─│━ ▸ Response ━━━━━━━ raw  hex  render ━
-    · 0-1 border | 2-9 text | 10-17 text_muted | 18-22 border | 23-28 text_muted | 29-30 @selection | 30-34 selection_fg@selection b | 35-38 text_muted | 39-41 border | 41-42 border_focus | 43-53 accent b | 54-61 border_focus | 61-62 @selection | 62-66 selection_fg@selection b | 67-78 text_muted | 79-80 border_focus
+    · 0-1 border | 2-17 text_muted | 18-22 border | 23-28 text_muted | 29-30 @selection | 30-34 text_muted@selection b | 35-38 text_muted | 39-41 border | 41-42 border_focus | 43-53 accent b | 54-61 border_focus | 61-62 @selection | 62-66 selection_fg@selection b | 67-78 text_muted | 79-80 border_focus
  3|   1 GET /search?q=hexe HTTP/1.1         │  1 HTTP/1.1 200 OK
     · 2-3 text_muted | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-22 http.query_value | 23-31 http.version | 40-41 border | 43-44 text_muted | 45-53 http.version | 54-58 http.status_2xx@selection b | 58-61 http.reason@selection
  4|   2 Host: www.example.com               │  2 Content-Type: text/html

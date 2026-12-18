@@ -1,34 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
+assertion_line: 149
 expression: app.screen()
 ---
-‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice         
-┌ Sections ──────────────┐┌ Apprentice · [apprentice] ─────────────────────────────────────────────────────────────────┐
-│   Proxy                ││   Confirm sends       [mutations]  all  none                                        1 of 3 │
-│   Scope                ││   Confirm checks      [x] on                                                               │
-│   Browser              ││   Send timeout        30 s                                                           1–600 │
-│   Display              ││                                                                                            │
-│   Mouse                ││   Built-in model ────────────────────────────────────────                                  │
-│   Clipboard            ││   Model endpoint    • http://127.0.0.1:11434/v1                  http://127.0.0.1:11434/v1 │
-│   Render               ││   Model             • qwen                                                        model id │
-│   Oracle               ││   [ Test connection ]                                                                      │
-│ ▸ Apprentice        •3 ││   Allow remote        [ ] off                                                         asks │
-│   Scanner              ││   A┏ Remove the API key? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                         asks │
-│   Jobs                 ││   C┃                                                        ┃                     path.pem │
-│   Findings             ││   U┃ It is deleted from the keychain for this model endpoint┃                              │
-│   Target               ││ ▸ A┃The Apprentice cannot ask this model until you set it a…┃                     keychain │
-│   Wordlists            ││   A┃           Del or Y removes it · Esc keeps it           ┃                      10–1800 │
-│   Startup              ││   I┃                                                        ┃                        5–600 │
-│     Tutorial           ││   R┃              [ Remove key ]   [ Cancel ]               ┃                         1–32 │
-│   Logging              ││   A┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                  4096–262144 │
-│   Keymap               ││   Tool result size    8192 B                                                   2048–262144 │
-│ ── read-only ──        ││   Earlier exchanges   6                                                               0–64 │
-│   Editors              ││   Context size        32768 B                                                 8192–2097152 │
-│     Tools              ││   Project memory      [on]  review  off                                             1 of 3 │
-│     Actions            ││   Memory per prompt   8192 B                                                      0–262144 │
-│     Project            ││   Open tasks          2                                                                0–8 │
-│   Files                ││ [apprentice] ──────────────────────────────────────────────────────────────────────────────│
-│                        ││                                                                                            │
-│                        ││                                                                                            │
-└────────────────────────┘└ ↓ 9 more ──────────────────────────────────────────────────────────────────────────────────┘
- Settings │ 127.0.0.1:8080 · Intercept off                                              ✓ API key saved in the keychain
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Settings ▾ / filter…                                                                                                   
+─ Sections ───────────────│─ Apprentice · [apprentice] ────────────────────────────────────────────────────── ↓ 9 more ─
+   Proxy                  │   Confirm sends       [mutations]  all  none                                         1 of 3█
+   Scope                  │   Confirm checks      [x] on                                                               █
+   Browser                │   Send timeout        30 s                                                            1–600█
+   Display                │                                                                                            █
+   Mouse                  │   Built-in model ────────────────────────────────────────                                  █
+   Clipboard              │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
+   Render                 │   Model             • qwen                                                         model id█
+   Oracle                 │   [ Test connection ]                                                                      █
+ ▸ Apprentice          •3 │   A┏ Remove the API key? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                          asks█
+   Scanner                │   A┃                                                        ┃                          asks█
+   Jobs                   │   C┃ It is deleted from the keychain for this model endpoint┃                      path.pem█
+   Findings               │   U┃The Apprentice cannot ask this model until you set it a…┃                              █
+   Target                 │ ▸ A┃           Del or Y removes it · Esc keeps it           ┃                      keychain█
+   Wordlists              │   A┃                                                        ┃                       10–1800█
+   Startup                │   I┃              [ Remove key ]   [ Cancel ]               ┃                         5–600█
+     Tutorial             │   R┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                          1–32█
+   Logging                │   Answer size         16384 B                                                   4096–262144█
+   Keymap                 │   Tool result size    8192 B                                                    2048–262144│
+ ── read-only ──          │   Earlier exchanges   6                                                                0–64│
+   Editors                │   Context size        32768 B                                                  8192–2097152│
+     Tools                │   Project memory      [on]  review  off                                              1 of 3│
+     Actions              │   Memory per prompt   8192 B                                                       0–262144│
+     Project              │   Open tasks          2                                                                 0–8│
+   Files                  │ [apprentice] ───────────────────────────────────────────────────────────────────────────────
+                          │                                                                                             
+                          │                                                                                             
+ Settings │ Intercept off                                                               ✓ API key saved in the keychain

@@ -17,7 +17,7 @@ no product code.
 2. `docs/roadmap/01-gaps.json` — role 2's gap analysis.
 
 You may Read/Grep/Glob the code to ground a risk or a dependency claim. Also skim
-`CLAUDE.md` (its "Architecture rules (hard)"), the decisions log
+`CLAUDE.md` (its "Architecture rules"), the decisions log
 `docs/design/decisions.md` and
 `docs/hexe-spec.md` for `[locked]`/`[open]` constraints — those encode real
 ordering and invariants.

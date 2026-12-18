@@ -101,23 +101,31 @@ impl CommandSpec {
     }
 }
 
-impl fmt::Display for CommandSpec {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl CommandSpec {
+    /// The command line as shell words (quoted where needed): the
+    /// environment assignments, the program, then each argument, one word
+    /// per argv element. [`fmt::Display`] joins them with spaces.
+    pub fn words(&self) -> Vec<String> {
+        let mut out = Vec::with_capacity(self.env.len() + 1 + self.args.len());
         for (key, value) in &self.env {
-            write!(f, "{}={} ", shell_quote(key), shell_quote(value))?;
+            out.push(format!("{}={}", shell_quote(key), shell_quote(value)));
         }
         let program = shell_quote(&self.program.to_string_lossy());
         // In command position an unquoted `NAME=…` word is an assignment,
         // not a program: force quotes on a program word containing `=`.
         if program.contains('=') && !program.starts_with('\'') {
-            write!(f, "'{program}'")?;
+            out.push(format!("'{program}'"));
         } else {
-            f.write_str(&program)?;
+            out.push(program);
         }
-        for arg in &self.args {
-            write!(f, " {}", shell_quote(arg))?;
-        }
-        Ok(())
+        out.extend(self.args.iter().map(|a| shell_quote(a)));
+        out
+    }
+}
+
+impl fmt::Display for CommandSpec {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.words().join(" "))
     }
 }
 

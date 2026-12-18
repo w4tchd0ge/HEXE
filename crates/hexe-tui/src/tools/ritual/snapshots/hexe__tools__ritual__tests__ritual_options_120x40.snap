@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 895
+assertion_line: 902
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -42,4 +42,4 @@ expression: app.screen()
                                                                                                                         
                                                                                                                         
                                                                                                                         
- Ritual › Options │ Intercept off    M-Right view · F8 mode · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu
+ Ritual › Options │ Intercept off    M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

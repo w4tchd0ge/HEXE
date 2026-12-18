@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 513" width="828" height="513" role="img" aria-label="cfg-plugin-script">
+<title>cfg-plugin-script</title>
+<rect width="828" height="513" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="396" lengthAdjust="spacingAndGlyphs" font-weight="bold">cat docs/examples/plugins/server-header.rhai</text>
+<text x="9" y="52" textLength="630" lengthAdjust="spacingAndGlyphs">// Passive check: flag a response that advertises its server software.</text>
+<text x="9" y="71" textLength="18" lengthAdjust="spacingAndGlyphs">//</text>
+<text x="9" y="90" textLength="666" lengthAdjust="spacingAndGlyphs">// Copy this file into hexe's plugins directory (`&lt;config&gt;/plugins/`, e.g.</text>
+<text x="9" y="109" textLength="684" lengthAdjust="spacingAndGlyphs">// `~/.config/hexe/plugins/`) and press `l` (Load plugins) in the Extensions</text>
+<text x="9" y="128" textLength="585" lengthAdjust="spacingAndGlyphs">// tab. It loads as a Rhai plugin with id `script.server-header`.</text>
+<text x="9" y="147" textLength="18" lengthAdjust="spacingAndGlyphs">//</text>
+<text x="9" y="166" textLength="684" lengthAdjust="spacingAndGlyphs">// A passive check defines `fn inspect(msg)` and returns an array of finding</text>
+<text x="9" y="185" textLength="693" lengthAdjust="spacingAndGlyphs">// maps. `msg` is a map: `method`, `path`, `status`, `headers` (lower-cased),</text>
+<text x="9" y="204" textLength="684" lengthAdjust="spacingAndGlyphs">// `body`. The script runs sandboxed, under an operation and time budget; it</text>
+<text x="9" y="223" textLength="378" lengthAdjust="spacingAndGlyphs">// has no file, network or process access.</text>
+<text x="9" y="261" textLength="153" lengthAdjust="spacingAndGlyphs">fn inspect(msg) {</text>
+<text x="45" y="280" textLength="162" lengthAdjust="spacingAndGlyphs">let findings = [];</text>
+<text x="45" y="299" textLength="315" lengthAdjust="spacingAndGlyphs">let server = msg.headers[&quot;server&quot;];</text>
+<text x="45" y="318" textLength="153" lengthAdjust="spacingAndGlyphs">if server != () {</text>
+<text x="81" y="337" textLength="144" lengthAdjust="spacingAndGlyphs">findings.push(#{</text>
+<text x="117" y="356" textLength="378" lengthAdjust="spacingAndGlyphs">title: &quot;Server header discloses software&quot;,</text>
+<text x="117" y="375" textLength="153" lengthAdjust="spacingAndGlyphs">severity: &quot;info&quot;,</text>
+<text x="117" y="394" textLength="693" lengthAdjust="spacingAndGlyphs">detail: &quot;The response advertises its server software via the Server header.&quot;,</text>
+<text x="117" y="413" textLength="153" lengthAdjust="spacingAndGlyphs">side: &quot;response&quot;,</text>
+<text x="81" y="432" textLength="27" lengthAdjust="spacingAndGlyphs">});</text>
+<text x="45" y="451" textLength="9" lengthAdjust="spacingAndGlyphs">}</text>
+<text x="45" y="470" textLength="72" lengthAdjust="spacingAndGlyphs">findings</text>
+<text x="9" y="489" textLength="9" lengthAdjust="spacingAndGlyphs">}</text>
+</g>
+</svg>

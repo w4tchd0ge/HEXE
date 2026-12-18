@@ -44,7 +44,7 @@ pub(crate) use nmap::cut as nmap_cut;
 pub use nmap::{
     parse_nmap_xml, parse_nmap_xml_with, Nmap, NmapAddress, NmapHost, NmapHostname, NmapLimits,
     NmapOs, NmapPort, NmapRun, NmapScript, ENDS_EARLY as NMAP_ENDS_EARLY, MAX_NMAP_DEPTH,
-    MAX_NMAP_HOSTS, MAX_NMAP_PORTS_PER_HOST, MAX_SCRIPT_OUTPUT, NMAP_DEFAULT_ARGS,
+    MAX_NMAP_HOSTS, MAX_NMAP_PORTS_PER_HOST, MAX_SCRIPT_OUTPUT, NMAP_DEFAULT_ARGS, NMAP_PORT_ARGS,
 };
 pub use nxc::{parse_nxc_smb, parse_nxc_smb_with, Nxc, NxcLimits, NxcReport};
 pub use policy::{AlwaysAllow, AlwaysConfirm, Decision, TargetPolicy};

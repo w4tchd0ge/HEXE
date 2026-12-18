@@ -192,16 +192,6 @@ async fn snapshot_the_not_enforced_marker() {
             format!("recast_not_enforced_lens_{w}x{h}"),
             no_port(&app.screen(), addr)
         );
-        app.classic();
-        let screen = app.screen();
-        let status = screen.lines().last().unwrap_or_default().to_owned();
-        if w >= 120 {
-            assert!(status.contains(crate::scope_gate::NOT_ENFORCED), "{screen}");
-        }
-        insta::assert_snapshot!(
-            format!("recast_not_enforced_classic_{w}x{h}"),
-            no_port(&screen, addr)
-        );
     }
     let (r, _rx) = gated(addr, false);
     let mut app = lens_app(r, 120, 40);

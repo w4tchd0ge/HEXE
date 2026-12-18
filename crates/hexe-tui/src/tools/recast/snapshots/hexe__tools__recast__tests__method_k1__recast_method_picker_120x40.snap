@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/recast/method_tests.rs
+assertion_line: 249
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Recast ▾ 1 POST /login  to https://shop.test:443                                                                       
+ [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓─│─ Response ────────────────────────────────────────────────
+  1 POST ┃  Form parameters move between query and body   ┃ │                                                           
+  2 Host:┃    GET                                         ┃ │                                                           
+  3 Conte┃▸ ✓ POST                                        ┃ │                                                           
+  4 Conte┃    PUT                                         ┃ │                                                           
+  5      ┃    PATCH                                       ┃ │                                                           
+  6 user=┃    DELETE                                      ┃ │                                                           
+         ┃    HEAD                                        ┃ │                                                           
+         ┃    OPTIONS                                     ┃ │                                                           
+         ┃────────────────────────────────────────────────┃ │                                                           
+         ┃    Custom…                                     ┃ │                                                           
+         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                      No response yet                      
+                                                            │            Appears after you send the request             
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › Menu │ Intercept off                                                       Enter run · Esc close · ^P palette

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -15,14 +16,14 @@ expression: app.screen()
                                  No traffic yet                                 
 ━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
  about  no selection attached                                                   
- ▸ Send  POST https://shop.example/api/v1/cart                         needs you
-   cage    in scope                                                             
-   source  none named                                                           
-   request  78 B · exactly as it will be sent                                   
-   POST /api/v1/cart HTTP/1.1                                                   
-   Host: shop.example                                                           
-   Content-Length: 9                                                            
-   {"qty":2}                                                                    
-   [ Deny ]   [ View request ]   [ Approve ]                                    
+ ▸ Send  POST https://shop.example/api/v1/cart                        needs you│
+   cage    in scope                                                            █
+   source  none named                                                          █
+   request  78 B · exactly as it will be sent                                  █
+   POST /api/v1/cart HTTP/1.1                                                  █
+   Host: shop.example                                                          █
+   Content-Length: 9                                                           █
+   {"qty":2}                                                                   █
+   [ Deny ]   [ View request ]   [ Approve ]                                   █
  > prompts come from your MCP client · 1 connected                              
  Apprentice │ Intercept off   y approve · z open · Sh-F9 halt · Esc hide = deny

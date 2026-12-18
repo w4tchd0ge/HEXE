@@ -5,11 +5,11 @@ expression: app.styled()
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
  ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-109 text b | 141-159 text_muted
-                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
-    · 17-18 border | 21-79 text_muted | 80-82 border | 83-88 text | 89-160 border
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-109 text_muted b | 141-159 text_muted
+                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
+    · 17-18 border | 21-79 text_muted | 80-82 border | 83-88 text_muted | 89-160 border
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ TLS         TLSv1.0 · TLSv1.2
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-22 text_muted | 23-37 text b | 39-49 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border | 82-85 text_muted | 94-111 text
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-22 text_muted | 23-37 text b | 39-49 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border | 82-111 text_muted
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ TLS issue   High Heartbleed
     · 2-6 text | 15-16 text_disabled | 17-18 border | 25-31 text | 33-46 text_muted | 80-81 border | 82-91 text_muted | 94-109 severity.high b
 ▸ Map          3 │       80 http  nginx · not browsed                           │ TLS issue   Medium Legacy protocol · TLSv1.0
@@ -17,7 +17,7 @@ expression: app.styled()
   Findings     – │▸    ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │ TLS issue   Low Self-signed certificate
     · 2-10 text | 15-16 text_disabled | 17-18 border | 18-23 accent@selection b | 23-25 text_muted@selection | 25-68 selection_fg@selection | 68-71 border@selection | 71-72 info@selection | 72-73 warn@selection | 73-80 danger@selection | 80-81 border | 82-91 text_muted | 94-97 severity.low b | 98-121 severity.low
   Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │─ Certificate names 22 ────────────────────────────────────────────────────────
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 27-28 text | 30-33 text_muted | 66-67 text | 68-82 border | 83-100 text | 101-103 text_muted | 104-160 border
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 27-28 text | 30-33 text_muted | 66-67 text | 68-82 border | 83-103 text_muted | 104-160 border
   Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │▸ shop.acme.test  subject
     · 2-6 text | 15-16 text_disabled | 17-18 border | 27-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 81-106 text_muted
                  │         /admin  GET                            1 ▄▄▄▄▄▄      │  *.acme.test  wildcard
@@ -90,5 +90,5 @@ expression: app.styled()
     · 4-9 text | 17-81 border
   Intercept off  │                                                              │
     · 2-15 text | 17-81 border
- Map › shop.acme.test:443 │ Intercept off       Enter open · F8 mode · a include · e exclude · r run · t traffic · . pivot · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-5 accent@surface b | 5-26 text@surface | 26-48 text_muted@surface | 48-54 key@surface b | 54-59 text@surface | 59-61 border@surface | 61-64 key@surface b | 64-69 text@surface | 69-71 border@surface | 71-73 key@surface b | 73-81 text@surface | 81-83 border@surface | 83-85 key@surface b | 85-93 text@surface | 93-95 border@surface | 95-97 key@surface b | 97-101 text@surface | 101-103 border@surface | 103-105 key@surface b | 105-113 text@surface | 113-115 border@surface | 115-117 key@surface b | 117-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ Map › shop.acme.test:443 │ Intercept off      Enter open · a include · e exclude · r run · t traffic · . pivot · / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 accent@surface b | 5-26 text@surface | 26-47 text_muted@surface | 47-53 key@surface b | 53-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-70 text@surface | 70-72 border@surface | 72-74 key@surface b | 74-82 text@surface | 82-84 border@surface | 84-86 key@surface b | 86-90 text@surface | 90-92 border@surface | 92-94 key@surface b | 94-102 text@surface | 102-104 border@surface | 104-106 key@surface b | 106-112 text@surface | 112-114 border@surface | 114-116 key@surface b | 116-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

@@ -1,16 +1,17 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
+assertion_line: 140
 expression: at_every_size(&mut s)
 ---
 80x24:
  Jobs ▾ tools  scans · 2 tasks                          source: all   1 running 
- 1/2 │ Intercept off     x clear · F8 mode · ^G go to · ^P palette · Space menu 
+ 1/2 │ Intercept off   x clear · M-V views · ^G go to · ^P palette · Space menu 
 120x40:
  Jobs ▾ tools  scans · 2 tasks                                                                  source: all   1 running 
- 1/2 │ Intercept off                       x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ 1/2 │ Intercept off                       x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ tools  scans · 2 tasks                                                                                                                 passive 0 · active 1  source: all   1 running 
- Jobs › 1/2 │ Intercept off                                                                                                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ Jobs › 1/2 │ Intercept off                                                                                                x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Jobs ▾ tools  scans · 2 tasks      source: all   1 running 
- 1/2 │ Intercept off           x clear · F8 mode · ^G go to
+ 1/2 │ Intercept off         x clear · M-V views · ^G go to

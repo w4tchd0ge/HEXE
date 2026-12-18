@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="cfg-extensions-empty">
+<title>cfg-extensions-empty</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM108 19h972v19h-972zM0 665h1080v19h-1080z"/>
+<path fill="#ff8c42" d="M0 19h108v19h-108z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM490 38h1v627h-1zM495 47h9v1h-9zM585 47h495v1h-495z"/>
+<path fill="#8f96a3" d="M486 7.125h9v11.875h-9zM315 16.625h171v2.375h-171zM463 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 46h9v3h-9zM135 46h351v3h-351z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.1</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">228</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:54</text>
+<text x="9" y="33" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Extensions</text>
+<text x="108" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="18" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="52" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Extensions</text>
+<text x="513" y="52" textLength="63" lengthAdjust="spacingAndGlyphs">Details</text>
+<text x="171" y="337" textLength="153" lengthAdjust="spacingAndGlyphs" font-weight="bold">No plugins loaded</text>
+<text x="180" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">l</text>
+<text x="198" y="356" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">loads plugins</text>
+<text x="702" y="356" textLength="162" lengthAdjust="spacingAndGlyphs" font-weight="bold">No plugin selected</text>
+<text x="108" y="375" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">scripts live in the plugins dir</text>
+<text x="684" y="375" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Select one for details</text>
+<text x="9" y="679" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Extensions</text>
+<text x="108" y="679" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Example project · changes are not kept</text>
+<text x="477" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="657" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">l</text>
+<text x="675" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">load</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="1035" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

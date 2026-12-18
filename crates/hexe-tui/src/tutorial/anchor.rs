@@ -35,8 +35,7 @@ pub enum Region {
     GoMenu,
     /// The command palette.
     Palette,
-    /// The Map lens's first pane (the surface tree, U8; Target's first pane
-    /// under the classic shell).
+    /// The Map lens's first pane (the surface tree, U8).
     Map,
     /// The Map lens's surface tree (U8, `map.md` tutorial checklist).
     MapTree,
@@ -87,8 +86,8 @@ pub enum Region {
     Tool,
     /// The live tip's strip (Q8).
     TipStrip,
-    /// A plugin tab's own row (TV4): the classic strip or the lens context
-    /// line, where the `◇` and the plugin's name say who owns the view.
+    /// A plugin tab's own row (TV4): the context line, where the `◇` and
+    /// the plugin's name say who owns the view.
     PluginStrip,
     /// The insertion reveal's Structural strip label (SC4,
     /// `insertion-structural.md` §2): its click opens the families menu.
@@ -96,11 +95,20 @@ pub enum Region {
     /// The insertion reveal's Inside strip (SC7,
     /// `insertion-layered.md` §2): its label opens the all-points menu.
     InsideStrip,
+    /// The typed Edit command's command line (playtest G2).
+    EditPreview,
+    /// The typed Edit command's first group header (playtest G2).
+    EditGroup,
+    /// The typed Edit command's `Raw arguments` field (playtest G2).
+    EditRaw,
 }
 
 /// The fixed names, as the data spells them.
 const NAMES: &[(&str, Region)] = &[
     ("list", Region::List),
+    ("edit command preview", Region::EditPreview),
+    ("edit command group", Region::EditGroup),
+    ("edit command raw", Region::EditRaw),
     ("selected row", Region::SelectedRow),
     ("context line", Region::ContextLine),
     ("status line", Region::StatusLine),
@@ -234,11 +242,10 @@ pub fn label_matches(have: &str, want: &str) -> bool {
 pub fn resolve(anchor: &Anchor, hits: &HitMap, scene: &Scene) -> Option<Rect> {
     let status_row = scene.screen.bottom().saturating_sub(1);
     let last = |want: &dyn Fn(&Rect, &HitTarget) -> bool| {
-        hits.regions()
-            .iter()
+        hits.lowered()
             .rev()
             .find(|(r, t)| want(r, t))
-            .map(|(r, _)| *r)
+            .map(|(r, _)| r)
     };
     let action_of = |t: &HitTarget| match t {
         HitTarget::Button(a) | HitTarget::ReleaseButton(a) => Some((**a).clone()),
@@ -295,10 +302,9 @@ pub fn resolve(anchor: &Anchor, hits: &HitMap, scene: &Scene) -> Option<Rect> {
         }
         Anchor::Point(label) => {
             let index = scene.points.iter().position(|p| p == label)?;
-            hits.regions()
-                .iter()
+            hits.lowered()
                 .filter(|(_, t)| t.point_index() == Some(index))
-                .map(|(r, _)| *r)
+                .map(|(r, _)| r)
                 .reduce(|a, b| a.union(b))
         }
     }

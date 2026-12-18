@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/proxy/decoded_tests.rs
+assertion_line: 85
+expression: screen
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                          
+─ Request · 275 B ──────────────────────── brief  raw  hex ─│━ ▸ Response · decoded view (gzip) · ≠ wire · 173 B ━ raw ━
+  1 POST /api/v1/cart HTTP/1.1                              │  1 HTTP/1.1 201 Created                                   
+  2 Host: 127.0.0.1:9000                                    │  2 Content-Type: application/json                         
+  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.│  3 Content-Encoding: gzip                                 
+    0                                                       │  4 Content-Length: 73                                     
+  4 Accept: */*                                             │  5                                                        
+  5 Proxy-Connection: Keep-Alive                            │  6 {"ok": true, "items": 3, "note": "decoded-marker"}     
+  6 Cookie: sid=c0ffee1234                                  │                                                           
+  7 Content-Type: application/json                          │                                                           
+  8 Content-Length: 45                                      │                                                           
+  9                                                         │                                                           
+ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}           │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ 11/20 │ Intercept off                Decoded view · a view, the stored bytes stay · ^G go to · ^P palette · M-; menu

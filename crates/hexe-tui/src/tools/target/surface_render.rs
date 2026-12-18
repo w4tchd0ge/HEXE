@@ -254,7 +254,7 @@ pub fn render(
         // after the tree and the card so it is the topmost region on its
         // column: the pointer's hover cue lights it like every gutter.
         let gutter = Rect::new(card.x.saturating_sub(1), card.y, 1, card.height);
-        crate::tools::note_gutters(hits, index, area, &[(0, gutter)], cx.theme.shell);
+        crate::tools::note_gutters(hits, index, area, &[(0, gutter)]);
     }
     if let Some(peek) = p.peek {
         super::card_render::render_compact(t, index, peek, frame, hits, cx);
@@ -379,7 +379,12 @@ fn render_tree(
     let clipped = rows.len() > usize::from(p.rows.height);
     let minimap = clipped && theme.glyphs.minimap() && theme.depth() != Depth::None;
     let block = Block::fit(area.width, s.req_width(), minimap);
-    render_header(&block, p.header, frame, theme);
+    let note = NoteFacts {
+        unconstrained: t.tree.view().is_unconstrained(),
+        clipped: t.tree.map().is_clipped() && !t.tree.map().is_truncated(),
+        plain: !theme.glyphs.minimap(),
+    };
+    render_header(&block, &note, p.header, frame, theme);
     let focused = tree_focused(t, cx);
     // Plain glyphs: `*` `o` `x` markers, `>` `v` arrows; the status
     // bar reads as text with plain glyphs or no colour (§3.5).
@@ -431,13 +436,87 @@ fn render_tree(
         }
     }
     if minimap {
-        render_minimap(t, p.rows, frame, hits, theme);
+        render_minimap(t, index, p.rows, frame, hits, theme);
+    } else {
+        // No minimap (plain glyphs, no colour): the plain scroll bar.
+        let n = u64::try_from(rows.len()).unwrap_or(u64::MAX);
+        let off = u64::try_from(s.offset()).unwrap_or(u64::MAX);
+        let buf = frame.buffer_mut();
+        crate::ui::kit::scrollbar::pane(p.rows, (index, SURF_TREE), n, off, buf, hits, theme);
     }
 }
 
-/// The column header (chrome row 1): `Host, service, path` and the block's
-/// names over their columns.
-fn render_header(block: &Block, rect: Rect, frame: &mut Frame, theme: &Theme) {
+/// What the header's note says (ST0.d, QA-2776).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct NoteFacts {
+    /// No scope rule is enabled: everything counts as in scope.
+    pub unconstrained: bool,
+    /// One path was too deep or too long for the map (the rest is whole;
+    /// a full map says so on its own cap row instead).
+    pub clipped: bool,
+    /// Plain glyphs (`*` `o`).
+    pub plain: bool,
+}
+
+/// The header's note in at most `room` cells (ST0.d, QA-2776; the classic
+/// Site map's bottom note): `No rules · all in scope` or the mark legend
+/// `● in scope · ○ partly`, then `Long paths cut` or `Paths cut` when a
+/// path was clipped. The legend is never cut: what does not fit is left
+/// out, the path note first in its shorter form, then the legend.
+pub(super) fn map_note(f: &NoteFacts, room: usize, theme: &Theme) -> Vec<Span<'static>> {
+    let muted = Style::default().fg(theme.text_muted);
+    let legend: Vec<Span<'static>> = if f.unconstrained {
+        vec![Span::styled("No rules · all in scope", muted)]
+    } else {
+        let glyph = |m: Mark| m.glyph(f.plain).unwrap_or(" ");
+        vec![
+            Span::styled(glyph(Mark::In), muted),
+            Span::styled(" in scope · ", muted),
+            Span::styled(glyph(Mark::Partial), muted),
+            Span::styled(" partly", muted),
+        ]
+    };
+    let width = |v: &[Span<'static>]| v.iter().map(Span::width).sum::<usize>();
+    let cuts: &[&str] = if f.clipped {
+        &["Long paths cut", "Paths cut"]
+    } else {
+        &[]
+    };
+    let lw = width(&legend);
+    for cut in cuts {
+        if lw + 3 + columns::cells(cut) <= room {
+            let mut out = legend;
+            out.push(Span::styled(" · ", muted));
+            out.push(Span::styled((*cut).to_owned(), muted));
+            return out;
+        }
+    }
+    if lw <= room {
+        return legend;
+    }
+    cuts.iter()
+        .rev()
+        .find(|c| columns::cells(c) <= room)
+        .map(|c| vec![Span::styled((*c).to_owned(), muted)])
+        .unwrap_or_default()
+}
+
+/// Cells between the header's title and its note.
+const NOTE_GAP: usize = 3;
+
+/// The header's title over the tree's labels.
+const TITLE: &str = "Host, service, path";
+
+/// True when a note carries the scope legend (not only a path note).
+fn note_has_legend(spans: &[Span<'static>]) -> bool {
+    spans
+        .first()
+        .is_some_and(|s| !s.content.ends_with("paths cut") && s.content != "Paths cut")
+}
+
+/// The column header (chrome row 1): `Host, service, path`, the scope note
+/// (ST0.d) and the block's names over their columns.
+fn render_header(block: &Block, note: &NoteFacts, rect: Rect, frame: &mut Frame, theme: &Theme) {
     if rect.area() == 0 {
         return;
     }
@@ -450,8 +529,30 @@ fn render_header(block: &Block, rect: Rect, frame: &mut Frame, theme: &Theme) {
             }
         }
     };
-    put(&mut cells, 3, "Host, service, path");
     let (req_x, status_x, sev_x) = block_x(block, rect.width);
+    // The note (ST0.d) sits after the title, up to two cells before the
+    // block; where the legend does not fit beside the title, the title
+    // gives way to it (the rows name themselves).
+    let end = [req_x, status_x, sev_x]
+        .into_iter()
+        .flatten()
+        .next()
+        .map_or(w.saturating_sub(1), |e| usize::from(e).saturating_sub(2));
+    let after_title = 3 + columns::cells(TITLE) + NOTE_GAP;
+    let beside = map_note(note, end.saturating_sub(after_title), theme);
+    let (title, x, spans) = if note_has_legend(&beside) {
+        (true, after_title, beside)
+    } else {
+        let alone = map_note(note, end.saturating_sub(3), theme);
+        if note_has_legend(&alone) {
+            (false, 3, alone)
+        } else {
+            (true, after_title, beside)
+        }
+    };
+    if title {
+        put(&mut cells, 3, TITLE);
+    }
     if let (Some(x), Some(rw)) = (req_x, block.req) {
         // Right-aligned over its cells.
         let x = usize::from(x + rw).saturating_sub(3);
@@ -468,6 +569,18 @@ fn render_header(block: &Block, rect: Rect, frame: &mut Frame, theme: &Theme) {
         Paragraph::new(Span::styled(text, Style::default().fg(theme.text_muted))),
         rect,
     );
+    if spans.is_empty() {
+        return;
+    }
+    let used: usize = spans.iter().map(Span::width).sum();
+    let at = Rect {
+        x: rect.x.saturating_add(u16::try_from(x).unwrap_or(u16::MAX)),
+        width: u16::try_from(used).unwrap_or(0),
+        ..rect
+    };
+    if at.right() <= rect.right() {
+        frame.render_widget(Paragraph::new(Line::from(spans)), at);
+    }
 }
 
 /// The x offsets of the block's columns in a row `width` wide.
@@ -780,8 +893,16 @@ fn status_spans(
 }
 
 /// The minimap in the last column of `rows` (§3.8): ticks mark rows with a
-/// badge (`danger` high and critical, `warn` medium); a cell click scrolls.
-fn render_minimap(t: &Target, rows: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+/// badge (`danger` high and critical, `warn` medium). It is the tree's
+/// scroll bar (playtest A3): a press brings the view there, a drag follows.
+fn render_minimap(
+    t: &Target,
+    index: TabId,
+    rows: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
     let s = &t.surface;
     let n = u64::try_from(s.rows().len()).unwrap_or(u64::MAX);
     if rows.width == 0 || n == 0 {
@@ -821,12 +942,10 @@ fn render_minimap(t: &Target, rows: Rect, frame: &mut Frame, hits: &mut HitMap, 
             cell.set_symbol(crate::shell::glyphs::MINIMAP);
             cell.set_style(Style::default().fg(slice(2 * j)).bg(slice(2 * j + 1)));
         }
-        let row = crate::tools::proxy::lens_list::minimap_row(n, rows.height, k);
-        hits.push(
-            Rect::new(x, rows.y + k, 1, 1),
-            HitTarget::Button(Box::new(Action::Target(TargetCmd::MapScrollTo(row)))),
-        );
     }
+    let track = Rect::new(x, rows.y, 1, rows.height);
+    let off = u64::try_from(s.offset()).unwrap_or(u64::MAX);
+    crate::ui::kit::scrollbar::minimap(track, (index, SURF_TREE), n, off, hits);
 }
 
 // ---- the card slot ------------------------------------------------------------
@@ -1008,7 +1127,7 @@ pub fn card_of(t: &Target) -> Option<CardView> {
                 facts,
             })
         }
-        RowKind::More(_) | RowKind::Full => None,
+        RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
     }
 }
 
@@ -1168,6 +1287,7 @@ fn position(t: &Target, level: Level) -> Option<String> {
                 None => format!("{head}{path}{unseen}"),
             }
         }
+        RowKind::Group(g) => g.title().to_owned(),
         RowKind::More(_) | RowKind::Full => return None,
     };
     Some(full)
@@ -1176,8 +1296,6 @@ fn position(t: &Target, level: Level) -> Option<String> {
 /// True when `t` draws the surface view under `cx`. An open URL table is
 /// drawn instead, as [`Target::surface_on`] hands it the keys (UA1,
 /// MAP-01: the table took the keys while the surface stayed on screen).
-pub fn shown(t: &Target, cx: &RenderCx) -> bool {
-    cx.theme.shell.is_lens()
-        && matches!(t.view, View::SiteMap | View::Services | View::Graph)
-        && t.services.urls.is_none()
+pub fn shown(t: &Target, _cx: &RenderCx) -> bool {
+    matches!(t.view, View::SiteMap | View::Services | View::Graph) && t.services.urls.is_none()
 }

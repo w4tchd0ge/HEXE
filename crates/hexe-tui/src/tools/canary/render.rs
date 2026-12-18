@@ -13,7 +13,6 @@ use hexe_core::findings::Side;
 use super::{Canary, CanaryCmd, DETAIL, FORMS, HITS, LIST};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
-use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::tools::layout::{LayoutTree, LegacyForm, Node, SplitNode};
 use crate::tools::tab::TabId;
@@ -97,8 +96,8 @@ pub(super) fn layout() -> LayoutTree {
 
 /// Pane rectangles in order `[LIST, FORMS, HITS, DETAIL]` (the layout
 /// tree's).
-pub(super) fn pane_rects(tool: &Canary, area: Rect, shell: Shell) -> Vec<Rect> {
-    tool.panes().rects_in(area, shell)
+pub(super) fn pane_rects(tool: &Canary, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
+    tool.panes().rects_in(area, geo)
 }
 
 /// Draws the whole tool.
@@ -110,15 +109,15 @@ pub(super) fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let shell = cx.theme.shell;
-    let rects = pane_rects(tool, area, shell);
+    let geo = cx.theme.shell.geometry();
+    let rects = pane_rects(tool, area, geo);
     let focus = tool.panes().focus();
     // Pane hits first, then the resize gutter, then the pane controls.
     for (pane, rect) in rects.iter().enumerate() {
         hits.push(*rect, HitTarget::Pane { tool: index, pane });
     }
-    let fitted = tool.panes().fit(area, shell);
-    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects(), shell);
+    let fitted = tool.panes().fit(area, geo);
+    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
     for (pane, rect) in rects.iter().enumerate() {
         let focused = cx.show_focus && pane == focus;
         if pane_empty(tool, pane) {
@@ -211,6 +210,16 @@ fn draw_list(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane_left(
+        inner,
+        (index, LIST),
+        tool.canaries.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 fn draw_forms(
@@ -357,7 +366,13 @@ fn draw_hits(
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    let c = HitCols::new(&shown, inner.width);
+    // The bar's cell stays free while the rows scroll (scroll-bar.md §2).
+    let rows_h = inner.height.saturating_sub(u16::from(inner.height > 1));
+    let bar = u16::from(crate::ui::kit::scrollbar::needed(
+        shown.len() as u64,
+        u64::from(rows_h),
+    ));
+    let c = HitCols::new(&shown, inner.width.saturating_sub(bar));
     // A muted header names the columns (UA2, CANARY-04); the rows go under.
     if inner.height > 1 {
         let mut head = vec![
@@ -434,6 +449,16 @@ fn draw_hits(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        rows,
+        (index, HITS),
+        shown.len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 fn draw_detail(

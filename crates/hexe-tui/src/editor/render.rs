@@ -17,7 +17,7 @@ use ratatui::style::{Modifier, Style};
 
 use super::highlight::{first_run, run_index, syn_of};
 use super::layout::{hex_x, Layout, Row, RowKind, HEX_ASCII_X};
-use super::{Editor, EditorView, Overlay, OverlayKind};
+use super::{Editor, EditorBar, EditorView, Overlay, OverlayKind};
 use crate::theme::{Syn, Theme};
 
 /// Marker in the first cell of a tab.
@@ -187,8 +187,13 @@ impl Editor {
             reach: overlays.iter().map(|o| o.span.len()).max().unwrap_or(0),
             overlays,
         };
+        // What the scroll bar shows (A3): the first byte and line in view,
+        // and the first byte after it.
+        let first = lay.row(a).map_or((0, 0), |r| (r.start, r.at.line));
+        let mut ended = false;
         for dy in 0..g.text.height {
             let Some(row) = lay.row(a) else {
+                ended = true;
                 break;
             };
             let y = g.text.y + dy;
@@ -232,9 +237,46 @@ impl Editor {
             }
             match lay.next(a) {
                 Some(n) => a = n,
-                None => break,
+                None => {
+                    ended = true;
+                    break;
+                }
             }
         }
+        let vbar = g.vbar.and_then(|track| {
+            let len = self.msg.len();
+            let wide = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
+            let (total, view, offset) = if self.opts.wrap {
+                if ended && first.0 == 0 {
+                    // Everything fits: the column stays, blank.
+                    (wide(len), wide(len), 0)
+                } else {
+                    // QA-2956: estimated rows, so the thumb keeps its size.
+                    let s = self.wrap_scale(&lay, g.text);
+                    (s.total, s.view, s.offset_of(first.0))
+                }
+            } else {
+                (
+                    wide(lay.line_count()),
+                    u64::from(g.text.height),
+                    wide(first.1),
+                )
+            };
+            let bar = EditorBar {
+                track,
+                total,
+                view,
+                offset,
+            };
+            crate::ui::kit::scrollbar::draw_as(
+                track,
+                &bar.model(),
+                painter.buf,
+                theme,
+                crate::ui::kit::scrollbar::Look::Editor,
+            )
+            .then_some(bar)
+        });
         if let Some(s) = g.status {
             let line = self.status().line(s.width, theme);
             painter.buf.set_line(s.x, s.y, &line, s.width);
@@ -246,6 +288,7 @@ impl Editor {
             status: g.status,
             footer: g.footer,
             cursor,
+            vbar,
         }
     }
 

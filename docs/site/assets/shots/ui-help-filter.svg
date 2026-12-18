@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="ui-help-filter">
+<title>ui-help-filter</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM81 19h999v19h-999zM90 38h900v627h-900zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M990 38h36v19h-36zM0 57h90v19h-90z"/>
+<path fill="#ff8c42" d="M0 19h81v19h-81z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM486 7.125h9v11.875h-9zM315 16.625h171v2.375h-171zM1071 47h9v1h-9zM1071 351h9v1h-9zM274 665h1v19h-1zM418 665h1v19h-1z"/>
+<path fill="#8f96a3" d="M108 237h18v1h-18zM459 237h18v1h-18z"/>
+<path fill="#ff8c42" d="M93 27h3v630h-3zM93 27h6v3h-6zM279 27h708v3h-708zM984 27h3v630h-3zM93 654h789v3h-789zM981 654h6v3h-6z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">intercept off</text>
+<text x="153" y="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">held 0</text>
+<text x="234" y="14" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0.1 Mb/s</text>
+<text x="522" y="14" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ram 221 MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18:54</text>
+<text x="9" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="81" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▾</text>
+<text x="108" y="33" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Keyboard shortcuts</text>
+<text x="27" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">#</text>
+<text x="36" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">▼</text>
+<text x="54" y="52" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Meth</text>
+<text x="99" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">›</text>
+<text x="117" y="52" textLength="36" lengthAdjust="spacingAndGlyphs">copy</text>
+<text x="990" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">raw</text>
+<text x="1035" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c">hex</text>
+<text x="0" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">▸</text>
+<text x="27" y="71" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">20</text>
+<text x="54" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="71" textLength="648" lengthAdjust="spacingAndGlyphs">Project example · ~/.local/state/hexe/temporary/20261213-175457-674226c2</text>
+<text x="990" y="71" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">3 times h…</text>
+<text x="27" y="90" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">19</text>
+<text x="54" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="90" textLength="333" lengthAdjust="spacingAndGlyphs">Here: global &gt; proxy &gt; history &gt; list</text>
+<text x="27" y="109" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">18</text>
+<text x="54" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="27" y="128" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">17</text>
+<text x="54" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="128" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Global · Oracle</text>
+<text x="990" y="128" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">fox/131.0</text>
+<text x="27" y="147" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">16</text>
+<text x="54" y="147" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">DELE</text>
+<text x="126" y="147" textLength="207" lengthAdjust="spacingAndGlyphs">Copy new Oracle payload</text>
+<text x="342" y="147" textLength="450" lengthAdjust="spacingAndGlyphs" fill="#4a505c">··················································</text>
+<text x="801" y="147" textLength="108" lengthAdjust="spacingAndGlyphs" font-weight="bold">Ctrl+Shift+Y</text>
+<text x="927" y="147" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Alt+C</text>
+<text x="990" y="147" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">ion/xml;q=</text>
+<text x="27" y="166" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">15</text>
+<text x="54" y="166" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">PUT</text>
+<text x="27" y="185" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">14</text>
+<text x="54" y="185" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="185" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Global · Editor</text>
+<text x="27" y="204" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">13</text>
+<text x="54" y="204" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="126" y="204" textLength="126" lengthAdjust="spacingAndGlyphs">Copy selection</text>
+<text x="261" y="204" textLength="648" lengthAdjust="spacingAndGlyphs" fill="#4a505c">········································································</text>
+<text x="918" y="204" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">Ctrl+C</text>
+<text x="990" y="204" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4a505c">0In0=</text>
+<text x="27" y="223" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">12</text>
+<text x="54" y="223" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="27" y="242" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">11</text>
+<text x="54" y="242" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="135" y="242" textLength="315" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Elsewhere · not active in this pane</text>
+<text x="27" y="261" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4a505c">10</text>
+<text x="54" y="261" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="36" y="280" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">9</text>
+<text x="54" y="280" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="280" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Payloads</text>
+<text x="36" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">8</text>
+<text x="54" y="299" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="126" y="299" textLength="297" lengthAdjust="spacingAndGlyphs">Copy new payload with custom data</text>
+<text x="432" y="299" textLength="522" lengthAdjust="spacingAndGlyphs" fill="#4a505c">··························································</text>
+<text x="963" y="299" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">n</text>
+<text x="36" y="318" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">7</text>
+<text x="54" y="318" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="36" y="337" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">6</text>
+<text x="54" y="337" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="337" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Jobs</text>
+<text x="36" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">5</text>
+<text x="54" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="126" y="356" textLength="144" lengthAdjust="spacingAndGlyphs">Copy job command</text>
+<text x="279" y="356" textLength="675" lengthAdjust="spacingAndGlyphs" fill="#4a505c">···········································································</text>
+<text x="963" y="356" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">c</text>
+<text x="1008" y="356" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4a505c">render</text>
+<text x="36" y="375" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">4</text>
+<text x="54" y="375" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">POST</text>
+<text x="36" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">2</text>
+<text x="54" y="394" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="108" y="394" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Settings</text>
+<text x="36" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">1</text>
+<text x="54" y="413" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">GET</text>
+<text x="126" y="413" textLength="189" lengthAdjust="spacingAndGlyphs">Copy config.toml path</text>
+<text x="324" y="413" textLength="585" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·································································</text>
+<text x="918" y="413" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">Ctrl+E</text>
+<text x="108" y="451" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Canary tokens</text>
+<text x="126" y="470" textLength="153" lengthAdjust="spacingAndGlyphs">Copy canary token</text>
+<text x="288" y="470" textLength="666" lengthAdjust="spacingAndGlyphs" fill="#4a505c">··········································································</text>
+<text x="963" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">y</text>
+<text x="990" y="489" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#4a505c">le-src 'se</text>
+<text x="108" y="508" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Apprentice</text>
+<text x="990" y="508" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">n 'self';</text>
+<text x="126" y="527" textLength="270" lengthAdjust="spacingAndGlyphs">Copy the recipe's share string</text>
+<text x="405" y="527" textLength="549" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·····························································</text>
+<text x="963" y="527" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">c</text>
+<text x="108" y="565" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Space menu</text>
+<text x="126" y="584" textLength="72" lengthAdjust="spacingAndGlyphs">Copy as…</text>
+<text x="207" y="584" textLength="747" lengthAdjust="spacingAndGlyphs" fill="#4a505c">···················································································</text>
+<text x="963" y="584" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">y</text>
+<text x="108" y="622" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Cast Settings</text>
+<text x="126" y="641" textLength="162" lengthAdjust="spacingAndGlyphs">Copy decoded value</text>
+<text x="297" y="641" textLength="657" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·········································································</text>
+<text x="963" y="641" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">y</text>
+<text x="9" y="660" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4a505c">assets hi</text>
+<text x="891" y="660" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Esc close</text>
+<text x="9" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c" font-weight="bold">Traffic</text>
+<text x="81" y="679" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#4a505c">› Keyboard shortcuts</text>
+<text x="288" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Intercept off</text>
+<text x="432" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">◆</text>
+<text x="450" y="679" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#4a505c">example</text>
+<text x="846" y="679" textLength="225" lengthAdjust="spacingAndGlyphs" fill="#4a505c">Esc close · ^Sh-P palette</text>
+</g>
+<rect x="153" y="38" width="2" height="19" fill="#d8dce3" shape-rendering="crispEdges"/>
+</svg>

@@ -187,6 +187,23 @@ impl TerminalChoice {
         self.scroll = self.scroll.min(max);
     }
 
+    /// A3: the scroll bar shows the list from `offset` (`view` rows); the
+    /// cursor comes along into the view. It is not a choice: `moved` stays.
+    fn scroll_to(&mut self, offset: usize, view: usize) {
+        let last = TerminalId::ALL.len().saturating_sub(1);
+        let max = TerminalId::ALL.len().saturating_sub(self.window);
+        self.scroll = offset.min(max);
+        let end = self
+            .scroll
+            .saturating_add(view.max(1) - 1)
+            .min(last)
+            .max(self.scroll);
+        let to = self.cursor.index().clamp(self.scroll, end);
+        if let Some(t) = TerminalId::ALL.get(to) {
+            self.cursor = *t;
+        }
+    }
+
     fn move_by(&mut self, delta: isize) {
         let last = TerminalId::ALL.len().saturating_sub(1);
         let i = isize::try_from(self.cursor.index()).unwrap_or(0);
@@ -318,6 +335,7 @@ impl TerminalChoice {
             Action::PageDown => self.move_by(page),
             Action::ScrollTop => self.move_by(isize::MIN / 2),
             Action::ScrollBottom => self.move_by(isize::MAX / 2),
+            Action::ScrollTo { offset, view, .. } => self.scroll_to(*offset, *view),
             Action::Scroll { at, dir } if at.target != Some(HitTarget::Backdrop) => match dir {
                 ScrollDir::Up => self.move_by(-1),
                 ScrollDir::Down => self.move_by(1),

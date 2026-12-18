@@ -343,24 +343,14 @@ fn a_credential_row_is_a_submenu_and_runs_with_the_pick() {
     let (hosts, svcs) = fixture::data();
     t.services.set_data(hosts, svcs);
     let svc = SvcKey::Service(hexe_core::assets::ServiceId(12));
-    let pick = |t: &mut Target| {
-        let i = t
-            .services
-            .rows()
-            .iter()
-            .position(|r| r.key == svc)
-            .unwrap_or_else(|| panic!("{svc:?} not shown"));
-        t.services.select(i);
-    };
-    pick(&mut t);
-    t.services.expand();
-    pick(&mut t);
+    super::s3::select_svc_key(&mut t, svc);
     let (Some(h), Some(s)) = t.services.selection() else {
         panic!("no service selected");
     };
     let (h, s) = (h.clone(), s.clone());
-    t.run.want(&h, &s, Some(&api));
-    let asked = api.next.get();
+    // `r` opens its menu: the rows are asked for.
+    super::s3::r_menu(&mut t, Some(&api));
+    let asked = super::s3::last_id(&api, |c| matches!(c, Call::ActionsFor(_)));
     notice(
         &mut t,
         &api,

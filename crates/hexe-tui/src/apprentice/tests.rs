@@ -621,69 +621,57 @@ fn clicking_copy_copies_and_a_click_outside_hides() {
 /// row runs on the pane, then the window is back.
 #[test]
 fn a_right_press_outside_opens_the_pane_menu_and_keeps_the_window() {
-    for lens in [false, true] {
-        let mut app = App::sized(160, 45);
-        if lens {
-            app.lens();
-        } else {
-            // ST0.b: classic-only, delete with the classic shell (the classic half).
-            app.classic();
-        }
-        // Recast's request editor: a menu with enabled rows (Paste…).
-        app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
-        app.act(Action::RecastNewTab);
-        app.settle();
-        app.state.set_apprentice_snapshot(pending_state());
-        app.keys("ctrl+shift+a");
-        assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
-        let toasts = app.state.toasts_shown;
-        app.right_click(30, 12);
-        assert!(
-            matches!(app.state.overlay, Some(Overlay::Menu(_))),
-            "lens {lens}: a menu opens:\n{}",
-            app.screen()
-        );
-        assert!(app.state.apprentice.beneath.is_some(), "the window waits");
-        assert_eq!(app.state.toasts_shown, toasts, "nothing denied");
-        // The window is still drawn under the menu.
-        assert!(app.screen().contains("Apprentice"), "{}", app.screen());
-        app.keys("esc");
+    let mut app = App::sized(160, 45);
+    app.lens();
+    // Recast's request editor: a menu with enabled rows (Paste…).
+    app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
+    app.act(Action::RecastNewTab);
+    app.settle();
+    app.state.set_apprentice_snapshot(pending_state());
+    app.keys("ctrl+shift+a");
+    assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
+    let toasts = app.state.toasts_shown;
+    app.right_click(30, 12);
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Menu(_))),
+        "a menu opens:\n{}",
+        app.screen()
+    );
+    assert!(app.state.apprentice.beneath.is_some(), "the window waits");
+    assert_eq!(app.state.toasts_shown, toasts, "nothing denied");
+    // The window is still drawn under the menu.
+    assert!(app.screen().contains("Apprentice"), "{}", app.screen());
+    app.keys("esc");
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
+        "Esc returns to the window"
+    );
+    // A row runs on the pane; the window comes back after it.
+    app.right_click(30, 12);
+    let first = match &app.state.overlay {
+        Some(Overlay::Menu(m)) => m
+            .levels()
+            .first()
+            .and_then(|l| l.entries.iter().find(|e| e.enabled()).cloned()),
+        _ => None,
+    };
+    let Some(crate::menu::Entry::Item(item)) = first else {
+        panic!("no first row:\n{}", app.screen());
+    };
+    app.click(30, 12);
+    assert_eq!(app.state.menu_runs.last(), Some(&item.action), "lens");
+    if app.state.overlay.is_none() || matches!(app.state.overlay, Some(Overlay::Apprentice(_))) {
         assert!(
             matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
-            "lens {lens}: Esc returns to the window"
+            "the window is back after {:?}",
+            item.action
         );
-        // A row runs on the pane; the window comes back after it.
-        app.right_click(30, 12);
-        let first = match &app.state.overlay {
-            Some(Overlay::Menu(m)) => m
-                .levels()
-                .first()
-                .and_then(|l| l.entries.iter().find(|e| e.enabled()).cloned()),
-            _ => None,
-        };
-        let Some(crate::menu::Entry::Item(item)) = first else {
-            panic!("no first row:\n{}", app.screen());
-        };
-        app.click(30, 12);
-        assert_eq!(
-            app.state.menu_runs.last(),
-            Some(&item.action),
-            "lens {lens}"
-        );
-        if app.state.overlay.is_none() || matches!(app.state.overlay, Some(Overlay::Apprentice(_)))
-        {
-            assert!(
-                matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
-                "lens {lens}: the window is back after {:?}",
-                item.action
-            );
-        }
-        // A right press on the window itself opens nothing.
-        let (x, y) = app.find(|t| *t == HitTarget::Overlay);
-        let before = std::mem::discriminant(&app.state.overlay);
-        app.right_click(x, y);
-        assert_eq!(std::mem::discriminant(&app.state.overlay), before);
     }
+    // A right press on the window itself opens nothing.
+    let (x, y) = app.find(|t| *t == HitTarget::Overlay);
+    let before = std::mem::discriminant(&app.state.overlay);
+    app.right_click(x, y);
+    assert_eq!(std::mem::discriminant(&app.state.overlay), before);
 }
 
 #[test]
@@ -1534,11 +1522,9 @@ fn a_palette_row_never_acts_on_a_card_that_took_another_ones_place() {
 /// that deny works at once).
 #[test]
 fn the_approve_grace_message_fits_80_columns() {
-    // ST0.a: lens differs — at 80 cells the 47-cell toast is cut beside the anchors although UX-01-06 keeps toasts whole up to 48 cells
     let msg = crate::apprentice::approve_held_message();
     assert_eq!(msg, "New request · approve after 1 s · n denies now");
     let mut app = App::sized(80, 24);
-    app.classic();
     app.request(crate::tools::AppRequest::Toast(
         msg.clone(),
         crate::toast::ToastLevel::Warn,
@@ -2418,3 +2404,59 @@ fn the_about_line_always_opens_its_menu() {
 
 #[path = "tier2_confirm_tests.rs"]
 mod tier2_confirm;
+
+/// Playtest A3 "everywhere": the exchange taller than the sheet has a bar
+/// in the cell its rows leave free; a drag to the end shows the request's
+/// buttons (it scrolls only: nothing is approved or denied).
+#[test]
+fn a3_a_cut_exchange_has_a_bar_that_drags_to_its_end() {
+    let url = "http://127.0.0.1:23702/json?id=7&next=/admin";
+    let mut s = with(
+        running(Tier::Send, 1),
+        vec![handoff(
+            1,
+            HandoffState::Pending,
+            Payload::Send(send_payload(url)),
+        )],
+    );
+    s.pending = vec![PendingConfirmView {
+        id: 1,
+        handoff: 1,
+        method: "POST".into(),
+        url: url.into(),
+        request: std::sync::Arc::from(AUDIT_REQUEST),
+        digest: crate::engine::apprentice::request_digest(AUDIT_REQUEST),
+        at: std::time::UNIX_EPOCH,
+    }];
+    s.activity = vec![step("send_request", CallWord::Waiting, Some(1))];
+    let mut app = open(80, 24, s);
+    app.settle();
+    let bar = |app: &App| {
+        app.hits()
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| match t {
+                HitTarget::ScrollBar(b)
+                    if matches!(b.owner, crate::hit::ScrollOwner::Overlay { .. }) =>
+                {
+                    Some((*r, **b))
+                }
+                _ => None,
+            })
+    };
+    let Some((track, b)) = bar(&app) else {
+        panic!("no bar on a cut exchange:\n{}", app.screen());
+    };
+    assert_screen!(app, "a3_apprentice_sheet_bar");
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb"));
+    app.drag((track.x, track.y + t.pos), (track.x, 23));
+    let screen = app.screen();
+    assert!(screen.contains("[ Deny ]"), "{screen}");
+    assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
+    assert!(
+        app.state.apprentice_snapshot.pending.len() == 1,
+        "nothing was answered"
+    );
+}

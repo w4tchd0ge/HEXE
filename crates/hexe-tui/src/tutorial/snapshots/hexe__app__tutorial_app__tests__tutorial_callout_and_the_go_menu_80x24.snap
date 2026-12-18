@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 1174
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -12,18 +11,18 @@ expression: app.screen()
             ┃  Map                   0     Transmuter              ┃            
             ┃  Findings              –     Scry                    ┃            
             ┃  Signals               0     v HEXE's browser        ┃            
-            ┃  Jobs                  0     Settings                ┃            
-            ┃  Apprentice            0     Extensions              ┃            
-            ┃                                                      ┃            
-            ┃  Learn                       Bench                   ┃            
-            ┃  k Start the tutorial        1 Recast               0┃            
-            ┃  b Practice tasks            2 Ritual               0┃            
-            ┃  y Close example project     3 Scanner              0┃            
+            ┃  Jobs                  0     Dashboard               ┃            
+            ┃  Apprentice            0     Settings                ┃            
+            ┃                              Extensions              ┃            
+            ┃  Learn                                               ┃            
+            ┃  k Start the tutorial        Bench                   ┃            
+            ┃  b Practice tasks            1 Recast               0┃            
+            ┃  y Close example project     2 Ritual               0┃            
+            ┃                              3 Scanner              0┃            
             ┃                                                      ┃            
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
- ┏ Tutorial · Getting around ━━━━━━━━━━━━━━━━━━━━━━━━━━ 2 of 6 ━┓               
- ┃ Each name has one bright letter. Press m.                    ┃               
- ┃                                                              ┃               
- ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃               
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛               
+ Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]    
+                                                                                
+                                                                                
+                                                                                
  Tutorial │ tutorial test                                             Esc leave

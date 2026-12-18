@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 453
+assertion_line: 462
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
-    # Method Path                                Status  Size      Type  Time   
+   #▲ Method Path                                Status  Size      Type  Time   
     7 GET    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
     8 GET    /api/v1/users/1                        403   219 ▎    json  0 ms  ▀
     9 GET    /api/v1/users/9001                     404   196 ▎    json  0 ms  ▀
@@ -16,14 +16,14 @@ expression: screen
    14 GET    /search?q=%3Cscript%3E&sort=price      200  2852 ███  html  0 ms  ▀
    15 PUT    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
 ─ #11 · proxy · 13:46:10 UTC ─────────────────────── 193 B · 0 ms   brief  raw ─
- POST /api/v1/cart HTTP/1.1                                                     
- Host: 127.0.0.1:9000                                                           
- User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                      
- Accept: */*                                                                    
- Proxy-Connection: Keep-Alive                                                   
+ POST /api/v1/cart HTTP/1.1                                                   █ 
+ Host: 127.0.0.1:9000                                                         █ 
+ User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                    │ 
+ Accept: */*                                                                  │ 
+ Proxy-Connection: Keep-Alive                                                 │ 
  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
- HTTP/1.1 201 Created                                                           
- Server: BaseHTTP/0.6 Python/3.13.18                                            
- Date: Wed, 18 Nov 2026 13:46:10 GMT                                            
- Content-Type: application/json                                                 
- 11/20 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu
+ HTTP/1.1 201 Created                                                         █ 
+ Server: BaseHTTP/0.6 Python/3.13.18                                          █ 
+ Date: Wed, 18 Nov 2026 13:46:10 GMT                                          │ 
+ Content-Type: application/json                                               │ 
+ 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu

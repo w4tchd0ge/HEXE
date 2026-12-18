@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+assertion_line: 44
 expression: masked(&app.screen())
 ---
 ┏ Scry · A: Ritual #1 · 0 baseline · 200  ↔  B: Ritual #1 · 46 %2D · 200 ━━━━━━┓
 ┃ Request  Response    Words  Bytes    Side by side  Unified    ◂ 1/2 ▸        ┃
 ┃ 2 differences · 1 modified · 1 added  ·  A 310 B · B 337 B                   ┃
-┃┌ Unified · Response · - A  + B ─────────────────────────────────────────────┐┃
-┃│ 1  1   HTTP/1.1 200 OK                                                     │┃
-┃│ 2  2   Content-Type: text/html                                             │┃
-┃│ 3    - Content-Length: 226                                                 │┃
-┃│    3 + Content-Length: 253                                                 │┃
-┃│ 4  4   Connection: close                                                   │┃
-┃│ 5  5                                                                       │┃
-┃│ 6  6   <html><head><title>Shop</title></head><body><h1>Welcome to the shop<│┃
-┃│        /h1>                                                                │┃
-┃│ 7  7   <p>Browse our catalogue of fine goods. Nothing on this page changes │┃
-┃│ 8    - between two requests, so every difference is the payload's doing.</p│┃
-┃│      - >                                                                   │┃
-┃│    8 + between two requests, so every difference is the payload's doing.</p│┃
-┃│      + >\x0a                                                               │┃
-┃│    9 + <p>ref cnry_AAAAbbbb11</p>                                          │┃
-┃│ 9 10   </body></html>                                                      │┃
-┃│                                                                            │┃
-┃│                                                                            │┃
-┃└────────────────────────────────────────────────────────────────────────────┘┃
+┃─ Unified · Response · - A  + B ──────────────────────────────────────────────┃
+┃ 1  1   HTTP/1.1 200 OK                                                       ┃
+┃ 2  2   Content-Type: text/html                                               ┃
+┃ 3    - Content-Length: 226                                                   ┃
+┃    3 + Content-Length: 253                                                   ┃
+┃ 4  4   Connection: close                                                     ┃
+┃ 5  5                                                                         ┃
+┃ 6  6   <html><head><title>Shop</title></head><body><h1>Welcome to the shop</h┃
+┃        1>                                                                    ┃
+┃ 7  7   <p>Browse our catalogue of fine goods. Nothing on this page changes   ┃
+┃ 8    - between two requests, so every difference is the payload's doing.</p> ┃
+┃    8 + between two requests, so every difference is the payload's doing.</p> ┃
+┃      + \x0a                                                                  ┃
+┃    9 + <p>ref cnry_AAAAbbbb11</p>                                            ┃
+┃ 9 10   </body></html>                                                        ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

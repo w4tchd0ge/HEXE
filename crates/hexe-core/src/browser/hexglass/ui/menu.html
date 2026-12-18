@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HEXE</title>
+  <link rel="stylesheet" href="menu.css">
+</head>
+<body>
+  <main id="card">
+    <header><span id="state" class="off">○</span> <span id="head">HEXE · connecting…</span></header>
+    <p id="hint" class="hint" hidden></p>
+    <section id="choose" aria-labelledby="h-choose" hidden>
+      <h2 id="h-choose">Add to scope · HEXE asks you to confirm</h2>
+      <div id="choices" role="menu" aria-labelledby="h-choose"></div>
+    </section>
+    <div id="cols">
+      <section aria-labelledby="h-lenses">
+        <h2 id="h-lenses">Lenses</h2>
+        <div id="col0" role="menu" aria-labelledby="h-lenses"></div>
+      </section>
+      <section aria-labelledby="h-page">
+        <h2 id="h-page">This page</h2>
+        <div id="col1" role="menu" aria-labelledby="h-page"></div>
+      </section>
+    </div>
+    <footer>
+      <p class="keys"><span id="keys"></span><span class="right">letter · Esc</span></p>
+      <p id="result" aria-live="polite"></p>
+      <p id="dropped" class="note" hidden></p>
+    </footer>
+  </main>
+  <script type="module" src="menu.js"></script>
+</body>
+</html>

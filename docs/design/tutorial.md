@@ -461,6 +461,8 @@ The list opens from the last card, the navigation menu and the palette.
 
 ## 13. Process rule: a tutorial checklist with every new feature
 
+> **Process note (2026-12-13):** the agents named below were retired; the template now lives in the `hexe-tui-design` skill §14 and the gate in `CLAUDE.md` "Definition of done". The rule itself is unchanged.
+
 From now on, whenever the designer agent (`ux-engineer`) specifies a new interactive feature, the feature's `docs/ux/<feature>.md` ends with this section, filled in. `none` is a valid answer, an empty section is not.
 
 ```

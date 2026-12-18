@@ -1,16 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 985
 expression: "mask(app.styled_at(crate::theme::Depth::None))"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-120 border@surface
  Recast ▾ 1 GET /start  to http://127.0.0.1:PORT_                                                        attempts 1 302
     · 0-1 @surface r | 1-8 border@surface br | 8-10 border@surface | 10-24 border@surface bu | 24-114 border@surface | 114-120 border@surface bu
- [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ]
+ [ Cast ]  [ Follow redirect ]  [ GET ▾ ]                                      [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 border br | 11-89 border | 91-108 border bu | 110-119 border
-─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ─────────────────── raw  render ─
-    · 0-48 border | 50-53 border bu | 55-106 border | 107-110 border bu | 112-120 border
+─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ────────── raw  decoded  render ─
+    · 0-48 border | 50-53 border bu | 55-97 border | 98-101 border bu | 103-120 border
   1 GET /start HTTP/1.1                                     │  1 HTTP/1.1 302 Found
     · 2-3 border | 4-7 border b | 8-73 border | 74-77 border b | 78-83 border
   2 Host: a.test                                            │  2 Location: http://169.254.169.254/latest/meta-data/

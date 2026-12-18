@@ -25,23 +25,11 @@ use hexe_core::tools::AlwaysAllow;
 use super::s3;
 use super::*;
 use crate::engine::actions::ActionsReply;
-use crate::menu::Entry;
 use crate::tools::target::run;
 use crate::tools::target::services::{fixture, render as svc_render, Results};
 
 const SMB_SVC: ServiceId = ServiceId(22);
 const HOST_ADDR: &str = "192.0.2.20";
-
-/// The SMB rows in workflow order (UX §15.17 #1).
-const SMB_LABELS: [&str; 7] = [
-    "nxc: host info",
-    "nxc: signing check",
-    "nxc: null session",
-    "nxc: guest session",
-    "nxc: shares (null session)",
-    "nxc: shares (password)",
-    "nxc: shares (NTLM hash)",
-];
 
 fn at(mins: u64) -> SystemTime {
     UNIX_EPOCH + Duration::from_secs(1_793_527_200 + mins * 60)
@@ -223,40 +211,6 @@ fn texts(t: &Target, width: u16) -> Vec<String> {
 
 // ---- #1 order and labels ---------------------------------------------------------
 
-/// #1: definition order within a class, the short labels, uncut at 80×24
-/// with and without a stored credential.
-#[test]
-fn smb_run_rows_keep_workflow_order_and_fit_80x24() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for refs in [Vec::new(), vec![password()]] {
-        let (t, _, _) = smb_rows(&refs);
-        let rows = s3::run_menu(&t);
-        let labels: Vec<&str> = rows
-            .iter()
-            .filter(|e| !matches!(e, Entry::Separator))
-            .map(Entry::label)
-            .collect();
-        let order: Vec<usize> = SMB_LABELS
-            .iter()
-            .map(|want| {
-                labels
-                    .iter()
-                    .position(|l| l.starts_with(want))
-                    .unwrap_or_else(|| panic!("{want} not in {labels:?}"))
-            })
-            .collect();
-        assert!(order.windows(2).all(|w| w[0] < w[1]), "{labels:?}");
-        let mut app = classic_app_with(t, 80, 24);
-        app.settle();
-        app.keys("alt+m");
-        app.keys("enter");
-        let screen = app.screen();
-        for want in SMB_LABELS {
-            assert!(screen.contains(want), "{want} cut:\n{screen}");
-        }
-    }
-}
-
 // ---- #2 kind-naming reasons ------------------------------------------------------
 
 /// #2: no credentials → each share row names its kind; a password stored
@@ -264,8 +218,8 @@ fn smb_run_rows_keep_workflow_order_and_fit_80x24() {
 /// with Kind = NTLM hash and Hosts = the host; saving says Run can use it.
 #[test]
 fn a_wrong_kind_row_names_the_kind_and_leads_to_a_preset_form() {
-    let (t, _, _) = smb_rows(&[]);
-    let rows = s3::run_menu(&t);
+    let (mut t, api, _) = smb_rows(&[]);
+    let rows = s3::run_menu(&mut t, &api);
     assert_eq!(
         s3::row(&rows, "nxc: shares (password)").reason(),
         Some(run::NEEDS_PASSWORD)
@@ -276,7 +230,7 @@ fn a_wrong_kind_row_names_the_kind_and_leads_to_a_preset_form() {
     );
 
     let (mut t, api, entries) = smb_rows(&[password()]);
-    let rows = s3::run_menu(&t);
+    let rows = s3::run_menu(&mut t, &api);
     assert_eq!(
         s3::row(&rows, "nxc: shares (NTLM hash)").reason(),
         Some(run::NEEDS_HASH)
@@ -314,50 +268,6 @@ fn a_wrong_kind_row_names_the_kind_and_leads_to_a_preset_form() {
 }
 
 // ---- #3 Alt+F on SMB --------------------------------------------------------------
-
-/// #3: an SMB service with no results takes the SMB path everywhere:
-/// `Alt+F`, the row and the palette say nxc, never sslscan.
-#[test]
-fn alt_f_on_an_smb_service_talks_about_nxc() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let (mut t, api, _) = smb_rows(&[]);
-    t.services.set_results(SMB_SVC, Results::default());
-    assert_eq!(
-        t.finding_source().map(|_| ()),
-        Err(crate::tools::target::NO_SMB_RESULT)
-    );
-    let reqs = cmd(&mut t, &api, TargetCmd::ServicesSmbFinding);
-    assert_eq!(
-        toasts(&reqs),
-        [crate::tools::target::NO_SMB_RESULT.to_owned()]
-    );
-    let mut app = classic_app_with(t, 100, 30);
-    app.settle();
-    app.keys("alt+f");
-    let toast = app.toast();
-    assert_eq!(toast, crate::tools::target::NO_SMB_RESULT);
-    assert!(!toast.contains("sslscan"), "{toast}");
-    assert!(crate::ui::width(&toast) <= 48, "{toast}");
-
-    // Nothing risky: the nxc words, whole, within the budget.
-    let (mut t, _, _) = smb_rows(&[]);
-    let fine = SmbResult {
-        host: HOST_ADDR.into(),
-        port: Some(445),
-        signing_required: Some(true),
-        smbv1: Some(false),
-        ..SmbResult::default()
-    };
-    t.services.set_results(
-        SMB_SVC,
-        Results::new(Vec::new(), Vec::new(), &[rec(3, 1, fine)]),
-    );
-    let mut app = classic_app_with(t, 100, 30);
-    app.settle();
-    app.keys("alt+f");
-    assert_eq!(app.toast(), crate::tools::target::SMB_NOTHING_RISKY);
-    assert!(crate::ui::width(crate::tools::target::SMB_NOTHING_RISKY) <= 48);
-}
 
 // ---- #4 one share list per identity ----------------------------------------------
 
@@ -451,47 +361,72 @@ fn smb_block_reads_as_a_table_at_the_pane_width() {
     );
 }
 
-/// #10: `M-f finding` before `i import` when the selection's results can
-/// make a finding, not otherwise.
+/// #10, ST0.d (QA-2776): the Map's hint line offers `finding` on a
+/// service whose results can make one, after `run`, and not otherwise.
 #[test]
 fn the_status_bar_offers_the_finding_quick_action() {
+    use crate::tools::Sources as _;
     let (mut t, _, _) = smb_rows(&[]);
+    let verbs = |t: &Target| -> Vec<&'static str> {
+        ToolView::hints(t)
+            .iter()
+            .map(|h| h.verb)
+            .collect::<Vec<_>>()
+    };
     t.services.set_results(SMB_SVC, Results::default());
-    let hints = |t: &Target| -> Vec<&'static str> { t.hints().iter().map(|h| h.verb).collect() };
-    assert!(!hints(&t).contains(&"finding"), "{:?}", hints(&t));
+    assert!(t.finding_source().is_err());
+    for (level, peek) in [
+        (crate::shell::levels::Level::Two, false),
+        (crate::shell::levels::Level::One, false),
+        (crate::shell::levels::Level::One, true),
+    ] {
+        t.level = level;
+        t.surface.peek = peek;
+        assert!(!verbs(&t).contains(&"finding"), "{:?}", verbs(&t));
+    }
     t.services.set_results(SMB_SVC, two_identities());
-    let h = hints(&t);
-    let f = h.iter().position(|l| *l == "finding").unwrap();
-    let i = h.iter().position(|l| *l == "import").unwrap();
-    assert!(f < i, "{h:?}");
-    let mut app = app_with(t, 120, 30);
-    app.settle();
-    assert!(app.screen().contains("finding"), "{}", app.screen());
+    assert!(t.finding_source().is_ok());
+    for (level, peek) in [
+        (crate::shell::levels::Level::Two, false),
+        (crate::shell::levels::Level::One, false),
+        (crate::shell::levels::Level::One, true),
+    ] {
+        t.level = level;
+        t.surface.peek = peek;
+        let h = verbs(&t);
+        let f = h.iter().position(|l| *l == "finding");
+        let r = h.iter().position(|l| *l == "run");
+        assert!(f.is_some() && r < f, "{level:?} {peek}: {h:?}");
+        let hint = ToolView::hints(&t)[f.unwrap()].clone();
+        assert_eq!(
+            hint.action,
+            Action::Findings(crate::action::FindingsCmd::CreateFrom)
+        );
+    }
 }
 
-/// F5: a non-HTTP service shows its URLs row only once it has URLs.
+/// F5, ST0.d (QA-2776): the Map's row menu offers `Show discovered URLs`
+/// on a service that is not HTTP once it has URLs, and the row opens them.
 #[test]
 fn the_urls_row_is_for_http_services() {
-    let (mut t, _, _) = smb_rows(&[]);
-    t.services.expand();
-    let groups = |t: &Target| -> Vec<crate::tools::target::services::Group> {
-        t.services
-            .rows()
+    let (mut t, api, _) = smb_rows(&[]);
+    let urls_row = |t: &Target| {
+        t.surface_menu()
+            .expect("a menu")
+            .entries()
             .iter()
-            .filter_map(|r| match r.key {
-                crate::tools::target::services::Key::Group(s, g) if s == SMB_SVC => Some(g),
-                _ => None,
-            })
-            .collect()
+            .any(|e| e.label() == "Show discovered URLs")
     };
-    use crate::tools::target::services::Group;
-    assert_eq!(groups(&t), [Group::Jobs, Group::Findings]);
+    assert!(!urls_row(&t), "no URLs yet");
     let r = Results {
         urls: super::s5::results().urls,
         ..Results::default()
     };
     t.services.set_results(SMB_SVC, r);
-    assert_eq!(groups(&t), [Group::Urls, Group::Jobs, Group::Findings]);
+    assert!(urls_row(&t), "an SMB service with URLs offers them");
+    cmd(&mut t, &api, TargetCmd::UrlsOpen);
+    assert!(t.urls_on(), "the row opens the table");
+    assert!(!t.services.table_urls().is_empty());
 }
 
 // ---- QA-183 -------------------------------------------------------------------------
@@ -522,91 +457,36 @@ fn qa183_a_cut_run_is_shown_not_dropped() {
 
 // ---- #5 snapshots -------------------------------------------------------------------
 
-/// #5: the `Run ▸` submenu without and with a password stored, the
-/// needs-hash info dialog, the password run's confirm, and the detail
-/// scrolled to the Issues with both identities (#4), at 80×24.
+/// ST0.d (real-app run): selecting a service on the Map reads its results
+/// at once (not only when its `r` menu opens), so the `finding` hint and
+/// `Show discovered URLs` row can show; a finished job on it reads them
+/// again.
 #[test]
-fn snapshots_s7_surfaces() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let (t, _, _) = smb_rows(&[]);
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.keys("alt+m");
-    app.keys("enter");
-    assert_screen!(app, "s7_run_submenu");
-
-    let (t, _, _) = smb_rows(&[password()]);
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.keys("alt+m");
-    app.keys("enter");
-    let screen = app.screen();
-    assert!(screen.contains(run::NEEDS_HASH), "{screen}");
-    assert_screen!(app, "s7_run_submenu_creds");
-
-    let (mut t, api, entries) = smb_rows(&[password()]);
-    let i = index_of(&entries, "smb.nxc.shares.hash");
-    let reqs = cmd(&mut t, &api, TargetCmd::RunEntry(i));
-    let d = dialog(&reqs).clone();
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.request(AppRequest::Confirm(Box::new(d)));
-    assert!(
-        app.screen().contains(run::ADD_CREDENTIAL),
-        "{}",
-        app.screen()
-    );
-    assert_screen!(app, "s7_needs_hash_info");
-
-    let (t, _, _) = smb_rows(&[password()]);
-    let (h, s) = s3::selected(&t);
-    let refs = [password()];
-    let tools = tools();
-    let wordlists = BTreeMap::new();
-    let trusted = TrustedActions::new();
-    let env = PrepareEnv {
-        session: None,
-        policy: &AlwaysAllow,
-        tools: &tools,
-        wordlists: &wordlists,
-        wordlist_problems: &std::collections::BTreeMap::new(),
-        trusted: &trusted,
-        creds: CredEnv {
-            unavailable: None,
-            refs: &refs,
-            picked: Some(refs[0].id),
-        },
+fn selecting_a_service_reads_its_results() {
+    let api = Fake::default();
+    let (hosts, mut svcs) = fixture::data();
+    svcs.push(fixture::service(22, 2, 445, "open", Some("microsoft-ds")));
+    let mut t = Target {
+        view: View::Services,
+        ..Target::default()
     };
-    let p = ActionRegistry::builtin()
-        .unwrap()
-        .prepare("smb.nxc.shares.password", &h, &s, &env)
-        .unwrap();
-    let run::RunStart::Ask { dialog, .. } = run::RunConfirm::start(p, ToolId::Target) else {
-        panic!("a first run asks");
+    t.services.set_data(hosts, svcs);
+    s3::map_pick(&mut t, "445/tcp");
+    api.clear();
+    t.sync(Some(&api), Instant::now());
+    let asked = |api: &Fake| {
+        api.calls()
+            .iter()
+            .filter(|c| matches!(c, Call::AssetsResults(s) if *s == SMB_SVC))
+            .count()
     };
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    app.request(AppRequest::Confirm(dialog));
-    let screen = app.screen();
-    assert!(screen.contains("Credential: lab admin"), "{screen}");
-    assert!(screen.contains("«cred-file:lab admin»"), "{screen}");
-    assert_screen!(app, "s7_password_confirm");
-
-    let (mut t, _, _) = smb_rows(&[]);
-    t.services.set_observations(SMB_SVC, Vec::new());
-    t.services.set_results(SMB_SVC, two_identities());
-    t.services_panes.set_focus(SVC_DETAIL);
-    let mut app = classic_app_with(t, 80, 24);
-    app.settle();
-    for _ in 0..80 {
-        if app.screen().contains(svc_render::SMB_FINDING_BUTTON) {
-            break;
-        }
-        app.keys("j");
-    }
-    let screen = app.screen();
-    assert!(screen.contains(svc_render::SMB_FINDING_BUTTON), "{screen}");
-    assert!(screen.contains("High"), "{screen}");
-    assert!(screen.contains("Low"), "{screen}");
-    assert_screen!(app, "s7_smb_issues");
+    assert_eq!(asked(&api), 1, "{:?}", api.calls());
+    // Asked once: a second sync waits for the answer.
+    t.sync(Some(&api), Instant::now());
+    assert_eq!(asked(&api), 1);
+    // A job on it ended: read again.
+    let mut done = super::l10::job(9, SMB_SVC.0, 2, hexe_core::jobs::JobState::Done, 1);
+    done.service_id = Some(SMB_SVC);
+    notice(&mut t, &api, EngineNotice::JobChanged(Box::new(done)));
+    assert_eq!(asked(&api), 2, "{:?}", api.calls());
 }

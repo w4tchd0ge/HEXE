@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
+assertion_line: 60
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0
@@ -10,16 +11,16 @@ expression: app.styled_at(depth)
     · 0-2 border_focus@surface | 2-59 text_muted@surface | 59-60 border_focus@surface
 ┃ picks which keys and pictures to show first.             ┃
     · 0-2 border_focus@surface | 2-59 text_muted@surface | 59-60 border_focus@surface
-┃▸ kitty            (detected · KITTY_WINDOW_ID)           ┃
-    · 0-1 border_focus@surface | 1-20 text@surface br | 20-48 text_muted@surface | 48-59 @surface r | 59-60 border_focus@surface
-┃  WezTerm                                                 ┃
-    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border_focus@surface
-┃  Ghostty                                                 ┃
-    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border_focus@surface
-┃  Alacritty                                               ┃
-    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border_focus@surface
-┃  foot                                                    ┃
-    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border_focus@surface
+┃▸ kitty            (detected · KITTY_WINDOW_ID)           █
+    · 0-1 border_focus@surface | 1-20 text@surface br | 20-48 text_muted@surface | 48-59 @surface r | 59-60 text_muted@surface
+┃  WezTerm                                                 █
+    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 text_muted@surface
+┃  Ghostty                                                 │
+    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border@surface
+┃  Alacritty                                               │
+    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border@surface
+┃  foot                                                    │
+    · 0-3 border_focus@surface | 3-59 text@surface | 59-60 border@surface
 ┃                                                          ┃
     · 0-60 border_focus@surface
 ┃ Also inside:  [x] tmux   [ ] zellij   [ ] screen         ┃

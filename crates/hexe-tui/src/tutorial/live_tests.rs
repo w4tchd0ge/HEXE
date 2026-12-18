@@ -1352,6 +1352,77 @@ fn rows_hidden_by_the_list_bring_the_assets_tip() {
     assert_eq!(tip_id(&app), None);
 }
 
+/// Playtest E9: the first time Traffic › `proxy` is filtered by words
+/// alone (the field closed), the `filter-terms` tip names a few terms. Not
+/// while the filter has a term, not while the field is open.
+#[test]
+fn a_plain_text_filter_brings_the_terms_tip() {
+    use crate::shell::lens::LensView;
+    use crate::testkit::capture::fake::{shop_rows, History};
+    let (mut app, _dir) = app_with(120, 40, "");
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "filter-terms")
+        .expect("the tip");
+    assert_eq!(tip.moment, Moment::FilterPlainText);
+    assert!(tip.text.contains("status:4xx") && !tip.text.contains('{'));
+    let h = History::new(shop_rows());
+    app.state.proxy.history = Some(h.len());
+    app.install(Box::new(h.proxy()));
+    app.act(LensView::Proxy.action());
+    app.settle();
+    // The assets tip comes first in a fresh project; out of the way.
+    if tip_id(&app).is_some() {
+        app.act(Action::Tutorial(TutorialCmd::TipOk));
+    }
+    // The filter tour comes with the field; carried on by typing.
+    app.act(Action::Search);
+    app.type_text("status:4xx");
+    assert_eq!(tip_id(&app), None, "a term, the field open");
+    app.keys("enter");
+    assert_eq!(tip_id(&app), None, "a term is no plain text");
+    app.act(Action::Search);
+    app.keys("ctrl+u");
+    app.type_text("login");
+    assert_eq!(tip_id(&app), None, "the field is open");
+    app.keys("enter");
+    assert_eq!(tip_id(&app), Some("filter-terms"));
+    assert!(app.screen().contains(&tip.text), "{}", app.screen());
+}
+
+/// Playtest E9: the first time Traffic › `proxy`'s filter field opens, the
+/// `traffic-filter` card says what the filter reads; any key carries on and
+/// types.
+#[test]
+fn the_filter_field_brings_its_tour() {
+    use crate::shell::lens::LensView;
+    use crate::testkit::capture::fake::{shop_rows, History};
+    let (mut app, _dir) = app_with(120, 40, "[proxy]\nhistory_hide = []\n");
+    let h = History::new(shop_rows());
+    app.state.proxy.history = Some(h.len());
+    app.install(Box::new(h.proxy()));
+    app.act(LensView::Proxy.action());
+    app.settle();
+    assert_eq!(tour_id(&app), None, "the list alone brings no card");
+    app.act(Action::Search);
+    app.settle();
+    assert_eq!(tour_id(&app), Some("traffic-filter"));
+    let screen = app.screen();
+    assert!(screen.contains("Tour · Filter"), "{screen}");
+    assert!(screen.contains("status:4xx"), "{screen}");
+    // The real-app run (PT-E9.1): the key is Tab, not the palette route,
+    // and the last words are not clipped.
+    assert!(screen.contains("Tab completes a field"), "{screen}");
+    assert!(screen.contains("name."), "{screen}");
+    // Typing carries on (seen) and still types.
+    app.type_text("4");
+    assert_eq!(tour_id(&app), None);
+    assert!(app.state.tutorial.progress.toured("traffic-filter"));
+    app.keys("esc");
+    app.act(Action::Search);
+    assert_eq!(tour_id(&app), None, "once");
+}
+
 /// TX-T17: an empty recipe over some input in the recipe view brings the
 /// Suggest tip once (a rising edge); its key reads as the palette route
 /// while it is unbound.
@@ -1378,4 +1449,125 @@ fn an_empty_recipe_over_input_brings_the_suggest_tip() {
             .text,
     );
     assert!(line.contains("Suggest recipe"), "{line}");
+}
+
+/// BX3 (`hexglass.md` tutorial checklist): the first jump from HEXE's
+/// browser brings the `browser-jump` tip once; its key is the browser's
+/// (`[browser]`), and a second jump brings nothing new.
+#[test]
+fn a_jump_from_the_browser_brings_its_tip_once() {
+    use crate::engine::bridge::{GoAnswer, GoReply, GoRequest, GoTo};
+    let (mut app, _dir) = app_with(120, 40, "");
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "browser-jump")
+        .expect("the tip");
+    assert_eq!(tip.moment, Moment::BrowserJump);
+    let go = |app: &mut App, to: GoTo| {
+        let (reply, mut rx) = GoReply::new();
+        app.notice(EngineNotice::BrowserGo(Box::new(GoRequest {
+            to,
+            host: None,
+            reply,
+        })));
+        app.settle();
+        rx.try_recv().expect("an answer")
+    };
+    assert_eq!(tip_id(&app), None);
+    assert_eq!(go(&mut app, GoTo::Held), GoAnswer::Moved("Held"));
+    assert_eq!(tip_id(&app), Some("browser-jump"));
+    let screen = app.screen();
+    assert!(
+        screen.contains("HEXE's browser moved you · nothing sent · Alt+G there"),
+        "{screen}"
+    );
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    assert_eq!(go(&mut app, GoTo::Jobs), GoAnswer::Moved("Jobs"));
+    assert_eq!(tip_id(&app), None, "a rising edge only");
+}
+
+/// Playtest E3: the first Traffic peek brings the `peek-resize` tip (a
+/// rising edge; look only, it names the drag and the unbound layout
+/// action by its palette route). The pair at the bottom is no peek.
+#[test]
+fn the_first_peek_brings_the_resize_tip() {
+    use crate::action::ViewCmd;
+    use crate::shell::lens::LensView;
+    use crate::testkit::capture::fake::{shop_rows, History};
+    let (mut app, _dir) = app_with(80, 24, "[proxy]\nhistory_hide = []\n");
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "peek-resize")
+        .expect("the tip");
+    assert_eq!(tip.moment, Moment::PeekOpened);
+    let h = History::new(shop_rows());
+    app.state.proxy.history = Some(h.len());
+    app.install(Box::new(h.proxy()));
+    app.act(LensView::Proxy.action());
+    app.settle();
+    // The hide list's own tip comes first on this session; out of the way.
+    if tip_id(&app) == Some("assets-hidden") {
+        app.act(Action::Tutorial(TutorialCmd::TipNever));
+        app.settle();
+    }
+    assert_eq!(tip_id(&app), None, "no peek yet");
+    app.act(Action::View(ViewCmd::Peek));
+    app.settle();
+    assert_eq!(tip_id(&app), Some("peek-resize"), "{}", app.screen());
+    let line = app.state.live_fill(&tip.text);
+    assert!(line.contains("Drag the peek's rule"), "{line}");
+    assert!(!line.contains('{'), "the unbound action is named: {line}");
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    // Closing the peek is no edge.
+    app.act(Action::View(ViewCmd::Peek));
+    assert_eq!(tip_id(&app), None);
+    // The pair at the bottom draws no peek: no edge.
+    app.act(crate::tools::traffic_layout::TrafficLayout::Bottom.action());
+    app.act(Action::View(ViewCmd::Peek));
+    assert_eq!(tip_id(&app), None);
+}
+
+/// Playtest E3, Recast: the first time Recast draws the request above the
+/// response brings the `recast-layout` tip, once a session, after the
+/// Recast tour (look only: it names the drag and the unbound layout action
+/// by its palette route).
+#[test]
+fn the_first_stacked_recast_brings_the_layout_tip() {
+    use crate::tools::recast::layout::RecastLayout;
+    let (mut app, _dir) = app_with(120, 40, "");
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "recast-layout")
+        .expect("the tip");
+    assert_eq!(tip.moment, Moment::RecastStacked);
+    app.act(Action::SelectTab(ToolId::Recast.tab()));
+    app.act(Action::RecastNewTab);
+    app.settle();
+    // Side by side at 120 columns: no tip, the tour is up.
+    assert_eq!(tour_id(&app), Some("recast"));
+    assert_eq!(tip_id(&app), None);
+    // Stacking carries on past the tour; the tip follows.
+    app.act(RecastLayout::Stacked.action());
+    app.settle();
+    assert_eq!(tour_id(&app), None);
+    assert_eq!(tip_id(&app), Some("recast-layout"), "{}", app.screen());
+    let line = app.state.live_fill(&tip.text);
+    assert!(line.contains("Drag the response rule"), "{line}");
+    assert!(!line.contains('{'), "the unbound action is named: {line}");
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    // Once a session: side by side and back brings nothing.
+    app.act(RecastLayout::Side.action());
+    app.act(RecastLayout::Stacked.action());
+    assert_eq!(tip_id(&app), None);
+    // Auto under 80 cells stacks: the tour goes first, the tip after it.
+    let (mut app, _dir) = app_with(70, 24, "");
+    app.act(Action::SelectTab(ToolId::Recast.tab()));
+    assert_eq!(tip_id(&app), None, "no item yet");
+    app.act(Action::RecastNewTab);
+    app.settle();
+    assert_eq!(tour_id(&app), Some("recast"));
+    assert_eq!(tip_id(&app), None, "the tour first");
+    app.act(Action::FocusNext);
+    app.settle();
+    assert_eq!(tip_id(&app), Some("recast-layout"), "{}", app.screen());
 }

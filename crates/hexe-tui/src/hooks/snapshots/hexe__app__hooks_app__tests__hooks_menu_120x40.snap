@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/hooks/tests.rs
+assertion_line: 594
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -13,7 +14,7 @@ expression: app.screen()
                                                          │                                                              
                                 ┏ Hooks flags 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                
                                 ┃  ! global hooks.toml did not load                    ┃st selected                     
-                                ┃    none of its hooks run until it is fixed           ┃n HTTP history                  
+                                ┃    none of its hooks run until it is fixed           ┃e in Traffic                    
                                 ┃    then Reload hooks                                 ┃ · Alt+I Ritual                 
                                 ┃    line 3, hook `x`: `match` is not a valid regex:   ┃                                
                                 ┃    unclosed group                                    ┃                                
@@ -32,7 +33,7 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

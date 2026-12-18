@@ -31,9 +31,9 @@ expression: app.styled_at(depth)
 
 ─ Tip ──────────────────────────────────────────────────────────────────────────
     · 0-1 border | 2-5 text b | 6-80 border
- Variables fill only in-scope hosts. Add a scope rule or use a [target] table.
+ The Command line shows exactly what will run · nothing runs until you confirm
     · 1-78 text
  [ OK ]  [ Don't show again ]                     ^P palette › Don't show again
     · 1-7 accent | 9-29 text | 50-79 text_muted
- HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ Traffic │ Intercept off      ^T intercept · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-9 accent@surface b | 9-30 text_muted@surface | 30-33 key@surface b | 33-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

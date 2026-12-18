@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+assertion_line: 330
 expression: app.screen()
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry         ›
- Intercept   HTTP history   WebSockets history                                  
-┏ ▸ WebSockets history · 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                                     both ways all types edited hex ┃
-┃     # Conn Dir      Type    Length UTC      Flags URL                        ┃
-┃ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/so… ┃
-┃    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/so… ┃
-┃    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/so… ┃
-┃    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/so… ┃
-┃    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/so… ┃
-┃   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/so… ┃
-┃   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/so… ┃
-┃   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/so… ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Message #5 → server · text · 25 B · edited ──────────────────────────────────┐
-│ {"type":"chat","text":"hi there"}                                            │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└─ edited · original 8 B ──────────────────────────────────────────────────────┘
- Proxy │ Intercept off             / filter · t direction · m type · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Traffic ▾ all  proxy  sockets   / filter…  both ways all types edited hex   12 
+     # Conn Dir      Type    Length UTC      Flags URL                          
+    #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/sock…│
+ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/sock…│
+    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…█
+    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…█
+    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/sock…█
+    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/sock…█
+   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/sock…█
+   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/sock…█
+   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/sock…█
+━ ▸ Message #5 → server · text · 25 B · edited ━━━━━━━━━ edited · original 8 B ━
+ {"type":"chat","text":"hi there"}                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 5/12 │ Intercept off          M-T hex · ^T intercept · ^P palette · M-; menu

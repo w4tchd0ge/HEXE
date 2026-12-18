@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 1669
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -25,11 +24,11 @@ expression: app.screen()
   Go                       Act on selection         Find                     App                                        
 ▸ Traffic                  recast       pick one    / filter                 modes…                                     
   Held                0    ritual       pick one    ; search bodies          bench               0                      
-  Map                 0    pick scan points…        . pivot                  event log                                  
+  Map                 0    pick scan points…        . pivot                  l dashboard                                
   Findings                 z cast…      pick one    go to id…  in Traffic    extensions                                 
   Signals             0    d compare…   pick one    palette                  , settings                                 
-  Jobs                0    x transmute  pick one                             variables…                                 
-  Apprentice          0    v pipe…      pick one                             hooks…                                     
+  Jobs                0    x transmute  pick one    last 5 minutes           variables…                                 
+  Apprentice          0    v pipe…      pick one    newest 500               hooks…                                     
   views…  one view here    copy as…     pick one                             projects…                                  
                            finding      pick one                             ? keys                                     
                                                                              quit                                       

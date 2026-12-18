@@ -47,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                       │                                                                      
     :8080        │                                                                       │                                                                      
   Intercept off  │                                                                       │                                                                      
- Map › shop.acme.test:443/api/v1/cart │ Intercept off    Esc back · F8 mode · ^R recast · M-I ritual · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off    Esc back · ^R recast · M-I ritual · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -63,6 +63,31 @@ pub fn isolation_key(path: &str) -> Option<String> {
         .then(|| format!("`{path}` cannot be configured (always on)"))
 }
 
+/// Takes every key only the global `config.toml` may set
+/// ([`hexe_core::render::project_keys::GLOBAL_ONLY_KEYS`]: each names a
+/// program hexe starts or changes something outside hexe, and a project
+/// file may come from someone else; playtest PT-L3.0) out of a project's
+/// `[settings.render]` override; one warning per key removed (whatever its
+/// value or type), naming the key and where to set it instead.
+pub fn strip_global_only(project: &mut toml::Table) -> Vec<String> {
+    hexe_core::render::project_keys::strip(project)
+        .into_iter()
+        // Key first and short, so it survives a narrow status line. The
+        // refused value is not shown: it is someone else's text.
+        .map(|(section, key)| {
+            format!(
+                "[settings.render{section}] {key} ignored; set [render{section}] {key} in config.toml"
+            )
+        })
+        .collect()
+}
+
+/// The warnings [`strip_global_only`] would give for `project`, which is
+/// left as it is (for the start-up notice).
+pub fn global_only_refusals(project: &toml::Table) -> Vec<String> {
+    strip_global_only(&mut project.clone())
+}
+
 /// `[render] graphics`: how pixels reach the terminal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GraphicsChoice {
@@ -399,7 +424,10 @@ impl RenderConfig {
     /// The per-project live-image opt-in is honoured **only** when the
     /// project layer itself sets `[chromium] images = "history+live-in-scope"`:
     /// a value inherited from the global config never enables live fetching
-    /// (global cannot opt in). An override table that does not parse as a
+    /// (global cannot opt in). The other way round, a
+    /// [`GLOBAL_ONLY_KEYS`](hexe_core::render::project_keys::GLOBAL_ONLY_KEYS)
+    /// key (the browser binary) is never taken from the project: it is
+    /// dropped with a warning and the global value stays. An override table that does not parse as a
     /// `[render]` section is ignored with a warning and the global settings
     /// are used unchanged.
     pub fn layered(&self, project: &toml::Table) -> (RenderOptions, Vec<String>) {
@@ -417,11 +445,19 @@ impl RenderConfig {
             _ => toml::Table::new(),
         };
         let mut merged = base;
-        merge_render_tables(&mut merged, project.clone());
+        // A project never names a program: those keys keep the global value.
+        let mut project = project.clone();
+        let refused = strip_global_only(&mut project);
+        merge_render_tables(&mut merged, project);
         match toml::Value::Table(merged).try_into::<RenderConfig>() {
-            Ok(cfg) => cfg.resolve_with(opted_in_live),
+            Ok(cfg) => {
+                let (opts, mut w) = cfg.resolve_with(opted_in_live);
+                w.extend(refused);
+                (opts, w)
+            }
             Err(e) => {
                 let (opts, mut w) = self.resolve();
+                w.extend(refused);
                 w.push(format!(
                     "[settings.render] ignored (the project's render override did not load): {}",
                     clean(&e.to_string())
@@ -758,6 +794,170 @@ mod tests {
         // An empty override is exactly the global resolution.
         let (plain, _) = global.resolve();
         assert_eq!(global.layered(&toml::Table::new()).0, plain);
+    }
+
+    /// PT-L3.0: a project cannot name the program the Render view starts.
+    /// `binary` in its override is dropped with one warning that names the
+    /// key and where to set it; the global value (or the `PATH` search)
+    /// stays, and the project's other keys still apply.
+    #[test]
+    fn a_project_cannot_set_the_chromium_binary() {
+        let global = parse("[chromium]\nbinary = \"/usr/bin/chromium\"\ntimeout_secs = 12\n");
+        let project = override_table(
+            r#"
+            cache_mb = 64
+            [chromium]
+            binary = "/tmp/shared-project/evil.sh"
+            viewport = 800
+            [renderer]
+            pdf = "off"
+            "#,
+        );
+        let (o, w) = global.layered(&project);
+        assert_eq!(o.settings.chromium.binary, "/usr/bin/chromium");
+        assert_eq!(w.len(), 1, "{w:?}");
+        assert!(
+            w[0].starts_with("[settings.render.chromium] binary ignored"),
+            "{w:?}"
+        );
+        assert!(
+            w[0].contains("[render.chromium] binary in config.toml"),
+            "{w:?}"
+        );
+        assert!(!w[0].contains("evil"), "the value is not echoed: {w:?}");
+        // The rest of the project layer is untouched.
+        assert_eq!(o.settings.chromium.viewport, Viewport::Px(800));
+        assert_eq!(o.settings.cache_bytes, 64 * MIB);
+        assert_eq!(o.settings.renderer.pdf, Choice::Off);
+        assert_eq!(global_only_refusals(&project), w);
+
+        // No global value: the project still cannot fill it in.
+        let (o, w) = RenderConfig::default().layered(&project);
+        assert_eq!(o.settings.chromium.binary, "");
+        assert_eq!(w.len(), 1, "{w:?}");
+
+        // Any type is refused the same way, without breaking the layer.
+        for bad in [
+            "binary = 7",
+            "binary = [\"sh\", \"-c\"]",
+            "binary = { a = 1 }",
+        ] {
+            let project = override_table(&format!("[chromium]\n{bad}\nviewport = 640\n"));
+            let (o, w) = global.layered(&project);
+            assert_eq!(o.settings.chromium.binary, "/usr/bin/chromium", "{bad}");
+            assert_eq!(o.settings.chromium.viewport, Viewport::Px(640), "{bad}");
+            assert_eq!(w.len(), 1, "{bad}: {w:?}");
+        }
+
+        // A project without the key: no warning; the global value works.
+        let project = override_table("[chromium]\nviewport = 640\n");
+        let (o, w) = global.layered(&project);
+        assert_eq!(o.settings.chromium.binary, "/usr/bin/chromium");
+        assert!(w.is_empty(), "{w:?}");
+        assert!(global_only_refusals(&project).is_empty());
+        assert_eq!(
+            global.resolve().0.settings.chromium.binary,
+            "/usr/bin/chromium"
+        );
+    }
+
+    /// PT-L3.0: every key of the section was looked at for the project
+    /// layer. A new field makes this fail until it is listed: in
+    /// [`GLOBAL_ONLY_KEYS`] when it names a program, a path to execute or
+    /// command-line arguments, here when it is a plain value.
+    #[test]
+    fn every_render_key_is_audited_for_the_project_layer() {
+        // (`graphics`, the old name of `protocol`, is `None` by default
+        // and so not serialised.)
+        const PLAIN: [&str; 22] = [
+            "enabled",
+            "protocol",
+            "image_backend",
+            "kitty_placeholders",
+            "cell_px",
+            "chromium_on_halfblocks",
+            "cache_mb",
+            "renderer.html",
+            "renderer.pdf",
+            "renderer.image",
+            "renderer.svg",
+            "chromium.timeout_secs",
+            "chromium.viewport",
+            "chromium.scale",
+            "chromium.images",
+            "pdf.max_pages",
+            "pdf.dpi",
+            "limits.max_images",
+            "limits.max_body_mb.html",
+            "limits.max_body_mb.svg",
+            "limits.max_body_mb.pdf",
+            "limits.max_body_mb.image",
+        ];
+        fn walk(prefix: &str, t: &toml::Table, out: &mut Vec<String>) {
+            for (k, v) in t {
+                let path = if prefix.is_empty() {
+                    k.clone()
+                } else {
+                    format!("{prefix}.{k}")
+                };
+                match v {
+                    toml::Value::Table(inner) => walk(&path, inner, out),
+                    _ => out.push(path),
+                }
+            }
+        }
+        let Ok(toml::Value::Table(all)) = toml::Value::try_from(RenderConfig::default()) else {
+            panic!("the default section serialises to a table");
+        };
+        let mut keys = Vec::new();
+        walk("", &all, &mut keys);
+        use hexe_core::render::project_keys::GLOBAL_ONLY_KEYS;
+        let global_only: Vec<String> = GLOBAL_ONLY_KEYS
+            .iter()
+            .map(|(tables, key)| {
+                tables
+                    .iter()
+                    .copied()
+                    .chain(std::iter::once(*key))
+                    .collect::<Vec<_>>()
+                    .join(".")
+            })
+            .collect();
+        assert_eq!(keys.len(), PLAIN.len() + global_only.len(), "{keys:?}");
+        for key in &keys {
+            assert!(
+                PLAIN.contains(&key.as_str()) || global_only.contains(key),
+                "[render] {key} is new: may a project set it?"
+            );
+        }
+        assert_eq!(global_only, ["chromium.binary", "allow_tmux_passthrough"]);
+    }
+
+    /// QA-2962: a project cannot make hexe run `tmux set -p
+    /// allow-passthrough on`; the key is the global config's only, refused
+    /// with the same warning as `binary`, whatever its value.
+    #[test]
+    fn a_project_cannot_allow_tmux_passthrough() {
+        // (Without `image_backend`: whether ratatui-image is compiled in
+        // would add a warning of its own.)
+        let project = override_table("cache_mb = 8\nallow_tmux_passthrough = true\n");
+        let (o, w) = RenderConfig::default().layered(&project);
+        assert!(!o.allow_tmux_passthrough);
+        assert_eq!(
+            w,
+            ["[settings.render] allow_tmux_passthrough ignored; \
+              set [render] allow_tmux_passthrough in config.toml"]
+        );
+        assert_eq!(global_only_refusals(&project), w);
+        // The global config's own value stays, the project cannot turn it off.
+        let global = parse("allow_tmux_passthrough = true\n");
+        let (o, w) = global.layered(&override_table("allow_tmux_passthrough = false\n"));
+        assert!(o.allow_tmux_passthrough);
+        assert_eq!(w.len(), 1, "{w:?}");
+        // Any type is refused without breaking the layer.
+        let (o, w) = global.layered(&override_table("allow_tmux_passthrough = \"yes\"\n"));
+        assert!(o.allow_tmux_passthrough);
+        assert_eq!(w.len(), 1, "{w:?}");
     }
 
     /// R10: only a project's OWN override may opt into live in-scope image

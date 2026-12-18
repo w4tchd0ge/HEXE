@@ -117,15 +117,9 @@ pub fn status_style(status: Option<u16>, theme: &Theme) -> Style {
     }
 }
 
-/// `Services › 192.0.2.10:443 › URLs` (classic shell); under `lens` the
-/// lens names the Map, not the classic Services view
-/// (`Map › 192.0.2.10:443 › URLs`, UA2 fix round).
-pub fn breadcrumb_in(s: &Services, lens: bool) -> String {
-    let root = if lens {
-        crate::shell::lens::Lens::Map.title()
-    } else {
-        "Services"
-    };
+/// `Map › 192.0.2.10:443 › URLs`: the lens names the Map (UA2 fix round).
+pub fn breadcrumb_in(s: &Services) -> String {
+    let root = crate::shell::lens::Lens::Map.title();
     let at = s
         .urls
         .as_ref()
@@ -219,7 +213,7 @@ pub fn render_table(
     } else {
         rect
     };
-    let title = breadcrumb_in(s, cx.theme.shell.is_lens());
+    let title = breadcrumb_in(s);
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);

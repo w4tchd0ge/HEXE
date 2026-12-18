@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+assertion_line: 300
 expression: "app.styled_at(Depth::TrueColor)"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -7,7 +8,7 @@ expression: "app.styled_at(Depth::TrueColor)"
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-29 text_muted@surface | 29-31 key@surface b | 31-50 text_disabled@surface | 50-80 text_muted@surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-    · 17-82 border | 83-90 text | 91-160 border
+    · 17-82 border | 83-90 text_muted | 91-160 border
 ▸ Traffic      – │                                                              │
     · 0-2 text_muted@selection b | 2-15 selection_fg@selection b | 15-17 text_disabled@selection b | 17-81 border
   Held         0 │                                                              │
@@ -25,9 +26,9 @@ expression: "app.styled_at(Depth::TrueColor)"
                  │                                                              │
     · 17-81 border
   Bench          │                                                              │                              No request selected
-    · 2-7 text_muted | 17-81 border | 111-130 text b
-  Recast       0 │                                                              │                          Select one in HTTP history
-    · 2-8 text | 15-16 text_disabled | 17-81 border | 107-133 text_muted
+    · 2-7 text_muted | 17-81 border | 111-130 text_muted b
+  Recast       0 │                                                              │                             Select one in Traffic
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 110-131 text_muted
   Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
     · 2-8 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
   Scanner      0 │                                                              │
@@ -49,7 +50,7 @@ expression: "app.styled_at(Depth::TrueColor)"
                  │     Get the CA certificate at http://127.0.0.1:8080/cert     │
     · 17-18 border | 23-75 text_muted | 80-81 border
                  │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
-    · 17-18 border | 37-43 key b | 44-61 text_muted | 80-82 border | 83-91 text | 92-160 border
+    · 17-18 border | 37-43 key b | 44-61 text_muted | 80-82 border | 83-91 text_muted | 92-160 border
                  │         Select a row · . pivots to every next action         │          ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓
     · 17-18 border | 27-41 text_muted | 42-43 key b | 44-71 text_muted | 80-81 border | 91-93 border_focus@surface | 93-111 accent@surface b | 111-112 border_focus@surface | 112-120 danger@surface b | 120-132 border_focus@surface | 132-149 info@surface b | 149-157 text_muted@surface | 157-159 border_focus@surface
                  │                                                              │          ┃ about  no selection attached                                     ┃

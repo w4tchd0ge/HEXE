@@ -897,3 +897,26 @@ fn the_param_name_index_follows_the_keys() {
     assert_eq!(ids.len(), 2);
     assert!(ids.iter().all(|id| world.get::<comp::Param>(*id).is_some()));
 }
+
+/// Playtest F4: a host a job filed (no scan imported it, no service says
+/// what reported it) reads `job`, never `nmap`; an imported one keeps `nmap`.
+#[test]
+fn a_host_a_job_filed_reads_job_not_nmap() {
+    let mut scanned = host(1, &["192.0.2.10"], Vec::new());
+    scanned.last_import = Some(crate::assets::ImportId(1));
+    let filed = host(2, &[], vec![name("www.acme.test", true)]);
+    let mut world = World::new();
+    sync_assets(&mut world, &[scanned, filed], &[]);
+    let sources = |id: EntityId| -> Vec<String> {
+        world
+            .get::<comp::Provenance>(id)
+            .unwrap()
+            .sources
+            .iter()
+            .map(|s| s.source.clone())
+            .collect()
+    };
+    assert_eq!(sources(host_by(&world, "192.0.2.10").unwrap()), ["nmap"]);
+    assert_eq!(sources(host_by(&world, "www.acme.test").unwrap()), ["job"]);
+    assert!(is_asset_source("job"));
+}

@@ -220,6 +220,7 @@ mod tests {
             payload_id: p.id().clone(),
             custom_data: None,
             server: None,
+            provider: None,
         };
         (i, at)
     }

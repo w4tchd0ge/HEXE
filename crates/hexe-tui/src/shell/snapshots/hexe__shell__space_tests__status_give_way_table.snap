@@ -1,32 +1,32 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 1286
+assertion_line: 1284
 expression: table
 ---
-      traffic list 160 │ Traffic › 2/20 │ Intercept off             Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^G go to · ^P palette · Space menu
-      traffic list 120 │ 2/20 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu
-      traffic list 100 │ 2/20 │ Intercept off         Enter open · F8 mode · ^R recast · ^G go to · ^P palette · Space menu
+      traffic list 160 │ Traffic › 2/20 │ Intercept off           Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^G go to · ^P palette · Space menu
+      traffic list 120 │ 2/20 │ Intercept off    Enter open · ^R recast · M-I ritual · F9 points · . pivot · ^G go to · ^P palette · Space menu
+      traffic list 100 │ 2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
       traffic list  80 │ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu
       traffic list  60 │ 2/20 │ Intercept off        Enter open · v peek · ^G go to
-   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · 0/101 B         ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu
-   opened exchange 120 │ 2/20 │ Intercept off  1:1             ^R recast · F8 mode · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
-   opened exchange 100 │ 2/20 │ Intercept off  1:1      ^R recast · F8 mode · Esc back · ^G go to · ^P palette · M-; menu
-   opened exchange  80 │ 2/20 │ Intercept off            ^R recast · ^G go to · ^P palette · M-; menu
+   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · 0/101 B         ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu
+   opened exchange 120 │ 2/20 │ Intercept off  1:1           ^R recast · M-I ritual · F9 points · Esc back · ^G go to · ^P palette · M-; menu
+   opened exchange 100 │ 2/20 │ Intercept off  1:1   ^R recast · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
+   opened exchange  80 │ 2/20 │ Intercept off  1:1       ^R recast · Esc back · ^P palette · M-; menu
    opened exchange  60 │ 2/20 │ Intercept off  1:1  ^R recast · Esc back · ^G go to
-    recast request 160 │ Recast › Request │ Intercept off  1:1 · 0/144 B        ^Space cast · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu
-    recast request 120 │ Recast › Request │ Intercept off  1:1      ^Space cast · F8 mode · M-Sh-. history · ^G go to · ^P palette · M-; menu
-    recast request 100 │ Recast › Request │ Intercept off  1:1   ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
+    recast request 160 │ Recast › Request │ Intercept off  1:1 · 0/144 B        ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu
+    recast request 120 │ Recast │ Intercept off  1:1           ^Space cast · M-Sh-. history · M-. next tab · ^G go to · ^P palette · M-; menu
+    recast request 100 │ Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
     recast request  80 │ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu
     recast request  60 │ Recast │ Intercept off  1:1         ^Space cast · ^G go to
- scope (own space) 160 │ Scope │ Intercept off                                               a include · F8 mode · e exclude · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
- scope (own space) 120 │ Scope │ Intercept off       a include · F8 mode · e exclude · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
- scope (own space) 100 │ Scope │ Intercept off         a include · F8 mode · e exclude · ^G go to · ^P palette · M-; menu
- scope (own space)  80 │ Scope │ Intercept off           a include · ^G go to · ^P palette · M-; menu
+ scope (own space) 160 │ Scope │ Intercept off                                               a include · e exclude · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+ scope (own space) 120 │ Scope │ Intercept off       a include · e exclude · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+ scope (own space) 100 │ Scope │ Intercept off       a include · e exclude · M-V views · ^G go to · ^P palette · M-; menu
+ scope (own space)  80 │ Scope │ Intercept off          a include · e exclude · ^P palette · M-; menu
  scope (own space)  60 │ Scope │ Intercept off     a include · e exclude · ^G go to
-        text input 160 │ Traffic › 2/20 │ Intercept off                                   Enter apply · F8 mode · Esc cancel · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
-        text input 120 │ 2/20 │ Intercept off     Enter apply · F8 mode · Esc cancel · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
-        text input 100 │ 2/20 │ Intercept off       Enter apply · F8 mode · Esc cancel · ^G go to · ^P palette · M-; menu
-        text input  80 │ 2/20 │ Intercept off          Enter apply · ^G go to · ^P palette · M-; menu
+        text input 160 │ Traffic › 2/20 │ Intercept off                                   Enter apply · Esc cancel · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+        text input 120 │ 2/20 │ Intercept off     Enter apply · Esc cancel · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+        text input 100 │ 2/20 │ Intercept off     Enter apply · Esc cancel · M-V views · ^G go to · ^P palette · M-; menu
+        text input  80 │ 2/20 │ Intercept off        Enter apply · Esc cancel · ^P palette · M-; menu
         text input  60 │ 2/20 │ Intercept off   Enter apply · Esc cancel · ^G go to
          mark rows 160 │ Mark rows · 0 marked │ Intercept off                                                           Space mark · Enter act · a all · c clear · M-; menu · Esc leave
          mark rows 120 │ Mark rows · 0 marked │ Intercept off                   Space mark · Enter act · a all · c clear · M-; menu · Esc leave
@@ -36,10 +36,10 @@ expression: table
  apprentice window 160 │ Apprentice │ Intercept off                                                                Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu
  apprentice window 120 │ Apprentice │ Intercept off                        Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu
  apprentice window 100 │ Apprentice │ Intercept off    Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu
- apprentice window  80 │ Apprentice │ Intercept off       Esc hide · ^G go to · ^P palette · M-; menu
+ apprentice window  80 │ Apprentice │ Intercept off    Enter start · Esc hide · ^P palette · M-; menu
  apprentice window  60 │ Apprentice │ Intercept off          Enter start · Esc hide
-   apprentice lens 160 │ Apprentice › Apprentice off │ Intercept off                              M-Sh-A window · F8 mode · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu
-   apprentice lens 120 │ Apprentice off │ Intercept off   M-Sh-A window · F8 mode · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu
-   apprentice lens 100 │ Apprentice off │ Intercept off        M-Sh-A window · F8 mode · ^G go to · ^P palette · Space menu
+   apprentice lens 160 │ Apprentice › Apprentice off │ Intercept off                              M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+   apprentice lens 120 │ Apprentice off │ Intercept off   M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+   apprentice lens 100 │ Apprentice off │ Intercept off   M-Sh-A window · M-Right view · ^G go to · ^P palette · Space menu
    apprentice lens  80 │ Apprentice │ Intercept off  M-Sh-A window · ^G go to · ^P palette · Space menu
    apprentice lens  60 │ Apprentice off │ Intercept off    M-Sh-A window · ^G go to

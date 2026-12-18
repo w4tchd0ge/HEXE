@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/scry/tests.rs
+assertion_line: 711
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -41,4 +42,4 @@ expression: app.screen()
       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
                                                          │                                                              
                                                          │                                                              
- HTTP history │ Intercept off         ^R recast · ^G go to · F8 mode · ^T intercept · M-V views · ^P palette · M-; menu
+ HTTP history │ Intercept off           ^T intercept · ^G go to · M-V views · F8 mode · ^Q quit · ^P palette · M-; menu

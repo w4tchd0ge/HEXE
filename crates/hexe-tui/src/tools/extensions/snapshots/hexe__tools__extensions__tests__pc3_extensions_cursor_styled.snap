@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 1101
+assertion_line: 1103
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -8,9 +8,9 @@ expression: app.styled()
  Extensions ▾
     · 0-1 @accent | 1-12 accent_fg@accent b | 12-120 text_muted@surface
 ─ Extensions (1) ─────────────────────────────────────│━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    · 0-1 border | 2-16 text | 17-55 border | 55-56 border_focus | 57-66 accent b | 67-120 border_focus
+    · 0-1 border | 2-16 text_muted | 17-55 border | 55-56 border_focus | 57-66 accent b | 67-120 border_focus
 ▸ ● ENABLED  Acme                                     │Acme
-    · 0-2 selection_fg@selection | 2-13 selection_fg@selection b | 13-54 selection_fg@selection | 54-55 border | 55-59 accent b
+    · 0-2 text_muted@selection | 2-13 text_muted@selection b | 13-54 text_muted@selection | 54-55 border | 55-59 accent b
                                                       │id       acme
     · 54-55 border | 55-57 text_muted | 64-68 text
                                                       │version  1.0  api      1.0

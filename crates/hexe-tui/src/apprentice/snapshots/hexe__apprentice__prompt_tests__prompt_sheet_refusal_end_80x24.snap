@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -15,14 +16,14 @@ expression: app.screen()
                                  No traffic yet                                 
 ━ Apprentice · main ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  #23                                                                     
- cook_recipe · refused                                                          
- Stopped · the model kept making calls HEXE refuses · try a narrower question   
- Refused  cook_recipe                                                    refused
-   No operation named rot13-encode                                              
-   step 3                                                                       
-   HEXE has base64-encode, base32-encode, base58-encode, base85-encode,         
-   url-encode, hex-encode, charcode-encode, decimal-encode, +138 more           
-   Nothing was changed.                                                         
-   [ Dismiss ]                                                                  
+ cook_recipe · refused                                                         │
+ Stopped · the model kept making calls HEXE refuses · try a narrower question  █
+ Refused  cook_recipe                                                   refused█
+   No operation named rot13-encode                                             █
+   step 3                                                                      █
+   HEXE has base64-encode, base32-encode, base58-encode, base85-encode,        █
+   url-encode, hex-encode, charcode-encode, decimal-encode, +138 more          █
+   Nothing was changed.                                                        █
+   [ Dismiss ]                                                                 █
  > ask the Apprentice · main…                                                   
  Apprentice │ Intercept off     Enter send · ^G go to · ^P palette · M-; menu

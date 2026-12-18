@@ -1,0 +1,77 @@
+# Documentation assets on a release (and on demand): regenerate the reference pages, the
+# screenshots and the clips from this tag, warn when the committed ones are stale, and ask the
+# website to rebuild the docs site.
+#
+# Needs (set by the repo owner, see the website repo's docs-site/HANDOFF.md):
+#   vars.DOCS_SITE_REPO          owner/name of the website repo (the one with docs-site/)
+#   secrets.DOCS_DISPATCH_TOKEN  a token that may send repository_dispatch to that repo
+name: Docs release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Reference pages are generated from this source
+        run: make docs-reference-check
+      - name: tmux (some command scenes draw the real hexe from a tmux pane)
+        run: sudo apt-get install -y tmux
+      - name: Build hexe
+        run: cargo build --locked -p hexe-tui --bin hexe -p hexe-oracle --bin hexe-oracle
+      - name: Screenshots, from scratch
+        run: make docs-screenshots HEXE_BIN=target/debug/hexe
+      - name: Install VHS, ttyd and ffmpeg for the clips
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          gh release download -R charmbracelet/vhs -p '*Linux_x86_64.tar.gz' -O /tmp/vhs.tgz
+          gh release download -R tsl0922/ttyd -p 'ttyd.x86_64' -O /tmp/ttyd
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/vhs.tgz -C /tmp
+          find /tmp -maxdepth 3 -type f -name vhs -exec install -m 755 {} "$HOME/.local/bin/vhs" \;
+          install -m 755 /tmp/ttyd "$HOME/.local/bin/ttyd"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Clips (falls back to stills only if VHS cannot run)
+        run: make docs-clips HEXE_BIN=target/debug/hexe
+      - name: Committed assets are current
+        run: |
+          git status --short docs/site
+          git diff --stat --exit-code -- docs/site/assets/shots docs/site/reference || \
+            echo "::warning::generated docs assets differ from the committed ones: run make docs-assets and commit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-assets
+          path: |
+            docs/site/assets
+            docs/site/reference
+
+  rebuild-site:
+    needs: assets
+    if: startsWith(github.ref, 'refs/tags/v') && vars.DOCS_SITE_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the website to rebuild the docs
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}
+        run: |
+          gh api "repos/${{ vars.DOCS_SITE_REPO }}/dispatches" \
+            -f event_type=docs-rebuild \
+            -f "client_payload[source]=HEXE" \
+            -f "client_payload[hexe_ref]=${{ github.ref_name }}"

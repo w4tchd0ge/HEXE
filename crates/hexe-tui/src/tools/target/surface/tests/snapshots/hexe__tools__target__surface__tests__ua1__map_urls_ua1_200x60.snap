@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                 │                                                                    
     :8080        │                                                                                                                 │                                                                    
   Intercept off  │                                                                                                                 │                                                                    
- Discovered URLs │ Intercept off                                   ^R recast · F8 mode · Esc back · / filter · g group · s sort · Space mark · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu
+ Discovered URLs │ Intercept off                                   ^R recast · Esc back · / filter · g group · s sort · Space mark · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

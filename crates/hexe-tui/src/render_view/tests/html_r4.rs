@@ -127,13 +127,13 @@ fn draw_full(p: &RenderPane, w: u16, h: u16) -> (String, ratatui::buffer::Buffer
         let block = pane_block("Response · 200 · 2 KiB", true, &theme);
         let inner = block.inner(rect);
         f.render_widget(block, rect);
-        chips_on_border(p, rect, f, &mut hits, &theme);
+        chips_on_rule(p, rect, f, &mut hits, &theme);
         let content = Rect {
             x: inner.x + 1,
             width: inner.width - 1,
             ..inner
         };
-        body(p, content, &[Context::Editor], f, &mut hits, &cx);
+        body(p, content, &[Context::Editor], f, &mut hits, &cx, OWNER);
     })
     .unwrap();
     let buf = term.backend().buffer().clone();
@@ -424,7 +424,7 @@ fn links_at_the_caret_can_be_reached_and_copied() {
         screen
             .lines()
             .nth(2)
-            .map(|l| l.trim_end_matches(['┃', ' '])),
+            .map(|l| l.trim_end_matches(['┃', '│', '█', ' '])),
         Some(" [2]: /docs")
     );
     // An unknown link says so.

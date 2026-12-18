@@ -73,11 +73,20 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   applied, and `drag_to` computes the editor geometry two or three times (with
   line numbers on, that builds a layout each time). Fix: merge queued drag
   events like moves, compute geometry once. Measure before and after.
-- [?] **A3 · feature · M.** There is no scroll bar widget anywhere. What looks
+- [x] **A3 · feature · M · `c9290bc4d`.** There is no scroll bar widget anywhere. What looks
   like one is the lens minimap (`tui/tools/proxy/lens_list.rs:847`,
   `tui/tools/target/surface_render.rs:784`): each cell is a click target that
   jumps, and a drag that starts there is dropped. Other scroll cues (`▲▼`,
   `n more above`) are text only. Question Q7.
+  **Built `c9290bc4d`** (batch 3, lane J): one shared scroll bar
+  (`tui/ui/kit/scrollbar.rs`), drag with grab offset, track paging, wheel;
+  the minimap is its list's bar. Wired and not wired: `docs/ux/scroll-bar.md`
+  §7; open QA-2953 to QA-2957.
+  **Integration `2165827e4`:** bars on the Findings, Ritual, Settings, Canary,
+  Apprentice, Map card/Services, plugin tab lists and the Jobs output;
+  QA-2955/2956/2957 fixed. Still unwired: selection-following lists,
+  wrapped-row views, scope/credentials lists, some overlays (QA-2953); no
+  horizontal bar (QA-2954).
 - [x] **A4 · bug · S · `756c373e3`.** `tui/tools/ritual/form.rs:911` splits a paste on
   newlines only when no field edit is open; `+ Add item` reopens itself after
   every item (`ritual/mod.rs:1891-1894`), so the paste goes to the line input,
@@ -188,6 +197,10 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   makes runs slower.
   **Done in `a29dbcfd7`:** `subfinder -d <domains> -all -oJ -silent`, shown in
   the reviewed command.
+  **Checkbox (PT-G2.2, `c7aab394`):** the Run a tool form (and the Map's
+  `Find subdomains of …`) shows `[x] All sources (slower)` for subfinder,
+  ticked on every open; Space or a click clears it and the run has no
+  `-all`.
 - [x] **B6 · ux · S.** `tui/project_picker.rs:79-87`, drawn at
   `tui/ui/overlay.rs:1521`. Today "Type a name, or a path for a folder
   elsewhere". Local date via the `time` crate (already used). Question Q9.
@@ -321,14 +334,39 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
 - [ ] **E1 · feature · M–L.** Nothing exists. Needs a short rule set for
   "duplicate" (proposal: same method + URL without query + status + body hash,
   with a switch per part, and a preset for static files).
-- [ ] **E2 · feature · S–M.** No time or last-N filter. An index on the start
+- [x] **E2 · feature · S–M · `9676460c`.** No time or last-N filter. An index on the start
   time exists; last-N can reuse the Logger's hidden-id-range mechanism.
-- [ ] **E3 · feature · M.** Classic shell: history on top, request│response
-  below, resizable, orientation switch, saved in `[layout.proxy]`. Lens shell
-  from 100 columns: list │ exchange side by side; under 100 a fixed bottom peek
-  that cannot be resized. Recast: request │ response in both shells (a recorded
-  user decision). Missing: a layout choice, "pair at the bottom" in the lens
+  **Not built in batch 3** (lane H, QA-2939).
+  **Done in `9676460c` (with PT-E9.1):** `since:5m` / `last:500` terms of the
+  filter language; `history.filter.since` / `history.filter.last` (unbound)
+  as Space menu Find rows `last 5 minutes` / `newest 500`, palette rows and
+  chips while set; a `since:` window slides every 10 s. Spec
+  `docs/ux/proxy-history.md` §15.
+- [x] **E3 · feature · M.** (The classic shell's history-on-top layout went
+  with that shell in ST0.) From 100 columns: list │ exchange side by side;
+  under 100 a fixed bottom peek that cannot be resized. Recast: request │
+  response (a recorded user decision). Missing: a layout choice, "pair at the bottom" in the lens
   shell, a resizable peek.
+  **Not built in batch 3** (lane H, QA-2939).
+  **Traffic half built in 09526fa7; Recast half waits for ST2 part 2.**
+  `[ui] traffic_layout = "auto" | "side" | "bottom"` (Settings › Display
+  › Traffic layout; palette `traffic.layout_next|auto|side|bottom`,
+  unbound): auto is today's width rule, side keeps list │ exchange at every
+  width, bottom puts the focusable request │ response pair under the list.
+  One draggable divider in every form (the column's `│`, the pair's top
+  rule, the peek's rule: the peek is resizable now), moved by Resize panes
+  too, size kept in `[layout.proxy|logger] ratio`; the layout's tree slice
+  carries the layout and divider actions (`proxy-history.md` §14).
+  **Recast half built in 37571842 (gated on 417bb601).**
+  `[ui] recast_layout = "auto" | "side" | "stacked"` (Settings › Display ›
+  Recast layout; palette `recast.layout_next|auto|side|stacked`, unbound):
+  auto is the width rule (side by side from 80 cells), side keeps request │
+  response at every width, stacked puts the request above the response.
+  The turn (`layout.split_toggle`, Resize panes `o`) picks the other fixed
+  layout. One divider (the `│` or the response's top rule), moved by drag,
+  Resize panes and grow/shrink, kept in `[layout.recast] ratio`; live tip
+  on the first stacked Recast; tree actions on the split and divider
+  (`recast.md` §2.1). QA-3004 (reload during Resize panes) open.
 - [x] **E4 · ux · S.** No compact count helper. Sites:
   `tui/shell/context_line.rs:515-520`, `shell/rail.rs:309-348`,
   `tools/proxy/render.rs:211,478-484`, `tools/logger/render.rs:903`. The asked
@@ -343,11 +381,21 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   (`tui/engine/scanner.rs:1159-1170`), so they are in `all`, not in `proxy`.
   External tools pointed at the proxy port (ffuf, nuclei) are tagged `proxy`.
   The Logger has a `scanner` source chip, shown only while it is on. Question Q4.
-- [ ] **E6 · feature · S–M.** Decoding exists (`core/http/decode/mod.rs:187`:
+- [x] **E6 · feature · S–M · `6f7e8ac97`.** Decoding exists (`core/http/decode/mod.rs:187`:
   chunked, gzip, deflate, br, zstd) but only as the body-only "Decoded body"
   renderer. Missing: a response view "head as sent + body decoded".
-- [ ] **E7 · feature · M.** No save-to-file action anywhere. Needs a path
+  **Done in `6f7e8ac97`:** `view.decoded` (unbound): the response rule's
+  `decoded` switch item, the pane menu's `Decoded view` row and the palette
+  show the head as received and the body decoded; the rule says `decoded
+  view (gzip) · bytes on the wire differ`. Bounded at 4 MiB, off the UI
+  thread; the stored bytes never change. Spec `docs/ux/message-views.md` §1.
+- [x] **E7 · feature · M · `c232ffd45`.** No save-to-file action anywhere. Needs a path
   prompt and the choices whole response / body as sent / body decoded.
+  **Done in `c232ffd45`:** eight unbound `save.*` actions and a `Save to
+  file` submenu in the message pane menus (whole, headers, body as
+  received, body decoded); a path prompt above the status line with Tab
+  completion, a safe default name from the URL, an overwrite question and
+  a toast with the path. Spec `docs/ux/message-views.md` §2.
 - [x] **E8 · ux · S–M.** `tui/tools/proxy/filter.rs:351-470` (shared by Proxy,
   Logger, Target filters): Ctrl+A is "caret to start", Ctrl+Backspace/Delete do
   nothing. There are at least nine separate one-line inputs; the Recast one
@@ -360,6 +408,9 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   `scope`, `params`, a `mime:` cycle; the Logger alone reads `host:`, `port:`,
   `path:`, `method:`, `status:`, `source:`, `scan:`. No NOT, OR, regex,
   quoting, time or size.
+  **Phase 1 built in `9676460c` (PT-E9.1):** one parser in `hexe-core` for
+  Traffic › proxy and › all, NOT, quotes, ranges, `since:`, `last:`, chips
+  as terms, field completion, inline error. Phases 2 to 4 open (PT-E9.2..4).
 - [ ] **E10 · design, tied to A6.** Nothing on `main`. `feat/piece-store` has
   compaction.
 
@@ -376,15 +427,39 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   (`tools::target::plain_request`). Left open: SMB rows name no URL; the
   session-template picker is keyed by an asset host and is not offered for
   Jobs rows (ties in with F4).
-- [ ] **F2 · feature · M.** No search in Jobs output or results. The Discovered
+- [x] **F2 · feature · M · `23551f7bd`.** No search in Jobs output or results. The Discovered
   URLs table and the Map tree have `/` filters.
+  **Built:** `/` (`nav.search`) opens a find field at the foot of the lower pane, over
+  Output or Results: as typed, case-insensitive, every match highlighted, the
+  count shown, next / previous (`jobs.find_next`, `jobs.find_prev`: Enter and
+  the arrows in the field, buttons, menu, palette; no default chord). Bounded
+  to the pane's 5,000 kept lines, 10,000 matches (`jobs.md`).
 - [ ] **F3 · feature · M.** Rerun repeats the stored command unchanged. Service
   ffuf is always `{origin}/FUZZ`; there is no `{path}` placeholder.
+  **Built in PT-G2.3 (`96b1260f`, awaiting QA):** `{path}` joins `{origin}`
+  (`-u {origin}{path}FUZZ`, `/` by default); `Run again from here…`
+  (`jobs.run_from_here`) on a found URL in an ffuf job's Results opens the
+  service action's typed dialog with `Start in [/admin/]`, or the Run a tool
+  form on `<origin>/admin/FUZZ` for a form job (`jobs.md` §4.2, `map.md` §29).
 - [~] **F4 · feature · M–L.** Only nmap output is imported into the Map
   (`tui/tools/jobs/manager.rs:1013`). ffuf/sslscan/nxc results are filed under
   a service only when started from that service; Jobs-form ffuf and all
   subfinder results never reach the Map. Records carry a job id, but the card's
   job rows open the Jobs lens, not that job.
+  **Not built in batch 3 (lane I ran out of budget):** needs a store import
+  of a job's parsed results (ffuf URLs by origin as the ffuf report import
+  files them, subfinder names as hosts), `Import results into Map` on a
+  finished job, and a `From job #N` action on Map rows (found URLs already
+  carry their job id).
+  **Built on `playtest/f4-results-to-map`** (2026-12-15; hash in the merge):
+  a finished job's results are filed into the Map wherever it was started
+  (ffuf URLs by origin, subfinder names as hosts, sslscan/nxc under the
+  matching service; idempotent, each row keeps its job id; the Map reloads
+  live); the card's job rows open that job in Jobs (selected, output
+  shown) by `Enter` and click; Jobs `s`, `[ Show in Map ]` and the row menu
+  go back to the Map entry. No separate `Import results into Map` action:
+  filing is automatic (`JobManager::file_in_map` re-files, no UI yet).
+  Open: whether out-of-scope results enter the Map (`map.md` §27).
 
 ## G. ffuf
 
@@ -394,15 +469,26 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
 - [ ] **G2 · design · L.** Today: one free-text field per argument, a reset
   row, placeholders in a help line; arguments are free text checked by a
   denylist, not typed options (`tui/tools/target/args.rs`, `core/actions/edit_rules.rs`).
+  **Phase 1 (PT-G2.1) ffuf and nmap; phase 2 (PT-G2.2, `c7aab394`) sslscan and
+  nxc fields, subfinder's `All sources` checkbox; phase 3 (PT-G2.3) open.**
 
 ## H. nmap
 
-- [ ] **H1 · feature · M.** Hosts are one flat list by address; hosts that are
+- [x] **H1 · feature · M · `c1dc08b71`.** Hosts are one flat list by address; hosts that are
   down are only counted (`tui/tools/target/services/mod.rs:81`).
+  **Built:** the Map's host list is two folding groups with counts, `Open Ports
+  Identified` and `No Open Ports Identified` (collapsed by default), once both
+  have a host; filters and sort work inside them (`map.md` §24). Down hosts
+  are still only counted (not stored); the Jobs result view lists ports, not
+  hosts, so it has no groups.
 - [~] **H2 · feature · S–M.** Target's "Scan with nmap…" already has four
   profiles (quick, all TCP ports, scripts + versions, UDP top 100). The Jobs
   form has none. The edit rules refuse script categories, so script sets must be
   profiles, not free edits.
+  **Built in PT-G2.3 (`96b1260f`, awaiting QA):** the scan confirm and the Run a
+  tool confirm have `Edit command…` with nmap's typed fields (ports presets,
+  timing, detection, `Scripts` none / `Default set (-sC)`); the four profiles
+  stay and read back into the fields (`map.md` §29, `jobs.md` §4.1).
 - [ ] **H3 · feature · L.** nmap XML is parsed and imported once, when the job
   ends (`manager.rs:1987`). Needs an incremental parse of finished `<host>`
   elements.
@@ -429,7 +515,12 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   key, Enter): Copy hosts-file line, Copy command to add it, Copy name;
   the palette actions act on the selected row and, on first use, copy when
   the result has been read. Hostile names are refused, wildcards skipped.
-- [ ] **I4 · feature · M.** Not there. Subfinder exists only in the Jobs form.
+- [x] **I4 · feature · M · `e50c67d45`.** Not there. Subfinder exists only in the Jobs form.
+  **Built:** a certificate name row of the Map card has `Find subdomains of
+  <domain>…` (`map.find_subdomains`): it opens Run a tool on subfinder with the
+  domain filled in and runs nothing. Wildcards stripped, hostile names and
+  addresses refused. The registrable domain is a guess from a short suffix
+  table (no public suffix list is carried); the form shows it (`map.md` §25).
 - [ ] **I5 · feature · L.** nxc actions list shares only. Crawling needs a new
   built-in action (the edit rules refuse modules) and a parser.
 
@@ -437,14 +528,30 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
 
 ("Map" is the Map lens over the Target tool; data in `core/assets`.)
 
-- [ ] **J1 · feature · M.** The asset store has no delete for hosts, services
+- [x] **J1 · feature · M · `ee951b402`.** The asset store has no delete for hosts, services
   or URLs.
-- [ ] **J2 · feature · M, after J1.** Only view filters exist (`hide:404`,
+  **Built:** `map.remove` on a host, service or path (asks, naming what goes and
+  how many children), `map.restore` as the one undo of the session. Asset
+  rows are deleted; traffic is kept off the Map by stored removal rules and
+  history is not touched; new traffic or a new scan brings the row back
+  (`map.md` §22; assets schema v10).
+  **Integration `cf371025c`:** the entity graph's world leaves removed traffic
+  out too (rebuilt when the rules change), so the Graph view and the
+  world-backed cards follow the removal and its undo.
+- [x] **J2 · feature · M, after J1 · `8ee9980b5`.** Only view filters exist (`hide:404`,
   `hide:static`, `/`).
+  **Built:** `map.remove_matching`, a form: everything, the filter's entries, by
+  status code, by text or by regex over the path, with a live count before
+  anything goes and errors inline; same undo (`map.md` §23).
 
 ## K. Recast, Ritual, editor, general UI
 
-- [ ] **K1 · feature · S–M.** No change-method action exists.
+- [x] **K1 · feature · S–M · `966bf967f`.** No change-method action exists.
+  **Done in `966bf967f`:** `recast.method_menu` (unbound): the bar's
+  `[ POST ▾ ]`, the request menu's `Change method` row and the palette open
+  a picker; between a query method and a body method a form payload moves
+  between the query and the body; one undo step. Spec `docs/ux/recast.md`
+  §F.
 - [x] **K2 · ux · S.** Exists per insertion point: ←/→ on a point row in
   Positions cycles the encoding (`tui/tools/ritual/mod.rs:1046`), named only in
   a footer hint; no mouse control, no per-attack switch.
@@ -462,12 +569,19 @@ Paths are relative to `crates/`. `tui/` = `hexe-tui/src/`, `core/` =
   Target's import prompt (`core/assets/batch.rs:425`) and can be reused.
   **Done in `cbdd5527b`:** Tab completes the wordlist path in Settings
   (off the UI thread, a clickable list of names); Shift+Tab leaves.
-- [x] **K5 · already there; stronger cue is ux · S.** Classic: thick border in
+- [x] **K5 · already there; stronger cue is ux · S · `e0843795a`.** Classic: thick border in
   the focus colour, `▸`, accented title. Lens: thick top rule, `▸`, accented
   name. No background tint. Question Q12.
-- [ ] **K6 · feature · M.** Menu entries have no icon field
+  **Built `e0843795a`** (batch 3, lane J; Q12): unfocused panes one step
+  muted in the lens shell, `[ui] dim_unfocused`; QA-2958 closed (the
+  contrast row existed; the spec table now names it).
+- [x] **K6 · feature · M · `94c61f286`.** Menu entries have no icon field
   (`tui/menu.rs:63`). A glyph table with a plain-text fallback exists
   (`tui/shell/glyphs.rs`); icons go there.
+  **Built `94c61f286`** (batch 3, lane J): ten verb icons in one column,
+  ASCII with plain glyphs, `[ui] menu_icons` (`docs/ux/interaction.md` §8.1).
+  **Integration `d78eb2da9`:** a list whose rows would all carry the same
+  icon has no icon column (the saved Casts' `↻`).
 
 ## L. Larger features (proposals only)
 
@@ -691,3 +805,77 @@ Built on `fix/playtest-2026-12` (review and real-app test still owed):
 follow-ups QA-2905, 2907, 2909, 2910 (`30c5e990a`). **QA-2908** was only
 partly fixed here (closed in the batch 2 integration pass, above);
 **QA-2909 (b)** is filed as QA-2912.
+
+## Batch 3 status
+
+Merged on `fix/playtest-2026-12`: lanes b3-ui (A3 `c9290bc4d`, K5
+`e0843795a`, K6 `94c61f286`), b3-jobs-map (J1, J2, H1, I4, F2) and
+b3-traffic (K1 `966bf967f`, E6 `6f7e8ac97`, E7 `c232ffd45`). After the
+merges, 26 tests failed, all snapshots whose diffs the lanes explain
+together (`d6a52f6bc`). Integration: the remaining scroll bars and
+QA-2955/2956/2957 (`2165827e4`), the world honouring Map removal
+(`cf371025c`), the copy toast, the same-icon rule and the QA-2958 row
+(`d78eb2da9`), QA-2938 made patient (`7c8b7aeaa`), K5 dimming without a
+new `is_lens()` (`865aee759`), captures (`38a6a6466`). E2, E3 and F4
+were not built in batch 3.
+Gate: one full gate on `2710af35e`: names, fmt and clippy ok; tests
+11,154 passed, 2 failed, 67 ignored. Both failures are load timing
+(`many_scanned_hosts_in_scope_rebuild_in_linear_time` at 403 ms,
+`deleting_rows_hands_their_space_back_without_new_traffic`); both passed
+in the two earlier full runs. On the user's machine-load rule the final
+full gate waits for the ST0 merge; after it, narrow test filters, clippy
+(exit 0) and `capture-ui.sh --check` (exit 0, after re-rendering 23 captures) ran. Still open: QA-2953 (surfaces
+without a bar), QA-2954 (no horizontal bar).
+
+**Ported onto ST0 (2026-12-13).** Merged `main` 5b3bf858 (ST0, classic
+shell removed; `f0f560916`) and 68dd808c (PT-L3.0 trust gaps;
+`45fbb5073`). Batch 3's classic branches went: the scroll bar has the
+lens placement only (`off_the_text` removed), E6's decoded view lost its
+`lens.drawn` guards and the classic toast, K5 dims on every frame,
+`Glyph::ALL` is 47, Settings keeps its two bars without the classic
+"↓ N more" cues. The Traffic/Logger A3 bar and B8's "assets hidden" line
+already lived in the lens list. Snapshots: 148 re-rendered, each row
+checked against both parents, 12 orphans deleted (`7af722414`);
+captures: 2 Settings captures re-rendered, `--check` 350 unchanged
+(`cd21dde98`, log `/home/user/.claude/jobs/a839f1fe/tmp/b3-capture.log`).
+Gate: one full gate on `cd21dde98`
+(`/home/user/.claude/jobs/a839f1fe/tmp/b3-gate.log`): names, fmt and
+clippy ok; tests 11,027 passed, 1 failed, 67 ignored. The failure is the
+load-timing test `a_drag_over_a_full_scrollback_only_reads_the_visible_rows`
+(3.28 s against a 3 s CPU bound; 2.14 to 2.19 s alone, QA-2967), not on
+the rerun list, so the gate is red and was not rerun. QA-2977 (filed as QA-2966) is the
+hook_scripts flake (QA-2625 again).
+
+**Fix round (2026-12-13).** QA and UX review of batch 3, applied on
+`fix/playtest-2026-12` (QA-2967..QA-2975 in `docs/qa/ISSUES.md`): E7 saves
+through a 0600 temp file published by hard link or rename, a symbolic link
+at the destination is refused, the overwrite question is bound to the
+checked path (QA-2968, QA-2969); decoding caps each stage, not their sum
+(QA-2970); QA-2967 measures a ratio, not seconds; Jobs find follows a
+running output by its new lines (QA-2971); stored Map removals are listed
+and lifted after a restart, `Restore removed entries…` (QA-2972); bars no
+longer cover a cut row's `…` on plugin tabs, Canary hits and the Apprentice
+thread (QA-2973); the A3 look (thumb only beside the Settings divider,
+editor track and thumb), K1, K5, H1, J2, E6 should-fixes and the NITs
+(QA-2974). Still open: QA-2975 (surfaces without a bar), QA-2954, QA-2977.
+
+**A3 "everywhere" (2026-12-14).** After merging `main` 12833218
+(`6f7091232`), `cargo check` was clean and 14 snapshots differed, all
+explained by A3, E6 and main's ST0.c/Hexglass help and palette rows
+(`e6612b763`; orphan `plugin_help_classic_100x40` deleted). The shared
+bar is now on every surface QA-2975 listed, plus the findings menu and
+the Apprentice Activity, Cage and Memory views (`de7029e74`,
+`docs/ux/scroll-bar.md` §7): lists that follow their selection move the
+selection, wrapped views take a bar in lines, overlays scroll by
+`Action::ScrollTo`; lists left of a pane divider draw the thumb only.
+Left, with reasons in §7: the Render page screenshot, the two
+focus/caret forms (scan parameters, entity note), the horizontal bar
+(QA-2954). Filed QA-2976 (Enter on an H1 group header opens an empty
+card). Merged `main` aa234bf0 (Hexglass BX4; `7e888a5bc`; QA-2966 was
+taken twice, batch 3's hook_scripts flake is now QA-2977).
+Gate: one full gate on `7e888a5bc` (contains aa234bf0): GREEN, test
+totals 11,236 passed, 0 failed, 68 ignored
+(`/home/user/.claude/jobs/a839f1fe/tmp/b3-handover-gate.log`).
+`capture-ui.sh --check`: 7 captures re-rendered and read (help, go menu,
+Settings; `fca784b33`), then ok
+(`/home/user/.claude/jobs/a839f1fe/tmp/b3-handover-capture.log`).

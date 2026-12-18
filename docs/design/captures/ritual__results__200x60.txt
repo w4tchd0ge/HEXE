@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Ritual › Results │ Intercept off                                                                            s sort · F8 mode · ^R recast · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu
+ Ritual › Results │ Intercept off                                                                            s sort · ^R recast · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

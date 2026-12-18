@@ -21,4 +21,4 @@
 
 
 
- Scope │ Intercept off           a include · ^G go to · ^P palette · M-; menu
+ Scope │ Intercept off          a include · e exclude · ^P palette · M-; menu

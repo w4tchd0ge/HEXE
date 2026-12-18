@@ -484,6 +484,7 @@ fn synthetic_interaction(token: &str) -> Interaction {
         payload_id: PayloadId::parse(&"a".repeat(33)).unwrap(),
         custom_data: None,
         server: None,
+        provider: None,
     }
 }
 

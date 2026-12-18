@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/oracle_tests.rs
-assertion_line: 721
+assertion_line: 730
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -42,4 +42,4 @@ expression: app.screen()
                                                                                                                         
                                                                                                                         
                                                                                                                         
- Ritual › Payloads │ Intercept off  F4 start · F8 mode · M-Right view · ^N new tab · ^G go to · ^P palette · M-; menu
+ Ritual › Payloads │ Intercept off  F4 start · M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/ui_tests.rs
-assertion_line: 181
+assertion_line: 178
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
@@ -33,7 +33,7 @@ expression: app.screen()
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
-                 │                                                              │─ Response · 65 B · 53 ms ─────────────────────────────────────────────────────────────────────────────────────────────
+                 │                                                              │─ Response · 65 B · 53 ms ────────────────────────────────────────────────────────────────────────────── raw  decoded ─
                  │                                                              │  1 HTTP/1.1 200 OK                                                                                                    
                  │                                                              │  2 Content-Type: text/html                                                                                            
                  │                                                              │  3 Content-Length: 2                                                                                                  
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                                                                       
     :8080        │                                                              │                                                                                                                       
   Intercept off  │                                                              │                                                                                                                       
- Traffic › 2/24 │ Intercept off                               Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Traffic › 2/24 │ Intercept off                               Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

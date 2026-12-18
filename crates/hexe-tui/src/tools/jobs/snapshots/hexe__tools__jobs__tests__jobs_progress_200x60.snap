@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 2307
+assertion_line: 2306
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                                                                                      
     :8080        │                                                                                                                                                                                      
   Intercept off  │                                                                                                                                                                                      
- Jobs › 1/7 │ Intercept off                                                                     Del cancel · F8 mode · n run · Enter results · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Jobs › 1/7 │ Intercept off                                                                     Del cancel · n run · Enter results · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

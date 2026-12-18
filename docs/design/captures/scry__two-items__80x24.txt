@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- Scry │ Intercept off ✓ 4 differences · A… · ^G go to · ^P palette · Space menu
+ Scry             ✓ 4 differences · Alt+→ steps through · ^G go to · ^P palette

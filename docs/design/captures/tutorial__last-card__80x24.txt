@@ -10,7 +10,7 @@
      ┃  ?      keys for this place         palette issue source           ┃
      ┃  /      filter the list             palette pair: b against a      ┃
      ┃  v      peek a request or a card    palette inside encoded values  ┃
-     ┃  Enter  open, and Esc goes back                                    ┃
+     ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃
      ┃                                                                    ┃
      ┃ Left for you: an account you should not be able to read.           ┃
      ┃                                                                    ┃

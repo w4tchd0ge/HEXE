@@ -1300,10 +1300,6 @@ impl ToolView for ApprenticeLens {
         Some(Menu::new(entries))
     }
 
-    fn has_context_menu(&self) -> bool {
-        self.view == LensTab::Inbox && self.card.is_some()
-    }
-
     fn point_at(&mut self, at: &crate::action::MouseAt, _cx: &mut ToolCx) {
         if let Some(HitTarget::Row {
             pane: LIST, row, ..
@@ -1315,10 +1311,20 @@ impl ToolView for ApprenticeLens {
         }
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, _wheel: &Action, _cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
         let d = i64::from(delta);
         if pane == DETAIL && self.detail_shown() {
             self.scroll_detail(d);
+            return;
+        }
+        // A3: the inbox shows the rows that end at its selection, so its
+        // scroll bar moves the selection.
+        if let (LensTab::Inbox, Some((to, view))) =
+            (self.view, crate::ui::kit::scrollbar::asked(wheel))
+        {
+            let at = self.sel_index().unwrap_or(0);
+            let to = crate::ui::kit::scrollbar::select_for(at, to, view, self.rows.len());
+            self.move_sel(to);
             return;
         }
         match self.view {

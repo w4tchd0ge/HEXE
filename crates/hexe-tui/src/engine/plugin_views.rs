@@ -294,6 +294,12 @@ struct State {
     refusals_due: bool,
 }
 
+/// Reads of the refusal counts [`refusals`] makes for one the counter
+/// stood still across (QA-2760); past them the last read is said, and the
+/// next look may say its counts again (harmless: the UI's rows and its
+/// once-per-plugin warning are idempotent).
+const STABLE_READS: u32 = 3;
+
 impl State {
     /// The entry for `(plugin, view)`, made if absent.
     fn pending(&mut self, plugin: &str, view: &str) -> &mut Pending {
@@ -455,6 +461,10 @@ struct Shared {
     settings: Option<Arc<super::plugin_settings::SettingsSvc>>,
     /// PC6: the scanned packages, for the rows a refusal update carries.
     packages: Option<super::plugin_packages::Packages>,
+    /// Tests: runs once between a refusal read's counts and its second
+    /// look at the counter (a refusal landing mid-read, QA-2760).
+    #[cfg(test)]
+    between_reads: StdMutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Shared {
@@ -468,6 +478,8 @@ impl Shared {
             threads: Arc::new(AtomicUsize::new(0)),
             settings: None,
             packages: None,
+            #[cfg(test)]
+            between_reads: StdMutex::new(None),
         }
     }
 
@@ -958,18 +970,41 @@ fn work(weak: &Weak<Shared>, registry: &PluginRegistry, id: u64, live: Live) {
 /// [`announce`] it never waits for the plugin host: while a load holds it
 /// the counter is left unread and compared again after [`REFUSAL_POLL`].
 fn refusals(shared: &Shared) {
-    let epoch = shared.registry.refusal_epoch();
     let read = |host: &PluginHost| -> Vec<PluginRow> {
         host.views().iter().map(PluginRow::from_view).collect()
     };
-    let loaded = match shared.host.try_lock() {
-        Ok(host) => read(&host),
-        Err(TryLockError::Poisoned(poisoned)) => read(&poisoned.into_inner()),
-        Err(TryLockError::WouldBlock) => return,
-    };
-    let rows = match &shared.packages {
-        Some(pk) => super::plugin_packages::merge_rows(loaded, &shared.registry, pk),
-        None => loaded,
+    let mut tries = 0;
+    let (epoch, rows) = loop {
+        let before = shared.registry.refusal_epoch();
+        let loaded = match shared.host.try_lock() {
+            Ok(host) => read(&host),
+            Err(TryLockError::Poisoned(poisoned)) => read(&poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => return,
+        };
+        let rows = match &shared.packages {
+            Some(pk) => super::plugin_packages::merge_rows(loaded, &shared.registry, pk),
+            None => loaded,
+        };
+        #[cfg(test)]
+        if let Some(hook) = shared
+            .between_reads
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            hook();
+        }
+        tries += 1;
+        // QA-2760: counts read while the counter stood still hold exactly
+        // the refusals it counted, so the next look says nothing unless a
+        // refusal comes after. A refusal landing mid-read is in the counts
+        // and moves the counter after them: read again. (No dedup on the
+        // counts themselves: a reload clears them without moving the
+        // counter, and the same count after it must still be said,
+        // QA-2763.)
+        if shared.registry.refusal_epoch() == before || tries >= STABLE_READS {
+            break (before, rows);
+        }
     };
     let mut st = shared.lock();
     st.refusal_epoch = epoch;
@@ -2813,6 +2848,136 @@ mod tests {
         let job = Job::command("acme.oast".to_owned(), fresh.clone(), 2).unwrap();
         assert!(!run_command_job(&Weak::new(), &registry, 1, &job, &fresh));
         assert_eq!(provider.0.load(Ordering::SeqCst), 1);
+    }
+
+    /// QA-2760 (the PC6 flake): a refusal landing between the read of
+    /// the counter and the read of the counts is in the counts and moves
+    /// the counter after them. The read is taken again, so what is said
+    /// holds it and the run loop's next comparison finds nothing new.
+    /// Driven by hand, no thread and no clock.
+    #[test]
+    fn a_refusal_landing_mid_read_is_said_once() {
+        let slot = PluginsSlot::new(None);
+        let _probe = probe(&slot);
+        let mut shared = Shared::new(slot.registry(), slot.host());
+        shared.packages = Some(slot.packages());
+        let registry = slot.registry();
+        let gate = move || {
+            registry
+                .gate("test.probe", &hexe_core::plugin::Capability::Secrets)
+                .is_err()
+        };
+        assert!(gate());
+        // The race: a second refusal after the counts were read.
+        let racing = gate.clone();
+        *shared.between_reads.lock().unwrap() = Some(Box::new(move || {
+            assert!(racing());
+        }));
+        refusals(&shared);
+        let st = shared.lock();
+        assert_eq!(st.announce.len(), 1);
+        let Some(EngineNotice::PluginRefusals(rows)) = st.announce.back() else {
+            panic!("a refusal notice: {:?}", st.announce.back());
+        };
+        let count: u32 = rows
+            .iter()
+            .find(|r| r.id == "test.probe")
+            .and_then(|r| r.pkg.as_deref())
+            .map_or(0, |p| p.refused.iter().map(|r| r.count).sum());
+        assert_eq!(count, 2, "the racing refusal is in what was said");
+        // The run loop's comparison: nothing new, nothing more to say.
+        assert_eq!(
+            slot.registry().refusal_epoch(),
+            st.refusal_epoch,
+            "said twice"
+        );
+        drop(st);
+        // A new refusal is still said.
+        assert!(gate());
+        assert_ne!(slot.registry().refusal_epoch(), shared.lock().refusal_epoch);
+        refusals(&shared);
+        assert_eq!(shared.lock().announce.len(), 2);
+    }
+
+    /// QA-2763 (ST0 fix round): counts that change twice between two looks
+    /// are said once, in their latest state, and the run loop then finds
+    /// nothing new.
+    #[test]
+    fn counts_that_change_twice_between_looks_are_said_once_as_they_are() {
+        let slot = PluginsSlot::new(None);
+        let _probe = probe(&slot);
+        let mut shared = Shared::new(slot.registry(), slot.host());
+        shared.packages = Some(slot.packages());
+        let gate = || {
+            slot.registry()
+                .gate("test.probe", &hexe_core::plugin::Capability::Secrets)
+                .is_err()
+        };
+        // Two refusals land before the coordinator looks.
+        assert!(gate());
+        assert!(gate());
+        refusals(&shared);
+        let st = shared.lock();
+        assert_eq!(st.announce.len(), 1, "said once");
+        let Some(EngineNotice::PluginRefusals(rows)) = st.announce.back() else {
+            panic!("a refusal notice: {:?}", st.announce.back());
+        };
+        let count: u32 = rows
+            .iter()
+            .find(|r| r.id == "test.probe")
+            .and_then(|r| r.pkg.as_deref())
+            .map_or(0, |p| p.refused.iter().map(|r| r.count).sum());
+        assert_eq!(count, 2, "the latest counts");
+        assert_eq!(
+            slot.registry().refusal_epoch(),
+            st.refusal_epoch,
+            "the run loop finds nothing new"
+        );
+    }
+
+    /// QA-2763: a reload clears a plugin's refusals without moving the
+    /// counter (and the UI's rows go to 0 with the reload's rows); the same
+    /// refusal again after it must still be said, though its counts equal
+    /// the ones said before the reload.
+    #[test]
+    fn a_refusal_after_a_reload_is_said_though_the_counts_repeat() {
+        let slot = PluginsSlot::new(None);
+        let _probe = probe(&slot);
+        let mut shared = Shared::new(slot.registry(), slot.host());
+        shared.packages = Some(slot.packages());
+        let gate = || {
+            slot.registry()
+                .gate("test.probe", &hexe_core::plugin::Capability::Secrets)
+                .is_err()
+        };
+        assert!(gate());
+        refusals(&shared);
+        assert_eq!(shared.lock().announce.len(), 1);
+        // The reload: unloaded and loaded again, its refusals start over.
+        assert!(slot.host().lock().unwrap().unload("test.probe"));
+        let _again = probe(&slot);
+        assert!(gate());
+        assert_ne!(
+            slot.registry().refusal_epoch(),
+            shared.lock().refusal_epoch,
+            "the run loop looks again"
+        );
+        refusals(&shared);
+        let st = shared.lock();
+        assert_eq!(
+            st.announce.len(),
+            2,
+            "the refusal after the reload was not said"
+        );
+        let Some(EngineNotice::PluginRefusals(rows)) = st.announce.back() else {
+            panic!("a refusal notice: {:?}", st.announce.back());
+        };
+        let count: u32 = rows
+            .iter()
+            .find(|r| r.id == "test.probe")
+            .and_then(|r| r.pkg.as_deref())
+            .map_or(0, |p| p.refused.iter().map(|r| r.count).sum());
+        assert_eq!(count, 1);
     }
 
     /// QA-2732: a refusal recorded while a plugin runs (a hook reading a

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 439
+assertion_line: 437
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -12,10 +12,10 @@ expression: app.screen()
 ▸ ◌ LOADING ┃  Disable plugin   still starting ┃            
             ┃  Reload plugin    still starting ┃            
 ─ Details ──┃  Unload plugin                 x ┃────────────
-Demo slow st┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
-id       hexe.demo.slow_start                               
-version  1.0  api      1.0                                  
-source   native  state    LOADING                           
-surfaces none                                               
-                                                            
+Demo slow st┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           █
+id       hexe.demo.slow_start                              █
+version  1.0  api      1.0                                 █
+source   native  state    LOADING                          █
+surfaces none                                              █
+                                                           │
  Extensions › Menu │ Intercept off   Enter run · ^P palette

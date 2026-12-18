@@ -1368,10 +1368,9 @@ fn one_pending() -> (Fake, Proxy) {
 
 #[test]
 fn snapshot_one_pending_request() {
-    // ST0.a: lens differs — at 80 and 60 cells the Held status line drops `^F forward · ^D drop` (QA-2750)
     for (w, h) in [(120, 40), (80, 24)] {
         let (_, p) = one_pending();
-        let mut s = crate::testkit::classic_state(state_with(p, true));
+        let mut s = state_with(p, true);
         let (screen, hits) = draw(&mut s, w, h);
         assert!(screen.contains("Intercept · request 1 of 1"), "{screen}");
         assert!(screen.contains("POST /login HTTP/1.1"), "{screen}");
@@ -1446,92 +1445,8 @@ fn snapshot_a_response_and_a_queue() {
     insta::assert_snapshot!("intercept_response_80x24", screen);
 }
 
-/// The cell styles of `state` drawn at `w`×`h`.
-fn styled(state: &mut AppState, w: u16, h: u16) -> ratatui::buffer::Buffer {
-    let mut term = match Terminal::new(TestBackend::new(w, h)) {
-        Ok(t) => t,
-        Err(e) => panic!("{e}"),
-    };
-    let mut hits = HitMap::new();
-    for _ in 0..2 {
-        if let Err(e) = term.draw(|f| hits = crate::ui::render(state, f)) {
-            panic!("{e}");
-        }
-        state.drawn(&hits);
-    }
-    term.backend().buffer().clone()
-}
-
-/// Column of the first cell on row `y` whose text starts `needle`.
-fn column_of(buf: &ratatui::buffer::Buffer, y: u16, needle: &str) -> Option<u16> {
-    let row: Vec<&str> = (0..buf.area.width).map(|x| buf[(x, y)].symbol()).collect();
-    let first = needle.chars().next()?.to_string();
-    (0..buf.area.width).find(|x| {
-        let x = usize::from(*x);
-        row[x] == first
-            && row
-                .iter()
-                .skip(x)
-                .take(needle.chars().count())
-                .copied()
-                .collect::<String>()
-                == needle
-    })
-}
-
-#[test]
-fn the_active_sub_tab_uses_selection_and_the_framing_caveat_is_bold() {
-    // ST0.b: classic-only, delete with the classic shell
-    use ratatui::style::Modifier;
-    let (fake, mut p) = one_pending();
-    act(
-        &mut p,
-        &fake,
-        Action::Key(KeyChord::new(
-            Mods {
-                ctrl: true,
-                ..Mods::NONE
-            },
-            Key::End,
-        )),
-    );
-    type_text(&mut p, &fake, "&y=1");
-    let mut s = crate::testkit::classic_state(state_with(p, true));
-    let buf = styled(&mut s, 80, 24);
-    let theme = s.theme;
-    let Some(x) = column_of(&buf, 1, "Intercept") else {
-        panic!("no sub-tab");
-    };
-    let cell = &buf[(x, 1)];
-    assert_eq!(cell.fg, theme.selection_fg);
-    assert_eq!(cell.bg, theme.selection);
-    assert!(cell.modifier.contains(Modifier::BOLD));
-    // The edited marker is a warn `•`.
-    let Some(x) = column_of(&buf, 21, "•") else {
-        panic!("no edited marker");
-    };
-    assert_eq!(buf[(x, 21)].fg, theme.warn);
-    // The framing caveat in the border: warn, bold.
-    let Some(x) = column_of(&buf, 19, "! Content-Length") else {
-        panic!("no caveat");
-    };
-    assert_eq!(buf[(x, 19)].fg, theme.warn);
-    assert!(buf[(x, 19)].modifier.contains(Modifier::BOLD));
-
-    // 16 colours: bold and underline, no reverse (that is the active tool).
-    // The depth comes from the theme system (A6), not from the colour value.
-    let t = crate::theme::Theme::builtin(crate::theme::Variant::Dark, crate::theme::Depth::C16);
-    let style = t.active_subtab();
-    assert!(style
-        .add_modifier
-        .contains(Modifier::BOLD | Modifier::UNDERLINED));
-    assert!(!style.add_modifier.contains(Modifier::REVERSED));
-    assert_eq!(style.bg, None);
-}
-
 #[test]
 fn snapshot_framing_warning() {
-    // ST0.a: lens differs — the Held editor shows no Content-Length framing warning at 80 cells (QA-2749)
     let (fake, mut p) = one_pending();
     act(
         &mut p,
@@ -1545,17 +1460,23 @@ fn snapshot_framing_warning() {
         )),
     );
     type_text(&mut p, &fake, "&y=1");
-    let mut s = crate::testkit::classic_state(state_with(p, true));
-    let (screen, _) = draw(&mut s, 80, 24);
-    // The warning names the fix key before the consequence (C5). QA-196:
-    // the position drops its byte counts first, so the whole warning —
-    // including the consequence — now fits at 80 columns.
+    let mut s = state_with(p, true);
+    // The warning names the fix key before the consequence (C5). Under the
+    // lens it is on the Held rule (QA-2749), whole at 120 columns.
+    let (wide, _) = draw(&mut s, 120, 24);
     assert!(
-        screen.contains("! Content-Length 12 ≠ body 16 · M-K fixes · connection will close"),
-        "{screen}"
+        wide.contains("! Content-Length 12 ≠ body 16 · M-K fixes · connection will close"),
+        "{wide}"
     );
-    assert!(screen.contains("M-K fix length"), "{screen}");
-    assert!(screen.contains("· edited"), "{screen}");
+    let (screen, _) = draw(&mut s, 80, 24);
+    let rule = screen
+        .lines()
+        .find(|l| l.contains("· edited"))
+        .unwrap_or_default();
+    assert!(rule.contains("! Content-Length 12 ≠ body 16"), "{screen}");
+    // QA-2750: the held request's way on stays on the status line.
+    let last = screen.lines().last().unwrap_or_default();
+    assert!(last.contains("^F forward · ^D drop"), "{screen}");
     insta::assert_snapshot!("intercept_framing_warning_80x24", screen);
 }
 
@@ -1651,13 +1572,16 @@ fn hints_follow_state() {
 
 #[test]
 fn snapshot_60x16_shows_forward_in_the_status_bar() {
-    // ST0.a: lens differs — at 80 and 60 cells the Held status line drops `^F forward · ^D drop` (QA-2750)
     let (_, p) = one_pending();
-    let mut s = crate::testkit::classic_state(state_with(p, true));
+    let mut s = state_with(p, true);
     let (screen, hits) = draw(&mut s, 60, 16);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     // Rule 5: the pane name went before the first tool hint did.
-    assert!(last.contains("^F forward"), "{last}");
+    // QA-2761 (U8): below 64 cells the held keys read `^F fwd · ^D drop`
+    // and outrank `^G go to` (3 cells short beside it; Go to stays in the
+    // menus and help).
+    assert!(last.contains("^F fwd · ^D drop"), "{last}");
+    assert!(!last.contains("^G go to"), "{last}");
     assert!(!last.contains("› Intercept"), "{last}");
     // Rule 4: two blank cells before the first hint.
     assert!(last.contains("1 pending  "), "{last}");
@@ -1678,14 +1602,20 @@ fn snapshot_60x16_shows_forward_in_the_status_bar() {
     // At 80 columns the pane name gives way to `^D drop` (shell spec
     // section 4, rule 5, A6 review); with room for both it stays.
     let (_, p) = one_pending();
-    let mut s = crate::testkit::classic_state(state_with(p, true));
+    let mut s = state_with(p, true);
     let (screen, _) = draw(&mut s, 80, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     assert!(!last.contains("› Intercept"), "{last}");
     assert!(last.contains("^F forward · ^D drop"), "{last}");
+    // The lens left segment names the lens (`Held`), not `Proxy ›
+    // Intercept`; with room the held request's keys still lead.
     let (screen, _) = draw(&mut s, 200, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
-    assert!(last.contains("Proxy › Intercept"), "{last}");
+    assert!(last.starts_with(" Held"), "{last}");
+    assert!(
+        last.contains("^F forward") && last.contains("^D drop"),
+        "{last}"
+    );
 }
 
 #[test]
@@ -1737,23 +1667,6 @@ fn the_info_line_names_the_real_target_when_it_differs() {
     // Same place: no note (host case and default port do not count).
     let same = summary(2, InterceptKind::Request, &msg, "http://EXAMPLE.com:80/a");
     assert_eq!(super::intercept::target_note(&same), None);
-}
-
-#[test]
-fn clicking_the_strip_switches_views() {
-    // ST0.b: classic-only, delete with the classic shell
-    let (_fake, p) = one_pending();
-    let mut s = crate::testkit::classic_state(state_with(p, true));
-    let (_, hits) = draw(&mut s, 80, 24);
-    let history = HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ShowHistory)));
-    assert!(find(&hits, 80, 24, &history).is_some());
-    s.apply(Action::Intercept(InterceptCmd::ShowHistory));
-    assert_eq!(
-        s.tools[ToolId::Proxy.index()].focused_title(),
-        "HTTP history"
-    );
-    let (screen, _) = draw(&mut s, 80, 24);
-    assert!(screen.contains(" Intercept 1 "), "badge: {screen}");
 }
 
 #[test]

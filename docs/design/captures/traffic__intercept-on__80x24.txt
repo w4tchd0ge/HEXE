@@ -21,4 +21,4 @@
     2 GET    /static/app.js                           200  3784 ████ js   29 ms
     1 GET    /                                        200   481 ▌    html 16 ms
 
- 10/19 │ Intercept on · 2 pending          · ^G go to · ^P palette · Space menu
+ 10/19 │ Intercept on · 2 pending          Enter open · ^P palette · Space menu

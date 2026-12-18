@@ -74,25 +74,24 @@ impl Spawn {
             config: "[proxy]\nlisten = \"127.0.0.1:0\"\n".to_owned(),
             startup: "last",
             walkthrough_seen: true,
-            // Lens, written out so an existing-user note never shows
-            // (`default_shell` leaves the key out).
+            // Lens, written out (`default_shell` leaves the key out).
             shell: Some("lens"),
         }
     }
 
     /// Leaves `[ui] shell` out of `config.toml`, so hexe draws its default
-    /// shell (lens since U7) and an existing user is told once.
+    /// shell (lens).
     #[allow(dead_code)] // only the default-shell tests want it
     pub fn default_shell(mut self) -> Self {
         self.shell = None;
         self
     }
 
-    /// Writes `[ui] shell = "classic"`. ST0.b: classic-only, delete with
-    /// the classic shell.
-    #[allow(dead_code)] // only the classic tab-bar hover test wants it
-    pub fn classic(mut self) -> Self {
-        self.shell = Some("classic");
+    /// Writes `[ui] shell = "<value>"` (ST0: an old config naming the
+    /// removed `classic` shell).
+    #[allow(dead_code)] // only the default-shell tests want it
+    pub fn shell_value(mut self, value: &'static str) -> Self {
+        self.shell = Some(value);
         self
     }
 

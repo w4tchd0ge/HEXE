@@ -9,22 +9,23 @@
 //! decoding and is reported in [`DecodedBody::remaining`].
 //!
 //! The result is a derived view: the message's raw bytes stay authoritative
-//! and are never touched. Every layer streams through its decoder into a
-//! buffer bounded by **one shared output budget** ([`DecodeLimits`]): the
-//! de-chunked data and every decoded layer count against it, so nested
-//! codings cannot multiply the cap. Hitting the budget yields a valid prefix
-//! and [`DecodeStatus::Truncated`]; a corrupt stream yields whatever decoded
-//! before the error and [`DecodeStatus::Failed`]. A layer that decodes
-//! nothing at all (e.g. `Content-Encoding: gzip` over plain text) is not
-//! applied: its input is returned with that coding left in `remaining`.
+//! and are never touched. Every stage (the de-chunked data, then each
+//! decoded layer) streams into a buffer bounded by **its own output cap**
+//! ([`DecodeLimits`]), so "cut at the cap" means what it says: a 40 MiB
+//! chunked gzip body under a 64 MiB cap decodes whole (playtest E6/E7 QA;
+//! the earlier shared budget counted the de-chunked bytes too). Hitting the
+//! cap yields a valid prefix and [`DecodeStatus::Truncated`]; a corrupt
+//! stream yields whatever decoded before the error and
+//! [`DecodeStatus::Failed`]. A layer that decodes nothing at all (e.g.
+//! `Content-Encoding: gzip` over plain text) is not applied: its input is
+//! returned with that coding left in `remaining`.
 //!
-//! Because the budget is cumulative, the bytes all layers produce together —
-//! and so the total decoding work, however many codings the header stacks —
-//! are bounded by the cap. Peak memory is the raw message plus at most the
-//! cap (a layer's input and output together never exceed it) plus decoder
-//! state (≤ 16 MiB Brotli window, ≤ [`ZSTD_MAX_WINDOW`]). The flip side: a
-//! chunked or nested body is cut a little before the cap (its earlier
-//! layers count too).
+//! Nested codings cannot multiply the work without bound: at most
+//! [`MAX_CODING_LAYERS`] content-codings are undone (more is
+//! [`BodyDecodeError::TooManyLayers`]), so the total output is at most
+//! `(MAX_CODING_LAYERS + 1) × cap`. Peak memory is the raw message plus
+//! twice the cap (one stage's input and output) plus decoder state
+//! (≤ 16 MiB Brotli window, ≤ [`ZSTD_MAX_WINDOW`]).
 //!
 //! Work is linear in input plus capped output; gzip members and zstd frames
 //! are limited to [`MAX_MEMBERS`] so floods of empty ones cannot burn CPU.
@@ -34,6 +35,7 @@
 //! or panics on hostile input.
 
 pub mod chunked;
+mod view;
 
 use std::borrow::Cow;
 use std::fmt;
@@ -48,12 +50,14 @@ use super::message::HttpMessage;
 use super::span::Span;
 use crate::transmuter::MAX_DECOMPRESSED_LEN;
 
+pub use view::{decoded_view, DecodedView, DEFAULT_VIEW_LIMIT};
+
 pub use chunked::{
     chunk_data_spans, dechunk, ChunkedError, ChunkedInfo, Dechunked, Leniency, LeniencyKind,
     Trailer,
 };
 
-/// Default total output budget for one decoded body (same as the Transmuter's
+/// Default output cap for each stage of one decoded body (same as the Transmuter's
 /// [`MAX_DECOMPRESSED_LEN`], 64 MiB).
 pub const DEFAULT_MAX_DECODED_LEN: u64 = MAX_DECOMPRESSED_LEN;
 
@@ -67,14 +71,18 @@ pub const ZSTD_MAX_WINDOW: u64 = 8 * 1024 * 1024;
 /// would burn seconds of CPU without producing output (QA R1).
 pub const MAX_MEMBERS: usize = 1024;
 
+/// Most content-codings one body may stack and still be decoded (real
+/// servers send one, rarely two; each layer may produce up to the cap).
+pub const MAX_CODING_LAYERS: usize = 4;
+
 /// Read buffer for streaming decoders.
 const READ_CHUNK: usize = 64 * 1024;
 
 /// Bounds for [`decode_body`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DecodeLimits {
-    /// Total bytes all layers together may produce (de-chunked data
-    /// included). Output beyond it is cut and the status is `Truncated`.
+    /// Bytes each stage (the de-chunked data, each decoded layer) may
+    /// produce. Output beyond it is cut and the status is `Truncated`.
     pub max_output: u64,
 }
 
@@ -131,6 +139,12 @@ pub enum BodyDecodeError {
         step: DecodeStep,
         /// The decoder's message.
         detail: String,
+    },
+    /// More content-codings are stacked than are undone.
+    #[error("more than {limit} content-codings are stacked")]
+    TooManyLayers {
+        /// [`MAX_CODING_LAYERS`].
+        limit: usize,
     },
 }
 
@@ -221,7 +235,7 @@ pub fn decode_parts(
         limit: limits.max_output,
     };
     let mut cur: Cow<'_, [u8]> = Cow::Borrowed(raw);
-    let mut budget = cap;
+    let mut layers = 0usize;
 
     if chunked {
         let dc = dechunk(buf, body, cap);
@@ -235,7 +249,6 @@ pub fn decode_parts(
             out.bytes = raw.get(..cap.min(raw.len())).unwrap_or_default().to_vec();
             return out;
         }
-        budget = cap.saturating_sub(dc.data.len());
         out.steps.push(DecodeStep::Dechunk);
         out.chunked = Some(dc.info);
         cur = Cow::Owned(dc.data);
@@ -249,7 +262,16 @@ pub fn decode_parts(
             }
             break;
         }
-        let Some((step, decoded, outcome)) = run_layer(&coding, &cur, budget) else {
+        if layers == MAX_CODING_LAYERS {
+            if out.is_complete() {
+                out.status = DecodeStatus::Failed(BodyDecodeError::TooManyLayers {
+                    limit: MAX_CODING_LAYERS,
+                });
+            }
+            break;
+        }
+        layers += 1;
+        let Some((step, decoded, outcome)) = run_layer(&coding, &cur, cap) else {
             if out.is_complete() {
                 out.status = DecodeStatus::Unsupported(coding);
             }
@@ -274,7 +296,6 @@ pub fn decode_parts(
         if decoded.is_empty() && !done {
             break;
         }
-        budget = budget.saturating_sub(decoded.len());
         out.steps.push(step);
         out.remaining.pop();
         cur = Cow::Owned(decoded);

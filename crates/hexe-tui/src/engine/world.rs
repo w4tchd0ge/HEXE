@@ -930,6 +930,14 @@ struct Task {
     notifier: Notifier,
     /// Told every settled change log (EG6: the plugins' graph systems).
     tap: Option<SettledTap>,
+    /// What the user removed from the Map (playtest J1): history rows these
+    /// rules hide are not folded in, so the Graph view and the world-backed
+    /// cards leave them out as the site map does. Read with every asset
+    /// sync (a removal or its undo is an asset event).
+    removed: Arc<hexe_core::assets::RemovedSet>,
+    /// The store's [`hexe_core::assets::AssetStore::removed_version`]
+    /// `removed` was read at (0: never read).
+    removed_version: u64,
 }
 
 /// The task's write path as the scheduler sees it: systems read under the
@@ -1208,6 +1216,8 @@ impl Task {
             canary_read_faults: 0,
             notifier: Notifier::default(),
             tap: None,
+            removed: Arc::default(),
+            removed_version: 0,
         }
     }
 
@@ -1742,6 +1752,16 @@ impl Task {
             self.rx.recycle(msg);
             return;
         }
+        // Playtest J1: a row removed from the Map stays out of the world
+        // (a live row is newer than every rule's cut, so this is the rare
+        // late row of an older request).
+        if self
+            .removed
+            .hides_request(msg.host(), msg.port, msg.request(), msg.id.0)
+        {
+            self.rx.recycle(msg);
+            return;
+        }
         let source = msg.source.as_db();
         let commands = self.scheduler().ingest(&msg.ingest(&source));
         self.apply(commands);
@@ -1763,6 +1783,13 @@ impl Task {
             }
             if row.pending {
                 pending.push(row.id.0);
+                continue;
+            }
+            // Playtest J1: removed from the Map (it stays in history).
+            if self
+                .removed
+                .hides_request(&row.host, row.port, &row.request, row.id.0)
+            {
                 continue;
             }
             // The same cuts the observer makes of a live row.
@@ -1890,6 +1917,31 @@ impl Task {
                 return;
             }
         };
+        // Playtest J1: the Map's removal rules. Rows folded in under other
+        // rules than these are thrown away with the world: the rebuild
+        // reads history again through the new rules (a removal hides
+        // rows, its undo lets them back).
+        // Read only when the rules moved (QA: not the whole rule set on
+        // every sync).
+        let version = assets.removed_version();
+        let removed_moved = if version == self.removed_version {
+            false
+        } else {
+            match assets.removed_set().await {
+                Ok(set) => {
+                    self.removed_version = version;
+                    let moved = set != *self.removed;
+                    if moved {
+                        self.removed = Arc::new(set);
+                    }
+                    moved && !self.covered.is_empty()
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "entity graph: Map removal rules not read");
+                    false
+                }
+            }
+        };
         let shared = Arc::clone(&self.shared);
         let stop = self.stop.clone();
         // The job writes for this task (see the module doc), through the
@@ -1927,6 +1979,7 @@ impl Task {
         match job.await {
             // Asset data went away (keys only grow): start over.
             Ok(AssetSync::Rebuild) => self.rebuild(),
+            Ok(AssetSync::Applied { .. } | AssetSync::Stopped) if removed_moved => self.rebuild(),
             Ok(AssetSync::Applied { .. } | AssetSync::Stopped) => {}
             Err(e) => {
                 // The job panicked or the runtime is going away. Whatever it

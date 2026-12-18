@@ -26,8 +26,8 @@ expression: app.styled_at(depth)
     · 17-81 border
   Bench          │                                                              │                              No request selected
     · 2-81 border | 111-130 border b
-  Recast       0 │                                                              │                          Select one in HTTP history
-    · 2-133 border
+  Recast       0 │                                                              │                             Select one in Traffic
+    · 2-131 border
   Ritual       0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓cast · Alt+I Ritual
     · 2-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 115-121 border | 122-127 border b | 128-134 border
   Scanner      0 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
@@ -70,8 +70,8 @@ expression: app.styled_at(depth)
     · 17-81 border
                  │                                                              │                             No response selected
     · 17-81 border | 110-130 border b
-                 │                                                              │                          Select one in HTTP history
-    · 17-133 border
+                 │                                                              │                             Select one in Traffic
+    · 17-131 border
                  │                                                              │
     · 17-81 border
   Apprentice   0 │                                                              │

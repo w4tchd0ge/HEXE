@@ -207,6 +207,9 @@ impl Ended {
         self.latest = Some(s.id);
         if self.done + self.not_imported + self.failed + self.cancelled == 1 {
             match &s.import {
+                // F4: a service's ffuf run keeps its own count of the
+                // URLs it kept (QA-203).
+                Some(JobImport::Filed(_)) if s.urls.is_some() => end_toast(s),
                 Some(i) if s.state == JobState::Done => import_toast(s, i),
                 _ => end_toast(s),
             }

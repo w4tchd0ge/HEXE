@@ -62,8 +62,8 @@ A panel can be:
   thing that opened them; a user-sized dialog would have to remember a size
   for something shown once a week, and would make the tutorial's anchors
   unreliable.
-- one-row bars and strips: tab bar, context line, status line, Recast's
-  action bar, attempts strip and target bar, Proxy's filter bar and header,
+- one-row bars and strips: context line, status line, Recast's action
+  row, the Traffic list's column header,
   the Oracle payload bar, Settings' doc footer. They are controls or status,
   one row of fixed content; resizing one has no meaning and moving one
   would break the "same place in every tool" rule of the shell. The
@@ -135,10 +135,10 @@ thresholds are **fixed** (a user value would change which tools are usable
 at a given width, and the tutorial and snapshot tests assume them). The
 user layout works **inside** a level. See section 9.
 
-**Forms of a view.** Some views are laid out differently by shell or width
-and the stored tree is per **form**: `classic` (the plain key), `lens`, and
-`lens-narrow` (under 100 cells, the list-with-peek form). Views that look
-the same in both shells (Recast, Dashboard, Extensions) have one form.
+**Forms of a view.** Some views are laid out differently by width and
+the stored tree is per **form**: `lens` and `lens-narrow` (under 100
+cells, the list-with-peek form). Views that look the same at every width
+(Recast, Dashboard, Extensions) have one form.
 
 ---
 
@@ -198,8 +198,7 @@ drawn last frame (the tree, not the last frame, knows).
 
 ### 4.1 Grab
 
-A pane's **header rule** (lens: `─ Title · meta ─`; classic: the top border
-with its title) is its **handle**. The handle is the rule's text and its
+A pane's **header rule** (`─ Title · meta ─`) is its **handle**. The handle is the rule's text and its
 blank filler, **except** any control on it (switch items, chips, a deck's
 tab titles, a pane's `×`, the peek's `v`). Press then any motion starts a
 **move**; press and release without motion is the ordinary click (it focuses
@@ -388,16 +387,8 @@ absent from the screen without a visible tab for it.
 request and response); a gutter is hover-heavy (3.1). The context line,
 status line and rail frame are not touched.
 
-**Classic.** Panes have **rounded borders** and the top border is the
-handle; the gutter is the shared border line between two panes. Everything
-else is identical, and a view's `classic` and `lens` forms share a stored
-tree where the panes are the same (Recast, Dashboard, Extensions, Findings,
-Canary, Scry, Jobs, Settings…); forms are separate only where the lens
-arranges differently (Proxy and Logger history: the exchange column and the
-peek; Apprentice inbox).
-
-**Both.** Layout mode, actions, drop cues and persistence are the same in
-both, so the tutorial teaches one thing.
+(The classic shell's framed panes and its `classic` form of the stored
+tree went with it, ST0; an old `classic` tree in a file is ignored.)
 
 ---
 
@@ -429,7 +420,7 @@ both, so the tutorial teaches one thing.
 | rail ↔ list (≥150) | **yes**, rail width 12 to 30 cells (default 17, `RAIL`); drag the gutter, keys in the mode | the rail can dock on the **left or right** of the screen (swap with the panes area); its blocks (lens switcher, bench, Apprentice block) are **not** re-orderable here (the bench has its own order, `recast.md`) `[later]` | yes (`[layout.shell]`: `rail_width`, `rail_side`, `rail_hidden`) | the rail's hidden state is saved too (today session-only) |
 | request over response inside the exchange | yes, a gutter is drawn (today a hard-coded half) | swap, or turn to columns | yes | follows the turn like the opened exchange |
 | list ↔ peek (<100) | yes (a gutter is drawn; peek 3 to rows-5, list keeps 5, as today's limits) | swap (peek above list) | yes (`lens-narrow` form) | |
-| opened exchange request ↔ response | yes | swap, turn | yes (shared with classic) | |
+| opened exchange request ↔ response | yes | swap, turn | yes | |
 
 **Width levels and a user layout.** The level is chosen by the terminal
 width alone (100 and 150, fixed). Moving from 150 to 120 cells hides the
@@ -617,7 +608,7 @@ lens, `apprentice.md`): the one overlay that is a panel.
 
 | What | Why |
 |---|---|
-| One-row bars and strips (tab bar, context line, status line, Recast action bar / attempts strip / target bar, Proxy filter bar and header, Oracle payload bar, tip strip, Settings doc footer) | controls and status, not panes; same place in every tool |
+| One-row bars and strips (context line, status line, Recast action row, the Traffic list's column header, Oracle payload bar, tip strip, Settings doc footer) | controls and status, not panes; same place in every tool |
 | Settings' keymap capture panel (7 rows) | an inline editor that needs its rows; not a pane the user arranges |
 | Lens width thresholds 100 and 150 | a property of the terminal; tutorial and snapshots depend on them |
 | Transient overlays and the tutorial, tip and toast surfaces | `[assumed, user to confirm]` section 1 |
@@ -641,13 +632,11 @@ right-click menu, reset, and the mouse/keyboard parity of section 15.
 | Line | Panes (ids) | Resize | Move and dock | Notes |
 |---|---|---|---|---|
 | **Dashboard** | `tasks`, `events` | as today | swap; turn; deck | `PaneSet` path migrates unchanged |
-| **Proxy › History (classic)** | `history`, `request`, `response` | history↔detail gets a **turn** (axis no longer fixed); request↔response as today | swap any pair; drop request/response to the right of history (columns) or deck them; history can be a deck member | filter bar and header: **fixed rows** (13) |
 | **Proxy / Logger › lens, under 100** (`lens-narrow` form) | `list`, `peek` | a **gutter is drawn** between list and peek; peek 3 rows to rows minus list 5 | swap (peek above list); dock side by side only where both minimums fit | the peek's request/response parts become panes `peek_request`, `peek_response` of a deck-or-stack with their own ratio |
-| **Proxy / Logger › lens, from 100** (`lens` form) | `list`, `request`, `response` (the exchange column's request over response) | list↔exchange as today; request/response get a **gutter** (today a hard half) and the **turn** | swap list↔exchange; swap request/response; deck them; opened exchange: request↔response, shared with classic | the width ratio is the share beside the rail (section 9) |
+| **Proxy / Logger › lens, from 100** (`lens` form) | `list`, `request`, `response` (the exchange column's request over response) | list↔exchange as today; request/response get a **gutter** (today a hard half) and the **turn** | swap list↔exchange; swap request/response; deck them; opened exchange: request↔response | the width ratio is the share beside the rail (section 9) |
 | **Proxy › Intercept** | `message`, `queue` | gutter drawn; the content-sized `Length` becomes a ratio with the content as default | swap, turn, deck | hooks no longer return early off History (PL1) |
 | **Proxy › WebSockets** | `table`, `message` | gutter drawn (today literal 55/45) | swap, turn, deck | lens peek as above |
-| **Logger (classic)** | `log`, `request`, `response` | as today + log↔detail **turn** | as Proxy history | |
-| **Recast** | `request`, `response`, `cast_settings` | request↔response as today; Cast Settings under the response, **as a third column** (from 182 cells with the rail hidden or the width the code names; every width the model can fit) and as a **deck**: all get a gutter or tab drawn; the stray request↔response gutter in the three-column form is removed | Cast Settings may sit under, beside or as a tab of Response; request/response swap or turn | action bar, attempts strip, target bar: **fixed** |
+| **Recast** | `request`, `response`, `cast_settings` | request↔response as today; Cast Settings under the response, **as a third column** (from 182 cells with the rail hidden or the width the code names; every width the model can fit) and as a **deck**: all get a gutter or tab drawn; the stray request↔response gutter in the three-column form is removed | Cast Settings may sit under, beside or as a tab of Response; request/response swap or turn | action row: **fixed** |
 | **Ritual › Positions** | `template`, `positions` | gutter recorded (cheap win; `PaneSet` already drives it), grow/shrink, turn | swap, deck | saved to the right view (PL2) |
 | **Ritual › Results** | `table`, `request`, `response` | literal 50 becomes a ratio; request↔response too; the unused `Rows(50,25,25)` is dropped | swap, turn, deck | |
 | **Ritual › Payloads, Options** | one pane each | n/a | n/a (`One pane in this view`) | the PL4 line's "move/dock only" is satisfied by the honest state, section 1 |
@@ -674,7 +663,7 @@ right-click menu, reset, and the mouse/keyboard parity of section 15.
 |---|---|
 | **Rail** | width 12 to 30, side left or right, hide/show saved; blocks not re-orderable (later); section 9 |
 | **Lens width levels** | **fixed** thresholds 100/150; the list share inside is the user's |
-| **Tab bar, context line, status line, tip strip** | **fixed** rows (section 1) |
+| **Context line, status line, tip strip** | **fixed** rows (section 1) |
 | **Apprentice window / sheet** | movable and resizable, remembered; sheet height only (section 12) |
 | **Tutorial card, callout, tour box** | not panels; **fixed** by anchor `[assumed]` |
 | **Palette, project picker, help, onboarding** | not panels; centred and capped `[assumed]` |

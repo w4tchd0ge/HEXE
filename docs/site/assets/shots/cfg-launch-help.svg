@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 304" width="756" height="304" role="img" aria-label="cfg-launch-help">
+<title>cfg-launch-help</title>
+<rect width="756" height="304" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --help</text>
+<text x="9" y="52" textLength="189" lengthAdjust="spacingAndGlyphs">Usage: hexe [OPTIONS]</text>
+<text x="72" y="71" textLength="657" lengthAdjust="spacingAndGlyphs">hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]</text>
+<text x="9" y="109" textLength="81" lengthAdjust="spacingAndGlyphs">Commands:</text>
+<text x="27" y="128" textLength="54" lengthAdjust="spacingAndGlyphs">launch</text>
+<text x="198" y="128" textLength="486" lengthAdjust="spacingAndGlyphs">Open HEXE in its own terminal window with a HEXE-owned</text>
+<text x="198" y="147" textLength="504" lengthAdjust="spacingAndGlyphs">terminal config, so the terminal's shortcuts do not take</text>
+<text x="198" y="166" textLength="495" lengthAdjust="spacingAndGlyphs">Ctrl/Alt keys. Terminal: --term, else [launch] terminal</text>
+<text x="198" y="185" textLength="441" lengthAdjust="spacingAndGlyphs">in config.toml, else the first of kitty, ghostty,</text>
+<text x="198" y="204" textLength="468" lengthAdjust="spacingAndGlyphs">wezterm on PATH (ghostty on Linux only); none found:</text>
+<text x="198" y="223" textLength="504" lengthAdjust="spacingAndGlyphs">HEXE runs here. OPTIONS after -- go to the launched hexe</text>
+<text x="45" y="242" textLength="153" lengthAdjust="spacingAndGlyphs">--term &lt;TERMINAL&gt;</text>
+<text x="198" y="261" textLength="432" lengthAdjust="spacingAndGlyphs">The terminal to open (kitty, wezterm or ghostty)</text>
+<text x="45" y="280" textLength="135" lengthAdjust="spacingAndGlyphs">--no-user-style</text>
+<text x="198" y="280" textLength="450" lengthAdjust="spacingAndGlyphs">Leave your own terminal config (colours, font) out</text>
+</g>
+</svg>

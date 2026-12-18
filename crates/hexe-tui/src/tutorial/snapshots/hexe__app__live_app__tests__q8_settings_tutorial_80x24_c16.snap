@@ -1,52 +1,53 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
  Settings ▾ / filter…
     · 0-1 @surface r | 1-10 accent@surface br | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
-─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━ ↓ 19 more ━
     · 0-1 border | 2-10 text | 11-21 border | 21-22 border_focus | 23-33 accent b | 34-46 text_muted | 47-80 border_focus
-   Proxy            │ ▸ Help         • full  [tips]  off                 2 of 3
-    · 3-8 text | 20-21 border | 21-22 r | 22-24 accent br | 24-39 text r | 39-45 text_muted r | 45-53 text bur | 53-80 text_muted r
-   Scope            │
-    · 3-8 text | 20-21 border
-   Browser          │   Live tips ────────────────────────────────────────
-    · 3-10 text | 20-21 border | 24-33 text b | 34-74 border
-   Display          │   [ ] All tips
-    · 3-10 text | 20-21 border | 24-27 text | 28-36 text b
-   Mouse            │   [x] Select bytes: Cast Settings decodes …  shown 2 of 3
-    · 3-8 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Clipboard        │   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3
-    · 3-12 text | 20-21 border | 24-63 text | 67-79 text_muted
-   Render           │   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3
-    · 3-9 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Oracle           │   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3
-    · 3-9 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Apprentice       │   [x] Alt+Z toggles wrapping.                shown 0 of 3
-    · 3-13 text | 20-21 border | 24-51 text | 67-79 text_muted
-   Scanner          │   [x] Requests wait in Held until you forw…  shown 0 of 3
-    · 3-10 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Jobs             │   [ ] Paste a curl command into Recast.            hidden
-    · 3-7 text | 20-21 border | 24-61 text | 73-79 text_muted
-   Findings         │   [x] F1 lists the keys here.                shown 0 of 3
-    · 3-11 text | 20-21 border | 24-51 text | 67-79 text_muted
-   Target           │   [x] Tasks: thread view · memory: memory …  shown 0 of 3
-    · 3-9 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Wordlists        │   [x] ! probes the target · HEXE asks firs…  shown 0 of 3
-    · 3-12 text | 20-21 border | 24-65 text | 67-79 text_muted
-   Startup          │   [x] Flags are leads · Extensions: palett…  shown 0 of 3
-    · 3-10 text | 20-21 border | 24-65 text | 67-79 text_muted
- ▸   Tutorial    •1 │   [x] Variables fill in-scope hosts only, …  shown 0 of 3
-    · 1-2 accent b | 5-13 text | 17-19 text_muted | 20-21 border | 24-65 text | 67-79 text_muted
-   Logging          │   [x] palette › Reload this plugin reloads…  shown 0 of 3
-    · 3-10 text | 20-21 border | 24-65 text | 67-79 text_muted
+   Proxy           █│ ▸ Help         • full  [tips]  off                 2 of 3█
+    · 3-20 text | 20-21 border | 21-22 r | 22-24 accent br | 24-39 text r | 39-45 text_muted r | 45-53 text bur | 53-79 text_muted r | 79-80 text
+   Scope           █│                                                          █
+    · 3-20 text | 20-21 border | 79-80 text
+   Browser         █│   Live tips ────────────────────────────────────────     █
+    · 3-20 text | 20-21 border | 24-33 text b | 34-74 border | 79-80 text
+   Display         █│   [ ] All tips                                           █
+    · 3-20 text | 20-21 border | 24-27 text | 28-36 text b | 79-80 text
+   Mouse           █│   [x] Select bytes: Cast Settings decodes …  shown 2 of 3█
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 text
+   Clipboard       █│   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3█
+    · 3-20 text | 20-21 border | 24-63 text | 67-79 text_muted | 79-80 text
+   Render          █│   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3█
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 text
+   Oracle          █│   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3█
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 text
+   Apprentice      █│   [x] Alt+Z toggles wrapping.                shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-51 text | 67-79 text_muted | 79-80 border
+   Scanner         █│   [x] Requests wait in Held until you forw…  shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Jobs            █│   [ ] Paste a curl command into Recast.            hidden│
+    · 3-20 text | 20-21 border | 24-61 text | 73-79 text_muted | 79-80 border
+   Findings        █│   [x] F1 lists the keys here.                shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-51 text | 67-79 text_muted | 79-80 border
+   Target          █│   [x] Tasks: thread view · memory: memory …  shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Wordlists       █│   [x] ! probes the target · HEXE asks firs…  shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Startup         █│   [x] Flags are leads · Extensions: palett…  shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+ ▸   Tutorial    •1█│   [x] Variables fill in-scope hosts only, …  shown 0 of 3│
+    · 1-2 accent b | 5-13 text | 17-19 text_muted | 19-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Logging         █│   [x] palette › Reload this plugin reloads…  shown 0 of 3│
+    · 3-20 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
    Keymap           │ [tutorial] mode ──────────────────────────────────────────
     · 3-9 text | 20-21 border | 22-37 text_muted | 38-80 border
  ── read-only ──    │ How much help appears by itself
     · 1-21 border | 22-53 text
    Editors          │ Unset by default · set in config.toml:2 · [ Reset ]
     · 3-10 text | 20-21 border | 22-63 text_muted | 64-73 accent
- Settings │ Intercept off       Right next · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-10 accent@surface b | 10-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface
+ Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu
+    · 0-1 @surface | 1-10 accent@surface b | 10-31 text_muted@surface | 31-37 key@surface b | 37-42 text@surface | 42-44 border@surface | 44-49 key@surface b | 49-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 699
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┌ Proxy · [proxy] ─────────────────────────────────────────┐
-│ ▸ Proxy       •1 ││   Listen address        127.0.0.1:8080           ip:port │
-│   Scope          ││   Intercept on start    [ ] off                          │
-│   Browser        ││ ▸ Verify upstream TLS • [x] on                      asks │
-│   Display        ││   History hides         image, media, c…                 │
-│   Mouse          ││                                                          │
-│   Clipboa┏ Stop verifying upstream certificates? ━━━━━━━━━━━━━━━━━┓          │
-│   Render ┃                                                        ┃          │
-│   Oracle ┃  hexe then accepts any certificate from the servers    ┃          │
-│   Apprent┃  you test, which hides man-in-the-middle attacks on    ┃          │
-│   Scanner┃  you. Off is the default.                              ┃          │
-│   Jobs   ┃         Tab, Enter stop verifying · Esc cancels        ┃          │
-│   Finding┃                                                        ┃          │
-│   Target ┃            [ Stop verifying ]   [ Cancel ]             ┃          │
-│   Wordlis┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
-│   Startup        ││                                                          │
-│     Tutorial     ││                                                          │
-│   Logging        ││                                                          │
-│   Keymap         ││ [proxy] upstream_tls_verify ─────────────────────────────│
-│ ── read-only ──  ││ Verify the certificates of the servers you test          │
-│   Editors        ││ Default off · set in config.toml:2 · [ Reset to off ]    │
-└ ↓ 4 more ────────┘└──────────────────────────────────────────────────────────┘
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│─ Proxy · [proxy] ─────────────────────────────────────────
+ ▸ Proxy         •1█│   Listen address        127.0.0.1:8080            ip:port 
+   Scope           █│   Intercept on start    [ ] off                           
+   Browser         █│ ▸ Verify upstream TLS • [x] on                       asks 
+   Display         █│   History hides         image, media, cs…                 
+   Mouse   ┏ Stop verifying upstream certificates? ━━━━━━━━━━━━━━━━━┓           
+   Clipboar┃                                                        ┃           
+   Render  ┃  hexe then accepts any certificate from the servers    ┃           
+   Oracle  ┃  you test, which hides man-in-the-middle attacks on    ┃           
+   Apprenti┃  you. Off is the default.                              ┃           
+   Scanner ┃         Tab, Enter stop verifying · Esc cancels        ┃           
+   Jobs    ┃                                                        ┃           
+   Findings┃            [ Stop verifying ]   [ Cancel ]             ┃           
+   Target  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [proxy] upstream_tls_verify ──────────────────────────────
+ ── read-only ──    │ Verify the certificates of the servers you test           
+   Editors          │ Default off · set in config.toml:2 · [ Reset to off ]     
  Settings › Stop verifying upstream certificates? │ Intercept off

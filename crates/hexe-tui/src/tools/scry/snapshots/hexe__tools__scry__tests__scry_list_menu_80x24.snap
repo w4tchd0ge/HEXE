@@ -3,20 +3,20 @@ source: crates/hexe-tui/src/tools/scry/tests.rs
 assertion_line: 870
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Scry ▾                         ┃  Show in Traffic            not from Traffic ┃
-─ Item 1 · #1 ──────────────────┃  Send to Recast             not from Traffic ┃
- ▸ #1  1 B  a  a                ┃  Send to Ritual             not from Traffic ┃
-   #2  1 B  b  b                ┃  Create finding from this   not from Traffic ┃
-                                ┃  Add as evidence to…        not from Traffic ┃
-                                ┃──────────────────────────────────────────────┃
-                                ┃  Compare words                         Alt+W ┃
-                                ┃  Compare bytes                         Alt+B ┃
-  Compare: Words  Bytes    Text ┃  Swap item 1 and item 2                      ┃
-─ Item 1 diff ──────────────────┃──────────────────────────────────────────────┃
-                                ┃  Remove item                                 ┃
-                                ┃  Clear Scry                                  ┃
-                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ intercept off │ held 0 │ 0.0 ┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Scry ▾                       ┃  ↗ Show in Traffic            not from Traffic ┃
+─ Item 1 · #1 ────────────────┃  ↦ Send to Recast             not from Traffic ┃
+ ▸ #1  1 B  a  a              ┃  ↦ Send to Ritual             not from Traffic ┃
+   #2  1 B  b  b              ┃    Create finding from this   not from Traffic ┃
+                              ┃    Add as evidence to…        not from Traffic ┃
+                              ┃────────────────────────────────────────────────┃
+                              ┃    Compare words                         Alt+W ┃
+                              ┃    Compare bytes                         Alt+B ┃
+  Compare: Words  Bytes    Tex┃    Swap item 1 and item 2                      ┃
+─ Item 1 diff ────────────────┃────────────────────────────────────────────────┃
+                              ┃  − Remove item                                 ┃
+                              ┃  − Clear Scry                                  ┃
+                              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                         │                                       
                                         │                                       
             No comparison yet           │            No comparison yet          

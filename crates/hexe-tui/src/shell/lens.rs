@@ -6,7 +6,7 @@
 //! menu, palette titles such as `Go to Traffic`, help — reads from here, so a
 //! rename is one edit in [`LENSES`] / [`VIEWS`] plus the docs. Nothing is
 //! merged yet: a lens or view is a route to an existing [`ToolId`] and one of
-//! its existing actions, so the classic shell and every chord keep working.
+//! its existing actions, so every chord keeps working.
 //!
 //! Which tool a lens or a view opens, with which action and under which
 //! switcher label, is not written here: each tool's tab descriptor says it
@@ -337,7 +337,7 @@ impl LensView {
 
     /// The existing action that shows it (from any tool): a click on the
     /// view in the context line runs exactly this, so it is also the
-    /// palette row (`Go to Proxy HTTP history`, `Go to Logger (tool 9)`, …).
+    /// palette row (`Go to Proxy HTTP history`, `Go to Logger`, …).
     pub fn action(self) -> Action {
         self.def().place.action.clone()
     }

@@ -37,4 +37,4 @@
 
 
 
- Credentials │ Intercept off                 a add · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ Credentials │ Intercept off                 a add · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

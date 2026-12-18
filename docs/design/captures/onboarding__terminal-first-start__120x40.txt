@@ -9,7 +9,7 @@
                                                          │
                     ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
                     ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
-                    ┃ it isn't listed.                                                             ┃ry
+                    ┃ it isn't listed.                                                             ┃
                     ┃  kitty                                                                       ┃ual
                     ┃  WezTerm                                                                     ┃
                     ┃  Ghostty                                                                     ┃
@@ -28,7 +28,7 @@
                     ┃ This sets: nothing; every auto follows the environment                       ┃
                     ┃                                                                              ┃
                     ┃ [ Use this ]  [ Skip ]                                                       ┃
-                    ┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ry
+                    ┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                                          │
                                                          │
                                                          │

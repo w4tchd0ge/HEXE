@@ -1,29 +1,28 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l6.rs
-assertion_line: 809
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Map ▾ surface  scope  creds   / filter…      in scope hide:404 hide:static   0 
-━ ▸ Site map ━━━━━━━━━━━━━━━━━━━│─ Contents ────────────────────────────────────
-    ▼ https://www.example      ◌│                                               
- ▸      admin                  ◌│                                               
-                                │                                               
-                                │       Not requested yet · found by ffuf       
-                                │    Send it to Recast from Services › URLs     
-                                │                                               
-                                │                                               
-                                │                                               
-                                │─ Request ─────────────────────────────────────
-                                │                                               
-                                │              No request selected              
-                                │            Select one in Contents             
-                                │                                               
-                                │                                               
-                                │─ Response ────────────────────────────────────
-                                │                                               
-                                │             No response selected              
-                                │            Select one in Contents             
-                                │                                               
-                                │                                               
- Site map │ Intercept off         / filter · ^G go to · ^P palette · Space menu
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
+   ▼ www.example  192.0.2.10                                                    
+       22 ssh  OpenSSH 9.7p1                                                    
+     ▼ 443 https  nginx 1.24.0 · not browsed · not in last scan                 
+▸        /admin  unseen                                                         
+   ▼ 192.0.2.20                                                                 
+       25 smtp  Postfix smtpd                                                   
+       53/udp domain                                                            
+   ▼ No Open Ports Identified  1 host                                           
+   ▶ internal.example                                                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

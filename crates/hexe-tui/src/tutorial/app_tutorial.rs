@@ -163,6 +163,16 @@ pub struct TutorialState {
     /// QA-2903: Traffic › `proxy` showed rows hidden by its hide list last
     /// time we looked (the `assets-hidden` tip is a rising edge).
     pub(super) assets_hidden: bool,
+    /// G2: the typed Edit command was open last time we looked (the
+    /// `edit-command` tip is a rising edge).
+    pub(super) edit_command: bool,
+    /// E9: Traffic › `proxy` was filtered by words alone last time we
+    /// looked (the `filter-terms` tip is a rising edge).
+    pub(super) plain_filter: bool,
+    /// E3: a Traffic peek was on screen after the last action.
+    pub(super) peek_open: bool,
+    /// E3: the `recast-layout` tip had its moment this session.
+    pub(super) recast_stacked: bool,
     /// An insertion dropdown listed a check row ending in `…` (SC5: the
     /// params tour shows once the menu is closed).
     pub(super) params_row_seen: bool,
@@ -253,6 +263,10 @@ impl Default for TutorialState {
             pair_issue: false,
             layered_reveal: false,
             assets_hidden: false,
+            edit_command: false,
+            plain_filter: false,
+            peek_open: false,
+            recast_stacked: false,
             params_row_seen: false,
             untagged_host: false,
             transmuter_chain: false,
@@ -1011,18 +1025,6 @@ impl AppState {
         }
     }
 
-    /// Writes the remembered state as it stands (off the UI thread), with
-    /// or without a tutorial runner: for what is not chapter progress (the
-    /// U7 shell note).
-    pub(crate) fn tutorial_state_write(&mut self) {
-        if self.tutorial.runner.is_some() {
-            self.tutorial_save();
-        } else if let Some(path) = self.tutorial.path.clone() {
-            let text = self.tutorial.progress.to_toml();
-            self.tutorial.writer.save(&path, text);
-        }
-    }
-
     /// Quit (QA-1867): a running tutorial's chapter is remembered, and the
     /// progress writer is ended; the shutdown joins the returned thread
     /// (bounded, off the UI loop) so the last write is not lost.
@@ -1181,11 +1183,7 @@ impl AppState {
         // against the user's scope.
         // (`Without sending` in that question runs the chapters that send
         // nothing here; the runner skips the others.)
-        if cmd == TutorialCmd::Start
-            && !self.in_example()
-            && !self.tutorial.here
-            && self.theme.shell.is_lens()
-        {
+        if cmd == TutorialCmd::Start && !self.in_example() && !self.tutorial.here {
             if matches!(self.overlay, Some(Overlay::Tutorial(_))) {
                 self.overlay = None;
             }
@@ -1317,15 +1315,8 @@ impl AppState {
     }
 
     /// `tutorial.start`: the map when there is progress, else chapter 1.
-    /// Works in every mode; under the classic shell it says why not.
+    /// Works in every mode.
     fn tutorial_start(&mut self) {
-        if !self.theme.shell.is_lens() {
-            self.toast(
-                "Tutorial: lens shell only · [ui] shell = \"lens\"",
-                ToastLevel::Info,
-            );
-            return;
-        }
         // UX-01-03: the tutorial never starts inside an opened exchange.
         self.pop_traffic_tops();
         let Some(r) = self.tutorial.runner.as_mut() else {

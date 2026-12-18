@@ -43,7 +43,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use hexe_core::assets::{Host, HostId, Proto, Service};
+use hexe_core::assets::{Host, HostId, Proto, Service, ServiceId};
 use hexe_core::findings::Severity;
 use hexe_core::scope::{Scope, ScopeStatus, UrlParts};
 use hexe_core::sitemap::{NodeId, NodeStats, Origin, ScopeMark, ScopeView, SiteMap};
@@ -158,11 +158,67 @@ pub enum RowKind {
         /// was built from ([`PathAt`] names the item in any map).
         node: NodeId,
     },
+    /// A host group's header (playtest H1).
+    Group(HostGroup),
     /// `… N more · filter to narrow` (`… more` when the flattened tree's
     /// cap stopped it, N unknown).
     More(u64),
     /// `Map full · showing the first 200 000 items`.
     Full,
+}
+
+/// The two host groups of an nmap picture (playtest H1): shown once a
+/// scanned host has no open port, so a sweep's silent hosts stop burying
+/// the ones worth a look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HostGroup {
+    /// Hosts with an open port (or that traffic reached).
+    Open,
+    /// Scanned hosts no open port was found on.
+    NoOpen,
+}
+
+impl HostGroup {
+    /// The header's words.
+    pub fn title(self) -> &'static str {
+        match self {
+            HostGroup::Open => "Open Ports Identified",
+            HostGroup::NoOpen => "No Open Ports Identified",
+        }
+    }
+
+    /// The header row's identity (no host has an empty key).
+    pub fn key(self) -> SKey {
+        SKey {
+            host: String::new(),
+            port: None,
+            path: Some(
+                match self {
+                    HostGroup::Open => "group:open",
+                    HostGroup::NoOpen => "group:no-open",
+                }
+                .to_owned(),
+            ),
+            method: None,
+        }
+    }
+
+    /// The group of host `h`: a scanned host none of whose services is
+    /// open (and that no traffic reached) has no open port. A host only a
+    /// job's results added (a subfinder name, playtest F4) was never
+    /// scanned, so it is not in that group.
+    pub fn of(h: &surface::SurfaceHost) -> Self {
+        let open = h.asset.is_none()
+            || !h.scanned
+            || h.services
+                .iter()
+                .any(|s| !s.origins.is_empty() || surface::state_has(&s.state, "open"));
+        if open {
+            HostGroup::Open
+        } else {
+            HostGroup::NoOpen
+        }
+    }
 }
 
 /// Where a path row is, read when the rows were built (the live map may
@@ -390,6 +446,11 @@ pub struct Built {
     seed_select: Option<SKey>,
     /// Expand-all: how many opened, whether a bound stopped it.
     pub expand_all: Option<(usize, bool)>,
+    /// The scanned services the filter shows, collapsed hosts included, in
+    /// tree order (ST0.d: what `Run action on matching services…` runs on).
+    shown: Vec<ServiceId>,
+    /// The filter it was built with.
+    filter: TreeFilter,
     /// How long the build took.
     pub cost: Duration,
     /// It ran at least once (a default picture is "nothing built yet").
@@ -468,6 +529,8 @@ impl SurfaceJob {
             index,
             badges,
             hidden: out.hidden,
+            shown: out.shown,
+            filter: filter.clone(),
             req_w: surface::req_width(out.max_total),
             rows: out.rows,
             sets: Some((Arc::new(exp), Arc::new(col))),
@@ -875,9 +938,21 @@ impl Surface {
         self.error.as_deref()
     }
 
+    /// The scanned services the Map's filter shows, collapsed hosts
+    /// included, in tree order (ST0.d); `None` until the picture on screen
+    /// was built with `filter` (a newer filter's build is on its way).
+    pub fn shown_services(&self, filter: &TreeFilter) -> Option<&[ServiceId]> {
+        (self.built.built && self.built.filter == *filter).then_some(self.built.shown.as_slice())
+    }
+
     /// The tree has been built once.
     pub fn loaded(&self) -> bool {
         self.built.built
+    }
+
+    /// Never built, and no build is in flight or due: the first show asks.
+    pub fn unasked(&self) -> bool {
+        !self.built.built && self.job.is_none() && self.due.is_none()
     }
 
     /// A build has run longer than [`SLOW_AFTER`] (`updating…`).
@@ -1410,6 +1485,30 @@ impl Surface {
         rebuild
     }
 
+    /// [`Self::reveal`] for a path row below folders: every folder above
+    /// it opens too. True: the rows must be built again.
+    pub fn reveal_deep(&mut self, key: SKey) -> bool {
+        if self.built.index.contains_key(&key) {
+            return self.reveal(key);
+        }
+        if let (Some(port), Some(path)) = (key.port, key.path.clone()) {
+            let mut at = 0;
+            while let Some(i) = path.get(at + 1..).and_then(|r| r.find('/')) {
+                let end = at + 1 + i;
+                let folder = SKey {
+                    host: key.host.clone(),
+                    port: Some(port),
+                    path: path.get(..end).map(str::to_owned),
+                    method: None,
+                };
+                self.set_expanded(&folder, true);
+                at = end;
+            }
+        }
+        self.reveal(key);
+        true
+    }
+
     /// The requests and the worst finding of each service of host `hi`, as
     /// the tree counts them (the card never recounts, `map.md` §7.4).
     pub fn service_counts(
@@ -1515,7 +1614,7 @@ fn host_mark(
 }
 
 /// The escaped text of an untrusted label, cut to [`MAX_LABEL_CHARS`].
-fn clean(s: &str) -> String {
+pub(super) fn clean(s: &str) -> String {
     let short: String = s.chars().take(MAX_LABEL_CHARS).collect();
     columns::clean(&short)
 }
@@ -1664,6 +1763,7 @@ struct Out {
     rows: Vec<Row>,
     hidden: usize,
     max_total: u64,
+    shown: Vec<ServiceId>,
 }
 
 /// Builds the rows of one build.
@@ -1686,6 +1786,8 @@ struct Builder<'a> {
     /// Per map node: a match below it.
     below: Option<Vec<bool>>,
     full: bool,
+    /// The scanned services the filter shows (ST0.d).
+    shown: Vec<ServiceId>,
 }
 
 impl<'a> Builder<'a> {
@@ -1713,6 +1815,7 @@ impl<'a> Builder<'a> {
             hit: None,
             below: None,
             full: false,
+            shown: Vec::new(),
         }
     }
 
@@ -1805,21 +1908,69 @@ impl<'a> Builder<'a> {
         let mut hidden = 0usize;
         let mut max_total = 0u64;
         let j = self.j;
-        for (hi, h) in j.tree.hosts.iter().enumerate() {
-            if hi.is_multiple_of(CANCEL_EVERY) && self.cancel.is_cancelled() {
-                return None;
+        // Playtest H1: two groups once a scanned host has no open port and
+        // another host has one (else the list is as it always was: no
+        // header for one group).
+        let in_group = |g: HostGroup| j.tree.hosts.iter().any(|h| HostGroup::of(h) == g);
+        let grouped = in_group(HostGroup::NoOpen) && in_group(HostGroup::Open);
+        let passes: &[Option<HostGroup>] = if grouped {
+            &[Some(HostGroup::Open), Some(HostGroup::NoOpen)]
+        } else {
+            &[None]
+        };
+        for group in passes {
+            // The header: open ports shown unless collapsed, the silent
+            // hosts collapsed unless opened; a text filter opens both.
+            let head = group.map(|g| {
+                let key = g.key();
+                let open = self.open(&key, g == HostGroup::Open || self.texting());
+                let at = self.rows.len();
+                let mut row = cap_row(RowKind::Group(g));
+                row.key = Some(key);
+                row.label = g.title().to_owned();
+                row.host = true;
+                self.rows.push(row);
+                (at, open)
+            });
+            let mut shown = 0usize;
+            for (hi, h) in j.tree.hosts.iter().enumerate() {
+                if hi.is_multiple_of(CANCEL_EVERY) && self.cancel.is_cancelled() {
+                    return None;
+                }
+                if group.is_some_and(|g| g != HostGroup::of(h)) {
+                    continue;
+                }
+                let (total, counts) = host_total(h, self.inp.map);
+                max_total = max_total.max(total);
+                if self.rows.len() >= MAX_ROWS {
+                    self.full = true;
+                    // Not drawn, but a batch still runs on what it shows.
+                    self.note_shown(hi, h);
+                    continue;
+                }
+                let before = self.rows.len();
+                if self.host(hi, h, total, counts) {
+                    shown += 1;
+                    // A collapsed group counts its hosts and draws none.
+                    if head.is_some_and(|(_, open)| !open) {
+                        self.rows.truncate(before);
+                    }
+                } else {
+                    hidden += 1;
+                }
+                if self.cancelled {
+                    return None;
+                }
             }
-            let (total, counts) = host_total(h, self.inp.map);
-            max_total = max_total.max(total);
-            if self.rows.len() >= MAX_ROWS {
-                self.full = true;
-                continue;
-            }
-            if !self.host(hi, h, total, counts) {
-                hidden += 1;
-            }
-            if self.cancelled {
-                return None;
+            if let Some((at, open)) = head {
+                if shown == 0 {
+                    // Nothing of this group passes the filter: no header.
+                    self.rows.truncate(at);
+                } else if let Some(r) = self.rows.get_mut(at) {
+                    r.has_children = true;
+                    r.expanded = open;
+                    r.detail = format!("{shown} host{}", if shown == 1 { "" } else { "s" });
+                }
             }
         }
         if self.full {
@@ -1832,35 +1983,19 @@ impl<'a> Builder<'a> {
             rows: self.rows,
             hidden,
             max_total,
+            shown: self.shown,
         })
     }
 
     /// Pushes host `hi` and what is shown below it; false if the filter
     /// hid it.
     fn host(&mut self, hi: usize, h: &surface::SurfaceHost, total: u64, counts: [u32; 6]) -> bool {
-        let inp = self.inp;
-        let mark = if self.marks {
-            match self.j.host_marks.get(hi) {
-                Some(m) => *m,
-                None => host_mark(h, &self.j.asset_at, inp),
-            }
-        } else {
-            Mark::Out
-        };
-        let mark = if mark == Mark::Out && self.any_below_in(h) {
-            Mark::Partial
-        } else {
-            mark
-        };
-        if inp.filter.in_scope && self.marks && mark == Mark::Out {
+        let mark = self.host_mark_of(hi, h);
+        if self.inp.filter.in_scope && self.marks && mark == Mark::Out {
             return false;
         }
         let key = host_key(h);
-        // The haystack only while a text filter is on (one allocation a
-        // host per rebuild otherwise).
-        let host_hit = self.names.is_empty()
-            && !self.plain_words.is_empty()
-            && all_in(&host_haystack(h), &self.plain_words);
+        let host_hit = self.host_hit(h);
         let at = self.rows.len();
         let label = clean(&h.label);
         let sev_key = SevKey {
@@ -1897,23 +2032,15 @@ impl<'a> Builder<'a> {
             at: None,
         });
         let texting = self.texting();
-        // Services shown below (with the filter: those that match, or all of
-        // them under a matching host).
-        let mut any = false;
-        let mut auto = false;
-        let mut kids: Vec<(usize, bool)> = Vec::new();
-        for (si, s) in h.services.iter().enumerate() {
-            let (show, auto_open) = self.service_shown(h, s, host_hit);
-            if show {
-                any = true;
-                auto |= auto_open || (texting && !host_hit);
-                kids.push((si, auto_open));
-            }
-        }
-        if texting && !host_hit && !any {
+        let (kids, auto) = self.kids(h, host_hit);
+        if texting && !host_hit && kids.is_empty() {
             self.rows.truncate(at);
             return false;
         }
+        self.shown.extend(
+            kids.iter()
+                .filter_map(|(si, _)| h.services.get(*si).and_then(|s| s.asset)),
+        );
         let open = self.open(&key, texting && auto);
         let expanded = !kids.is_empty() && open;
         let detail = host_detail(h, expanded);
@@ -1943,6 +2070,63 @@ impl<'a> Builder<'a> {
             }
         }
         true
+    }
+
+    /// Host `hi`'s scope mark (the tools' reading; `○` for one with
+    /// something in scope below it).
+    fn host_mark_of(&self, hi: usize, h: &surface::SurfaceHost) -> Mark {
+        let mark = if self.marks {
+            match self.j.host_marks.get(hi) {
+                Some(m) => *m,
+                None => host_mark(h, &self.j.asset_at, self.inp),
+            }
+        } else {
+            Mark::Out
+        };
+        if mark == Mark::Out && self.any_below_in(h) {
+            Mark::Partial
+        } else {
+            mark
+        }
+    }
+
+    /// True when the text filter matches the host itself (the haystack
+    /// only while a text filter is on: one allocation a host per rebuild
+    /// otherwise).
+    fn host_hit(&self, h: &surface::SurfaceHost) -> bool {
+        self.names.is_empty()
+            && !self.plain_words.is_empty()
+            && all_in(&host_haystack(h), &self.plain_words)
+    }
+
+    /// The services shown below `h` (with the filter: those that match,
+    /// or all of them under a matching host), each with whether the
+    /// filter opens it, and whether the filter opens the host.
+    fn kids(&self, h: &surface::SurfaceHost, host_hit: bool) -> (Vec<(usize, bool)>, bool) {
+        let texting = self.texting();
+        let mut auto = false;
+        let mut kids: Vec<(usize, bool)> = Vec::new();
+        for (si, s) in h.services.iter().enumerate() {
+            let (show, auto_open) = self.service_shown(h, s, host_hit);
+            if show {
+                auto |= auto_open || (texting && !host_hit);
+                kids.push((si, auto_open));
+            }
+        }
+        (kids, auto)
+    }
+
+    /// Records the scanned services host `hi` shows without drawing it
+    /// (past the row cap).
+    fn note_shown(&mut self, hi: usize, h: &surface::SurfaceHost) {
+        if self.inp.filter.in_scope && self.marks && self.host_mark_of(hi, h) == Mark::Out {
+            return;
+        }
+        let (kids, _) = self.kids(h, self.host_hit(h));
+        self.shown.extend(
+            kids.iter()
+                .filter_map(|(si, _)| h.services.get(*si).and_then(|s| s.asset)),
+        );
     }
 
     /// True when a service or path below `h` is in scope.

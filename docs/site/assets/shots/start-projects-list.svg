@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 133" width="900" height="133" role="img" aria-label="start-projects-list">
+<title>start-projects-list</title>
+<rect width="900" height="133" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="180" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --list-projects</text>
+<text x="9" y="52" textLength="369" lengthAdjust="spacingAndGlyphs">Projects in ~/.local/state/hexe/projects:</text>
+<text x="9" y="71" textLength="99" lengthAdjust="spacingAndGlyphs">* acme-test</text>
+<text x="126" y="71" textLength="252" lengthAdjust="spacingAndGlyphs">created 2026-12-13T17:58:25Z</text>
+<text x="396" y="71" textLength="351" lengthAdjust="spacingAndGlyphs">id 073130ca-33c9-405f-b7d4-304073295233</text>
+<text x="9" y="109" textLength="369" lengthAdjust="spacingAndGlyphs">Open one with: hexe --project &lt;name|path&gt;</text>
+</g>
+</svg>

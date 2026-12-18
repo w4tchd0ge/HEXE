@@ -170,8 +170,7 @@ Mark rows (`shell.md` L22) apply to parent rows; Scry marks use the latest occur
 
 ## 9. Layout
 
-- **80×24 (classic):** tasks │ issues beside each other need 80 columns; the existing
-  stack-below rule applies. Issues columns: `sev conf src ×N check target`, point shed;
+- **Issues columns:** `sev conf src ×N check target`, point shed;
   the chip is the one-letter `A`/`P` below 70 inner columns (still with a legend word
   in the pane title: `source: all`), never absent.
 - **Lens (< 100 / 100–149 / ≥ 150):** the Issues list is the list column of `Jobs › scans`

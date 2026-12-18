@@ -1577,6 +1577,14 @@ impl AppState {
             }
             Action::PageDown => self.apprentice_scroll(&mut win, i32::from(PAGE)),
             Action::PageUp => self.apprentice_scroll(&mut win, -i32::from(PAGE)),
+            // A3: the exchange's scroll bar shows the rows from `offset`.
+            Action::ScrollTo { offset, .. } => {
+                let max = self
+                    .screen
+                    .map_or(0, |area| apprentice::scroll_max(self, &win, area));
+                win.scroll = u16::try_from(*offset).unwrap_or(u16::MAX).min(max);
+                win.held = win.scroll < max;
+            }
             Action::Scroll { at, dir } if at.target == Some(HitTarget::Overlay) => match dir {
                 ScrollDir::Down => self.apprentice_scroll(&mut win, 1),
                 ScrollDir::Up => self.apprentice_scroll(&mut win, -1),

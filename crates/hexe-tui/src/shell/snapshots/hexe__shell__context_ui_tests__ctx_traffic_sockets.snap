@@ -1,17 +1,17 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
-assertion_line: 83
+assertion_line: 94
 expression: at_every_size(&mut a)
 ---
 80x24:
  Traffic ▾ all  proxy  sockets   / filter…       both ways all types edited hex 
- Traffic │ Intercept off        Enter open · ^G go to · ^P palette · Space menu 
+ Traffic │ Intercept off          / filter · ^G go to · ^P palette · Space menu 
 120x40:
  Traffic ▾ all  proxy  sockets   / filter…                                               both ways all types edited hex 
- WebSockets history │ Intercept off       Enter open · F8 mode · v peek · / filter · ^G go to · ^P palette · Space menu 
+ WebSockets history │ Intercept off                / filter · t direction · m type · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ all  proxy  sockets   / filter…                                                                                                                       both ways all types edited hex 
- WebSockets history │ Intercept off                                    Enter open · F8 mode · v peek · / filter · t direction · ^T intercept · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
+ WebSockets history │ Intercept off                                                 / filter · t direction · m type · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ sockets ▾   /     both ways all types edited hex 
- WebSockets history │ Intercept off   Enter open · ^G go to
+ WebSockets history │ Intercept off     / filter · ^G go to

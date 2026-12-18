@@ -37,4 +37,4 @@ dns http smtp  payload:all
 
 
 
- Interactions │ Intercept off  M-C copy payload · F8 mode · F5 poll · p by payload · ^G go to · ^P palette · Space menu
+ Interactions │ Intercept off            M-C copy payload · F5 poll · p by payload · ^G go to · ^P palette · Space menu

@@ -440,14 +440,21 @@ const TUTORIAL_MODES: &[Choice] = &[
     choice("tips", "Live tips and first-visit tours"),
     choice("off", "No tips, no tours; the tutorial on request"),
 ];
-const SHELLS: &[Choice] = &[
-    choice("classic", "Framed panes, tool tabs, sub-tab strips"),
-    choice("lens", "Frameless panes: header rules, │ separators"),
-];
+
 const GLYPHS: &[Choice] = &[
     choice("auto", "Plain on TERM=linux or a non-UTF-8 locale"),
     choice("unicode", "Block and box glyphs (bars, minimap)"),
     choice("plain", "ASCII fallbacks; no minimap"),
+];
+const TRAFFIC_LAYOUTS: &[Choice] = &[
+    choice("auto", "Side by side from 100 columns, else a peek"),
+    choice("side", "List and exchange side by side at any width"),
+    choice("bottom", "List on top, request │ response under it"),
+];
+const RECAST_LAYOUTS: &[Choice] = &[
+    choice("auto", "Side by side from 80 columns, else stacked"),
+    choice("side", "Request │ response at any width"),
+    choice("stacked", "Request above response at any width"),
 ];
 const TERMINALS: &[Choice] = &[
     choice("auto", "Detected from TERM, TERM_PROGRAM, …"),
@@ -714,15 +721,6 @@ pub const SETTINGS: &[Setting] = &[
     setting(
         S::Display,
         &["ui"],
-        "shell",
-        "Shell",
-        Kind::Enum(SHELLS),
-        Now,
-        "Framed panes with tabs, or frameless lens panes",
-    ),
-    setting(
-        S::Display,
-        &["ui"],
         "glyphs",
         "Glyphs",
         Kind::Enum(GLYPHS),
@@ -761,11 +759,47 @@ pub const SETTINGS: &[Setting] = &[
     setting(
         S::Display,
         &["ui"],
+        "traffic_layout",
+        "Traffic layout",
+        Kind::Enum(TRAFFIC_LAYOUTS),
+        Now,
+        "Where Traffic shows the exchange beside its list",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
+        "recast_layout",
+        "Recast layout",
+        Kind::Enum(RECAST_LAYOUTS),
+        Now,
+        "How Recast's request and response share its area",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
         "set_title",
         "Window title",
         Kind::Bool,
         Now,
         "Show the open project in the terminal's title",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
+        "dim_unfocused",
+        "Dim unfocused panes",
+        Kind::Bool,
+        Now,
+        "No effect in 16 colours or no colour",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
+        "menu_icons",
+        "Menu icons",
+        Kind::Bool,
+        Now,
+        "A small icon before common menu rows",
     ),
     // [mouse]
     setting(

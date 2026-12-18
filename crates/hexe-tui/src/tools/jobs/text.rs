@@ -200,7 +200,7 @@ impl Jobs {
 
     /// The first result of a window of `body` that ends with result
     /// `last` whole (walks back at most a screenful).
-    fn result_top_for(&self, last: usize, body: Rect) -> usize {
+    pub(super) fn result_top_for(&self, last: usize, body: Rect) -> usize {
         let rows = usize::from(body.height.max(1));
         let mut used = 0usize;
         let mut top = last;
@@ -608,6 +608,14 @@ impl Jobs {
                     .label("Send to Ritual")
                     .enabled_if(url, NO_URL)
                     .into(),
+                // Playtest F3.
+                {
+                    let item = MenuItem::new(Action::Jobs(super::JobsCmd::RunFromHere));
+                    match self.run_from_here_target() {
+                        Ok(_) => item.into(),
+                        Err(why) => item.disabled_explained(why).into(),
+                    }
+                },
                 Entry::Separator,
                 MenuItem::new(Action::Copy)
                     .label(if selected {
@@ -636,6 +644,27 @@ impl Jobs {
                 .enabled_if(any, "nothing to select")
                 .into(),
         );
+        // Playtest F2.
+        out.push(Entry::Separator);
+        out.push(
+            MenuItem::new(Action::Search)
+                .label("Find…")
+                .enabled_if(any, "nothing to search")
+                .into(),
+        );
+        if self.find().is_some() {
+            out.extend([
+                MenuItem::new(Action::Jobs(super::actions::JobsCmd::FindNext))
+                    .label("Next match")
+                    .into(),
+                MenuItem::new(Action::Jobs(super::actions::JobsCmd::FindPrev))
+                    .label("Previous match")
+                    .into(),
+                MenuItem::new(Action::Jobs(super::actions::JobsCmd::FindClose))
+                    .label("Close find")
+                    .into(),
+            ]);
+        }
         out.push(Entry::Separator);
         out
     }

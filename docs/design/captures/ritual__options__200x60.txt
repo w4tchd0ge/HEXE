@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Ritual › Options │ Intercept off                                                                         F4 start · F8 mode · M-Right view · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu
+ Ritual › Options │ Intercept off                                                                         F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

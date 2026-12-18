@@ -19,8 +19,8 @@
 use crate::action::{Action, Category};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Keymap};
-use crate::tools::descriptor::{self, GoList, PaletteEntry};
-use crate::tools::ToolId;
+use crate::tools::descriptor::{self, GoList};
+use crate::tools::proxy::actions::{FilterToggle, HistoryAction};
 
 /// Bench items the navigation menu can name by digit (`bench.open.1`…`9`).
 pub const BENCH_SLOTS: usize = 9;
@@ -130,6 +130,13 @@ pub enum ShellCmd {
     FindingsMenu,
     /// In the findings menu: the next filter (all, active, passive).
     FindingsFilter,
+    /// Playtest E3: set `[ui] traffic_layout` (`None`: the next layout),
+    /// for Traffic › proxy and Traffic › all alike; saved to config.toml.
+    TrafficLayout(Option<crate::tools::traffic_layout::TrafficLayout>),
+    /// Playtest E3: set `[ui] recast_layout` (`None`: the next layout),
+    /// how Recast's request and response share its area; saved to
+    /// config.toml.
+    RecastLayout(Option<crate::tools::recast::layout::RecastLayout>),
 }
 
 impl ShellCmd {
@@ -169,6 +176,18 @@ impl ShellCmd {
             FindingsMenu,
             FindingsFilter,
         ]);
+        v.push(TrafficLayout(None));
+        v.extend(
+            crate::tools::traffic_layout::TrafficLayout::ALL
+                .into_iter()
+                .map(|l| TrafficLayout(Some(l))),
+        );
+        v.push(RecastLayout(None));
+        v.extend(
+            crate::tools::recast::layout::RecastLayout::ALL
+                .into_iter()
+                .map(|l| RecastLayout(Some(l))),
+        );
         v
     }
 
@@ -220,6 +239,27 @@ impl ShellCmd {
             Back => ("shell.back", "Back to the list"),
             FindingsMenu => ("shell.findings_menu", "Open the findings menu"),
             FindingsFilter => ("findings_menu.filter", "Findings menu: next filter"),
+            TrafficLayout(l) => {
+                use crate::tools::traffic_layout::TrafficLayout as L;
+                match l {
+                    None => ("traffic.layout_next", "Traffic layout: next"),
+                    Some(L::Auto) => ("traffic.layout_auto", "Traffic layout: auto (by width)"),
+                    Some(L::Side) => ("traffic.layout_side", "Traffic layout: side by side"),
+                    Some(L::Bottom) => (
+                        "traffic.layout_bottom",
+                        "Traffic layout: pair at the bottom",
+                    ),
+                }
+            }
+            RecastLayout(l) => {
+                use crate::tools::recast::layout::RecastLayout as L;
+                match l {
+                    None => ("recast.layout_next", "Recast layout: next"),
+                    Some(L::Auto) => ("recast.layout_auto", "Recast layout: auto (by width)"),
+                    Some(L::Side) => ("recast.layout_side", "Recast layout: side by side"),
+                    Some(L::Stacked) => ("recast.layout_stacked", "Recast layout: stacked"),
+                }
+            }
         };
         (id, title, C::Navigation)
     }
@@ -521,11 +561,6 @@ pub fn go_tool_rows() -> Vec<(Action, &'static str)> {
     tab_rows(GoList::Tabs)
 }
 
-/// [`go_tool_rows`] with the tab each row belongs to and what it counts.
-pub fn go_tool_entries() -> Vec<(ToolId, &'static PaletteEntry)> {
-    descriptor::go_rows(GoList::Tabs)
-}
-
 /// The navigation menu's right column (both shells): tools and pages, from
 /// the tab descriptors.
 pub fn go_page_rows() -> Vec<(Action, &'static str)> {
@@ -589,6 +624,9 @@ pub struct GoToPrompt {
     pub kind: PromptKind,
     /// The prompt's command is running (P0.4): typing is off, `Esc` cancels.
     pub busy: bool,
+    /// The note is news, not a problem (E7: what is being saved, the
+    /// completion's matches): drawn muted.
+    pub quiet: bool,
 }
 
 /// What the one-line prompt above the status line asks for.
@@ -601,6 +639,8 @@ pub enum PromptKind {
     Pipe,
     /// The name of the variable the selection becomes (P0.2).
     VarName,
+    /// The path a message part is saved to (playtest E7).
+    SaveFile,
 }
 
 impl PromptKind {
@@ -610,6 +650,7 @@ impl PromptKind {
             PromptKind::GoToId => "Go to id",
             PromptKind::Pipe => "Pipe to shell",
             PromptKind::VarName => "Set variable",
+            PromptKind::SaveFile => "Save to file",
         }
     }
 
@@ -619,6 +660,7 @@ impl PromptKind {
             PromptKind::GoToId => "  # ",
             PromptKind::Pipe => "  $ ",
             PromptKind::VarName => "  = ",
+            PromptKind::SaveFile => "  > ",
         }
     }
 
@@ -628,6 +670,7 @@ impl PromptKind {
             PromptKind::GoToId => "request id",
             PromptKind::Pipe => "command · stdin is the selection, else the message",
             PromptKind::VarName => "name · the selection becomes its value",
+            PromptKind::SaveFile => "path · a folder takes the suggested name",
         }
     }
 }
@@ -730,19 +773,24 @@ pub fn space_find_rows() -> Vec<(Action, &'static str)> {
         (Action::PivotOpen, "pivot"),
         (Action::Shell(ShellCmd::GoToId), "go to id…"),
         (Action::CommandPalette, "palette"),
+        // Playtest E2: `since:5m` and `last:500` in one step (no letter
+        // free in `[leader]`; keybindings.md section 3.11).
+        (
+            Action::History(HistoryAction::Filter(FilterToggle::Since)),
+            "last 5 minutes",
+        ),
+        (
+            Action::History(HistoryAction::Filter(FilterToggle::Last)),
+            "newest 500",
+        ),
     ]
 }
 
-/// The Space menu's App group (U6, L11, L13, L17 item 3). Under the
-/// classic shell (`lens` false) it has no `bench` (classic has none) and no
-/// `event log` (the Go group lists the Dashboard tab; QA-2105).
-pub fn space_app_rows(lens: bool) -> Vec<(Action, &'static str)> {
-    let mut rows = Vec::new();
-    if lens {
-        rows.push((Action::Shell(ShellCmd::BenchShow), "bench"));
-        // The tabs' lens-only rows (`event log`).
-        rows.extend(tab_rows(GoList::AppLens));
-    }
+/// The Space menu's App group (U6, L11, L13, L17 item 3).
+pub fn space_app_rows() -> Vec<(Action, &'static str)> {
+    let mut rows = vec![(Action::Shell(ShellCmd::BenchShow), "bench")];
+    // The tabs' Space-menu rows (`event log`).
+    rows.extend(tab_rows(GoList::AppLens));
     // The tabs' own rows (`extensions`, `settings`).
     rows.extend(tab_rows(GoList::App));
     rows.extend([
@@ -753,11 +801,8 @@ pub fn space_app_rows(lens: bool) -> Vec<(Action, &'static str)> {
         (Action::HooksShow, "hooks…"),
     ]);
     // UX-03-08 #8: Open, New, Save as, Recent in one menu (no letter free
-    // in `[leader]`); the lens shell's only route to them (classic keeps
-    // its menus and rows for a plugin's group).
-    if lens {
-        rows.push((Action::Shell(ShellCmd::Projects), "projects…"));
-    }
+    // in `[leader]`).
+    rows.push((Action::Shell(ShellCmd::Projects), "projects…"));
     rows.extend([(Action::Help, "keys"), (Action::Quit, "quit")]);
     rows
 }
@@ -795,8 +840,9 @@ pub const MAP_ACT_IDS: [&str; 4] = [
 
 /// False when the rows `a` and `b` (action ids) of the quick menu whose
 /// letters live in `context` (the navigation menu, the Space menu) are
-/// never drawn in the same shell: one is a lens-shell row only, the other a
-/// classic row only, so the same letter on both is not a conflict.
+/// never drawn together: one is a drawn row, the other a row only the
+/// removed classic shell drew (ST0: its letters are still declared, so the
+/// same letter on both is not a conflict).
 pub fn share_a_menu(context: Context, a: &str, b: &str) -> bool {
     let ids = |rows: Vec<(Action, &'static str)>| -> Vec<&'static str> {
         rows.iter().map(|(a, _)| a.id()).collect()
@@ -807,12 +853,19 @@ pub fn share_a_menu(context: Context, a: &str, b: &str) -> bool {
         // only the lens shell has its `bench` and `event log` rows.
         Context::Leader => {
             let mut lens = ids(go_lens_rows());
-            lens.extend(ids(space_app_rows(true)));
+            lens.extend(ids(space_app_rows()));
             // U8: the Map's Act rows are drawn under the lens only (the
             // Map's surface tree).
             lens.extend(MAP_ACT_IDS);
+            // The classic Space group: the App rows less the drawn-only
+            // `bench`, `event log` and `projects…`.
             let mut classic = ids(go_tool_rows());
-            classic.extend(ids(space_app_rows(false)));
+            let drawn_only = ids(tab_rows(GoList::AppLens));
+            classic.extend(ids(space_app_rows()).into_iter().filter(|id| {
+                !drawn_only.contains(id)
+                    && *id != Action::Shell(ShellCmd::BenchShow).id()
+                    && *id != Action::Shell(ShellCmd::Projects).id()
+            }));
             (lens, classic)
         }
         _ => return true,

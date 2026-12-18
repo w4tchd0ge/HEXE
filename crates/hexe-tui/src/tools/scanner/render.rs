@@ -13,7 +13,6 @@ use super::{IssueRow, MarkKey, ScanTask, Scanner, ScannerCmd, TaskState, DETAIL,
 use crate::action::Action;
 use crate::engine::ScanVerdictView;
 use crate::hit::{HitMap, HitTarget};
-use crate::shell::Shell;
 use crate::theme::{Sev, Theme};
 use crate::tools::layout::{LayoutTree, LegacyForm, Node, SplitNode};
 use crate::tools::tab::TabId;
@@ -65,8 +64,8 @@ pub(super) fn layout() -> LayoutTree {
 }
 
 /// Pane rectangles in order `[TASKS, ISSUES, DETAIL]` (the layout tree's).
-pub(super) fn pane_rects(tool: &Scanner, area: Rect, shell: Shell) -> Vec<Rect> {
-    tool.panes().rects_in(area, shell)
+pub(super) fn pane_rects(tool: &Scanner, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
+    tool.panes().rects_in(area, geo)
 }
 
 /// Draws the whole tool.
@@ -78,15 +77,15 @@ pub(super) fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let shell = cx.theme.shell;
-    let rects = pane_rects(tool, area, shell);
+    let geo = cx.theme.shell.geometry();
+    let rects = pane_rects(tool, area, geo);
     // Pane hits first, then the resize gutter on top of the shared border, so
     // the gutter is grabbable but still below the pane controls drawn next.
     for (pane, rect) in rects.iter().enumerate() {
         hits.push(*rect, HitTarget::Pane { tool: index, pane });
     }
-    let fitted = tool.panes().fit(area, shell);
-    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects(), shell);
+    let fitted = tool.panes().fit(area, geo);
+    crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
     let focus = tool.panes().focus();
     for (pane, rect) in rects.iter().enumerate() {
         let focused = cx.show_focus && pane == focus;
@@ -464,11 +463,18 @@ fn draw_tasks(
     if inner.height == 0 {
         return;
     }
-    let w = usize::from(inner.width);
     let listening = tool
         .tasks()
         .iter()
         .any(|t| matches!(task_oob_state(t, cx.now), Some(OobState::Listening(_))));
+    // A3: the rows end one cell before the bar while the list scrolls
+    // (the header row and the listening hint take a row each).
+    let room = inner
+        .height
+        .saturating_sub(1)
+        .saturating_sub(u16::from(listening && inner.height > 3));
+    let bar = crate::ui::kit::scrollbar::needed(tool.tasks().len() as u64, u64::from(room));
+    let w = usize::from(inner.width.saturating_sub(u16::from(bar)));
     let cols = TaskCols::fit_listening(w, listening);
     let plain = theme.glyphs == crate::shell::glyphs::Glyphs::Plain;
     // Column header (muted).
@@ -509,7 +515,8 @@ fn draw_tasks(
     }
     // Keep the selected row in view.
     let rows = usize::from(body_h);
-    let first = tool.sel_task().saturating_sub(rows.saturating_sub(1));
+    let first = crate::ui::kit::scrollbar::follow_top(tool.sel_task(), rows);
+    let row_w = u16::try_from(w).unwrap_or(inner.width);
     for (i, task) in tool.tasks().iter().enumerate().skip(first) {
         let y = body_y + u16::try_from(i - first).unwrap_or(u16::MAX);
         if y >= body_y + body_h {
@@ -631,7 +638,7 @@ fn draw_tasks(
                 style.patch(base),
             ));
         }
-        let row = Rect::new(inner.x, y, inner.width, 1);
+        let row = Rect::new(inner.x, y, row_w, 1);
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), row);
         // Scry (SCRY2): the marker's second cell holds the `A` / `B` mark.
         draw_mark(
@@ -653,6 +660,17 @@ fn draw_tasks(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column; it moves the
+    // selection, as the view follows it (`scroll_pane`).
+    crate::ui::kit::scrollbar::pane_left(
+        Rect::new(inner.x, body_y, inner.width, body_h),
+        (index, TASKS),
+        tool.tasks().len() as u64,
+        first as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The **Ran** card (menu-layout §5.1): what the selected task ran, then
@@ -861,10 +879,6 @@ fn draw_issues(
     let word = format!("source: {}", tool.source().word());
     // UX should-fix 1: under the lens the filter is the context line's
     // chip; the classic title carries it (and keeps it at every width).
-    let lens = theme.shell.is_lens();
-    if !lens {
-        title.push_str(&format!(" · {word}"));
-    }
     // §4: passive checks off shows in the title (`!`, not colour alone).
     if tool.passive_off() {
         title.push_str(" · ! passive off");
@@ -940,8 +954,11 @@ fn draw_issues(
         draw_issues_empty(tool, total, body, frame, hits, cx);
         return;
     }
-    let width = body.width.saturating_sub(MARK_W);
-    let cols = IssueCols::fit(usize::from(width), lens);
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(lines.len() as u64, u64::from(body.height - 1));
+    let row_w = body.width.saturating_sub(u16::from(bar));
+    let width = row_w.saturating_sub(MARK_W);
+    let cols = IssueCols::fit(usize::from(width));
     frame.render_widget(
         Paragraph::new(issues_header(theme, &cols)).style(theme.base()),
         Rect::new(body.x, body.y, body.width, 1),
@@ -949,7 +966,7 @@ fn draw_issues(
     let body_y = body.y + 1;
     let body_h = body.height - 1;
     let sel = tool.sel_issue();
-    let first = (sel + 1).saturating_sub(usize::from(body_h.max(1)));
+    let first = crate::ui::kit::scrollbar::follow_top(sel, usize::from(body_h.max(1)));
     for (i, line) in lines.iter().enumerate().skip(first) {
         let y = body_y + u16::try_from(i - first).unwrap_or(u16::MAX);
         if y >= body_y + body_h {
@@ -958,7 +975,7 @@ fn draw_issues(
         let selected = i == sel;
         let band = selected && (focused || !theme.reverse_states());
         let base = if band { theme.selected() } else { theme.base() };
-        let row = Rect::new(body.x, y, body.width, 1);
+        let row = Rect::new(body.x, y, row_w, 1);
         let (r, occ) = match *line {
             super::rows::Line::Row(r) => (r, None),
             super::rows::Line::Occurrence(r, m) => (r, Some(m)),
@@ -1008,6 +1025,17 @@ fn draw_issues(
             );
         }
     }
+    // A3: the list's scroll bar, over its last column; it moves the
+    // selection, as the view follows it (`scroll_pane`).
+    crate::ui::kit::scrollbar::pane(
+        Rect::new(body.x, body_y, body.width, body_h),
+        (index, ISSUES),
+        lines.len() as u64,
+        first as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
     // The selected task's rows that are not in memory (reloaded): one muted
     // line after the rows, naming where they are.
     let unlisted = tool.selected_task().map_or(0, |t| tool.unlisted_issues(t));
@@ -1490,10 +1518,9 @@ struct IssueCols {
 }
 
 impl IssueCols {
-    fn fit(w: usize, lens: bool) -> Self {
-        // The lens list column is narrower than a classic pane at the same
-        // screen width: at 200 columns it spells the source too (UX nit).
-        let full = if lens { 80 } else { 90 };
+    fn fit(w: usize) -> Self {
+        // The list column at 200 columns spells the source too (UX nit).
+        let full = 80;
         let chip = if w < 60 {
             1
         } else if w < full {

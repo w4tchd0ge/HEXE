@@ -9,7 +9,7 @@
                                                          │
                                                          │
                                                          │                      No request selected
-                                                         │                  Select one in HTTP history
+                                                         │                     Select one in Traffic
                                                          │                 Ctrl+R Recast · Alt+I Ritual
                                                          │
                                                          │
@@ -28,7 +28,7 @@
                                                          │
                                                          │
                                                          │                     No response selected
-                                                         │                  Select one in HTTP history
+                                                         │                     Select one in Traffic
                                                          │
                                                          │
                                                          │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- HTTP history │ Intercept off             / filter · F8 mode · . pivot · ^R recast · ^G go to · ^P palette · Space menu
+ HTTP history │ Intercept off         ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -148,6 +148,27 @@ fn stem(view: &str, state: &str, (w, h): (u16, u16)) -> String {
 struct Frame {
     text: String,
     ansi: String,
+    /// The view's semantic tree in the snapshot format, for views drawn
+    /// from the tree (ST2: Recast); size-independent.
+    tree: Option<String>,
+}
+
+/// The semantic tree of `view` in `app`, for views drawn from the tree
+/// (`docs/arch/semantic-tree.md` §15: one `tree__<view>__<state>.txt` per
+/// scenario).
+fn tree_text(view: &str, app: &App) -> Option<String> {
+    match view {
+        "recast" => crate::tools::recast::tree::snapshot_of(&app.state),
+        _ => None,
+    }
+}
+
+/// The tree capture's path for a scenario, if its view has a tree.
+fn tree_file(dir: &Path, s: &Scenario) -> Option<PathBuf> {
+    (s.view == "recast")
+        .then(|| crate::tree::capture_file_name(s.view, s.state))
+        .flatten()
+        .map(|n| dir.join(n))
 }
 
 /// Builds and draws `s` at `size` (the lens shell, then the setup, then
@@ -161,6 +182,7 @@ fn render(s: &Scenario, size: (u16, u16)) -> Result<Frame, String> {
         Frame {
             text: ansi::plain(app.buffer()),
             ansi: ansi::sgr(app.buffer()),
+            tree: tree_text(s.view, &app),
         }
     }));
     run.map_err(|e| {
@@ -277,6 +299,9 @@ fn capture_all() {
                 Ok(f) => {
                     write(&dir.join(format!("{name}.txt")), &f.text);
                     write(&dir.join(format!("{name}.ansi")), &f.ansi);
+                    if let (Some(path), Some(tree)) = (tree_file(&dir, &s), &f.tree) {
+                        write(&path, tree);
+                    }
                     ok += 1;
                     ("ok", String::new())
                 }
@@ -342,7 +367,29 @@ fn capture_check() {
             let file = dir.join(format!("{name}.txt"));
             wanted.insert(file.clone());
             let before = std::fs::read_to_string(&file).ok();
-            match (render(&s, size), before) {
+            let rendered = render(&s, size);
+            // The tree capture (one per scenario, size-independent).
+            if let (
+                Some(path),
+                Ok(Frame {
+                    tree: Some(tree), ..
+                }),
+            ) = (tree_file(&dir, &s), &rendered)
+            {
+                let tree_name = path
+                    .file_stem()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("?")
+                    .to_owned();
+                if wanted.insert(path.clone()) {
+                    match std::fs::read_to_string(&path).ok() {
+                        Some(b) if b == *tree => checked += 1,
+                        Some(_) => changed.push(format!("changed  {tree_name}")),
+                        None => changed.push(format!("new      {tree_name}")),
+                    }
+                }
+            }
+            match (rendered, before) {
                 (Ok(f), Some(b)) if f.text == b => checked += 1,
                 (Ok(_), Some(_)) => changed.push(format!("changed  {name}")),
                 (Ok(_), None) => changed.push(format!("new      {name}")),

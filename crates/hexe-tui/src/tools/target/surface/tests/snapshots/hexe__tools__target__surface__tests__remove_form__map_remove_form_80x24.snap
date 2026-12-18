@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/remove_form.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
+   Host, service, path   ● in scope · ○ partly                Req Status Sev.   
+▸● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
+       22 ssh  OpenSSH 9.7p1                                                   ▀
+ ┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▀
+ ┃                                                                            ┃▀
+ ┃    Everything              every host, service and entry                   ┃▀
+ ┃    Shown by the filter     no filter is on                                 ┃▀
+ ┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                   ┃▀
+ ┃    By text in the path     case does not matter                            ┃▀
+ ┃    By regex over the path  as typed · (?i) ignores case                    ┃▀
+ ┃                                                                            ┃▀
+ ┃  Codes ›  9xx                                                              ┃▀
+ ┃  9xx is not a status class                                                 ┃▀
+ ┃  Captured traffic stays · Map menu › Remove from the Map › Restore…        ┃▀
+ ┃  ↑↓ rule · type to narrow · Enter removes · Esc cancels                    ┃▀
+ ┃                                                                            ┃▀
+ ┃                          [ Remove ]   [ Cancel ]                           ┃▀
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▀
+         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+         /login  POST                                           1 ▄▄▄▄▄▄       ▀
+         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+ shop.acme.test │ Intercept off

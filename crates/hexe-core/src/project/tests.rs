@@ -91,6 +91,81 @@ fn settings_are_updated_in_place_keeping_the_rest() -> R {
     Ok(())
 }
 
+/// PT-L3.0: the retired `[settings.actions.trusted]` (it let a shared
+/// project skip a confirmation) is left alone by an open and dropped by
+/// the next save of the manifest, with everything else kept.
+#[test]
+fn a_manifest_save_drops_the_old_trusted_actions_table() -> R {
+    use std::io::Write as _;
+    let data = tempfile::tempdir()?;
+    for save_by_rename in [false, true] {
+        let dir = data.path().join(format!("p-{save_by_rename}"));
+        drop(Project::open(&dir, OpenMode::OpenOrCreate)?);
+        let manifest = ProjectDir::new(&dir).manifest();
+        let mut f = std::fs::OpenOptions::new().append(true).open(&manifest)?;
+        f.write_all(
+            b"\n[settings.actions.trusted]\n\"http.ffuf\" = \"k\"\n\
+              \n[settings.actions.edited.\"u.x\"]\nbase = \"b\"\nargs = [\"-v\"]\n\
+              \n[settings.render]\ncache_mb = 64\n",
+        )?;
+        drop(f);
+        let mut p = Project::open(&dir, OpenMode::Open)?;
+        // Opening does not rewrite it (the engine says it once first).
+        let before = read_settings(p.dir())?;
+        assert_eq!(crate::actions::trust::legacy_entries(&before), 1);
+        if save_by_rename {
+            p.rename("renamed")?;
+        } else {
+            update_settings(p.dir(), |_| {})?;
+        }
+        let after = read_settings(p.dir())?;
+        assert_eq!(crate::actions::trust::legacy_entries(&after), 0);
+        let text = std::fs::read_to_string(&manifest)?;
+        assert!(!text.contains("trusted"), "{text}");
+        assert!(text.contains("u.x") && text.contains("cache_mb"), "{text}");
+    }
+    Ok(())
+}
+
+/// PT-L3.0 QA: the render keys a project may not set are refused at every
+/// start while they are in the file; the next manifest save drops them so
+/// the warning does not come back for good. The other keys stay.
+#[test]
+fn a_manifest_save_drops_the_render_keys_a_project_may_not_set() -> R {
+    use std::io::Write as _;
+    let data = tempfile::tempdir()?;
+    for save_by_rename in [false, true] {
+        let dir = data.path().join(format!("p-{save_by_rename}"));
+        drop(Project::open(&dir, OpenMode::OpenOrCreate)?);
+        let manifest = ProjectDir::new(&dir).manifest();
+        let mut f = std::fs::OpenOptions::new().append(true).open(&manifest)?;
+        f.write_all(
+            b"\n[settings.render]\ncache_mb = 64\nallow_tmux_passthrough = true\n\
+              \n[settings.render.chromium]\nbinary = \"/x/run-me\"\nviewport = 800\n",
+        )?;
+        drop(f);
+        let mut p = Project::open(&dir, OpenMode::Open)?;
+        let text = std::fs::read_to_string(&manifest)?;
+        assert!(text.contains("run-me"), "opening does not rewrite it");
+        if save_by_rename {
+            p.rename("renamed")?;
+        } else {
+            update_settings(p.dir(), |_| {})?;
+        }
+        let text = std::fs::read_to_string(&manifest)?;
+        assert!(
+            !text.contains("binary") && !text.contains("run-me"),
+            "{text}"
+        );
+        assert!(!text.contains("allow_tmux_passthrough"), "{text}");
+        assert!(
+            text.contains("cache_mb") && text.contains("viewport"),
+            "{text}"
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn a_second_open_is_refused_while_the_first_holds_the_lock() -> R {
     let data = tempfile::tempdir()?;

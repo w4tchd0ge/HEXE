@@ -30,7 +30,7 @@ pub(super) fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let rects = ext.panes().rects_in(area, cx.theme.shell);
+    let rects = ext.panes().rects_in(area, cx.theme.shell.geometry());
     let focus = ext.panes().focus();
     for (i, rect) in rects.iter().enumerate() {
         hits.push(
@@ -43,7 +43,7 @@ pub(super) fn render(
     }
     // Gutters above the plain pane border, below any control a pane draws on
     // it (see the Oracle note).
-    note_pane_gutters(hits, index, ext.panes(), area, cx.theme.shell);
+    note_pane_gutters(hits, index, ext.panes(), area);
     if let Some(rect) = rects.first() {
         render_list(
             ext,
@@ -130,17 +130,16 @@ fn render_list(
     let rows = usize::from(inner.height);
     // Keep the selection visible by scrolling the window to it.
     let selected = ext.selected_index();
-    let top = if selected >= rows {
-        selected + 1 - rows
-    } else {
-        0
-    };
+    let top = crate::ui::kit::scrollbar::follow_top(selected, rows);
+    // A3: the rows end one cell before the bar while the list scrolls.
+    let bar = crate::ui::kit::scrollbar::needed(ext.plugins().len() as u64, rows as u64);
+    let row_w = inner.width.saturating_sub(u16::from(bar));
     for (line, plugin) in ext.plugins().iter().enumerate().skip(top).take(rows) {
         let y = inner.y + u16::try_from(line - top).unwrap_or(0);
         let line_rect = Rect {
             x: inner.x,
             y,
-            width: inner.width,
+            width: row_w,
             height: 1,
         };
         let is_sel = line == selected;
@@ -158,8 +157,8 @@ fn render_list(
                 .map(|s| crate::ui::width(&s.content))
                 .fold(0u16, u16::saturating_add);
             let tw = crate::ui::width(tag);
-            if used + tw + 2 <= inner.width {
-                let gap = inner.width - used - tw - 1;
+            if used + tw + 2 <= row_w {
+                let gap = row_w - used - tw - 1;
                 spans.push(Span::styled(" ".repeat(usize::from(gap)), base));
                 let style = if is_sel {
                     base.add_modifier(Modifier::BOLD)
@@ -179,6 +178,17 @@ fn render_list(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column; it moves the
+    // selection, as the view follows it (`scroll_pane`).
+    crate::ui::kit::scrollbar::pane_left(
+        inner,
+        (index, LIST),
+        ext.plugins().len() as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        cx.theme,
+    );
 }
 
 /// The spans of one plugin row: `▸ ● FAULTED  name` — the state first so it is
@@ -296,6 +306,7 @@ fn render_detail(
                 0,
                 frame,
                 hits,
+                cx.theme,
             );
             return;
         }
@@ -413,7 +424,7 @@ fn rest_of_detail(
         activity_lines(ext, &mut lines, cx);
     }
     finish_detail(
-        ext, index, inner, lines, targets, cursor, views_at, view_rows, frame, hits,
+        ext, index, inner, lines, targets, cursor, views_at, view_rows, frame, hits, theme,
     );
 }
 
@@ -432,8 +443,26 @@ fn finish_detail(
     view_rows: usize,
     frame: &mut Frame,
     hits: &mut HitMap,
+    theme: &Theme,
 ) {
-    let skip = detail_skip(ext, &lines, cursor, inner);
+    // A3: a detail that overflows gives its bar the last column (its
+    // lines are laid out one cell short of the pane, U6, so only wrapped
+    // text moves) and is laid out in the rest.
+    let full = inner;
+    let overflows = lines
+        .iter()
+        .map(|l| wrapped_rows(l, inner.width.saturating_sub(1)))
+        .sum::<usize>()
+        > usize::from(inner.height);
+    let inner = if overflows && inner.width > 12 {
+        Rect {
+            width: inner.width - 1,
+            ..inner
+        }
+    } else {
+        inner
+    };
+    let (skip, most) = detail_skip(ext, &lines, cursor, inner);
     hits.note(
         index,
         SCROLL_NOTE,
@@ -492,6 +521,7 @@ fn finish_detail(
             );
         }
     }
+    let total = lines.len();
     let shown: Vec<Line> = lines.into_iter().skip(skip).collect();
     frame.render_widget(
         Paragraph::new(shown)
@@ -499,6 +529,20 @@ fn finish_detail(
             .alignment(Alignment::Left),
         inner,
     );
+    // A3: the detail's scroll bar, in lines: the last line's screenful
+    // starts at `most`.
+    if inner.width < full.width {
+        crate::ui::kit::scrollbar::pane_with_view(
+            full,
+            (index, DETAIL),
+            total as u64,
+            total.saturating_sub(most).max(1) as u64,
+            skip as u64,
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
+    }
 }
 
 /// The first line the detail pane shows: the stored offset, clamped so the
@@ -510,7 +554,7 @@ fn detail_skip(
     lines: &[Line<'static>],
     cursor: Option<(usize, usize)>,
     inner: Rect,
-) -> usize {
+) -> (usize, usize) {
     let height = usize::from(inner.height);
     let rows: Vec<usize> = lines.iter().map(|l| wrapped_rows(l, inner.width)).collect();
     // The smallest offset whose lines fill the pane to its bottom.
@@ -535,7 +579,7 @@ fn detail_skip(
             }
         }
     }
-    skip
+    (skip, most)
 }
 
 /// The `commands` block (PC3, `docs/ux/plugin-views.md` §12.5): each

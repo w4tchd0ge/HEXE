@@ -8,6 +8,10 @@
 //! builds, so a later edit cannot slip one in; [`check_extra_flags`] is the
 //! stricter rule for `[browser] extra_flags` (note §14).
 //!
+//! The one exception is Hexglass, HEXE's own extension
+//! (`docs/design/hexglass.md` §4): the argv may load exactly
+//! `<profile>/hexglass`. `extra_flags` can still never name an extension.
+//!
 //! **`--no-sandbox` is never used.** Chromium refuses to start its sandbox
 //! as root; HEXE then says why and stops, it never weakens the sandbox to
 //! get a window.
@@ -103,17 +107,98 @@ pub fn check_argv(args: &[OsString]) -> Result<(), String> {
     Ok(())
 }
 
+/// The two extension switches HEXE may set itself, for Hexglass only.
+const EXTENSION_PAIR: [&str; 2] = ["--disable-extensions-except", "--load-extension"];
+
+/// `<profile>/hexglass` when `args` name exactly one `--user-data-dir` and
+/// its path has no `,` (Chromium splits extension lists on commas).
+fn own_extension_dir(args: &[OsString]) -> Option<String> {
+    let mut dirs = args.iter().filter_map(|a| {
+        let s = a.to_string_lossy();
+        (flag_name(&s) == "--user-data-dir")
+            .then(|| s.split_once('=').map(|(_, v)| v.to_owned()))
+            .flatten()
+    });
+    let dir = dirs.next()?;
+    if dirs.next().is_some() {
+        return None;
+    }
+    let own = super::extension::dir(std::path::Path::new(&dir))
+        .to_string_lossy()
+        .into_owned();
+    (!own.contains(',')).then_some(own)
+}
+
 /// [`check_argv`] plus [`MANAGED_FORBIDDEN`]: the managed browser's guard.
+///
+/// One exception (`docs/design/hexglass.md` §4): exactly one
+/// `--disable-extensions-except` and one `--load-extension`, both naming
+/// HEXE's own `<profile>/hexglass` (the profile from the one
+/// `--user-data-dir`), and then no `--disable-extensions`. Any other path, a
+/// list, a second pair or half a pair is refused. The bypass list is HEXE's
+/// `<-loopback>`, optionally plus one `127.0.0.1:<port>` (the bridge).
 pub fn check_managed_argv(args: &[OsString]) -> Result<(), String> {
     check_argv(args)?;
+    let own = own_extension_dir(args);
+    let mut pair = [0usize; 2];
+    let mut disabled = false;
     for a in args {
         let s = a.to_string_lossy();
         let flag = flag_name(&s);
+        if let Some(i) = EXTENSION_PAIR.iter().position(|f| *f == flag) {
+            let value = s.split_once('=').map(|(_, v)| v);
+            if own.is_none() || value != own.as_deref() {
+                return Err(format!(
+                    "refusing to launch the browser with {flag} (only HEXE's own extension \
+                     in the profile is loaded)"
+                ));
+            }
+            if let Some(n) = pair.get_mut(i) {
+                *n += 1;
+            }
+            continue;
+        }
         if MANAGED_FORBIDDEN.contains(&flag.as_str()) {
             return Err(format!("refusing to launch the browser with {flag}"));
         }
+        if flag == "--disable-extensions" {
+            disabled = true;
+        }
+        if flag == "--proxy-bypass-list" {
+            let value = s.split_once('=').map_or("", |(_, v)| v);
+            if !is_own_bypass(value) {
+                return Err(format!(
+                    "refusing to launch the browser with --proxy-bypass-list={value}"
+                ));
+            }
+        }
     }
-    Ok(())
+    match pair {
+        [0, 0] => Ok(()),
+        [1, 1] if !disabled => Ok(()),
+        [1, 1] => Err(
+            "refusing to launch the browser with --disable-extensions and \
+                       --load-extension together"
+                .to_owned(),
+        ),
+        _ => Err(
+            "refusing to launch the browser with an incomplete or repeated \
+                  extension pair"
+                .to_owned(),
+        ),
+    }
+}
+
+/// `<-loopback>` or `<-loopback>;127.0.0.1:<port>` (HEXE's two bypass lists).
+fn is_own_bypass(value: &str) -> bool {
+    let Some(rest) = value.strip_prefix(super::args::BYPASS) else {
+        return false;
+    };
+    if rest.is_empty() {
+        return true;
+    }
+    rest.strip_prefix(";127.0.0.1:")
+        .is_some_and(|p| p.parse::<u16>().is_ok_and(|n| n > 0) && !p.starts_with(['0', '+']))
 }
 
 /// Checks `[browser] extra_flags`: each must be `--flag` or `--flag=value`
@@ -143,6 +228,20 @@ pub fn check_extra_flags(flags: &[String]) -> Result<(), String> {
                 "[browser] extra_flags: {name} is set by HEXE and cannot be changed"
             ));
         }
+    }
+    Ok(())
+}
+
+/// With Hexglass on (`[browser] extension`, the default), `extra_flags` may
+/// not turn extensions off: that is what `extension = false` is for, and the
+/// two together would be a contradiction on the command line.
+pub fn check_extra_flags_with_extension(flags: &[String]) -> Result<(), String> {
+    if flags.iter().any(|f| flag_name(f) == "--disable-extensions") {
+        return Err(
+            "[browser] extra_flags: --disable-extensions would turn Hexglass off; \
+             set [browser] extension = false instead"
+                .to_owned(),
+        );
     }
     Ok(())
 }
@@ -182,6 +281,103 @@ mod tests {
         assert!(check_argv(&os(&["--remote-debugging-pipe"])).is_ok());
     }
 
+    /// Hexglass (`docs/design/hexglass.md` §4): exactly one pair naming
+    /// `<profile>/hexglass` passes; every other path, a list, half a pair, a
+    /// second pair or a second profile is refused.
+    #[test]
+    fn only_hexes_own_extension_pair_passes() {
+        let own = [
+            "--user-data-dir=/p/browser/profile",
+            "--disable-extensions-except=/p/browser/profile/hexglass",
+            "--load-extension=/p/browser/profile/hexglass",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:42001",
+        ];
+        assert!(check_managed_argv(&os(&own)).is_ok());
+        let refused: [&[&str]; 13] = [
+            // Another path, or the right one with a second entry.
+            &[
+                own[0],
+                "--disable-extensions-except=/x",
+                "--load-extension=/x",
+            ],
+            &[
+                own[0],
+                "--disable-extensions-except=/p/browser/profile/hexglass,/x",
+                "--load-extension=/p/browser/profile/hexglass,/x",
+            ],
+            &[
+                own[0],
+                "--disable-extensions-except=/p/browser/profile/other",
+                "--load-extension=/p/browser/profile/other",
+            ],
+            // Half a pair, or a pair twice.
+            &[own[0], own[2]],
+            &[own[0], own[1]],
+            &[own[0], own[1], own[2], own[2]],
+            &[own[0], own[1], own[2], own[1], own[2]],
+            // No profile, or two (which one is "own" is ambiguous).
+            &[own[1], own[2]],
+            &[own[0], "--user-data-dir=/q", own[1], own[2]],
+            // Both "off" and "on".
+            &[own[0], own[1], own[2], "--disable-extensions"],
+            // Case tricks and a flag with no value.
+            &[own[0], "--Load-Extension=/x", own[1]],
+            &[own[0], own[1], "--load-extension"],
+            // A comma in the profile would split the list.
+            &[
+                "--user-data-dir=/p,/q",
+                "--disable-extensions-except=/p,/q/hexglass",
+                "--load-extension=/p,/q/hexglass",
+            ],
+        ];
+        for args in refused {
+            assert!(check_managed_argv(&os(args)).is_err(), "{args:?}");
+        }
+        // `--enable-remote-extensions` stays refused whatever else is set.
+        assert!(
+            check_managed_argv(&os(&[own[0], own[1], own[2], "--enable-remote-extensions"]))
+                .is_err()
+        );
+        // Extensions off is still fine.
+        assert!(check_managed_argv(&os(&[own[0], "--disable-extensions"])).is_ok());
+    }
+
+    /// QA (BX2): `--disable-extensions` in `extra_flags` with Hexglass on
+    /// names the setting that turns it off.
+    #[test]
+    fn disabling_extensions_by_flag_points_at_the_setting() {
+        let err = check_extra_flags_with_extension(&["--Disable-Extensions".into()]).unwrap_err();
+        assert!(err.contains("[browser] extension = false"), "{err}");
+        assert!(check_extra_flags_with_extension(&["--lang=de".into()]).is_ok());
+        // With Hexglass off the flag is merely redundant.
+        assert!(check_extra_flags(&["--disable-extensions".into()]).is_ok());
+    }
+
+    #[test]
+    fn the_bypass_list_is_hexes_own() {
+        for ok in [
+            "--proxy-bypass-list=<-loopback>",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:42001",
+        ] {
+            assert!(check_managed_argv(&os(&[ok])).is_ok(), "{ok}");
+        }
+        for bad in [
+            "--proxy-bypass-list=*",
+            "--proxy-bypass-list=",
+            "--proxy-bypass-list",
+            "--proxy-bypass-list=<-loopback>;*",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:0",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:042001",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:70000",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:1;127.0.0.1:2",
+            "--proxy-bypass-list=<-loopback>;localhost:1",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1",
+            "--proxy-bypass-list=<local>",
+        ] {
+            assert!(check_managed_argv(&os(&[bad])).is_err(), "{bad}");
+        }
+    }
+
     #[test]
     fn extra_flags_are_flags_and_never_owned_or_refused() {
         assert!(check_extra_flags(&["--force-dark-mode".into()]).is_ok());
@@ -196,6 +392,10 @@ mod tests {
             "--host-resolver-rules=MAP * 1.2.3.4",
             "--no-proxy-server",
             "--load-extension=/x",
+            "--load-extension=/p/browser/profile/hexglass",
+            "--disable-extensions-except=/p/browser/profile/hexglass",
+            "--disable-extensions-except",
+            "--proxy-bypass-list=<-loopback>;127.0.0.1:1",
             "http://example.com",
             "-x",
             "---x",

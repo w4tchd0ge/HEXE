@@ -63,8 +63,6 @@ fn key_app(
         *slot = Box::new(tool);
     }
     let mut app = App::with_state(state, w, h);
-    // These snapshots are of the classic chrome: pinned explicitly (U7).
-    app.classic();
     app.act(Action::Settings(SettingsCmd::Show));
     app.settle();
     open(&mut app, SectionId::Apprentice);

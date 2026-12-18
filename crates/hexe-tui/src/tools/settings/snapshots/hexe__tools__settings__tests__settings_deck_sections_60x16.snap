@@ -1,21 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 234
+assertion_line: 328
 expression: app.screen()
 ---
-‹  Oracle  Canary  Extensions  Settings  Apprentice         
-┏ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   Proxy                                                  ┃
-┃   Scope                                                  ┃
-┃   Browser                                                ┃
-┃   Display                                             •1 ┃
-┃ ▸ Mouse                                               •1 ┃
-┃   Clipboard                                              ┃
-┃   Render                                                 ┃
-┃   Oracle                                                 ┃
-┃   Apprentice                                             ┃
-┃   Scanner                                                ┃
-┃   Jobs                                                   ┃
-┃   Findings                                               ┃
-┗ ↓ 12 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off           Enter open · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ Settings ▾ / filter…                                       
+━ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━ ↓ 12 more ━
+   Proxy                                                   █
+   Scope                                                   █
+   Browser                                                 █
+   Display                                               •1█
+ ▸ Mouse                                                 •1█
+   Clipboard                                               █
+   Render                                                  │
+   Oracle                                                  │
+   Apprentice                                              │
+   Scanner                                                 │
+   Jobs                                                    │
+   Findings                                                │
+ Settings │ Intercept off   Enter open · F8 mode · ^G go to

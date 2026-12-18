@@ -1,16 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests.rs
-assertion_line: 818
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
-   Host, service, path                                          Req Status Sev. 
-▸  ▼ evil.test                                                    3 ▄▄▄▄▄▄      
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ evil.test                                                    3 ▄▄▄▄▄▄      
      ▼ 443 https                                                  3 ▄▄▄▄▄▄      
          /a·[2J·]52;c;aGk=·/x  GET                                1 ▄▄▄▄▄▄      
          /wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww…   1 ▄▄▄▄▄▄      
-         /·gpj.exe·  GET  ?n·                                     1 ▄▄▄▄▄▄      
+▸        /·gpj.exe·  GET  ?n·                                     1 ▄▄▄▄▄▄      
                                                                                 
                                                                                 
                                                                                 
@@ -26,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu
+ /·gpj.exe· │ Intercept off    Enter open · ^R recast · ^P palette · Space menu

@@ -49,6 +49,7 @@ last_keys = [
   { action = "scanner.source_next", does = "issue source" },
   { action = "scanner.evidence_diff", does = "pair: b against a" },
   { action = "insertion.inside", does = "inside encoded values" },
+  { action = "glass.menu", does = "HEXE menu in the browser" },
 ]
 
 # ---- 1 · Look around --------------------------------------------------------

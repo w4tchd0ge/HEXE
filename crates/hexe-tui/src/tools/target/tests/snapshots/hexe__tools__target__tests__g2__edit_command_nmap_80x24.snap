@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/g2.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+ ┏ Edit command · nmap: SSH algorithms, host key, auth methods · 192.0.2.1… ━━┓ 
+ ┃ ── ▾ Speed ─────────────────────────────────────────────────────────────── ┃ 
+ ┃   Timing [nmap default     ▾]     Min rate [       ]     Retries [   ]     ┃ 
+▸┃   Host timeout [e.g. 30m  ]                                                ┃ 
+ ┃ ── ▾ Host discovery ────────────────────────────────────────────────────── ┃ 
+ ┃   [x] Treat host as up (-Pn)                                               ┃ 
+ ┃ ── ▾ Detection ─────────────────────────────────────────────────────────── ┃ 
+ ┃   [x] Service versions (-sV)     Intensity [  ]                            ┃ 
+ ┃ ── ▾ Output ────────────────────────────────────────────────────────────── ┃ 
+ ┃   [ ] Reason (--reason)                                                    ┃ 
+ ┃ ── Raw arguments (anything else) ───────────────────────────────────────── ┃ 
+ ┃ [any other options, as you would type them                               ] ┃ 
+ ┃ Timing: nmap's timing template (-T).                                       ┃ 
+ ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
+ ┃ /usr/bin/nmap -Pn -sV -p 22 --script                                       ┃ 
+ ┃ ssh2-enum-algos,ssh-hostkey,ssh-auth-methods -oX - 192.0.2.10              ┃ 
+ ┃           [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]            ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+ 443 https │ Intercept off

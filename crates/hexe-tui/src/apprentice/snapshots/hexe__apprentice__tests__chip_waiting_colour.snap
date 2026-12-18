@@ -1,6 +1,7 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 1234
 expression: row
 ---
- HTTP history  Apprentice ● T2 · 1 send waiting │ Intercept off      / filter · F8 mode · . pivot · ^R recast · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-15 text@surface | 15-48 warn@surface b | 48-69 text_muted@surface | 69-71 key@surface b | 71-78 text@surface | 78-80 border@surface | 80-83 key@surface b | 83-88 text@surface | 88-90 border@surface | 90-92 key@surface b | 92-98 text@surface | 98-100 border@surface | 100-103 key@surface b | 103-110 text@surface | 110-112 border@surface | 112-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ HTTP history  Apprentice ● T2 · 1 send waiting │ Intercept off  ^T intercept · M-V views · F8 mode · ^Q quit · Sh-F9 halt · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-15 text@surface | 15-48 warn@surface b | 48-65 text_muted@surface | 65-68 key@surface b | 68-78 text@surface | 78-80 border@surface | 80-84 key@surface b | 84-90 text@surface | 90-92 border@surface | 92-95 key@surface b | 95-100 text@surface | 100-102 border@surface | 102-105 key@surface b | 105-110 text@surface | 110-112 border@surface | 112-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

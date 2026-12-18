@@ -29,7 +29,7 @@
                  │                                                                               No WebSocket messages yet
                  │                                                                Open a page that uses WebSockets through 127.0.0.1:8080
                  │                                                                     Shift+F10 menu · intercept WebSocket messages
-                 │                                                                               Alt+Shift+H HTTP history
+                 │                                                                              Alt+Shift+H Traffic › proxy
                  │
                  │
                  │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- WebSockets history │ Intercept off                                    Enter open · F8 mode · v peek · / filter · t direction · ^T intercept · M-V views · ^Q quit · ^G go to · ^P palette · Space menu
+ WebSockets history │ Intercept off                                                 / filter · t direction · m type · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

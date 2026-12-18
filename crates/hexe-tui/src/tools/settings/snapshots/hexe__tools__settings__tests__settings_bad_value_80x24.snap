@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 503
+assertion_line: 594
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ !   Problems   1 │┃ ✗ config.toml:2:16: invalid type: string "three",        ┃
-│   Proxy          │┃   expected i64                                           ┃
-│   Scope          │┃   The last good settings stay active · fix this value    ┃
-│   Browser        │┃                                                          ┃
-│   Display        │┃   [ Copy path ]                                          ┃
-│ ▸ Mouse       •1 │┃                                                          ┃
-│   Clipboard      │┃   Double-click      400 ms                       50–2000 ┃
-│   Render         │┃ ▸ Scroll lines    ✗ "three"                        1–100 ┃
-│   Oracle         │┃                  invalid type: string "three", expected… ┃
-│   Apprentice     │┃   Hover highlight   [x] on                               ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃   colour          ! unknown key · ignored            Del ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃ [mouse] scroll_lines ────────────────────────────────────┃
-│   Keymap         │┃ Lines scrolled per mouse-wheel notch                     ┃
-│ ── read-only ──  │┃ Default 3 · Enter fixes it · [ Reset to 3 ]              ┃
-└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off ✗ Config not reloaded: config.toml:2:16: invalid typ…
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ !   Problems     1█│ ✗ config.toml:2:16: invalid type: string "three",         
+   Proxy           █│   expected i64                                            
+   Scope           █│   The last good settings stay active · fix this value     
+   Browser         █│                                                           
+   Display         █│   [ Copy path ]                                           
+ ▸ Mouse         •1█│                                                           
+   Clipboard       █│   Double-click      400 ms                        50–2000 
+   Render          █│ ▸ Scroll lines    ✗ "three"                         1–100 
+   Oracle          █│                  invalid type: string "three", expected … 
+   Apprentice      █│   Hover highlight   [x] on                                
+   Scanner         █│                                                           
+   Jobs            █│   colour          ! unknown key · ignored             Del 
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial       │                                                           
+   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
+   Keymap           │ Lines scrolled per mouse-wheel notch                      
+ ── read-only ──    │ Default 3 · Enter fixes it · [ Reset to 3 ]               
+ Settings ✗ Config not reloaded: config.t… · ^G go to · ^P palette · M-; menu

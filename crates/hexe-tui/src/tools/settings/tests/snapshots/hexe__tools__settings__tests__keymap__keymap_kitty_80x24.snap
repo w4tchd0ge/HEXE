@@ -3,27 +3,27 @@ source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
 assertion_line: 297
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Context          ‹ Recast ›   [recast] · inherits Glo… ┃
-│   Scope          │┃   Search           "recast.cast" · 2 matches · Esc clea… ┃
-│   Browser        │┃   Default keys · no keymap.toml yet, your first change c…┃
-│   Display        │┃                                                          ┃
-│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
-│   Clipboard      │┃ ▸ Cast request     [Ctrl+Space] F5  + add                ┃
-│   Render         │┃   Cast group        Shift+F5  F17  + add                 ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃   [ Show keyboard shortcuts ]                            ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
-│   Startup        │┃ Got Ctrl+I · the terminal sent 'i' + Ctrl                ┃
-│     Tutorial     │┃ ! It hides [global] Send to Ritual (selection becomes a  ┃
-│   Logging        │┃   payload position) wherever [recast] has focus          ┃
-│ ▸ Keymap         │┃ ! Needs the kitty keyboard protocol, which is off here:  ┃
-│ ── read-only ──  │┃   this terminal sends Tab                                ┃
-│   Editors        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ] ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings │ Intercept off   Enter choose · Right next · Esc cancel · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│   Context          ‹ Recast ›   [recast] · inherits Glob… 
+   Scope           █│   Search           "recast.cast" · 2 matches · Esc clears 
+   Browser         █│   Default keys · no keymap.toml yet, your first change cr…
+   Display         █│                                                           
+   Mouse           █│   Bound here ────────────────────────────────────────     
+   Clipboard       █│ ▸ Cast request     [Ctrl+Space] F5  + add                 
+   Render          █│   Cast group        Shift+F5  F17  + add                  
+   Oracle          █│                                                           
+   Apprentice      █│   [ Show keyboard shortcuts ]                             
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+   Wordlists       █│ Cast request · [recast] · change Ctrl+Space ──────────────
+   Startup         █│ Got Ctrl+I · the terminal sent 'i' + Ctrl                 
+     Tutorial      █│ ! It hides [global] Send to Ritual (selection becomes a   
+   Logging         █│   payload position) wherever [recast] has focus           
+ ▸ Keymap           │ ! Needs the kitty keyboard protocol, which is off here:   
+ ── read-only ──    │   this terminal sends Tab                                 
+   Editors          │ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]  
+ Settings │ Intercept off   Enter choose · Right next · ^P palette · M-; menu

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 4162
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ ◇ Host notes    host-notes                                                     
+━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ key 0   value 0                                                               █
+ key 1   value 1                                                               █
+ key 2   value 2                                                               █
+ key 3   value 3                                                               │
+ key 4   value 4                                                               │
+ key 5   value 5                                                               │
+ key 6   value 6                                                               │
+ key 7   value 7                                                               │
+ key 8   value 8                                                               │
+ key 9   value 9                                                               │
+─ Log ──────────────────────────────────────────────────────────────────────────
+ log line 0 with some words                                                    █
+ log line 1 with some words                                                    │
+ log line 2 with some words                                                    │
+ log line 3 with some words                                                    │
+ log line 4 with some words                                                    │
+ log line 5 with some words                                                    │
+ log line 6 with some words                                                    │
+ log line 7 with some words                                                    │
+ log line 8 with some words                                                    │
+ ◇ Host notes │ Intercept off      F8 mode · ^G go to · ^P palette · Space menu

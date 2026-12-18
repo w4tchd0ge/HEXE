@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
-assertion_line: 715
+assertion_line: 713
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: app.screen()
                                     │                                           
                                     │                                           
                                     │                                           
- Extensions ! ◇ acme.oast: 1 command refu… · ^G go to · ^P palette · Space menu
+ Extensions            ! ◇ acme.oast: 1 command refused · ^G go to · ^P palette

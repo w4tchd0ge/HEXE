@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 733
+assertion_line: 731
 expression: app.screen()
 ---
-‹  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice      
-┏ ▸ Extensions (2) ━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ────────────────────────────────────────────┐
-┃▸ ● ENABLED  Dotted                        ┃│Dotted                                               │
-┃  ○ DISABLED Dashed                        ┃│id       a.b                                         │
-┃                                           ┃│version  1.0  api      1.0                           │
-┃                                           ┃│source   native  state    ENABLED                    │
-┃                                           ┃│surfaces none                                        │
-┃                                           ┃│stored   project · no project open · user 0 keys     │
-┃                                           ┃│         [ Delete project… ]  [ Delete user… ]       │
-┃                                           ┃│                                                     │
-┃                                           ┃│Dotted sample                                        │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┃                                           ┃│                                                     │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└─────────────────────────────────────────────────────┘
- Extensions │ 127.0.0.1:8080 · Intercept off   l load · e enable · x unload · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ Extensions ▾                                                                                       
+━ ▸ Extensions (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
+▸ ● ENABLED  Dotted                          │Dotted                                                
+  ○ DISABLED Dashed                          │id       a.b                                          
+                                             │version  1.0  api      1.0                            
+                                             │source   native  state    ENABLED                     
+                                             │surfaces none                                         
+                                             │stored   project · no project open · user 0 keys      
+                                             │         [ Delete project… ]  [ Delete user… ]        
+                                             │                                                      
+                                             │Dotted sample                                         
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+                                             │                                                      
+ Extensions │ Intercept off       l load · e enable · x unload · ^G go to · ^P palette · Space menu

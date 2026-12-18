@@ -334,7 +334,7 @@ fn dont_ask_again_lapses_when_the_binary_or_wordlist_moves() {
     assert!(asks(&fx));
 }
 
-/// A shared or crafted project manifest that "trusts" every action never
+/// A crafted trust store that "trusts" every action never
 /// skips the scope gate: excluded targets stay blocked, out-of-scope
 /// targets still need the per-run override.
 #[test]
@@ -346,23 +346,16 @@ fn a_crafted_trust_list_never_skips_the_scope_gate() {
         service("ssh", 22, false),
         service("microsoft-ds", 445, false),
     ];
-    let mut table = toml::Table::new();
+    let mut table = Vec::new();
     for s in &services {
         for e in reg.actions_for(s, &h, &fx.env(&AlwaysAllow)) {
             if let Ok(p) = reg.prepare(&e.def.id, &h, s, &fx.env(&AlwaysAllow)) {
-                table.insert(
-                    p.action_id().into(),
-                    toml::Value::String(p.trust_key().into()),
-                );
+                table.push((p.action_id().to_owned(), p.trust_key().to_owned()));
             }
         }
     }
     assert!(!table.is_empty());
-    let mut a = toml::Table::new();
-    a.insert("trusted".into(), toml::Value::Table(table));
-    let mut settings = toml::Table::new();
-    settings.insert("actions".into(), toml::Value::Table(a));
-    fx.trusted = TrustedActions::from_settings(&settings);
+    fx.trusted = TrustedActions::from_entries(table);
 
     let excluded = scope(&[], &["192.0.2.1"]);
     for s in &services {

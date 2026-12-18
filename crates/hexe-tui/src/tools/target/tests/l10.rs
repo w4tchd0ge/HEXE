@@ -1,5 +1,5 @@
-//! L10 "Run action on matching services…": the batch follows the
-//! Services filter and chips, the pick menu (intrusive and credential
+//! L10 "Run action on matching services…": the batch follows the Map's
+//! own filter and chips (ST0.d), the pick menu (intrusive and credential
 //! actions refused), one confirm with the targets, the skipped services
 //! and one sample command, the first-run review, the queued jobs with the
 //! title's progress and one summary toast, Stop, the host menu's `Run on
@@ -24,9 +24,9 @@ use hexe_core::tools::Decision;
 use super::*;
 use crate::engine::actions::{ActionsReply, RunContext};
 use crate::engine::jobs::JobsReply;
-use crate::menu::{Entry, Menu, MenuTarget};
+use crate::menu::{Entry, Menu};
 use crate::tools::jobs::notify::JobQuiet;
-use crate::tools::target::actions::ServiceToggle;
+use crate::tools::target::actions::TreeToggle;
 use crate::tools::target::batch;
 use crate::tools::target::services::Key as SvcKey;
 
@@ -293,7 +293,7 @@ fn to_confirm(t: &mut Target, api: &Fake, scope: &Scope) -> (Vec<AppRequest>, Ba
     (prepared_reply(t, api, plan.clone()), plan)
 }
 
-fn job(id: i64, svc: i64, host: i64, state: JobState, results: usize) -> JobSummary {
+pub(super) fn job(id: i64, svc: i64, host: i64, state: JobState, results: usize) -> JobSummary {
     JobSummary {
         id: JobId(id),
         action_id: FFUF.into(),
@@ -328,30 +328,46 @@ fn job(id: i64, svc: i64, host: i64, state: JobState, results: usize) -> JobSumm
 
 // ---- the filter -----------------------------------------------------------------
 
+/// Sets the Map's `/` filter text and builds the rows (ST0.d).
+fn map_filter(t: &mut Target, text: &str) {
+    t.tree.set_text(text);
+    t.surface_refresh();
+}
+
+/// Toggles a Map filter chip and builds the rows (ST0.d).
+fn map_chip(t: &mut Target, chip: TreeToggle) {
+    t.tree.toggle_filter(chip);
+    t.surface_refresh();
+}
+
+/// ST0.d (QA-2776): the batch runs on the scanned services the Map's own
+/// filter shows (`name:`, words, the `in scope` chip), collapsed hosts
+/// included.
 #[test]
 fn the_batch_follows_the_filter_and_the_chips() {
     let api = Fake::default();
     let mut t = view(&api, lab_scope());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(
-        api.calls(),
+        super::tree_calls(&api),
         [Call::BatchChoices(ids(&[10, 11, 20, 30, 31, 40, 41]))]
     );
     // `name:http` plus the scope chip: the five shown.
     api.clear();
-    t.services.toggle_filter(ServiceToggle::InScope);
+    map_chip(&mut t, TreeToggle::InScope);
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(
-        api.calls(),
+        super::tree_calls(&api),
         [Call::BatchChoices(ids(&[10, 11, 20, 30, 31]))]
     );
     // Words narrow it too, collapsed hosts included.
     api.clear();
-    t.services.set_text("8080");
-    t.services.collapse_all();
+    map_filter(&mut t, "8080");
+    t.surface.collapse_all();
+    t.surface_refresh();
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
-    assert_eq!(api.calls(), [Call::BatchChoices(ids(&[20]))]);
+    assert_eq!(super::tree_calls(&api), [Call::BatchChoices(ids(&[20]))]);
 }
 
 #[test]
@@ -361,16 +377,16 @@ fn nothing_in_scope_is_the_empty_state() {
         &api,
         Scope::new().include(ScopeRule::host("10.9.9.9").unwrap()),
     );
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(toasts(&reqs), ["No in-scope HTTP service · u adds a host"]);
-    assert!(api.calls().is_empty());
+    assert!(super::tree_calls(&api).is_empty());
     // Not every service HTTP: says what was shown.
-    t.services.set_text("");
+    map_filter(&mut t, "");
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(toasts(&reqs), ["No in-scope service shown · u adds a host"]);
     // Nothing shown at all.
-    t.services.set_text("nothing-like-this");
+    map_filter(&mut t, "nothing-like-this");
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(toasts(&reqs), ["No service shown · u clears the filter"]);
 }
@@ -382,7 +398,7 @@ fn the_pick_menu_offers_matching_actions_and_never_batches_intrusive_or_credenti
     let api = Fake::default();
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     let reqs = choices_reply(&mut t, &api, &scope);
     let m = pick_menu(&reqs);
@@ -431,7 +447,7 @@ fn one_confirm_lists_the_targets_the_skips_and_one_sample_command() {
     let api = Fake::default();
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     let (reqs, plan) = to_confirm(&mut t, &api, &scope);
     // Prepared on exactly the services shown that ffuf matches.
     assert!(api.calls().contains(&Call::BatchPrepare(
@@ -479,7 +495,7 @@ fn more_than_five_targets_say_how_many_more_and_a_trusted_action_has_no_review()
     let api = Fake::default();
     let scope = lab_scope().include(ScopeRule::host("198.51.100.0/24").unwrap());
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     let reqs = choices_reply(&mut t, &api, &scope);
     let n = row_index(pick_menu(&reqs), "ffuf: common paths");
@@ -504,7 +520,7 @@ fn nothing_to_run_is_a_toast_not_a_confirm() {
     let api = Fake::default();
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     let reqs = choices_reply(&mut t, &api, &scope);
     let n = row_index(pick_menu(&reqs), "ffuf: common paths");
@@ -520,7 +536,7 @@ fn nothing_to_run_is_a_toast_not_a_confirm() {
 
 /// Confirmed with the box ticked; returns the requests.
 fn confirmed(t: &mut Target, api: &Fake, scope: &Scope) -> Vec<AppRequest> {
-    t.services.set_text("name:http");
+    map_filter(t, "name:http");
     let (reqs, _) = to_confirm(t, api, scope);
     let d = dialogs(&reqs)[0].clone();
     api.clear();
@@ -821,10 +837,15 @@ fn select_host(t: &mut Target, id: i64) {
         .position(|r| r.key == SvcKey::Host(HostId(id)))
         .unwrap();
     t.services.select(i);
+    // The lens selects it on the Map (the row pins this selection).
+    super::s3::map_pick_where(t, "host", |h, s| {
+        h.is_some_and(|h| h.id == HostId(id)) && s.is_none()
+    });
 }
 
-fn host_submenu(t: &Target) -> crate::menu::Submenu {
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+/// The host submenu of the menu `r` opens (it asks again with `api`).
+fn host_submenu(t: &mut Target, api: Option<&Fake>) -> crate::menu::Submenu {
+    let m = super::s3::r_menu(t, api);
     m.entries()
         .iter()
         .find_map(|e| match e {
@@ -840,19 +861,14 @@ fn the_host_menu_runs_on_its_http_services() {
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
     select_host(&mut t, 1);
+    // `r` asks for the choices: its HTTP services only (not ssh).
     assert_eq!(
-        host_submenu(&t).disabled,
-        Some(crate::tools::target::run::NO_ENGINE)
-    );
-    t.menu_refresh(Some(&api));
-    // Its HTTP services only (not ssh).
-    assert!(api.calls().contains(&Call::BatchChoices(ids(&[10, 11]))));
-    assert_eq!(
-        host_submenu(&t).disabled,
+        host_submenu(&mut t, Some(&api)).disabled,
         Some(crate::tools::target::run::CHECKING)
     );
+    assert!(api.calls().contains(&Call::BatchChoices(ids(&[10, 11]))));
     choices_reply(&mut t, &api, &scope);
-    let sub = host_submenu(&t);
+    let sub = host_submenu(&mut t, Some(&api));
     assert_eq!(sub.disabled, None);
     let menu = Menu::new(sub.entries.clone());
     let n = row_index(&menu, "ffuf: common paths · 2 services");
@@ -878,7 +894,7 @@ fn an_out_of_scope_host_shows_the_empty_state_and_a_host_without_http_says_so() 
     select_host(&mut t, 4);
     t.menu_refresh(Some(&api));
     choices_reply(&mut t, &api, &scope);
-    let sub = host_submenu(&t);
+    let sub = host_submenu(&mut t, Some(&api));
     assert!(sub
         .entries
         .iter()
@@ -894,7 +910,10 @@ fn an_out_of_scope_host_shows_the_empty_state_and_a_host_without_http_says_so() 
     svcs.push(service(50, 5, 22, "ssh"));
     t.services.set_data(hosts, svcs);
     select_host(&mut t, 5);
-    assert_eq!(host_submenu(&t).disabled, Some(batch::NO_HTTP));
+    assert_eq!(
+        host_submenu(&mut t, Some(&api)).disabled,
+        Some(batch::NO_HTTP)
+    );
 }
 
 #[test]
@@ -912,104 +931,15 @@ fn the_palette_and_the_view_menu_offer_it() {
     );
     let api = Fake::default();
     let mut t = view(&api, lab_scope());
-    t.services.set_text("no-such-host");
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
-    assert!(m
-        .entries()
-        .iter()
-        .any(|e| e.label() == "Run action on matching services…"));
-    // From the site map it switches to Services.
+    // The lens has no Services view menu (nothing selected, no row menu):
+    // the palette row above is the way in. From the site map it switches to Services.
     t.view = View::SiteMap;
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     assert_eq!(t.view, View::Services);
 }
 
 // ---- the real app: snapshots ---------------------------------------------------------------
-
-#[test]
-fn snapshots_the_pick_menu_the_confirm_and_the_progress() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (200, 60)] {
-        let api = Fake::default();
-        let scope = lab_scope();
-        let mut t = view(&api, scope.clone());
-        t.services.set_text("name:http");
-        act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
-        let reqs = choices_reply(&mut t, &api, &scope);
-        let menu = pick_menu(&reqs).clone();
-        let n = row_index(&menu, "ffuf: common paths");
-        act(&mut t, &api, Action::Target(TargetCmd::BatchPick(n)));
-        let plan = plan_for(&api, &scope, &TrustedActions::new());
-        let reqs = prepared_reply(&mut t, &api, plan);
-        let dialog = dialogs(&reqs)[0].clone();
-
-        // The pick menu, as the app opens it.
-        let mut app = classic_app_with(view(&Fake::default(), scope.clone()), w, h);
-        app.settle();
-        app.request(AppRequest::OpenOverlay(Box::new(
-            crate::app::Overlay::Menu(menu),
-        )));
-        // A notice (the engine's answer) opens it in the app, and every
-        // notice redraws; a bare request does not.
-        app.state.dirty = true;
-        app.settle();
-        let screen = app.screen();
-        assert!(
-            screen.contains("ffuf: common paths · 7 services"),
-            "{screen}"
-        );
-        // UX §15.32 #2: the title says what it runs on.
-        assert!(
-            screen.contains(" Run on 7 shown · filter name:http "),
-            "{screen}"
-        );
-        // #4: the count is never cut.
-        assert!(!screen.contains("servic…"), "{screen}");
-        assert_screen!(app, "target_l10_pick");
-        app.keys("esc");
-
-        // The confirm.
-        app.request(AppRequest::Confirm(Box::new(dialog.clone())));
-        let screen = app.screen();
-        assert!(
-            screen.contains("Run ffuf: common paths on 5 services?"),
-            "{screen}"
-        );
-        assert_screen!(app, "target_l10_confirm");
-        app.keys("esc");
-
-        // Running: the title counts, the view menu offers Stop.
-        answer(&mut t, &api, &dialog, false);
-        let first = api.next.get() - 4;
-        notice(
-            &mut t,
-            &api,
-            EngineNotice::Jobs {
-                request: first,
-                result: Ok(JobsReply::Submitted(JobId(300))),
-            },
-        );
-        for (id, svc, host) in [(300, 10, 1), (301, 11, 1), (302, 20, 2)] {
-            notice(
-                &mut t,
-                &api,
-                EngineNotice::JobChanged(Box::new(job(id, svc, host, JobState::Done, 1))),
-            );
-        }
-        assert_eq!(t.batch.progress().as_deref(), Some("ffuf 3/5"));
-        let mut app = classic_app_with(t, w, h);
-        app.settle();
-        let screen = app.screen();
-        assert!(screen.contains("ffuf 3/5"), "{screen}");
-        // UX §15.32 #1 and #3: Stop leads the hints; the filter text stays
-        // whole (the `clear` chip gives way first).
-        let status = screen.lines().last().unwrap_or_default().to_owned();
-        assert!(status.contains("Sh-S stop batch · / filter"), "{status}");
-        assert!(screen.contains("Filter: name:http "), "{screen}");
-        assert_screen!(app, "target_l10_running");
-    }
-}
 
 // ---- L10 review fixes (UX §15.32, QA-473) ------------------------------------------------
 
@@ -1023,13 +953,13 @@ fn the_pick_title_names_the_count_and_the_filter() {
     let api = Fake::default();
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
-    t.services.toggle_filter(ServiceToggle::InScope);
+    map_filter(&mut t, "name:http");
+    map_chip(&mut t, TreeToggle::InScope);
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     let reqs = choices_reply(&mut t, &api, &scope);
     assert_eq!(
         pick_menu(&reqs).title.as_deref(),
-        Some("Run on 5 shown · filter name:http scope")
+        Some("Run on 5 shown · filter name:http in scope")
     );
 }
 
@@ -1038,7 +968,7 @@ fn pick_rows_cut_the_label_never_the_count() {
     let api = Fake::default();
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
-    t.services.set_text("name:http");
+    map_filter(&mut t, "name:http");
     act(&mut t, &api, Action::Target(TargetCmd::ServicesBatch));
     let reqs = choices_reply(&mut t, &api, &scope);
     for e in pick_menu(&reqs).entries() {
@@ -1060,16 +990,34 @@ fn while_a_batch_runs_every_services_menu_starts_with_stop() {
     let scope = lab_scope();
     let mut t = view(&api, scope.clone());
     confirmed(&mut t, &api, &scope);
-    let stop = |t: &Target| {
-        let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let stop = |t: &mut Target| {
+        let m = super::s3::r_menu(t, Some(&api));
         m.entries().first().map(|e| e.label().to_owned())
     };
     select_host(&mut t, 2);
-    assert_eq!(stop(&t).as_deref(), Some("Stop ffuf on services"));
-    t.services.move_by(1);
+    assert_eq!(stop(&mut t).as_deref(), Some("Stop ffuf on services"));
+    // Down on the Map: the host's first service.
+    t.surface.move_by(1);
+    t.sync_pins();
     assert!(t.services.selection().1.is_some());
-    assert_eq!(stop(&t).as_deref(), Some("Stop ffuf on services"));
-    assert_eq!(t.hints()[0].verb, "stop batch");
+    assert_eq!(stop(&mut t).as_deref(), Some("Stop ffuf on services"));
+    // ST0.d (QA-2776): the Map's hint line leads with `stop batch` while
+    // the batch runs, at every width and with the peek open.
+    for (level, peek) in [
+        (crate::shell::levels::Level::Two, false),
+        (crate::shell::levels::Level::One, false),
+        (crate::shell::levels::Level::One, true),
+    ] {
+        t.level = level;
+        t.surface.peek = peek;
+        let hints = ToolView::hints(&t);
+        assert_eq!(hints[0].verb, "stop batch", "{level:?} {peek}");
+        assert_eq!(
+            hints[0].action,
+            Action::Target(TargetCmd::ServicesBatchStop)
+        );
+    }
+    t.surface.peek = false;
     // The default key.
     assert_eq!(
         Action::from_id("target.services.stop_batch"),

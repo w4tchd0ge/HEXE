@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/g2.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
+ ┏ Edit command · sslscan: protocols, ciphers, certificate · www.example:4… ━━┓ 
+ ┃ ── ▾ Protocols ─────────────────────────────────────────────────────────── ┃ 
+ ┃   Protocols [All (sslscan default)  ▾]                                     ┃ 
+ ┃ ── ▾ Certificate ───────────────────────────────────────────────────────── ┃ 
+▸┃   [ ] Full certificate     [ ] OCSP stapling                               ┃ 
+ ┃   [ ] Signature algorithms                                                 ┃ 
+ ┃ ── ▾ Skip checks ───────────────────────────────────────────────────────── ┃ 
+ ┃   [ ] Skip Heartbleed     [ ] Skip renegotiation                           ┃ 
+ ┃   [ ] Skip compression     [ ] Skip fallback SCSV                          ┃ 
+ ┃   [ ] Skip key exchange groups                                             ┃ 
+ ┃ ── ▾ Connection ────────────────────────────────────────────────────────── ┃ 
+ ┃   SNI name [the host                ]     IP version [Any        ▾]        ┃ 
+ ┃   Timeout [     ]     Connect timeout [     ]     Pause ms [      ]        ┃ 
+ ┃ ── Raw arguments (anything else) ───────────────────────────────────────── ┃ 
+ ┃ [any other options, as you would type them                               ] ┃ 
+ ┃ Protocols: Which protocol versions to try (fewer: a faster scan).          ┃ 
+ ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
+ ┃ /usr/bin/sslscan --no-colour --xml=- www.example:443                       ┃ 
+ ┃           [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]            ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+ 443 https │ Intercept off

@@ -14,7 +14,7 @@ expression: app.screen()
                 ┃  Extensions: ◇ zz.faulted: Go · faulted, reload it                                   ┃                
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
                                                          │                      No request selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                 Ctrl+R Recast · Alt+I Ritual                 
                                                          │                                                              
                                                          │                                                              
@@ -33,7 +33,7 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                     No response selected                     
-                                                         │                  Select one in HTTP history                  
+                                                         │                     Select one in Traffic                    
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

@@ -152,6 +152,9 @@ impl RefreshGate {
         refresh
     }
 
+    // QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+    // list and its tests stay for the next live view.
+    #[allow(dead_code)]
     /// True while the build is under way.
     pub fn building(&self) -> bool {
         self.building
@@ -235,6 +238,9 @@ impl WheelBurst {
             .is_some_and(|last| now.saturating_duration_since(last) < WHEEL_HOLD)
     }
 
+    // QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+    // list and its tests stay for the next live view.
+    #[allow(dead_code)]
     /// When the burst ends; `None` when it has.
     pub fn ends(&self, now: Instant) -> Option<Instant> {
         let at = self.last? + WHEEL_HOLD;
@@ -324,6 +330,9 @@ pub fn merge<R: LiveRow>(old: &[R::Key], new_rows: Vec<R>, placement: Placement)
     Merged { rows, new }
 }
 
+// QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+// list and its tests stay for the next live view.
+#[allow(dead_code)]
 /// What an applied refresh did to the selection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SelectionChange<K> {
@@ -339,6 +348,9 @@ pub enum SelectionChange<K> {
     },
 }
 
+// QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+// list and its tests stay for the next live view.
+#[allow(dead_code)]
 /// What [`LiveList::tick`] applied.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Applied<K> {
@@ -369,6 +381,7 @@ impl Badge {
 
 /// One row as the list keeps it.
 #[derive(Debug, Clone)]
+#[allow(dead_code)] // QA-2773: see [`LiveList`].
 struct Entry<R> {
     row: R,
     /// When it appeared, while it carries its `+` marker.
@@ -377,6 +390,9 @@ struct Entry<R> {
     unseen: bool,
 }
 
+// QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+// list and its tests stay for the next live view.
+#[allow(dead_code)]
 /// A list a view shows live: rows, selection, scroll, new-row marks, the
 /// badge, the held answer and the press capture.
 #[derive(Debug, Clone)]
@@ -403,6 +419,9 @@ impl<R: LiveRow> Default for LiveList<R> {
     }
 }
 
+// QA-2773 (ST0.c): the Graph view, the live list's one user, is gone; the
+// list and its tests stay for the next live view.
+#[allow(dead_code)]
 impl<R: LiveRow> LiveList<R> {
     /// An empty list placing new rows by `placement`.
     pub fn new(placement: Placement) -> Self {

@@ -281,6 +281,10 @@ pub struct ActionDef {
     /// flags do; L3/L5 review should-fix 4). Display only: not part of
     /// the fingerprint.
     pub note: Option<String>,
+    /// Typed options of the "Edit command" dialog (playtest G2,
+    /// `[[actions.options]]`). Display only: not part of the fingerprint
+    /// (they never change the action's own command).
+    pub options: super::options::OptionSet,
     /// Hash of everything that decides the command, so "don't ask again"
     /// lapses when the definition changes.
     pub fingerprint: String,
@@ -325,6 +329,17 @@ impl ActionDef {
         &self,
         args: &[String],
         program: Option<&std::path::Path>,
+    ) -> Result<ActionDef, ArgsError> {
+        self.with_args_ruled(args, &super::edit_rules::rule_names(&self.tool, program))
+    }
+
+    /// [`Self::with_args`] under the edit rules of the tools `rules` names
+    /// (as [`super::edit_rules::rule_names`] found them; no file system
+    /// access, so the UI thread may call it).
+    pub fn with_args_ruled(
+        &self,
+        args: &[String],
+        rules: &[String],
     ) -> Result<ActionDef, ArgsError> {
         let err = |index: Option<usize>, message: &str| ArgsError {
             index,
@@ -397,14 +412,15 @@ impl ActionDef {
         // QA (L5 review): an edit may not add what runs commands, reads or
         // writes local files, or turns the action intrusive (an edit also
         // travels in a shared project.toml).
-        for tool in super::edit_rules::rule_names(&self.tool, program) {
+        for tool in rules {
+            let tool = tool.as_str();
             if let Some((index, message)) =
-                super::edit_rules::refused(&tool, args, &self.args_text())
+                super::edit_rules::refused(tool, args, &self.args_text())
             {
                 return Err(ArgsError { index, message });
             }
             if let Some((index, message)) = super::edit_rules::unreadable_host(
-                &tool,
+                tool,
                 template.elements(),
                 args,
                 &self.args_text(),
@@ -549,6 +565,10 @@ struct RawAction {
     cred_kinds: Option<Spanned<Vec<Spanned<String>>>>,
     #[serde(default)]
     note: Option<Spanned<String>>,
+    #[serde(default)]
+    options: Option<Spanned<Vec<super::options::RawOption>>>,
+    #[serde(default)]
+    options_before: Option<Spanned<String>>,
 }
 
 #[derive(Deserialize)]
@@ -573,7 +593,7 @@ enum RawPort {
     Text(String),
 }
 
-fn valid_id(s: &str) -> bool {
+pub(super) fn valid_id(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= MAX_ID
         && s.bytes().all(|b| {
@@ -943,6 +963,7 @@ fn convert(
         cred_kinds,
         origin,
         note,
+        options: super::options::OptionSet::default(),
         fingerprint: String::new(),
     };
     if !def.cred_kinds.is_empty() && !def.needs_credential() {
@@ -951,6 +972,28 @@ fn convert(
             span,
             "cred_kinds is set but the action uses no credential ({creds.*} or secret_env)".into(),
         ));
+    }
+    match (raw.options, &raw.options_before) {
+        (Some(raw_options), before) => {
+            let span = raw_options.span();
+            let args_text = def.args_text();
+            def.options = super::options::convert_options(
+                raw_options.into_inner(),
+                span,
+                &def.tool,
+                &args_text,
+                def.wordlist.as_deref(),
+                before.as_ref().map(|b| (b.get_ref().as_str(), b.span())),
+            )
+            .map_err(|(span, why)| at(span, why))?;
+        }
+        (None, Some(before)) => {
+            return Err(at(
+                before.span(),
+                "options_before needs [[actions.options]]".into(),
+            ));
+        }
+        (None, None) => {}
     }
     def.compute_fingerprint();
     Ok(def)

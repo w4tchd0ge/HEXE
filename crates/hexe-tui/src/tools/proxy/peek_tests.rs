@@ -229,9 +229,12 @@ fn keyboard_toggle_navigate_enter_esc() {
     let mut app = app_at(80, 24);
     app.keys("v").settle();
     assert!(line(&app, 12).starts_with("─ #11"), "{}", app.screen());
-    // UX-02-03: at 80 the fixed anchor cluster leaves the kept `v close
-    // peek` no room (`v` still closes it; the hint shows from 100).
-    assert!(!app.screen().contains("v close peek") || app.screen().contains("^G go to"));
+    // QA-2757 (ST0 ruling): below 100 `^G go to` gives way first, so the
+    // kept `v close peek` shows at 80 beside `^P palette · Space menu`.
+    let bar = app.screen().lines().last().unwrap_or_default().to_owned();
+    assert!(bar.contains("v close peek"), "{bar}");
+    assert!(!bar.contains("^G go to"), "{bar}");
+    assert!(bar.contains("^P palette · Space menu"), "{bar}");
     app.keys("v").settle();
     assert_eq!(list_rows(&app), 20, "closed again:\n{}", app.screen());
     app.keys("v").settle();
@@ -307,7 +310,6 @@ fn the_peek_chord_is_the_same_in_the_three_views() {
 fn the_peek_follows_the_selection_off_the_ui_thread() {
     let all = rows_11();
     let (fake, mut p) = proxy_over(&all, 10, true);
-    p.lens.drawn = true;
     let _ = act(&mut p, &fake, Action::View(ViewCmd::Peek));
     assert!(p.traffic.peek.open);
     // #11's record arrives.
@@ -401,15 +403,22 @@ fn a_too_short_body_refuses_the_peek() {
     assert!(t.peek.open);
 }
 
-/// Under the classic shell the peek and views do nothing but say where
-/// they live.
+/// ST0 (QA-2764): no first-frame flag gates the peek any more: before any
+/// frame (or while the terminal is too small to draw the list) the peek
+/// key opens it, without a toast, and the next frame shows it.
 #[test]
-fn classic_has_no_peek() {
+fn the_peek_opens_before_the_first_frame() {
     let all = rows_11();
     let (fake, mut p) = proxy_over(&all, 10, true);
     let mut cx = ToolCx::default();
     p.handle_with(&Action::View(ViewCmd::Peek), Some(&fake), &mut cx);
-    assert!(!p.traffic.peek.open);
+    assert!(p.traffic.peek.open);
+    assert!(
+        !cx.requests
+            .iter()
+            .any(|r| matches!(r, AppRequest::Toast(..) | AppRequest::ToastWithKeys(..))),
+        "no toast"
+    );
 }
 
 // ---- mouse ---------------------------------------------------------------------
@@ -616,7 +625,7 @@ fn view_switches_follow_the_focused_message_pane() {
     app.keys("tab").settle();
     let screen = app.screen();
     assert!(
-        screen.contains("raw  hex"),
+        screen.contains("raw  decoded  hex"),
         "the response's chips: {screen}"
     );
     app.act(Action::View(ViewCmd::Hex)).settle();

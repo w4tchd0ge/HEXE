@@ -589,6 +589,17 @@ fn render_body(s: &ScryOverlay, body: Rect, frame: &mut Frame, hits: &mut HitMap
                 }
                 if let Some(ed) = v.editor(side) {
                     let view = ed.render(inner, frame.buffer_mut(), theme, false);
+                    // QA-2955: the editor's bar lies in no pane, so it is
+                    // recorded here as a part of the overlay.
+                    if let Some(b) = view.vbar {
+                        let bar = crate::hit::ScrollBar {
+                            owner: crate::hit::ScrollOwner::Overlay {
+                                part: super::BAR_PART + side,
+                            },
+                            ..b.model()
+                        };
+                        hits.push(b.track, HitTarget::ScrollBar(Box::new(bar)));
+                    }
                     hits.note(SCRY_NOTE, side, LayoutNote::Editor(view));
                 }
             }

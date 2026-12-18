@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
-assertion_line: 1466
+assertion_line: 1467
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
- Findings │ Intercept off         / filter · ^G go to · ^P palette · Space menu
+ Findings │ Intercept off  / filter · . pivot · n new · ^P palette · Space menu

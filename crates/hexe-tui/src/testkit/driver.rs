@@ -94,9 +94,8 @@ impl App {
         Self::sized(DEFAULT_SIZE.0, DEFAULT_SIZE.1)
     }
 
-    /// Default keymap and settings at `w`x`h`, drawn with the **lens**
-    /// shell, the app's only shell after ST0 ([`Self::classic`] still pins
-    /// the classic one until ST0.b removes it).
+    /// Default keymap and settings at `w`x`h`, drawn with the lens shell,
+    /// the app's only shell.
     pub fn sized(w: u16, h: u16) -> Self {
         let keymap = match Keymap::defaults() {
             Ok(k) => k,
@@ -139,17 +138,6 @@ impl App {
     /// redraws.
     pub fn lens(&mut self) -> &mut Self {
         let shell = crate::shell::Shell::Lens;
-        self.state.theme_inputs.shell = shell;
-        self.state.theme = std::mem::take(&mut self.state.theme).with_shell(shell);
-        self.draw();
-        self.settle()
-    }
-
-    /// Switches to the classic shell (as `[ui] shell = "classic"` would)
-    /// and redraws: the pin for a state built from a config, whose
-    /// default is lens since U7.
-    pub fn classic(&mut self) -> &mut Self {
-        let shell = crate::shell::Shell::Classic;
         self.state.theme_inputs.shell = shell;
         self.state.theme = std::mem::take(&mut self.state.theme).with_shell(shell);
         self.draw();
@@ -521,9 +509,12 @@ impl App {
     pub fn styled_with(&mut self, theme: crate::theme::Theme) -> String {
         let (w, h) = self.size();
         // The shell is not a colour: the trace keeps the state's (U1).
-        let theme = theme
+        let mut theme = theme
             .with_shell(self.state.theme.shell)
             .with_glyphs(self.state.theme.glyphs);
+        // Nor are these two (K5, K6): the trace keeps the state's.
+        theme.dim_unfocused = self.state.theme.dim_unfocused;
+        theme.menu_icons = self.state.theme.menu_icons;
         let theme = std::mem::replace(&mut self.state.theme, theme);
         let mut term = match Terminal::new(TestBackend::new(w, h)) {
             Ok(t) => t,

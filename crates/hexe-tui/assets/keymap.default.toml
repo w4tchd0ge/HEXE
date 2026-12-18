@@ -341,6 +341,11 @@
 # No-ALT remap: ctrl+shift+k primary, alt+k fallback.
 "editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]
 "recast.auto_content_length" = []
+# Change method (playtest K1): a picker (GET, POST, PUT, PATCH, DELETE,
+# HEAD, OPTIONS, custom); between a query method and a body method a form
+# payload moves with it, one undo step. No default key yet (the request
+# menu, the bar's method button and the palette). Bind it here if you want one.
+"recast.method_menu" = []
 # Session templates (L7): a tab opened from a discovered URL names its
 # template under the target bar; alt+t (or a click on that row) picks
 # another same-origin history request or Plain GET. Never sends.
@@ -835,6 +840,11 @@
 # it in Recast (never sent), ctrl+i in Ritual; Copy URL is in the menu and
 # the palette.
 "editor.select_all" = "ctrl+a"
+# Find in the lower pane (playtest F2): / is nav.search, as in every list
+# (the table already reads it through [list]); here it also answers with the
+# lower pane focused. Next / previous match: Enter, the arrows in the field,
+# the buttons, the menu; jobs.find_next / jobs.find_prev have no default key.
+"nav.search" = "/"
 
 [extensions]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
@@ -1160,9 +1170,7 @@
 # highlights the new one (a key that is not a letter of the name is drawn
 # before it). Letters are row keys, not movement: up / down / home / end and
 # tab / shift+tab move, left / right jump columns, enter runs, esc closes.
-# Lens shell rows: lenses t h m f s j, the Apprentice a, and the bench
-# items 1-9. Classic shell rows: the tools d p g t s f o n l (a letter may be
-# shared between the two sets: they are never drawn together). Both shells:
+# Rows: lenses t h m f s j, the Apprentice a, and the bench items 1-9;
 # r i u c e x, HEXE's browser o, and the Learn block k b w y (Q7, Q8: no letter of those names is
 # free, so they draw as a key cell before the name). PROVISIONAL letters
 # (docs/ux/keybindings.md section 3.11).
@@ -1229,10 +1237,9 @@
 # drawn highlighted inside the row's name (a key that is not a letter of the
 # name is drawn before it). Go letters follow the navigation menu's
 # (t h m f s j a); Act r i c d x y k; Find / ; . g p; App b l e , ? q.
-# Under the classic shell the Go group lists the tabs instead (Dashboard l,
-# Proxy o, Logger u, Target t, Scanner s, Findings f, Oracle a, Canary n,
-# Tools j; a letter may be shared with a lens-only row: they are never
-# drawn together) and App has no bench or event log rows.
+# The tool rows the removed classic shell drew keep their letters
+# (l o u t s f a n j here, d p g t s f o n l in the navigation menu); never
+# drawn, so a letter shared with a drawn row is no conflict.
 # up / down / home / end and tab / shift+tab move, left / right jump
 # columns, enter runs, esc or space closes. PROVISIONAL letters
 # (docs/ux/keybindings.md section 3.11).
@@ -1436,3 +1443,36 @@
 "nav.page_down" = "pagedown"
 "nav.top" = ["home", "g"]
 "nav.bottom" = ["end", "shift+g"]
+
+[browser]
+# HEXE's browser (BX3, docs/ux/hexglass.md section 3): Hexglass's four Chrome
+# shortcuts, written into the extension's manifest each time HEXE's browser
+# opens (a change applies at the next launch). A REMOTE context: these keys
+# work in HEXE's browser, never in this window, and no context here inherits
+# them. Chrome takes ctrl or alt (not both), optional shift, then a letter, a
+# digit, comma, period, space or a named key; the loader drops anything else
+# and keeps the default. The design's own defaults (user-confirmed, design
+# section 13.2), not TUI chords.
+"glass.menu" = "alt+g"
+"glass.intercept" = "alt+t"
+"glass.recast" = "alt+r"
+"glass.scope" = "alt+a"
+
+[browser_menu]
+# The HEXE menu's letters in HEXE's browser (BX3): one a-z or 0-9 each, no
+# modifier, unique here. A REMOTE context, sent to the menu when it opens.
+# The lens rows mirror [go_menu]: t h m f s j a.
+"glass.row.traffic" = "t"
+"glass.row.held" = "h"
+"glass.row.map" = "m"
+"glass.row.findings" = "f"
+"glass.row.signals" = "s"
+"glass.row.jobs" = "j"
+"glass.row.apprentice" = "a"
+"glass.row.recast" = "r"
+"glass.row.ritual" = "i"
+"glass.row.intercept" = "n"
+"glass.row.scope" = "d"
+"glass.row.capture" = "p"
+"glass.row.watch" = "w"
+"glass.row.settings" = "e"

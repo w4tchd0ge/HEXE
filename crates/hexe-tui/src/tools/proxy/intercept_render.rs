@@ -362,21 +362,26 @@ fn render_message(
     let fix = cx
         .labels
         .compact_preferring(&Action::FixContentLength, &v.pane_chain(MESSAGE), None);
-    if theme.shell.is_lens() {
-        let caveats: Vec<String> = warning_text(loaded, fix.as_deref()).into_iter().collect();
-        border::editor_status_fit(
-            &loaded.editor.status(),
-            &caveats,
-            focused,
-            rect,
-            frame.buffer_mut(),
-            hits,
-            theme,
+    let caveats: Vec<String> = warning_text(loaded, fix.as_deref()).into_iter().collect();
+    // QA-2749: the framing caveat is a safety cue: it stays on the Held
+    // rule whatever has focus (the status line says it only while the
+    // editor is focused).
+    if let Some(w) = caveats.first() {
+        let line = Line::styled(
+            w.clone(),
+            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
         );
-    } else if rect.height >= 2 && rect.width >= 10 {
-        let line = border_status(loaded, fix.as_deref(), rect.width - 6, theme);
         border::draw_line(&line, rect, frame.buffer_mut(), theme);
     }
+    border::editor_status_fit(
+        &loaded.editor.status(),
+        &caveats,
+        focused,
+        rect,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The framing warning as a caveat (`! …`), naming `fix` (its live key)
@@ -389,29 +394,6 @@ fn warning_text(loaded: &Loaded, fix: Option<&str>) -> Option<String> {
         }
         _ => format!("! {w}"),
     })
-}
-
-/// The bottom border: the shared editor status (position, caveat,
-/// detection) with the framing warning, if any, as the caveat (`warn`,
-/// bold, `! `). The shared narrowing order applies, so the caret position
-/// is never dropped (editor spec section 6). When Fix Content-Length would
-/// cure it, the warning names `fix` (its live key) before the consequence,
-/// so the key survives the caveat's truncation longest (C5).
-fn border_status(loaded: &Loaded, fix: Option<&str>, width: u16, theme: &Theme) -> Line<'static> {
-    let mut status = loaded.editor.status();
-    let warning = warning_text(loaded, fix);
-    if warning.is_some() {
-        status.hint = warning;
-    }
-    let mut line = status.line(width, theme);
-    if loaded.warning.is_some() {
-        for span in &mut line.spans {
-            if span.content.starts_with("! ") {
-                span.style = span.style.add_modifier(Modifier::BOLD);
-            }
-        }
-    }
-    line
 }
 
 fn render_queue(
@@ -446,6 +428,8 @@ fn render_queue(
         7
     };
     let current = v.current();
+    // A3 (QA-2957): a queue that scrolls keeps its last cell for the bar.
+    let bar = u16::from(n > usize::from(inner.height));
     for k in 0..inner.height {
         let i = v.queue_top() + usize::from(k);
         let Some(s) = v.queue().get(i) else { break };
@@ -465,7 +449,10 @@ fn render_queue(
         let selected = current == Some(s.id);
         // One cell of padding at each end (shell spec section 1); the
         // selected row's background spans the padding too.
-        let text = super::render::padded(r, theme);
+        let mut text = super::render::padded(r, theme);
+        if text.right() == r.right() {
+            text.width = text.width.saturating_sub(bar);
+        }
         if selected {
             frame.render_widget(Paragraph::new("").style(selected_style(theme)), r);
         }
@@ -479,6 +466,16 @@ fn render_queue(
         );
         frame.render_widget(Paragraph::new(line), text);
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        inner,
+        (index, QUEUE),
+        n as u64,
+        v.queue_top() as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The selected Pending row.

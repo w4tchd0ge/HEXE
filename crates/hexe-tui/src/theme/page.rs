@@ -42,6 +42,103 @@ pub fn page_style(theme: &Theme) -> PageStyle {
     }
 }
 
+/// The built-in sets of the HEXE menu's ten tokens (`docs/ux/hexglass.md`
+/// §1.6), dark and light: core's page look plus `ok`, `selection` and
+/// `text_disabled`, which the pages do not use.
+const MENU_DARK: [(&str, Rgb); 3] = [
+    ("ok", Rgb(0x7b, 0xd8, 0x8f)),
+    ("selection", Rgb(0x2c, 0x33, 0x40)),
+    ("text_disabled", Rgb(0x80, 0x86, 0x91)),
+];
+const MENU_LIGHT: [(&str, Rgb); 3] = [
+    ("ok", Rgb(0x1a, 0x7f, 0x37)),
+    ("selection", Rgb(0xdd, 0xe3, 0xec)),
+    ("text_disabled", Rgb(0x83, 0x8a, 0x96)),
+];
+
+/// WCAG relative luminance of `c`.
+fn luminance(c: Rgb) -> f64 {
+    let ch = |v: u8| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.039_28 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * ch(c.0) + 0.7152 * ch(c.1) + 0.0722 * ch(c.2)
+}
+
+/// WCAG contrast ratio of `a` on `b` (1 to 21).
+pub fn contrast(a: Rgb, b: Rgb) -> f64 {
+    let (x, y) = (luminance(a), luminance(b));
+    let (hi, lo) = if x > y { (x, y) } else { (y, x) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// The built-in menu set for a light or dark theme, in token order.
+fn menu_builtin(light: bool) -> [(&'static str, Rgb); 10] {
+    let p = PageStyle::fallback(light);
+    let extra = if light { MENU_LIGHT } else { MENU_DARK };
+    [
+        ("bg", p.background),
+        ("surface", p.surface),
+        ("text", p.text),
+        ("text_muted", p.muted),
+        ("text_disabled", extra[2].1),
+        ("accent", p.accent),
+        ("border", p.border),
+        ("ok", extra[0].1),
+        ("warn", p.warn),
+        ("selection", extra[1].1),
+    ]
+}
+
+/// The HEXE menu's ten colour tokens for `theme` (`status.menu.theme`,
+/// §1.6) as `#rrggbb`: the theme's own when every token resolves to a
+/// colour and the text reads on the surface (text and muted text at least
+/// 4.5:1, disabled text 3:1), else the built-in set of its variant (16
+/// colours and `none` always take it).
+pub fn menu_tokens(theme: &Theme) -> Vec<(&'static str, String)> {
+    let light = theme.variant() == Variant::Light;
+    let builtin = menu_builtin(light);
+    let own = || -> Option<[(&'static str, Rgb); 10]> {
+        if matches!(theme.depth(), Depth::C16 | Depth::None) {
+            return None;
+        }
+        let rgb = |c: Color| match c {
+            Color::Rgb(r, g, b) => Some(Rgb(r, g, b)),
+            Color::Indexed(i) => {
+                let v = xterm_rgb(i);
+                Some(Rgb(v.0, v.1, v.2))
+            }
+            _ => None,
+        };
+        let t = [
+            ("bg", rgb(theme.bg)?),
+            ("surface", rgb(theme.surface)?),
+            ("text", rgb(theme.text)?),
+            ("text_muted", rgb(theme.text_muted)?),
+            ("text_disabled", rgb(theme.text_disabled)?),
+            ("accent", rgb(theme.accent)?),
+            ("border", rgb(theme.border)?),
+            ("ok", rgb(theme.ok)?),
+            ("warn", rgb(theme.warn)?),
+            ("selection", rgb(theme.selection)?),
+        ];
+        let (surface, text, muted, disabled) = (t[1].1, t[2].1, t[3].1, t[4].1);
+        let reads = contrast(text, surface) >= 4.5
+            && contrast(muted, surface) >= 4.5
+            && contrast(disabled, surface) >= 3.0;
+        reads.then_some(t)
+    };
+    own()
+        .unwrap_or(builtin)
+        .iter()
+        .map(|(k, c)| (*k, c.to_string()))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,5 +190,44 @@ mod tests {
                 PageStyle::LIGHT
             );
         }
+    }
+
+    /// §1.6: the built-in sets read, a 16-colour theme sends one, and every
+    /// token is `#rrggbb`.
+    #[test]
+    fn menu_tokens_read_and_fall_back() {
+        for light in [false, true] {
+            let b = menu_builtin(light);
+            let get = |k: &str| b.iter().find(|(n, _)| *n == k).unwrap().1;
+            assert!(contrast(get("text"), get("surface")) >= 4.5, "{light}");
+            assert!(
+                contrast(get("text_muted"), get("surface")) >= 4.5,
+                "{light}"
+            );
+            assert!(
+                contrast(get("text_disabled"), get("surface")) >= 3.0,
+                "{light}"
+            );
+        }
+        let hex = |v: &[(&str, String)]| {
+            v.iter().all(|(_, c)| {
+                c.len() == 7
+                    && c.starts_with('#')
+                    && c[1..]
+                        .chars()
+                        .all(|h| h.is_ascii_hexdigit() && !h.is_ascii_uppercase())
+            })
+        };
+        let c16 = menu_tokens(&built("graphite", Depth::C16));
+        assert_eq!(c16.len(), 10);
+        assert!(hex(&c16));
+        let dark: Vec<(&str, String)> = menu_builtin(false)
+            .iter()
+            .map(|(k, c)| (*k, c.to_string()))
+            .collect();
+        assert_eq!(c16, dark);
+        let tc = menu_tokens(&built("graphite", Depth::TrueColor));
+        assert!(hex(&tc));
+        assert_eq!(tc.len(), 10);
     }
 }

@@ -867,6 +867,7 @@ held that way runs the next time its lens is opened.
 | Transmuter, recipe view [TX-T8] | the first time the recipe view is shown (`transmuter-recipe`) | a recipe is steps that bake on every change · `{transmuter.recipe.add_op}` adds, `{transmuter.recipe.preview_step}` shows one step · `{transmuter.recipe.save}` keeps it, `{transmuter.recipe.on_selection}` runs it on a selection (`transmuter-recipe.md`, Tutorial checklist) |
 | Apprentice | the first time its lens or window opens (owned by `apprentice.md`) | the tier · what it may and may not do · cards and the inbox |
 | Recast, a withheld variable (owned by `variables.md`, P0.2) | Recast shows an attempt that left a `{{name}}` as typed | the note on the request says why (lit) · `{vars.show}` or a click on the note lists the variables that apply |
+| Target, the typed Edit command (playtest G2, owned by `map.md` §26) | the first time the dialog is open | the Command line is what runs · group headers fold · Raw arguments. **The one modal a card shows over** (`ToolView::modal_hosts_cards`): every other modal still hides tours and tips |
 
 **Correction to the brief's table:** Recast's tour was "chapter 4, steps 2 to
 4", which includes a real cast in the user's own project. That would send, so
@@ -1087,7 +1088,7 @@ the callout text carry the lit area; nothing depends on colour.
   runs) and `show_me` (what `[ Show me ]` does), and the names it introduces.
   Checks are a fixed set (§6.2), never free code. **An item that builds a feature
   adds its steps** (this is the tutorial-checklist gate, `CLAUDE.md`).
-- **The tutorial is a test.** A headless run (`crates/hexe-tui/tests/tutorial.rs`)
+- **The tutorial is a test.** A headless run (`crates/hexe-tui/src/tutorial/headless_tests.rs`)
   loads the example project and the loopback shop, renders every step at
   **80×24 and 160×45** (and 60×16 for the strip form) into a `TestBackend`,
   asserts the anchor resolves in the hit map, dispatches the **key path** and then

@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 636
 expression: screen
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
  ◆               │ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                                             
-                 │ [ Cast ]                                                                                            [ Group… ]  [ Cast Settings ]  [ + New ] 
+                 │ [ Cast ]  [ GET ▾ ]                                                                                 [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
   Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
   Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
@@ -47,4 +46,4 @@ expression: screen
   ○ 127.0.0.1    │                                                                       │                                                                      
     :8080        │                                                                       │                                                                      
   Intercept off  │                                                                       │                                                                      
- Recast › Request │ Intercept off  1:27 · 12 B sel   ^Sh-Up expand · F8 mode · ^Space cast · M-Sh-. history · M-. next tab · ^G go to · ^P palette · M-; menu
+ Recast │ Intercept off  1:27 · 12 B sel          ^Sh-Up expand · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu

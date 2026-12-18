@@ -59,7 +59,7 @@ mod tests;
 pub use card::{
     cert_names_section, cut as card_cut, Card, CardKey, CardRow, CardValue, Change, FactKind,
     FactValue, Section, SectionKind, CARD_CERT_NAMES, COOKIE_SAMPLE, MAX_DISTINCT, MAX_TEXT,
-    OUT_OF_SCOPE_NOTE, PARAM_VALUES, TLS_ISSUE_LABEL, VALUE_CHARS,
+    OUT_OF_SCOPE_NOTE, PARAM_VALUES, TLS_ISSUE_LABEL, TOOL_CHECKING, VALUE_CHARS,
 };
 pub use derive::{Caps, CredRef, GraphError, GraphResult, Orchestration};
 pub use edge::{Count, Edge, EdgeGroup, EdgeKind, Neighbors};

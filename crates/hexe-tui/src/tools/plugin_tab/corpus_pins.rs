@@ -6,7 +6,7 @@
 //! that has a view (today `header-tally.rhai`) and the native demo's view
 //! are loaded for real, fed the frozen fixture traffic, shown in their tab,
 //! and the **tab alone** is drawn into an 80x24 and a 120x40 area under
-//! both shells (classic and lens): hexe's tab bar, rail and status line are
+//! the lens shell: hexe's rail, context line and status line are
 //! not in them. They were taken before Phase PC changed anything.
 //!
 //! The rule (also in the corpus `README.md`): the core pins and the corpus
@@ -75,8 +75,8 @@ fn script(stem: &str, source: &str) -> Arc<dyn Plugin> {
 const LIMITS: &str = include_str!("../../../../hexe-core/tests/plugin_corpus/limits.rhai");
 
 /// [`shown_view`] for a plugin with one view.
-fn shown(w: u16, h: u16, lens: bool, plugin: Arc<dyn Plugin>) -> (App, TabId) {
-    shown_view(w, h, lens, plugin, None)
+fn shown(w: u16, h: u16, plugin: Arc<dyn Plugin>) -> (App, TabId) {
+    shown_view(w, h, plugin, None)
 }
 
 /// An app at `w`x`h` showing the tab of `plugin`'s view `named` (its one
@@ -85,13 +85,7 @@ fn shown(w: u16, h: u16, lens: bool, plugin: Arc<dyn Plugin>) -> (App, TabId) {
 /// host, fed every exchange the way `plugin_corpus.rs` feeds it, and what
 /// its registry then says (the declared view, its model) reaches the tab
 /// as the engine's notices do.
-fn shown_view(
-    w: u16,
-    h: u16,
-    lens: bool,
-    plugin: Arc<dyn Plugin>,
-    named: Option<&str>,
-) -> (App, TabId) {
+fn shown_view(w: u16, h: u16, plugin: Arc<dyn Plugin>, named: Option<&str>) -> (App, TabId) {
     let id = plugin.meta().id;
     let registry = PluginRegistry::new();
     let mut host = PluginHost::new(registry.clone());
@@ -126,12 +120,7 @@ fn shown_view(
     let model = registry.view_model(&id, &view).expect("the view's model");
 
     let mut app = App::sized(w, h);
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    app.lens();
     app.notice(EngineNotice::PluginViews(Box::new(ViewsUpdate {
         views: views
             .iter()
@@ -194,16 +183,16 @@ macro_rules! assert_tab {
     }};
 }
 
-fn header_tally(w: u16, h: u16, lens: bool) -> (App, TabId) {
-    shown(w, h, lens, script("header-tally", HEADER_TALLY))
+fn header_tally(w: u16, h: u16) -> (App, TabId) {
+    shown(w, h, script("header-tally", HEADER_TALLY))
 }
 
-fn native_demo(w: u16, h: u16, lens: bool) -> (App, TabId) {
-    shown(w, h, lens, demo_plugin())
+fn native_demo(w: u16, h: u16) -> (App, TabId) {
+    shown(w, h, demo_plugin())
 }
 
-fn limits(w: u16, h: u16, lens: bool) -> (App, TabId) {
-    shown_view(w, h, lens, script("limits", LIMITS), Some("over"))
+fn limits(w: u16, h: u16) -> (App, TabId) {
+    shown_view(w, h, script("limits", LIMITS), Some("over"))
 }
 
 /// The corpus scripts whose views are snapshotted below.
@@ -239,79 +228,49 @@ fn every_corpus_script_with_a_view_is_snapshotted() {
 // ---- header-tally.rhai: view `tally` ------------------------------------------
 
 #[test]
-fn header_tally_classic_80x24() {
-    let (app, id) = header_tally(80, 24, false);
+fn header_tally_lens_80x24() {
+    let (app, id) = header_tally(80, 24);
     let screen = tab_alone(&app, id);
     assert!(screen.contains("content-security-policy"), "{screen}");
     // The tab alone: none of hexe's own chrome (the status line's).
     assert!(!screen.contains("Intercept"), "{screen}");
-    assert_tab!((app, id), "header_tally_classic");
-}
-
-#[test]
-fn header_tally_classic_120x40() {
-    assert_tab!(header_tally(120, 40, false), "header_tally_classic");
-}
-
-#[test]
-fn header_tally_lens_80x24() {
-    assert_tab!(header_tally(80, 24, true), "header_tally_lens");
+    assert_tab!((app, id), "header_tally_lens");
 }
 
 #[test]
 fn header_tally_lens_120x40() {
-    assert_tab!(header_tally(120, 40, true), "header_tally_lens");
+    assert_tab!(header_tally(120, 40), "header_tally_lens");
 }
 
 // ---- the native demo: view `hosts` --------------------------------------------
 
 #[test]
-fn native_demo_classic_80x24() {
-    let (app, id) = native_demo(80, 24, false);
+fn native_demo_lens_80x24() {
+    let (app, id) = native_demo(80, 24);
     let screen = tab_alone(&app, id);
     assert!(screen.contains("api.shop.test:8443"), "{screen}");
     assert!(!screen.contains("Intercept"), "{screen}");
-    assert_tab!((app, id), "native_demo_classic");
-}
-
-#[test]
-fn native_demo_classic_120x40() {
-    assert_tab!(native_demo(120, 40, false), "native_demo_classic");
-}
-
-#[test]
-fn native_demo_lens_80x24() {
-    assert_tab!(native_demo(80, 24, true), "native_demo_lens");
+    assert_tab!((app, id), "native_demo_lens");
 }
 
 #[test]
 fn native_demo_lens_120x40() {
-    assert_tab!(native_demo(120, 40, true), "native_demo_lens");
+    assert_tab!(native_demo(120, 40), "native_demo_lens");
 }
 
 // ---- limits.rhai: view `over`, a model cut to the caps -------------------------
 
 #[test]
-fn limits_classic_80x24() {
-    let (app, id) = limits(80, 24, false);
+fn limits_lens_80x24() {
+    let (app, id) = limits(80, 24);
     let screen = tab_alone(&app, id);
     // The rows were cut at the cap.
     assert!(screen.contains("5000"), "{screen}");
     assert!(!screen.contains("Intercept"), "{screen}");
-    assert_tab!((app, id), "limits_classic");
-}
-
-#[test]
-fn limits_classic_120x40() {
-    assert_tab!(limits(120, 40, false), "limits_classic");
-}
-
-#[test]
-fn limits_lens_80x24() {
-    assert_tab!(limits(80, 24, true), "limits_lens");
+    assert_tab!((app, id), "limits_lens");
 }
 
 #[test]
 fn limits_lens_120x40() {
-    assert_tab!(limits(120, 40, true), "limits_lens");
+    assert_tab!(limits(120, 40), "limits_lens");
 }

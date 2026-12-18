@@ -1,0 +1,81 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 361
+expression: "super::tree::dialog_snapshot(rc(&app))"
+---
+Window "HEXE" #root
+  Place(recast) "Recast" ctx=recast #recast
+    TabList "Recast tabs" {recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary} #tabs
+      Tab "#1" = «POST /f» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
+    TabPanel "#1" #recast-tab:1
+      EntityRef(host:127.0.0.1) "Target" = «http://127.0.0.1:9000» [focusable] {graph.pivot_open "Pivot (next actions)" navigation agent=read, recast.edit_target "Edit target" secondary} #target
+      Toolbar "Cast bar" #bar
+        Button "Cast" {recast.cast "Cast request" primary} #cast
+        Button "POST ▾" {recast.method_menu "Change method…" secondary} #method
+        Button "Group…" {recast.group_dialog "Group…" secondary} #group
+        Button "Cast Settings" [expanded] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
+        Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
+      Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
+        RequestView(editable) "Request" = «POST /f HTTP/1.1 · 38 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
+          TabList "View" #view
+            Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
+            Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
+          Status "Note" = "Content-Length does not match the body (9 B)" #note
+        Splitter "Divider" = "50%" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+        ResponseView "Response" = "not sent" [focusable, read-only] ctx=editor #response
+      Region "Cast Settings" [focusable, expanded] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} ctx=cast_settings #settings
+        TabList "View" #view
+          Tab "selection" [focusable, selected] {cast_settings.view_selection "Cast Settings: selection view" primary agent=read} #selection
+          Tab "request" [focusable] {cast_settings.view_request "Cast Settings: request view" primary agent=read} #request
+          Tab "response" [focusable] {cast_settings.view_response "Cast Settings: response view" primary agent=read} #response
+          Tab "options" [focusable] {cast_settings.view_options "Cast Settings: options view" primary agent=read} #options
+        List "Rows" count=12@0 #rows
+          ListItem "Row" = «Selection: 3 B · line 4, col 3 · body.form.value v» #ordinal:0
+          ListItem "Row" = «as sent: abc» #ordinal:1
+          ListItem "Row" = «decoded: nothing to decode» #ordinal:2
+          ListItem "Row" = «[ Edit decoded ]    [ Transmute… ]    [ Copy decoded ]» #ordinal:4
+          ListItem "Row" = «Body 2: v  =  abc» [focusable] #ordinal:6
+          ListItem "Row" = «w  =  1» [focusable] #ordinal:7
+          ListItem "Row" = «Headers 1: Host» #ordinal:8
+          ListItem "Row" = «Points 4: reveal them» [focusable] #ordinal:9
+          ListItem "Row" = «Edit decoded changes the request: HEXE encodes it back the same way.» #ordinal:11
+    Dialog "Transmute selection" [focused, modal] ctx=cast_settings #settings-dialog
+      List "Chain" #chain
+        ListItem "base64-encode" {mouse.transmute_drop "Remove step" primary} #ordinal:0
+      Field(text) "Filter" = «» [focusable, focused] ctx=text_input #filter
+      ListBox "Operations" count=29@0 #operations
+        ListBoxOption "url-encode-key" = "URL encode (key characters)" [selected] {mouse.transmute_pick "Add operation" primary} #url-encode-key
+        ListBoxOption "url-encode" = "URL encode (all non-unreserved)" {mouse.transmute_pick "Add operation" primary} #url-encode
+        ListBoxOption "url-encode-all" = "URL encode (all characters)" {mouse.transmute_pick "Add operation" primary} #url-encode-all
+        ListBoxOption "url-decode" = "URL decode" {mouse.transmute_pick "Add operation" primary} #url-decode
+        ListBoxOption "url-decode-form" = "URL decode (form, + as space)" {mouse.transmute_pick "Add operation" primary} #url-decode-form
+        ListBoxOption "url-decode-strict" = "URL decode (strict)" {mouse.transmute_pick "Add operation" primary} #url-decode-strict
+        ListBoxOption "url-decode-form-strict" = "URL decode (form, strict)" {mouse.transmute_pick "Add operation" primary} #url-decode-form-strict
+        ListBoxOption "base64-encode" = "Base64 encode" {mouse.transmute_pick "Add operation" primary} #base64-encode
+        ListBoxOption "base64-encode-nopad" = "Base64 encode (no padding)" {mouse.transmute_pick "Add operation" primary} #base64-encode-nopad
+        ListBoxOption "base64url-encode" = "Base64url encode" {mouse.transmute_pick "Add operation" primary} #base64url-encode
+        ListBoxOption "base64url-encode-nopad" = "Base64url encode (no padding)" {mouse.transmute_pick "Add operation" primary} #base64url-encode-nopad
+        ListBoxOption "base64-decode" = "Base64 decode" {mouse.transmute_pick "Add operation" primary} #base64-decode
+        ListBoxOption "base32-encode" = "Base32 encode" {mouse.transmute_pick "Add operation" primary} #base32-encode
+        ListBoxOption "base32-decode" = "Base32 decode" {mouse.transmute_pick "Add operation" primary} #base32-decode
+        ListBoxOption "hex-encode" = "Hex encode" {mouse.transmute_pick "Add operation" primary} #hex-encode
+        ListBoxOption "hex-decode" = "Hex decode" {mouse.transmute_pick "Add operation" primary} #hex-decode
+        ListBoxOption "html-encode-key" = "HTML encode (key characters)" {mouse.transmute_pick "Add operation" primary} #html-encode-key
+        ListBoxOption "html-encode-nonascii" = "HTML encode (key + non-ASCII)" {mouse.transmute_pick "Add operation" primary} #html-encode-nonascii
+        ListBoxOption "html-encode-all" = "HTML encode (all characters)" {mouse.transmute_pick "Add operation" primary} #html-encode-all
+        ListBoxOption "html-decode" = "HTML decode" {mouse.transmute_pick "Add operation" primary} #html-decode
+        ListBoxOption "unicode-escape" = "Unicode escape (non-ASCII)" {mouse.transmute_pick "Add operation" primary} #unicode-escape
+        ListBoxOption "unicode-escape-all" = "Unicode escape (all characters)" {mouse.transmute_pick "Add operation" primary} #unicode-escape-all
+        ListBoxOption "unicode-unescape" = "Unicode unescape" {mouse.transmute_pick "Add operation" primary} #unicode-unescape
+        ListBoxOption "gzip-decode" = "Gzip decompress" {mouse.transmute_pick "Add operation" primary} #gzip-decode
+        ListBoxOption "deflate-decode" = "Deflate decompress" {mouse.transmute_pick "Add operation" primary} #deflate-decode
+        ListBoxOption "md5" = "MD5" {mouse.transmute_pick "Add operation" primary} #md5
+        ListBoxOption "sha1" = "SHA-1" {mouse.transmute_pick "Add operation" primary} #sha1
+        ListBoxOption "sha256" = "SHA-256" {mouse.transmute_pick "Add operation" primary} #sha256
+        ListBoxOption "sha512" = "SHA-512" {mouse.transmute_pick "Add operation" primary} #sha512
+      Status "Preview" = «abc → YWJj   3 B → 4 B» #preview
+      Toolbar "Buttons" #buttons
+        Button "Apply" [focusable] {cast_settings.apply "Apply the edit" primary} #apply
+        Button "Cancel" [focusable] {nav.cancel "Cancel or close" secondary} #cancel
+      Paragraph "type to filter · ↑↓ pick · Enter adds · Backspace removes last" #hint

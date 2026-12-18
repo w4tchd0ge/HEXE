@@ -697,8 +697,7 @@ pub enum Step {
 }
 
 impl TextSelection {
-    /// Selects `a..b` (tests).
-    #[cfg(test)]
+    /// Selects `a..b` (a find's current match, tests).
     pub fn select(&mut self, a: TextPos, b: TextPos) {
         self.drag = None;
         self.set(a, b);

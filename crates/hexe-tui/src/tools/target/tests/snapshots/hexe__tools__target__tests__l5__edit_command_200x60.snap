@@ -1,51 +1,50 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
-assertion_line: 356
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
-                 │   Host, service, path                        Req Status Sev. │                                                                                                                       
-  Traffic      – │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                                                                       
-  Held         0 │   ▶ 192.0.2.20  25 smtp · 53/udp domain                      │                                                                                                                       
-▸ Map          3 │   ▶ internal.example                                         │                                                                                                                       
-  Findings     – │                                                              │                                                                                                                       
-  Signals      0 │                                                              │                                                                                                                       
-  Jobs         0 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Bench          │                                                              │                                                                                                                       
+ ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ 443 https on www.example                                                                                      service 
+                 │   No rules · all in scope                    Req Status Sev. │                                                                                                                       
+  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                                                                       
+  Held         0 │   ▼ www.example  192.0.2.10                                  │                                                                                                                       
+▸ Map          3 │       22 ssh  OpenSSH 9.7p1                                  │                                                                                                                       
+  Findings     – │▸      443 https  nginx 1.24.0 · not browsed…                 │                                                                                                                       
+  Signals      0 │   ▼ 192.0.2.20                                               │                                                                                                                       
+  Jobs         0 │       25 smtp  Postfix smtpd                                 │                                                                                                                       
+                 │       53/udp domain                                          │                                                                                                                       
+                 │   ▼ No Open Ports Identified  1 host                         │                                                                                                                       
+  Bench          │   ▶ internal.example                                         │                                                                                                                       
   Recast       0 │                                                              │                                                                                                                       
   Ritual       0 │                                                              │                                                                                                                       
   Scanner      0 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
-                 │                                         ┏ Edit command · ffuf: common paths ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                         
-                 │                                         ┃                                                                                                  ┃                                         
-                 │                                         ┃  Program  /usr/bin/ffuf                                                                          ┃                                         
-                 │                                         ┃   1  -u                                                                                          ┃                                         
-                 │                                         ┃   2  {origin}/FUZZ                                                                               ┃                                         
-                 │                                         ┃   3  -w                                                                                          ┃                                         
-                 │                                         ┃   4  {wordlist}                                                                                  ┃                                         
-                 │                                         ┃   5  -ac                                                                                         ┃                                         
-                 │                                         ┃   6  -t                                                                                          ┃                                         
-                 │                                         ┃   7  40                                                                                          ┃                                         
-                 │                                         ┃   8  -rate                                                                                       ┃                                         
-                 │                                         ┃   9  100                                                                                         ┃                                         
-                 │                                         ┃  10  -of                                                                                         ┃                                         
-                 │                                         ┃  11  json                                                                                        ┃                                         
-                 │                                         ┃  12  -o                                                                                          ┃                                         
-                 │                                         ┃  13  {output_file}                                                                               ┃                                         
-                 │                                         ┃  14  -noninteractive                                                                             ┃                                         
-                 │                                         ┃  15  add an argument                                                                             ┃                                         
-                 │                                         ┃  ↺ Reset to the action's command                                                                 ┃                                         
-                 │                                         ┃  One argument per field, no shell · {origin} {host} {ip} {port} {scheme} {wordlist}              ┃                                         
-                 │                                         ┃  {output_file}                                                                                   ┃                                         
-                 │                                         ┃  Enter applies · ↑↓ fields · empty = dropped · Esc cancels                                       ┃                                         
-                 │                                         ┃                                                                                                  ┃                                         
-                 │                                         ┃                                      [ Apply ]   [ Cancel ]                                      ┃                                         
-                 │                                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                         
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                               ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                 │                               ┃ ── ▾ Wordlist ────────────────────────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                                              ┃                               
+                 │                               ┃ ── ▾ Filter ──────────────────────────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]     Hide codes [            ]                      ┃                               
+                 │                               ┃   Hide sizes [            ]     Hide words [          ]                                                              ┃                               
+                 │                               ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]                                       ┃                               
+                 │                               ┃ ── ▾ Crawl ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                                                             ┃                               
+                 │                               ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃ [any other options, as you would type them                                                                         ] ┃                               
+                 │                               ┃ List: A list from [wordlists] · Settings › Wordlists adds one.                                                       ┃                               
+                 │                               ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃                               
+                 │                               ┃ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40 -rate    ┃                               
+                 │                               ┃ 100 -of json -o /tmp/hexe-job-XXXXXX/output -noninteractive                                                          ┃                               
+                 │                               ┃                                [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                                 ┃                               
+                 │                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
@@ -62,4 +61,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                                                                       
     :8080        │                                                              │                                                                                                                       
   Intercept off  │                                                              │                                                                                                                       
- Map › www.example │ Intercept off
+ Map › www.example:443 │ Intercept off

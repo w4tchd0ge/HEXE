@@ -1455,6 +1455,70 @@ pub enum JobImport {
         /// The reason, in full (capped).
         reason: String,
     },
+    /// A non-nmap job's parsed results filed into the Map (playtest F4):
+    /// ffuf URLs, subfinder names, sslscan and nxc results.
+    Filed(MapFiled),
+}
+
+/// Most skipped origins a [`MapFiled`] names.
+pub const MAX_FILED_ORIGINS: usize = crate::assets::MAX_NAMED_ORIGINS;
+
+/// What a finished job's results became in the Map (playtest F4), kept
+/// with the job ([`JobImport::Filed`]). Counts are of this filing: filing
+/// the same job again finds what is already there (`hosts_new` 0).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapFiled {
+    /// Distinct URLs filed under a service (new or updated).
+    #[serde(default)]
+    pub urls: u32,
+    /// Services that got URLs or results.
+    #[serde(default)]
+    pub services: u32,
+    /// Services added (a Jobs-form ffuf run's own target origin).
+    #[serde(default)]
+    pub services_new: u32,
+    /// Host names filed (subfinder), new or already known.
+    #[serde(default)]
+    pub names: u32,
+    /// Hosts added.
+    #[serde(default)]
+    pub hosts_new: u32,
+    /// TLS results filed (sslscan).
+    #[serde(default)]
+    pub tls: u32,
+    /// SMB results filed (nxc).
+    #[serde(default)]
+    pub smb: u32,
+    /// Results not filed: invalid, over a cap, on an origin or host the
+    /// job was not pointed at, or for a host:port the Map has no service
+    /// for. They stay in the job's own results.
+    #[serde(default)]
+    pub skipped: u32,
+    /// The origins or names behind [`Self::skipped`], the biggest first
+    /// (at most [`MAX_FILED_ORIGINS`]).
+    #[serde(default)]
+    pub skipped_origins: Vec<crate::assets::OriginCount>,
+    /// Where Show in Map goes: the first service or host filed.
+    #[serde(default)]
+    pub entry: Option<MapEntry>,
+}
+
+impl MapFiled {
+    /// Whether anything went into the Map.
+    pub fn filed_any(&self) -> bool {
+        self.urls + self.names + self.tls + self.smb + self.services_new + self.hosts_new > 0
+    }
+}
+
+/// A Map row a job's results went under (playtest F4): a host, or a
+/// service on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapEntry {
+    /// The host as the Map names it (a validated name or an address).
+    pub host: String,
+    /// The service's port, for a service.
+    #[serde(default)]
+    pub port: Option<u16>,
 }
 
 impl JobImport {
@@ -1497,7 +1561,16 @@ impl JobImport {
             Self::Imported { import_id, .. } | Self::Duplicate { import_id, .. } => {
                 Some(*import_id)
             }
-            Self::Refused { .. } => None,
+            Self::Refused { .. } | Self::Filed(_) => None,
+        }
+    }
+
+    /// What the job filed into the Map (playtest F4), if that is what
+    /// this records.
+    pub fn filed(&self) -> Option<&MapFiled> {
+        match self {
+            Self::Filed(f) => Some(f),
+            _ => None,
         }
     }
 }

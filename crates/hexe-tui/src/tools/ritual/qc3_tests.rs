@@ -650,11 +650,9 @@ async fn marks_and_compare_with_baseline_open_scry() {
     app.tick(30_000);
     let screen = app.screen();
     assert!(screen.contains("Results · 2 marked"), "{screen}");
-    // The lens status line puts `F8 mode` after the first hint.
-    assert!(
-        screen.contains("^F12 compare · F8 mode · m mark/unmark"),
-        "{screen}"
-    );
+    // The lens status line: the pane's own hints before `F8 mode`
+    // (QA-2757).
+    assert!(screen.contains("^F12 compare · m mark/unmark"), "{screen}");
     // The badges in the second lead cell (the first is the outlier `▌`).
     assert!(screen.contains("A 66 %41"), "{screen}");
     assert!(screen.contains("B 67 %42"), "{screen}");

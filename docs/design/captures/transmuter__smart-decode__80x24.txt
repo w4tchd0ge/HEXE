@@ -21,4 +21,4 @@
 
 
 
- Transmuter Looks like a JWT · showing th… · ^G go to · ^P palette · M-; menu
+ Transmuter     Looks like a JWT · showing the JWT view · ^G go to · ^P palette

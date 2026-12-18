@@ -26,4 +26,4 @@ expression: app.screen()
                                                   │                             
                                                   │                             
                                                   │                             
- Map │ Intercept off  ^R recast · Esc back · ^G go to · ^P palette · M-; menu
+ Map │ Intercept off  ^R recast · Esc back · / filter · ^P palette · M-; menu

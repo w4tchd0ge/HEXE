@@ -1,16 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1887
 expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 1-68 default
  Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200
     · 0-1 r | 1-8 default br | 8-9 default | 10-27 default bu | 29-93 default | 94-99 default bu
- [ Cast ]                                                  [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 default br | 59-99 default
-━ ▸ Request · 144 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B · 87 ms ───────── raw  render ─
-    · 0-1 default | 2-11 default b | 12-38 default | 40-43 default bu | 45-86 default | 87-90 default bu | 92-100 default
+ [ Cast ]  [ POST ▾ ]                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 default br | 11-99 default
+━ ▸ Request · 144 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B · 87 ms  raw  decoded  render ─
+    · 0-1 default | 2-11 default b | 12-38 default | 40-43 default bu | 45-76 default | 78-81 default bu | 83-100 default
   1 POST /api/login HTTP/1.1                      │  1 HTTP/1.1 200 OK
     · 2-3 default | 4-8 default b | 9-63 default | 64-67 default b | 68-70 default
   2 Host: shop.test                               │  2 Content-Type: application/json
@@ -61,5 +60,5 @@ expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
     · 50-51 default
                                                   │
     · 50-51 default
- Recast › Request │ Intercept off  1:1   ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
-    · 1-7 default b | 8-38 default | 41-47 default b | 48-54 default | 55-57 default b | 58-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-92 default b | 93-97 default
+ Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
+    · 1-7 default b | 8-28 default | 34-40 default b | 41-47 default | 48-54 default b | 55-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-92 default b | 93-97 default

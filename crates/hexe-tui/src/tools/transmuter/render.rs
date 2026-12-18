@@ -276,146 +276,10 @@ pub fn render_tool(
     if area.height < 2 {
         return;
     }
-    if !cx.theme.shell.is_lens() {
-        render_strip(d, Rect { height: 1, ..area }, frame, hits, cx);
-    }
     let body = body(area);
     match d.view {
         TxView::Recipe => super::recipe::render_view(&d.recipe, index, body, frame, hits, cx),
         TxView::Panels => render(d, index, body, frame, hits, cx),
-    }
-}
-
-/// The classic sub-tab strip: `Panels  Recipe`, and in the recipe view the
-/// recipe bar right of the tabs (same give-way as the context line:
-/// buttons first, then the payload chip; the name and the state chips
-/// stay).
-fn render_strip(d: &Transmuter, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    let theme = cx.theme;
-    let mut x = area.x;
-    for (label, view, cmd) in [
-        (" Panels ", TxView::Panels, TransmuterCmd::ShowPanels),
-        (" Recipe ", TxView::Recipe, TransmuterCmd::ShowRecipe),
-    ] {
-        let w = width(label).min(area.right().saturating_sub(x));
-        if w == 0 {
-            break;
-        }
-        let style = if d.view == view {
-            theme.active_subtab()
-        } else {
-            theme.muted()
-        };
-        let r = Rect::new(x, area.y, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Transmuter(cmd))));
-        x = x.saturating_add(w);
-    }
-    if d.view != TxView::Recipe {
-        return;
-    }
-    let bar = recipe_bar(&d.recipe);
-    let start = x.saturating_add(2);
-    let end = area.right().saturating_sub(1);
-    let room = end.saturating_sub(start);
-    let buttons = [
-        ("Open…", RecipeCmd::Open),
-        ("Save", RecipeCmd::Save),
-        ("Share…", RecipeCmd::Share),
-    ];
-    // Give-way: Share…, Open…, Save, then the payload chip.
-    let name_w = width(&bar.name);
-    let states_w = |n: usize| -> u16 {
-        bar.states
-            .iter()
-            .take(n)
-            .map(|(t, _, _)| width(t) + 2)
-            .sum()
-    };
-    let mut n_states = bar.states.len();
-    let mut keep = [true, true, true];
-    let buttons_w = |keep: &[bool; 3]| -> u16 {
-        buttons
-            .iter()
-            .zip(keep)
-            .filter(|(_, k)| **k)
-            .map(|((t, _), _)| width(t) + 2)
-            .sum()
-    };
-    for drop in [2usize, 0, 1] {
-        if name_w + 2 + states_w(n_states) + buttons_w(&keep) <= room {
-            break;
-        }
-        keep[drop] = false;
-    }
-    while n_states > 0
-        && name_w + 2 + states_w(n_states) + buttons_w(&keep) > room
-        && bar
-            .states
-            .get(n_states - 1)
-            .is_some_and(|(t, _, _)| t.starts_with("payload") || t.starts_with("not for"))
-    {
-        n_states -= 1;
-    }
-    let name = ellipsize(&bar.name, room);
-    let nr = Rect::new(start, area.y, width(&name), 1);
-    let dirty = d.recipe.dirty();
-    let name_style = if d.recipe.recipe().name == hexe_core::recipe::UNTITLED {
-        theme.muted()
-    } else {
-        Style::default().fg(theme.text).add_modifier(Modifier::BOLD)
-    };
-    let mut spans = Vec::new();
-    match name.split_once(" •") {
-        Some((n, rest)) if dirty => {
-            spans.push(Span::styled(n.to_owned(), name_style));
-            spans.push(Span::styled(
-                " •".to_owned(),
-                Style::default().fg(theme.warn),
-            ));
-            spans.push(Span::styled(rest.to_owned(), theme.muted()));
-        }
-        _ => spans.push(Span::styled(name.clone(), name_style)),
-    }
-    frame.render_widget(Paragraph::new(Line::from(spans)), nr);
-    hits.push(nr, HitTarget::Button(Box::new(rc(RecipeCmd::Details))));
-    // Right-aligned: states, then buttons.
-    let mut right: Vec<(String, Style, Action)> = bar
-        .states
-        .iter()
-        .take(n_states)
-        .map(|(t, warn, a)| {
-            (
-                t.clone(),
-                if *warn {
-                    Style::default().fg(theme.warn)
-                } else {
-                    theme.muted()
-                },
-                a.clone(),
-            )
-        })
-        .collect();
-    for ((label, c), k) in buttons.iter().zip(keep) {
-        if k {
-            right.push((
-                (*label).to_owned(),
-                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
-                rc(*c),
-            ));
-        }
-    }
-    let total: u16 = right.iter().map(|(t, _, _)| width(t) + 2).sum();
-    let mut rx = end.saturating_sub(total.saturating_sub(2));
-    if rx < nr.right() + 1 {
-        return;
-    }
-    for (t, style, a) in right {
-        let w = width(&t);
-        let r = Rect::new(rx, area.y, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(t, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(a)));
-        rx = rx.saturating_add(w + 2);
     }
 }
 
@@ -450,17 +314,15 @@ pub fn render(
         let block = pane_block_marked(&title, focused, caveat, theme);
         let inner = block.inner(rect);
         frame.render_widget(block, rect);
-        if theme.shell.is_lens() {
-            crate::tools::border::editor_status(
-                &status,
-                None,
-                focused,
-                rect,
-                frame.buffer_mut(),
-                hits,
-                theme,
-            );
-        }
+        crate::tools::border::editor_status(
+            &status,
+            None,
+            focused,
+            rect,
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
         hits.push(
             rect,
             HitTarget::Pane {

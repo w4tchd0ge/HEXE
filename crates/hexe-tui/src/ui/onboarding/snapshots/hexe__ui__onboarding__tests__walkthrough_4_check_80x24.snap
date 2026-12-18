@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/tests.rs
+assertion_line: 61
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -14,8 +15,8 @@ expression: app.screen()
 ┃ … HTTPS     Waiting for an https:// page                                     ┃
 ┃ Nothing yet? Check the browser's proxy settings (step 3).                    ┃
 ┃                                                                              ┃
-┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you ┃
-┃ test. The palette reopens this walkthrough.                                  ┃
+┃ Requests show up in Traffic. Set the scope in Map › scope before you test.   ┃
+┃ The palette reopens this walkthrough.                                        ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

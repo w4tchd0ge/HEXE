@@ -4,7 +4,9 @@
 //! (`host`, `input`, `source`, or `sources` with `-cs`). `-all` (one dash,
 //! subfinder's own spelling) asks every source instead of the default
 //! subset: slower, more names (playtest B5). It is an ordinary argument of
-//! the command, so the review dialog and the job row show it. Lines that are not
+//! the command, so the review dialog and the job row show it; it is the
+//! adapter's default argument, which `ToolOptions::args` replaces (the Run a
+//! tool form's `All sources (slower)` checkbox, PT-G2.2). Lines that are not
 //! valid entries are skipped and counted rather than failing the parse.
 
 use serde::Deserialize;
@@ -109,10 +111,22 @@ impl Tool for Subfinder {
     }
 
     fn command(&self, target: &ToolTarget, opts: &ToolOptions) -> Result<CommandSpec, ToolError> {
+        // `-all` is the default argument `opts.args` replaces (PT-G2.2:
+        // the Run a tool form's `All sources (slower)` checkbox, unticked,
+        // gives `Some([])`); the output flags stay.
+        let sources = opts
+            .args
+            .clone()
+            .unwrap_or_else(|| vec![ALL_SOURCES.to_owned()]);
+        let extra = ToolOptions {
+            args: None,
+            ..opts.clone()
+        };
         let mut spec = CommandSpec::new(program_for(self, opts))
             .args(["-d".to_owned(), target.hosts().join(",")])
-            .args([ALL_SOURCES, "-oJ", "-silent"])
-            .args(base_args(opts, &[]));
+            .args(sources)
+            .args(["-oJ", "-silent"])
+            .args(base_args(&extra, &[]));
         spec.env.clone_from(&opts.env);
         Ok(spec)
     }
@@ -159,6 +173,17 @@ mod tests {
         };
         let spec = Subfinder.command(&t, &opts).unwrap();
         assert_eq!(spec.args.last().map(String::as_str), Some("-recursive"));
+        // PT-G2.2: the form's checkbox, unticked, leaves `-all` out and
+        // keeps the output flags.
+        let opts = ToolOptions {
+            args: Some(Vec::new()),
+            ..ToolOptions::default()
+        };
+        let spec = Subfinder.command(&t, &opts).unwrap();
+        assert_eq!(
+            spec.to_string(),
+            "subfinder -d example.com,other.example -oJ -silent"
+        );
     }
 
     #[test]

@@ -351,10 +351,14 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
         } else if chords.is_empty() {
             let away = state.elsewhere_shown(&entry.action, &chain, &drawn);
             let first = away.first().and_then(|(ctx, cs)| {
-                labels
-                    .order(cs)
-                    .first()
-                    .map(|c| format!("{} in {}", labels.full(c), ctx.title()))
+                labels.order(cs).first().map(|c| {
+                    // BX3: a key of HEXE's browser works there only.
+                    if ctx.is_remote() {
+                        format!("{} (in the browser)", labels.full(c))
+                    } else {
+                        format!("{} in {}", labels.full(c), ctx.title())
+                    }
+                })
             });
             if let Some(text) = first {
                 keys.push(Span::styled(text, Style::default().fg(theme.text_disabled)));
@@ -445,6 +449,17 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
         }
         hits.push(row_rect, HitTarget::PaletteRow(i));
     }
+    // A3: the results' scroll bar, on the frame.
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        list,
+        0,
+        entries.len(),
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// Fewest cells a plugin command's hint is drawn in (`plugin-views.md`
@@ -531,7 +546,7 @@ pub fn dialog_fits(d: &Dialog, area: Rect) -> bool {
         .iter()
         .map(|m| word_wrap(m, text_w).len())
         .sum();
-    let command = code.map_or(0, |c| command_rows(&c.text, c.prompt, text_w).len());
+    let command = code.map_or(0, |c| code_rows(c, text_w).0.len());
     let n = body_rows + command + after + check_rows + 1;
     let h = u16::try_from(n).unwrap_or(u16::MAX).saturating_add(5);
     h <= area.height && buttons_width_with(d, 3) <= inner_w && width(&d.keys) <= inner_w
@@ -733,11 +748,23 @@ fn review_body(
         if cs.fg.is_none() {
             cs = cs.fg(theme.text);
         }
-        for row in command_rows(&code.text, code.prompt, text_w) {
+        let first = lines.len();
+        let (rows, group) = code_rows(code, text_w);
+        for row in rows {
             lines.push(
                 Line::from(vec![Span::raw(pad.clone()), Span::styled(row, cs)])
                     .alignment(Alignment::Left),
             );
+        }
+        // The group's token is a click target (it shows or hides the flags).
+        if let Some((row, col, w)) = group {
+            hits.push((
+                u16::try_from(first + row).unwrap_or(u16::MAX),
+                DIALOG_PAD.saturating_add(col),
+                w,
+                1,
+                HitTarget::ReleaseButton(Box::new(crate::action::Action::DialogExpandGroup)),
+            ));
         }
         for m in code.after.iter().flat_map(|a| word_wrap(a, text_w)) {
             lines.push(Line::styled(format!("{pad}{m}"), text).alignment(Alignment::Left));
@@ -830,6 +857,17 @@ fn review_body(
     (lines, hits)
 }
 
+/// The body row of a review dialog's group token (`docs/ux/browser.md`:
+/// `x flags` scrolls it into view), as [`review_body`] lays it out in
+/// `area`.
+pub fn group_body_row(d: &Dialog, area: Rect, theme: &crate::theme::Theme) -> Option<u16> {
+    let inner_w = dialog_width(d, area).saturating_sub(2);
+    let (_, hits) = review_body(d, inner_w, theme);
+    hits.into_iter().find_map(|(row, _, _, _, t)| {
+        matches!(&t, HitTarget::ReleaseButton(a) if **a == crate::action::Action::DialogExpandGroup).then_some(row)
+    })
+}
+
 /// A review dialog too tall for the terminal: its body scrolls inside a
 /// viewport while the key line and the buttons stay on screen, so a long
 /// command can be read in full and still confirmed (QA-500/QA-531).
@@ -864,25 +902,17 @@ fn render_review_scroll(
             ..inner
         };
         frame.render_widget(Paragraph::new(body).scroll((off, 0)), view);
-        // Scroll cues at the right edge (the body is padded, so this cell
-        // is blank): ▲ when more is above, ▼ when more is below.
-        if off > 0 {
-            frame.render_widget(
-                Paragraph::new(Span::styled("▲", theme.muted())),
-                Rect::new(inner.x + inner.width.saturating_sub(1), inner.y, 1, 1),
-            );
-        }
-        if off < max {
-            frame.render_widget(
-                Paragraph::new(Span::styled("▼", theme.muted())),
-                Rect::new(
-                    inner.x + inner.width.saturating_sub(1),
-                    inner.y + viewport.saturating_sub(1),
-                    1,
-                    1,
-                ),
-            );
-        }
+        // A3: the body's scroll bar, on the frame.
+        crate::ui::kit::scrollbar::overlay(
+            rect,
+            view,
+            0,
+            usize::from(max.saturating_add(viewport)),
+            usize::from(off),
+            frame.buffer_mut(),
+            hits,
+            theme,
+        );
         // Toggle / checkbox click targets, moved by the scroll and clipped
         // to the viewport.
         for (row, x, w, rows_h, target) in body_hits {
@@ -1067,9 +1097,8 @@ fn render_dialog(state: &AppState, d: &Dialog, area: Rect, frame: &mut Frame, hi
     let all_after = code.map(|c| c.after.as_slice()).unwrap_or_default();
     let mut after: Vec<String> = wrapped(all_after.get(optional..).unwrap_or_default());
     let notes: Vec<String> = wrapped(all_after.get(..optional).unwrap_or_default());
-    let mut command: Vec<String> = code
-        .map(|c| command_rows(&c.text, c.prompt, text_w))
-        .unwrap_or_default();
+    let (mut command, group_at): (Vec<String>, Option<AtomAt>) =
+        code.map(|c| code_rows(c, text_w)).unwrap_or_default();
     // Consequences, the command block, what follows it, a blank row and
     // the checkbox if any, then the key line (shell.md §8.1).
     let check = check_lines(d, dialog_w.saturating_sub(2));
@@ -1130,6 +1159,17 @@ fn render_dialog(state: &AppState, d: &Dialog, area: Rect, frame: &mut Frame, hi
             body.iter()
                 .map(|m| Line::styled(ellipsize(m, inner.width), text)),
         );
+    }
+    // The group's token: a click shows or hides its flags (not when its
+    // row was cut away).
+    if let Some((row, col, w)) = group_at.filter(|(r, _, _)| !cut || r + 1 < cmd_rows) {
+        let y = inner.y + u16::try_from(lines.len() + row).unwrap_or(u16::MAX);
+        if y < inner.y + inner.height {
+            hits.push(
+                Rect::new(inner.x + DIALOG_PAD + col, y, w, 1),
+                HitTarget::ReleaseButton(Box::new(crate::action::Action::DialogExpandGroup)),
+            );
+        }
     }
     if cmd_rows > 0 {
         let pad = " ".repeat(usize::from(DIALOG_PAD));
@@ -1336,7 +1376,11 @@ fn draw_buttons(state: &AppState, d: &Dialog, inner: Rect, frame: &mut Frame, hi
 /// text colour (the quick menus' `accent` letter was `accent` on the
 /// `accent` fill there: invisible); an unselected one draws the letter in
 /// `text`, apart from the button's `accent` label.
-fn button_letter_style(theme: &crate::theme::Theme, style: Style, selected: bool) -> Style {
+pub(crate) fn button_letter_style(
+    theme: &crate::theme::Theme,
+    style: Style,
+    selected: bool,
+) -> Style {
     let mark = Modifier::BOLD | Modifier::UNDERLINED;
     if selected {
         style.add_modifier(mark)
@@ -1354,37 +1398,113 @@ fn button_letter_style(theme: &crate::theme::Theme, style: Style, selected: bool
 /// formatting are shown as `\u{..}` escapes so what is drawn is what
 /// runs.
 pub(crate) fn command_rows(command: &str, prompt: &str, cells: u16) -> Vec<String> {
+    command_rows_with(&[Seg::Text(command)], prompt, cells).0
+}
+
+/// A piece of a command line for [`command_rows_with`]: text wrapped as
+/// usual, or one token kept whole (a group of flags' `[Hexglass 0.1 · 3
+/// flags ▸]`).
+enum Seg<'a> {
+    Text(&'a str),
+    Atom(String),
+}
+
+/// Where a [`Seg::Atom`] landed: row, first cell after the row's prefix,
+/// width in cells.
+pub(crate) type AtomAt = (usize, u16, u16);
+
+/// A dialog's code block as rows in `cells` cells, with where its group's
+/// token landed (`docs/ux/browser.md`, "Hexglass flags as one group").
+pub(crate) fn code_rows(
+    code: &crate::dialog::CommandBlock,
+    cells: u16,
+) -> (Vec<String>, Option<AtomAt>) {
+    let Some(g) = &code.group else {
+        return command_rows_with(&[Seg::Text(&code.text)], code.prompt, cells);
+    };
+    let at = g.at.min(code.text.len());
+    let (before, after) = match (code.text.get(..at), code.text.get(at..)) {
+        (Some(b), Some(a)) => (b, a),
+        _ => (code.text.as_str(), ""),
+    };
+    let flags = format!(" {}", g.flags.join(" "));
+    let mut segs = vec![Seg::Text(before), Seg::Text(" "), Seg::Atom(g.token())];
+    if g.expanded {
+        segs.push(Seg::Text(&flags));
+    }
+    segs.push(Seg::Text(after));
+    command_rows_with(&segs, code.prompt, cells)
+}
+
+fn command_rows_with(segs: &[Seg], prompt: &str, cells: u16) -> (Vec<String>, Option<AtomAt>) {
     let room = usize::from(cells.saturating_sub(2).max(1));
     let mut rows: Vec<String> = Vec::new();
     let mut row = String::new();
     let mut used = 0usize;
-    let glyphs: Vec<char> = command
-        .chars()
-        .flat_map(|c| {
-            if hexe_core::http::display::is_hidden_char(c) {
-                format!("\\u{{{:x}}}", u32::from(c))
-                    .chars()
-                    .collect::<Vec<_>>()
-            } else {
-                vec![c]
-            }
-        })
-        .collect();
+    let mut atom_at: Option<AtomAt> = None;
     let cw = |c: char| usize::from(width(c.encode_utf8(&mut [0; 4])));
-    let mut i = 0;
-    while i < glyphs.len() {
-        // A token: a run of non-spaces, or a single space.
-        let end = if glyphs.get(i) == Some(&' ') {
-            i + 1
-        } else {
-            glyphs
-                .iter()
-                .skip(i)
-                .position(|c| *c == ' ')
-                .map_or(glyphs.len(), |p| i + p)
-        };
-        let token = glyphs.get(i..end).unwrap_or_default();
+    // Tokens: runs of non-spaces and single spaces of the text pieces, the
+    // atom whole; `true` marks the atom.
+    let mut tokens: Vec<(Vec<char>, bool)> = Vec::new();
+    for seg in segs {
+        match seg {
+            Seg::Atom(t) => tokens.push((t.chars().collect(), true)),
+            Seg::Text(t) => {
+                let glyphs: Vec<char> = t
+                    .chars()
+                    .flat_map(|c| {
+                        if hexe_core::http::display::is_hidden_char(c) {
+                            format!("\\u{{{:x}}}", u32::from(c))
+                                .chars()
+                                .collect::<Vec<_>>()
+                        } else {
+                            vec![c]
+                        }
+                    })
+                    .collect();
+                let mut i = 0;
+                while i < glyphs.len() {
+                    // A token: a run of non-spaces, or a single space.
+                    let end = if glyphs.get(i) == Some(&' ') {
+                        i + 1
+                    } else {
+                        glyphs
+                            .iter()
+                            .skip(i)
+                            .position(|c| *c == ' ')
+                            .map_or(glyphs.len(), |p| i + p)
+                    };
+                    tokens.push((glyphs.get(i..end).unwrap_or_default().to_vec(), false));
+                    i = end;
+                }
+            }
+        }
+    }
+    for (token, atom) in &tokens {
+        let token = token.as_slice();
         let w: usize = token.iter().map(|c| cw(*c)).sum();
+        if *atom {
+            // Whole on a fresh row when it does not fit this one.
+            if used + w > room && used > 0 {
+                rows.push(std::mem::take(&mut row));
+                used = 0;
+            }
+            atom_at = Some((
+                rows.len(),
+                u16::try_from(used + 2).unwrap_or(u16::MAX),
+                u16::try_from(w.min(room)).unwrap_or(u16::MAX),
+            ));
+            for &c in token {
+                let cwid = cw(c);
+                if used + cwid > room && used > 0 {
+                    rows.push(std::mem::take(&mut row));
+                    used = 0;
+                }
+                row.push(c);
+                used += cwid;
+            }
+            continue;
+        }
         // Whole on a fresh row when it fits one; a longer token (a path,
         // `--flag=/a/path`) breaks after its `/`s and `=`s, a piece only
         // inside when it alone is longer than a row (L3/L5 review M3: never
@@ -1427,13 +1547,14 @@ pub(crate) fn command_rows(command: &str, prompt: &str, cells: u16) -> Vec<Strin
                 used += w;
             }
         }
-        i = end;
     }
     rows.push(row);
-    rows.into_iter()
+    let rows = rows
+        .into_iter()
         .enumerate()
         .map(|(i, r)| format!("{}{r}", if i == 0 { prompt } else { "  " }))
-        .collect()
+        .collect();
+    (rows, atom_at)
 }
 
 /// `s` safe to draw in at most `cells` cells: controls, bidi and
@@ -1603,4 +1724,15 @@ fn render_projects(
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), row_rect);
         hits.push(row_rect, HitTarget::PaletteRow(i));
     }
+    // A3: the list's scroll bar, on the frame.
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        list,
+        0,
+        rows.len(),
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }

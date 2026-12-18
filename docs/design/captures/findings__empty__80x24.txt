@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- Findings │ Intercept off         / filter · ^G go to · ^P palette · Space menu
+ Findings │ Intercept off  / filter · . pivot · n new · ^P palette · Space menu

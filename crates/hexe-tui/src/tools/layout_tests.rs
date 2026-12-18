@@ -70,13 +70,9 @@ fn on(mut app: App, tool: ToolId) -> App {
     app
 }
 
-fn sized(w: u16, h: u16, lens: bool) -> App {
+fn sized(w: u16, h: u16) -> App {
     let mut app = App::sized(w, h);
-    if lens {
-        app.lens();
-    } else {
-        app.classic();
-    }
+    app.lens();
     app
 }
 
@@ -118,36 +114,34 @@ fn config_from(text: &str) -> crate::config::Config {
 /// no-op that says why, and nothing is set to save.
 #[test]
 fn split_toggle_is_a_noop_where_no_split_is_drawn() {
-    for lens in [false, true] {
-        for tool in [ToolId::Settings, ToolId::Transmuter, ToolId::Oast] {
-            let mut app = on(sized(120, 40, lens), tool);
-            assert!(boundaries(&app, tool).is_empty(), "{tool:?} drew a gutter");
-            let before = persisted(&app, tool);
-            for a in [Action::SplitToggle, Action::PaneGrow, Action::PaneShrink] {
-                app.act(a.clone()).settle();
-                assert_eq!(persisted(&app, tool), before, "{tool:?} {a:?} changed");
-            }
-            let toast = app.toast();
-            assert!(toast.contains("one pane here"), "{tool:?}: {toast}");
+    for tool in [ToolId::Settings, ToolId::Transmuter, ToolId::Oast] {
+        let mut app = on(sized(120, 40), tool);
+        assert!(boundaries(&app, tool).is_empty(), "{tool:?} drew a gutter");
+        let before = persisted(&app, tool);
+        for a in [Action::SplitToggle, Action::PaneGrow, Action::PaneShrink] {
+            app.act(a.clone()).settle();
+            assert_eq!(persisted(&app, tool), before, "{tool:?} {a:?} changed");
         }
-        // Ritual Payloads / Options and Target Site map, Scope.
-        let mut app = sized(120, 40, lens);
-        app.install(Box::new(
-            crate::tools::ritual::tests::results_with_response(),
-        ));
-        let mut app = on(app, ToolId::Ritual);
-        for v in [RitualView::Payloads, RitualView::Options] {
-            app.act(Action::Ritual(RitualCmd::Show(v))).settle();
-            let before = persisted(&app, ToolId::Ritual);
-            app.act(Action::SplitToggle).settle();
-            assert_eq!(persisted(&app, ToolId::Ritual), before, "{v:?}");
-        }
-        let mut app = on(sized(120, 40, lens), ToolId::Target);
-        for cmd in [TargetCmd::ShowSiteMap, TargetCmd::ShowScope] {
-            app.act(Action::Target(cmd)).settle();
-            app.act(Action::SplitToggle).settle();
-            assert_eq!(persisted(&app, ToolId::Target), (None, None), "{cmd:?}");
-        }
+        let toast = app.toast();
+        assert!(toast.contains("one pane here"), "{tool:?}: {toast}");
+    }
+    // Ritual Payloads / Options and Target Site map, Scope.
+    let mut app = sized(120, 40);
+    app.install(Box::new(
+        crate::tools::ritual::tests::results_with_response(),
+    ));
+    let mut app = on(app, ToolId::Ritual);
+    for v in [RitualView::Payloads, RitualView::Options] {
+        app.act(Action::Ritual(RitualCmd::Show(v))).settle();
+        let before = persisted(&app, ToolId::Ritual);
+        app.act(Action::SplitToggle).settle();
+        assert_eq!(persisted(&app, ToolId::Ritual), before, "{v:?}");
+    }
+    let mut app = on(sized(120, 40), ToolId::Target);
+    for cmd in [TargetCmd::ShowSiteMap, TargetCmd::ShowScope] {
+        app.act(Action::Target(cmd)).settle();
+        app.act(Action::SplitToggle).settle();
+        assert_eq!(persisted(&app, ToolId::Target), (None, None), "{cmd:?}");
     }
 }
 
@@ -155,7 +149,7 @@ fn split_toggle_is_a_noop_where_no_split_is_drawn() {
 /// says so and leaves nothing to save.
 #[test]
 fn a_toggle_on_a_width_driven_split_saves_nothing() {
-    let mut app = sized(120, 40, false);
+    let mut app = sized(120, 40);
     app.install(Box::new(crate::tools::scanner::tests::populated()));
     let mut app = on(app, ToolId::Scanner);
     assert!(!boundaries(&app, ToolId::Scanner).is_empty());
@@ -185,7 +179,6 @@ async fn a_gated_toggle_never_writes_the_config() {
     };
     let before = sum(&file);
     let mut app = App::sized(120, 40);
-    app.classic();
     app.attach(&rig);
     app.state.config_file = Some(file.clone());
     for tool in [ToolId::Settings, ToolId::Transmuter, ToolId::Oast] {
@@ -200,10 +193,11 @@ async fn a_gated_toggle_never_writes_the_config() {
         app.pump(&mut rig, Duration::from_millis(100)).await;
     }
     assert_eq!(sum(&file), before, "config.toml changed");
-    // Control: a split that is drawn is written.
+    // Control: a split that is drawn is written (Recast's turn is a layout
+    // choice, `[ui] recast_layout`, since playtest E3: its divider moves).
     app.act(Action::SelectTab(ToolId::Recast.tab())).settle();
     app.act(Action::RecastNewTab).settle();
-    app.act(Action::SplitToggle).settle();
+    app.act(Action::PaneGrow).settle();
     let mut written = false;
     for _ in 0..30 {
         app.pump(&mut rig, Duration::from_millis(100)).await;
@@ -220,38 +214,83 @@ async fn a_gated_toggle_never_writes_the_config() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// Playtest E3: Recast's turn inside Resize panes writes `[ui]
+/// recast_layout`, and the reload that follows keeps the share moved in
+/// the mode (it is written first, on the same queue), not the file's
+/// older one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recast_turn_in_resize_panes_keeps_the_moved_share() {
+    use crate::shell::quick_menu::ShellCmd;
+    use crate::tools::recast::layout::RecastLayout;
+    let mut rig = RealEngine::start().await;
+    let dir = rig.dir.path().to_path_buf();
+    let file = dir.join(crate::config::CONFIG_FILE);
+    let original = "[layout.recast]\nratio = [70, 30]\n";
+    if let Err(e) = std::fs::write(&file, original) {
+        panic!("{e}");
+    }
+    let config = crate::config::load(&dir).unwrap_or_else(|e| panic!("{e}"));
+    let mut app = App::sized(80, 24);
+    app.attach(&rig);
+    app.state.config_file = Some(file.clone());
+    let _ = app.state.config_loaded(&std::sync::Arc::new(config), true);
+    app.lens();
+    app.act(Action::SelectTab(ToolId::Recast.tab())).settle();
+    app.act(Action::RecastNewTab).settle();
+    let share = |app: &App| {
+        app.state
+            .tools
+            .view(ToolId::Recast.tab())
+            .map(|t| t.resizable().split_ratio())
+            .and_then(|r| r.first().copied())
+    };
+    assert_eq!(share(&app), Some(70));
+    app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    for _ in 0..4 {
+        app.act(Action::Shell(ShellCmd::ResizeMove {
+            dx: -1,
+            dy: 0,
+            far: false,
+        }))
+        .settle();
+    }
+    let moved = share(&app);
+    assert!(moved.is_some_and(|p| p < 70), "{moved:?}");
+    app.act(Action::Shell(ShellCmd::ResizeTurn)).settle();
+    let mut saved = false;
+    for _ in 0..40 {
+        app.pump(&mut rig, Duration::from_millis(100)).await;
+        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        if text.contains("recast_layout = \"stacked\"") && app.state.recast_layout_write.is_none() {
+            saved = true;
+            break;
+        }
+    }
+    assert!(
+        saved,
+        "{}",
+        std::fs::read_to_string(&file).unwrap_or_default()
+    );
+    // The reload has been applied: the layout and the moved share hold.
+    for _ in 0..5 {
+        app.pump(&mut rig, Duration::from_millis(100)).await;
+    }
+    let r = app
+        .state
+        .tools
+        .view(ToolId::Recast.tab())
+        .and_then(|t| t.lens_data())
+        .and_then(|l| l.recast_layout());
+    assert_eq!(r, Some(RecastLayout::Stacked));
+    assert_eq!(share(&app), moved, "{}", app.screen());
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
 // ---- 2–4: restores reach their view --------------------------------------------------
 
 fn started(config: &str, w: u16, h: u16) -> App {
     let state = AppState::from_config(&config_from(config));
-    let mut app = App::with_state(state, w, h);
-    app.classic();
-    app
-}
-
-/// Bug 2: `[layout.target]` is the Services split's, applied at startup
-/// while Site map shows, and drawn when Services shows.
-#[test]
-fn target_services_ratio_survives_a_restart() {
-    let mut app = started("[layout.target]\nratio = [30, 70]\n", 120, 40);
-    assert_eq!(
-        persisted(&app, ToolId::Target),
-        (None, Some(vec![30, 70])),
-        "restored onto Services, not Site map"
-    );
-    app = on(app, ToolId::Target);
-    app.act(Action::Target(TargetCmd::ShowServices)).settle();
-    let Some((x, _)) = gutter(&app, ToolId::Target, 0) else {
-        panic!("{}", app.screen());
-    };
-    assert!(x < 45, "30 % of 120 cells, not the default 55 %: {x}");
-    // A drag there is saved as that view's again.
-    drag_by(&mut app, ToolId::Target, 0, 6, false);
-    let (_, r) = persisted(&app, ToolId::Target);
-    assert!(r.as_ref().is_some_and(|r| r[0] > 30), "{r:?}");
-    // Switching back to Site map keeps it (it is not Site map's).
-    app.act(Action::Target(TargetCmd::ShowSiteMap)).settle();
-    assert_eq!(persisted(&app, ToolId::Target).1, r);
+    App::with_state(state, w, h)
 }
 
 /// Bug 3: `[layout.oast]` is kept while Oracle starts off and applied when
@@ -349,87 +388,79 @@ fn drags_keys_and_round_trip(
 
 #[test]
 fn ritual_positions_and_results_resize_by_mouse_and_keys() {
-    for lens in [false, true] {
-        let mut app = sized(120, 40, lens);
+    let mut app = sized(120, 40);
+    app.install(Box::new(
+        crate::tools::ritual::tests::results_with_response(),
+    ));
+    let mut app = on(app, ToolId::Ritual);
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)))
+        .settle();
+    assert_eq!(boundaries(&app, ToolId::Ritual), [0], "{}", app.screen());
+    drags_keys_and_round_trip(app, ToolId::Ritual, 0, false, || {
+        Box::new(crate::tools::ritual::tests::results_with_response())
+    });
+    for boundary in [0, 1] {
+        let mut app = sized(120, 40);
         app.install(Box::new(
             crate::tools::ritual::tests::results_with_response(),
         ));
-        let mut app = on(app, ToolId::Ritual);
-        app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)))
-            .settle();
-        assert_eq!(boundaries(&app, ToolId::Ritual), [0], "{}", app.screen());
-        drags_keys_and_round_trip(app, ToolId::Ritual, 0, false, || {
+        let app = on(app, ToolId::Ritual);
+        assert_eq!(boundaries(&app, ToolId::Ritual), [0, 1], "{}", app.screen());
+        drags_keys_and_round_trip(app, ToolId::Ritual, boundary, boundary == 0, || {
             Box::new(crate::tools::ritual::tests::results_with_response())
         });
-        for boundary in [0, 1] {
-            let mut app = sized(120, 40, lens);
-            app.install(Box::new(
-                crate::tools::ritual::tests::results_with_response(),
-            ));
-            let app = on(app, ToolId::Ritual);
-            assert_eq!(boundaries(&app, ToolId::Ritual), [0, 1], "{}", app.screen());
-            drags_keys_and_round_trip(app, ToolId::Ritual, boundary, boundary == 0, || {
-                Box::new(crate::tools::ritual::tests::results_with_response())
-            });
-        }
-        // The turn on Positions is drawn and saved.
-        let mut app = sized(120, 40, lens);
-        app.install(Box::new(
-            crate::tools::ritual::tests::results_with_response(),
-        ));
-        let mut app = on(app, ToolId::Ritual);
-        app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)))
-            .settle();
-        app.act(Action::SplitToggle).settle();
-        assert_eq!(persisted(&app, ToolId::Ritual).0, Some(Orientation::Rows));
-        let Some((_, y)) = gutter(&app, ToolId::Ritual, 0) else {
-            panic!("{}", app.screen());
-        };
-        assert!(y > 5, "a horizontal gutter now: {y}");
     }
+    // The turn on Positions is drawn and saved.
+    let mut app = sized(120, 40);
+    app.install(Box::new(
+        crate::tools::ritual::tests::results_with_response(),
+    ));
+    let mut app = on(app, ToolId::Ritual);
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)))
+        .settle();
+    app.act(Action::SplitToggle).settle();
+    assert_eq!(persisted(&app, ToolId::Ritual).0, Some(Orientation::Rows));
+    let Some((_, y)) = gutter(&app, ToolId::Ritual, 0) else {
+        panic!("{}", app.screen());
+    };
+    assert!(y > 5, "a horizontal gutter now: {y}");
 }
 
 #[test]
 fn jobs_table_output_resizes_by_mouse_and_keys() {
-    for lens in [false, true] {
-        let app = on(sized(120, 40, lens), ToolId::Tools);
-        assert_eq!(boundaries(&app, ToolId::Tools), [0], "{}", app.screen());
-        drags_keys_and_round_trip(app, ToolId::Tools, 0, true, || {
-            Box::new(crate::tools::jobs::Jobs::default())
-        });
-        // Turned to columns, the gutter is the `│` / the border column.
-        let mut app = on(sized(120, 40, lens), ToolId::Tools);
-        app.act(Action::SplitToggle).settle();
-        let Some((x, _)) = gutter(&app, ToolId::Tools, 0) else {
-            panic!("{}", app.screen());
-        };
-        assert!((40..80).contains(&x), "{x}\n{}", app.screen());
-        if lens {
-            assert_eq!(app.buffer()[(x, 10)].symbol(), "│", "{}", app.screen());
-        }
-    }
+    let app = on(sized(120, 40), ToolId::Tools);
+    assert_eq!(boundaries(&app, ToolId::Tools), [0], "{}", app.screen());
+    drags_keys_and_round_trip(app, ToolId::Tools, 0, true, || {
+        Box::new(crate::tools::jobs::Jobs::default())
+    });
+    // Turned to columns, the gutter is the `│` / the border column.
+    let mut app = on(sized(120, 40), ToolId::Tools);
+    app.act(Action::SplitToggle).settle();
+    let Some((x, _)) = gutter(&app, ToolId::Tools, 0) else {
+        panic!("{}", app.screen());
+    };
+    assert!((40..80).contains(&x), "{x}\n{}", app.screen());
+    assert_eq!(app.buffer()[(x, 10)].symbol(), "│", "{}", app.screen());
 }
 
 #[test]
 fn scanner_tasks_issues_resizes_by_mouse_and_keys() {
-    for lens in [false, true] {
-        let mut app = sized(120, 40, lens);
-        app.install(Box::new(crate::tools::scanner::tests::populated()));
-        let mut app = on(app, ToolId::Scanner);
-        assert_eq!(
-            boundaries(&app, ToolId::Scanner),
-            [0, 1],
-            "{}",
-            app.screen()
-        );
-        // Focus Issues so the keys move boundary 1.
-        app.act(Action::FocusNext).settle();
-        drags_keys_and_round_trip(app, ToolId::Scanner, 1, false, || {
-            Box::new(crate::tools::scanner::tests::populated())
-        });
-    }
+    let mut app = sized(120, 40);
+    app.install(Box::new(crate::tools::scanner::tests::populated()));
+    let mut app = on(app, ToolId::Scanner);
+    assert_eq!(
+        boundaries(&app, ToolId::Scanner),
+        [0, 1],
+        "{}",
+        app.screen()
+    );
+    // Focus Issues so the keys move boundary 1.
+    app.act(Action::FocusNext).settle();
+    drags_keys_and_round_trip(app, ToolId::Scanner, 1, false, || {
+        Box::new(crate::tools::scanner::tests::populated())
+    });
     // Stacked below 80 columns the boundary is horizontal.
-    let mut app = sized(70, 30, false);
+    let mut app = sized(70, 30);
     app.install(Box::new(crate::tools::scanner::tests::populated()));
     let mut app = on(app, ToolId::Scanner);
     let before = ratio(&app, ToolId::Scanner);
@@ -444,24 +475,20 @@ fn scanner_tasks_issues_resizes_by_mouse_and_keys() {
 
 #[test]
 fn findings_detail_viewer_resizes_by_mouse_and_keys() {
-    for lens in [false, true] {
-        let mut s = crate::tools::findings::tests::evidence_state(false);
-        if lens {
-            s.theme_inputs.shell = crate::shell::Shell::Lens;
-            s.theme = s.theme.with_shell(crate::shell::Shell::Lens);
-        }
-        let mut app = App::with_state(s, 120, 40);
-        app.settle();
-        assert_eq!(
-            boundaries(&app, ToolId::Findings),
-            [0, 1],
-            "{}",
-            app.screen()
-        );
-        drags_keys_and_round_trip(app, ToolId::Findings, 1, true, || {
-            Box::new(crate::tools::findings::Findings::default())
-        });
-    }
+    let mut s = crate::tools::findings::tests::evidence_state(false);
+    s.theme_inputs.shell = crate::shell::Shell::Lens;
+    s.theme = s.theme.with_shell(crate::shell::Shell::Lens);
+    let mut app = App::with_state(s, 120, 40);
+    app.settle();
+    assert_eq!(
+        boundaries(&app, ToolId::Findings),
+        [0, 1],
+        "{}",
+        app.screen()
+    );
+    drags_keys_and_round_trip(app, ToolId::Findings, 1, true, || {
+        Box::new(crate::tools::findings::Findings::default())
+    });
     // An old one-number `[layout.findings]` still loads.
     use crate::tools::ToolView;
     let mut f = crate::tools::findings::Findings::default();
@@ -489,41 +516,39 @@ fn gutters_at_every_size_hold_their_minimums() {
             Box::new(crate::tools::findings::Findings::default())
         }),
     ];
-    for lens in [false, true] {
-        for (w, h) in SIZES {
-            for (tool, make) in tools {
-                let mut app = sized(w, h, lens);
-                app.install(make());
-                let mut app = on(app, tool);
-                let found = boundaries(&app, tool);
-                if (w, h) != (60, 16) {
-                    assert!(!found.is_empty(), "{tool:?} {w}×{h} lens={lens}");
-                }
-                for b in found {
-                    let horizontal = {
-                        let area = app.state.screen_resize_area().unwrap_or_default();
-                        app.state.tools[tool.index()]
-                            .resizable()
-                            .split_boundary_horizontal(b, area)
-                    };
-                    for by in [-200, 200] {
-                        if gutter(&app, tool, b).is_none() {
-                            continue;
-                        }
-                        drag_by(&mut app, tool, b, by, horizontal);
-                        let r = ratio(&app, tool);
-                        assert!(r.iter().all(|p| *p <= 100), "{tool:?} {r:?}");
-                    }
-                    for _ in 0..20 {
-                        app.keys("shift+f11").settle();
-                    }
-                    for _ in 0..40 {
-                        app.keys("ctrl+f11").settle();
-                    }
-                }
-                // Still drawn after the extremes.
-                assert!(!app.screen().trim().is_empty());
+    for (w, h) in SIZES {
+        for (tool, make) in tools {
+            let mut app = sized(w, h);
+            app.install(make());
+            let mut app = on(app, tool);
+            let found = boundaries(&app, tool);
+            if (w, h) != (60, 16) {
+                assert!(!found.is_empty(), "{tool:?} {w}×{h}");
             }
+            for b in found {
+                let horizontal = {
+                    let area = app.state.screen_resize_area().unwrap_or_default();
+                    app.state.tools[tool.index()]
+                        .resizable()
+                        .split_boundary_horizontal(b, area)
+                };
+                for by in [-200, 200] {
+                    if gutter(&app, tool, b).is_none() {
+                        continue;
+                    }
+                    drag_by(&mut app, tool, b, by, horizontal);
+                    let r = ratio(&app, tool);
+                    assert!(r.iter().all(|p| *p <= 100), "{tool:?} {r:?}");
+                }
+                for _ in 0..20 {
+                    app.keys("shift+f11").settle();
+                }
+                for _ in 0..40 {
+                    app.keys("ctrl+f11").settle();
+                }
+            }
+            // Still drawn after the extremes.
+            assert!(!app.screen().trim().is_empty());
         }
     }
 }
@@ -536,40 +561,38 @@ fn gutters_at_every_size_hold_their_minimums() {
 #[test]
 fn resize_panes_turns_any_tree_split() {
     use crate::shell::quick_menu::ShellCmd;
-    for lens in [false, true] {
-        let mut app = sized(160, 45, lens);
-        app.install(Box::new(crate::tools::scanner::tests::populated()));
-        let mut app = on(app, ToolId::Scanner);
-        let area = app.state.screen_resize_area().unwrap_or_default();
-        fn tool(app: &App) -> &dyn crate::tools::ToolView {
-            app.state.tools[ToolId::Scanner.index()].as_ref()
-        }
-        assert!(!tool(&app).resizable().split_boundary_horizontal(1, area));
-        app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
-        // From Scan tasks the first boundary is the top row's own (0);
-        // step to Scan tasks │ Issues (1) and turn it.
-        app.act(Action::Shell(ShellCmd::ResizeNext)).settle();
-        app.act(Action::Shell(ShellCmd::ResizeTurn)).settle();
-        assert!(
-            tool(&app).resizable().split_boundary_horizontal(1, area),
-            "{}",
-            app.screen()
-        );
-        // The root stays a horizontal divider; the inner gutter now spans
-        // the row (one cell high).
-        assert!(tool(&app).resizable().split_boundary_horizontal(0, area));
-        let (_, y) = gutter(&app, ToolId::Scanner, 1).expect("inner gutter");
-        assert!(gutter(&app, ToolId::Scanner, 0).is_some_and(|(_, y0)| y0 != y));
-        app.act(Action::Cancel).settle();
-        assert!(tool(&app).resizable().split_boundary_horizontal(1, area));
+    let mut app = sized(160, 45);
+    app.install(Box::new(crate::tools::scanner::tests::populated()));
+    let mut app = on(app, ToolId::Scanner);
+    let area = app.state.screen_resize_area().unwrap_or_default();
+    fn tool(app: &App) -> &dyn crate::tools::ToolView {
+        app.state.tools[ToolId::Scanner.index()].as_ref()
     }
+    assert!(!tool(&app).resizable().split_boundary_horizontal(1, area));
+    app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    // From Scan tasks the first boundary is the top row's own (0);
+    // step to Scan tasks │ Issues (1) and turn it.
+    app.act(Action::Shell(ShellCmd::ResizeNext)).settle();
+    app.act(Action::Shell(ShellCmd::ResizeTurn)).settle();
+    assert!(
+        tool(&app).resizable().split_boundary_horizontal(1, area),
+        "{}",
+        app.screen()
+    );
+    // The root stays a horizontal divider; the inner gutter now spans
+    // the row (one cell high).
+    assert!(tool(&app).resizable().split_boundary_horizontal(0, area));
+    let (_, y) = gutter(&app, ToolId::Scanner, 1).expect("inner gutter");
+    assert!(gutter(&app, ToolId::Scanner, 0).is_some_and(|(_, y0)| y0 != y));
+    app.act(Action::Cancel).settle();
+    assert!(tool(&app).resizable().split_boundary_horizontal(1, area));
 }
 
 /// The keyboard turn acts on the focused pane's nearest split (panels.md
 /// 3.2): Detail turns the root (tasks/issues beside the detail).
 #[test]
 fn split_toggle_turns_the_focused_panes_split() {
-    let mut app = sized(160, 45, false);
+    let mut app = sized(160, 45);
     app.install(Box::new(crate::tools::scanner::tests::populated()));
     let mut app = on(app, ToolId::Scanner);
     let area = app.state.screen_resize_area().unwrap_or_default();
@@ -606,7 +629,7 @@ fn written(text: &str, edits: &[crate::config::edit::LayoutEdit]) -> String {
 #[test]
 fn a_tree_view_round_trips_through_config_and_reset_clears_it() {
     use crate::shell::quick_menu::ShellCmd;
-    let mut app = sized(160, 45, false);
+    let mut app = sized(160, 45);
     app.install(Box::new(crate::tools::scanner::tests::populated()));
     let mut app = on(app, ToolId::Scanner);
     app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
@@ -637,7 +660,7 @@ fn a_tree_view_round_trips_through_config_and_reset_clears_it() {
     let back = started(&text, 160, 45);
     assert_eq!(ratio(&back, ToolId::Scanner), saved);
     // Reset: a default tree removes its table.
-    let mut fresh = sized(160, 45, false);
+    let mut fresh = sized(160, 45);
     fresh.install(Box::new(crate::tools::scanner::tests::populated()));
     let edits = fresh.state.tool_layout_edits(ToolId::Scanner.tab());
     let cleared = written(&text, &edits);
@@ -645,29 +668,34 @@ fn a_tree_view_round_trips_through_config_and_reset_clears_it() {
     assert!(cleared.starts_with("# mine\n"), "{cleared}");
 }
 
-/// Every view of a multi-view tool restores from its own table at startup,
-/// whichever view shows (Target: Services' tree and the Map's pair).
+/// Target keeps one split, the Map's (ST0.c). An old config with the
+/// retired Services split (its tree, a `[layout.target]` pair) still loads
+/// without an error, changes nothing, and the next save clears it; the Map's
+/// own table restores, and its old 0-marked `[layout.target]` form too.
 #[test]
-fn every_view_restores_from_its_own_table() {
-    let app = sized(120, 40, false);
-    let ids: Vec<String> = app.state.tools[ToolId::Target.index()]
-        .resizable()
-        .view_tree(0)
-        .map(|t| t.ids().to_vec())
-        .unwrap_or_default();
-    assert!(ids.len() >= 2, "{ids:?}");
-    let text = format!(
-        "[layout.target.services]\ntree = \"cols(30:{}, 70:{})\"\n\n[layout.target.map]\nratio = [40, 60]\n",
-        ids[0], ids[1]
-    );
-    let app = started(&text, 120, 40);
+fn an_old_services_split_loads_and_is_cleared_target_keeps_the_maps() {
+    let old = "# mine\n[layout.target]\nratio = [70, 30]\norientation = \"rows\"\n\n\
+               [layout.target.services]\nversion = 1\ntree = \"cols(30:svc_tree, 70:svc_detail)\"\n\n\
+               [layout.target.map]\nratio = [40, 60]\n";
+    let app = started(old, 120, 40);
+    assert_eq!(app.toast(), "", "no error toast");
     let t = &app.state.tools[ToolId::Target.index()];
-    assert_eq!(
-        t.resizable().view_tree(0).map(|t| t.root_shares()),
-        Some(vec![30, 70])
-    );
+    assert!(t.resizable().view_tree(0).is_some_and(|t| t.is_default()));
     assert_eq!(t.resizable().view_pair(1), (None, Some(vec![40, 60])));
-    // A bad tree is ignored whole (the default stays), never a panic.
+    let text = written(old, &app.state.tool_layout_edits(ToolId::Target.tab()));
+    assert!(text.starts_with("# mine\n"), "{text}");
+    assert!(!text.contains("layout.target.services"), "{text}");
+    assert!(!text.contains("[70, 30]"), "{text}");
+    assert!(!text.contains("rows"), "{text}");
+    assert!(
+        text.contains("[layout.target.map]\nratio = [40, 60]"),
+        "{text}"
+    );
+    // An earlier Map save in `[layout.target]` (the 0 marker) still reads.
+    let app = started("[layout.target]\nratio = [35, 65, 0]\n", 120, 40);
+    let t = &app.state.tools[ToolId::Target.index()];
+    assert_eq!(t.resizable().view_pair(1), (None, Some(vec![35, 65])));
+    // A bad tree is ignored whole, never a panic.
     let app = started(
         "[layout.target.services]\ntree = \"cols(nope, x)\"\n",
         120,
@@ -725,7 +753,7 @@ fn a_hand_rolled_view_keeps_the_old_table() {
         &app.state.tool_layout_edits(ToolId::Proxy.tab()),
     );
     assert!(text.contains("[layout.proxy]\nratio = [40, 65]"), "{text}");
-    let fresh = sized(120, 40, false);
+    let fresh = sized(120, 40);
     let cleared = written(&text, &fresh.state.tool_layout_edits(ToolId::Proxy.tab()));
     assert!(!cleared.contains("layout.proxy"), "{cleared}");
 }
@@ -736,7 +764,7 @@ fn a_hand_rolled_view_keeps_the_old_table() {
 fn the_rail_hidden_flag_is_saved_and_restored() {
     let app = started("[layout.shell]\nrail_hidden = true\n", 160, 45);
     assert!(app.state.rail.hidden);
-    let mut app = sized(160, 45, true);
+    let mut app = sized(160, 45);
     assert!(!app.state.rail.hidden);
     app.state.rail.hidden = true;
     let text = written("", &[app.state.rail_layout_edit()]);
@@ -782,7 +810,7 @@ fn hostile_layout_tables_warn_and_load() {
 #[test]
 fn the_recipe_view_layouts_round_trip_and_a_bad_tree_is_ignored() {
     use crate::shell::quick_menu::ShellCmd;
-    let mut app = on(sized(160, 45, false), ToolId::Transmuter);
+    let mut app = on(sized(160, 45), ToolId::Transmuter);
     app.act(Action::Transmuter(crate::action::TransmuterCmd::ShowRecipe))
         .settle();
     let before = ratio(&app, ToolId::Transmuter);

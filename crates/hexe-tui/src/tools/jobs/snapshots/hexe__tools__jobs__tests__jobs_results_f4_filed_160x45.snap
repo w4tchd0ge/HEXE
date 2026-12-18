@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ tools  scans                                                                                                                           1 job 
+                 │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+  Traffic      – │   Status        #   Action                       Target                                                              UTC      Duration Exit  
+  Held         0 │ ▸ ✓ done        #6  ffuf                         https://app.example/FUZZ                                            22:19:22 1m 03s   0     
+  Map          0 │                                                                                                                                              
+  Findings     – │                                                                                                                                              
+  Signals      0 │                                                                                                                                              
+▸ Jobs         0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Bench          │                                                                                                                                              
+  Recast       0 │                                                                                                                                              
+  Ritual       0 │                                                                                                                                              
+  Scanner      0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │─ Results ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │  Output   Results   #6 ffuf · done · 0 lines · https://app.example/FUZZ                                                                      
+                 │ $ ffuf -sV -T4 --top-ports 1000 -oX - https://app.example/FUZZ                                                                               
+                 │ In the Map · 3 URLs · 1 new host · 1 new service · 1 kept in this job only: evil.example:80 (1)                                              
+                 │ [ Show in Map ]                                                                                                                              
+                 │ No results                                                                                                                                   
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Jobs › 1/1 │ Intercept off                         s Map · r again · Enter output · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

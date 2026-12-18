@@ -11,7 +11,7 @@ use hexe_core::sitemap::Origin;
 use super::actions::{ServiceToggle, TargetCmd, UrlSort};
 use super::services::urls::UrlRow;
 use super::services::Key;
-use super::{svc_text, Target, View, TREE};
+use super::{svc_text, Target, View};
 use crate::action::Action;
 use crate::menu::{Entry, Item, Menu, Submenu};
 use crate::toast::ToastLevel;
@@ -66,6 +66,10 @@ impl Target {
             return;
         };
         if self.services.open_urls(id) {
+            // The table is Services' (a path row under a scanned service
+            // pins it with the view on Site map): off the Map, only
+            // Services draws it (ST0.c).
+            self.view = View::Services;
             let pane = self.services.table_pane();
             self.services_panes.set_focus(pane);
             self.services.detail_offset = 0;
@@ -79,9 +83,7 @@ impl Target {
         self.services.detail_offset = 0;
         // Lens (UA1, MAP-01): back to the Map's tree, on the service row
         // the surface kept selected.
-        if self.lens {
-            self.surface_panes.set_focus(super::SURF_TREE);
-        }
+        self.surface_panes.set_focus(super::SURF_TREE);
     }
 
     /// The selected URL of the open table.
@@ -269,16 +271,30 @@ impl Target {
             return;
         };
         let origin = Origin::new(parsed.scheme, &parsed.host, parsed.port);
-        if self.tree.reveal_path(&origin, &parsed.target) {
-            self.close_filter(true);
-            self.view = View::SiteMap;
-            self.map_panes.set_focus(TREE);
-        } else {
+        if self.tree.discover_path(&origin, &parsed.target).is_none() {
             cx.toast(
                 "Not in the site map · it is rebuilding or full",
                 ToastLevel::Info,
             );
+            return;
         }
+        // Back to the Map, on the URL's path row (its folders open); a Map
+        // filter that would hide it clears first.
+        self.close_filter(true);
+        if self.tree.filter.is_active() {
+            self.tree.toggle_filter(super::actions::TreeToggle::Clear);
+        }
+        self.urls_back();
+        self.view = View::SiteMap;
+        let path = parsed.target.split(['?', '#']).next().unwrap_or_default();
+        let path = if path == "/" { "" } else { path };
+        if let Some(mut key) = self.surface.host_key_named(&origin.host) {
+            key.port = Some(origin.port);
+            key.path = Some(path.to_owned());
+            self.surface.reveal_deep(key);
+        }
+        let api = super::api_of(cx);
+        self.surface_rebuild(api.as_ref().map(|a| a as &dyn super::TargetApi), Some(cx));
     }
 
     /// Adds the URLs of a results reply to the site map as `◌` nodes.

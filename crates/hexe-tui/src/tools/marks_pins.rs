@@ -12,19 +12,17 @@ use crate::testkit::App;
 use crate::tools::{marks_of, MarkCmd, ToolId, ToolView};
 
 /// A fresh app at 120x30 with one plugin tab after the 16 built-ins, the
-/// Proxy holding twenty rows and Recast one cast tab, under `lens` (with
-/// Recast shown) or not.
-fn app(lens: bool) -> App {
+/// Proxy holding twenty rows and Recast one cast tab (with Recast
+/// shown).
+fn app() -> App {
     let mut app = App::sized(120, 30);
     app.state.proxy.history = Some(20);
     app.state.tools[ToolId::Proxy.index()] =
         Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
     app.state.tools[ToolId::Recast.index()] =
         Box::new(crate::tools::recast::tests::tab_with_response());
-    if lens {
-        // Recast learns the shell from its own drawn frame.
-        app.lens().act(crate::action::Action::SwitchToRecast);
-    }
+    // Recast learns the shell from its own drawn frame.
+    app.lens().act(crate::action::Action::SwitchToRecast);
     let spec = ViewSpec::new(
         ViewId::new("hosts").unwrap(),
         "Host notes",
@@ -72,33 +70,8 @@ fn all_answers(app: &App) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn every_tab_answers_the_marks_questions_as_before() {
-    let got = all_answers(&app(false));
-    let want: [&str; 17] = [
-        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Recast supported=false count=0 advances=true row0=false menu=None bench=1"#,
-        r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Target supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Scanner supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Transmuter supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Scry supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Logger supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Findings supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Tools supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Settings supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=0"#,
-    ];
-    assert_eq!(got, want, "\n{}\n", got.join("\n"));
-}
-
-#[tokio::test]
 async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
-    let got = all_answers(&app(true));
+    let got = all_answers(&app());
     let want: [&str; 17] = [
         r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
@@ -150,7 +123,7 @@ fn round_trip(app: &mut App, tool: ToolId) -> Vec<String> {
 
 #[tokio::test]
 async fn proxy_marks_and_unmarks_as_before() {
-    let mut app = app(true);
+    let mut app = app();
     let got = round_trip(&mut app, ToolId::Proxy);
     let want: [&str; 5] = [
         r#"start toast=None supported=true count=0 rows=[] menu=None bench=0"#,
@@ -164,7 +137,7 @@ async fn proxy_marks_and_unmarks_as_before() {
 
 #[tokio::test]
 async fn recast_marks_and_unmarks_as_before() {
-    let mut app = app(true);
+    let mut app = app();
     let got = round_trip(&mut app, ToolId::Recast);
     let want: [&str; 5] = [
         r#"start toast=None supported=true count=0 rows=[] menu=None bench=1"#,
@@ -180,7 +153,7 @@ async fn recast_marks_and_unmarks_as_before() {
 /// (`marks_self!` gives both accessors at once).
 #[tokio::test]
 async fn both_accessors_name_the_same_object() {
-    let mut app = app(true);
+    let mut app = app();
     let mut with = Vec::new();
     for t in app.state.tools.iter_mut() {
         let read = t.marks().map(|m| std::ptr::from_ref(m).cast::<()>());

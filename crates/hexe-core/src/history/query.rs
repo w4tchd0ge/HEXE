@@ -1,6 +1,7 @@
 //! History filters, sorting and keyset pagination, compiled to SQL.
 
 use std::ops::RangeInclusive;
+use std::time::{Duration, SystemTime};
 
 use rusqlite::types::Value;
 
@@ -426,16 +427,26 @@ pub struct HistoryQuery {
     /// names, U8 QA-2209). Ignored without `host`; at most
     /// [`MAX_ALSO_HOSTS`].
     pub also_hosts: Vec<String>,
+    /// Host `LIKE … ESCAPE '\\'` patterns (a filter's `host:*.example.com`,
+    /// E9), any of which matches with [`Self::host`] and
+    /// [`Self::also_hosts`].
+    pub host_patterns: Vec<String>,
     /// Exact scheme (site map origins, G1).
     pub scheme: Option<Scheme>,
     /// Exact port (site map origins, G1).
     pub port: Option<u16>,
+    /// Keep rows whose port is in any of these ranges (empty: any; E9
+    /// `port:8000..8999`).
+    pub port_ranges: Vec<RangeInclusive<u16>>,
     /// Rows at or below this request path (a site map node, G1): the URL
     /// equals it or continues with `/`, `?` or `#`. Compared as stored (no
     /// decoding), case-sensitively.
     pub path_prefix: Option<String>,
     /// Exact method, case-sensitive.
     pub method: Option<String>,
+    /// More exact methods, any of which matches with [`Self::method`]
+    /// (E9 `method:POST,PUT`). Ignored without `method`.
+    pub also_methods: Vec<String>,
     /// Keep rows whose status is in any of these ranges (empty: any; rows
     /// without a response never match a non-empty list).
     pub status: Vec<RangeInclusive<u16>>,
@@ -470,6 +481,19 @@ pub struct HistoryQuery {
     /// Flow grouping (§3/§4, M9 graph): only rows of this `session_id`.
     /// Uses the `entries_session` index.
     pub session_id: Option<String>,
+    /// Only rows started within this long before the query runs (E9
+    /// `since:5m`; relative, so a kept query slides with the clock).
+    pub since: Option<Duration>,
+    /// Only the newest this many rows matching every other filter (E9
+    /// `last:500`): an id lower bound found by one subquery.
+    pub last: Option<u32>,
+    /// Rows matching any of these filters are left out (E9 negation:
+    /// `-status:404`). Only their filter fields are read; their text is
+    /// ignored (the text search prepares one needle per statement).
+    pub exclude: Vec<HistoryQuery>,
+    /// Rows must match each of these filters too (E9: a second term of a
+    /// field, `status:4xx status:404`). Read like [`Self::exclude`].
+    pub require: Vec<HistoryQuery>,
     /// Sort column and direction; ties break on id in the same direction.
     pub sort: (SortColumn, SortDir),
     /// Keyset position: return rows after this cursor. Its column must equal
@@ -489,10 +513,13 @@ impl Default for HistoryQuery {
             search_bodies: false,
             host: None,
             also_hosts: Vec::new(),
+            host_patterns: Vec::new(),
             scheme: None,
             port: None,
+            port_ranges: Vec::new(),
             path_prefix: None,
             method: None,
+            also_methods: Vec::new(),
             status: Vec::new(),
             mime: Vec::new(),
             exclude_mime: Vec::new(),
@@ -504,6 +531,10 @@ impl Default for HistoryQuery {
             parent_id: None,
             origin_ref: None,
             session_id: None,
+            since: None,
+            last: None,
+            exclude: Vec::new(),
+            require: Vec::new(),
             sort: (SortColumn::Id, SortDir::Asc),
             after: None,
             offset: 0,
@@ -534,6 +565,45 @@ impl HistoryQuery {
     pub(crate) fn compile_filter_window(&self, window: Option<(i64, i64)>) -> Compiled {
         let mut conds: Vec<String> = Vec::new();
         let mut params: Vec<Value> = Vec::new();
+        if let Some((lo, hi)) = window {
+            conds.push("e.id > ? AND e.id <= ?".into());
+            params.push(Value::Integer(lo));
+            params.push(Value::Integer(hi));
+        }
+        self.base.push_conds(&mut conds, &mut params);
+        self.push_filter(window, true, &mut conds, &mut params);
+        if let Some(n) = self.last {
+            // E9 `last:N`: the newest N rows matching everything else, as
+            // an id lower bound (the N-th newest match's id) taken over the
+            // whole set, never the window. Uncorrelated: SQLite runs it once
+            // per statement, newest first along the rowid.
+            let mut inner = Vec::new();
+            let mut inner_params = Vec::new();
+            self.base.push_conds(&mut inner, &mut inner_params);
+            self.push_filter(None, true, &mut inner, &mut inner_params);
+            conds.push(format!(
+                "e.id >= COALESCE((SELECT e.id FROM entries e{} \
+                 ORDER BY e.id DESC LIMIT 1 OFFSET ?), 0)",
+                where_of(&inner)
+            ));
+            params.extend(inner_params);
+            params.push(Value::Integer(i64::from(n.max(1)) - 1));
+        }
+        Compiled {
+            where_sql: where_of(&conds),
+            params,
+        }
+    }
+
+    /// Pushes the filter fields' conditions (not the base, the window bound
+    /// or `last`). `text`: the text search too (an exclusion has none).
+    fn push_filter(
+        &self,
+        window: Option<(i64, i64)>,
+        text: bool,
+        conds: &mut Vec<String>,
+        params: &mut Vec<Value>,
+    ) {
         // ` AND <col> > ? AND <col> <= ?` for `col`, with its parameters.
         let within = |col: &str, params: &mut Vec<Value>| match window {
             Some((lo, hi)) => {
@@ -543,26 +613,21 @@ impl HistoryQuery {
             }
             None => String::new(),
         };
-        if window.is_some() {
-            let w = within("e.id", &mut params);
-            conds.push(w.trim_end_matches(" AND ").to_owned());
-        }
-        self.base.push_conds(&mut conds, &mut params);
-
-        if let Some(text) = self.text.as_deref().filter(|t| !t.is_empty()) {
+        let needle = self.text.as_deref().filter(|t| text && !t.is_empty());
+        if let Some(text) = needle {
             let mut alts = Vec::new();
             // `url` and `host` are indexed per row. FTS5 parses its query
             // as a NUL-terminated string, so a needle with NUL would be cut
             // short ("unterminated string"); those, like needles shorter
             // than a trigram, take the scan path.
             if textsearch::trigram_ok(text) {
-                let w = within("rowid", &mut params);
+                let w = within("rowid", params);
                 alts.push(format!(
                     "e.id IN (SELECT rowid FROM entries_fts WHERE {w}entries_fts MATCH ?)"
                 ));
                 params.push(Value::Text(fts_phrase(text)));
             } else {
-                let w = within("rowid", &mut params);
+                let w = within("rowid", params);
                 alts.push(format!(
                     "e.id IN (SELECT rowid FROM entries_fts WHERE {w}{ICONTAINS}(host, ?))"
                 ));
@@ -575,18 +640,31 @@ impl HistoryQuery {
             params.push(Value::Text(textsearch::token(text, self.search_bodies)));
             conds.push(format!("({})", alts.join(" OR ")));
         }
-        if let Some(host) = &self.host {
-            let also: Vec<&String> = self.also_hosts.iter().take(MAX_ALSO_HOSTS).collect();
-            if also.is_empty() {
-                conds.push("e.host = ? COLLATE NOCASE".into());
+        if self.host.is_some() || !self.host_patterns.is_empty() {
+            let mut alts: Vec<String> = Vec::new();
+            if let Some(host) = &self.host {
+                let also: Vec<&String> = self.also_hosts.iter().take(MAX_ALSO_HOSTS).collect();
+                if also.is_empty() {
+                    alts.push("e.host = ? COLLATE NOCASE".into());
+                } else {
+                    let marks = vec!["?"; also.len() + 1].join(", ");
+                    alts.push(format!("e.host COLLATE NOCASE IN ({marks})"));
+                }
+                params.push(Value::Text(host.clone()));
+                for h in also {
+                    params.push(Value::Text(h.clone()));
+                }
+            }
+            for p in self.host_patterns.iter().take(MAX_ALSO_HOSTS) {
+                // `LIKE` folds ASCII case, as the host's NOCASE does.
+                alts.push("e.host LIKE ? ESCAPE '\\'".into());
+                params.push(Value::Text(p.clone()));
+            }
+            conds.push(if alts.len() == 1 {
+                alts.swap_remove(0)
             } else {
-                let marks = vec!["?"; also.len() + 1].join(", ");
-                conds.push(format!("e.host COLLATE NOCASE IN ({marks})"));
-            }
-            params.push(Value::Text(host.clone()));
-            for h in also {
-                params.push(Value::Text(h.clone()));
-            }
+                format!("({})", alts.join(" OR "))
+            });
         }
         if let Some(scheme) = self.scheme {
             conds.push("e.scheme = ?".into());
@@ -595,6 +673,18 @@ impl HistoryQuery {
         if let Some(port) = self.port {
             conds.push("e.port = ?".into());
             params.push(Value::Integer(i64::from(port)));
+        }
+        if !self.port_ranges.is_empty() {
+            let alts: Vec<&str> = self
+                .port_ranges
+                .iter()
+                .map(|r| {
+                    params.push(Value::Integer(i64::from(*r.start())));
+                    params.push(Value::Integer(i64::from(*r.end())));
+                    "e.port BETWEEN ? AND ?"
+                })
+                .collect();
+            conds.push(format!("({})", alts.join(" OR ")));
         }
         if let Some(prefix) = &self.path_prefix {
             // `substr` counts characters of TEXT, so the lengths are chars.
@@ -616,8 +706,16 @@ impl HistoryQuery {
             conds.push(format!("{IN_SCOPE}(e.scheme, e.host, e.port, e.url)"));
         }
         if let Some(method) = &self.method {
-            conds.push("e.method = ?".into());
+            if self.also_methods.is_empty() {
+                conds.push("e.method = ?".into());
+            } else {
+                conds.push(format!(
+                    "e.method IN ({})",
+                    placeholders(self.also_methods.len() + 1)
+                ));
+            }
             params.push(Value::Text(method.clone()));
+            params.extend(self.also_methods.iter().map(|m| Value::Text(m.clone())));
         }
         if !self.status.is_empty() {
             let alts: Vec<&str> = self
@@ -646,7 +744,7 @@ impl HistoryQuery {
                     .map(|m| Value::Text(m.as_str().into())),
             );
         }
-        self.hide.push_cond(&mut conds, &mut params);
+        self.hide.push_cond(conds, params);
         if !self.sources.is_empty() {
             conds.push(format!(
                 "e.source IN ({})",
@@ -673,10 +771,36 @@ impl HistoryQuery {
             conds.push("e.session_id = ?".into());
             params.push(Value::Text(session.clone()));
         }
-
-        Compiled {
-            where_sql: where_of(&conds),
-            params,
+        if let Some(since) = self.since {
+            // Uses `entries_started`. Taken when the statement is built, so
+            // a kept query slides with the clock on every refresh.
+            let from = SystemTime::now()
+                .checked_sub(since)
+                .unwrap_or(SystemTime::UNIX_EPOCH);
+            conds.push("e.started_us >= ?".into());
+            params.push(Value::Integer(super::store::to_micros(from)));
+        }
+        for req in &self.require {
+            let mut sub = Vec::new();
+            let mut sub_params = Vec::new();
+            req.push_filter(None, false, &mut sub, &mut sub_params);
+            if !sub.is_empty() {
+                conds.push(format!("({})", sub.join(" AND ")));
+                params.extend(sub_params);
+            }
+        }
+        for ex in &self.exclude {
+            let mut sub = Vec::new();
+            let mut sub_params = Vec::new();
+            ex.push_filter(None, false, &mut sub, &mut sub_params);
+            if sub.is_empty() {
+                continue;
+            }
+            // `IS NOT 1`: a row the inner test cannot decide (no status,
+            // no MIME kind) is not left out: `-status:404` keeps rows
+            // without a response.
+            conds.push(format!("(({}) IS NOT 1)", sub.join(" AND ")));
+            params.extend(sub_params);
         }
     }
 

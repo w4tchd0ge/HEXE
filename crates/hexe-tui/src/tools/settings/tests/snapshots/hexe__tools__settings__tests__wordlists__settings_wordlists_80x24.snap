@@ -3,27 +3,27 @@ source: crates/hexe-tui/src/tools/settings/tests/wordlists.rs
 assertion_line: 182
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃ ▸ common                   /nonexis…mmon.txt ! not found ┃
-│   Scope          │┃   raft-small-directories   /nonexis…ries.txt ! not found ┃
-│   Browser        │┃   + add wordlist                                         ┃
-│   Display        │┃                                                          ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│ ▸ Wordlists    2 │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [wordlists] common ──────────────────────────────────────┃
-│ ── read-only ──  │┃ A text file, one word per line · Enter edits the path, D…┃
-│   Editors        │┃ used by ffuf: common paths (http.ffuf.common)            ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Wordlists │ Intercept off      Enter edit · Del remove · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│ ▸ common                   /nonexis…ommon.txt ! not found 
+   Scope           █│   raft-small-directories   /nonexis…ories.txt ! not found 
+   Browser         █│   + add wordlist                                          
+   Display         █│                                                           
+   Mouse           █│                                                           
+   Clipboard       █│                                                           
+   Render          █│                                                           
+   Oracle          █│                                                           
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+ ▸ Wordlists      2█│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [wordlists] common ───────────────────────────────────────
+ ── read-only ──    │ A text file, one word per line · Enter edits the path, De…
+   Editors          │ used by ffuf: common paths (http.ffuf.common)             
+ Settings │ Intercept off     Enter edit · Del remove · ^P palette · M-; menu

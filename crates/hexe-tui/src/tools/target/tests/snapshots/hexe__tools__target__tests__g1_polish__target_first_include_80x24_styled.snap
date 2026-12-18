@@ -1,40 +1,39 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/g1_polish.rs
-assertion_line: 316
 expression: app.styled()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 0-1 @surface | 1-80 border@surface
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   2 hosts
     · 0-1 @accent | 1-5 border@accent b | 5-6 border@surface | 6-7 @selection | 7-15 border@selection b | 15-16 @surface | 16-31 border@surface | 31-33 border@surface b | 33-72 border@surface | 72-74 border@surface b | 74-80 border@surface
-   Host, service, path                                          Req Status Sev.
+   Host, service, path   No rules · all in scope                Req Status Sev.
     · 3-79 border
-▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄
-    · 0-5 border@selection | 5-15 border@selection b | 15-80 border@selection
+   ▼ cdn.test                                                     1 ▄▄▄▄▄▄
+    · 3-4 border | 5-13 border b | 66-74 border
+     ▼ 443 https                                                  1 ▄▄▄▄▄▄
+    · 5-74 border
+         /lib.js  GET                                             1 ▄▄▄▄▄▄
+    · 9-74 border
    ▼ shop.test                                                    6 ▄▄▄▄▄▄
     · 3-4 border | 5-14 border b | 66-74 border
-     ▼ 443 https                                                  5 ▄▄▄▄▄▄
-    · 5-74 border
-         /  GET                                                   1 ▄▄▄▄▄▄
-    · 9-74 border
-       ▼ /a┏ Start the target scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▄▄▄▄▄
-    · 7-11 border | 11-13 border_focus@surface | 13-37 accent@surface b | 37-69 border_focus@surface | 69-74 border
-           ┃                                                        ┃▄▄▄▄▄
-    · 11-69 border_focus@surface | 69-74 border
-           ┃           Only shop.test/api will be in scope          ┃▄▄▄▄▄
+     ▼ 443 ┏ Start the target scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▄▄▄▄▄
+    · 5-10 border | 11-13 border_focus@surface | 13-37 accent@surface b | 37-69 border_focus@surface | 69-74 border
+         / ┃                                                        ┃▄▄▄▄▄
+    · 9-10 border | 11-69 border_focus@surface | 69-74 border
+▸      ▼ /a┃           Only shop.test/api will be in scope          ┃▄▄▄▄▄
+    · 0-11 border@selection | 11-23 border_focus@surface | 23-68 text@surface | 68-69 border_focus@surface | 69-80 border@selection
+           ┃    Intercept and the scope filters follow it at once   ┃▄▄▄▄▄
+    · 11-16 border_focus@surface | 16-68 text@surface | 68-69 border_focus@surface | 69-74 border
+           ┃           Tools may run there without asking           ┃▄▄▄▄▄
     · 11-23 border_focus@surface | 23-68 text@surface | 68-69 border_focus@surface | 69-74 border
-         /m┃    Intercept and the scope filters follow it at once   ┃▄▄▄▄▄
-    · 9-11 border | 11-16 border_focus@surface | 16-68 text@surface | 68-69 border_focus@surface | 69-74 border
-         /s┃           Tools may run there without asking           ┃▄▄▄▄▄
-    · 9-11 border | 11-23 border_focus@surface | 23-68 text@surface | 68-69 border_focus@surface | 69-74 border
-     ▼ 8080┃            Enter or A adds it · Esc cancels            ┃▄▄▄▄▄
-    · 5-11 border | 11-24 border_focus@surface | 24-68 text_muted@surface | 68-69 border_focus@surface | 69-74 border
-         /a┃                                                        ┃▄▄▄▄▄
+         /m┃            Enter or A adds it · Esc cancels            ┃▄▄▄▄▄
+    · 9-11 border | 11-24 border_focus@surface | 24-68 text_muted@surface | 68-69 border_focus@surface | 69-74 border
+         /s┃                                                        ┃▄▄▄▄▄
     · 9-11 border | 11-69 border_focus@surface | 69-74 border
-           ┃             [ Add to scope ]   [ Cancel ]              ┃
-    · 11-25 border_focus@surface | 25-41 accent_fg@accent b | 41-44 @surface | 44-68 accent@surface | 68-69 border_focus@surface
-           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 11-69 border_focus@surface
+     ▼ 8080┃             [ Add to scope ]   [ Cancel ]              ┃▄▄▄▄▄
+    · 5-11 border | 11-25 border_focus@surface | 25-41 accent_fg@accent b | 41-44 @surface | 44-68 accent@surface | 68-69 border_focus@surface | 69-74 border
+         /a┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▄▄▄▄▄
+    · 9-11 border | 11-69 border_focus@surface | 69-74 border
 
 
 

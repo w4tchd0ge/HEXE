@@ -19,7 +19,7 @@ use super::*;
 use crate::app::Overlay;
 use crate::dialog::{Button, Dialog};
 use crate::engine::actions::{ActionsReply, RunContext, WordlistInfo};
-use crate::menu::{Entry, MenuTarget};
+use crate::menu::Entry;
 use crate::testkit::assert_screen;
 use crate::tools::target::run;
 
@@ -111,8 +111,8 @@ fn deliver_rows(t: &mut Target, api: &Fake, entries: Vec<ActionEntry>, run: RunC
 }
 
 /// The index of `label`'s row among the rows.
-fn row_index(t: &Target, label: &str) -> u16 {
-    let rows: Vec<Entry> = run_menu(t)
+fn row_index(t: &mut Target, api: &Fake, label: &str) -> u16 {
+    let rows: Vec<Entry> = run_menu(t, api)
         .into_iter()
         .filter(|e| !matches!(e, Entry::Separator))
         .collect();
@@ -142,9 +142,9 @@ fn a_missing_wordlist_offers_the_list_found_and_saves_it() {
     let mut t = fixture_on(&api, "443/tcp");
     let entries = env_rows(&t, &[], &[], &AlwaysAllow);
     deliver_rows(&mut t, &api, entries, found("common"));
-    let ffuf = row(&run_menu(&t), "ffuf: common paths").clone();
+    let ffuf = row(&run_menu(&mut t, &api), "ffuf: common paths").clone();
     assert_eq!(ffuf.reason(), Some("no wordlist"));
-    let n = row_index(&t, "ffuf: common paths");
+    let n = row_index(&mut t, &api, "ffuf: common paths");
     api.clear();
     let d = the_dialog(&cmd(&mut t, &api, TargetCmd::RunEntry(n)));
     assert!(api.calls().is_empty(), "nothing prepared");
@@ -177,7 +177,7 @@ fn choose_file_asks_for_a_path_and_checks_it_off_the_ui_thread() {
     let mut t = fixture_on(&api, "443/tcp");
     let entries = env_rows(&t, &[], &[], &AlwaysAllow);
     deliver_rows(&mut t, &api, entries, found("common"));
-    let n = row_index(&t, "ffuf: common paths");
+    let n = row_index(&mut t, &api, "ffuf: common paths");
     let d = the_dialog(&cmd(&mut t, &api, TargetCmd::RunEntry(n)));
     // The extra button: the path prompt.
     let mut cx = cx_at(Instant::now());
@@ -239,7 +239,7 @@ fn nothing_found_makes_choose_file_the_default() {
     let mut t = fixture_on(&api, "443/tcp");
     let entries = env_rows(&t, &[], &[], &AlwaysAllow);
     deliver_rows(&mut t, &api, entries, RunContext::default());
-    let n = row_index(&t, "ffuf: common paths");
+    let n = row_index(&mut t, &api, "ffuf: common paths");
     let d = the_dialog(&cmd(&mut t, &api, TargetCmd::RunEntry(n)));
     assert_eq!(d.confirm, "Choose file…");
     assert!(d.extras.is_empty());
@@ -262,9 +262,9 @@ fn a_missing_file_or_a_directory_disables_the_row() {
         &AlwaysAllow,
     );
     deliver_rows(&mut t, &api, entries, found("common"));
-    let ffuf = row(&run_menu(&t), "ffuf: common paths").clone();
+    let ffuf = row(&run_menu(&mut t, &api), "ffuf: common paths").clone();
     assert_eq!(ffuf.reason(), Some("no wordlist"));
-    let n = row_index(&t, "ffuf: common paths");
+    let n = row_index(&mut t, &api, "ffuf: common paths");
     let d = the_dialog(&cmd(&mut t, &api, TargetCmd::RunEntry(n)));
     assert!(
         d.message[0].contains("[wordlists] entry common cannot be used: no file at that path"),
@@ -294,6 +294,7 @@ fn the_confirm_offers_the_other_configured_wordlists() {
         wordlists: lists
             .iter()
             .map(|(n, p)| WordlistInfo {
+                lines: None,
                 name: (*n).into(),
                 path: PathBuf::from(p),
                 problem: None,
@@ -302,7 +303,7 @@ fn the_confirm_offers_the_other_configured_wordlists() {
         ..RunContext::default()
     };
     deliver_rows(&mut t, &api, entries, run);
-    let n = row_index(&t, "ffuf: common paths");
+    let n = row_index(&mut t, &api, "ffuf: common paths");
     cmd(&mut t, &api, TargetCmd::RunEntry(n));
     let p = prepared_with(&t, &lists, &RunOptions::default());
     let d = the_dialog(&deliver_prepared(&mut t, &api, p));
@@ -377,13 +378,13 @@ fn reopening_the_menu_asks_for_the_rows_again() {
     t.menu_refresh(Some(&api));
     assert_eq!(asked(&api), 2, "one request at a time");
     // The held rows stay meanwhile: no `checking…` flash.
-    let m = t.context_menu(&MenuTarget::Keyboard).unwrap();
+    let m = super::s3::r_menu(&mut t, Some(&api));
     assert_ne!(m.entries()[0].reason(), Some(run::CHECKING));
     // ffuf installed since: the answer enables its rows.
     let mut tools_present = env_rows(&t, &[("common", "/lists/common.txt")], &[], &AlwaysAllow);
     tools_present.retain(|e| e.def.tool == "ffuf");
     deliver_rows(&mut t, &api, tools_present, RunContext::default());
-    let ffuf = row(&run_menu(&t), "ffuf: common paths").clone();
+    let ffuf = row(&run_menu(&mut t, &api), "ffuf: common paths").clone();
     assert!(ffuf.enabled(), "{ffuf:?}");
 }
 
@@ -394,7 +395,7 @@ fn snapshots_wordlist_dialogs() {
         let mut t = fixture_on(&api, "443/tcp");
         let entries = env_rows(&t, &[], &[], &AlwaysAllow);
         deliver_rows(&mut t, &api, entries, found("common"));
-        let n = row_index(&t, "ffuf: common paths");
+        let n = row_index(&mut t, &api, "ffuf: common paths");
         let d = the_dialog(&cmd(&mut t, &api, TargetCmd::RunEntry(n)));
         let mut app = super::app_with(t, w, h);
         app.settle();

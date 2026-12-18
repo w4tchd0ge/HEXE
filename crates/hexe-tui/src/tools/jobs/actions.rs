@@ -22,16 +22,32 @@ pub enum JobsCmd {
     Output,
     /// Copy the selected job's exact command.
     CopyCommand,
-    /// Show the hosts the selected nmap job imported in Target › Services
-    /// (L1; also Enter on its Results).
+    /// Show where the selected job's results are in the Map: the hosts an
+    /// nmap job imported (L1), the host or service another job's results
+    /// went under (playtest F4); also Enter on its Results.
     ShowInServices,
+    /// Run the selected ffuf job again from the folder of the found URL
+    /// under the Results cursor (playtest F3): the typed Edit command
+    /// opens with that folder as its one editable target part; nothing
+    /// runs before the confirm.
+    RunFromHere,
     /// Wrap long output lines (and the command) in the lower pane, or cut
     /// them at the pane edge (on by default).
     ToggleWrap,
+    /// Go to the next match of the find field (playtest F2; opens the
+    /// field when it is closed).
+    FindNext,
+    /// Go to the previous match of the find field.
+    FindPrev,
+    /// Close the find field and drop its highlights.
+    FindClose,
     /// Focus field `n` of the Run a tool form (click; not bindable).
     FormField(u8),
     /// Pick tool `n` in the Run a tool form (click; not bindable).
     FormTool(u8),
+    /// Tick or clear the Run a tool form's checkbox (subfinder's `All
+    /// sources`; click; not bindable, Space ticks it from the keyboard).
+    FormCheck,
 }
 
 impl JobsCmd {
@@ -46,7 +62,11 @@ impl JobsCmd {
             Self::Output,
             Self::CopyCommand,
             Self::ShowInServices,
+            Self::RunFromHere,
             Self::ToggleWrap,
+            Self::FindNext,
+            Self::FindPrev,
+            Self::FindClose,
         ]
     }
 
@@ -60,10 +80,15 @@ impl JobsCmd {
             Self::Results => ("jobs.results", "Show job results"),
             Self::Output => ("jobs.output", "Show job output"),
             Self::CopyCommand => ("jobs.copy_command", "Copy job command"),
-            Self::ShowInServices => ("jobs.show_in_services", "Show job's hosts in Services"),
+            Self::ShowInServices => ("jobs.show_in_services", "Show job's results in the Map"),
+            Self::RunFromHere => ("jobs.run_from_here", "Run again from here…"),
             Self::ToggleWrap => ("jobs.toggle_wrap", "Wrap job output"),
+            Self::FindNext => ("jobs.find_next", "Next match in job output"),
+            Self::FindPrev => ("jobs.find_prev", "Previous match in job output"),
+            Self::FindClose => ("jobs.find_close", "Close find in job output"),
             Self::FormField(_) => return ("mouse.jobs_field", "Focus field", Category::Mouse),
             Self::FormTool(_) => return ("mouse.jobs_tool", "Pick tool", Category::Mouse),
+            Self::FormCheck => return ("mouse.jobs_check", "Tick checkbox", Category::Mouse),
         };
         (id, title, Category::Tools)
     }

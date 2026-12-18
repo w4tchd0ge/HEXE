@@ -26,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- 6/6 │ Intercept off Output lines are cut… · ^G go to · ^P palette · Space menu
+ 6/6     Output lines are cut at the edge · alt+z wraps · ^G go to · ^P palette

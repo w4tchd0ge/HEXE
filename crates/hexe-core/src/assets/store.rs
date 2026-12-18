@@ -31,6 +31,8 @@
 //!   import that filed a URL; `services.source` marks a service added
 //!   from an ffuf report (`ffuf import`); `jobs.urls_foreign_hosts` names
 //!   the hosts behind a run's "for another host".
+//! - v11 (playtest F4): `job_hosts` links a finished job to the hosts its
+//!   results were filed on ([`AssetStore::file_job_results`], `store/filed.rs`).
 //!
 //! **Store convergence (F5).** These tables live in the one engagement DB
 //! (the traffic store, `PRAGMA application_id = "hxhi"`), alongside history and
@@ -115,9 +117,15 @@ use crate::project::fsutil::{read_bounded, ReadError};
 use crate::tools::{parse_nmap_xml_with, NmapLimits, NmapRun};
 
 mod ffuf;
+mod filed;
 mod jobs;
+mod remove;
 mod results;
 pub use jobs::{FinishedJob, StoredBlob};
+pub use remove::{
+    Removal, RemoveTarget, StoredRemoval, MAX_LISTED_REMOVALS, MAX_REMOVED_RULES,
+    MAX_REMOVE_TARGETS,
+};
 pub use results::{natural_cmp, UrlTally, MAX_SMB_RESULTS, MAX_TLS_RESULTS, MAX_URLS_PER_SERVICE};
 
 /// File name of the assets database in a project directory.
@@ -322,6 +330,28 @@ const MIGRATIONS: &[&str] = &[
     // the missing pivot is "which hosts expose port N" — a cross-host port
     // scan the graph derives `host → service` edges from.
     "CREATE INDEX IF NOT EXISTS services_port ON services(port);",
+    // v10 (playtest J1): what the user removed from the Map. Captured
+    // traffic stays in history; a rule keeps the rows up to `cut` (a
+    // history id) off the site map. NULL host, port or path is "every".
+    "CREATE TABLE map_removed (
+        id         INTEGER PRIMARY KEY,
+        host       TEXT,
+        port       INTEGER,
+        path       TEXT,
+        subtree    INTEGER NOT NULL DEFAULT 0,
+        cut        INTEGER NOT NULL,
+        removed_us INTEGER NOT NULL
+    );
+    CREATE INDEX map_removed_at ON map_removed(host, port, path);",
+    // v11 (playtest F4): which finished job filed results on which host
+    // (a subfinder name, an ffuf run's own target), so the host's card can
+    // name the job. URLs, TLS and SMB rows carry their job already.
+    "CREATE TABLE job_hosts (
+        job  INTEGER NOT NULL REFERENCES jobs(id),
+        host INTEGER NOT NULL REFERENCES hosts(id) ON DELETE CASCADE,
+        PRIMARY KEY (job, host)
+    ) WITHOUT ROWID;
+    CREATE INDEX job_hosts_host ON job_hosts(host);",
 ];
 
 /// Why an asset operation failed.
@@ -400,6 +430,18 @@ pub enum AssetsError {
     /// A stored row no longer decodes.
     #[error("assets database is damaged: {0}")]
     Corrupt(String),
+    /// More things named than one removal takes (playtest J2).
+    #[error("{count} entries match · one removal takes at most {max}")]
+    TooManyToRemove {
+        /// How many were named.
+        count: usize,
+        /// The limit ([`MAX_REMOVE_TARGETS`]).
+        max: usize,
+    },
+    /// Something the last removal took exists again; nothing was restored
+    /// (playtest J1).
+    #[error("cannot restore · some of it came back since it was removed")]
+    RestoreConflict,
 }
 
 impl From<rusqlite::Error> for AssetsError {
@@ -489,6 +531,12 @@ struct Inner {
     events: tokio::sync::broadcast::Sender<AssetsEvent>,
     /// Moves on every committed write ([`AssetStore::generation`]).
     generation: crate::generation::Generation,
+    /// What the last removal took, while its rows are still kept for
+    /// [`AssetStore::restore_removed`] (this session only).
+    undo: Mutex<Option<Removal>>,
+    /// Moves whenever the Map's removal rules change
+    /// ([`AssetStore::removed_version`]).
+    removed_version: std::sync::atomic::AtomicU64,
 }
 
 /// Capacity of the [`AssetsEvent`] channel. The event is coarse, so a
@@ -596,6 +644,8 @@ impl AssetStore {
                 options,
                 events: tokio::sync::broadcast::channel(EVENT_CAPACITY).0,
                 generation: crate::generation::Generation::new(),
+                undo: Mutex::new(None),
+                removed_version: std::sync::atomic::AtomicU64::new(remove::next_removed_version()),
             }),
         }
     }
@@ -1734,7 +1784,7 @@ fn load_hosts(conn: &Connection, only: Option<HostId>) -> AssetsResult<Vec<Host>
                 HostnameSource::Ptr => 1,
                 HostnameSource::Scan => 2,
                 HostnameSource::Cert => 3,
-                HostnameSource::Import => 2,
+                HostnameSource::Import | HostnameSource::Job => 2,
             };
             (rank, n.name.clone())
         });

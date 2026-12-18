@@ -394,7 +394,7 @@ fn loading_rows() -> Vec<PluginRow> {
 }
 
 /// An app on the Extensions tab with `rows`, row `selected` selected.
-fn listed(w: u16, h: u16, lens: bool, rows: Vec<PluginRow>, selected: usize) -> App {
+fn listed(w: u16, h: u16, rows: Vec<PluginRow>, selected: usize) -> App {
     let mut ext = Extensions::default();
     {
         let mut cx = ToolCx::default();
@@ -402,12 +402,7 @@ fn listed(w: u16, h: u16, lens: bool, rows: Vec<PluginRow>, selected: usize) -> 
         ext.select(selected);
     }
     let mut app = App::sized(w, h);
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    app.lens();
     app.install(Box::new(ext));
     app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.settle();
@@ -420,58 +415,56 @@ fn listed(w: u16, h: u16, lens: bool, rows: Vec<PluginRow>, selected: usize) -> 
 #[test]
 fn the_loading_row_and_the_row_menu_at_60x16_and_without_colour() {
     use crate::theme::Depth;
-    for lens in [false, true] {
-        let shell = if lens { "lens" } else { "classic" };
-        for (w, h) in [(60, 16), (90, 24)] {
-            let mut app = listed(w, h, lens, loading_rows(), 3);
-            let screen = app.screen();
-            assert!(screen.contains("◌ LOADING"), "{w}x{h}: {screen}");
-            assert_screen!(app, format!("extensions_loading_row_{shell}"));
-            // Its row menu: only Unload is taken, the others say why.
-            app.act(Action::ContextMenu).settle();
-            let screen = app.screen();
-            for label in [
-                "Load plugins",
-                "Enable plugin",
-                "Disable plugin",
-                "Reload plugin",
-                "Unload plugin",
-            ] {
-                assert!(screen.contains(label), "{w}x{h}: no {label}: {screen}");
-            }
-            assert!(screen.contains("still starting"), "{w}x{h}: {screen}");
-            assert_screen!(app, format!("extensions_row_menu_loading_{shell}"));
-            app.keys("esc").settle();
+    let shell = "lens";
+    for (w, h) in [(60, 16), (90, 24)] {
+        let mut app = listed(w, h, loading_rows(), 3);
+        let screen = app.screen();
+        assert!(screen.contains("◌ LOADING"), "{w}x{h}: {screen}");
+        assert_screen!(app, format!("extensions_loading_row_{shell}"));
+        // Its row menu: only Unload is taken, the others say why.
+        app.act(Action::ContextMenu).settle();
+        let screen = app.screen();
+        for label in [
+            "Load plugins",
+            "Enable plugin",
+            "Disable plugin",
+            "Reload plugin",
+            "Unload plugin",
+        ] {
+            assert!(screen.contains(label), "{w}x{h}: no {label}: {screen}");
         }
-        // An enabled row's menu says what Reload does, where it fits.
-        let mut app = listed(90, 24, lens, loading_rows(), 0);
-        app.act(Action::ContextMenu).settle();
-        let screen = app.screen();
-        let reload = screen
-            .lines()
-            .find(|l| l.contains("Reload plugin"))
-            .unwrap_or_else(|| panic!("{screen}"));
-        assert!(reload.contains("re-read scripts"), "{screen}");
-        assert_screen!(app, format!("extensions_row_menu_enabled_{shell}"));
-        app.keys("esc").settle();
-        // A disabled row's Reload says `enable first`.
-        let mut app = listed(90, 24, lens, loading_rows(), 1);
-        app.act(Action::ContextMenu).settle();
-        let screen = app.screen();
-        let reload = screen
-            .lines()
-            .find(|l| l.contains("Reload plugin"))
-            .unwrap_or_else(|| panic!("{screen}"));
-        assert!(reload.contains("enable first"), "{screen}");
-        // Chosen anyway: the reason, and the menu stays.
-        let (x, y) = app.find_text("Reload plugin");
-        app.click(x + 1, y).settle();
-        assert_eq!(app.toast(), "Reload plugin: enable first");
-        assert!(app.screen().contains("Unload plugin"), "{}", app.screen());
+        assert!(screen.contains("still starting"), "{w}x{h}: {screen}");
+        assert_screen!(app, format!("extensions_row_menu_loading_{shell}"));
         app.keys("esc").settle();
     }
+    // An enabled row's menu says what Reload does, where it fits.
+    let mut app = listed(90, 24, loading_rows(), 0);
+    app.act(Action::ContextMenu).settle();
+    let screen = app.screen();
+    let reload = screen
+        .lines()
+        .find(|l| l.contains("Reload plugin"))
+        .unwrap_or_else(|| panic!("{screen}"));
+    assert!(reload.contains("re-read scripts"), "{screen}");
+    assert_screen!(app, format!("extensions_row_menu_enabled_{shell}"));
+    app.keys("esc").settle();
+    // A disabled row's Reload says `enable first`.
+    let mut app = listed(90, 24, loading_rows(), 1);
+    app.act(Action::ContextMenu).settle();
+    let screen = app.screen();
+    let reload = screen
+        .lines()
+        .find(|l| l.contains("Reload plugin"))
+        .unwrap_or_else(|| panic!("{screen}"));
+    assert!(reload.contains("enable first"), "{screen}");
+    // Chosen anyway: the reason, and the menu stays.
+    let (x, y) = app.find_text("Reload plugin");
+    app.click(x + 1, y).settle();
+    assert_eq!(app.toast(), "Reload plugin: enable first");
+    assert!(app.screen().contains("Unload plugin"), "{}", app.screen());
+    app.keys("esc").settle();
     // No colour: the list and the menu, cell styles included.
-    let mut app = listed(60, 16, false, loading_rows(), 3);
+    let mut app = listed(60, 16, loading_rows(), 3);
     insta::assert_snapshot!(
         "extensions_loading_row_60x16_styled_none",
         app.styled_at(Depth::None)
@@ -482,7 +475,7 @@ fn the_loading_row_and_the_row_menu_at_60x16_and_without_colour() {
         app.styled_at(Depth::None)
     );
     // Plain glyphs: `~`, never the dotted circle.
-    let mut app = listed(60, 16, false, loading_rows(), 3);
+    let mut app = listed(60, 16, loading_rows(), 3);
     app.plain_glyphs();
     let screen = app.screen();
     assert!(screen.contains("~ LOADING"), "{screen}");
@@ -507,21 +500,22 @@ fn the_detail_pane_lists_a_plugins_operations_and_refusals() {
         "Bad_Name".to_owned(),
         "the name must be lower-case words joined by - (no dots)".to_owned(),
     )];
-    let app = listed(100, 24, false, vec![demo.clone()], 0);
+    let app = listed(100, 24, vec![demo.clone()], 0);
     let screen = app.screen();
     assert!(screen.contains("operation"), "{screen}");
     assert!(screen.contains("◇ plugin.hexe.demo.rot-n"), "{screen}");
     assert!(screen.contains("✗ Bad_Name refused · the name"), "{screen}");
     assert_screen!(app, "extensions_plugin_operations");
     // UX U5: a wrapped reason hangs under the mark, never at column 0.
-    let app = listed(80, 24, false, vec![demo], 0);
+    let app = listed(80, 24, vec![demo], 0);
     let screen = app.screen();
     let below = screen
         .lines()
         .skip_while(|l| !l.contains("✗ Bad_Name"))
         .nth(1)
         .unwrap_or_default();
-    let detail = below.rsplit('│').nth(1).unwrap_or_default();
+    // The detail column: right of the lens's one `│` separator.
+    let detail = below.rsplit('│').next().unwrap_or_default();
     assert!(detail.starts_with("           "), "{screen}");
     assert!(
         detail.trim_start().starts_with(char::is_alphabetic),
@@ -624,7 +618,7 @@ fn the_detail_shows_settings_and_stored_data_and_asks_before_deleting() {
         vec!["settings"],
         None,
     );
-    let mut app = listed(100, 24, false, vec![demo], 0);
+    let mut app = listed(100, 24, vec![demo], 0);
     let before = app.screen();
     assert!(!before.contains("stored"), "{before}");
     let field: hexe_core::field::FieldSpec = serde_json::from_value(serde_json::json!({
@@ -720,7 +714,7 @@ fn stored_data_is_matched_by_id_and_the_confirm_is_pinned() {
         row("a.b", "Dotted", "native", "ENABLED", vec![], None),
         row("a-b", "Dashed", "native", "DISABLED", vec![], None),
     ];
-    let mut app = listed(100, 24, false, rows, 0);
+    let mut app = listed(100, 24, rows, 0);
     let update = SettingsUpdate {
         stores: vec![store("a.b", 0), store("a-b", 3)],
         project_open: false,
@@ -756,7 +750,7 @@ fn stored_data_is_matched_by_id_and_the_confirm_is_pinned() {
 /// one short toast.
 #[test]
 fn a_delete_with_no_plugin_selected_says_pick_one() {
-    let mut app = listed(100, 24, false, Vec::new(), 0);
+    let mut app = listed(100, 24, Vec::new(), 0);
     app.act(Action::Extensions(ExtensionsCmd::DeleteProjectStore));
     assert_eq!(app.toast(), "Delete project data · pick a plugin first");
     app.act(Action::Extensions(ExtensionsCmd::DeleteUserStore));
@@ -774,7 +768,6 @@ fn long_plugin(w: u16, h: u16, unreadable: Option<&str>) -> App {
     let mut app = listed(
         w,
         h,
-        false,
         vec![row(ID, "Long", "Rhai", "ENABLED", vec!["settings"], None)],
         0,
     );
@@ -992,7 +985,9 @@ fn detail_lines(app: &App) -> Vec<String> {
     app.screen()
         .lines()
         // The lens draws one separator between the list and the detail;
-        // its one-column form (below 80 cells) draws the detail alone.
+        // its one-column form (below 80 cells) draws the detail alone. The
+        // detail's scroll bar (A3) is the last column; it is not text.
+        .map(|l| l.trim_end_matches(['│', '█', ' ']))
         .map(|l| l.split_once('│').map_or(l, |(_, detail)| detail).to_owned())
         .collect()
 }
@@ -1101,4 +1096,72 @@ fn the_cursor_row_is_drawn_selected() {
     assert_eq!(rows.len(), 1, "{}", app.screen());
     assert!(text(rows[0]).contains("◇ c1 "), "{}", text(rows[0]));
     insta::assert_snapshot!("pc3_extensions_cursor_styled", app.styled());
+}
+
+/// Playtest A3: the scroll bar of pane `pane`.
+fn a3_bar(app: &App, pane: usize) -> Option<(Rect, crate::hit::ScrollBar)> {
+    app.hits()
+        .regions()
+        .iter()
+        .rev()
+        .find_map(|(r, t)| match t {
+            HitTarget::ScrollBar(b)
+                if matches!(b.owner, crate::hit::ScrollOwner::Pane { pane: p, .. } if p == pane) =>
+            {
+                Some((*r, **b))
+            }
+            _ => None,
+        })
+}
+
+fn a3_thumb(track: Rect, b: &crate::hit::ScrollBar) -> (u16, u16) {
+    let t = crate::ui::kit::scrollbar::thumb(track.height, b.total, b.view, b.offset)
+        .unwrap_or_else(|| panic!("no thumb for {b:?}"));
+    (track.x, track.y + t.pos)
+}
+
+/// Playtest A3 "everywhere": a long plugin list has a bar; as its view
+/// follows the selection, a drag moves the selection with it.
+#[test]
+fn a_long_plugin_list_has_a_bar_that_moves_the_selection() {
+    let rows: Vec<PluginRow> = (0..40)
+        .map(|n| {
+            row(
+                &format!("plugin-{n}"),
+                &format!("Plugin number {n} with a long name"),
+                "native",
+                "ENABLED",
+                vec!["command"],
+                None,
+            )
+        })
+        .collect();
+    let mut app = listed(80, 24, rows.clone(), 0);
+    let (track, b) = a3_bar(&app, LIST).unwrap_or_else(|| panic!("no bar:\n{}", app.screen()));
+    assert_eq!((b.total, b.offset), (40, 0));
+    assert_screen!(app, "a3_extensions_list_bar");
+    app.drag(a3_thumb(track, &b), (track.x, track.bottom() + 3));
+    let (_, end) = a3_bar(&app, LIST).unwrap_or_else(|| panic!("no bar"));
+    assert_eq!(end.offset + end.view, end.total, "the last page");
+    assert!(app.screen().contains("plugin-39"), "{}", app.screen());
+    let wide = listed(140, 40, rows, 0);
+    assert!(a3_bar(&wide, LIST).is_some());
+}
+
+/// Playtest A3 "everywhere": a detail taller than its pane gives the bar
+/// its last column; a drag to the end shows the last lines.
+#[test]
+fn a_long_detail_has_a_bar_and_drags_to_its_end() {
+    let mut app = crowded(80, 24);
+    let (track, b) = a3_bar(&app, DETAIL).unwrap_or_else(|| panic!("no bar:\n{}", app.screen()));
+    assert_eq!(b.offset, 0);
+    assert_screen!(app, "a3_extensions_detail_bar");
+    app.drag(a3_thumb(track, &b), (track.x, track.bottom() + 3));
+    let (_, end) = a3_bar(&app, DETAIL).unwrap_or_else(|| panic!("no bar"));
+    assert_eq!(end.offset + end.view, end.total, "the last screenful");
+    let wide = crowded(140, 40);
+    if let Some((_, w)) = a3_bar(&wide, DETAIL) {
+        assert!(w.total > w.view);
+    }
+    assert_screen!(wide, "a3_extensions_detail_bar");
 }

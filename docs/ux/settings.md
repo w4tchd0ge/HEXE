@@ -1129,7 +1129,10 @@ Fixed in `66c37e37` (`fix(settings): J2 review fixes [J2]`): all five should-fix
 ### 11.3 Project overrides (now read-only; later editable)
 
 The layering is `built-in › config.toml › project`. Today
-`project.toml [settings]` holds only `actions.trusted`. J5 shows:
+`project.toml [settings]` holds only `actions.trusted`. (Since playtest
+PT-L3.0 it no longer does: "don't ask again" is machine-local,
+`<data>/trust/actions.toml`, so a received project starts with none; the
+trusted actions listed below are read from there.) J5 shows:
 
 - a **Project** section: the project name and the path of its
   `project.toml`, the line `Project settings are read-only here`, and the
@@ -1538,7 +1541,7 @@ What this adds, in one paragraph: a plugin that registers a settings section get
 - **Count slot.** `•N` (keys set in `[plugins.<key>]`, `text_muted`), as every section; `!N` in `warn` instead when N fields are required and empty or invalid (§18.6): the mark survives selection, which hides a `!` in the marker cell.
 - **Name.** The section title, cleaned like a plugin tab title (`plugin-views.md` §2: hidden characters become `·`, whitespace collapses, leading marker glyphs are stripped, 32 characters at registration, `…` on a budget). An empty title after cleaning becomes the plugin's name from its metadata, then its id. Budgets: Sections row = what is left of the pane width after the marker, gutter, `◇ ` and count (9 cells at 80 columns; `…` ends a cut name, never fewer than 4 cells before the count gives way); Settings pane title 24; palette 40; toast 16.
 - **Two plugins, one cleaned name.** Compared after cleaning, case-insensitively, before any cut. Every row in the clash gains a suffix `·<key>` (the config key, middle-cut to 7 cells, so both ends tell `acme-oast` from `acme-oast-2`); the name gives way first (not below 3 cells and `…`), then the count. The pane title and the footer always show the full key, which is unique (the registry refuses a second section for one key).
-- **`↓ N more`.** The cue is the one WP-19 adds. When plugin rows are among the hidden rows it reads `↓ N more · ◇ M` (M plugin sections below), so a user who sees the list end at Files learns there is more. At 80×24 the Plugins block is below the fold until the list is scrolled (`End`, or a click on the cue): this is the one cost of putting third-party sections last, and §18.12 gives three other routes (palette row, `/` search, the Extensions line).
+- **`↓ N more`.** The cue is the one WP-19 adds. When plugin rows are among the hidden rows it reads `↓ N more · ◇ M` (M plugin sections below), so a user who sees the list end at Files learns there is more. At 80×24 the Plugins block is below the fold until the list is scrolled (`End`, or a click on the cue): this is the one cost of putting third-party sections last, and §18.12 gives three other routes (palette row, `/` search, the Extensions line). *Batch 3 fix round (QA A3):* beside the divider (the split layout) the Sections pane shows no cue on its rule; its scroll bar draws only its thumb there, which says it instead. The deck face keeps the cue and the full bar.
 - **Search** (`nav.search`, §10.1) includes plugin rows **last**: labels, keys and the plugin's help text, under the heading `◇ <title>`. The first match is always a built-in one if any exists (chapter 7's step 2 depends on that, see the checklist at the end). Sections without a match draw in `text_disabled`, plugin rows too.
 
 Excerpt, Sections column at 120 columns, two plugins that clean to the same name (selected row second):
@@ -2061,6 +2064,27 @@ a toast needs the room. A click on it opens this section.
 - Main tutorial:  none (chapter 7 does not add a wordlist)
 - First visit:    none
 - Live tip:       none (the hint line under the field names the keys)
+- Practice:       none
+- Last card/help: none
+- Data and test:  not needed
+
+## Oracle backend: plugin providers [PC7]
+
+Settings › Oracle › Backend lists the Oracle providers plugins registered
+after `none`, `interactsh` and `hexe-oracle`, in its value menu, as
+`◇ <title>   plugin <id>`; picking one writes
+`[oracle] backend = "plugin:<id>/<name>"` (applies at the next start). The
+row then shows `◇ <title>` (its chip, or in the `‹ … ›` cycler when the
+chips do not fit), or `◇ <id> · unavailable` with the `!` marker while
+that provider is not registered. `←`/`→` cycle the built-ins only.
+The rest of the behaviour (privacy notice naming the plugin and its hosts,
+off with the reason) is `docs/ux/oracle.md` §19, which also has the tree
+schema lines for the Backend field.
+
+### Tutorial checklist (Oracle backend providers, PC7)
+- Main tutorial:  none (the tutorial loads no plugin; its Oracle stays off)
+- First visit:    none
+- Live tip:       none
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed

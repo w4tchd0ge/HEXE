@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
-assertion_line: 1421
+assertion_line: 1420
 expression: screen
 ---
  intercept on │ held 2 │ 0.0 Mb/s │ findings 0              
@@ -18,4 +18,4 @@ expression: screen
  ▸  1 → ws:binary wss://chat.example.com/socket     22:13:21
     2 → GET       http://example.com/next           22:13:22
                                                             
- Held │ Intercept on · 2 pending      ^F forward · ^G go to
+ Held │ Intercept on · 2 pending  1:1      ^F fwd · ^D drop

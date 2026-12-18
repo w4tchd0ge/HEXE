@@ -75,9 +75,9 @@ fn progress_is_an_indicator_not_a_toast() {
     assert!(app.state.toast.is_none());
 }
 
-/// UX-03-01 (replaces UX-02-03's give-way): a long toast is ellipsized
-/// beside the whole anchor cluster; `^G go to`, `^P palette` and `Space
-/// menu` all stay.
+/// QA-2737 (ST0.b1, UX-01-06 beats UX-03-01): a toast of at most 48 cells
+/// shows whole; the anchor cluster gives up `Space menu` first, and `^G go
+/// to` stays.
 #[test]
 fn a_long_toast_is_cut_and_every_anchor_stays() {
     for (w, h) in [(80, 24), (100, 30)] {
@@ -88,9 +88,7 @@ fn a_long_toast_is_cut_and_every_anchor_stays() {
         app.settle();
         let screen = app.screen();
         let last = screen.lines().last().unwrap_or_default();
-        assert!(last.contains("config.toml"), "{w}: {last}");
-        assert!(last.contains("go to"), "{w}: {last}");
-        assert!(last.contains("palette"), "{w}: {last}");
-        assert!(last.contains("menu"), "{w}: {last}");
+        assert!(last.contains(text), "{w}: {last}");
+        assert!(last.contains("^G go to"), "{w}: {last}");
     }
 }

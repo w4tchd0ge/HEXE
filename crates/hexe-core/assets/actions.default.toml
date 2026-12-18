@@ -4,7 +4,7 @@
 # entries in config.toml follow (see docs/CONFIG.md, "[[actions]]"). Every
 # built-in is `passive` or `active`: a test fails if one is `intrusive`.
 #
-# Placeholders: {host} {ip} {port} {scheme} {origin} {wordlist} {output_file}
+# Placeholders: {host} {ip} {port} {scheme} {origin} {path} {wordlist} {output_file}
 # {creds.user} {creds.domain} {creds.file} ({creds.password} only with
 # secret_in_argv = true). Each `args` element becomes exactly one argv
 # element; values are validated before substitution and a bad one blocks
@@ -17,6 +17,9 @@
 # the catch-all response), -t 40 (ffuf's own default, shown so it can be
 # edited) and -rate 100 (at most 100 requests a second). "Edit command…" in
 # the run confirm changes any of them for one run or for the project.
+# F3: {path} is the folder the run starts in (`/`, so the URL is
+# {origin}/FUZZ); `Run again from here…` on a found URL in Jobs › Results
+# starts it in that URL's folder.
 # S5: "Send example request to Recast" is built into the Services menu
 # (no tool, nothing here; "Run scan profile" comes with the scanner, H1).
 # ffuf hits on the service's own host and port become its URLs (strictly
@@ -31,10 +34,157 @@ label = "ffuf: common paths"
 tool = "ffuf"
 class = "active"
 match = { service = ["http*", "ssl/http*"] }
-args = ["-u", "{origin}/FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
+args = ["-u", "{origin}{path}FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
 note = "-ac filters soft 404s · 40 threads · ≤ 100 req/s"
 output = "ffuf-json"
 wordlist = "common"
+
+# PT-G2: the typed "Edit command" dialog. Each option's default is what
+# `args` above already holds (a loader check), in this order; anything
+# else goes in its `Raw arguments` field. See docs/CONFIG.md,
+# "[[actions.options]]".
+[[actions.options]]
+id = "wordlist"
+label = "List"
+kind = "path"
+source = "wordlists"
+group = "Wordlist"
+width = 26
+help = "A list from [wordlists] · Settings › Wordlists adds one."
+
+[[actions.options]]
+id = "extensions"
+label = "Extensions"
+kind = "list"
+item = "ext"
+flag = "-e"
+group = "Wordlist"
+width = 16
+placeholder = "e.g. .php,.bak"
+help = "Also tries every word with each ending."
+
+[[actions.options]]
+id = "auto-calibrate"
+label = "Auto-calibrate (-ac)"
+kind = "bool"
+flag = "-ac"
+default = true
+group = "Filter"
+help = "Learns the catch-all answer (soft 404s) and hides it."
+
+[[actions.options]]
+id = "match-codes"
+label = "Match codes"
+kind = "list"
+item = "status"
+flag = "-mc"
+group = "Filter"
+width = 20
+placeholder = "ffuf's default"
+help = "Status codes to show: 200,301 · 200-299 · all."
+
+[[actions.options]]
+id = "hide-codes"
+label = "Hide codes"
+kind = "list"
+item = "status"
+flag = "-fc"
+group = "Filter"
+width = 12
+help = "Status codes to hide: 404 · 400-499."
+
+[[actions.options]]
+id = "hide-sizes"
+label = "Hide sizes"
+kind = "list"
+item = "range"
+flag = "-fs"
+group = "Filter"
+width = 12
+help = "Response sizes in bytes to hide: 1234 · 100-200."
+
+[[actions.options]]
+id = "hide-words"
+label = "Hide words"
+kind = "list"
+item = "range"
+flag = "-fw"
+group = "Filter"
+width = 10
+help = "Word counts to hide: 12 · 10-20."
+
+[[actions.options]]
+id = "threads"
+label = "Threads"
+kind = "int"
+min = 1
+max = 200
+default = 40
+flag = "-t"
+group = "Speed"
+width = 5
+help = "Requests in parallel."
+
+[[actions.options]]
+id = "rate"
+label = "Rate/s"
+kind = "int"
+min = 0
+max = 10000
+default = 100
+flag = "-rate"
+group = "Speed"
+width = 6
+help = "At most this many requests a second (0: no limit)."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "-timeout"
+group = "Speed"
+width = 5
+help = "Seconds before a request gives up (ffuf's default: 10)."
+
+[[actions.options]]
+id = "delay"
+label = "Delay"
+kind = "text"
+item = "seconds"
+flag = "-p"
+group = "Speed"
+width = 8
+placeholder = "e.g. 0.2"
+help = "Seconds between requests per thread: 0.5 · 0.1-2."
+
+[[actions.options]]
+id = "recursion"
+label = "Recursion"
+kind = "bool"
+flag = "-recursion"
+group = "Crawl"
+help = "Runs again inside every folder found."
+
+[[actions.options]]
+id = "depth"
+label = "Depth"
+kind = "int"
+min = 1
+max = 10
+flag = "-recursion-depth"
+group = "Crawl"
+width = 3
+help = "How many folders deep recursion goes."
+
+[[actions.options]]
+id = "follow"
+label = "Follow redirects"
+kind = "bool"
+flag = "-r"
+group = "Crawl"
+help = "Follows redirects (the hit is the final page)."
 
 [[actions]]
 id = "http.ffuf.raft-small"
@@ -42,10 +192,157 @@ label = "ffuf: raft-small directories"
 tool = "ffuf"
 class = "active"
 match = { service = ["http*", "ssl/http*"] }
-args = ["-u", "{origin}/FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
+args = ["-u", "{origin}{path}FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
 note = "-ac filters soft 404s · 40 threads · ≤ 100 req/s"
 output = "ffuf-json"
 wordlist = "raft-small-directories"
+
+# PT-G2: the typed "Edit command" dialog. Each option's default is what
+# `args` above already holds (a loader check), in this order; anything
+# else goes in its `Raw arguments` field. See docs/CONFIG.md,
+# "[[actions.options]]".
+[[actions.options]]
+id = "wordlist"
+label = "List"
+kind = "path"
+source = "wordlists"
+group = "Wordlist"
+width = 26
+help = "A list from [wordlists] · Settings › Wordlists adds one."
+
+[[actions.options]]
+id = "extensions"
+label = "Extensions"
+kind = "list"
+item = "ext"
+flag = "-e"
+group = "Wordlist"
+width = 16
+placeholder = "e.g. .php,.bak"
+help = "Also tries every word with each ending."
+
+[[actions.options]]
+id = "auto-calibrate"
+label = "Auto-calibrate (-ac)"
+kind = "bool"
+flag = "-ac"
+default = true
+group = "Filter"
+help = "Learns the catch-all answer (soft 404s) and hides it."
+
+[[actions.options]]
+id = "match-codes"
+label = "Match codes"
+kind = "list"
+item = "status"
+flag = "-mc"
+group = "Filter"
+width = 20
+placeholder = "ffuf's default"
+help = "Status codes to show: 200,301 · 200-299 · all."
+
+[[actions.options]]
+id = "hide-codes"
+label = "Hide codes"
+kind = "list"
+item = "status"
+flag = "-fc"
+group = "Filter"
+width = 12
+help = "Status codes to hide: 404 · 400-499."
+
+[[actions.options]]
+id = "hide-sizes"
+label = "Hide sizes"
+kind = "list"
+item = "range"
+flag = "-fs"
+group = "Filter"
+width = 12
+help = "Response sizes in bytes to hide: 1234 · 100-200."
+
+[[actions.options]]
+id = "hide-words"
+label = "Hide words"
+kind = "list"
+item = "range"
+flag = "-fw"
+group = "Filter"
+width = 10
+help = "Word counts to hide: 12 · 10-20."
+
+[[actions.options]]
+id = "threads"
+label = "Threads"
+kind = "int"
+min = 1
+max = 200
+default = 40
+flag = "-t"
+group = "Speed"
+width = 5
+help = "Requests in parallel."
+
+[[actions.options]]
+id = "rate"
+label = "Rate/s"
+kind = "int"
+min = 0
+max = 10000
+default = 100
+flag = "-rate"
+group = "Speed"
+width = 6
+help = "At most this many requests a second (0: no limit)."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "-timeout"
+group = "Speed"
+width = 5
+help = "Seconds before a request gives up (ffuf's default: 10)."
+
+[[actions.options]]
+id = "delay"
+label = "Delay"
+kind = "text"
+item = "seconds"
+flag = "-p"
+group = "Speed"
+width = 8
+placeholder = "e.g. 0.2"
+help = "Seconds between requests per thread: 0.5 · 0.1-2."
+
+[[actions.options]]
+id = "recursion"
+label = "Recursion"
+kind = "bool"
+flag = "-recursion"
+group = "Crawl"
+help = "Runs again inside every folder found."
+
+[[actions.options]]
+id = "depth"
+label = "Depth"
+kind = "int"
+min = 1
+max = 10
+flag = "-recursion-depth"
+group = "Crawl"
+width = 3
+help = "How many folders deep recursion goes."
+
+[[actions.options]]
+id = "follow"
+label = "Follow redirects"
+kind = "bool"
+flag = "-r"
+group = "Crawl"
+help = "Follows redirects (the hit is the final page)."
 
 # --- TLS ----------------------------------------------------------------------
 
@@ -57,6 +354,148 @@ class = "active"
 match = { any = true, tls = "yes" }
 args = ["--no-colour", "--xml=-", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-smtp"
@@ -66,6 +505,148 @@ class = "active"
 match = { service = ["smtp", "submission"], port = [25, 587], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-smtp", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-ftp"
@@ -75,6 +656,148 @@ class = "active"
 match = { service = ["ftp"], port = [21], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-ftp", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-ldap"
@@ -84,6 +807,148 @@ class = "active"
 match = { service = ["ldap"], port = [389], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-ldap", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-imap"
@@ -93,6 +958,148 @@ class = "active"
 match = { service = ["imap"], port = [143], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-imap", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-pop3"
@@ -102,6 +1109,148 @@ class = "active"
 match = { service = ["pop3"], port = [110], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-pop3", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-mysql"
@@ -111,6 +1260,148 @@ class = "active"
 match = { service = ["mysql"], port = [3306], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-mysql", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.starttls-psql"
@@ -120,6 +1411,148 @@ class = "active"
 match = { service = ["postgresql"], port = [5432], tls = "no" }
 args = ["--no-colour", "--xml=-", "--starttls-psql", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 [[actions]]
 id = "tls.sslscan.rdp"
@@ -129,6 +1562,148 @@ class = "active"
 match = { service = ["ms-wbt-server", "rdp"], port = [3389] }
 args = ["--no-colour", "--xml=-", "--rdp", "{host}:{port}"]
 output = "sslscan-xml"
+options_before = "{host}:{port}"
+
+# PT-G2.2: the typed "Edit command" dialog. Options go before the target
+# (sslscan reads its target only as its last argument: options_before).
+[[actions.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[actions.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[actions.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[actions.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[actions.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[actions.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[actions.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[actions.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test for TLS_FALLBACK_SCSV (downgrade protection)."
+
+[[actions.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups (fewer connections)."
+
+[[actions.options]]
+id = "sni-name"
+label = "SNI name"
+kind = "text"
+item = "word"
+args = ["--sni-name={value}"]
+group = "Connection"
+width = 24
+placeholder = "the host"
+help = "Server name sent in the handshake (another virtual host on it)."
+
+[[actions.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Any", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 10
+help = "Which address of the host to connect to."
+
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a read waits (sslscan's default: 3)."
+
+[[actions.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 5
+help = "Seconds a connection attempt waits (sslscan's default: 75)."
+
+[[actions.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connections (gentler on the server)."
 
 # --- SMB (NetExec) --------------------------------------------------------------
 # S7: every nxc run prints the host banner (OS, name, domain, signing,
@@ -161,6 +1736,49 @@ match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}"]
 output = "nxc-text"
 
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
+
 # nxc's relay-list mode. The list (hosts without signing) is written into
 # the job's private directory and dropped with it; the parser reads the
 # banner's `signing:True/False` from stdout.
@@ -173,6 +1791,49 @@ match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}", "--gen-relay-list", "relay-list.txt"]
 output = "nxc-text"
 
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
+
 [[actions]]
 id = "smb.nxc.null-session"
 label = "nxc: null session"
@@ -181,6 +1842,49 @@ class = "active"
 match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}", "-u", "", "-p", ""]
 output = "nxc-text"
+
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
 
 [[actions]]
 id = "smb.nxc.guest-session"
@@ -191,6 +1895,49 @@ match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}", "-u", "guest", "-p", ""]
 output = "nxc-text"
 
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
+
 [[actions]]
 id = "smb.nxc.shares"
 label = "nxc: shares (null session)"
@@ -199,6 +1946,49 @@ class = "active"
 match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}", "-u", "", "-p", "", "--shares"]
 output = "nxc-text"
+
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
 
 [[actions]]
 id = "smb.nxc.shares.password"
@@ -210,6 +2000,49 @@ args = ["smb", "{ip}", "--port", "{port}", "-d", "{creds.domain}", "-u", "{creds
 output = "nxc-text"
 cred_kinds = ["password"]
 
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
+
 [[actions]]
 id = "smb.nxc.shares.hash"
 label = "nxc: shares (NTLM hash)"
@@ -219,6 +2052,49 @@ match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
 args = ["smb", "{ip}", "--port", "{port}", "-d", "{creds.domain}", "-u", "{creds.user}", "-H", "{creds.file}", "--shares"]
 output = "nxc-text"
 cred_kinds = ["ntlm-hash"]
+
+# PT-G2.2: the typed "Edit command" dialog (nxc takes them after the
+# target; argparse reads them anywhere).
+[[actions.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 3600
+flag = "--timeout"
+group = "Connection"
+width = 5
+help = "Seconds a connection may take in all (nxc's default: no limit)."
+
+[[actions.options]]
+id = "smb-timeout"
+label = "SMB timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "--smb-timeout"
+group = "Connection"
+width = 5
+help = "Seconds the SMB connection waits for an answer (nxc's default: 2)."
+
+[[actions.options]]
+id = "jitter"
+label = "Jitter"
+kind = "text"
+item = "range"
+flag = "--jitter"
+group = "Connection"
+width = 8
+placeholder = "e.g. 1-3"
+help = "A random pause in seconds before each login: 2 · 1-3."
+
+[[actions.options]]
+id = "no-smbv1"
+label = "No SMBv1 (--no-smbv1)"
+kind = "bool"
+flag = "--no-smbv1"
+group = "Connection"
+help = "Never connects with SMBv1 (the banner then cannot say SMBv1)."
 
 # --- SMTP ---------------------------------------------------------------------------
 # The open-relay check needs an Oracle SMTP payload placeholder and
@@ -283,6 +2159,93 @@ match = { service = ["ssh"], port = [22] }
 args = ["-Pn", "-sV", "-p", "{port}", "--script", "ssh2-enum-algos,ssh-hostkey,ssh-auth-methods", "-oX", "-", "{ip}"]
 output = "nmap-xml"
 
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = true
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."
+
 [[actions]]
 id = "ftp.nmap.anon"
 label = "nmap: FTP anonymous login and system"
@@ -291,6 +2254,93 @@ class = "active"
 match = { service = ["ftp", "ftps"], port = [21] }
 args = ["-Pn", "-sV", "-p", "{port}", "--script", "ftp-anon,ftp-syst", "-oX", "-", "{ip}"]
 output = "nmap-xml"
+
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = true
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."
 
 [[actions]]
 id = "ldap.nmap.rootdse"
@@ -301,6 +2351,93 @@ match = { service = ["ldap", "ldaps", "ssl/ldap"], port = [389, 636, 3268, 3269]
 args = ["-Pn", "-p", "{port}", "--script", "ldap-rootdse", "-oX", "-", "{ip}"]
 output = "nmap-xml"
 
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = false
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."
+
 [[actions]]
 id = "rdp.nmap.enum"
 label = "nmap: RDP encryption and NTLM info"
@@ -309,6 +2446,93 @@ class = "active"
 match = { service = ["ms-wbt-server", "rdp"], port = [3389] }
 args = ["-Pn", "-p", "{port}", "--script", "rdp-enum-encryption,rdp-ntlm-info", "-oX", "-", "{ip}"]
 output = "nmap-xml"
+
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = false
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."
 
 [[actions]]
 id = "mssql.nmap.info"
@@ -319,6 +2543,93 @@ match = { service = ["ms-sql-s", "mssql"], port = [1433] }
 args = ["-Pn", "-p", "{port}", "--script", "ms-sql-info,ms-sql-ntlm-info", "--script-args", "mssql.instance-port={port}", "-oX", "-", "{ip}"]
 output = "nmap-xml"
 
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = false
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."
+
 [[actions]]
 id = "mysql.nmap.info"
 label = "nmap: MySQL info"
@@ -327,3 +2638,90 @@ class = "active"
 match = { service = ["mysql"], port = [3306] }
 args = ["-Pn", "-p", "{port}", "--script", "mysql-info", "-oX", "-", "{ip}"]
 output = "nmap-xml"
+
+[[actions.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[actions.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[actions.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[actions.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on the host after this long: 90s · 30m · 1h."
+
+[[actions.options]]
+id = "assume-up"
+label = "Treat host as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+default = true
+group = "Host discovery"
+help = "Skips the ping: the host was already found up."
+
+[[actions.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = false
+group = "Detection"
+help = "Probes the service for its name and version."
+
+[[actions.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[actions.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Output"
+help = "Says why nmap thinks a port is in its state."

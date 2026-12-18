@@ -1,45 +1,45 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 875
+assertion_line: 874
 expression: app.screen()
 ---
-‹  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice         
-┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ───────────────────────────────────────────────────────┐
-┃▸ ● ENABLED  Long                                   ┃│Long                                                            │
-┃                                                    ┃│id       script.pstorelongnamethatgoesonandonandonforever       │
-┃                                                    ┃│version  1.0  api      1.0                                      │
-┃                                                    ┃│source   Rhai  state    ENABLED                                 │
-┃                                                    ┃│surfaces settings                                               │
-┃                                                    ┃│settings 1 field · open                                         │
-┃                                                    ┃│stored   project 12 keys · 3.4 KiB · user ✗ unreadable          │
-┃                                                    ┃│         unknown format "zzz-format-v9" in the f…               │
-┃                                                    ┃│         left untouched                                         │
-┃                                                    ┃│         [ Delete project… ]  [ Delete user… ]                  │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│Long sample                                                     │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┃                                                    ┃│                                                                │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────────────────────┘
- Extensions › Extensions │ 127.0.0.1:8080 · Intercept off          l load · e enable · x unload · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Extensions ▾                                                                                                           
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+▸ ● ENABLED  Long                                     │Long                                                             
+                                                      │id       script.pstorelongnamethatgoesonandonandonforever        
+                                                      │version  1.0  api      1.0                                       
+                                                      │source   Rhai  state    ENABLED                                  
+                                                      │surfaces settings                                                
+                                                      │settings 1 field · open                                          
+                                                      │stored   project 12 keys · 3.4 KiB · user ✗ unreadable           
+                                                      │         unknown format "zzz-format-v9" in the f…                
+                                                      │         left untouched                                          
+                                                      │         [ Delete project… ]  [ Delete user… ]                   
+                                                      │                                                                 
+                                                      │Long sample                                                      
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc3_depth_tests.rs
+assertion_line: 50
 expression: styled
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
-    · 0-3 @surface | 3-44 text_muted@surface | 44-45 @surface r | 45-53 accent@surface br | 53-54 @surface | 54-119 text_muted@surface | 119-120 accent@surface b
-┏ ▸ Scan tasks · 1 late ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Issues (1) · source: all ────────────────────────────────┐
-    · 0-1 border_focus | 2-23 accent b | 24-60 border_focus | 60-61 border | 62-86 text | 87-120 border
-┃  #     Check           Point           Requests  Issues  ┃│   sev  conf s   × check                                  │
-    · 0-1 border_focus | 3-57 text_muted | 59-60 border_focus | 60-61 border | 64-85 text_muted | 119-120 border
-┃▸   1 ! External servi… param.value q   2/10      1 MED   ┃│ ▸ med    95 A   · ! late · External service interaction …│
-    · 0-1 border_focus | 1-5 text r | 5-7 text_muted r | 7-9 warn r | 9-51 text r | 51-59 severity.medium br | 59-60 border_focus | 60-61 border | 62-63 text | 64-67 text b | 71-119 text | 119-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┃                                                          ┃│                                                          │
-    · 0-60 border_focus | 60-120 border
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────┘
-    · 0-60 border_focus | 60-120 border
-┌ Ran · #1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-    · 0-1 border | 2-10 text | 11-120 border
-│Result         Matched · late · the Oracle was called 4 min 12 s after the scan ended                                 │
-    · 0-1 border | 1-7 text_muted | 16-86 text | 119-120 border
-│Evidence       dns   c0ffee00000… from 203.0.113.9  +4m12s                                                            │
-    · 0-1 border | 1-9 text_muted | 16-59 text | 119-120 border
-│Evidence       http  c0ffee00000… from 203.0.113.9  +4m12s                                                            │
-    · 0-1 border | 1-9 text_muted | 16-59 text | 119-120 border
-│Note           Another request or a person may have fetched it. Late hits are leads.                                  │
-    · 0-1 border | 1-85 text_muted | 119-120 border
-│Request        #14 GET /search?q=widgets                                                                              │
-    · 0-1 border | 1-8 text_muted | 16-41 text | 119-120 border
-│Point          param.value q = widgets                                                                                │
-    · 0-1 border | 1-6 text_muted | 16-39 text | 119-120 border
-│Check          External service interaction (out-of-band) · low                                                       │
-    · 0-1 border | 1-6 text_muted | 16-64 text | 119-120 border
-│Recipe         none                                                                                                   │
-    · 0-1 border | 1-7 text_muted | 16-20 text | 119-120 border
-│Max requests   10                                                                                                     │
-    · 0-1 border | 1-13 text_muted | 16-18 text | 119-120 border
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-    · 0-120 border
- Scanner › Scan tasks │ 127.0.0.1:8080 · Intercept off                        x clear · M-M menu · ^Q quit · ^P palette
-    · 0-1 @surface | 1-9 accent@surface b | 9-78 text_muted@surface | 78-80 key@surface b | 80-86 text@surface | 86-88 border@surface | 88-92 key@surface b | 92-97 text@surface | 97-99 border@surface | 99-102 key@surface b | 102-107 text@surface | 107-109 border@surface | 109-112 key@surface b | 112-120 text@surface
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
+ Jobs ▾ tools  scans · 1 task                                                                               source: all
+    · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-108 text@surface | 108-120 text_muted@surface
+━ ▸ Scan tasks · 1 late ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) ──────────────────────────────────────────────
+    · 0-1 border_focus | 2-14 accent b | 15-23 text_muted | 24-60 border_focus | 60-62 border | 63-73 text | 74-120 border
+  #     Check           Point             Requests  Issues  │   sev  conf s   × check
+    · 2-58 text_muted | 60-61 border | 64-85 text_muted
+▸   1 ! External servi… param.value q     2/10      1 MED   │ ▸ med    95 A   · ! late · External service interaction (…
+    · 0-4 text r | 4-6 text_muted r | 6-8 warn r | 8-52 text r | 52-60 severity.medium br | 60-61 border | 62-63 text | 64-67 text b | 71-120 text
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-1 border | 2-5 text | 6-10 text_muted | 11-120 border
+Result         Matched · late · the Oracle was called 4 min 12 s after the scan ended
+    · 0-6 text_muted | 15-85 text
+Evidence       dns   c0ffee00000… from 203.0.113.9  +4m12s
+    · 0-8 text_muted | 15-58 text
+Evidence       http  c0ffee00000… from 203.0.113.9  +4m12s
+    · 0-8 text_muted | 15-58 text
+Note           Another request or a person may have fetched it. Late hits are leads.
+    · 0-84 text_muted
+Request        #14 GET /search?q=widgets
+    · 0-7 text_muted | 15-40 text
+Point          param.value q = widgets
+    · 0-5 text_muted | 15-38 text
+Check          External service interaction (out-of-band) · low
+    · 0-5 text_muted | 15-63 text
+Recipe         none
+    · 0-6 text_muted | 15-19 text
+Max requests   10
+    · 0-12 text_muted | 15-17 text
+Calibrate      off
+    · 0-9 text_muted | 15-18 text
+ 1/1 │ Intercept off                       x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-43 text_muted@surface | 43-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

@@ -676,16 +676,6 @@ fn copy_now(app: &mut App) -> Option<String> {
     app.state.clipboard.internal().map(str::to_owned)
 }
 
-/// The bottom border row of pane `pane`, as on screen.
-fn bottom_border(app: &App, pane: usize) -> String {
-    let (_, _, _, bottom) = pane_rect(app, pane);
-    app.screen()
-        .lines()
-        .nth(usize::from(bottom))
-        .unwrap_or_default()
-        .to_owned()
-}
-
 /// UX E6 request 1: Select all takes the body, never the notices above.
 #[test]
 fn render_select_all_takes_the_body_not_the_notices() {
@@ -814,31 +804,28 @@ fn render_send_to_scry_takes_the_selection() {
     assert!(screen.contains("Welcome"), "{screen}");
 }
 
-/// UX E6 request 4 and fold 5: `N ch sel` on the Render bottom border,
-/// and the copy toast counts what is shown.
+/// UX E6 request 4 and fold 5: `N ch sel` while a Render view holds a
+/// selection (under the lens a status-line segment, QA-2743), and the copy
+/// toast counts what is shown.
 #[test]
 fn render_border_shows_ch_sel_and_copy_says_as_shown() {
-    // ST0.a: lens differs — a Render-view selection shows no `N ch sel` count anywhere (classic draws it on the bottom border)
     let r = Arc::new(crate::render_view::two_notices());
     let mut app = history_rendering(r, 120, 40);
-    app.classic();
-    assert!(
-        !bottom_border(&app, H_RESPONSE).contains("ch sel"),
-        "{}",
-        app.screen()
-    );
+    let status = |app: &App| app.screen().lines().last().unwrap_or_default().to_owned();
+    assert!(!status(&app).contains("ch sel"), "{}", app.screen());
     let (x, y) = app.find_text_in("<title>Login</title>", H_RESPONSE);
     app.drag((x + 7, y), (x + 11, y + 1));
     // `Login</title>\n<h1>Welcome` is 13 + 1 + 11 characters.
-    let border = bottom_border(&app, H_RESPONSE);
-    assert!(border.contains(" 25 ch sel "), "{border}");
+    let bar = status(&app);
+    assert!(bar.contains(" 25 ch sel "), "{bar}");
     assert_eq!(
         copy_now(&mut app).as_deref(),
         Some("Login</title>\n<h1>Welcome")
     );
     // The test clipboard is hexe's own; a 25 ch toast is too long for the
-    // `· hexe clipboard only` suffix (44 cells), a 7 ch one fits.
-    assert_eq!(app.toast(), "Copied to hexe clipboard only");
+    // `· hexe clipboard only` suffix (44 cells) and takes the shorter one
+    // (QA-2940), a 7 ch one fits.
+    assert_eq!(app.toast(), "Copied 25 ch (as shown) · hexe only");
     let (wx, wy) = app.find_text_in("<h1>Welcome</h1>", H_RESPONSE);
     app.drag((wx + 4, wy), (wx + 11, wy));
     assert_eq!(copy_now(&mut app).as_deref(), Some("Welcome"));
@@ -848,11 +835,7 @@ fn render_border_shows_ch_sel_and_copy_says_as_shown() {
     assert_eq!(text, "Copied 25 ch (as shown)");
     // A press clears it, and the border with it.
     app.click(x, y);
-    assert!(
-        !bottom_border(&app, H_RESPONSE).contains("ch sel"),
-        "{}",
-        app.screen()
-    );
+    assert!(!status(&app).contains("ch sel"), "{}", app.screen());
 }
 
 /// No panic at 0×0, 1×1, or on resizes while a Render selection is active

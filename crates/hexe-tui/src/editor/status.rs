@@ -116,7 +116,7 @@ impl EditorStatus {
         let width = usize::from(width);
         let muted = Style::default().fg(theme.text_muted);
         let warn = Style::default().fg(theme.warn);
-        let fitted = self.fit(width, theme.shell.is_lens());
+        let fitted = self.fit(width, true);
         let mut spans = vec![TextSpan::styled(fitted.left.clone(), muted)];
         let mut used = cells(&fitted.left);
         if let Some(c) = &fitted.caveat {
@@ -632,13 +632,6 @@ mod tests {
         assert!(!shown(&s, 80).contains("B ·"), "{}", shown(&s, 80));
         s.charset = Some("utf-8".into());
         assert!(shown(&s, 80).ends_with("utf-8"), "{}", shown(&s, 80));
-        // The classic borders keep their layout.
-        // ST0.b: classic-only, delete with the classic shell (this check).
-        s.charset = None;
-        let classic = Theme::dark().with_shell(crate::shell::Shell::Classic);
-        let line = s.line(80, &classic);
-        let t: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert!(t.trim_end().ends_with('·'), "{t}");
     }
 
     /// E6 (UX interaction §12 request 3): a selection on a read-only

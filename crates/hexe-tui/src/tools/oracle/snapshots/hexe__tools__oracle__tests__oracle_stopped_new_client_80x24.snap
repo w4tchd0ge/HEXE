@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1241
 expression: app.screen()
 ---
-‹  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings         ›
- Interactions 0    Payloads 0           oast.fun ✗ stopped [ Start new client ] 
-┏ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃dns http smtp  payload:all                                                    ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                Oracle stopped                                ┃
-┃                   The saved client does not match oast.fun                   ┃
-┃   Start new client (header button or palette) · old payloads stop reporting  ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Interaction ─────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│                                                                              │
-│                            No interaction selected                           │
-│                          Select one in Interactions                          │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Oracle › Interactions │ Intercept off · OAST ✗            ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Signals ▾ oracle ▾  │ Interactions 0 ▾ · oast.fun ✗ stopped [ New client ]     
+━ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dns http smtp  payload:all                                                      
+                                                                                
+                                                                                
+                                                                                
+                                 Oracle stopped                                 
+                    The saved client does not match oast.fun                    
+    Start new client (header button or palette) · old payloads stop reporting   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Interaction ──────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                                                                
+                             No interaction selected                            
+                           Select one in Interactions                           
+                                                                                
+                                                                                
+                                                                                
+ Interactions │ Intercept off · OAST ✗     · ^G go to · ^P palette · Space menu

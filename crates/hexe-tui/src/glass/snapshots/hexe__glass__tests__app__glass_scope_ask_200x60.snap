@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/glass/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                              14:00 
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                                                                       
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                                                                       
+  Held         0 │                                                              │                                                                                                                       
+  Map          0 │                                                              │                                                                                                                       
+  Findings     – │                                                              │                                                                                                                       
+  Signals      0 │                                                              │                                                                                                                       
+  Jobs         0 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Bench          │                                                              │                                                                                                                       
+  Recast       0 │                                                              │                                                                                                                       
+  Ritual       0 │                                                              │                                                                                                                       
+  Scanner      0 │                                                              │                                                                                                                       
+                 │                                                              │                                                  No request selected                                                  
+                 │                                                              │                                                 Select one in Traffic                                                 
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual                                              
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                     ┏ Add to scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
+                 │                                                     ┃                                                        ┃                                                                       
+                 │                                                     ┃               HEXE's browser asks to add               ┃                                                                       
+                 │                        No traffic yet               ┃             shop.example and its subdomains            ┃                                                                       
+                 │             Point your browser at 127.0.0.1:8080    ┃    Intercept and the scope filters follow it at once   ┃                                                                       
+                 │     Get the CA certificate at http://127.0.0.1:8080/┃            Tab, Enter adds it · Esc cancels            ┃───────────────────────────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept          ┃                                                        ┃                                                                       
+                 │         Select a row · . pivots to every next action┃             [ Add to scope ]   [ Cancel ]              ┃                                                                       
+                 │                                                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                 No response selected                                                  
+                 │                                                              │                                                 Select one in Traffic                                                 
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Traffic › Add to scope? │ Intercept off

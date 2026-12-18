@@ -153,11 +153,11 @@ fn a_scalar_under_plugins_is_reserved_and_warned_about() {
 }
 
 #[test]
-fn layout_80x24_classic() {
+fn layout_80x24() {
     let dir = dir_with(Some(FILE));
     let (mut app, _f) = acme_on(dir.path(), 80, 24);
     sel(&mut app, "Timeout");
-    assert_screen!(app, "settings_plugin_80x24");
+    assert_screen!(app, "settings_plugin_80x24_lens");
     let screen = app.screen();
     assert!(
         screen.contains("◇ Acme OAST · [plugins.acme-oast]"),
@@ -170,17 +170,7 @@ fn layout_80x24_classic() {
 }
 
 #[test]
-fn layout_80x24_lens() {
-    let dir = dir_with(Some(FILE));
-    let (mut app, _f) = acme_on(dir.path(), 80, 24);
-    app.lens();
-    app.settle();
-    sel(&mut app, "Timeout");
-    assert_screen!(app, "settings_plugin_80x24_lens");
-}
-
-#[test]
-fn layout_120x40_classic_and_lens_with_every_state() {
+fn layout_120x40_with_every_state() {
     // Required and empty, a secret in the file, an invalid value.
     let dir = dir_with(Some(
         "[plugins.acme-oast]\ntoken = \"hunter2-in-file\"\ntimeout = \"three\"\nhosts = [\"a.example.test\"]\n",
@@ -223,9 +213,6 @@ fn layout_120x40_classic_and_lens_with_every_state() {
     assert!(screen.contains("◆ 0.50"), "{screen}");
     assert!(screen.contains("uses 10 s until fixed"), "{screen}");
     assert!(screen.contains("!3"), "{screen}");
-    assert_screen!(app, "settings_plugin_120x40_states");
-    app.lens();
-    app.settle();
     assert_screen!(app, "settings_plugin_120x40_states_lens");
     // Problems: one row, behind the plugin's mark; Enter jumps to the row.
     open(&mut app, SectionId::Problems);
@@ -245,6 +232,48 @@ fn layout_no_colour() {
     let (mut app, _f) = acme_on(dir.path(), 80, 24);
     sel(&mut app, "Mode");
     assert_screen!(app, "settings_plugin_80x24_no_colour");
+}
+
+/// U2 (ST0, QA-2764), changed by the batch 3 fix round (QA A3): the
+/// Settings pane says what its list hides on its header rule (`↓ N more`,
+/// `↑ N above` once scrolled); the Sections pane beside the divider says
+/// it with its bar's thumb only, no cue on its rule. Plain glyphs: no `^`.
+#[test]
+fn scroll_cues_on_the_header_rules() {
+    let dir = dir_with(Some(FILE));
+    let (mut app, _f) = acme_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Proxy);
+    // The Sections pane's part of the rule, up to the divider.
+    let rule = |app: &App| {
+        let line = app
+            .screen()
+            .lines()
+            .find(|l| l.contains("Sections"))
+            .unwrap_or_default()
+            .to_owned();
+        line.split('│').next().unwrap_or_default().to_owned()
+    };
+    let top = rule(&app);
+    assert!(!top.contains('↓') && !top.contains('↑'), "{top}");
+    assert_screen!(app, "settings_scroll_cues");
+    // The last plugin section: the list scrolled, still no cue there.
+    app.act(Action::Settings(SettingsCmd::OpenPlugin(1)));
+    app.settle();
+    let top = rule(&app);
+    assert!(!top.contains('↑'), "{top}");
+    assert!(app.screen().contains("Host notes"), "{}", app.screen());
+    assert_screen!(app, "settings_scroll_cues_scrolled");
+    // Plain glyphs: no `^` either.
+    let plain = dir_with(Some(&format!("[ui]\nglyphs = \"plain\"\n{FILE}")));
+    let (mut app, _f) = acme_on(plain.path(), 80, 24);
+    app.act(Action::Settings(SettingsCmd::OpenPlugin(1)));
+    app.settle();
+    let top = rule(&app);
+    assert!(!top.contains(" ^ ") && !top.contains('↑'), "{top}");
+    // 120×40: the Settings pane still says what is below.
+    let (mut app, _f) = acme_on(dir.path(), 120, 40);
+    open(&mut app, SectionId::Proxy);
+    assert_screen!(app, "settings_scroll_cues");
 }
 
 /// A write changes only its key's bytes; the table of a plugin that is
@@ -624,8 +653,8 @@ fn the_sections_list_reaches_plugin_rows_by_keys_and_clicks() {
             SecretState::Unset,
         ),
     );
-    // Below the fold at 80×24: the cue names them.
-    assert!(app.screen().contains("more · ◇ 2"), "{}", app.screen());
+    // Below the fold at 80×24.
+    assert!(!app.screen().contains("── Plugins ──"), "{}", app.screen());
     app.keys("end");
     let screen = app.screen();
     assert!(screen.contains("── Plugins ──"), "{screen}");
@@ -912,27 +941,6 @@ fn unloading_the_middle_section_selects_the_row_above() {
     assert!(screen.contains("▸ ◇ Kinds"), "{screen}");
     assert!(screen.contains("[plugins.a-kinds]"), "{screen}");
     assert_eq!(app.toast(), "◇ b.long: unloaded · settings closed");
-}
-
-/// QA-2702: a click on the `↓ N more · ◇ M` cue scrolls the Sections
-/// list to its end.
-#[test]
-fn a_click_on_the_more_cue_shows_the_plugin_rows() {
-    let dir = dir_with(Some(FILE));
-    let (mut app, _f) = app_on(dir.path(), 80, 24);
-    deliver(
-        &mut app,
-        update(
-            vec![section("acme.oast", "Acme OAST", 1)],
-            SecretState::Unset,
-        ),
-    );
-    assert!(!app.screen().contains("── Plugins ──"), "{}", app.screen());
-    let (x, y) = app.find_text("more · ◇ 1");
-    app.click(x + 2, y);
-    let screen = app.screen();
-    assert!(screen.contains("── Plugins ──"), "{screen}");
-    assert!(screen.contains("◇ Acme OAST"), "{screen}");
 }
 
 /// QA-2711: a choice whose name cleans to nothing shows its value with

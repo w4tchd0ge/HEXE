@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
@@ -7,7 +8,7 @@ expression: app.styled_at(depth)
  ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-29 text_muted@surface | 29-31 key@surface b | 31-41 text_disabled@surface | 41-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-    · 17-82 border | 83-90 text | 91-160 border
+    · 17-82 border | 83-90 text_muted | 91-160 border
 ▸ Traffic      – │                                                              │
     · 0-2 text_muted@selection b | 2-15 selection_fg@selection b | 15-17 text_disabled@selection b | 17-81 border
   Held         0 │                                                              │
@@ -23,9 +24,9 @@ expression: app.styled_at(depth)
                  │                                                              │
     · 17-81 border
                  │                                                              │                              No request selected
-    · 17-81 border | 111-130 text b
-  Bench          │                                                              │                          Select one in HTTP history
-    · 2-7 text_muted | 17-81 border | 107-133 text_muted
+    · 17-81 border | 111-130 text_muted b
+  Bench          │                                                              │                             Select one in Traffic
+    · 2-7 text_muted | 17-81 border | 110-131 text_muted
   Recast       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
     · 2-8 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
   Ritual       0 │                                                              │
@@ -45,7 +46,7 @@ expression: app.styled_at(depth)
                  │             Point your browser at 127.0.0.1:8080             │
     · 17-18 border | 31-67 text_muted | 80-81 border
                  │     Get the CA certificate at http://127.0.0.1:8080/cert     │─ Response ────────────────────────────────────────────────────────────────────
-    · 17-18 border | 23-75 text_muted | 80-82 border | 83-91 text | 92-160 border
+    · 17-18 border | 23-75 text_muted | 80-82 border | 83-91 text_muted | 92-160 border
                  │                   Ctrl+T toggles intercept                   │
     · 17-18 border | 37-43 key b | 44-61 text_muted | 80-81 border
                  │         Select a row · . pivots to every next action         │
@@ -63,9 +64,9 @@ expression: app.styled_at(depth)
                  │                                                              │
     · 17-81 border
                  │                                                              │                             No response selected
-    · 17-81 border | 110-130 text b
-                 │                                                              │                          Select one in HTTP history
-    · 17-81 border | 107-133 text_muted
+    · 17-81 border | 110-130 text_muted b
+                 │                                                              │                             Select one in Traffic
+    · 17-81 border | 110-131 text_muted
                  │                                                              │
     · 17-81 border
   Apprentice   0 │                                                              │
@@ -90,5 +91,5 @@ expression: app.styled_at(depth)
     · 1-71 text
  [ OK ]  [ Don't show again ]                                                                                any key carries on · ^P palette › Don't show again
     · 1-7 accent | 9-29 text | 109-159 text_muted
- HTTP history │ Intercept off            / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-14 text@surface | 14-41 text_muted@surface | 41-43 key@surface b | 43-50 text@surface | 50-52 border@surface | 52-55 key@surface b | 55-60 text@surface | 60-62 border@surface | 62-64 key@surface b | 64-70 text@surface | 70-72 border@surface | 72-75 key@surface b | 75-82 text@surface | 82-84 border@surface | 84-87 key@surface b | 87-97 text@surface | 97-99 border@surface | 99-101 key@surface b | 101-111 text@surface | 111-113 border@surface | 113-115 key@surface b | 115-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ HTTP history │ Intercept off                                                 ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-78 text_muted@surface | 78-81 key@surface b | 81-91 text@surface | 91-93 border@surface | 93-97 key@surface b | 97-103 text@surface | 103-105 border@surface | 105-108 key@surface b | 108-113 text@surface | 113-115 border@surface | 115-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

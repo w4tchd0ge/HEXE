@@ -18,7 +18,7 @@ expression: app.screen()
   Ritual       0 │                                                              │                                                                                                                       
   Scanner      0 │                                                              │                                                                                                                       
                  │                                                              │                                                  No request selected                                                  
-                 │                                                              │                                              Select one in HTTP history                                               
+                 │                                                              │                                                 Select one in Traffic                                                 
                  │                                        ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Alt+I Ritual                                              
                  │                                        ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                          
                  │                                        ┃                                                                                  ┃                                                          
@@ -30,8 +30,8 @@ expression: app.screen()
                  │                                        ┃ … HTTPS     Waiting for an https:// page                                         ┃                                                          
                  │                                        ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃                                                          
                  │                                        ┃                                                                                  ┃                                                          
-                 │                        No traffic yet  ┃ Requests show up in Proxy › HTTP history. Set the scope in Target before you     ┃                                                          
-                 │             Point your browser at 127.0┃ test. The palette reopens this walkthrough.                                      ┃                                                          
+                 │                        No traffic yet  ┃ Requests show up in Traffic. Set the scope in Map › scope before you test. The   ┃                                                          
+                 │             Point your browser at 127.0┃ palette reopens this walkthrough.                                                ┃                                                          
                  │     Get the CA certificate at http://12┃                                                                                  ┃──────────────────────────────────────────────────────────
                  │                   Ctrl+T toggles interc┃                                                                                  ┃                                                          
                  │         Select a row · . pivots to ever┃                                                                                  ┃                                                          
@@ -47,7 +47,7 @@ expression: app.screen()
                  │                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter done · Esc close ┛                                                          
                  │                                                              │                                                                                                                       
                  │                                                              │                                                 No response selected                                                  
-                 │                                                              │                                              Select one in HTTP history                                               
+                 │                                                              │                                                 Select one in Traffic                                                 
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       

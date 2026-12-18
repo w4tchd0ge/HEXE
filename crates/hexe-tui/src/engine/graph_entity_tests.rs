@@ -55,13 +55,18 @@ async fn entity_calls_answer_off_thread_from_the_world() {
             panic!("expected Focus")
         };
         let v = &f.view;
-        if v.tracked == Tracked::Entity && v.observed.as_ref().is_some_and(|o| o.1.value() == 2) {
+        // The endpoint facet fills in apart from the observed count (a
+        // load flake, coordinator 2026-12-13): wait for both.
+        if v.tracked == Tracked::Entity
+            && v.observed.as_ref().is_some_and(|o| o.1.value() == 2)
+            && f.facets.endpoints.value() >= 2
+        {
             held = Some(f);
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    let focus = held.expect("the world holds the host");
+    let focus = held.expect("the world holds the host and its two endpoints within 5 s");
     assert_eq!(focus.view.kind, ViewKind::Host);
     let to = focus
         .neighbors

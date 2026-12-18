@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/port_prompt_app_tests.rs
+assertion_line: 88
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
@@ -14,7 +15,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
   Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Recast       0 │                                                              │                             Select one in Traffic                             
   Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
   Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -36,7 +37,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                             No response selected                              
-                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                             Select one in Traffic                             
                  │                                                              │                                                                               
   Apprentice   0 │                                                              │                                                                               
   ○ off          │                                                              │                                                                               

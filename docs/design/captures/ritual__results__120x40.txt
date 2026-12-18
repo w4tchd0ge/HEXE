@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Ritual › Results │ Intercept off      s sort · F8 mode · ^R recast · M-Right view · ^G go to · ^P palette · Space menu
+ Ritual › Results │ Intercept off      s sort · ^R recast · M-Right view · F8 mode · ^G go to · ^P palette · Space menu

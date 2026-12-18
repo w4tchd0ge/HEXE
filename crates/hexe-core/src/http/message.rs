@@ -34,6 +34,9 @@ pub struct HttpMessage {
     limits: BodyLimits,
     detection: OnceLock<Arc<Detection>>,
     body_tokens: OnceLock<Arc<BodyTokens>>,
+    /// The body bytes are a decoded view (playtest E6): the head still
+    /// names the codings the wire carried, the body no longer has them.
+    decoded_body: bool,
 }
 
 impl fmt::Debug for HttpMessage {
@@ -67,7 +70,27 @@ impl HttpMessage {
             limits: BodyLimits::default(),
             detection: OnceLock::new(),
             body_tokens: OnceLock::new(),
+            decoded_body: false,
         }
+    }
+
+    /// Marks the message as a **decoded view** (playtest E6,
+    /// [`decode::decoded_view`](super::decode::decoded_view)): its head is
+    /// as received, its body has the transfer and content codings undone.
+    /// Body detection then reads the body as it is, whatever
+    /// `Content-Encoding` and `Transfer-Encoding` say. A view for a reader,
+    /// never bytes to send or store.
+    pub fn with_decoded_body(mut self) -> Self {
+        self.decoded_body = true;
+        self.detection = OnceLock::new();
+        self.body_tokens = OnceLock::new();
+        self
+    }
+
+    /// True for a decoded view ([`Self::with_decoded_body`]): the bytes
+    /// differ from the ones on the wire.
+    pub fn body_is_decoded(&self) -> bool {
+        self.decoded_body
     }
 
     /// Wraps raw bytes as a request.
@@ -282,8 +305,14 @@ impl HttpMessage {
     /// What the body contains, computed on first use and cached until
     /// mutation (see [`body::detect`]).
     pub fn body_detection(&self) -> &Detection {
-        self.detection
-            .get_or_init(|| Arc::new(body::detect(&self.raw, self.parsed(), &self.limits)))
+        self.detection.get_or_init(|| {
+            Arc::new(body::detect_with(
+                &self.raw,
+                self.parsed(),
+                &self.limits,
+                self.decoded_body,
+            ))
+        })
     }
 
     /// Span-exact body structure for the detected kind, computed on first

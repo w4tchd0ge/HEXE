@@ -142,6 +142,21 @@ async fn a_host_card_has_facts_services_next_and_imports() {
     assert!(rows.iter().any(
         |p| p.enabled() && matches!(&p.action, PivotAction::Orchestrate(t) if t.tool == "nxc")
     ));
+    // QA-2979: a tool not checked yet reads as being checked (the card is
+    // asked again when the check ends), never as a dead end.
+    let unchecked: Vec<_> = rows
+        .iter()
+        .filter_map(|p| match &p.action {
+            PivotAction::Orchestrate(t) if t.tool != "nxc" && t.tool != "ffuf" => {
+                Some((t.tool.clone(), p.disabled.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(!unchecked.is_empty(), "the builtins name other tools");
+    for (tool, why) in unchecked {
+        assert_eq!(why, Some(format!("needs {tool} · {TOOL_CHECKING}")));
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -834,4 +849,224 @@ async fn the_smb_fact_reads_the_newest_nxc_result() {
         })
         .collect();
     assert_eq!(smb, ["signing required"], "{card:?}");
+}
+
+/// Playtest F4: a job run from the Jobs form (no service) that filed
+/// results is on the cards: the service's Jobs (its SMB row's job) and the
+/// host's Jobs (a subfinder name it filed).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn f4_jobs_that_filed_results_are_on_the_cards() {
+    use crate::assets::{FinishedJob, SmbResult, StoredBlob};
+    use crate::jobs::{JobId, JobState, JobSummary};
+    use crate::tools::Discovery;
+
+    let store = history().await;
+    let assets = assets().await;
+    let mut ids = Vec::new();
+    for (tool, hosts, parsed) in [
+        (
+            "nxc",
+            vec!["192.0.2.10".to_owned()],
+            Discovery::Smb(Box::new(SmbResult {
+                host: "192.0.2.10".to_owned(),
+                port: Some(445),
+                signing_required: Some(false),
+                ..SmbResult::default()
+            })),
+        ),
+        (
+            "subfinder",
+            vec!["acme.test".to_owned()],
+            Discovery::Subdomain {
+                name: "dev.acme.test".to_owned(),
+                source: None,
+            },
+        ),
+    ] {
+        let job = JobSummary {
+            id: JobId(0),
+            action_id: tool.to_owned(),
+            action_version: 1,
+            label: tool.to_owned(),
+            tool: tool.to_owned(),
+            target: hosts[0].clone(),
+            hosts,
+            state: JobState::Queued,
+            queued: std::time::SystemTime::now(),
+            started: None,
+            ended: None,
+            exit_code: None,
+            signal: None,
+            timed_out: false,
+            display_command: tool.to_owned(),
+            scope_decision: crate::tools::Decision::Allowed,
+            scope_override: None,
+            results: 0,
+            truncated: false,
+            error: None,
+            lines: 0,
+            host_id: None,
+            service_id: None,
+            rerunnable: false,
+            urls: None,
+            import: None,
+        };
+        let id = assets.insert_job(job, Vec::new(), None).await.unwrap();
+        assets
+            .finish_job(
+                id,
+                FinishedJob {
+                    state: JobState::Done,
+                    ended_us: 1,
+                    exit_code: Some(0),
+                    signal: None,
+                    timed_out: false,
+                    cancelled: false,
+                    error: None,
+                    output: StoredBlob::default(),
+                    transcript: StoredBlob::default(),
+                    parsed: vec![parsed],
+                    truncated: false,
+                },
+            )
+            .await
+            .unwrap();
+        assets.file_job_results(id).await.unwrap().unwrap();
+        ids.push(id.0);
+    }
+    let g = Graph::new(&store).with_assets(&assets);
+    let jobs_of = |card: &Card| -> Vec<i64> {
+        card.section(&SectionKind::Jobs)
+            .map(|s| {
+                s.rows
+                    .iter()
+                    .filter_map(|r| match r {
+                        CardRow::Job { id, .. } => Some(*id),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let svc = g
+        .card(&CardKey::of(NodeId::Service {
+            host: "192.0.2.10".into(),
+            port: 445,
+        }))
+        .await
+        .unwrap();
+    assert_eq!(jobs_of(&svc), [ids[0]], "{svc:?}");
+    let host = g
+        .card(&CardKey::of(NodeId::Host("dev.acme.test".into())))
+        .await
+        .unwrap();
+    assert_eq!(jobs_of(&host), [ids[1]], "{host:?}");
+    // The scanned host's own card: its service's job is on the service's
+    // card, not here.
+    let other = g
+        .card(&CardKey::of(NodeId::Host("192.0.2.10".into())))
+        .await
+        .unwrap();
+    assert!(jobs_of(&other).is_empty(), "{other:?}");
+}
+
+/// ST0.d (QA-2776): a service that is not HTTP lists its discovered URLs
+/// too once it has some (an ffuf run pointed at an SMB port); with none
+/// the card has no URLs section.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_non_http_service_lists_its_discovered_urls() {
+    use crate::assets::{FinishedJob, StoredBlob};
+    use crate::jobs::{JobId, JobState, JobSummary};
+    use crate::tools::Discovery;
+
+    let store = history().await;
+    let assets = assets().await;
+    let svc = assets
+        .services(None)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|s| s.port == 445)
+        .expect("the SMB service");
+    let key = CardKey::of(NodeId::Service {
+        host: "192.0.2.10".into(),
+        port: 445,
+    });
+    let card = Graph::new(&store)
+        .with_assets(&assets)
+        .card(&key)
+        .await
+        .unwrap();
+    assert!(card.section(&SectionKind::Urls).is_none(), "{card:?}");
+    let job = JobSummary {
+        id: JobId(0),
+        action_id: "http.ffuf.common".to_owned(),
+        action_version: 1,
+        label: "ffuf".to_owned(),
+        tool: "ffuf".to_owned(),
+        target: "192.0.2.10:445".to_owned(),
+        hosts: vec!["192.0.2.10".to_owned()],
+        state: JobState::Queued,
+        queued: std::time::SystemTime::now(),
+        started: None,
+        ended: None,
+        exit_code: None,
+        signal: None,
+        timed_out: false,
+        display_command: "ffuf".to_owned(),
+        scope_decision: crate::tools::Decision::Allowed,
+        scope_override: None,
+        results: 0,
+        truncated: false,
+        error: None,
+        lines: 0,
+        host_id: Some(svc.host_id),
+        service_id: Some(svc.id),
+        rerunnable: false,
+        urls: None,
+        import: None,
+    };
+    let id = assets.insert_job(job, Vec::new(), None).await.unwrap();
+    assets
+        .finish_job(
+            id,
+            FinishedJob {
+                state: JobState::Done,
+                ended_us: 1,
+                exit_code: Some(0),
+                signal: None,
+                timed_out: false,
+                cancelled: false,
+                error: None,
+                output: StoredBlob::default(),
+                transcript: StoredBlob::default(),
+                parsed: vec![Discovery::Url {
+                    url: "http://192.0.2.10:445/admin".to_owned(),
+                    status: Some(200),
+                    length: None,
+                    words: None,
+                    lines: None,
+                    content_type: None,
+                    redirect: None,
+                }],
+                truncated: false,
+            },
+        )
+        .await
+        .unwrap();
+    assets.file_job_results(id).await.unwrap();
+    assert_eq!(assets.discovered_urls(svc.id).await.unwrap().len(), 1);
+    let card = Graph::new(&store)
+        .with_assets(&assets)
+        .card(&key)
+        .await
+        .unwrap();
+    let urls = card.section(&SectionKind::Urls).expect("a URLs section");
+    assert_eq!(
+        urls.rows,
+        [CardRow::Urls {
+            found: Count::Exact(1),
+            ok: 1
+        }]
+    );
 }

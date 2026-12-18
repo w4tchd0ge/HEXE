@@ -1,0 +1,369 @@
+//! The `Field` role (§5, §10; QA-2777): one form field on one row. After
+//! an optional cue column (`▸` when the row has focus) comes the label
+//! (muted, padded to the value column), then the value by kind:
+//!
+//! - **text** (`Text`, `Path`, `Bytes`): the [`PaintItem::Input`] line
+//!   input in [`Look::cells`] cells — while `FOCUSED` underlined with its
+//!   selection and the terminal cursor at the caret (the shared
+//!   [`crate::line_input::spans`], so editing looks the same everywhere),
+//!   otherwise its text cut to fit; without an input, the node's value;
+//! - anything else (`Choice`, `Bool`, …): the node's value, `▾` after a
+//!   choice, underlined while `FOCUSED` when the look says so, then the
+//!   node's description in parentheses (a note on the value).
+//!
+//! A `DISABLED` field draws label and value in `text_disabled` and no
+//! caret. An `INVALID` field draws its description (the problem) in
+//! `danger` on the row the look gives it. A press on the row runs the
+//! field's `Primary` action (focus it, or step a choice). The value is
+//! text as the builder cleaned it; nothing in it is interpreted.
+
+use hexe_core::field::FieldKind;
+use hexe_core::tree::{NodeState, Role};
+use ratatui::layout::{Position, Rect};
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::Paragraph;
+use ratatui::Frame;
+
+use super::form::Cue;
+use super::{Actions, Paint, PaintItem, Part};
+use crate::hit::HitMap;
+use crate::theme::Theme;
+use crate::tree::Node;
+use crate::ui::ellipsize;
+
+/// How one field is laid out (a layout hint, never in the tree).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Look {
+    /// The cue column: `None` for none, `Some(true)` for `▸` (the row has
+    /// focus; a row can hold two fields).
+    pub cue: Option<bool>,
+    /// Drawn instead of the node's label (a label naming target text, cut
+    /// to fit).
+    pub label: Option<String>,
+    /// Blank cells before the label.
+    pub indent: u16,
+    /// The label is padded to this many cells (the value column).
+    pub label_w: u16,
+    /// A text value's width in cells.
+    pub cells: u16,
+    /// A focused choice or switch is underlined.
+    pub underline: bool,
+    /// Where an `INVALID` field's problem goes (one row).
+    pub problem: Option<Rect>,
+}
+
+/// True for the kinds edited as one line of text.
+fn typed(role: &Role) -> bool {
+    matches!(
+        role,
+        Role::Field(FieldKind::Text { .. } | FieldKind::Path { .. } | FieldKind::Bytes { .. })
+    )
+}
+
+/// Draws field `node` on the row `rect` and records it (see the module
+/// header).
+#[allow(clippy::too_many_arguments)] // the role renderer's inputs
+pub fn draw(
+    node: &Node,
+    look: &Look,
+    actions: &Actions<'_>,
+    paint: &Paint<'_>,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let disabled = node.state.contains(NodeState::DISABLED);
+    let focused = node.state.contains(NodeState::FOCUSED) && !disabled;
+    let text = if disabled {
+        Style::default().fg(theme.text_disabled)
+    } else {
+        Style::default().fg(theme.text)
+    };
+    let muted = if disabled { text } else { theme.muted() };
+    let mut line: Vec<Span> = look
+        .cue
+        .map(|on| Cue::focus(on).span(theme))
+        .into_iter()
+        .collect();
+    let label = look.label.as_deref().unwrap_or(&node.label.text);
+    if !label.is_empty() || look.indent > 0 || look.label_w > 0 {
+        // Padded by characters: labels are HEXE's own text.
+        line.push(Span::styled(
+            format!(
+                "{:i$}{label:<w$}",
+                "",
+                i = usize::from(look.indent),
+                w = usize::from(look.label_w)
+            ),
+            muted,
+        ));
+    }
+    let value = node.value.as_ref().map(|v| v.text.as_str()).unwrap_or("");
+    let typed = typed(&node.role);
+    if !typed {
+        let choice = matches!(node.role, Role::Field(FieldKind::Choice { .. }));
+        let shown = if choice {
+            format!("{value} ▾")
+        } else {
+            value.to_owned()
+        };
+        let style = if focused && look.underline {
+            text.add_modifier(Modifier::UNDERLINED)
+        } else {
+            text
+        };
+        line.push(Span::styled(shown, style));
+        if let Some(d) = node
+            .description
+            .as_ref()
+            .filter(|_| !node.state.contains(NodeState::INVALID))
+        {
+            line.push(Span::styled(format!(" ({})", d.text), muted));
+        }
+    }
+    if !line.is_empty() {
+        frame.render_widget(Paragraph::new(Line::from(line)), rect);
+    }
+    if typed {
+        let cue = if look.cue.is_some() { 2 } else { 0 };
+        let x = rect
+            .x
+            .saturating_add(cue)
+            .saturating_add(look.indent)
+            .saturating_add(look.label_w);
+        let fr = Rect::new(x, rect.y, look.cells, 1);
+        let input = match paint.get(node.id) {
+            Some(PaintItem::Input(i)) => Some(i),
+            _ => None,
+        };
+        match input {
+            Some(input) if focused => {
+                let base = Style::default()
+                    .fg(theme.text)
+                    .bg(theme.bg)
+                    .add_modifier(Modifier::UNDERLINED);
+                let (spans, caret) = crate::line_input::spans(input, look.cells, base, theme);
+                frame.render_widget(Paragraph::new(Line::from(spans)), fr);
+                frame.set_cursor_position(Position::new(fr.x.saturating_add(caret), fr.y));
+            }
+            _ => {
+                let shown = ellipsize(value, look.cells);
+                frame.render_widget(Paragraph::new(Span::styled(shown, text)), fr);
+            }
+        }
+    }
+    if let (Some(p), Some(d)) = (
+        look.problem
+            .filter(|_| node.state.contains(NodeState::INVALID)),
+        node.description.as_ref(),
+    ) {
+        let mut problem: Vec<Span> = look
+            .cue
+            .map(|_| Cue::Blank.span(theme))
+            .into_iter()
+            .collect();
+        problem.push(Span::styled(
+            format!("{:i$}{}", "", d.text, i = usize::from(look.indent)),
+            Style::default().fg(theme.danger),
+        ));
+        frame.render_widget(Paragraph::new(Line::from(problem)), p);
+        hits.place(p, node.id, Part::Body);
+    }
+    let gesture = crate::dispatch::gesture(node, *actions, false);
+    match gesture {
+        Some(g) if !disabled => hits.place_node(rect, node.id, Part::Body, Some(g)),
+        _ => hits.place(rect, node.id, Part::Body),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use hexe_core::field::{FieldChoice, FieldKind};
+    use hexe_core::tree::{ActionKind, ActionName, NodeAction, NodeKey, NodeSpec, TreeText};
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+
+    use super::*;
+    use crate::action::Action;
+    use crate::hit::HitTarget;
+    use crate::line_input::LineInput;
+    use crate::tree::TreeBuilder;
+
+    fn text_kind() -> FieldKind {
+        FieldKind::Text {
+            max: 64,
+            default: String::new(),
+            hint: String::new(),
+        }
+    }
+
+    /// Draws `spec` (one field) with `look` on row 0 of a 30×2 screen;
+    /// returns the rows, the cursor and the hit map.
+    fn draw_one(
+        spec: NodeSpec,
+        look: &Look,
+        input: Option<&LineInput>,
+    ) -> (
+        Vec<String>,
+        Option<Position>,
+        HitMap,
+        Theme,
+        Terminal<TestBackend>,
+    ) {
+        let tree = TreeBuilder::new().build(spec);
+        let Some(n) = tree.root() else {
+            panic!("no root");
+        };
+        let table = vec![(n.id, ActionName::new("press"), Action::Confirm)];
+        let mut paint = Paint::new();
+        if let Some(i) = input {
+            paint.put(n.id, PaintItem::Input(i));
+        }
+        let theme = Theme::dark();
+        let mut hits = HitMap::new();
+        let mut term = match Terminal::new(TestBackend::new(30, 2)) {
+            Ok(t) => t,
+            Err(e) => panic!("{e}"),
+        };
+        if let Err(e) = term.draw(|f| {
+            let rect = Rect::new(0, 0, 30, 1);
+            draw(
+                n,
+                look,
+                &Actions(&table),
+                &paint,
+                rect,
+                f,
+                &mut hits,
+                &theme,
+            );
+        }) {
+            panic!("{e}");
+        }
+        let cursor = term.get_cursor_position().ok();
+        let rows = (0..2)
+            .map(|y| {
+                (0..30)
+                    .filter_map(|x| {
+                        term.backend()
+                            .buffer()
+                            .cell((x, y))
+                            .map(|c| c.symbol().to_owned())
+                    })
+                    .collect()
+            })
+            .collect();
+        (rows, cursor, hits, theme, term)
+    }
+
+    fn press() -> NodeAction {
+        NodeAction::new("press", "Press", ActionKind::Primary)
+    }
+
+    /// A focused text field: cue, padded label, the input with its caret
+    /// at the terminal cursor; a press runs its action.
+    #[test]
+    fn a_focused_text_field_edits_in_place() {
+        let input = LineInput::new("abc");
+        let spec = NodeSpec::new(
+            NodeKey::slot("f"),
+            Role::Field(text_kind()),
+            TreeText::hexe("Name"),
+        )
+        .value(TreeText::target("abc"))
+        .state(NodeState::FOCUSED)
+        .action(press());
+        let look = Look {
+            cue: Some(true),
+            label_w: 6,
+            cells: 10,
+            ..Look::default()
+        };
+        let (rows, cursor, hits, _, _) = draw_one(spec, &look, Some(&input));
+        assert!(rows[0].starts_with("▸ Name  abc"), "{rows:?}");
+        assert_eq!(cursor, Some(Position::new(11, 0)));
+        assert_eq!(
+            hits.hit(1, 0),
+            Some(&HitTarget::Button(Box::new(Action::Confirm)))
+        );
+    }
+
+    /// A choice shows `▾`, underlined while focused when the look says so;
+    /// the description follows in parentheses.
+    #[test]
+    fn a_choice_shows_its_value_and_note() {
+        let kind = FieldKind::Choice {
+            choices: vec![FieldChoice {
+                value: "a".into(),
+                label: "a".into(),
+            }],
+            default: "a".into(),
+        };
+        let mut spec = NodeSpec::new(
+            NodeKey::slot("f"),
+            Role::Field(kind),
+            TreeText::hexe("Mode"),
+        )
+        .value(TreeText::hexe("serial"))
+        .state(NodeState::FOCUSED);
+        spec.description = Some(TreeText::hexe("note"));
+        let look = Look {
+            label_w: 5,
+            underline: true,
+            ..Look::default()
+        };
+        let (rows, _, _, _, term) = draw_one(spec, &look, None);
+        assert!(rows[0].starts_with("Mode serial ▾ (note)"), "{rows:?}");
+        let cell = term.backend().buffer().cell((5, 0)).cloned();
+        assert!(cell.is_some_and(|c| c.modifier.contains(Modifier::UNDERLINED)));
+    }
+
+    /// Disabled: label and value in `text_disabled`, no caret, no press.
+    /// Invalid: the problem on the row the look gives it, in `danger`.
+    #[test]
+    fn disabled_and_invalid_fields() {
+        let input = LineInput::new("x");
+        let spec = NodeSpec::new(
+            NodeKey::slot("f"),
+            Role::Field(text_kind()),
+            TreeText::hexe("Path"),
+        )
+        .value(TreeText::target("x"))
+        .state(NodeState::FOCUSED | NodeState::DISABLED)
+        .action(press());
+        let look = Look {
+            label_w: 5,
+            cells: 5,
+            ..Look::default()
+        };
+        let (rows, cursor, hits, theme, term) = draw_one(spec, &look, Some(&input));
+        assert!(rows[0].starts_with("Path x"), "{rows:?}");
+        assert_ne!(cursor, Some(Position::new(6, 0)), "no caret");
+        assert_eq!(hits.hit(1, 0), None, "a disabled field takes no press");
+        let fg = term.backend().buffer().cell((5, 0)).map(|c| c.fg);
+        assert_eq!(fg, Some(theme.text_disabled));
+
+        let mut spec = NodeSpec::new(
+            NodeKey::slot("f"),
+            Role::Field(text_kind()),
+            TreeText::hexe("Expr"),
+        )
+        .value(TreeText::target("("))
+        .state(NodeState::INVALID);
+        spec.description = Some(TreeText::hexe("does not compile"));
+        let look = Look {
+            indent: 2,
+            label_w: 5,
+            cells: 5,
+            problem: Some(Rect::new(0, 1, 30, 1)),
+            ..Look::default()
+        };
+        let (rows, _, _, theme, term) = draw_one(spec, &look, None);
+        assert!(rows[0].starts_with("  Expr ("), "{rows:?}");
+        assert!(rows[1].starts_with("  does not compile"), "{rows:?}");
+        let fg = term.backend().buffer().cell((2, 1)).map(|c| c.fg);
+        assert_eq!(fg, Some(theme.danger));
+    }
+}

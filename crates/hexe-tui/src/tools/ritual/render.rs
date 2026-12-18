@@ -26,7 +26,6 @@ use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::shell::context_line::{ContextLine, Count, Item, Switcher, TabNav};
 use crate::shell::glyphs::Glyphs;
-use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::tools::proxy::columns::{clean, fit, pad};
 use crate::tools::recast::input::{target_label, LineInput};
@@ -58,14 +57,14 @@ struct Areas {
     split: Option<(Rect, Vec<(usize, Rect)>)>,
 }
 
-fn areas(r: &Ritual, area: Rect, shell: Shell) -> Areas {
+fn areas(r: &Ritual, area: Rect, geo: crate::shell::Geometry) -> Areas {
     let [strip, rest] = Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
     let positions = |at: Rect| {
         // The template │ positions split, shared by the no-tab placeholder
         // and every tab's Positions view (one layout, one `[layout.ritual]`).
         r.views.first().map_or_else(
             || (Vec::new(), None),
-            |p| (p.rects_in(at, shell), Some((at, p.gutters_in(at, shell)))),
+            |p| (p.rects_in(at, geo), Some((at, p.gutters_in(at, geo)))),
         )
     };
     let Some(t) = r.tab() else {
@@ -88,7 +87,7 @@ fn areas(r: &Ritual, area: Rect, shell: Shell) -> Areas {
         }
         RitualView::Payloads | RitualView::Options => (None, vec![body], None),
         RitualView::Results => {
-            let (rects, gutters) = results_layout(r, body, shell);
+            let (rects, gutters) = results_layout(r, body, geo);
             (None, rects, Some((body, gutters)))
         }
     };
@@ -114,7 +113,7 @@ pub(super) fn results_rr_stacked(body: Rect) -> bool {
 pub(super) fn results_layout(
     r: &Ritual,
     body: Rect,
-    shell: Shell,
+    geo: crate::shell::Geometry,
 ) -> (Vec<Rect>, Vec<(usize, Rect)>) {
     let top = r.results_split.pct();
     let [table, bottom] =
@@ -126,19 +125,19 @@ pub(super) fn results_layout(
     } else {
         let mut cols: [Rect; 2] =
             Layout::horizontal([Constraint::Percentage(rr), Constraint::Fill(1)]).areas(bottom);
-        shell.carve_cols(&mut cols);
+        geo.carve_cols(&mut cols);
         cols
     };
     let mut gutters = Vec::new();
     if table.height > 0 && a.height > 0 {
-        let y = shell.hgutter_y(table, a);
+        let y = geo.hgutter_y(table, a);
         gutters.push((0, Rect::new(table.x, y, table.width, 1)));
     }
     if a.area() > 0 && b.area() > 0 {
         let g = if stacked {
-            Rect::new(a.x, shell.hgutter_y(a, b), a.width, 1)
+            Rect::new(a.x, geo.hgutter_y(a, b), a.width, 1)
         } else {
-            shell.vgutter(a, b)
+            geo.vgutter(a, b)
         };
         gutters.push((1, g));
     }
@@ -150,7 +149,7 @@ pub fn pane_rects(r: &Ritual, area: Rect) -> Vec<Rect> {
     if area.height < 3 || area.width < 4 {
         return Vec::new();
     }
-    areas(r, area, Shell::Classic).panes
+    areas(r, area, crate::shell::Geometry::Flush).panes
 }
 
 /// Draws Ritual into `area`.
@@ -165,10 +164,10 @@ pub fn render(
     if area.height < 3 || area.width < 4 {
         return;
     }
-    let a = areas(r, area, cx.theme.shell);
+    let a = areas(r, area, cx.theme.shell.geometry());
     // Lens (U2): the attack strip's row is the context line, except while a
     // tab is renamed there (the field owns the row, `context_line`).
-    if !cx.theme.shell.is_lens() || r.rename.is_some() {
+    if r.rename.is_some() {
         render_strip(r, a.strip, frame, hits, cx);
     }
     let focus = r.panes().focus();
@@ -206,10 +205,15 @@ pub fn render(
                 render_target(r, t, tr, frame, hits, cx);
             }
             if let Some(rect) = a.panes.get(TEMPLATE) {
-                let title = match t.points.len() {
+                let mut title = match t.points.len() {
                     0 => "Template".to_owned(),
                     n => format!("Template · {n} ¤"),
                 };
+                // BX5: a template HEXE's browser gave says so (HEXE's words
+                // and the kind only; no page text).
+                if let Some(from) = &t.from_browser {
+                    title = format!("{title} · {from}");
+                }
                 if let Some(v) = editor_pane(
                     &t.template,
                     &title,
@@ -1142,6 +1146,16 @@ fn render_form(
             hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
         }
     }
+    // A3: the form's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        inner,
+        (index, FORM),
+        rows.len() as u64,
+        offset as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The cells of a `‹ value ›` choice's two arrows, drawn from `x` on row
@@ -1590,6 +1604,16 @@ fn render_results(
         }
         frame.render_widget(Paragraph::new(Line::from(spans)), rr);
     }
+    // A3: the table's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        body,
+        (index, TABLE),
+        res.shown() as u64,
+        res.offset() as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The `Δ` cell: the class glyph (`·` baseline, `=` `~` `≠`, `?` no

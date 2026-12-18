@@ -271,7 +271,7 @@ Draw code asks for a role, not a colour. The role helpers on `Theme`
 | `border_focus` on `bg` (non-text UI) | ≥ 3.0 |
 | `border` on `bg` | 1.8–3.0 (visible but recessive) |
 | `selection_fg` / `match_fg` / `insertion_fg` on their bg; `accent_fg` on `accent` | ≥ 4.5 |
-| syntax roles on `selection` | ≥ 3.0 (they keep their fg inside a selection). Hex-view data bytes use `plain` (printable) and `text_muted` (non-printable), never `control`, because `control` on `selection` is below 2.2 |
+| syntax roles, `text` and `text_muted` on `selection` | ≥ 3.0 (they keep their fg inside a selection; `text_muted` is also the selected row's text in a pane K5 dims). Hex-view data bytes use `plain` (printable) and `text_muted` (non-printable), never `control`, because `control` on `selection` is below 2.2 |
 | `selection` vs `bg` | ≥ 1.3 (a selected row must read as a band) |
 | **[E5]** `text` / `text_muted` on `hover`; `hover` vs `bg` | ≥ 7.0 / ≥ 4.5; ≥ 1.2 |
 | **[B7]** `highlight.*` on `bg` and on `selection` (glyph) | ≥ 3.0 |

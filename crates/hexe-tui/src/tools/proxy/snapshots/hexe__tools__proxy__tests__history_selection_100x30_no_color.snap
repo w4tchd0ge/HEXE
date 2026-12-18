@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1580
+assertion_line: 1717
 expression: none
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
     · 1-68 default
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-45 default | 47-49 default b | 50-57 default | 58-60 default b | 61-86 default
-    # Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
-    · 4-55 default b | 56-88 default | 90-93 default bu | 95-100 default
+   #▲ Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
+    · 3-55 default b | 56-88 default | 90-93 default bu | 95-100 default
     1 POST   www.example.com  /login?next=/a… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1
     · 4-5 default | 6-10 default b | 13-45 default | 46-49 default b | 51-60 default | 61-64 default b | 65-90 default
 ▸   2 GET    www.example.com  /api/v1/users/… 404  1074 │  2 Host: www.example.com
@@ -61,5 +61,5 @@ expression: none
     · 56-57 default
                                                         │
     · 56-57 default
- 2/20 │ Intercept off         Enter open · F8 mode · ^R recast · ^G go to · ^P palette · Space menu
-    · 1-21 default | 30-35 default b | 36-42 default | 43-45 default b | 46-52 default | 53-55 default b | 56-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default
+ 2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
+    · 1-21 default | 27-32 default b | 33-39 default | 40-42 default b | 43-51 default | 52-55 default b | 56-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default

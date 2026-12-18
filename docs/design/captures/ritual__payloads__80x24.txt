@@ -21,4 +21,4 @@
 
 
 
- Ritual │ Intercept off           F4 start · ^G go to · ^P palette · M-; menu
+ Ritual │ Intercept off       F4 start · M-Right view · ^P palette · M-; menu

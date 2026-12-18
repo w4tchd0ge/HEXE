@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/tests.rs
+assertion_line: 474
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 1 · 2 · 3 · 4   Trust the CA                             ┃
+┃                                                          ┃
+┃ HEXE's own browser needs no setup: b opens it. Or set up █
+┃ your own:                                                █
+┃ CA file     /home/me/.local/state/hexe/ca/hexe-ca-cert.p █
+┃             em                                           █
+┃ System-wide: every user and tool on this machine trusts  │
+┃ it. Remove it after testing.                             │
+┃                                                          │
+┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] │
+┃                                                          ┃
+┃ [ ◂ Back ]                 [ Copy commands ]  [ Next ▸ ] ┃
+┗ ↓ 9 more  Tab platform · c copy · Enter next · Esc close ┛
+ Traffic › First-run walkthrough │ Intercept off

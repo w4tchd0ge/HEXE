@@ -1,0 +1,515 @@
+# Typed options of the tools the Run a tool form (Jobs) and "Scan with
+# nmap…" (the Map) start (PT-G2.3, playtest H2): the fields of their
+# "Edit command" dialog. Parsed by `hexe_core::actions::forms` with the
+# option rules of `[[actions.options]]` (docs/CONFIG.md); built in, not
+# configurable.
+#
+# `args` is what the tool's adapter runs when nothing is edited: the part
+# of its command the form's options replace (nmap `-sV -T4 --top-ports
+# 1000`, subfinder `-all`; ffuf and sslscan none). The adapter keeps the
+# rest: the target, ffuf's `-u`/`-w`/output flags, nmap's `-oX -`, sslscan's
+# `--xml=-`. Each option's default is what `args` holds, in this order (a
+# loader check). An `enum`'s choices are profiles HEXE ships: the edit
+# rules do not judge them (nmap's `Scripts`), they still judge every word
+# of Raw arguments.
+
+# --- nmap -------------------------------------------------------------------
+[[forms]]
+tool = "nmap"
+label = "nmap"
+args = ["-sV", "-T4", "--top-ports", "1000"]
+
+[[forms.options]]
+id = "versions"
+label = "Service versions (-sV)"
+kind = "bool"
+flag = "-sV"
+default = true
+group = "Detection"
+help = "Probes each open port for the service name and version."
+
+[[forms.options]]
+id = "intensity"
+label = "Intensity"
+kind = "int"
+min = 0
+max = 9
+flag = "--version-intensity"
+group = "Detection"
+width = 2
+help = "Version probes to try, 0 (light) to 9 (all)."
+
+[[forms.options]]
+id = "os"
+label = "OS detection (-O)"
+kind = "bool"
+flag = "-O"
+group = "Detection"
+help = "Guesses the operating system (nmap needs root for it)."
+
+[[forms.options]]
+id = "scripts"
+label = "Scripts"
+kind = "enum"
+group = "Detection"
+width = 20
+values = [
+  { label = "None", args = [] },
+  { label = "Default set (-sC)", args = ["-sC"] },
+]
+help = "A script profile: the default set is nmap's safe-by-default scripts."
+
+[[forms.options]]
+id = "timing"
+label = "Timing"
+kind = "enum"
+group = "Speed"
+width = 16
+default = "T4 aggressive"
+values = [
+  { label = "nmap default", args = [] },
+  { label = "T0 paranoid", args = ["-T0"] },
+  { label = "T1 sneaky", args = ["-T1"] },
+  { label = "T2 polite", args = ["-T2"] },
+  { label = "T3 normal", args = ["-T3"] },
+  { label = "T4 aggressive", args = ["-T4"] },
+  { label = "T5 insane", args = ["-T5"] },
+]
+help = "nmap's timing template (-T)."
+
+[[forms.options]]
+id = "min-rate"
+label = "Min rate"
+kind = "int"
+min = 1
+max = 100000
+flag = "--min-rate"
+group = "Speed"
+width = 7
+help = "At least this many packets a second."
+
+[[forms.options]]
+id = "retries"
+label = "Retries"
+kind = "int"
+min = 0
+max = 10
+flag = "--max-retries"
+group = "Speed"
+width = 3
+help = "Most probe retransmissions per port."
+
+[[forms.options]]
+id = "host-timeout"
+label = "Host timeout"
+kind = "text"
+item = "time"
+flag = "--host-timeout"
+group = "Speed"
+width = 10
+placeholder = "e.g. 30m"
+help = "Gives up on a host after this long: 90s · 30m · 1h."
+
+[[forms.options]]
+id = "ports"
+label = "Ports"
+kind = "enum"
+group = "Ports"
+width = 22
+default = "Top 1000"
+values = [
+  { label = "nmap default", args = [] },
+  { label = "Top 100", args = ["--top-ports", "100"] },
+  { label = "Top 1000", args = ["--top-ports", "1000"] },
+  { label = "All TCP", args = ["-p-"] },
+  { label = "UDP top 100 (root)", args = ["-sU", "--top-ports", "100"] },
+]
+help = "Which ports to scan · a target with :port scans that port (nmap default here)."
+
+[[forms.options]]
+id = "port-list"
+label = "Port list"
+kind = "list"
+item = "range"
+flag = "-p"
+group = "Ports"
+width = 24
+placeholder = "e.g. 22,80,443,8000-8100"
+help = "Exactly these ports: 22,80 · 8000-8100 (with a preset: the top ones among them)."
+
+[[forms.options]]
+id = "assume-up"
+label = "Treat hosts as up (-Pn)"
+kind = "bool"
+flag = "-Pn"
+group = "Discovery and output"
+help = "Skips the ping: scans hosts that do not answer it."
+
+[[forms.options]]
+id = "reason"
+label = "Reason (--reason)"
+kind = "bool"
+flag = "--reason"
+group = "Discovery and output"
+help = "Says why nmap thinks a port is in its state."
+
+[[forms.options]]
+id = "open"
+label = "Open ports only (--open)"
+kind = "bool"
+flag = "--open"
+group = "Discovery and output"
+help = "Leaves closed and filtered ports out of the report."
+
+# --- ffuf -------------------------------------------------------------------
+# The form's own fields keep the URL and the wordlist path (`-u`, `-w`).
+[[forms]]
+tool = "ffuf"
+label = "ffuf"
+args = []
+
+[[forms.options]]
+id = "extensions"
+label = "Extensions"
+kind = "list"
+item = "ext"
+flag = "-e"
+group = "Wordlist"
+width = 16
+placeholder = "e.g. .php,.bak"
+help = "Also tries every word with each ending."
+
+[[forms.options]]
+id = "auto-calibrate"
+label = "Auto-calibrate (-ac)"
+kind = "bool"
+flag = "-ac"
+group = "Filter"
+help = "Learns the catch-all answer (soft 404s) and hides it."
+
+[[forms.options]]
+id = "match-codes"
+label = "Match codes"
+kind = "list"
+item = "status"
+flag = "-mc"
+group = "Filter"
+width = 20
+placeholder = "ffuf's default"
+help = "Status codes to show: 200,301 · 200-299 · all."
+
+[[forms.options]]
+id = "hide-codes"
+label = "Hide codes"
+kind = "list"
+item = "status"
+flag = "-fc"
+group = "Filter"
+width = 12
+help = "Status codes to hide: 404 · 400-499."
+
+[[forms.options]]
+id = "hide-sizes"
+label = "Hide sizes"
+kind = "list"
+item = "range"
+flag = "-fs"
+group = "Filter"
+width = 12
+help = "Response sizes in bytes to hide: 1234 · 100-200."
+
+[[forms.options]]
+id = "hide-words"
+label = "Hide words"
+kind = "list"
+item = "range"
+flag = "-fw"
+group = "Filter"
+width = 10
+help = "Word counts to hide: 12 · 10-20."
+
+[[forms.options]]
+id = "threads"
+label = "Threads"
+kind = "int"
+min = 1
+max = 200
+flag = "-t"
+group = "Speed"
+width = 5
+placeholder = "40"
+help = "Requests in parallel (ffuf's default: 40)."
+
+[[forms.options]]
+id = "rate"
+label = "Rate/s"
+kind = "int"
+min = 0
+max = 10000
+flag = "-rate"
+group = "Speed"
+width = 6
+help = "At most this many requests a second (0: no limit)."
+
+[[forms.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "-timeout"
+group = "Speed"
+width = 5
+help = "Seconds before a request gives up (ffuf's default: 10)."
+
+[[forms.options]]
+id = "delay"
+label = "Delay"
+kind = "text"
+item = "seconds"
+flag = "-p"
+group = "Speed"
+width = 8
+placeholder = "e.g. 0.2"
+help = "Seconds between requests per thread: 0.5 · 0.1-2."
+
+[[forms.options]]
+id = "recursion"
+label = "Recursion"
+kind = "bool"
+flag = "-recursion"
+group = "Crawl"
+help = "Runs again inside every folder found."
+
+[[forms.options]]
+id = "depth"
+label = "Depth"
+kind = "int"
+min = 1
+max = 10
+flag = "-recursion-depth"
+group = "Crawl"
+width = 3
+help = "How many folders deep recursion goes."
+
+[[forms.options]]
+id = "follow"
+label = "Follow redirects"
+kind = "bool"
+flag = "-r"
+group = "Crawl"
+help = "Follows redirects (the hit is the final page)."
+
+# --- subfinder --------------------------------------------------------------
+# B5 (user decision): `-all` is on by default, a visible checkbox.
+[[forms]]
+tool = "subfinder"
+label = "subfinder"
+args = ["-all"]
+
+[[forms.options]]
+id = "all-sources"
+label = "All sources (slower)"
+kind = "bool"
+flag = "-all"
+default = true
+group = "Sources"
+help = "-all asks every passive source: more names, slower."
+
+[[forms.options]]
+id = "recursive"
+label = "Recursive sources only"
+kind = "bool"
+flag = "-recursive"
+group = "Sources"
+help = "Only sources that can find names under subdomains too."
+
+[[forms.options]]
+id = "sources"
+label = "Only these sources"
+kind = "list"
+item = "word"
+flag = "-s"
+group = "Sources"
+width = 24
+placeholder = "e.g. crtsh,github"
+help = "Asks only these sources: crtsh,github."
+
+[[forms.options]]
+id = "exclude-sources"
+label = "Leave out"
+kind = "list"
+item = "word"
+flag = "-es"
+group = "Sources"
+width = 20
+placeholder = "e.g. alienvault"
+help = "Never asks these sources."
+
+[[forms.options]]
+id = "rate-limit"
+label = "Requests/s"
+kind = "int"
+min = 1
+max = 10000
+flag = "-rl"
+group = "Speed"
+width = 6
+help = "At most this many requests a second to the sources."
+
+[[forms.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+flag = "-timeout"
+group = "Speed"
+width = 5
+help = "Seconds a source may take (subfinder's default: 30)."
+
+[[forms.options]]
+id = "max-time"
+label = "Max minutes"
+kind = "int"
+min = 1
+max = 600
+flag = "-max-time"
+group = "Speed"
+width = 5
+help = "Minutes before the whole run stops (subfinder's default: 10)."
+
+# --- sslscan ----------------------------------------------------------------
+# Options go before the target (the adapter puts them there).
+[[forms]]
+tool = "sslscan"
+label = "sslscan"
+args = []
+
+[[forms.options]]
+id = "protocols"
+label = "Protocols"
+kind = "enum"
+values = [
+  { label = "All (sslscan default)", args = [] },
+  { label = "TLS only", args = ["--tlsall"] },
+  { label = "TLS 1.3 only", args = ["--tls13"] },
+  { label = "TLS 1.2 only", args = ["--tls12"] },
+  { label = "TLS 1.1 only", args = ["--tls11"] },
+  { label = "TLS 1.0 only", args = ["--tls10"] },
+  { label = "SSLv3 only", args = ["--ssl3"] },
+  { label = "SSLv2 only", args = ["--ssl2"] },
+]
+group = "Protocols"
+width = 22
+help = "Which protocol versions to try (fewer: a faster scan)."
+
+[[forms.options]]
+id = "show-certificate"
+label = "Full certificate"
+kind = "bool"
+flag = "--show-certificate"
+group = "Certificate"
+help = "Prints the whole certificate, not only its summary."
+
+[[forms.options]]
+id = "ocsp"
+label = "OCSP stapling"
+kind = "bool"
+flag = "--ocsp"
+group = "Certificate"
+help = "Asks the server for its stapled OCSP response."
+
+[[forms.options]]
+id = "show-sigs"
+label = "Signature algorithms"
+kind = "bool"
+flag = "--show-sigs"
+group = "Certificate"
+help = "Lists the signature algorithms the server accepts (more connections)."
+
+[[forms.options]]
+id = "no-heartbleed"
+label = "Skip Heartbleed"
+kind = "bool"
+flag = "--no-heartbleed"
+group = "Skip checks"
+help = "Does not test for Heartbleed (CVE-2014-0160)."
+
+[[forms.options]]
+id = "no-renegotiation"
+label = "Skip renegotiation"
+kind = "bool"
+flag = "--no-renegotiation"
+group = "Skip checks"
+help = "Does not test TLS renegotiation."
+
+[[forms.options]]
+id = "no-compression"
+label = "Skip compression"
+kind = "bool"
+flag = "--no-compression"
+group = "Skip checks"
+help = "Does not test TLS compression (CRIME)."
+
+[[forms.options]]
+id = "no-fallback"
+label = "Skip fallback SCSV"
+kind = "bool"
+flag = "--no-fallback"
+group = "Skip checks"
+help = "Does not test TLS fallback SCSV."
+
+[[forms.options]]
+id = "no-groups"
+label = "Skip key exchange groups"
+kind = "bool"
+flag = "--no-groups"
+group = "Skip checks"
+help = "Does not list the key exchange groups."
+
+[[forms.options]]
+id = "ip-version"
+label = "IP version"
+kind = "enum"
+values = [
+  { label = "Either", args = [] },
+  { label = "IPv4 only", args = ["--ipv4"] },
+  { label = "IPv6 only", args = ["--ipv6"] },
+]
+group = "Connection"
+width = 12
+help = "Which address family to connect over."
+
+[[forms.options]]
+id = "timeout"
+label = "Timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--timeout={value}"]
+group = "Connection"
+width = 4
+help = "Seconds a socket waits (sslscan's default: 3)."
+
+[[forms.options]]
+id = "connect-timeout"
+label = "Connect timeout"
+kind = "int"
+min = 1
+max = 600
+args = ["--connect-timeout={value}"]
+group = "Connection"
+width = 4
+help = "Seconds a connection may take (sslscan's default: 75)."
+
+[[forms.options]]
+id = "sleep"
+label = "Pause ms"
+kind = "int"
+min = 0
+max = 60000
+args = ["--sleep={value}"]
+group = "Connection"
+width = 6
+help = "Milliseconds between connection requests."

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/scanner/a3_bar_tests.rs
+assertion_line: 91
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans · 40 tasks                                     source: all 
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━│─ Issues (40) · Traversal 1 ─────────────────
+  #     Check          Requests   │   sev  conf s   × check                     
+▸     ✓ Path traversa… 7         █│ ▸ high   90 A   · Traversal 1              █
+      ✓ Path traversa… 7         █│ ▸ high   90 A   · Traversal 2              █
+      ✓ Path traversa… 7         █│ ▸ high   90 A   · Traversal 3              █
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 4              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 5              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 6              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 7              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 8              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 9              │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 10             │
+      ✓ Path traversa… 7          │ ▸ high   90 A   · Traversal 11             │
+─ Issue detail ─────────────────────────────────────────────────────────────────
+                                                                                
+                                                                                
+                                No issue selected                               
+                             Select a row in Issues                             
+                                                                                
+                                                                                
+                                                                                
+ 1/40 │ Intercept off  x clear · M-V views · ^G go to · ^P palette · Space menu

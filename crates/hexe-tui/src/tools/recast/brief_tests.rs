@@ -182,7 +182,6 @@ async fn brief_scrolling_counts_the_lines_once() {
     raw.extend_from_slice(&body);
     let mut r = Recast::default();
     r.open(RecastTab::new(HttpMessage::request(raw), None));
-    r.lens = true;
     r.set_req_view(crate::tools::peek::MsgView::Brief);
     let id = r.set.active_id().unwrap_or(TabId(0));
     let w = crate::testkit::cpu::Work::start();

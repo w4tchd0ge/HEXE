@@ -56,11 +56,8 @@ width, less the lens rail when it is shown):
 | 60–79 | **two deck slots**, stacked: `[Recipe │ Input]` (45 %) over `[Output]` | overlay picker | same; Input's rule carries the result (`24 B → 17 B`, `→ ✗ step 4`) while Input shows |
 | below 60×16 | the shell's "Terminal too small" (`shell.md` §9) | | |
 
-Classic vs lens changes only chrome: lens panes are a header rule plus
-content, the view switch and the recipe bar live on the **context line**
-(L7), the status line is L12. Classic panes are framed, the view switch is
-the **sub-tab strip** (`Panels  Recipe`, `shell.md` §2.1) and the recipe
-bar shares the strip's row, right of the tabs, so the body loses no row.
+Lens panes are a header rule plus content, the view switch and the recipe
+bar live on the **context line** (L7), the status line is L12.
 
 ### 1.1 80×24, lens (design target)
 
@@ -104,39 +101,6 @@ bar shares the strip's row, right of the tabs, so the body loses no row.
   shown when the recipe has one; a click opens Details (§6).
 - The expanded step's last line is the **focused field's help**
   (`ArgSpec::help`, `text_muted`, cut with `…`).
-
-### 1.2 80×24, classic
-
-```
-‹ Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Canary    ›
- Panels  Recipe   prefs-dark •                payload-safe  Open…  Save  Share…
-┏━ ▸ Recipe · 4 steps ━━━━━━━━━━━━━━━━━┓┌─ Input · 24 B ───────────────────────┐
-┃ ≡ 1 [x] ✓ Base64 decode       17 B   ┃│ eyJ0aGVtZSI6ImxpZ2h0In0=             │
-┃▸≡ 2 [x] ✓ Find & replace      16 B ✕ ┃│                                      │
-┃     Find     simple ▾ light          ┃│                                      │
-┃     Replace  dark                    ┃│                                      │
-┃     Global   [x]   Case  [x]         ┃│                                      │
-┃     the text to look for             ┃└──────────────────────────────────────┘
-┃ ≡ 3 [x] ✓ Base64 encode       24 B   ┃┌─ Output · 24 B ─────────── Text│Hex ─┐
-┃ ≡ 4 [ ] ○ URL encode           off   ┃│ eyJ0aGVtZSI6ImRhcmsifQ==             │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┃                                      ┃│                                      │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
- Transmuter › Recipe │ Intercept off           □ done · □ revert · □ next field
-```
-
-The strip row's right side is the
-recipe bar: name, `•`, the state chips, then the buttons `Open…` `Save`
-`Share…` (same give-way). The description shows as in lens.
 
 ### 1.3 120×40, lens (rows 1–16 shown; the rail is hidden under 150)
 

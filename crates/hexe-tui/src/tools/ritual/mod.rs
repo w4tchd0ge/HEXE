@@ -348,6 +348,9 @@ pub struct Tab {
     /// The last positions problem (overlap, stale point), shown in the
     /// Positions pane until the next change.
     pos_error: Option<String>,
+    /// BX5: where HEXE's browser got the template (`browser form (POST
+    /// multipart)`), named in the Template pane's title.
+    from_browser: Option<String>,
     /// Payload sets, options, grep.
     setup: AttackSetup,
     /// Payload set shown in Payloads.
@@ -439,6 +442,7 @@ impl Tab {
 
     fn new(id: u32, request: HttpMessage, target: Option<Target>) -> Self {
         Self {
+            from_browser: None,
             id,
             name: None,
             target,
@@ -875,7 +879,7 @@ fn replace_dialog(n: usize) -> Dialog {
     let mut d = Dialog::confirm(
         ToolId::Ritual,
         format!("Replace {}?", setup::plural(n as u64, "result")),
-        vec!["The requests stay in Proxy › HTTP history".to_owned()],
+        vec!["The requests stay in Traffic".to_owned()],
         "Tab, Enter replaces them · Esc keeps them".to_owned(),
         "Start attack",
         true,
@@ -3699,6 +3703,21 @@ impl ToolView for Ritual {
         } = request
         {
             self.add_revealed_point(request, target, point, *new_tab, cx);
+            self.arm_tick(cx.now());
+            return true;
+        }
+        if let AppRequest::SendFromBrowser { tool, prepared } = request {
+            if *tool != crate::engine::bridge::SendTool::Ritual {
+                return false;
+            }
+            let i = self.open(prepared.request.clone(), Some(prepared.target.clone()));
+            if let Some(t) = self.tabs.get_mut(i) {
+                t.from_browser = Some(format!("browser {}", prepared.provenance.what()));
+                cx.toast(
+                    format!("Ritual #{} · from the browser · not sent", t.id),
+                    ToastLevel::Info,
+                );
+            }
             self.arm_tick(cx.now());
             return true;
         }

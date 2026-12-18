@@ -68,6 +68,9 @@ use crate::tools::scry::ScryApi;
 pub const SCRY_NOTE: usize = usize::MAX - 8;
 /// Note slot of the unified pane (slots 0 and 1 are the two editors).
 pub const SLOT_UNIFIED: usize = 2;
+/// The scroll bar part of side A's editor (side B is the next part):
+/// [`crate::hit::ScrollOwner::Overlay`] parts of the Scry overlay (QA-2955).
+pub const BAR_PART: usize = 100;
 /// Below this many columns the overlay takes the whole screen and opens
 /// unified.
 pub const WIDE: u16 = 100;
@@ -670,6 +673,36 @@ impl ScryOverlay {
         if let Some(v) = self.view_mut() {
             v.scroll(rows);
         }
+    }
+
+    /// Shows bar offset `to` in side `side`'s editor (a scroll bar drag,
+    /// QA-2955): the editor jumps there as from its own bar in a pane. The
+    /// focus does not move, so the other side can follow.
+    pub fn bar_to(&mut self, side: usize, to: u64) {
+        use crate::hit::{HitTarget, ScrollAxis, ScrollBar, ScrollOwner};
+        let Some(ed) = self.view_mut().and_then(|v| v.editor_mut(side)) else {
+            return;
+        };
+        let wheel = Action::Scroll {
+            at: MouseAt {
+                column: 0,
+                row: 0,
+                target: Some(HitTarget::ScrollBar(Box::new(ScrollBar {
+                    owner: ScrollOwner::Overlay {
+                        part: BAR_PART + side,
+                    },
+                    axis: ScrollAxis::Vertical,
+                    total: 0,
+                    view: 0,
+                    offset: 0,
+                    goto: Some(to),
+                    jump: false,
+                }))),
+                mods: crate::keymap::Mods::default(),
+            },
+            dir: ScrollDir::Down,
+        };
+        let _ = ed.handle(&wheel);
     }
 
     /// Rows a page moves.

@@ -1,64 +1,65 @@
 ---
 source: crates/hexe-tui/src/tools/findings/tests.rs
+assertion_line: 3554
 expression: app.screen()
 ---
- Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                         
-┌ Findings · 5 ────────────────────────────────────────────────────────────────────────────────────┐┏ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ / filter  crit high med low info none │ draft conf fp fixed retest                               │┃ Notice      Possible duplicate of F-2 (same host, CWE-79)                         merge  dismiss ┃
-│   #▼     Sev      Status         Title                         Host             CVSS Updated     │┃ Title       SQL injection in login                                                               ┃
-│   F-5    Low      False positive Missing HSTS header           shop.test             2026-09-21  │┃ Status      [Draft] Confirmed  False positive  Fixed  Retest                                     ┃
-│   F-4    Critical Retest         Default credentials on admin  admin.shop.test       2026-09-21  │┃ Severity    follows CVSS (Critical)                                                              ┃
-│ ▸ F-3    Critical Draft          SQL injection in login        api.shop.test     9.3 2026-09-21  │┃ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N       ┃
-│   F-2    Medium   Confirmed      Reflected XSS in search       shop.test             2026-09-21  │┃ Asset       api.shop.test                                                                        ┃
-│   F-1    Info     Draft          Verbose error page leaks sta… shop.test             2026-09-21  │┃             + add asset                                                                          ┃
-│                                                                                                  │┃ Reference   CWE-89                                                                               ┃
-│                                                                                                  │┃             + add reference                                                                      ┃
-│                                                                                                  │┃ Tags        none                                                                                 ┃
-│                                                                                                  │┃ Description The `user` parameter is concatenated into SQL. · 2 lines                             ┃
-│                                                                                                  │┃ Risk        empty · Enter writes it                                                              ┃
-│                                                                                                  │┃ Remediation empty · Enter writes it                                                              ┃
-│                                                                                                  │┃ Evidence    1 Exchange POST /login · truncated · 2 highlights                                    ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┃                                                                                                  ┃
-│                                                                                                  │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-│                                                                                                  │┌ Description ─────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  ││ The `user` parameter is concatenated into SQL.                                                   │
-│                                                                                                  ││ See the evidence.                                                                                │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-│                                                                                                  ││                                                                                                  │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
- Findings › Detail │ 127.0.0.1:8080 · Intercept off                                                                     Enter open · m merge · Del dismiss · s status · M-M menu · ^Q quit · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ ◆               │                                                                                                                                                                           5 findings 
+                 │─ Findings · 5 ────────────────────────────────────────────────────────────────────────────│━ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Notice      Possible duplicate of F-2 (same host, CWE-79)                  merge  dismiss
+  Held         0 │   #▼     Sev      Status         Title                   Host             CVSS Updated    │ Title       SQL injection in login                                                       
+  Map          0 │   F-5    Low      False positive Missing HSTS header     shop.test             2026-09-21 │ Status      [Draft] Confirmed  False positive  Fixed  Retest                             
+▸ Findings     5 │   F-4    Critical Retest         Default credentials on… admin.shop.test       2026-09-21 │ Severity    follows CVSS (Critical)                                                      
+  Signals      0 │ ▸ F-3    Critical Draft          SQL injection in login  api.shop.test     9.3 2026-09-21 │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:
+  Jobs         0 │   F-2    Medium   Confirmed      Reflected XSS in search shop.test             2026-09-21 │ Asset       api.shop.test                                                                
+                 │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │             + add asset                                                                  
+                 │                                                                                           │ Reference   CWE-89                                                                       
+  Bench          │                                                                                           │             + add reference                                                              
+  Recast       0 │                                                                                           │ Tags        none                                                                         
+  Ritual       0 │                                                                                           │ Description The `user` parameter is concatenated into SQL. · 2 lines                     
+  Scanner      0 │                                                                                           │ Risk        empty · Enter writes it                                                      
+                 │                                                                                           │ Remediation empty · Enter writes it                                                      
+                 │                                                                                           │ Evidence    1 Exchange POST /login · truncated · 2 highlights                            
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │─ Description ────────────────────────────────────────────────────────────────────────────
+                 │                                                                                           │ The `user` parameter is concatenated into SQL.                                           
+                 │                                                                                           │ See the evidence.                                                                        
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │                                                                                          
+ Findings › 3/5 │ Intercept off                                                                  Enter open · m merge · Del dismiss · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

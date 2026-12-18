@@ -1,44 +1,45 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 2003
 expression: screen
 ---
-   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Scry  Logger  Findings  Tools  Oracle  Canary        ›
- Intercept   HTTP history   WebSockets history                                                                          
-┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
-┃    #▲ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     ┃
-┃ ▸   1 www.example.com      POST   /login?next=/acco… 302      1037 html                     22:13:21   31ms Proxy    ┃
-┃     2 www.example.com      GET    /api/v1/users/42   404      1074 html                 ✓   22:13:22   32ms Proxy    ┃
-┃  ●  3 api.example.com      GET    /static/app.js     500      1111 script                   22:13:23   33ms Proxy    ┃
-┃   * 4 www.example.com      GET    /search?q=hexe     200      1148 html   Page 4        ✓   22:13:24   34ms Proxy    ┃
-┃     5 www.example.com      POST   /                  200      1185 html   Page 5            22:13:25   35ms Proxy    ┃
-┃     6 api.example.com      GET    /login?next=/acco… 302      1222 html                 ✓   22:13:26   36ms Proxy    ┃
-┃     7 www.example.com      GET    /api/v1/users/42   ERR                                    22:13:27   37ms Proxy    ┃
-┃     8 www.example.com      GET    /static/app.js     500      1296 script               ✓   22:13:28   38ms Proxy    ┃
-┃     9 api.example.com      POST   /search?q=hexe     200      1333 html   Page 9            22:13:29   39ms Proxy    ┃
-┃    10 www.example.com      GET    /                  200      1370 html   Page 10       ✓   22:13:30   40ms Proxy    ┃
-┃    11 www.example.com      GET    /login?next=/acco… 302      1407 html                     22:13:31   41ms Proxy    ┃
-┃    12 api.example.com      GET    /api/v1/users/42   404      1444 html                 ✓   22:13:32   42ms Proxy    ┃
-┃    13 www.example.com      POST   /static/app.js     500      1481 script                   22:13:33   43ms Proxy    ┃
-┃    14 www.example.com      GET    /search?q=hexe     200      1518 html   Page 14       ✓   22:13:34   44ms Proxy    ┃
-┃    15 api.example.com      GET    /                  200      1555 html   Page 15           22:13:35   45ms Proxy    ┃
-┃    16 www.example.com      GET    /login?next=/acco… 302      1592 html                 ✓   22:13:36   46ms Proxy    ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-┌ Request · 108 B ─────────────────────────────────────────┐┌ Response · 302 · 5 MiB · 31ms ──────────── Raw ─ Render ─┐
-│ POST /login?next=/account HTTP/1.1                       ││ HTTP/1.1 200 OK                                          │
-│ Host: www.example.com                                    ││ Content-Type: text/plain                                 │
-│ User-Agent: hexe-test                                    ││ Content-Length: 5242880                                  │
-│ Cookie: session=abc123                                   ││                                                          │
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-│                                                          ││ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
-└─ Ln 1, Col 1 · 0/108 B ───── read-only · No body · CRLF ─┘└─ 1:1 · 0/262144 B ─ Showing first 256 KiB of 5 MiB ──────┘
- Proxy │ Intercept off  / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · M-M menu · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #1 · proxy · 11-14 22:13 UTC                                 
+   #▲ Method Host             Path          Status  Size │─ Request · 108 B ────────────────────────── brief  raw  hex ─
+▸   1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 POST /login?next=/account HTTP/1.1                        
+    2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │  3 User-Agent: hexe-test                                     
+ *  4 GET    www.example.com  /search?q=hexe   200  1148 │  4 Cookie: session=abc123                                    
+    5 POST   www.example.com  /                200  1185 │  5                                                           
+    6 GET    api.example.com  /login?next=/ac… 302  1222 │  6                                                           
+    7 GET    www.example.com  /api/v1/users/42 ERR       │                                                              
+    8 GET    www.example.com  /static/app.js   500  1296 │                                                              
+    9 POST   api.example.com  /search?q=hexe   200  1333 │                                                              
+   10 GET    www.example.com  /                200  1370 │                                                              
+   11 GET    www.example.com  /login?next=/ac… 302  1407 │                                                              
+   12 GET    api.example.com  /api/v1/users/42 404  1444 │                                                              
+   13 POST   www.example.com  /static/app.js   500  1481 │                                                              
+   14 GET    www.example.com  /search?q=hexe   200  1518 │                                                              
+   15 GET    api.example.com  /                200  1555 │                                                              
+   16 GET    www.example.com  /login?next=/ac… 302  1592 │                                                              
+   17 POST   www.example.com  /api/v1/users/42 404  1629 │                                                              
+   18 GET    api.example.com  /static/app.js   500  1666 │─ Response ! · Showing first 256 KiB ────── raw  hex  render ─
+   19 GET    www.example.com  /search?q=hexe   200  1703 │  1 HTTP/1.1 200 OK                                          █
+   20 GET    www.example.com  /                200  1740 │  2 Content-Type: text/plain                                 │
+                                                         │  3 Content-Length: 5242880                                  │
+                                                         │  4                                                          │
+                                                         │  5 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+                                                         │    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa│
+ 1/20 │ Intercept off    Enter open · ^R recast · M-I ritual · F9 points · . pivot · ^G go to · ^P palette · Space menu

@@ -214,17 +214,27 @@ fn sets_request(a: &str) -> bool {
 /// element): the index of the one `-u` whose value is `{origin}/…` with
 /// no other placeholder or brace after it, and that path. `None` when
 /// the command has no such pair, has two `-u`s, or already reads a
-/// request file.
+/// request file. `{origin}{path}…` (playtest F3) reads as the default
+/// path, `/`: [`slot_at`] with the run's.
 pub fn slot(args: &[String]) -> Option<(usize, String)> {
+    slot_at(args, "/")
+}
+
+/// [`slot`] of a run whose `{path}` is `path` (F3).
+pub fn slot_at(args: &[String], path: &str) -> Option<(usize, String)> {
     if args.iter().any(|a| sets_request(a)) || args.iter().filter(|a| sets_u(a)).count() != 1 {
         return None;
     }
     let i = args.iter().position(|a| is_u(a))?;
     let rest = args.get(i + 1)?.strip_prefix("{origin}")?;
-    if rest.contains(['{', '}']) || !valid_path(rest) {
+    let rest = match rest.strip_prefix("{path}") {
+        Some(after) => format!("{path}{after}"),
+        None => rest.to_owned(),
+    };
+    if rest.contains(['{', '}']) || !valid_path(&rest) {
         return None;
     }
-    Some((i, rest.to_owned()))
+    Some((i, rest))
 }
 
 /// A request target hexe writes into a request file: starts with `/`,

@@ -1,10 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1427
+assertion_line: 1430
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Signals ▾ oracle ▾  │ Interactions 4  Payloads 2                               
+ Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]  
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 dns http smtp  payload:…a5g00001  clear                                         

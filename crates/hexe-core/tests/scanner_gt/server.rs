@@ -242,6 +242,7 @@ impl OastSide {
                         payload_id: p.id().clone(),
                         custom_data: None,
                         server: Some(Self::location()),
+                        provider: None,
                     });
                 }
             }
@@ -265,6 +266,7 @@ impl OastSide {
                     payload_id: p.id().clone(),
                     custom_data: None,
                     server: Some(Self::location()),
+                    provider: None,
                 });
             }
             OastMode::Outage => {
@@ -300,6 +302,7 @@ impl OastSide {
                     payload_id: p.id().clone(),
                     custom_data: None,
                     server: Some(Self::location()),
+                    provider: None,
                 });
             }
         }

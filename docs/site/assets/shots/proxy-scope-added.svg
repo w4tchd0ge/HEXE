@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="proxy-scope-added">
+<title>proxy-scope-added</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM45 19h90v19h-90zM198 19h882v19h-882zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M135 19h63v19h-63zM9 133h1071v19h-1071z"/>
+<path fill="#ff8c42" d="M0 19h45v19h-45z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1z"/>
+<path fill="#8f96a3" d="M477 7.125h9v11.875h-9zM315 16.625h162v2.375h-162zM486 16.625h9v2.375h-9zM67 665h1v19h-1z"/>
+<path fill="#ff8c42" d="M0 46h9v3h-9zM306 46h9v3h-9zM1071 46h9v3h-9z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">234</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:56</text>
+<text x="9" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Map</text>
+<text x="45" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="63" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">surface</text>
+<text x="144" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">scope</text>
+<text x="207" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">creds</text>
+<text x="1008" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">2</text>
+<text x="1026" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">rules</text>
+<text x="18" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="36" y="52" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">Scope</text>
+<text x="90" y="52" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 2 include · 0 exclude</text>
+<text x="324" y="52" textLength="738" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Saved to /tmp/.tmpp8jJhj/home/.local/state/hexe/temporary/20261213-175613-e09dd4d…</text>
+<text x="9" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">+ Include</text>
+<text x="108" y="71" textLength="81" lengthAdjust="spacingAndGlyphs" font-weight="bold">+ Exclude</text>
+<text x="207" y="71" textLength="36" lengthAdjust="spacingAndGlyphs" font-weight="bold">Edit</text>
+<text x="261" y="71" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">Remove</text>
+<text x="333" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">Import…</text>
+<text x="414" y="71" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">Export…</text>
+<text x="9" y="109" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">Include (2)</text>
+<text x="27" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c">[x]</text>
+<text x="63" y="128" textLength="216" lengthAdjust="spacingAndGlyphs">http 127.0.0.1 port 9000</text>
+<text x="9" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="27" y="147" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c">[x]</text>
+<text x="63" y="147" textLength="126" lengthAdjust="spacingAndGlyphs">*.shop.example</text>
+<text x="9" y="185" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">Exclude (0)</text>
+<text x="9" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">Scope</text>
+<text x="81" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="270" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">a</text>
+<text x="288" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">include</text>
+<text x="360" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="378" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">e</text>
+<text x="396" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">exclude</text>
+<text x="468" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="486" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="540" y="679" textLength="54" lengthAdjust="spacingAndGlyphs">toggle</text>
+<text x="603" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="621" y="679" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">Del</text>
+<text x="657" y="679" textLength="54" lengthAdjust="spacingAndGlyphs">remove</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">M-;</text>
+<text x="1017" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

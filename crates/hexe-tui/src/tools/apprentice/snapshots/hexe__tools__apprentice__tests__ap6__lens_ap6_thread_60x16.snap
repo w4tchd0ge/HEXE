@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
-assertion_line: 270
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -9,13 +8,13 @@ expression: app.screen()
  temporary project · handoffs are not kept                  
  threads main   #1 cart API ↻   #2 jwt •                    
                                                             
- > and the JWT?                                             
- about  request:23                                          
- query_history · ok                                         
- model says · qwen                                          
-   It is HS256; the key is not known yet.                   
- wrote MEMORY.md +120 B                                     
-                                                            
- client · memory_write ok                                   
- Memory MEMORY.md · proposed                                
+ > and the JWT?                                            │
+ about  request:23                                         │
+ query_history · ok                                        │
+ model says · qwen                                         │
+   It is HS256; the key is not known yet.                  █
+ wrote MEMORY.md +120 B                                    █
+                                                           █
+ client · memory_write ok                                  █
+ Memory MEMORY.md · proposed                               █
  T1 │ Intercept off      Enter open · Sh-F9 halt · ^G go to

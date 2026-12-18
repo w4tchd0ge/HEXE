@@ -129,7 +129,22 @@ pub fn discard(project: Project, data_dir: &Path) -> Result<(), ProjectError> {
         return Err(not_temporary(&dir));
     }
     let Project { lock, .. } = project;
+    forget_trust(data_dir, &dir);
     remove_locked(&dir, lock)
+}
+
+/// Drops the "don't ask again" entries of the project in `dir`, which is
+/// about to be deleted: a project later put at the same path (even with
+/// the same id) must not inherit them (playtest PT-L3.0). Best effort: a
+/// failure is logged, and the folder identity check still refuses them.
+fn forget_trust(data_dir: &Path, dir: &Path) {
+    let Ok(canonical) = fs::canonicalize(dir) else {
+        return;
+    };
+    let store = crate::actions::TrustStore::in_data_dir(data_dir);
+    if let Err(e) = store.forget(&canonical) {
+        tracing::warn!(dir = %dir.display(), error = %e, "trust entries of a deleted project kept");
+    }
 }
 
 /// Deletes `dir` while `lock` (its lock) is held where the platform allows
@@ -198,7 +213,7 @@ pub fn sweep_keeping(data_dir: &Path, keep: &[&Path], now: SystemTime) -> SweepR
             report.kept.push((path, "named on the command line".into()));
             continue;
         }
-        match sweep_one(&path, now) {
+        match sweep_one(data_dir, &path, now) {
             Ok(true) => report.removed.push(path),
             Ok(false) => {}
             Err(why) => report.kept.push((path, why)),
@@ -209,7 +224,7 @@ pub fn sweep_keeping(data_dir: &Path, keep: &[&Path], now: SystemTime) -> SweepR
 
 /// Sweeps one entry of the temporary root: `Ok(true)` deleted, `Err(why)`
 /// kept.
-fn sweep_one(path: &Path, now: SystemTime) -> Result<bool, String> {
+fn sweep_one(data_dir: &Path, path: &Path, now: SystemTime) -> Result<bool, String> {
     let meta = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
     if !meta.is_dir() {
         // A stray file or a symlink (never followed): only the entry goes.
@@ -238,6 +253,7 @@ fn sweep_one(path: &Path, now: SystemTime) -> Result<bool, String> {
     if !holds_only_hexe_files(path)? {
         return Err("holds files that are not hexe's".into());
     }
+    forget_trust(data_dir, path);
     remove_locked(path, lock).map_err(|e| e.to_string())?;
     Ok(true)
 }
@@ -439,6 +455,51 @@ mod tests {
         );
         assert_eq!(report.removed, [ordinary_dir], "{report:?}");
         assert!(back_dir.exists());
+        Ok(())
+    }
+
+    /// PT-L3.0 QA: when hexe deletes a project, its "don't ask again"
+    /// entries go with it, so a project put at the same path with the same
+    /// id later asks again (even where the folder identity would repeat).
+    #[test]
+    fn deleting_a_project_forgets_its_trusted_actions() -> R {
+        use crate::actions::{ActionClass, ProjectKey, TrustStore, TrustedActions};
+        let data = tempfile::tempdir()?;
+        let store = TrustStore::in_data_dir(data.path());
+        let mut set = TrustedActions::new();
+        assert!(set.trust("http.ffuf", "k1", ActionClass::Active));
+        let trust = |p: &Project| -> R {
+            store.save(&ProjectKey::for_dir(p.dir())?, &set)?;
+            Ok(())
+        };
+
+        // discard (a normal exit).
+        let p = create(data.path())?;
+        let dir = p.dir().path().to_path_buf();
+        let manifest = fs::read(p.dir().manifest())?;
+        trust(&p)?;
+        discard(p, data.path())?;
+        assert!(!fs::read_to_string(store.path())?.contains("http.ffuf"));
+        // Made again in the same place with the same id: it asks.
+        fs::create_dir(&dir)?;
+        fs::write(ProjectDir::new(&dir).manifest(), &manifest)?;
+        let again = ProjectKey::for_dir(&ProjectDir::new(&dir))?;
+        assert!(store.load(&again).trusted.is_empty());
+        fs::remove_dir_all(&dir)?;
+
+        // sweep (a crash leftover), another project's entry kept.
+        let other = create(data.path())?;
+        trust(&other)?;
+        let left = create(data.path())?;
+        trust(&left)?;
+        let left_dir = left.dir().path().to_path_buf();
+        drop(left);
+        let report = sweep_keeping(data.path(), &[other.dir().path()], later());
+        assert_eq!(report.removed, [left_dir], "{report:?}");
+        let text = fs::read_to_string(store.path())?;
+        assert_eq!(text.matches("http.ffuf").count(), 1, "{text}");
+        let other_key = ProjectKey::for_dir(other.dir())?;
+        assert!(store.load(&other_key).trusted.is_trusted("http.ffuf", "k1"));
         Ok(())
     }
 

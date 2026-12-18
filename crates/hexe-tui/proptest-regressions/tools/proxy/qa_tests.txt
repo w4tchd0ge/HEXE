@@ -8,3 +8,5 @@ cc 0a9e45ba80585b4b7405dabe4d2dc9128142705eb08f3ae636ae7d79340ffb7f # shrinks to
 cc a925ea99e9d912a67f9578ab014a6d05451f6651a1d5fe4b5a7c5bfd0a59e57d # shrinks to initial = 0, ops = [Insert(2), Nav(ToggleDir), Settle, Nav(End), Settle, Delete(289, 1), Insert(200), Tick]
 cc 6892ba69c2334fb97bedc04dffdda51f6bd5f61f293536debdac37082100fc12 # shrinks to initial = 0, ops = [Nav(ToggleDir), Insert(1), Settle, Nav(Up), Insert(25), Settle, Resize(3), Settle]
 cc 089e6dfe7e3d747fb875d225375db8efb6bba0a25811332015e1fac59ad25d34 # shrinks to initial = 0, ops = [Insert(1), Insert(2), Settle, Nav(Click(2)), Insert(199), Nav(ToggleDir), Answer(0), Deliver, Insert(1), Answer(2576)]
+cc a91a3917df521c9f82d3565ddd34ab70d6eb79086ce41f82b956719442166a32 # shrinks to initial = 0, ops = [Insert(1), Settle, Insert(1)]
+cc 180059d68554f94495459424b160c2cdbef064240b58544bd252355369025ff3 # shrinks to initial = 1, ops = [Insert(1), Tick]

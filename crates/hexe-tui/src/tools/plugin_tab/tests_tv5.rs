@@ -43,15 +43,10 @@ async fn wait_until(app: &mut App, rig: &mut RealEngine, what: &str, ready: impl
 }
 
 /// An app on the Extensions tab of a fresh engine with nothing loaded.
-async fn started(lens: bool) -> (RealEngine, App) {
+async fn started() -> (RealEngine, App) {
     let rig = RealEngine::start().await;
     let mut app = App::sized(160, 40);
-    if lens {
-        app.lens();
-    } else {
-        // ST0.b: classic-only, delete with the classic shell (the classic half).
-        app.classic();
-    }
+    app.lens();
     app.attach(&rig);
     app.act(Action::SelectTab(ToolId::Extensions.tab()));
     (rig, app)
@@ -75,169 +70,165 @@ fn selected_plugin(app: &App) -> Option<String> {
 
 #[tokio::test]
 async fn extensions_loads_disables_enables_reloads_and_unloads_by_key_and_mouse() {
-    for lens in [false, true] {
-        let (mut rig, mut app) = started(lens).await;
-        assert_eq!(app.state.tools.plugin_tabs(), 0);
+    let (mut rig, mut app) = started().await;
+    assert_eq!(app.state.tools.plugin_tabs(), 0);
 
-        // Load (`l`): the tab appears, in this session.
-        app.keys("l");
-        wait_until(&mut app, &mut rig, "the demo tab", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
-        let first = demo_tab(&app).unwrap();
-        assert_eq!(app.active(), ToolId::Extensions, "no focus is stolen");
-        assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
+    // Load (`l`): the tab appears, in this session.
+    app.keys("l");
+    wait_until(&mut app, &mut rig, "the demo tab", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
+    let first = demo_tab(&app).unwrap();
+    assert_eq!(app.active(), ToolId::Extensions, "no focus is stolen");
+    assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
 
-        // Disable (`d`): the tab goes; the user was elsewhere, so no toast
-        // about a closed tab.
-        let toasts = app.toasts_shown();
-        app.keys("d");
-        wait_until(&mut app, &mut rig, "the tab gone", |a| {
-            demo_tab(a).is_none()
-        })
-        .await;
-        wait_until(&mut app, &mut rig, "the DISABLED row", |a| {
-            a.screen().contains("DISABLED")
-        })
-        .await;
-        assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
+    // Disable (`d`): the tab goes; the user was elsewhere, so no toast
+    // about a closed tab.
+    let toasts = app.toasts_shown();
+    app.keys("d");
+    wait_until(&mut app, &mut rig, "the tab gone", |a| {
+        demo_tab(a).is_none()
+    })
+    .await;
+    wait_until(&mut app, &mut rig, "the DISABLED row", |a| {
+        a.screen().contains("DISABLED")
+    })
+    .await;
+    assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
 
-        // Enable (`e`): it is back, as a new tab (a slot is never reused).
-        app.keys("e");
-        wait_until(&mut app, &mut rig, "the tab back", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
-        let second = demo_tab(&app).unwrap();
-        assert_ne!(first, second);
-        assert!(app.state.tools.get(first).is_none());
+    // Enable (`e`): it is back, as a new tab (a slot is never reused).
+    app.keys("e");
+    wait_until(&mut app, &mut rig, "the tab back", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
+    let second = demo_tab(&app).unwrap();
+    assert_ne!(first, second);
+    assert!(app.state.tools.get(first).is_none());
 
-        // Reload (`r`): the view registers again, so the tab is made anew
-        // under the same key.
-        app.keys("r");
-        wait_until(&mut app, &mut rig, "a new tab after the reload", |a| {
-            demo_tab(a).is_some_and(|id| id != second)
-        })
-        .await;
-        assert!(app.state.tools.get(second).is_none());
+    // Reload (`r`): the view registers again, so the tab is made anew
+    // under the same key.
+    app.keys("r");
+    wait_until(&mut app, &mut rig, "a new tab after the reload", |a| {
+        demo_tab(a).is_some_and(|id| id != second)
+    })
+    .await;
+    assert!(app.state.tools.get(second).is_none());
 
-        // Unload, by mouse: the row's context menu.
-        let (x, y) = app.find_text("Demo");
-        app.right_click(x, y);
-        let (mx, my) = app.find_text("Unload plugin");
-        app.click(mx, my);
-        wait_until(&mut app, &mut rig, "the tab gone for good", |a| {
-            demo_tab(a).is_none()
-        })
-        .await;
-        wait_until(&mut app, &mut rig, "the row gone", |a| {
-            selected_plugin(a).as_deref() != Some(DEMO)
-        })
-        .await;
-        assert_eq!(app.active(), ToolId::Extensions);
-        assert!(!app.screen().contains("not available yet"));
+    // Unload, by mouse: the row's context menu.
+    let (x, y) = app.find_text("Demo");
+    app.right_click(x, y);
+    let (mx, my) = app.find_text("Unload plugin");
+    app.click(mx, my);
+    wait_until(&mut app, &mut rig, "the tab gone for good", |a| {
+        demo_tab(a).is_none()
+    })
+    .await;
+    wait_until(&mut app, &mut rig, "the row gone", |a| {
+        selected_plugin(a).as_deref() != Some(DEMO)
+    })
+    .await;
+    assert_eq!(app.active(), ToolId::Extensions);
+    assert!(!app.screen().contains("not available yet"));
 
-        // Load again, by mouse: the row menu's first entry.
-        let (x, y) = app.find_text("Demo (Rhai)");
-        app.right_click(x, y);
-        let (mx, my) = app.find_text("Load plugins");
-        app.click(mx, my);
-        wait_until(&mut app, &mut rig, "the tab once more", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
-        rig.shutdown(Duration::from_secs(5)).await;
-    }
+    // Load again, by mouse: the row menu's first entry.
+    let (x, y) = app.find_text("Demo (Rhai)");
+    app.right_click(x, y);
+    let (mx, my) = app.find_text("Load plugins");
+    app.click(mx, my);
+    wait_until(&mut app, &mut rig, "the tab once more", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
+    rig.shutdown(Duration::from_secs(5)).await;
 }
 
 #[tokio::test]
 async fn the_palette_on_a_plugin_tab_acts_on_the_plugin_that_owns_it() {
-    for lens in [false, true] {
-        let (mut rig, mut app) = started(lens).await;
-        // Load from the palette (QA-2541: every row answered `not
-        // available yet` outside Extensions).
-        app.act(Action::SelectTab(ToolId::Proxy.tab()));
-        palette(&mut app, "Load plugins");
-        assert_eq!(app.active(), ToolId::Proxy, "loading moves nobody");
-        wait_until(&mut app, &mut rig, "the demo tab", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
-        // Extensions has another plugin selected: the commands below must
-        // not land on it.
-        app.act(Action::SelectTab(ToolId::Extensions.tab()));
-        app.keys("down");
-        assert_eq!(selected_plugin(&app).as_deref(), Some("hexe.demo.rhai"));
+    let (mut rig, mut app) = started().await;
+    // Load from the palette (QA-2541: every row answered `not
+    // available yet` outside Extensions).
+    app.act(Action::SelectTab(ToolId::Proxy.tab()));
+    palette(&mut app, "Load plugins");
+    assert_eq!(app.active(), ToolId::Proxy, "loading moves nobody");
+    wait_until(&mut app, &mut rig, "the demo tab", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
+    // Extensions has another plugin selected: the commands below must
+    // not land on it.
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
+    app.keys("down");
+    assert_eq!(selected_plugin(&app).as_deref(), Some("hexe.demo.rhai"));
 
-        // Disable, from the demo's own tab.
-        let tab = demo_tab(&app).unwrap();
-        app.act(Action::SelectTab(tab));
-        assert_eq!(app.active_tab(), tab);
-        palette(&mut app, "Disable plugin");
-        wait_until(&mut app, &mut rig, "the tab closed", |a| {
-            demo_tab(a).is_none()
-        })
-        .await;
-        // The active tab went: Extensions has the focus, on that plugin's
-        // row, and a toast says what happened.
-        assert_eq!(app.active(), ToolId::Extensions);
-        assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
-        assert_eq!(app.toast(), "◇ hexe.demo: disabled · its tab closed");
-        wait_until(&mut app, &mut rig, "the rows", |a| {
-            a.screen().contains("DISABLED")
-        })
-        .await;
-        // The other plugin was not touched.
-        let screen = app.screen();
-        assert!(screen.contains("○ DISABLED Demo  "), "{screen}");
-        assert!(screen.contains("● ENABLED  Demo (Rhai)"), "{screen}");
+    // Disable, from the demo's own tab.
+    let tab = demo_tab(&app).unwrap();
+    app.act(Action::SelectTab(tab));
+    assert_eq!(app.active_tab(), tab);
+    palette(&mut app, "Disable plugin");
+    wait_until(&mut app, &mut rig, "the tab closed", |a| {
+        demo_tab(a).is_none()
+    })
+    .await;
+    // The active tab went: Extensions has the focus, on that plugin's
+    // row, and a toast says what happened.
+    assert_eq!(app.active(), ToolId::Extensions);
+    assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
+    assert_eq!(app.toast(), "◇ hexe.demo: disabled · its tab closed");
+    wait_until(&mut app, &mut rig, "the rows", |a| {
+        a.screen().contains("DISABLED")
+    })
+    .await;
+    // The other plugin was not touched.
+    let screen = app.screen();
+    assert!(screen.contains("○ DISABLED Demo  "), "{screen}");
+    assert!(screen.contains("● ENABLED  Demo (Rhai)"), "{screen}");
 
-        // Enable it again from the palette: Extensions is where the row
-        // is, and it is selected.
-        palette(&mut app, "Enable plugin");
-        wait_until(&mut app, &mut rig, "the tab back", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
+    // Enable it again from the palette: Extensions is where the row
+    // is, and it is selected.
+    palette(&mut app, "Enable plugin");
+    wait_until(&mut app, &mut rig, "the tab back", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
 
-        // Reload, from the tab: a new tab under the same key keeps the
-        // focus, and nothing says `closed`.
-        let tab = demo_tab(&app).unwrap();
-        app.act(Action::SelectTab(tab));
-        let toasts = app.toasts_shown();
-        palette(&mut app, "Reload plugin");
-        wait_until(&mut app, &mut rig, "the reloaded tab", |a| {
-            demo_tab(a).is_some_and(|id| id != tab)
-        })
-        .await;
-        let again = demo_tab(&app).unwrap();
-        assert_eq!(app.active_tab(), again, "focus follows the tab");
-        assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
-        // `Reload this plugin` (the error pane's action) does the same.
-        palette(&mut app, "Reload this plugin");
-        assert_eq!(app.toast(), "◇ hexe.demo: reloading…");
-        wait_until(&mut app, &mut rig, "the tab reloaded again", |a| {
-            demo_tab(a).is_some_and(|id| id != again)
-        })
-        .await;
-        assert_eq!(Some(app.active_tab()), demo_tab(&app));
+    // Reload, from the tab: a new tab under the same key keeps the
+    // focus, and nothing says `closed`.
+    let tab = demo_tab(&app).unwrap();
+    app.act(Action::SelectTab(tab));
+    let toasts = app.toasts_shown();
+    palette(&mut app, "Reload plugin");
+    wait_until(&mut app, &mut rig, "the reloaded tab", |a| {
+        demo_tab(a).is_some_and(|id| id != tab)
+    })
+    .await;
+    let again = demo_tab(&app).unwrap();
+    assert_eq!(app.active_tab(), again, "focus follows the tab");
+    assert_eq!(app.toasts_shown(), toasts, "{}", app.toast());
+    // `Reload this plugin` (the error pane's action) does the same.
+    palette(&mut app, "Reload this plugin");
+    assert_eq!(app.toast(), "◇ hexe.demo: reloading…");
+    wait_until(&mut app, &mut rig, "the tab reloaded again", |a| {
+        demo_tab(a).is_some_and(|id| id != again)
+    })
+    .await;
+    assert_eq!(Some(app.active_tab()), demo_tab(&app));
 
-        // Unload, from the tab.
-        palette(&mut app, "Unload plugin");
-        wait_until(&mut app, &mut rig, "the tab unloaded", |a| {
-            demo_tab(a).is_none()
-        })
-        .await;
-        assert_eq!(app.active(), ToolId::Extensions);
-        assert_eq!(app.toast(), "◇ hexe.demo: unloaded · its tab closed");
-        wait_until(&mut app, &mut rig, "the row gone", |a| {
-            !a.screen().contains("hexe.demo ") && selected_plugin(a).as_deref() != Some(DEMO)
-        })
-        .await;
-        assert!(!app.screen().contains("not available yet"));
-        rig.shutdown(Duration::from_secs(5)).await;
-    }
+    // Unload, from the tab.
+    palette(&mut app, "Unload plugin");
+    wait_until(&mut app, &mut rig, "the tab unloaded", |a| {
+        demo_tab(a).is_none()
+    })
+    .await;
+    assert_eq!(app.active(), ToolId::Extensions);
+    assert_eq!(app.toast(), "◇ hexe.demo: unloaded · its tab closed");
+    wait_until(&mut app, &mut rig, "the row gone", |a| {
+        !a.screen().contains("hexe.demo ") && selected_plugin(a).as_deref() != Some(DEMO)
+    })
+    .await;
+    assert!(!app.screen().contains("not available yet"));
+    rig.shutdown(Duration::from_secs(5)).await;
 }
 
 /// QA-2585: from a built-in tab other than Extensions a lifecycle row
@@ -246,7 +237,7 @@ async fn the_palette_on_a_plugin_tab_acts_on_the_plugin_that_owns_it() {
 /// on the row that is selected, and on that one only.
 #[tokio::test]
 async fn elsewhere_the_lifecycle_rows_go_to_extensions_and_wait_for_a_pick() {
-    let (mut rig, mut app) = started(false).await;
+    let (mut rig, mut app) = started().await;
     app.keys("l");
     wait_until(&mut app, &mut rig, "the demo tab", |a| {
         demo_tab(a).is_some()
@@ -397,98 +388,94 @@ impl ViewProvider for HeldView {
 /// here depends on how fast the machine is (QA-2584).
 #[tokio::test]
 async fn the_waiting_state_shows_while_a_plugin_is_silent_and_ends_when_it_answers() {
-    for lens in [false, true] {
-        let (mut rig, mut app) = started(lens).await;
-        let gate = new_gate();
-        rig.engine
-            .handle()
-            .plugins()
-            .load_plugin(Arc::new(Held { gate: gate.clone() }));
-        let key = TabKey::plugin(HELD, "v").unwrap();
-        wait_until(&mut app, &mut rig, "the held plugin's tab", |a| {
-            a.state.tools.by_key(&key).is_some()
-        })
-        .await;
-        let tab = app.state.tools.by_key(&key).unwrap();
-        app.act(Action::SelectTab(tab));
-        app.wait_for_screen(&mut rig, "[ Hold ]").await;
-        app.wait_for_screen(&mut rig, "last: nothing yet").await;
+    let (mut rig, mut app) = started().await;
+    let gate = new_gate();
+    rig.engine
+        .handle()
+        .plugins()
+        .load_plugin(Arc::new(Held { gate: gate.clone() }));
+    let key = TabKey::plugin(HELD, "v").unwrap();
+    wait_until(&mut app, &mut rig, "the held plugin's tab", |a| {
+        a.state.tools.by_key(&key).is_some()
+    })
+    .await;
+    let tab = app.state.tools.by_key(&key).unwrap();
+    app.act(Action::SelectTab(tab));
+    app.wait_for_screen(&mut rig, "[ Hold ]").await;
+    app.wait_for_screen(&mut rig, "last: nothing yet").await;
 
-        // The plugin is in the call and stays there.
-        let (x, y) = app.find_text("[ Hold ]");
-        app.click(x + 2, y);
-        entered(&gate);
-        // Waiting: the last model stays, the strip says who is silent.
-        // (Shown once the plugin has been silent for 2 s; it stays
-        // silent until the gate opens, however long this takes.)
-        app.wait_for_screen(&mut rig, "waiting for test.held").await;
-        let screen = app.screen();
-        assert!(screen.contains("stale"), "{screen}");
-        assert!(screen.contains("last: nothing yet"), "{screen}");
-        // It ends when the plugin answers.
-        open(&gate);
-        app.wait_for_screen(&mut rig, "last: answered late").await;
-        wait_until(&mut app, &mut rig, "the notice gone", |a| {
-            !a.screen().contains("waiting for")
-        })
-        .await;
-        assert!(!app.screen().contains("stale"), "{}", app.screen());
-        rig.shutdown(Duration::from_secs(5)).await;
-    }
+    // The plugin is in the call and stays there.
+    let (x, y) = app.find_text("[ Hold ]");
+    app.click(x + 2, y);
+    entered(&gate);
+    // Waiting: the last model stays, the strip says who is silent.
+    // (Shown once the plugin has been silent for 2 s; it stays
+    // silent until the gate opens, however long this takes.)
+    app.wait_for_screen(&mut rig, "waiting for test.held").await;
+    let screen = app.screen();
+    assert!(screen.contains("stale"), "{screen}");
+    assert!(screen.contains("last: nothing yet"), "{screen}");
+    // It ends when the plugin answers.
+    open(&gate);
+    app.wait_for_screen(&mut rig, "last: answered late").await;
+    wait_until(&mut app, &mut rig, "the notice gone", |a| {
+        !a.screen().contains("waiting for")
+    })
+    .await;
+    assert!(!app.screen().contains("stale"), "{}", app.screen());
+    rig.shutdown(Duration::from_secs(5)).await;
 }
 
 #[tokio::test]
 async fn the_error_pane_reloads_the_plugin_that_failed() {
     use plugin::faulty::{faulty_demo_plugin_with, FAULTY_ID, FAULTY_VIEW_ID};
-    for lens in [false, true] {
-        let (mut rig, mut app) = started(lens).await;
-        // The misbehaving demo; its stalls are not run here.
-        rig.engine
-            .handle()
-            .plugins()
-            .load_plugin(faulty_demo_plugin_with(
-                Duration::from_millis(1),
-                Duration::from_millis(1),
-            ));
-        let key = TabKey::plugin(FAULTY_ID, FAULTY_VIEW_ID).unwrap();
-        wait_until(&mut app, &mut rig, "the faulty demo's tab", |a| {
-            a.state.tools.by_key(&key).is_some()
-        })
-        .await;
-        let tab = app.state.tools.by_key(&key).unwrap();
-        app.act(Action::SelectTab(tab));
-        app.wait_for_screen(&mut rig, "[ Fail now ]").await;
-        // It says what it is (UX review TV5 #4).
-        let screen = app.screen();
-        assert!(screen.contains("Fault states · test aid"), "{screen}");
-        assert!(
-            screen.contains("Test aid · panics and stalls on purpose"),
-            "{screen}"
-        );
+    let (mut rig, mut app) = started().await;
+    // The misbehaving demo; its stalls are not run here.
+    rig.engine
+        .handle()
+        .plugins()
+        .load_plugin(faulty_demo_plugin_with(
+            Duration::from_millis(1),
+            Duration::from_millis(1),
+        ));
+    let key = TabKey::plugin(FAULTY_ID, FAULTY_VIEW_ID).unwrap();
+    wait_until(&mut app, &mut rig, "the faulty demo's tab", |a| {
+        a.state.tools.by_key(&key).is_some()
+    })
+    .await;
+    let tab = app.state.tools.by_key(&key).unwrap();
+    app.act(Action::SelectTab(tab));
+    app.wait_for_screen(&mut rig, "[ Fail now ]").await;
+    // It says what it is (UX review TV5 #4).
+    let screen = app.screen();
+    assert!(screen.contains("Fault states · test aid"), "{screen}");
+    assert!(
+        screen.contains("Test aid · panics and stalls on purpose"),
+        "{screen}"
+    );
 
-        // The error pane: the plugin panics on request.
-        let (x, y) = app.find_text("[ Fail now ]");
-        app.click(x + 2, y);
-        app.wait_for_screen(&mut rig, "hexe.demo.faulty failed")
-            .await;
-        let screen = app.screen();
-        assert!(screen.contains("demo fault: Fail now was run"), "{screen}");
-        assert!(screen.contains("[ Reload plugin ]"), "{screen}");
-        assert_eq!(app.active_tab(), tab, "the tab stays to show why");
-
-        // Its button reloads the owning plugin; the tab comes back with
-        // its view, and keeps the focus.
-        let (x, y) = app.find_text("[ Reload plugin ]");
-        app.click(x + 2, y);
-        wait_until(&mut app, &mut rig, "the reloaded tab", |a| {
-            a.state.tools.by_key(&key).is_some_and(|id| id != tab)
-        })
+    // The error pane: the plugin panics on request.
+    let (x, y) = app.find_text("[ Fail now ]");
+    app.click(x + 2, y);
+    app.wait_for_screen(&mut rig, "hexe.demo.faulty failed")
         .await;
-        app.wait_for_screen(&mut rig, "[ Fail now ]").await;
-        assert_eq!(Some(app.active_tab()), app.state.tools.by_key(&key));
-        assert!(!app.screen().contains("failed"), "{}", app.screen());
-        rig.shutdown(Duration::from_secs(5)).await;
-    }
+    let screen = app.screen();
+    assert!(screen.contains("demo fault: Fail now was run"), "{screen}");
+    assert!(screen.contains("[ Reload plugin ]"), "{screen}");
+    assert_eq!(app.active_tab(), tab, "the tab stays to show why");
+
+    // Its button reloads the owning plugin; the tab comes back with
+    // its view, and keeps the focus.
+    let (x, y) = app.find_text("[ Reload plugin ]");
+    app.click(x + 2, y);
+    wait_until(&mut app, &mut rig, "the reloaded tab", |a| {
+        a.state.tools.by_key(&key).is_some_and(|id| id != tab)
+    })
+    .await;
+    app.wait_for_screen(&mut rig, "[ Fail now ]").await;
+    assert_eq!(Some(app.active_tab()), app.state.tools.by_key(&key));
+    assert!(!app.screen().contains("failed"), "{}", app.screen());
+    rig.shutdown(Duration::from_secs(5)).await;
 }
 
 /// A plugin whose `register` waits until the test lets it go.
@@ -515,7 +502,7 @@ impl Plugin for Stuck {
 
 #[tokio::test]
 async fn a_plugin_stuck_in_register_reads_loading_and_hangs_nothing() {
-    let (mut rig, mut app) = started(false).await;
+    let (mut rig, mut app) = started().await;
     app.keys("l");
     wait_until(&mut app, &mut rig, "the demo tab", |a| {
         demo_tab(a).is_some()
@@ -638,111 +625,109 @@ fn state_of(app: &App, id: &str) -> Option<&'static str> {
 #[tokio::test]
 async fn the_selection_stays_on_its_plugin_through_reload_unload_and_load() {
     const RHAI: &str = "hexe.demo.rhai";
-    for lens in [false, true] {
-        let (mut rig, mut app) = started(lens).await;
-        // One plugin first, so the demo (whose tab shows each step has
-        // happened) is the middle row: [held, demo, rhai, rhai http].
-        rig.engine
-            .handle()
-            .plugins()
-            .load_plugin(Arc::new(Held { gate: new_gate() }));
-        wait_until(&mut app, &mut rig, "the first plugin's row", |a| {
-            state_of(a, HELD) == Some("ENABLED")
-        })
-        .await;
-        app.keys("l");
-        wait_until(&mut app, &mut rig, "the demo tab", |a| {
-            demo_tab(a).is_some()
-        })
-        .await;
-        wait_until(&mut app, &mut rig, "four enabled rows", |a| {
-            let rows = listed(a);
-            rows.len() == 4 && rows.iter().all(|(_, s)| *s == "ENABLED")
-        })
-        .await;
-        let order = ids(&app);
-        assert_eq!(order[..3], [HELD, DEMO, RHAI]);
-        assert_eq!(selected_plugin(&app).as_deref(), Some(HELD));
-        app.keys("down");
-        assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
+    let (mut rig, mut app) = started().await;
+    // One plugin first, so the demo (whose tab shows each step has
+    // happened) is the middle row: [held, demo, rhai, rhai http].
+    rig.engine
+        .handle()
+        .plugins()
+        .load_plugin(Arc::new(Held { gate: new_gate() }));
+    wait_until(&mut app, &mut rig, "the first plugin's row", |a| {
+        state_of(a, HELD) == Some("ENABLED")
+    })
+    .await;
+    app.keys("l");
+    wait_until(&mut app, &mut rig, "the demo tab", |a| {
+        demo_tab(a).is_some()
+    })
+    .await;
+    wait_until(&mut app, &mut rig, "four enabled rows", |a| {
+        let rows = listed(a);
+        rows.len() == 4 && rows.iter().all(|(_, s)| *s == "ENABLED")
+    })
+    .await;
+    let order = ids(&app);
+    assert_eq!(order[..3], [HELD, DEMO, RHAI]);
+    assert_eq!(selected_plugin(&app).as_deref(), Some(HELD));
+    app.keys("down");
+    assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
 
-        // Reload: the same row, still selected.
-        let first = demo_tab(&app).unwrap();
-        app.keys("r");
-        wait_until(&mut app, &mut rig, "a new tab after the reload", |a| {
-            demo_tab(a).is_some_and(|id| id != first) && state_of(a, DEMO) == Some("ENABLED")
-        })
-        .await;
-        assert_eq!(ids(&app), order, "a reloaded plugin keeps its place");
-        assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
-        // The next key acts on it, and on nothing else.
-        app.keys("d");
-        wait_until(&mut app, &mut rig, "the demo disabled", |a| {
-            demo_tab(a).is_none() && state_of(a, DEMO) == Some("DISABLED")
-        })
-        .await;
-        let off: Vec<String> = listed(&app)
-            .into_iter()
-            .filter(|(_, s)| *s != "ENABLED")
-            .map(|(id, _)| id)
-            .collect();
-        assert_eq!(off, [DEMO]);
-        assert_eq!(ids(&app), order);
-        app.keys("e");
-        wait_until(&mut app, &mut rig, "the demo enabled again", |a| {
-            demo_tab(a).is_some() && state_of(a, DEMO) == Some("ENABLED")
-        })
-        .await;
-        assert_eq!(ids(&app), order, "an enabled plugin keeps its place");
-        assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
+    // Reload: the same row, still selected.
+    let first = demo_tab(&app).unwrap();
+    app.keys("r");
+    wait_until(&mut app, &mut rig, "a new tab after the reload", |a| {
+        demo_tab(a).is_some_and(|id| id != first) && state_of(a, DEMO) == Some("ENABLED")
+    })
+    .await;
+    assert_eq!(ids(&app), order, "a reloaded plugin keeps its place");
+    assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
+    // The next key acts on it, and on nothing else.
+    app.keys("d");
+    wait_until(&mut app, &mut rig, "the demo disabled", |a| {
+        demo_tab(a).is_none() && state_of(a, DEMO) == Some("DISABLED")
+    })
+    .await;
+    let off: Vec<String> = listed(&app)
+        .into_iter()
+        .filter(|(_, s)| *s != "ENABLED")
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(off, [DEMO]);
+    assert_eq!(ids(&app), order);
+    app.keys("e");
+    wait_until(&mut app, &mut rig, "the demo enabled again", |a| {
+        demo_tab(a).is_some() && state_of(a, DEMO) == Some("ENABLED")
+    })
+    .await;
+    assert_eq!(ids(&app), order, "an enabled plugin keeps its place");
+    assert_eq!(selected_plugin(&app).as_deref(), Some(DEMO));
 
-        // Unload: the row below takes its place and the selection.
-        app.act(Action::Extensions(
-            crate::tools::extensions::actions::ExtensionsCmd::Unload,
-        ));
-        wait_until(&mut app, &mut rig, "the demo's row gone", |a| {
-            !ids(a).iter().any(|id| id == DEMO)
-        })
-        .await;
-        assert_eq!(selected_plugin(&app).as_deref(), Some(RHAI));
-        // The detail pane is that row's.
-        let screen = app.screen();
-        assert!(
-            screen
-                .lines()
-                .any(|l| l.contains("id") && l.contains(RHAI) && !l.contains("rhai_http")),
-            "{screen}"
-        );
-        // The row menu (by keyboard) and the keys agree on the target.
-        app.act(Action::ContextMenu);
-        let (mx, my) = app.find_text("Disable plugin");
-        app.click(mx, my);
-        wait_until(&mut app, &mut rig, "the neighbour disabled", |a| {
-            state_of(a, RHAI) == Some("DISABLED")
-        })
-        .await;
-        let off: Vec<String> = listed(&app)
-            .into_iter()
-            .filter(|(_, s)| *s != "ENABLED")
-            .map(|(id, _)| id)
-            .collect();
-        assert_eq!(off, [RHAI]);
+    // Unload: the row below takes its place and the selection.
+    app.act(Action::Extensions(
+        crate::tools::extensions::actions::ExtensionsCmd::Unload,
+    ));
+    wait_until(&mut app, &mut rig, "the demo's row gone", |a| {
+        !ids(a).iter().any(|id| id == DEMO)
+    })
+    .await;
+    assert_eq!(selected_plugin(&app).as_deref(), Some(RHAI));
+    // The detail pane is that row's.
+    let screen = app.screen();
+    assert!(
+        screen
+            .lines()
+            .any(|l| l.contains("id") && l.contains(RHAI) && !l.contains("rhai_http")),
+        "{screen}"
+    );
+    // The row menu (by keyboard) and the keys agree on the target.
+    app.act(Action::ContextMenu);
+    let (mx, my) = app.find_text("Disable plugin");
+    app.click(mx, my);
+    wait_until(&mut app, &mut rig, "the neighbour disabled", |a| {
+        state_of(a, RHAI) == Some("DISABLED")
+    })
+    .await;
+    let off: Vec<String> = listed(&app)
+        .into_iter()
+        .filter(|(_, s)| *s != "ENABLED")
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(off, [RHAI]);
 
-        // Load again: the demo is back in its place, and the selection
-        // has not moved off the plugin it was on.
-        app.keys("l");
-        wait_until(&mut app, &mut rig, "the demo back", |a| {
-            demo_tab(a).is_some() && state_of(a, DEMO) == Some("ENABLED")
-        })
-        .await;
-        assert_eq!(ids(&app), order, "a re-loaded plugin takes its old place");
-        assert_eq!(selected_plugin(&app).as_deref(), Some(RHAI));
-        app.keys("e");
-        wait_until(&mut app, &mut rig, "the neighbour enabled", |a| {
-            state_of(a, RHAI) == Some("ENABLED")
-        })
-        .await;
-        assert_eq!(state_of(&app, DEMO), Some("ENABLED"));
-        rig.shutdown(Duration::from_secs(5)).await;
-    }
+    // Load again: the demo is back in its place, and the selection
+    // has not moved off the plugin it was on.
+    app.keys("l");
+    wait_until(&mut app, &mut rig, "the demo back", |a| {
+        demo_tab(a).is_some() && state_of(a, DEMO) == Some("ENABLED")
+    })
+    .await;
+    assert_eq!(ids(&app), order, "a re-loaded plugin takes its old place");
+    assert_eq!(selected_plugin(&app).as_deref(), Some(RHAI));
+    app.keys("e");
+    wait_until(&mut app, &mut rig, "the neighbour enabled", |a| {
+        state_of(a, RHAI) == Some("ENABLED")
+    })
+    .await;
+    assert_eq!(state_of(&app, DEMO), Some("ENABLED"));
+    rig.shutdown(Duration::from_secs(5)).await;
 }

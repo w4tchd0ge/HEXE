@@ -21,18 +21,18 @@ sends (rule 9). History entries are immutable. Editing one makes a
 ## 2. Layout
 
 ```
- 1 POST /api/login •   2 GET /a ↻   3 GET /b ✗  +           ← tab strip (§3)
- Target https://shop.test:443                       ^L edit  ← target bar (§4)
-┏ ▸ Request · 3/7 ━━━━━━━━━━━━━━┓┌ Response ── 200 OK · 97 B · 87 ms ┐
-┃  1 POST /api/login HTTP/1.1   ┃│  1 HTTP/1.1 200 OK                │
-┗━ Ln 1, Col 1 · 0/124 B ━ JSON ┛└─ 1:1 · 0/97 B ━━ read-only · JSON ┘ ← EditorStatus in border
+ Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200   ← context line: tab (§3), target (§4), attempts (A.5)
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]   ← action bar (A)
+─ Request · 144 B ──── brief  raw  hex ─│─ Response · 97 B ─────── raw  render ─
+   1 POST /api/login HTTP/1.1            │   1 HTTP/1.1 200 OK
 ```
 
 - `Cols` 50/50, stacking to `Rows` below 80 columns (R10, verified at
-  79×24). Tab order: Request, Response. The strip and target bar are not
-  panes. They are mouse targets, and every capability they offer is also
-  a palette action.
-- No tab: the strip shows `+ New tab` and both panes show empty states
+  79×24): the `auto` layout, the default. Playtest E3 adds a choice
+  (§2.1). Tab order: Request, Response. The context line and the action
+  bar are not panes. They are mouse targets, and every capability they
+  offer is also a palette action.
+- No tab: both panes show empty states
   (Request: `No request yet` · `{recast.send_to} on any message sends it
   here` · `Or paste a request or curl command` · `{recast.tab_new} opens a
   blank request`; a line whose action is unbound is dropped). Going to
@@ -41,7 +41,72 @@ sends (rule 9). History entries are immutable. Editing one makes a
   decision 2026-11-27).
   Typing or pasting into Request opens a tab (as built, good).
 
-## 3. Tab strip
+### 2.1 Recast layout (playtest E3)
+
+**What it is.** How the request and the response share the Recast area,
+the Recast half of E3 (the Traffic half: `proxy-history.md` §14). One
+choice, `[ui] recast_layout`:
+
+| Layout | Under 80 cells of Recast area | From 80 cells |
+|---|---|---|
+| `auto` (default, the behaviour before E3) | request above response | request │ response |
+| `side` ("side by side") | request │ response | request │ response |
+| `stacked` | request above response | request above response |
+
+- Request │ response stays the default (a recorded user decision); the
+  width is the Recast area's (the rail is not counted).
+- **Cast Settings** follows the panes: under the response when stacked,
+  and from 182 cells side by side it is the third column (§C.1); `stacked`
+  keeps it under the response at every width.
+- Changing the layout keeps the tab, the focus, both views and the
+  divider's share.
+
+**Choosing it.**
+- Palette and keys: `recast.layout_next` ("Recast layout: next", auto →
+  side → stacked → auto), `recast.layout_auto`, `recast.layout_side`,
+  `recast.layout_stacked`. **All ship unbound** (`keybindings.md` §3.11).
+  The change shows at once, toasts `Recast layout: stacked`, and is saved as
+  `[ui] recast_layout` (the J5 writer, force; a quiet reload follows). In a
+  tutorial chapter, the Settings preview or the example project it holds for
+  the session and the toast reads `Recast: <layout> · this session`; a failed
+  write says `Recast layout not saved · this session only` (warn).
+- **Turning the split** (`{layout.split_toggle}`, or `{resize.turn}` in Resize panes) picks
+  the other fixed layout: drawn side by side → `stacked`, drawn stacked →
+  `side`; it is saved the same way. So the arrangement lives in one key:
+  `[layout.recast] orientation` is no longer read or written.
+- Mouse: Settings › Display › **Recast layout** (`auto`/`side`/`stacked`,
+  applies at once like every Display row), and the palette by click.
+- Node: the `Split "Request | Response"` node carries the layout actions and
+  the turn (tree schema below), so help, the palette and the dispatcher see
+  them.
+
+**The divider (boundary 0, every layout).**
+
+| Form | Divider | Drag axis | Default | Minimums |
+|---|---|---|---|---|
+| side by side | the `│` between request and response | columns | 50 / 50 (the left takes the odd cell) | 6 cells of share each (the `│` takes one of the response's) |
+| stacked | the response's rule row (its fill, not its title or view switch) | rows | 50 / 50 | 3 rows each |
+
+- **Mouse:** drag the divider; a click on the response rule's title or
+  `raw  render` still lands there.
+- **Keyboard:** Resize panes (`{mode.resize}`, the Mode menu): arrows move the
+  active divider 2 cells (`Shift`: 8), `Tab` the next one (response │ Cast
+  Settings when it is open), `0` resets it, `{resize.turn}` turns (a layout
+  change); or
+  `{layout.pane_grow}` / `{layout.pane_shrink}` grow or shrink the focused
+  pane. At a minimum the mode says `at minimum`.
+- **Persisted:** the request's share is the first number of `[layout.recast]
+  ratio` in every layout (the same share side by side and stacked); Cast
+  Settings' share stays the third. A reset removes it.
+- **At 80×24:** auto and side are request 40 │ response 39; stacked is the
+  request over the response, 10 and 10 rows (the response's rule included).
+  At 70×24 `side` gives 35 │ 34 where `auto` stacks. **At 160×45** (rail 17):
+  request 71 │ response 70 side by side, 21 / 20 rows stacked.
+
+## 3. Tabs
+
+The context line's item switcher (`Recast ▾`, `shell.md` L7) names the
+shown tab and lists the others.
 
 - Label: ` <id> <title><marker> `. The title is the request line, cut at
   24 cells, or the user's name for the tab. Markers, one at a time, by
@@ -56,12 +121,6 @@ sends (rule 9). History entries are immutable. Editing one makes a
   The glyphs are the error-toast glyph (`✗`) and the edited glyph shared
   with intercept Pending (`•`). Each is one cell (neutral East Asian
   width).
-- **Active tab:** `selection_fg` on `selection`, bold (16 colours and
-  `none`: bold + underline). This is the shared sub-tab style
-  (`theme.md` §5). As built it uses `text` on `selection`. Switch to
-  `selection_fg`.
-- Overflow: `‹ ` / ` ›` slots in `accent`, the same window algorithm as
-  the tool bar, and `+` pinned right. Verified at 80 and 120 columns.
 - **`↻` is static (decision 5: accepted).** The app redraws on demand, and
   an animation would need a steady timer, which costs CPU while idle.
   The state is carried by the glyph, the response title `↻ Sending · Esc
@@ -69,21 +128,22 @@ sends (rule 9). History entries are immutable. Editing one makes a
   flight, a 1 Hz tick may update an elapsed counter in the response title
   (`↻ Sending 4 s · Esc cancels`), so a slow server does not look like a
   hang. The tick stops when the send ends.
-- Mouse: press on a label activates it, `+` opens a blank tab, `‹ ›` step.
-  **Change (§12 #5): double-click on a label renames** (convention parity). Close,
-  duplicate and rename by right-click go to the E3 tab menu.
+- Mouse: a press on the switcher lists the tabs; `[ + New ]` on the action
+  bar opens a blank tab (A.6). **Double-click on the tab renames** in place
+  (§12 #5, convention parity). Close, duplicate and rename by right-click
+  go to the E3 tab menu.
 
-## 4. Target bar
+## 4. Target
 
-- ` Target ` muted, value bold (`https://shop.test:443`; the default port
-  stays explicit). Not set: `not set · click here to set it` in `warn`.
+- On the context line after the tab: `to` muted, value bold
+  (`https://shop.test:443`; the default port stays explicit). Not set:
+  `not set · click here to set it` in `warn`.
   Editing turns it into a `[text_input]` field with
   `Enter sets · Esc cancels`, and the panes render unfocused (good). Send
   with no target opens the field and toasts `Set the target first · Enter
   sets it` (good).
-- **Change (§12 #3):** the bar shows how to edit it. Right-aligned muted
-  `^L edit` (a mouse target like the whole bar). When unset:
-  `not set · Ctrl+L or click to set it`.
+- The target is a mouse target; `Ctrl+L` edits it from the keyboard. When
+  unset: `not set · Ctrl+L or click to set it`.
 
 ## 5. Request and response panes
 
@@ -163,7 +223,7 @@ gains these rows.
 | Response | `^Space cast` · `M-Right history` · `M-. next tab` |
 | any pane, no tab | `^N new tab` |
 | sending | `Esc cancel` · `M-. next tab` (as built) |
-| target bar editing | `Esc cancel` (decided at sign-off). Enter is a typing key in `[text_input]`, and the bar itself prints `Enter sets · Esc cancels` on its right, where the eye already is. |
+| target editing | `Esc cancel` (decided at sign-off). Enter is a typing key in `[text_input]`, and the field itself prints `Enter sets · Esc cancels` on its right, where the eye already is. |
 | Rename / Paste modal | none |
 
 As built, the no-tab state shows `^Space cast · M-. next tab`. Both are
@@ -197,10 +257,10 @@ dead there, because there is nothing to send and no tab to go to.
 
 A tab opened from a discovered URL (`Action::SendUrlToRecast`: an ffuf
 hit row, Target's Send example request to Recast) gets one muted row
-under the target bar saying where its request came from:
+under the context line saying where its request came from:
 
 ```
- Target https://192.0.2.10:443                                  ^L edit
+ Recast ▾ 2 GET /admin  to https://192.0.2.10:443
  Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried   M-T change
 ```
 
@@ -368,11 +428,8 @@ is named **Cast Settings** (UI text, action titles, the button
 **options** panel for the current request (HTTP version, follow
 redirects); (c) redirects are **not** followed by default: a `3xx` offers
 a `follow redirect` control; (d) `[ + New ]` lives in the action bar only
-(the context line's `+` is gone under the lens shell; the classic tab strip
-keeps its `+`); (e) groups are Q3. **Built:** §A in Q2 (lens shell only),
-§C/§D in Q4. **Lens shell only** for the bar and the attempts strip (they
-need the context line); the classic Recast keeps its tab strip and target
-bar unchanged and reaches the same actions by key, palette and menu.
+(the context line has no `+`); (e) groups are Q3. **Built:** §A in Q2,
+§C/§D in Q4.
 Sections below are lettered so other specs can cite them.
 
 ## A. Action bar and attempts strip [Q2, built]
@@ -384,9 +441,7 @@ One row directly under the context line, full width of the Recast area, on
 context line keeps the item switcher, the target and the attempts strip
 (A.5); the bar holds the verbs. Chrome at 80×24: context line, bar, header
 rule, status line = 4 rows, so **content is 20 rows (was 21)**. At 60×16:
-12. Rows are hit regions in the existing hit map; none of this is drawn in
-the classic shell (it would change the classic target bar; Q2 builds it for
-the lens shell only).
+12. Rows are hit regions in the existing hit map.
 
 ### A.2 Buttons
 
@@ -403,6 +458,7 @@ mock 3 (`bar.rs` gives every button a drop rank, so they slot in).
 | `[ Group… ]` | `recast.group_dialog` | `Ctrl+F5` | Q3 (not built), B.4 |
 | `[ Cast Settings ]` | `cast_settings.toggle` | `Shift+F7` (`F19`), provisional | plain; **bold + underlined while the pane is open** (`none`: also bold + underlined; the bold is the cue) |
 | `[ + New ]` | `recast.tab_new` | `Ctrl+N` | the only `+` under the lens shell (decision d) |
+| `[ POST ▾ ]` | `recast.method_menu` | none (palette, request menu) | playtest K1, §F: the request's own method (escaped, cut at 8 cells), last of the left group; a click opens the method picker. Not drawn for a request with no request line. The first whole button to give way |
 
 - **Same `Action` as its key, one hit region each, `hovered()` on hover**
   (underline in 16 colours and `none`). A click runs on press, as buttons
@@ -469,16 +525,14 @@ lines it draws none. **Off the UI thread (QA-1847, fix round):** a request
 up to 64 KiB is diffed at once; a larger one on a worker (tokio's blocking
 pool), one job per tab, and the old marks stay on screen until the new ones
 land (a result for a buffer edited meanwhile starts the job for the buffer
-shown now). Display only: the bytes are never touched. The classic shell
-draws no marks. `original` is saved with the tab (`recast.json` v2). In
+shown now). Display only: the bytes are never touched. `original` is saved with the tab (`recast.json` v2). In
 `none` and 16 colours the mark is the `▎` glyph itself, not only its colour.
 
 ### A.6 `[ + New ]`
 
 `recast.tab_new` (`Ctrl+N`). Under the lens shell the bar's `[ + New ]` is
 the only `+` (decision d: the context line's tab switcher has no `+`); it
-gives way first, and `Ctrl+N` and the palette always reach it. The classic
-tab strip keeps its `+` unchanged.
+gives way first, and `Ctrl+N` and the palette always reach it.
 
 ## B. Groups [Q0; Q3 built]
 
@@ -534,8 +588,7 @@ tab strip keeps its `+` unchanged.
 - The status line names the group (`Recast › login flow · 3 of 3`) while
   the shown item is in one (the context line's `position`, read by
   `status_bar::lens_left` for a tool with no lens); a Recast dialog shows
-  its own title as before. Mark rows over the bench is lens-only (the
-  classic shell has no bench).
+  its own title as before.
 - **Built in the fix round:** collapsing a heading (`▼`/`▶`, B.5), the
   bench's right-click menu (B.5), the per-member cookie switch in the dialog
   (B.4), the live keys in the dialog's footer (B.4), `[ Delete group ]` on
@@ -1104,6 +1157,141 @@ rows use `+`; a change mark is the `▎` glyph (snapshot
    too-small state; the Cast Settings is a deck tab at 60×16.
 
 
+## Tree schema [ST2, built]
+
+Recast's semantic tree (`docs/arch/semantic-tree.md` §17, D13; builder
+`crates/hexe-tui/src/tools/recast/tree.rs`, pinned by the
+`tree__recast__<scenario>` snapshots in `tools/recast/snapshots/`). Keys after
+`#`, actions in `{}` (keymap ids; `agent=read` marks the only agent-exposed
+ones), `«…»` is target-written text (`Origin::Target`). Size-independent: a
+layout may hide a node (`HIDDEN`), never remove it.
+
+```text
+Window "HEXE"                                                    #root
+└─ Place(recast) "Recast"                                ctx=recast  #recast
+   ├─ TabList "Recast tabs" {recast.tab_next, recast.tab_prev (agent=read), recast.tab_new}   #tabs
+   │  └─ Tab "#3" = «GET /login» — «group login flow» [focusable, selected, hidden?, busy?, invalid?]
+   │       {nav.confirm "Select" (agent=read) → RecastSelectTab, recast.tab_rename, mouse.recast_tab_close}   #recast-tab:3
+   ├─ TabPanel "#3"                                                  #recast-tab:3
+   │  ├─ Label "Template" = «Template: #12 GET /a …» {recast.template_change}   #template   (L7 tabs only)
+   │  ├─ EntityRef(host:<host>) "Target" = «https://host» {graph.pivot_open (agent=read), recast.edit_target}   #target
+   │  │    (Button "Set target" = "not set" while unset; TextInput "Target" [focused] ctx=text_input {recast.edit_target} while edited)
+   │  ├─ List "Attempts" count=n {recast.history_prev, recast.history_next}   #attempts   (after the first cast)
+   │  │  ├─ ListItem "#1" = «200» [selected?] {recast.history_select}   #ordinal:0
+   │  │  ├─ ListItem "Sending" [busy] {recast.cancel}                  #sending
+   │  │  └─ ListItem "Draft" [selected?] {recast.history_select}       #draft
+   │  ├─ Toolbar "Cast bar"                                           #bar
+   │  │  ├─ Button "Cast" | "Cancel" {recast.cast primary | recast.cancel primary}   #cast
+   │  │  ├─ Button "Cast group" | "Cancel" {recast.cast_group | recast.cancel}       #cast-group   (group member)
+   │  │  ├─ ComboBox "Group" = «group login flow · 3 of 3 · …» {recast.group_mode_menu}   #group-chip
+   │  │  ├─ Button "Follow redirect" {recast.follow_redirect}           #follow
+   │  │  ├─ Button "POST ▾" {recast.method_menu}                        #method   (K1: the method picker)
+   │  │  ├─ Label "scope not enforced" {settings.section…}              #scope-note
+   │  │  ├─ Button "Group…" [disabled?] {recast.group_dialog}           #group
+   │  │  ├─ Button "Cast Settings" [expanded?] {cast_settings.toggle (agent=read)}   #settings
+   │  │  └─ Button "+ New" {recast.tab_new}                             #new
+   │  ├─ Split "Request | Response" = "auto (by width)" | "side by side" | "stacked"
+   │  │    {recast.layout_next, recast.layout_auto, recast.layout_side, recast.layout_stacked, layout.split_toggle}   #split
+   │  │  ├─ RequestView(editable) "Request" = «POST /login HTTP/1.1 · 312 B» [focusable, focused?, read-only in brief]
+   │  │  │    ctx=editor {insertion.toggle, ritual.send_to, recast.auto_content_length | editor.fix_content_length}   #request
+   │  │  │  ├─ TabList "View" → Tab "brief" | "raw" | "hex" {view.* (agent=read)}   #view
+   │  │  │  ├─ Status "Note" = cue (withheld `{{name}}`, hook, h2 downgrade, length) {vars.show?}   #note
+   │  │  │  └─ InsertionPoint "Insertion point" | "Candidate point" = «alice» {ritual.send_to}   #insertion:118-123
+   │  │  ├─ Splitter "Divider" = "50%" {mode.resize, layout.pane_grow, layout.pane_shrink}   #divider
+   │  │  └─ ResponseView "Response" = «HTTP/1.1 200 OK · 97 B · 87 ms» [read-only, busy?, invalid?] ctx=editor   #response
+   │  │     ├─ TabList "View" → Tab "raw" | "render" {render.raw, render.show (agent=read)}   #view   (renderer on)
+   │  │     ├─ DescriptionList "Headers" count=n → Term «name» / Definition «value»   #ordinal:2i / 2i+1
+   │  │     ├─ Status "Body not kept" = "body in Traffic #12"   #not-kept   (QA-2324, until read back)
+   │  │     ├─ Document "Body" = «first line» count=lines   #body
+   │  │     └─ Alert "Error" = «reason»   #error   (failed send; replaces headers/body)
+   │  └─ Region "Cast Settings" [hidden unless open, expanded, focused?] ctx=cast_settings {cast_settings.toggle (agent=read)}   #settings
+   │     ├─ TabList "View" → Tab "selection" | "request" | "response" | "options" {cast_settings.view_selection … view_options (agent=read)}   #view
+   │     └─ List "Rows" count=n@scroll → ListItem "Row" = «label: cells» [focusable if it acts, selected if marked]   #ordinal:i
+   ├─ (no item) Toolbar "Cast bar" #bar, Paragraph "No Recast item" [focused] ctx=<the focused pane's> #empty
+   └─ Dialog "Rename tab" | "Paste as new tab" [modal, focused]                  #dialog
+   │    ├─ TextInput "Name" = «title» [focused] ctx=text_input                     #name   (rename)
+   │    ├─ Paragraph "Enter renames · Esc cancels" | "Paste a curl command …"     #prompt
+   │    ├─ Paragraph "Leave it empty …" | "Use your terminal's paste …"           #hint, #hint-2
+   │    └─ Button "Rename" {nav.confirm primary} · Button "Cancel" {nav.cancel}    #rename, #cancel
+   └─ Dialog "Group" [modal, focused] ctx=recast_group (unless a field is typed in)   #group-dialog   (QA-2777)
+   │    ├─ (add) Field(choice) "Add to" = «group» — «what» [focused?]                 #add-to
+   │    │    └─ ListBoxOption "Group" = «name» | "New group…" [selected?] {press row}   #ordinal:i, #new
+   │    ├─ (add, new group; edit) Field(text) "Name" = «name» [focused?, ctx=text_input while typed] {press: edit}   #name
+   │    ├─ Field(choice) "Mode" = "sequence, one connection" {press: next mode}          #mode
+   │    ├─ (edit) Field(bool) "Cookies shared" = on|off {press: switch}                    #cookies
+   │    ├─ Group "Mode note" → Paragraph per ` · ` part (the layout joins a row's parts on its first)   #note/ordinal:i
+   │    ├─ (add) Status «moves here» · Alert «why Add did nothing»                         #moving, #error
+   │    ├─ (edit) Paragraph "Items · Captures" · List "Items" count=n
+   │    │    └─ ListItem "Item" = «title» — "in scope|out of scope|no target" [selected?, focused?, invalid?] {press: select}   #recast-tab:t
+   │    ├─ (edit) Paragraph "no items · Done deletes the group"                         #empty
+   │    ├─ (edit) List "Captures" → ListItem "Capture" = «name  where expr» {press: remove}   #captures/ordinal:i
+   │    ├─ (edit) Field(bool) "Cookies for this item" = on|off — "no cookie jar at once"|"cookies not shared"   #item-cookies
+   │    ├─ (edit, capture form) Group "Capture": Field(text) "Name" · Field(choice) "Where" · Field(text) "Expr" [invalid — «regex error»] · Toolbar "Buttons" (Add capture, Cancel)   #capture
+   │    ├─ (edit) Toolbar "Captures" → Button "+ Capture"                                  #capture-bar
+   │    ├─ (edit) Alert «why the mode cannot cast these items» | Status «mixed hosts»      #problem, #hosts
+   │    └─ Toolbar "Buttons" — "Nothing is sent." (add) → Button "Add"|"Move and add" (primary) · "Cancel"; (edit) "Done" (primary) · "Cancel", Toolbar "Take out" → "Remove this item" · "Delete group" (destructive)   #buttons, #remove
+   └─ Dialog "Edit decoded" | "Transmute selection" [modal, focused] ctx=cast_settings   #settings-dialog   (QA-2777)
+        ├─ (edit) Field(text) "Decoded value" = «value» [focused] ctx=text_input          #value
+        ├─ (edit) Paragraph «encodes back through …» · Paragraph "Replaces with" = «bytes» | Status «refusal» · Alert «why Apply refused»   #through, #preview, #error
+        ├─ (transmute) List "Chain" → ListItem "<op id>" {press: remove step}           #chain/ordinal:i
+        ├─ (transmute) Field(text) "Filter" [focused] ctx=text_input                     #filter
+        ├─ (transmute) ListBox "Operations" count=n → ListBoxOption "<op id>" = "<title>" [selected?] {press: add}   #operations/<op id>
+        ├─ (transmute) Paragraph "no operation matches" · Status "Preview" = «before → after»   #no-match, #preview
+        ├─ Toolbar "Buttons" → Button "Apply"|"Copy result" (primary, disabled until there is a result) · "Open in Transmuter" (read-only) · "Cancel"   #buttons
+        └─ Paragraph «the dialog's keys»                                                 #hint
+```
+
+Every press in these two dialogs is a node action (`mouse.recast_group_dialog`,
+`mouse.transmute_*`, `cast_settings.apply`, `nav.cancel`,
+`transmuter.send_to`) and **`Never`** agent-exposed (§12): they change what a
+cast sends. Texts a target or the user wrote (group names, item titles,
+capture expressions, decoded values, previews) are values, never labels.
+
+**Dispatched from the tree (ST3 part 1).** The keymap chain is the contexts on
+the focus path (the last `FOCUSED` node, inside the dialog when one is open),
+deepest first; a chord runs on the deepest node of that path offering its
+action. Clicks on the bar's buttons and the message panes hit their nodes
+(`HitTarget::Node`) and run the node's gesture. Behaviour is unchanged: a test
+over every tree scenario pins chain-from-tree = Recast's own chain and every
+chord's dispatched action = the keymap's.
+
+Settled in ST2 (spec left open, `docs/design/decisions.md`): the shown item's
+parts hang under a `TabPanel` keyed by its tab id (`#recast-tab:3/bar`, §17's
+`RT(3)/bar`), so a part's id names its item; with no item the bar hangs under
+`Place(recast)`. The target and the attempts are panel children, not toolbar
+children (the bar draws only its buttons). Header lines, attempts and Cast
+Settings rows have no domain id and use `Ordinal`. `nav.confirm` on a tab
+resolves to `RecastSelectTab(i)`; every other action uses its keymap id and
+resolves through the builder's table (`RecastTree::resolve`). Agent-exposed
+(`Read`): select a tab, next/previous tab, the view switches, Cast Settings and
+its views, pivot on the target. Never: cast, cast group, follow, cancel, send to
+Ritual, close, rename, edit target, history, insertion, and (E3) the layout
+choice, the turn and the divider's moves (each is saved to `config.toml`).
+
+**Drawn from the tree (ST2).** A frame is two halves: `tools/recast/model.rs`
+is the one place that reads Recast's state — it builds the tree, lays it out
+(rects by node: bar row, notice row, the panes, Cast Settings' place, the
+gutters) and derives the side tables keyed by node: layout hints (title forms
+widest first, cues, the key labels they name, the strip's fitted item texts)
+and paint payloads (the editors, the Render view, a line input).
+`tools/recast/render.rs` draws from that model alone (`draw(&Model, …)`; no
+`&Recast`, tab or tab UI there). Role renderers (`ui/roles/`): the cast bar
+(`toolbar`), the panes' rules with their view `TabList` as the switch (`rule`),
+the template, not-kept and error rows and the response's empty states
+(`notice`), Recast's rename / paste dialog (`dialog`: paragraphs, a field,
+buttons) and the context line's item `TabList`, target and attempts `List`
+(`context`, which hands the shell its `ContextLine`); custom widgets: the
+editors (`message`), the brief view and the Render view. Cast Settings draws
+its rows from a `PaneView` the model derives (the `List "Rows"` items). What a
+click runs comes from the resolve table (`Actions`); the panes', bar's, notice's
+and dialog buttons' rects are recorded in the layout map and bridged to today's
+hit regions until ST3. **Form dialogs (QA-2777):** the group dialog and Cast
+Settings' Edit decoded / Transmute… dialogs are drawn by `ui/roles/form`
+(the box; button rows, toned rows, a strip) and `ui/roles/field` (the `Field`
+role) from a `Form` layout the model derives (`tools/recast/group/form.rs`,
+`tools/cast_settings/form.rs`: a rect and a look per node, fitted texts in
+`Piece`s); their line inputs are paint payloads.
+
 ## Tutorial checklist
 Keys are action ids, never chords (`tour.md` §6.3). Covers §A–§D: the action bar, attempts strip, groups, the Cast Settings and Recast's tools.
 - Main tutorial:  chapter 4 (Recast), steps 2 to 8 (`tour.md` §7): `row(selected)` · makes it yours to change, nothing is sent yet · `recast.send_to`; `button(recast.cast)` · cast it once as it is · `recast.cast` then `attempt count is 1`; `region(request body line)` · change `3` to `-3`, then cast · `body contains "qty":-3` and `attempt count is 2`; `context(attempts › 1)` · step back to the first attempt · `recast.history_select.1`; `region(change marks)` · what you changed from the captured request · `tutorial.next`. **Needs from this spec:** `[ Cast ]` (§A.2, Q2), the attempts strip (§A.5) and the change marks. The attempts strip is assigned to Q2 by `shell.md` L18 but not named in Q2's checklist line; **change marks have no item** (recommend Q2, `tour.md` §20.2).
@@ -1114,6 +1302,14 @@ Keys are action ids, never chords (`tour.md` §6.3). Covers §A–§D: the actio
 - Data and test:  the steps are in the tutorial data and the tutorial test passes (Q6 builds the tutorial engine; Q2/Q4 add no tutorial data).
 - `{{name}}` highlighting (2026-11-20): none (no step casts a group with a capture; the practice "Cast two requests as a group" needs no placeholder).
 - Anchors owed to Q6 (built in Q2/Q4): `button(recast.cast)` = the bar's cast spot, a `HitTarget::Label` whose press is `recast.cast` (row 1 under the lens context line; QA-1843); `context(attempts › N)` = `HitTarget::Button(Action::RecastHistorySelect(Some(N-1)))` on row 0 (completes chapter 4 step 6 on that action or `recast.history_prev`); `button(cast_settings.toggle)` = the bar's `[ Cast Settings ]`; the pane = `HitTarget::Pane { pane: 2 }` of Recast; its buttons `cast_settings.edit_decoded` / `.transmute` / `.copy_decoded`; the layer rows `mouse.cast_settings_row`. Practice "Decode a value and edit it": select a value → `cast_settings.toggle` → `cast_settings.edit_decoded` → `cast_settings.apply` (state check: the request differs from before only inside the selection). **Change marks are built (Q3, §A.5):** chapter 4 step 7's `region(change marks)` is the request editor's gutter (Recast's `LayoutNote::Editor`, slot 0, `EditorView::gutter`), shown when the request differs from the tab's `original`. Q3 anchors: `button(recast.cast_group)` = the bar's `HitTarget::Label` whose press is `Action::RecastGroup(GroupCmd::Cast)`; the group chip = `HitTarget::Button(Action::RecastGroup(GroupCmd::ModeMenu))`; `button(recast.group_dialog)` = the bar's `[ Group… ]`; the group heading = the switcher's folded item `▶ (N) <item>` (`recast.group_collapse`; the rail's Bench is one row per tool since `docs/design/lens-shell-bench-statsbar.md` Part 1, so it has no group rows). Q3 adds no tutorial data (the tutorial engine is built in parallel).
+
+### Tutorial checklist (Recast layout, playtest E3)
+- Main tutorial:  none (chapter 4 works in every layout; it asks for no layout).
+- First visit:    none (the Recast tour stays about casting).
+- Live tip:       `recast-stacked` (Recast first draws the request above the response this session: auto under 80 cells, or `stacked`) → Drag the response's rule to resize · layouts: `{recast.layout_next}` (unbound: it reads as its palette route). Look only, nothing is sent.
+- Practice:       none.
+- Last card/help: none (`recast.layout_next` is on the split node, so help and the palette list it under *Recast · Request | Response*).
+- Data and test:  the tip is in `assets/tutorial/tips.toml`; `the_first_stacked_recast_brings_the_layout_tip` (`tutorial/live_tests.rs`) and the tutorial test pass.
 
 ## Responses kept by reference (QA-2324, 2026-11-20)
 
@@ -1151,8 +1347,8 @@ default on; `docs/CONFIG.md`).
 - **Excluded hosts** (orchestrator decision 2026-12-07, UX review): while
   enforcement is on, a cast to a request an exclude rule matches is
   refused like a scan, with no question and no Send once: toast `Not sent ·
-  excluded by <rule>` (the rule as Scope lists it; the host is on the
-  target bar). The engine
+  excluded by <rule>` (the rule as Scope lists it; the host is the
+  context line's target). The engine
   refuses it too (`CastExcluded`), also when the bytes that go out are
   what an exclude matches. While enforcement is off casts are not checked
   at all (unchanged); scans always honour excludes.
@@ -1177,11 +1373,9 @@ default on; `docs/CONFIG.md`).
   `Scope enforcement is off this session only · not saved`.
 - **While off** nothing asks; the bar shows a muted `scope not enforced`
   after the cast buttons (gives way after the chip, before `[ Cast group ]`;
-  a click opens Settings › Scope), and the status line shows it in both
-  shells. It outlasts the listener and the history count, as unseen Oracle
+  a click opens Settings › Scope), and the status line shows it too. It outlasts the listener and the history count, as unseen Oracle
   hits do, and goes only when the row is too short or a toast needs the
-  room. **Classic Recast has no bar marker** (classic has no action bar;
-  its status line carries it).
+  room.
 - **Unchanged:** `[ Cast group ]` still asks `Cast group?` (§B.6), whatever
   the setting says. Ritual and the Apprentice never read it.
 
@@ -1194,4 +1388,120 @@ default on; `docs/CONFIG.md`).
   click target to its setting).
 - Practice:       none.
 - Last card/help: none (no new action: the setting is Settings › Scope).
+- Data and test:  not needed; the tutorial test runs unchanged.
+
+## F. Method picker [playtest K1, built]
+
+"A quick way to change the request method."
+
+**Where.** Three ways to one picker, all the same `Action`
+(`recast.method_menu`, title `Change method…`, no default key, §3.11 of
+`keybindings.md`):
+
+- the action bar's method button, `[ POST ▾ ]` (§A.2), by mouse;
+- the request pane's menu: a row `Change method ▸` with the current method
+  beside it, the picker's rows as its submenu (keyboard: the menu key);
+- the palette (`Change method…`; typing `get`, `post`, `verb` finds it).
+
+**The picker** is an ordinary menu, the request's own method ticked:
+
+```text
+  Form parameters move between query and body      (muted, not a row)
+  GET
+✓ POST
+  PUT
+  PATCH
+  DELETE
+  HEAD
+  OPTIONS
+  ──────────
+  Custom…
+```
+
+It opens with the highlight on the request's current method (Enter keeps
+it; batch 3 fix round), the muted line over the rows says what else a
+change does.
+
+`Custom…` opens a one-line field (the shared `LineInput`, the current
+method selected so typing replaces it): `Enter sets the method · Esc
+cancels`, `[ Set method ]  [ Cancel ]`. A method is 1 to 64 bytes with no
+space and no control character; a refusal keeps the field open with what
+was typed.
+
+**What changes** (`hexe_core::recast::method::change_method`). The method
+token is replaced. Between a query method (`GET`, `HEAD`, `OPTIONS`,
+`DELETE`) and a body method (`POST`, `PUT`, `PATCH`) a form payload moves
+with it:
+
+| From → to | Condition | Effect |
+|---|---|---|
+| query → body | the body is empty, the target has a query, and `Content-Type` is absent or the form type | the query becomes the body; `Content-Type: application/x-www-form-urlencoded` is added if absent |
+| body → query | the body is form-encoded and holds only bytes a target may hold (no space, control byte or `#`), and the target has no fragment | the body is appended to the query (`?` or `&`), the body is emptied, `Content-Type` is removed |
+| body → query | the body is empty | a form `Content-Type` is removed |
+| body → query | any other body (JSON, multipart, binary) | the body stays; the toast says so |
+| any other pair, a custom method, a `Transfer-Encoding` request | | the token only |
+
+`Content-Length` follows the tab's **Auto length**: on (the default), it is
+written with the new body and removed with the body; off, it is left as
+written (the pane's length cue then says what is wrong, as for any edit).
+Every other byte is untouched (rule 2). The whole change is **one undo
+step** in the request editor; it also works while the pane shows `brief`
+or `hex` (a named action on the request, like `Fix Content-Length now`).
+Nothing is sent (rule 9).
+
+**Copy** (toasts, at most 44 cells): `Method GET · form body is now the
+query`, `Method POST · query is now a form body`, `Method DELETE · the
+body is kept`, `Method PATCH`, `The request already uses POST`, `Method
+not changed · no spaces or controls` (`it is empty`, `at most 64 bytes`,
+`no request line`). No tab: the `No request yet · …` toast of the bar.
+
+**Sizes.** 80×24: the button fits beside `[ Cast ]` unless the item is in
+a group with a long chip; then the menu row and the palette remain. The
+picker is nine rows and fits 24 rows; the custom field is the Rename
+dialog's box.
+
+### F.1 Tree schema (rule 10)
+
+Format of `docs/arch/semantic-tree.md` §17.
+
+```text
+Toolbar "Recast actions"                                   #recast/bar
+   Button "Cast" …                                         (§A)
+   MenuButton "Method" value=«POST» [haspopup]             #recast/bar/method
+      {recast.method_menu}
+Menu "Change method"                                       #recast/method-menu
+   MenuItemRadio "GET" [checked?]                          #recast/method-menu/GET
+      {mouse.recast_method(GET)}
+   … POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+   MenuItem "Custom…"                                      #recast/method-menu/custom
+      {mouse.recast_method(custom)}
+Dialog "Custom method"                                     #recast/method-custom
+   Field(Text) "Method" value=«…»                          #recast/method-custom/method
+      {SetValue, nav.confirm, nav.cancel}
+   Button "Set method" {nav.confirm} · Button "Cancel" {nav.cancel}
+```
+
+- **Keys**: fixed names under the tool; the menu rows are keyed by the
+  method name. No domain id (the picker acts on the shown item).
+- **Target-controlled text**: the button's value is the method as the
+  request holds it (it may come from a proxied request): `Origin::Target`,
+  escaped, cut at 8 cells. The preset rows and the dialog copy are ours.
+- **Actions and exposure**: `recast.method_menu` and the rows edit the
+  draft only; nothing is sent and scope is not touched, so they are
+  `Write` for agents (as any request edit), never `Send`.
+- **Layout**: the button is one give-way unit of the bar (rank before
+  `[ + New ]`); hidden by a narrow bar it stays in the tree (`HIDDEN`),
+  and the request pane's menu carries the same rows.
+- Today's code records `HitTarget::Button(recast.method_menu)` for the
+  button and the menu's own rows; no new hit-target kind.
+
+### Tutorial checklist (method picker)
+
+- Main tutorial:  none (chapter 4 edits a parameter and casts; no step
+  changes a method).
+- First visit:    none.
+- Live tip:       none (the button names the method and carries `▾`).
+- Practice:       none.
+- Last card/help: none (`recast.method_menu` is in the palette and the
+  help overlay, unbound; the bar and the request menu show it).
 - Data and test:  not needed; the tutorial test runs unchanged.

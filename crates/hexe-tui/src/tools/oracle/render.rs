@@ -173,13 +173,9 @@ pub fn render(
     if area.height < 4 {
         return;
     }
-    let strip = Rect { height: 1, ..area };
     // Lens (U2): the strip's row is the context line (Signals › oracle with
     // Interactions / Payloads as the inner group and the server state as a
     // crumb).
-    if !cx.theme.shell.is_lens() {
-        render_strip(t, strip, frame, hits, cx);
-    }
     let mut body = Rect {
         y: area.y + 1,
         height: area.height - 1,
@@ -196,7 +192,9 @@ pub fn render(
     }
     match t.view {
         View::Interactions => {
-            let rects = t.interaction_panes.rects_in(body, cx.theme.shell);
+            let rects = t
+                .interaction_panes
+                .rects_in(body, cx.theme.shell.geometry());
             for (i, r) in rects.iter().enumerate() {
                 hits.push(
                     *r,
@@ -209,7 +207,7 @@ pub fn render(
             // Gutters sit above the plain pane border but below the controls
             // a pane draws on that border (the "new ↓" badge), so a click on a
             // control still reaches it.
-            note_pane_gutters(hits, index, &t.interaction_panes, body, cx.theme.shell);
+            note_pane_gutters(hits, index, &t.interaction_panes, body);
             if let Some(r) = rects.get(TABLE) {
                 render_table(t, index, *r, frame, hits, cx);
             }
@@ -311,74 +309,39 @@ pub(super) fn context_line<'a>(t: &'a Oracle, cx: &RenderCx) -> ContextLine<'a> 
         )
         .badged(Some(t.payloads.count_label())),
     ];
-    let (spans, button) = status_line(t, 60, cx);
-    let text: String = spans.iter().map(|s| s.content.as_ref()).collect();
-    let text = text.trim().to_owned();
-    if !text.is_empty() {
-        line.crumbs.push(Crumb {
-            text,
-            action: button.map(|(_, a)| a),
-        });
+    // QA-2758: the header's widest form, with its narrower ones for the
+    // line to fall back on before the crumb drops (the server, its health,
+    // the insecure markers and the Poll / Retry / Start button, §12.1).
+    let text_of =
+        |spans: &[Span<'static>]| spans.iter().map(|s| s.content.as_ref()).collect::<String>();
+    let mut forms = status_forms(t, cx).into_iter();
+    if let Some((spans, button, marked)) = forms.next() {
+        let text = text_of(&spans).trim().to_owned();
+        if !text.is_empty() {
+            // The insecure markers are the only lasting reminder (§12.1):
+            // on the context line no form drops them (the view tab goes
+            // first, then the whole crumb).
+            let mut shorter: Vec<String> = Vec::new();
+            for (spans, _, has_markers) in forms {
+                let s = text_of(&spans).trim().to_owned();
+                if marked && !has_markers {
+                    continue;
+                }
+                if s != text && !s.is_empty() && !shorter.contains(&s) {
+                    shorter.push(s);
+                }
+            }
+            line.crumbs.push(Crumb {
+                text,
+                action: button.map(|(_, a)| a),
+            });
+            line.crumb_forms = shorter;
+        }
     }
     line
 }
 
 // ---- strip and server status ------------------------------------------------
-
-fn render_strip(t: &Oracle, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    let theme = cx.theme;
-    let total = t.table.total().unwrap_or(t.table.rows().len() as u64);
-    let tabs = [
-        (
-            View::Interactions,
-            format!(" Interactions {total} "),
-            OastCmd::ShowInteractions,
-        ),
-        (
-            View::Payloads,
-            format!(" Payloads {} ", t.payloads.count_label()),
-            OastCmd::ShowPayloads,
-        ),
-    ];
-    let mut x = area.x;
-    let end = area.x + area.width;
-    for (view, label, cmd) in tabs {
-        if x >= end {
-            break;
-        }
-        let active = t.view == view;
-        let style = if active {
-            theme.active_subtab()
-        } else if view == View::Interactions && t.unseen_view > 0 {
-            // Unseen hits while Payloads is shown (the `Intercept 3` rule).
-            bold(Style::default().fg(theme.warn))
-        } else {
-            theme.muted()
-        };
-        let w = u16::try_from(cells(&label)).unwrap_or(0).min(end - x);
-        let r = Rect::new(x, area.y, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Oast(cmd))));
-        x = x.saturating_add(w).saturating_add(2);
-    }
-    let room = usize::from(end.saturating_sub(x).saturating_sub(1));
-    let (spans, button) = status_line(t, room, cx);
-    let w: usize = spans.iter().map(|s| cells(&s.content)).sum();
-    if w == 0 || w > room {
-        return;
-    }
-    let w16 = u16::try_from(w).unwrap_or(0);
-    let start = end.saturating_sub(1).saturating_sub(w16);
-    frame.render_widget(
-        Paragraph::new(Line::from(spans)),
-        Rect::new(start, area.y, w16, 1),
-    );
-    if let Some((bw, action)) = button {
-        let bw = u16::try_from(bw).unwrap_or(0);
-        let r = Rect::new(start + w16 - bw, area.y, bw, 1);
-        hits.push(r, HitTarget::Button(Box::new(action)));
-    }
-}
 
 /// How much of a header part a narrowing level keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -389,6 +352,11 @@ enum Keep {
     Short,
     /// Markers only: both in one word (`! insecure`).
     Tiny,
+    /// The short markers without the space after `!` (`!http !no cert`;
+    /// ST0 U4: they give that room before the server or the button go).
+    Tight,
+    /// [`Keep::Tiny`] tightened (`!insecure`).
+    TinyTight,
     /// Dropped.
     Gone,
 }
@@ -399,17 +367,14 @@ type HeaderButton = (&'static str, &'static str, Action, bool);
 /// The state word, its style, the time shown and the button.
 type StatusParts = (String, Style, Option<SystemTime>, Option<HeaderButton>);
 
-/// The server status at the widest form that fits `room` (§3.1), and the
-/// button at its end (its width and action) when it is live.
-fn status_line(
-    t: &Oracle,
-    room: usize,
-    cx: &RenderCx,
-) -> (Vec<Span<'static>>, Option<(usize, Action)>) {
+/// The server status in each of its forms, widest first ([`status_line`]
+/// draws the first that fits; the lens context line falls back through
+/// them, QA-2758). Empty while Oracle is off.
+fn status_forms(t: &Oracle, cx: &RenderCx) -> Vec<StatusForm> {
     let theme = cx.theme;
     let muted = theme.muted();
     let (word, word_style, time, button): StatusParts = match &t.health {
-        OastHealth::Off => return (Vec::new(), None),
+        OastHealth::Off => return Vec::new(),
         OastHealth::Starting => ("… connecting".to_owned(), muted, None, None),
         OastHealth::Ok if t.polling => (
             "✓ polling…".to_owned(),
@@ -467,15 +432,23 @@ fn status_line(
     // (utc, time, button, server, markers), widest first. The state glyph
     // and word are never dropped; the markers outlast the server name and
     // the button, as they are the only lasting reminder (§12.1).
-    let levels: [(bool, bool, Keep, Keep, Keep); 11] = [
+    // ST0 (U4): the markers tighten before the server name goes, and the
+    // short button (`[ Retry ]`) outlasts the server name; both markers
+    // named still outrank the button (`!insecure [ Retry ]` only where
+    // `!http !no cert` does not fit).
+    let levels: [(bool, bool, Keep, Keep, Keep); 15] = [
         (true, true, Keep::Full, Keep::Full, Keep::Full),
         (false, true, Keep::Full, Keep::Full, Keep::Full),
         (false, false, Keep::Full, Keep::Full, Keep::Full),
         (false, false, Keep::Short, Keep::Full, Keep::Full),
         (false, false, Keep::Short, Keep::Full, Keep::Short),
+        (false, false, Keep::Short, Keep::Full, Keep::Tight),
         (false, false, Keep::Short, Keep::Short, Keep::Short),
+        (false, false, Keep::Short, Keep::Short, Keep::Tight),
         (false, false, Keep::Short, Keep::Gone, Keep::Short),
+        (false, false, Keep::Short, Keep::Gone, Keep::Tight),
         (false, false, Keep::Gone, Keep::Gone, Keep::Short),
+        (false, false, Keep::Short, Keep::Gone, Keep::TinyTight),
         (false, false, Keep::Gone, Keep::Gone, Keep::Tiny),
         (false, false, Keep::Short, Keep::Gone, Keep::Gone),
         (false, false, Keep::Gone, Keep::Gone, Keep::Gone),
@@ -487,6 +460,7 @@ fn status_line(
         markers.clone()
     };
     let server = t.setup.server.clone();
+    let mut out = Vec::with_capacity(levels.len());
     for (utc, with_time, button_keep, server_keep, marker_keep) in levels {
         let mut spans: Vec<Span<'static>> = Vec::new();
         if server_keep != Keep::Gone && !server.is_empty() {
@@ -499,18 +473,18 @@ fn status_line(
             spans.push(Span::raw(" "));
         }
         if marker_keep != Keep::Gone {
-            let set = if marker_keep == Keep::Tiny {
+            let set = if matches!(marker_keep, Keep::Tiny | Keep::TinyTight) {
                 &tiny
             } else {
                 &markers
             };
             for (long, short) in set {
-                let m = if marker_keep == Keep::Full {
-                    *long
-                } else {
-                    *short
+                let m = match marker_keep {
+                    Keep::Full => (*long).to_owned(),
+                    Keep::Tight | Keep::TinyTight => short.replacen("! ", "!", 1),
+                    _ => (*short).to_owned(),
                 };
-                spans.push(Span::styled(m.to_owned(), Style::default().fg(theme.warn)));
+                spans.push(Span::styled(m, Style::default().fg(theme.warn)));
                 spans.push(Span::raw(" "));
             }
         }
@@ -549,13 +523,18 @@ fn status_line(
                 live = Some((cells(b), action.clone()));
             }
         }
-        let w: usize = spans.iter().map(|s| cells(&s.content)).sum();
-        if w <= room {
-            return (spans, live);
-        }
+        out.push((
+            spans,
+            live,
+            marker_keep != Keep::Gone && !markers.is_empty(),
+        ));
     }
-    (Vec::new(), None)
+    out
 }
+
+/// One form of the server status: its spans, the live button's width and
+/// action, and whether it shows the insecure markers.
+type StatusForm = (Vec<Span<'static>>, Option<(usize, Action)>, bool);
 
 // ---- payload bar -------------------------------------------------------------
 
@@ -679,7 +658,10 @@ fn render_table(
             .max()
             .unwrap_or(0),
     };
-    let cols = columns(inner.width, widths);
+    // A3 (QA-2957): a table that scrolls keeps its last cell for the bar,
+    // so a cut summary keeps its `…`.
+    let bar = u16::from(rows.len() > usize::from(rows_area.height.saturating_sub(1)));
+    let cols = columns(inner.width.saturating_sub(bar), widths);
     // Header.
     let header: String = std::iter::once("  ".to_owned())
         .chain(cols.iter().enumerate().map(|(i, (c, w))| {
@@ -727,6 +709,16 @@ fn render_table(
             },
         );
     }
+    // A3: the list's scroll bar, over its last column.
+    crate::ui::kit::scrollbar::pane(
+        list,
+        (index, TABLE),
+        rows.len() as u64,
+        t.table.top() as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 fn row_line(
@@ -865,13 +857,11 @@ fn render_badge(
     }
     // Classic: the bottom border; lens (no bottom border): the header rule,
     // left of any control already at its right end.
-    let r = if theme.shell.is_lens() {
+    let r = {
         match border::rule_slot(rect, frame.buffer_mut(), w) {
             Some(r) => r,
             None => return 0,
         }
-    } else {
-        Rect::new(rect.x + rect.width - w - 2, rect.y + rect.height - 1, w, 1)
     };
     frame.render_widget(Paragraph::new(Span::styled(label, theme.active_tab())), r);
     hits.push(
@@ -1159,8 +1149,8 @@ fn render_detail(
     let body = pad_x(Rect::new(inner.x, y, inner.width, end - y));
     if t.render.rendering() {
         let chain = crate::tools::ToolView::pane_chain(t, DETAIL);
-        crate::render_view::draw::body(&t.render, body, &chain, frame, hits, cx);
-        crate::render_view::draw::selection_status(&t.render, rect, frame, theme);
+        crate::render_view::draw::body(&t.render, body, &chain, frame, hits, cx, (index, DETAIL));
+        crate::render_view::draw::selection_status(&t.render, hits);
         return;
     }
     let response = t.detail.part == Some(Part::Response);

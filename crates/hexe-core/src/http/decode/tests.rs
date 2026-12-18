@@ -731,9 +731,9 @@ fn bombs_stop_at_a_small_cap() {
 }
 
 #[test]
-fn nested_layers_share_one_budget() {
+fn nested_layers_each_have_the_cap() {
     // gzip(gzip(8 MiB zeros)): the inner stream is small, the outer output
-    // large; both count, so the total never exceeds the cap.
+    // large; each stage has its own cap, so the cut is at the cap itself.
     let zeros = vec![0u8; 8 * MIB];
     let inner = gzip(&zeros);
     let body = gzip(&inner);
@@ -742,7 +742,7 @@ fn nested_layers_share_one_budget() {
     let d = decode_body(&m, &limit(cap));
     assert_eq!(d.status, DecodeStatus::Truncated { limit: cap as u64 });
     assert_eq!(d.steps, vec![DecodeStep::Gzip, DecodeStep::Gzip]);
-    assert_eq!(d.bytes.len(), cap - inner.len());
+    assert_eq!(d.bytes.len(), cap);
     assert!(d.bytes.iter().all(|&b| b == 0));
 
     // The first layer alone fills the budget: stop there, report the rest.
@@ -752,6 +752,57 @@ fn nested_layers_share_one_budget() {
     assert_eq!(d.steps, vec![DecodeStep::Zstd]);
     assert_eq!(d.remaining, vec![ContentCoding::Gzip]);
     assert_eq!(d.bytes.len(), MIB);
+}
+
+/// Playtest E6/E7 (QA): a chunked gzip body whose decoded size is under the
+/// cap decodes whole, although de-chunked plus decoded bytes exceed it (the
+/// earlier shared budget refused it and the view said "cut" wrongly).
+#[test]
+fn a_chunked_compressed_body_under_the_cap_decodes_whole() {
+    let text: Vec<u8> = (0..3 * MIB).map(|i| b"abcdefgh"[i % 8]).collect();
+    let mut noisy = text.clone();
+    // Some entropy so the compressed stream is not tiny.
+    for (i, b) in noisy.iter_mut().enumerate().step_by(7) {
+        *b = (i % 251) as u8;
+    }
+    let packed = gzip(&noisy);
+    let m = resp(
+        "Content-Encoding: gzip\r\nTransfer-Encoding: chunked\r\n",
+        &chunk(&[&packed]),
+    );
+    let cap = noisy.len() + 16;
+    assert!(
+        packed.len() + noisy.len() > cap,
+        "the case needs the sum over the cap"
+    );
+    let d = decode_body(&m, &limit(cap));
+    assert_eq!(d.status, DecodeStatus::Complete);
+    assert_eq!(d.bytes, noisy);
+    // The save of the decoded body is not refused either.
+    let saved =
+        crate::http::save::part_bytes(&m, crate::http::save::SavePart::BodyDecoded, &limit(cap))
+            .unwrap();
+    assert_eq!(saved.len(), noisy.len());
+}
+
+/// More stacked codings than are undone: stopped with a true reason.
+#[test]
+fn too_many_stacked_codings_stop_with_their_reason() {
+    let mut body = b"hello".to_vec();
+    for _ in 0..=MAX_CODING_LAYERS {
+        body = gzip(&body);
+    }
+    let header = ["gzip"; MAX_CODING_LAYERS + 1].join(", ");
+    let m = resp(&format!("Content-Encoding: {header}\r\n"), &body);
+    let d = decode_body(&m, &limit(MIB));
+    assert_eq!(
+        d.status,
+        DecodeStatus::Failed(BodyDecodeError::TooManyLayers {
+            limit: MAX_CODING_LAYERS
+        })
+    );
+    assert_eq!(d.steps.len(), MAX_CODING_LAYERS);
+    assert_eq!(d.remaining, vec![ContentCoding::Gzip]);
 }
 
 #[test]

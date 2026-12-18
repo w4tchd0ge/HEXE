@@ -840,8 +840,8 @@ pub fn content(step: Step, platform: Platform, facts: &Facts, acknowledged: bool
             v.extend([
                 Block::Blank,
                 Block::Note(
-                    "Requests show up in Proxy › HTTP history. Set the scope in \
-                     Target before you test. The palette reopens this walkthrough."
+                    "Requests show up in Traffic. Set the scope in Map › scope \
+                     before you test. The palette reopens this walkthrough."
                         .to_owned(),
                 ),
             ]);
@@ -1031,6 +1031,8 @@ impl Walkthrough {
             Action::PageDown => self.scroll_by(page),
             Action::ScrollTop => self.scroll = 0,
             Action::ScrollBottom => self.scroll = self.max_scroll,
+            // A3: the body's scroll bar.
+            Action::ScrollTo { offset, .. } => self.scroll = (*offset).min(self.max_scroll),
             Action::Key(chord) if !(chord.mods.ctrl || chord.mods.alt || chord.mods.super_) => {
                 match chord.key {
                     Key::Right => return self.next_unless_last(),

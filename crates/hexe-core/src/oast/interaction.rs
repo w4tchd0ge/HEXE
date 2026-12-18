@@ -276,6 +276,10 @@ pub struct Interaction {
     /// The server that recorded it.
     #[serde(default)]
     pub server: Option<ServerLocation>,
+    /// The plugin whose Oracle provider reported it (PC7); `None` for the
+    /// built-in backends. Shown as `◇ <plugin>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
 }
 
 /// `Vec<u8>` as a base64 string.
@@ -415,6 +419,7 @@ mod tests {
             payload_id: pid(),
             custom_data: Some("abc".into()),
             server: Some(ServerLocation::new("oast.test")),
+            provider: None,
         };
         let json = serde_json::to_string(&base).unwrap();
         let back: Interaction = serde_json::from_str(&json).unwrap();
@@ -470,6 +475,7 @@ mod tests {
             payload_id: pid(),
             custom_data: None,
             server: None,
+            provider: None,
         };
         let json = serde_json::to_string(&good).unwrap();
         let bad_b64 = json.replace("\"AQ==\"", "\"!!\"");

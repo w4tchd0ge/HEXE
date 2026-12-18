@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Recast ▾ 1 GET /a  to https://a.test:44┃    Send to Recast             Ctrl+R ┃
- [ Cast ]                              [┃    Send to Ritual              Alt+I ┃
-─ Request · 54 B ───── brief  raw  hex ─┃    Send to Transmuter          empty ┃
-  1 GET /a?q=1 HTTP/1.1                 ┃    Selection                       ▸ ┃
-  2 Host: a.test                        ┃    Send to Scry                empty ┃
-  3 Cookie: sid=abc                     ┃    Create finding from this    Alt+F ┃
-  4                                     ┃    Add as evidence to…               ┃
-  5                                     ┃──────────────────────────────────────┃
-                                        ┃    Cut                     read-only ┃
-                                        ┃    Copy             nothing selected ┃
-                                        ┃    Paste                   read-only ┃
-                                        ┃    Select all                 Ctrl+A ┃
-                                        ┃    Expand selection     Ctrl+Shift+↑ ┃
-                                        ┃    Delete line             read-only ┃
-                                        ┃    Convert selection       read-only ┃
-                                        ┃    Insert Oracle payload   read-only ┃
-                                        ┃──────────────────────────────────────┃
-                                        ┃    Copy URL                          ┃
-                                        ┃    Copy as curl command              ┃
-                                        ┃    Copy as HTTP request              ┃
-                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 6 more ┛
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Recast ▾ 1 GET /a  to https://a.test:┃  ↦   Send to Recast             Ctrl+R █
+ [ Cast ]  [ GET ▾ ]                  ┃  ↦   Send to Ritual              Alt+I █
+─ Request · 54 B ───── brief  raw  hex┃  ↦   Send to Transmuter          empty █
+  1 GET /a?q=1 HTTP/1.1               ┃      Selection                       ▸ █
+  2 Host: a.test                      ┃  ↦   Send to Scry                empty █
+  3 Cookie: sid=abc                   ┃      Create finding from this    Alt+F █
+  4                                   ┃      Add as evidence to…               █
+  5                                   ┃────────────────────────────────────────█
+                                      ┃  −   Cut                     read-only █
+                                      ┃  □   Copy             nothing selected █
+                                      ┃  ▣   Paste                   read-only █
+                                      ┃      Select all                 Ctrl+A █
+                                      ┃      Expand selection     Ctrl+Shift+↑ █
+                                      ┃  −   Delete line             read-only █
+                                      ┃      Convert selection       read-only │
+                                      ┃      Insert Oracle payload   read-only │
+                                      ┃────────────────────────────────────────│
+                                      ┃  □   Copy URL                          │
+                                      ┃  □   Copy as curl command              │
+                                      ┃  □   Copy as HTTP request              │
+                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 8 more ┛
                                         │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -6,24 +6,24 @@ expression: app.screen()
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Transmuter ▾ │ panels  recipe                                                  
 ─ Input · 4 B ──────────────────────────────────────────────────────────────────
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ith ▾  Smart decode                
- ┃    Decode as                           ▸ ┃                                   
- ┃    Encode as                           ▸ ┃                                   
- ┃    Hash with                           ▸ ┃                                   
- ┃    Smart decode                    Alt+S ┃                                   
- ┃──────────────────────────────────────────┃                                   
- ┃    View                                ▸ ┃                                   
- ┃    Remove transform         no transform ┃                                   
- ┃    Send to the input   this is the input ┃                                   
- ┃──────────────────────────────────────────┃                                   
- ┃    Cut                  nothing selected ┃                                   
- ┃    Copy                 nothing selected ┃                                   
- ┃    Paste                          Ctrl+V ┃                                   
- ┃    Select all                     Ctrl+A ┃                                   
- ┃──────────────────────────────────────────┃                                   
- ┃  ✓ Line wrap                       Alt+Z ┃                                   
- ┃    Clear Transmuter                      ┃                                   
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                   
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓h ▾  Smart decode                
+ ┃      Decode as                           ▸ ┃                                 
+ ┃      Encode as                           ▸ ┃                                 
+ ┃      Hash with                           ▸ ┃                                 
+ ┃      Smart decode                    Alt+S ┃                                 
+ ┃────────────────────────────────────────────┃                                 
+ ┃      View                                ▸ ┃                                 
+ ┃  −   Remove transform         no transform ┃                                 
+ ┃  ↦   Send to the input   this is the input ┃                                 
+ ┃────────────────────────────────────────────┃                                 
+ ┃  −   Cut                  nothing selected ┃                                 
+ ┃  □   Copy                 nothing selected ┃                                 
+ ┃  ▣   Paste                          Ctrl+V ┃                                 
+ ┃      Select all                     Ctrl+A ┃                                 
+ ┃────────────────────────────────────────────┃                                 
+ ┃    ✓ Line wrap                       Alt+Z ┃                                 
+ ┃  −   Clear Transmuter                      ┃                                 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                 
                                                                                 
                                                                                 
  Transmuter › Menu │ Intercept off           Enter run · Esc close · ^P palette

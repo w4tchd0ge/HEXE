@@ -4145,8 +4145,8 @@ pub fn render_view(
 
 impl RecipeView {
     /// The panes' rectangles in `area` (the body), by pane index.
-    pub fn pane_rects(&self, area: Rect, shell: crate::shell::Shell) -> Vec<Rect> {
-        self.panes.fit(area, shell).rects
+    pub fn pane_rects(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
+        self.panes.fit(area, geo).rects
     }
 }
 

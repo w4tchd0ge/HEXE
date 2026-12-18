@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/wordlists.rs
+assertion_line: 189
 expression: app.screen()
 ---
-‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
-┌ Sections ────────┐┏ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   common                   /nonexis…mmon.txt ! not found ┃
-│   Scope          │┃   raft-small-directories   /nonexis…ries.txt ! not found ┃
-│   Browser        │┃ ▸ big = [▏                                          ]    ┃
-│   Display        │┃                                                          ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃                                                          ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃                                                          ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃                                                          ┃
-│   Target         │┃                                                          ┃
-│ ▸ Wordlists    2 │┃                                                          ┃
-│   Startup        │┃                                                          ┃
-│     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [wordlists] big ─────────────────────────────────────────┃
-│ ── read-only ──  │┃ A text file, one word per line · ~ is your home          ┃
-│   Editors        │┃ Tab completes, else moves on · Shift+Tab out             ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Settings › Wordlists │ Intercept off      Enter save · Esc cancel · ^P palette
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│   common                   /nonexis…ommon.txt ! not found 
+   Scope           █│   raft-small-directories   /nonexis…ories.txt ! not found 
+   Browser         █│ ▸ big = [▏                                           ]    
+   Display         █│                                                           
+   Mouse           █│                                                           
+   Clipboard       █│                                                           
+   Render          █│                                                           
+   Oracle          █│                                                           
+   Apprentice      █│                                                           
+   Scanner         █│                                                           
+   Jobs            █│                                                           
+   Findings        █│                                                           
+   Target          █│                                                           
+ ▸ Wordlists      2█│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [wordlists] big ──────────────────────────────────────────
+ ── read-only ──    │ A text file, one word per line · ~ is your home           
+   Editors          │ Tab completes, else moves on · Shift+Tab out              
+ Settings │ Intercept off     Enter save · Esc cancel · ^P palette · M-; menu

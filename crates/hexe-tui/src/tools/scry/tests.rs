@@ -612,21 +612,21 @@ fn layout_stacks_items_below_80_columns() {
 /// the diffs' rule), not between the stacked Item 1 and Item 2 lists.
 #[test]
 fn stacked_halves_are_not_carved_and_the_gutter_is_below_both_lists() {
-    use crate::shell::Shell;
+    use crate::shell::Geometry;
     use ratatui::layout::Rect;
     let area = Rect::new(0, 0, 70, 24);
-    let lens = super::render::layout_in(area, None, Shell::Lens);
+    let lens = super::render::layout_in(area, None, Geometry::Drawn);
     for pair in [lens.lists, lens.diffs] {
         assert_eq!((pair[1].x, pair[1].width), (0, 70), "{pair:?}");
     }
     // Side by side (short lists row) still carves the separator cell.
-    let short = super::render::layout_in(Rect::new(0, 0, 70, 16), None, Shell::Lens);
+    let short = super::render::layout_in(Rect::new(0, 0, 70, 16), None, Geometry::Drawn);
     assert_eq!(short.lists[1].x, short.lists[0].right() + 1);
     let c = super::Scry::default();
-    for shell in [Shell::Classic, Shell::Lens] {
+    for shell in [Geometry::Flush, Geometry::Drawn] {
         let l = super::render::layout_in(area, None, shell);
         let g = super::render::gutters(&c, area, shell);
-        let want = if shell.is_lens() {
+        let want = if shell.is_drawn() {
             l.diffs[0].y
         } else {
             l.lists[1].bottom() - 1
@@ -644,12 +644,12 @@ fn stacked_lists_gutter_sits_below_both_lists() {
     // derived its row from Item 1's list height alone.
     let c = two("a", "b");
     let area = Rect::new(0, 0, 70, 24);
-    let l = super::render::layout_in(area, None, crate::shell::Shell::Classic);
+    let l = super::render::layout_in(area, None, crate::shell::Geometry::Flush);
     assert_ne!(
         l.lists[0].y, l.lists[1].y,
         "precondition: lists stacked at 70x24"
     );
-    let g = super::render::gutters(&c, area, crate::shell::Shell::Classic);
+    let g = super::render::gutters(&c, area, crate::shell::Geometry::Flush);
     assert_eq!(g.len(), 1, "one lists/diffs gutter");
     let gy = g[0].1.y;
     assert_eq!(gy, l.bar.y.saturating_sub(1), "gutter on the bar row");

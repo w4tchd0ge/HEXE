@@ -246,7 +246,7 @@ pub fn render(state: &AppState, h: &Help, area: Rect, frame: &mut Frame, hits: &
     // the header so it does not read as the first group (J1 UX review).
     let mut top = inner.y.saturating_add(1);
     if let Some(p) = src.project.as_ref().filter(|_| inner.height >= 8) {
-        let name = super::tab_bar::project_name(&p.name, PROJECT_MAX);
+        let name = super::project_name(&p.name, PROJECT_MAX);
         let mut spans = vec![Span::styled(format!(" Project {name}"), theme.muted())];
         if let Some(dir) = &p.dir {
             // ` Project ` and ` · `.
@@ -305,6 +305,17 @@ pub fn render(state: &AppState, h: &Help, area: Rect, frame: &mut Frame, hits: &
     if body.height == 0 {
         return;
     }
+    // A3: the body's scroll bar, on the frame.
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        body,
+        0,
+        lines.len(),
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
     if lines.is_empty() {
         // The palette also finds actions without a key (J1 UX review).
         let palette = state

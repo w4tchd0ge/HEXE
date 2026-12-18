@@ -9,6 +9,13 @@ use super::{
 
 /// Detects the body kind of the message `p` parsed from `buf`.
 pub fn detect(buf: &[u8], p: &ParsedMessage, limits: &BodyLimits) -> Detection {
+    detect_with(buf, p, limits, false)
+}
+
+/// [`detect`]; with `decoded` the body is read as it is: the codings the
+/// head names (`Content-Encoding`, `Transfer-Encoding: chunked`) were
+/// already undone (a decoded view, playtest E6), so none is reported.
+pub fn detect_with(buf: &[u8], p: &ParsedMessage, limits: &BodyLimits, decoded: bool) -> Detection {
     let mut media_type = None;
     let mut charset = None;
     let mut declared = None;
@@ -41,7 +48,7 @@ pub fn detect(buf: &[u8], p: &ParsedMessage, limits: &BodyLimits) -> Detection {
     for h in &p.headers {
         let enc = header_is(buf, h, b"content-encoding");
         let te = header_is(buf, h, b"transfer-encoding");
-        if !enc && !te {
+        if decoded || (!enc && !te) {
             continue;
         }
         for coding in h.value.slice(buf).split(|&b| b == b',') {

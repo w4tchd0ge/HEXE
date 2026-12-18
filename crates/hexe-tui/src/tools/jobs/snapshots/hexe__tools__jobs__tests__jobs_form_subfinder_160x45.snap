@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ ◆               │ tools  scans                                                                                                                          0 jobs 
+                 │─ Jobs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── + Run a tool ─
+  Traffic      – │                                                                                                                                              
+  Held         0 │                                                                                                                                              
+  Map          0 │                                                                                                                                              
+  Findings     – │                                                                                                                                              
+  Signals      0 │                                                                                                                                              
+▸ Jobs         0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                  No jobs yet                                                                 
+  Bench          │                                              n runs nmap, ffuf, subfinder or sslscan on a target                                             
+  Recast       0 │                                                   You see the exact command before it runs                                                   
+  Ritual       0 │                                              Out-of-scope targets ask first · excluded never run                                             
+  Scanner      0 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                   ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                   
+                 │                                   ┃                                                                      ┃                                   
+                 │                                   ┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃                                   
+                 │                                   ┃  Target    example.com                                               ┃                                   
+                 │─ Output ──────────────────────────┃  Sources   [ ] All sources (slower)                                  ┃───────────────────────────────────
+                 │                                   ┃                                                                      ┃                                   
+                 │                                   ┃  -all asks every passive source: more names, slower · Space ticks    ┃                                   
+                 │                                   ┃  Enter shows the command · Tab next field · Esc cancels              ┃                                   
+                 │                                   ┃                                                                      ┃                                   
+                 │                                   ┃                       [ Review ]   [ Cancel ]                        ┃                                   
+                 │                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                   
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                No job selected                                                               
+                 │                                                   A job's live output and results show here                                                  
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Jobs › 0/0 │ Intercept off

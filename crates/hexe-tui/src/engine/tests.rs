@@ -1367,7 +1367,6 @@ async fn pump_screen(rig: &mut Rig, state: &mut AppState, done: impl Fn(&str) ->
 /// selecting one by keyboard shows its request and response.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn proxied_requests_show_up_in_the_history_table() {
-    // ST0.a: lens differs — the lens list has no Title column (`w1 origin`) at its widths and no `HTTP history · N` title
     let mut rig = rig(false).await;
     let proxy = rig.proxy_addr().await;
     let origin = origin().await;
@@ -1375,8 +1374,6 @@ async fn proxied_requests_show_up_in_the_history_table() {
         Ok(k) => AppState::new(k),
         Err(e) => panic!("{e}"),
     };
-    state.theme_inputs.shell = crate::shell::Shell::Classic;
-    state.theme = std::mem::take(&mut state.theme).with_shell(crate::shell::Shell::Classic);
     state.attach_engine(rig.engine.handle());
     get_via(proxy, origin, "/b7-one").await;
     pump_screen(&mut rig, &mut state, |s| s.contains("/b7-one")).await;
@@ -1387,18 +1384,35 @@ async fn proxied_requests_show_up_in_the_history_table() {
         s.contains("/b7-two?x=1") && s.contains("/b7-three")
     })
     .await;
-    assert!(s.contains("HTTP history · 3"), "{s}");
-    assert!(s.contains("w1 origin"), "title column: {s}");
+    // L4 (QA-2745, intended): the one-column list has no Title column and
+    // no `HTTP history · N` title; the context line's count says it.
+    let line = s
+        .lines()
+        .find(|l| l.contains("Traffic ▾"))
+        .unwrap_or_default();
+    let list = line.split('│').next().unwrap_or_default();
+    let count = list.trim_end().rsplit(' ').next().unwrap_or_default();
+    assert_eq!(count, "3", "{s}");
 
-    // Newest first (playtest B3): the last request is the top row.
-    let at = |s: &str, path: &str| s.find(path).unwrap_or(usize::MAX);
-    assert!(at(&s, "/b7-three") < at(&s, "/b7-two?x=1"), "{s}");
-    assert!(at(&s, "/b7-two?x=1") < at(&s, "/b7-one"), "{s}");
+    // Newest first (playtest B3): the last request is the top row (in the
+    // list, left of the exchange column's `│`).
+    let list: String = s
+        .lines()
+        .map(|l| l.split('│').next().unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let at = |path: &str| list.find(path).unwrap_or(usize::MAX);
+    assert!(at("/b7-three") < at("/b7-two?x=1"), "{s}");
+    assert!(at("/b7-two?x=1") < at("/b7-one"), "{s}");
     // Home selects the first row, the newest; its request and response load.
     state.apply(Action::ScrollTop);
-    let s = pump_screen(&mut rig, &mut state, |s| s.contains("HTTP/1.1 200 OK")).await;
-    assert!(s.contains("/b7-three HTTP/1.1"), "{s}");
-    assert!(s.contains("Response · 200"), "{s}");
+    let s = pump_screen(&mut rig, &mut state, |s| {
+        s.contains("/b7-three HTTP/1.1") && s.contains("HTTP/1.1 200 OK")
+    })
+    .await;
+    // The lens response rule carries size and time (the status is the
+    // list's column, folded while constant).
+    assert!(s.contains("─ Response · 113 B"), "{s}");
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
 }
 

@@ -1,0 +1,332 @@
+# Scenes for the get-started pages (install, first ten minutes, interface
+# tour) and the workspace pages about projects, startup, the example
+# project, the tutorial and the command line. Every shot name starts with
+# `start-`. Format: README.md next to this file.
+#
+# Scenes whose screen cannot be reached in the example project (the startup
+# prompt, the first-start question, a temporary project's quit dialog, a
+# project list) run the real `hexe` in a detached tmux session with a
+# throwaway HOME and draw `tmux capture-pane -e` (the screen with its
+# colours). They need tmux on PATH.
+
+# ---- install ---------------------------------------------------------------
+
+[[scene]]
+name = "start-install-version"
+command = ["{hexe}", "--version"]
+display = "hexe --version"
+cols = 84
+
+[[scene]]
+name = "start-install-help"
+command = ["{hexe}", "--help"]
+display = "hexe --help"
+env = { HOME = "/home/you", XDG_CONFIG_HOME = "", XDG_DATA_HOME = "", XDG_STATE_HOME = "" }
+cols = 84
+
+# ---- your first ten minutes (one run, seven stills) --------------------------
+
+[[scene]]
+name = "start-first"
+steps = [
+  # 1: the example project as it opens.
+  { shot = "start-first-1" },
+  # 2: filter to the failed request.
+  { keys = "/" },
+  { type = "export" },
+  { keys = "enter" },
+  { wait_for = "1 of 20" },
+  { shot = "start-first-2" },
+  # 3: open it full width.
+  { keys = "enter" },
+  { wait_for = "‹ back" },
+  { shot = "start-first-3" },
+  # back, clear the filter, select #11 POST /api/v1/cart, send it to Recast.
+  { keys = "esc" },
+  { keys = "x" },
+  { wait_gone = "/ export" },
+  { keys = "j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+  # 4: Recast with the request, nothing sent yet.
+  { keys = "ctrl+g r" },
+  { wait_for = "No response yet" },
+  { tick = 6000 },
+  { shot = "start-first-4" },
+  # 5: cast it as it is.
+  { keys = "ctrl+space" },
+  { wait_for = "attempts 1" },
+  { shot = "start-first-5" },
+  # 6: qty 3 becomes -3, cast again.
+  { click = ":3,", dx = 1 },
+  { type = "-" },
+  { keys = "ctrl+space" },
+  { wait_for = "\"items\": -3" },
+  { shot = "start-first-6" },
+  # 7: the passive issues in Jobs › scans, the error text selected.
+  { keys = "ctrl+shift+s" },
+  { wait_for = "Input reflected" },
+  { keys = "tab" },
+  { keys = "up up" },
+  { wait_for = "Issues (4) · Error text in a response" },
+  { tick = 6000 },
+  { shot = "start-first-7" },
+]
+
+# ---- interface tour --------------------------------------------------------
+
+# Two columns (100 to 149 cells): list | exchange.
+[[scene]]
+name = "start-tour-two"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+]
+
+# Three columns (150 cells and more): rail | list | exchange.
+[[scene]]
+name = "start-tour-rail"
+size = [160, 36]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+]
+
+# One column (under 100 cells).
+[[scene]]
+name = "start-tour-narrow"
+size = [90, 30]
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+]
+
+# The context line with a filter typed and applied.
+[[scene]]
+name = "start-tour-context"
+steps = [
+  { keys = "/" },
+  { type = "users" },
+  { keys = "enter" },
+  { wait_for = "5 of 20" },
+]
+
+# The status bar answering an action.
+[[scene]]
+name = "start-tour-status"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "ctrl+r" },
+  { wait_for = "Sent to Recast" },
+]
+
+[[scene]]
+name = "start-tour-nav"
+steps = [
+  { keys = "ctrl+g" },
+  { wait_for = "Tools and pages" },
+]
+
+[[scene]]
+name = "start-tour-space"
+steps = [
+  { keys = "g j j j j j j j j j j j j j" },
+  { keys = "space" },
+  { wait_for = "Act on #7" },
+]
+
+[[scene]]
+name = "start-tour-palette"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { wait_for = "Command palette" },
+  { type = "recast" },
+]
+
+[[scene]]
+name = "start-tour-help"
+steps = [
+  { keys = "?" },
+  { wait_for = "Keyboard shortcuts" },
+  { type = "recast" },
+]
+
+# ---- startup and first run -------------------------------------------------
+
+# The startup prompt of a first start, nothing typed.
+[[scene]]
+name = "start-startup-prompt"
+sh = '''
+H=$(mktemp -d /tmp/hexe-docs-XXXXXX); S=hexe-docs-$$
+tmux -L $S -f /dev/null new-session -d -x 110 -y 12 "env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= COLORTERM=truecolor {hexe}"
+sleep 2
+tmux -L $S capture-pane -e -p
+tmux -L $S kill-server; rm -rf "$H"
+'''
+display = "hexe"
+cols = 112
+
+# The startup prompt with a new project name typed. The throwaway HOME in
+# the shown path is replaced by `~`, padded so the box keeps its shape (a
+# short HOME, so the path is not cut at the box's edge).
+[[scene]]
+name = "start-projects-prompt"
+sh = '''
+H=$(mktemp -d /tmp/hXXXX); S=hexe-docs-$$
+PAD=$(printf "%$((${#H} - 1))s" '')
+tmux -L $S -f /dev/null new-session -d -x 110 -y 12 "env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= COLORTERM=truecolor {hexe}"
+sleep 2
+tmux -L $S send-keys -l acme-test
+sleep 1
+tmux -L $S capture-pane -e -p | sed "s#$H\(/[^ ]*\)#~\1$PAD#g"
+tmux -L $S kill-server; rm -rf "$H"
+'''
+display = "hexe"
+cols = 112
+
+# The first-start question, reached as a new user reaches it: a new
+# project, the statement acknowledged, Your terminal and Your colours
+# skipped. The proxy listens on a free port so a busy 8080 does not show.
+[[scene]]
+name = "start-startup-question"
+sh = '''
+H=$(mktemp -d /tmp/hexe-docs-XXXXXX); S=hexe-docs-$$
+mkdir -p "$H/.config/hexe"; printf '[proxy]\nlisten = "127.0.0.1:0"\n' > "$H/.config/hexe/config.toml"
+tmux -L $S -f /dev/null new-session -d -x 110 -y 30 "env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= COLORTERM=truecolor {hexe} --project acme-test"
+sleep 3
+tmux -L $S send-keys Enter; sleep 1
+tmux -L $S send-keys Escape; sleep 1
+tmux -L $S send-keys Escape; sleep 1.5
+tmux -L $S capture-pane -e -p
+tmux -L $S kill-server; rm -rf "$H"
+'''
+display = "hexe --project acme-test"
+cols = 112
+
+# The walkthrough, Your terminal and Your colours, opened from the palette
+# (the automatic first-run flow is off in the example project).
+[[scene]]
+name = "start-startup-walkthrough"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "First-run walkthrough" },
+  { keys = "enter" },
+  { wait_for = "First-run walkthrough · 1 of 4" },
+]
+
+[[scene]]
+name = "start-startup-terminal"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Choose your terminal" },
+  { keys = "enter" },
+  { wait_for = "Also inside" },
+]
+
+[[scene]]
+name = "start-startup-colours"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Choose your colours" },
+  { keys = "enter" },
+  { wait_for = "High contrast light" },
+]
+
+# ---- projects --------------------------------------------------------------
+
+[[scene]]
+name = "start-projects-new"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "New project" },
+  { keys = "enter" },
+  { wait_for = "Enter creates it" },
+]
+
+# A temporary project's quit dialog.
+[[scene]]
+name = "start-projects-quit-temp"
+sh = '''
+H=$(mktemp -d /tmp/hexe-docs-XXXXXX); S=hexe-docs-$$
+mkdir -p "$H/.config/hexe"; printf '[proxy]\nlisten = "127.0.0.1:0"\n[tutorial]\nmode = "off"\n' > "$H/.config/hexe/config.toml"
+echo 'set -g allow-passthrough on' > "$H/tmux.conf"
+tmux -L $S -f "$H/tmux.conf" new-session -d -x 100 -y 20 "env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= COLORTERM=truecolor {hexe} --temp"
+sleep 3
+tmux -L $S send-keys C-q; sleep 1
+tmux -L $S capture-pane -e -p
+tmux -L $S kill-server; rm -rf "$H"
+'''
+display = "hexe --temp"
+cols = 102
+
+# `hexe --list-projects` after one project was created and closed.
+[[scene]]
+name = "start-projects-list"
+sh = '''
+H=$(mktemp -d /tmp/hexe-docs-XXXXXX); S=hexe-docs-$$
+mkdir -p "$H/.config/hexe"; printf '[proxy]\nlisten = "127.0.0.1:0"\n[startup]\nwalkthrough_seen = true\nterminal_seen = true\n[tutorial]\nmode = "off"\n[ui]\ntheme = "graphite"\n' > "$H/.config/hexe/config.toml"
+tmux -L $S -f /dev/null new-session -d -x 100 -y 20 "env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= {hexe} --project acme-test"
+sleep 3
+tmux -L $S send-keys C-q; sleep 1; tmux -L $S send-keys Enter; sleep 1
+tmux -L $S kill-server 2>/dev/null
+env HOME=$H XDG_CONFIG_HOME= XDG_DATA_HOME= XDG_STATE_HOME= {hexe} --list-projects | sed "s#$H#~#g"
+rm -rf "$H"
+'''
+display = "hexe --list-projects"
+cols = 100
+
+# ---- example project -------------------------------------------------------
+
+# The navigation menu's Learn block inside the example project.
+[[scene]]
+name = "start-example-menu"
+steps = [
+  { keys = "ctrl+g" },
+  { wait_for = "Close example project" },
+]
+
+# Closing it: the dialog says the project is discarded.
+[[scene]]
+name = "start-example-close"
+steps = [
+  { keys = "ctrl+g y" },
+  { wait_for = "Close the example project?" },
+]
+
+# A refused action.
+[[scene]]
+name = "start-example-refused"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Save project as" },
+  { keys = "enter" },
+  { wait_for = "not in the example project" },
+]
+
+# ---- tutorial --------------------------------------------------------------
+
+[[scene]]
+name = "start-tutorial-card"
+tutorial = true
+steps = [
+  { wait_for = "Tutorial · Look around" },
+]
+
+# Leave after two steps, then reopen: the tutorial map.
+[[scene]]
+name = "start-tutorial-map"
+tutorial = true
+steps = [
+  { wait_for = "Tutorial · Look around" },
+  { keys = "enter" },
+  { keys = "enter" },
+  { keys = "esc" },
+  { wait_for = "Tutorial paused" },
+  { tick = 6000 },
+  { keys = "ctrl+g k" },
+  { wait_for = "Start over" },
+]
+
+[[scene]]
+name = "start-tutorial-practice"
+steps = [
+  { keys = "ctrl+g b" },
+  { wait_for = "0 of 10 done" },
+]

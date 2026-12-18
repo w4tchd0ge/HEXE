@@ -14,7 +14,7 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
   Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                          Select one in HTTP history                           
+  Recast       0 │                                                              │                             Select one in Traffic                             
   Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
   Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               

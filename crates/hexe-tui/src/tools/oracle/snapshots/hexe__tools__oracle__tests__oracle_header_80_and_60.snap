@@ -1,0 +1,13 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1780
+expression: table
+---
+             healthy  80 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]
+            insecure  80 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · ! http ! no cert ✓ [ Poll ]
+         unreachable  80 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · oast.fun ✗ unreachable [ Retry now ]
+insecure unreachable  80 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · ! http ! no cert ✗ unreachable
+             healthy  60 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · ✓ [ Poll ]
+            insecure  60 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · ! insecure ✓
+         unreachable  60 │ Signals ▾ oracle ▾  │ Interactions 0 ▾ · ✗ unreachable
+insecure unreachable  60 │ Signals ▾ oracle ▾ · ! insecure ✗ unreachable

@@ -593,6 +593,9 @@ pub struct SiteMap {
     discovered_bytes: usize,
     /// True inside [`SiteMap::discover`].
     discovering: bool,
+    /// What the user removed from the Map (playtest J1): rows these rules
+    /// hide are not counted.
+    removed: Arc<crate::assets::RemovedSet>,
 }
 
 impl Default for SiteMap {
@@ -643,7 +646,23 @@ impl SiteMap {
             discovered_nodes: 0,
             discovered_bytes: 0,
             discovering: false,
+            removed: Arc::default(),
         }
+    }
+
+    /// An empty map that leaves out what `removed` hides (playtest J1:
+    /// the traffic captured before the user removed its host, service or
+    /// path from the Map).
+    pub fn with_removed(cap: usize, removed: Arc<crate::assets::RemovedSet>) -> Self {
+        Self {
+            removed,
+            ..Self::with_cap(cap)
+        }
+    }
+
+    /// The removal rules the map was built with.
+    pub fn removed(&self) -> &Arc<crate::assets::RemovedSet> {
+        &self.removed
     }
 
     /// The node cap.
@@ -908,6 +927,17 @@ impl SiteMap {
             return false;
         }
         self.last_id = Some(s.id);
+        // Playtest J1: removed from the Map (the row stays in history).
+        if !self.removed.is_empty()
+            && self.removed.hides(
+                &s.host,
+                s.port,
+                crate::assets::removed::path_key(&s.url),
+                s.id.0,
+            )
+        {
+            return true;
+        }
         self.rows += 1;
         let origin = Origin::of(s);
         let Some(root) = self.root_for(origin.clone(), view) else {
@@ -1097,7 +1127,17 @@ impl SiteMap {
 /// first, [`BUILD_PAGE`] rows per query (keyset paging), inserting each
 /// page on the blocking pool. At most `cap` nodes.
 pub async fn build(store: &HistoryStore, view: ScopeView, cap: usize) -> HistoryResult<SiteMap> {
-    let mut map = SiteMap::with_cap(cap);
+    build_without(store, view, cap, Arc::default()).await
+}
+
+/// [`build`], leaving out the rows `removed` hides (playtest J1).
+pub async fn build_without(
+    store: &HistoryStore,
+    view: ScopeView,
+    cap: usize,
+    removed: Arc<crate::assets::RemovedSet>,
+) -> HistoryResult<SiteMap> {
+    let mut map = SiteMap::with_removed(cap, removed);
     let mut after: Option<HistoryCursor> = None;
     loop {
         let query = HistoryQuery {

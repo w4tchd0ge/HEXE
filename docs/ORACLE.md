@@ -298,6 +298,25 @@ its token in `[oracle] token`. A self-signed certificate needs
 the path can then read and change your interactions). See
 [CONFIG.md](CONFIG.md#oast-interactsh-servers) for the live test.
 
+## Using a plugin's provider
+
+A plugin can bring its own Oracle backend for a server hexe does not know
+natively (plugin API 1.7, `docs/EXTENSIONS.md` "Oracle providers"; example
+`docs/examples/plugins/line-oast/`). Enable the plugin in Extensions and grant
+`oracle.provider` and its `net:` hosts, pick `◇ <title>` in Settings › Oracle
+› Backend (`[oracle] backend = "plugin:<id>/<name>"`) and restart hexe. The
+privacy notice then names the plugin and the hosts it may reach.
+
+The provider sees what any Oracle server sees (every payload and every
+interaction, see the threat model above), and a broken or malicious one can
+invent or drop interactions. hexe keeps the secret key, mints the payloads
+itself, drops entries that are not for this client's payloads, caps each poll
+at 1000 entries and marks every interaction with the plugin's id. It sends
+the provider's requests only to its granted hosts, never to a host in your
+scope, at most 60 a minute, 5 s and 2 MiB each. If the provider is not
+loaded, not granted or fails, Oracle is off with the reason on the Oracle
+tab: hexe never sends your payloads to another backend instead.
+
 ## Out-of-band scanner checks
 
 A check plants an Oracle payload with `{{oast.host}}`, `{{oast.url}}`,

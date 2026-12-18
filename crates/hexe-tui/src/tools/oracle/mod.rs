@@ -61,7 +61,7 @@ use super::{
     ToolView, HINT_TO_RECAST,
 };
 use crate::action::{Action, MouseAt};
-use crate::config::{EditorContext, OracleBackend, OracleConfig};
+use crate::config::{EditorContext, OracleConfig};
 use crate::dialog::{Dialog, DialogId, Questions};
 use crate::editor::{Editor, EditorOptions, EditorOutcome};
 use crate::engine::{EngineHandle, EngineNotice, OastHealth, RequestId};
@@ -252,13 +252,20 @@ pub struct Setup {
 impl Setup {
     /// The setup `[oracle]` describes.
     pub fn from_config(c: &OracleConfig) -> Self {
-        let configured = c.backend != OracleBackend::None;
+        let configured = !c.backend.is_off();
+        // The URL and cert settings are the built-in backends' only.
+        let builtin = c.backend.plugin().is_none();
         let url = c.server_url.clone().unwrap_or_default();
         Self {
             configured,
-            server: text::server_host(&url),
-            plain_http: configured && text::plain_http_remote(&url),
-            no_cert_check: configured && c.accept_invalid_certs,
+            // A plugin provider is named by its plugin (PC7): the server
+            // is the provider's business.
+            server: match c.backend.plugin() {
+                Some((plugin, _)) => format!("◇ {plugin}"),
+                None => text::server_host(&url),
+            },
+            plain_http: configured && builtin && text::plain_http_remote(&url),
+            no_cert_check: configured && builtin && c.accept_invalid_certs,
             server_url: url,
             poll_secs: c.poll_interval_secs,
         }
@@ -894,9 +901,19 @@ impl Oracle {
     /// [`CONSENT_GRACE`] is discarded. The body is two paragraphs the
     /// dialog word-wraps (never cut with `…`).
     pub fn consent_dialog(server_url: &str) -> Dialog {
-        let host = text::fit(&text::server_host(server_url), 30);
-        let public = text::is_public(server_url);
-        let (label, who, self_host) = if public {
+        // A plugin provider (PC7) arrives as `◇ <id> (<granted hosts>)`:
+        // shown whole (the paragraph wraps), since the hosts are what the
+        // user agrees to; it is not a URL to shorten or classify.
+        let provider = server_url.starts_with("◇ ");
+        let host = if provider {
+            text::fit(&text::clean(server_url), 160)
+        } else {
+            text::fit(&text::server_host(server_url), 30)
+        };
+        let public = !provider && text::is_public(server_url);
+        let (label, who, self_host) = if provider {
+            ("", "The server's operator", "")
+        } else if public {
             (
                 "public interactsh server",
                 "Whoever runs it",
@@ -920,7 +937,11 @@ impl Oracle {
         d.grace = CONSENT_GRACE;
         d.paragraphs = true;
         d.message = vec![
-            format!("Server: {host} ({label})"),
+            if label.is_empty() {
+                format!("Server: {host}")
+            } else {
+                format!("Server: {host} ({label})")
+            },
             format!(
                 "{who} sees every hit on your payloads: the IP addresses of the \
                  systems you test and of their DNS resolvers, and full HTTP \

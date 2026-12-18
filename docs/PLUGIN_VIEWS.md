@@ -47,8 +47,7 @@ Extensions tab lists it with the reason (`bad id (use a-z, 0-9, _ up to 32)`,
 plugin tabs (32)`, `duplicate id`, `config key taken by <plugin>`, `malformed:
 …`). The plugin's other views are not affected.
 
-**Where the tab appears.** In the classic shell the tab is appended after the
-built-in tabs. In the lens shell it is a *place*: a `Go to <Title>` row under
+**Where the tab appears.** The view is a *place*: a `Go to <Title>` row under
 `Plugins` in the navigation menu, in the lens menu and in the palette. If
 `lens_hint` names a lens, the view is also the last item of that lens's view
 switcher. While the hinted view itself is on screen, its top row shows the

@@ -190,6 +190,7 @@ mod tests {
             payload_id: payload.clone(),
             custom_data: None,
             server: None,
+            provider: None,
         }
     }
 

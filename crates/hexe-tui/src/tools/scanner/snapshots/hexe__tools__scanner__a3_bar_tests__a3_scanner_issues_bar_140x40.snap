@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/scanner/a3_bar_tests.rs
+assertion_line: 110
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                        
+ Jobs ▾ tools  scans · 40 tasks                                                                                                 source: all 
+─ Scan tasks ─────────────────────────────────────────────────────────│━ ▸ Issues (40) · Traversal 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #     Check           Point          Requests  Issues  State        │   sev  conf src   × check                    target                 
+▸     ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 1                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 2                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 3                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 4                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 5                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 6                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 7                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 8                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 9                                    █
+      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 10                                   █
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 11                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 12                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 13                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 14                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 15                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 16                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 17                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 18                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 19                                   │
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 20                                   │
+─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                              No issue selected                                                             
+                                                           Select a row in Issues                                                           
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+ 1/40 │ Intercept off           Enter detail · m mark to compare · ^R recast · M-F finding · M-V views · ^G go to · ^P palette · Space menu

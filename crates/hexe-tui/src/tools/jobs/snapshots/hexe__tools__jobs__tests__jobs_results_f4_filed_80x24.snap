@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ Jobs ▾ tools  scans                                                      1 job 
+━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+   Status        #   Action           Target            UTC      Duration Exit  
+ ▸ ✓ done        #6  ffuf             https://app.exam… 22:19:22 1m 03s   0     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Results ──────────────────────────────────────────────────────────────────────
+  Output   Results   #6 ffuf · done · 0 lines · https://app.example/FUZZ        
+ $ ffuf -sV -T4 --top-ports 1000 -oX - https://app.example/FUZZ                 
+ In the Map · 3 URLs · 1 new host · 1 new service · 1 kept in this job only:    
+ evil.example:80 (1)                                                            
+ [ Show in Map ]                                                                
+ No results                                                                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 1/1 │ Intercept off   s Map · r again · Enter output · ^P palette · Space menu

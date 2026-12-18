@@ -148,7 +148,7 @@ fn an_edited_command_is_checked_like_the_definition() {
     let h = host(&["192.0.2.1"], &[("www.example", HostnameSource::User)]);
     let s = service("http", 443, true);
     let mut base: Vec<String> = reg.get("http.ffuf.common").unwrap().args_text();
-    assert_eq!(base[1], "{origin}/FUZZ");
+    assert_eq!(base[1], "{origin}{path}FUZZ");
     base.extend([
         "-fc".to_owned(),
         "404".to_owned(),
@@ -631,4 +631,132 @@ fn retargets_are_shown_masked() {
         p.retargets()
     );
     assert!(p.needs_scope_override());
+}
+
+/// PT-G2: the "Edit command" preview is the confirm's command line, word
+/// for word, and an edit renders with this run's values.
+#[test]
+fn the_edit_preview_is_the_command_the_confirm_shows() {
+    let reg = ActionRegistry::builtin().unwrap();
+    let h = host(&["192.0.2.1"], &[("www.example", HostnameSource::User)]);
+    let s = service("http", 443, true);
+    let fx = Fixture::new(&reg);
+    let p = reg
+        .prepare("http.ffuf.common", &h, &s, &fx.env(&AlwaysAllow))
+        .unwrap();
+    let def = reg.get("http.ffuf.common").unwrap();
+    let out = "$TMPDIR/hexe-job-XXXXXX/output.json";
+    let same = p.preview(def, p.args_text(), None, out).unwrap();
+    assert_eq!(same.words.join(" "), p.display_command_with_output(out));
+    assert_eq!(same.program, 0);
+    // An edit: its words, the wordlist named in the dialog.
+    let mut args = p.args_text().to_vec();
+    args.insert(4, "-fc".into());
+    args.insert(5, "404".into());
+    let edited = p
+        .preview(def, &args, Some(("raft", "/lists/raft.txt")), out)
+        .unwrap();
+    let w = &edited.words;
+    assert_eq!(w.get(1).map(String::as_str), Some("-u"));
+    assert_eq!(
+        w.get(2).map(String::as_str),
+        Some("https://www.example/FUZZ")
+    );
+    assert_eq!(w.get(4).map(String::as_str), Some("/lists/raft.txt"));
+    assert_eq!(w.get(5).map(String::as_str), Some("-fc"));
+    // Refused as an edit is: the reason at the argument.
+    args.push("-input-cmd".into());
+    args.push("id".into());
+    let e = p.preview(def, &args, None, out).unwrap_err();
+    assert!(e.message.contains("shell command"), "{e}");
+    assert!(e.index.is_some());
+}
+
+/// PT-G2.2: for sslscan and nxc the typed dialog's preview of an edit is
+/// word for word the argv the edited run prepares (and sslscan's target
+/// stays its last argument).
+#[test]
+fn g22_the_preview_is_the_edited_runs_argv_for_sslscan_and_nxc() {
+    use crate::actions::OptionValue;
+    let reg = ActionRegistry::builtin().unwrap();
+    let h = host(&["192.0.2.1"], &[("www.example", HostnameSource::User)]);
+    let fx = Fixture::new(&reg);
+    let out = "$TMPDIR/hexe-job-XXXXXX/output";
+    /// Action id, service, field values, raw words, the expected command.
+    type Case<'a> = (
+        &'a str,
+        Service,
+        &'a [(&'a str, OptionValue)],
+        &'a [&'a str],
+        &'a str,
+    );
+    let cases: [Case; 3] = [
+        (
+            "tls.sslscan",
+            service("https", 443, true),
+            &[
+                ("protocols", OptionValue::Choice(1)),
+                ("show-certificate", OptionValue::Bool(true)),
+                ("sni-name", OptionValue::Text("vhost.example".into())),
+                ("timeout", OptionValue::Text("10".into())),
+            ],
+            &["--bugs"],
+            "/opt/bin/sslscan --no-colour --xml=- --tlsall --show-certificate \
+             --sni-name=vhost.example --timeout=10 --bugs www.example:443",
+        ),
+        (
+            "tls.sslscan.starttls-smtp",
+            service("smtp", 25, false),
+            &[("ip-version", OptionValue::Choice(1))],
+            &[],
+            "/opt/bin/sslscan --no-colour --xml=- --starttls-smtp --ipv4 www.example:25",
+        ),
+        (
+            "smb.nxc.null-session",
+            service("microsoft-ds", 445, false),
+            &[
+                ("timeout", OptionValue::Text("30".into())),
+                ("jitter", OptionValue::Text("1-3".into())),
+                ("no-smbv1", OptionValue::Bool(true)),
+            ],
+            &[],
+            "/opt/bin/nxc smb 192.0.2.1 --port 445 -u '' -p '' --timeout 30 --jitter 1-3 \
+             --no-smbv1",
+        ),
+    ];
+    for (id, s, set, raw, want) in cases {
+        let def = reg.get(id).unwrap();
+        let mut values = def.options.defaults();
+        for (k, v) in set {
+            let i = def.options.options.iter().position(|o| o.id == *k).unwrap();
+            values[i] = v.clone();
+        }
+        let raw: Vec<String> = raw.iter().map(|r| (*r).to_owned()).collect();
+        let args = def.options.assemble(&values, &raw).args;
+        let p = reg.prepare(id, &h, &s, &fx.env(&AlwaysAllow)).unwrap();
+        let preview = p.preview(def, &args, None, out).unwrap();
+        let edited = reg
+            .prepare_with(
+                id,
+                &h,
+                &s,
+                &fx.env(&AlwaysAllow),
+                &RunOptions {
+                    args: Some(args.clone()),
+                    ..RunOptions::default()
+                },
+            )
+            .unwrap();
+        assert!(edited.edited(), "{id}");
+        assert_eq!(
+            preview.words.join(" "),
+            edited.display_command_with_output(out),
+            "{id}"
+        );
+        assert_eq!(preview.words.join(" "), want, "{id}");
+        if def.tool == "sslscan" {
+            let last = edited.spec().args.last().cloned().unwrap_or_default();
+            assert!(last.starts_with("www.example:"), "{id}: {last}");
+        }
+    }
 }

@@ -5,13 +5,8 @@
 //!
 //! Focus order does not change: Tab still visits every pane, and the slot
 //! shows the focused member, else the member focused last
-//! ([`PaneSet::shown_in`]). A tool uses a deck instead of stacking when a
-//! stacked pane would get fewer than [`MIN_CONTENT_ROWS`] content rows
-//! ([`too_short`]). Hidden members get an empty rectangle at the slot's
-//! corner ([`member_rects`]), so nothing hit-tests or draws there.
-//!
-//! Target uses it first (`target.md` §2); Proxy (B7) and Oracle (K6)
-//! adopt it in their own items.
+//! ([`PaneSet::shown_in`]). Hidden members get an empty rectangle at the
+//! slot's corner ([`member_rects`]), so nothing hit-tests or draws there.
 
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -24,17 +19,8 @@ use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
 use crate::tools::proxy::columns;
 
-/// Fewest content rows a stacked pane may get before panes become a deck.
-pub const MIN_CONTENT_ROWS: u16 = 4;
-
 /// Between member titles in the top border.
 const SEPARATOR: &str = " │ ";
-
-/// True if stacking `n` bordered panes in `height` rows would leave one of
-/// them with fewer than [`MIN_CONTENT_ROWS`] content rows.
-pub fn too_short(height: u16, n: u16) -> bool {
-    n > 0 && height / n < MIN_CONTENT_ROWS + 2
-}
 
 /// One slot of a layout: where it is and the panes it holds, in focus
 /// order (one member: a plain pane).
@@ -193,32 +179,23 @@ pub fn block(
         (BorderType::Plain, Style::default().fg(theme.border))
     };
     // Lens shell (U1, shell.md L5): the titles sit in the header rule, one
-    // rule cell in, exactly where the classic border puts them; drawn at
+    // rule cell in; drawn at
     // render time so a title that does not fit ends in `…`.
-    if theme.shell.is_lens() {
-        let glyph = if focused {
-            crate::shell::RULE_FOCUS
-        } else {
-            crate::shell::RULE
-        };
-        spans.insert(0, Span::styled(glyph, border_style));
-        let lead = crate::ui::width(glyph)
-            .saturating_add(crate::ui::width(&lead))
-            .saturating_add(crate::ui::width(marker));
-        let block = Block::default()
-            .borders(Borders::TOP)
-            .border_type(border_type)
-            .border_style(border_style)
-            .style(theme.base());
-        return PaneBlock::rule(block, Line::from(spans), lead);
-    }
-    Block::default()
-        .borders(Borders::ALL)
+    let glyph = if focused {
+        crate::shell::RULE_FOCUS
+    } else {
+        crate::shell::RULE
+    };
+    spans.insert(0, Span::styled(glyph, border_style));
+    let lead = crate::ui::width(glyph)
+        .saturating_add(crate::ui::width(&lead))
+        .saturating_add(crate::ui::width(marker));
+    let block = Block::default()
+        .borders(Borders::TOP)
         .border_type(border_type)
         .border_style(border_style)
-        .title(Line::from(spans))
-        .style(theme.base())
-        .into()
+        .style(theme.base());
+    PaneBlock::rule(block, Line::from(spans), lead)
 }
 
 #[cfg(test)]
@@ -267,14 +244,6 @@ mod tests {
         let r = member_rects(&p, &slots, 3);
         assert_eq!(r[1], Rect::new(0, 5, 10, 5));
         assert_eq!(r[2].area(), 0, "hidden");
-    }
-
-    #[test]
-    fn stacking_needs_four_content_rows_each() {
-        assert!(!too_short(12, 2), "6 rows: 4 inside the border");
-        assert!(too_short(11, 2));
-        assert!(too_short(7, 2));
-        assert!(!too_short(0, 0));
     }
 
     #[test]

@@ -1,0 +1,248 @@
+# Scenes for the configuration, keymap, theme, launch, logging, extension
+# and hook pages: docs/site/guides/workspace/{settings,config-files,keymap,
+# themes,launch,logging}.md and docs/site/guides/tools/{extensions,
+# plugin-views,hooks}.md. Every shot name starts with `cfg-`.
+#
+#   hexe docs-shots --scenes docs/site/shots/config.toml --out docs/site/assets/shots
+#
+# Format and tips: README.md next to this file. Each TUI scene starts with
+# the default config, so a change made here writes a fresh config.toml or
+# keymap.toml in the scene's throwaway HOME.
+
+# ---- Settings ----------------------------------------------------------------
+
+# Settings › Mouse after one step right on Scroll lines: written at once,
+# the footer names the line in config.toml and says it applies now.
+[[scene]]
+name = "cfg-settings"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "m" },
+  { keys = "down" },
+  { keys = "right" },
+  { wait_for = "set in config.toml" },
+  { tick = 6000 },
+]
+
+# Turning off a security property asks first.
+[[scene]]
+name = "cfg-settings-weaken"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "enter" },
+  { keys = "down down" },
+  { keys = "space" },                # off (the default) -> on
+  { wait_for = "Saved" },
+  { tick = 6000 },
+  { keys = "space" },                # on -> off: weakens, so it asks
+  { wait_for = "Stop verifying upstream certificates?" },
+]
+
+# ---- Configuration files -----------------------------------------------------
+
+# Settings › Files: the config directory and which of the three files exist.
+[[scene]]
+name = "cfg-files"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "i" },
+  { wait_for = "Where hexe reads its configuration" },
+]
+
+# The head of the built-in config.toml.
+[[scene]]
+name = "cfg-default-config"
+sh = "{hexe} --print-default-config | head -24"
+display = "hexe --print-default-config | head -24"
+env = { HOME = "/home/you", XDG_CONFIG_HOME = "", XDG_DATA_HOME = "", XDG_STATE_HOME = "" }
+cols = 84
+
+# ---- Keymap editor -----------------------------------------------------------
+
+# Add F12 to "Focus next pane" in the Global context: select the action,
+# move to + add, press Enter, press the key, Bind.
+[[scene]]
+name = "cfg-keymap"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "y" },
+  { wait_for = "Redraw the screen" },
+  { keys = "down down down down down down" },   # Focus next pane
+  { keys = "right" },                           # its + add chip
+  { shot = "cfg-keymap-1" },
+  { keys = "enter" },
+  { wait_for = "Press the new key" },
+  { keys = "f12" },
+  { wait_for = "[ Bind ]" },
+  { shot = "cfg-keymap-2" },
+  { keys = "enter" },
+  { wait_for = "set in keymap.toml" },
+  { tick = 6000 },
+  { shot = "cfg-keymap-3" },
+]
+
+# A key that another action in the same context already has.
+[[scene]]
+name = "cfg-keymap-conflict"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "y" },
+  { wait_for = "Redraw the screen" },
+  { keys = "down down down down down down" },
+  { keys = "right" },
+  { keys = "enter" },
+  { wait_for = "Press the new key" },
+  { keys = "f8" },
+  { wait_for = "[ Bind, unbind it ]" },
+]
+
+# ---- Themes ------------------------------------------------------------------
+
+# The colours card with Nightshade picked: the screen behind previews it.
+[[scene]]
+name = "cfg-colours"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Choose your colours" },
+  { keys = "enter" },
+  { wait_for = "Your colours" },
+  { keys = "down down down" },
+  { wait_for = "▸ Nightshade" },
+]
+
+# Settings › Display: theme, colour depth, accent, terminal.
+[[scene]]
+name = "cfg-display"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "d" },
+  { wait_for = "Colour depth" },
+]
+
+# ---- hexe launch and the terminal profile ------------------------------------
+
+# The "Your terminal" card.
+[[scene]]
+name = "cfg-terminal"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Choose your terminal" },
+  { keys = "enter" },
+  { wait_for = "Your terminal" },
+]
+
+# The launch part of hexe --help.
+[[scene]]
+name = "cfg-launch-help"
+sh = "{hexe} --help | sed -n '/^Usage/,/^Options/p' | sed '$d'"
+display = "hexe --help"
+env = { HOME = "/home/you", XDG_CONFIG_HOME = "", XDG_DATA_HOME = "", XDG_STATE_HOME = "" }
+cols = 84
+
+# The start of the kitty settings hexe launch writes.
+[[scene]]
+name = "cfg-launch-kitty"
+sh = "head -13 ../../../crates/hexe-tui/assets/term/kitty.conf"
+display = "head -13 crates/hexe-tui/assets/term/kitty.conf"
+cols = 84
+
+# ---- Logging -----------------------------------------------------------------
+
+[[scene]]
+name = "cfg-logging"
+steps = [
+  { keys = "ctrl+g e" },
+  { wait_for = "Listen address" },
+  { keys = "n" },
+  { wait_for = "Log level" },
+]
+
+# ---- Extensions and plugin views ---------------------------------------------
+
+# Extensions before anything is loaded.
+[[scene]]
+name = "cfg-extensions-empty"
+steps = [
+  { keys = "ctrl+g x" },
+  { wait_for = "No plugins loaded" },
+]
+
+# Extensions after Load plugins: the three built-in samples.
+[[scene]]
+name = "cfg-extensions"
+steps = [
+  { keys = "ctrl+g x" },
+  { wait_for = "No plugins loaded" },
+  { keys = "l" },
+  { wait_for = "Demo HTTP (Rhai)", timeout = 15000 },
+  { wait_gone = "Loading plugins", timeout = 15000 },
+  { tick = 6000 },
+]
+
+# The row context menu.
+[[scene]]
+name = "cfg-extensions-menu"
+steps = [
+  { keys = "ctrl+g x" },
+  { wait_for = "No plugins loaded" },
+  { keys = "l" },
+  { wait_for = "Demo HTTP (Rhai)", timeout = 15000 },
+  { wait_gone = "Loading plugins", timeout = 15000 },
+  { right_click = "Demo (Rhai)" },
+  { wait_for = "Unload plugin" },
+]
+
+# A real example plugin from the repository.
+[[scene]]
+name = "cfg-plugin-script"
+sh = "cat ../../examples/plugins/server-header.rhai"
+display = "cat docs/examples/plugins/server-header.rhai"
+cols = 92
+
+# The navigation menu with a plugin view under Plugins.
+[[scene]]
+name = "cfg-plugin-nav"
+steps = [
+  { keys = "ctrl+g x" },
+  { wait_for = "No plugins loaded" },
+  { keys = "l" },
+  { wait_for = "Hosts seen", timeout = 15000 },
+  { wait_gone = "Loading plugins", timeout = 15000 },
+  { tick = 6000 },
+  { keys = "ctrl+g" },
+  { wait_for = "Tools and pages" },
+]
+
+# The built-in sample view "Hosts seen".
+[[scene]]
+name = "cfg-plugin-view"
+steps = [
+  { keys = "ctrl+g x" },
+  { wait_for = "No plugins loaded" },
+  { keys = "l" },
+  { wait_for = "Hosts seen", timeout = 15000 },
+  { wait_gone = "Loading plugins", timeout = 15000 },
+  { keys = "ctrl+g" },
+  { wait_for = "Tools and pages" },
+  { click = "Hosts seen" },
+  { wait_for = "Nothing to show" },
+  { tick = 6000 },
+]
+
+# ---- Hooks -------------------------------------------------------------------
+
+# The Hooks menu (the example project reads no user hooks: empty state).
+[[scene]]
+name = "cfg-hooks"
+steps = [
+  { keys = "ctrl+shift+p" },
+  { type = "Hooks" },
+  { keys = "enter" },
+  { wait_for = "No hooks yet" },
+]

@@ -36,6 +36,7 @@ use crate::action::Action;
 use crate::hit::{HitMap, HitTarget};
 use crate::keymap::Context;
 use crate::theme::{Syn, Theme};
+use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, RenderCx};
 
 /// Chip labels.
@@ -81,25 +82,6 @@ pub fn chips(
         at += w + 1;
     }
     CHIPS_WIDTH
-}
-
-/// Draws the chips right-aligned on the top border of the pane `rect`
-/// (one cell from the corner); returns their left edge, or `None` when the
-/// pane is too narrow.
-pub fn chips_on_border(
-    p: &RenderPane,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) -> Option<u16> {
-    let right = rect.x.checked_add(rect.width)?.checked_sub(2)?;
-    let x = right.checked_sub(CHIPS_WIDTH)?;
-    // Keep at least the corner and a few title cells.
-    if x < rect.x.saturating_add(10) {
-        return None;
-    }
-    (chips(p, x, rect.y, right, frame, hits, theme) > 0).then_some(x)
 }
 
 fn style_of(s: TextStyle, theme: &Theme) -> Style {
@@ -308,6 +290,7 @@ pub fn body(
     frame: &mut Frame,
     hits: &mut HitMap,
     cx: &RenderCx,
+    owner: (TabId, usize),
 ) {
     let theme = cx.theme;
     // Layout feedback (E6): only text output is selectable; set below.
@@ -416,12 +399,29 @@ pub fn body(
                 theme,
             );
             subtitle(r, chain, head, frame, cx);
-            // Layout feedback: scrolling counts wrapped rows at this width.
-            p.set_cols(rest.width);
             if let RenderOutput::Pixels(px) = &r.output {
+                // Layout feedback: scrolling counts rows at this width.
+                p.set_cols(rest.width);
                 picture(p, r, px, rest, chain, frame, hits, cx);
                 return;
             }
+            // A3: text that overflows gives the bar the last column (a
+            // wrapped line never rewraps under a moving thumb) and is laid
+            // out in the rest.
+            let full = rest;
+            let moved = p.scroll() > 0 || p.scroll_row() > 0;
+            let rest = if rest.width > 12
+                && (moved || super::end_of(r, rest.width, rest.height) != (0, 0))
+            {
+                Rect {
+                    width: rest.width - 1,
+                    ..rest
+                }
+            } else {
+                rest
+            };
+            // Layout feedback: scrolling counts wrapped rows at this width.
+            p.set_cols(rest.width);
             // A re-render (reload) may be shorter than the old one.
             let top = p.scroll().min(super::line_count(r).saturating_sub(1));
             let rows = visible_rows(
@@ -439,23 +439,37 @@ pub fn body(
                 let refs = super::select::visible(r, top, p.scroll_row(), rest.width, rest.height);
                 super::select::paint(r, &refs, sel, rest, frame.buffer_mut(), theme);
             }
+            // A3: the bar, in lines: the last screenful starts at the end
+            // line.
+            if rest.width < full.width {
+                let n = super::line_count(r);
+                let end = super::end_of(r, rest.width, rest.height).0;
+                crate::ui::kit::scrollbar::pane_with_view(
+                    full,
+                    owner,
+                    n as u64,
+                    n.saturating_sub(end).max(1) as u64,
+                    top as u64,
+                    frame.buffer_mut(),
+                    hits,
+                    theme,
+                );
+            }
         }
     }
 }
 
-/// The Render view's bottom-border status of the pane `rect` (UX E6
-/// request 4): `12 ch sel` on the left in `text_muted` while text is
-/// selected (characters of the text as shown, next to Raw's `B sel`);
-/// nothing otherwise.
-pub fn selection_status(p: &RenderPane, rect: Rect, frame: &mut Frame, theme: &Theme) {
+/// The Render view's selection count (UX E6 request 4): while text is
+/// selected, the characters of the text as shown are recorded for the
+/// status line (QA-2743, next to Raw's `B sel`).
+pub fn selection_status(p: &RenderPane, hits: &mut crate::hit::HitMap) {
     if !p.rendering() {
         return;
     }
     let Some(n) = p.selected_chars() else {
         return;
     };
-    let line = Line::from(Span::styled(format!("{n} ch sel"), theme.muted()));
-    crate::tools::border::draw_line(&line, rect, frame.buffer_mut(), theme);
+    hits.set_render_selection(n);
 }
 
 /// The footer of a picture in `cols` cells, as the plain part and the

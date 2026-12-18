@@ -1,0 +1,41 @@
+# An Oracle provider plugin (plugin API 1.7): it lets hexe collect
+# out-of-band interactions from a server hexe does not know natively.
+# The script only builds requests and reads answers; hexe sends them, and
+# only to the hosts granted below (`net:`), never to one in your scope.
+# Copy the folder to `<config>/plugins/line-oast/`, enable it in the
+# Extensions tab (hexe asks for both capabilities), then pick
+# `◇ Line OAST` in Settings › Oracle › Backend and restart hexe.
+# `docs/EXTENSIONS.md` ("Oracle providers") has the rules.
+
+[plugin]
+id          = "example.line-oast"
+name        = "Line OAST"
+version     = "0.1.0"
+api         = "1.7"
+description = "Oracle provider for a server that answers one hit per line"
+runtime     = "rhai"
+entry       = "main.rhai"
+# `oracle.provider`: it sees every payload and every interaction.
+# `net:127.0.0.1`: hexe may send its requests to that host (exact name).
+capabilities = ["oracle.provider", "net:127.0.0.1"]
+
+[settings]
+title = "Line OAST"
+
+[[settings.field]]
+key     = "server"
+label   = "Server"
+help    = "The server's address, http(s)://host:port; the host must be granted"
+kind    = "text"
+default = "http://127.0.0.1:8765"
+
+[[settings.field]]
+key     = "domain"
+label   = "Payload domain"
+help    = "The domain the server answers DNS and HTTP for"
+kind    = "text"
+default = "oast.test"
+
+[[oracle]]
+name  = "line"
+title = "Line OAST"

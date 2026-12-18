@@ -868,9 +868,12 @@ fn the_editor_segment_gives_way_before_the_hints() {
         // action, the pane's other hints after them.
         assert!(!status.contains("M-M menu"), "{w}: {status}");
         // UX-02-03: `^G go to` is in the fixed cluster at the right edge;
-        // `F8 mode` follows the primary action.
+        // QA-2757: the pane's own hints come before `F8 mode`.
         if w >= 100 {
-            assert!(status.contains("^R recast · F8 mode"), "{w}: {status}");
+            assert!(
+                status.contains("^R recast") && status.contains("M-I ritual"),
+                "{w}: {status}"
+            );
             assert!(
                 status
                     .trim_end()

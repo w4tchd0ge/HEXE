@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l9.rs
-assertion_line: 606
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope 5  creds   / filter…    in scope hide:404 hide:static   3 
-   Host, service, path                                          Req Status Sev. 
-▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
- ┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+   Host, service, path   ● in scope · ○ partly                  Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
+▸┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
  ┃                                                                            ┃ 
  ┃  Target › 192.0.2.0/24 app.test                                            ┃ 
  ┃           From scope · 4 include rules · 2 left out: *.corp.test           ┃ 

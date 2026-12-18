@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
-assertion_line: 794
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
  ┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
-▸┃                                                                            ┃ 
- ┃    [x] 40 URLs  https://h0.test:443                                        ┃ 
+ ┃                                                                            ┃ 
+▸┃    [x] 40 URLs  https://h0.test:443                                        ┃ 
  ┃  ▸ [x] 39 URLs  https://h1.test:443                                        ┃ 
  ┃    [x] 38 URLs  https://h2.test:443                                        ┃ 
  ┃    [x] 37 URLs  https://h3.test:443                                        ┃ 

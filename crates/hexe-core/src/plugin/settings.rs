@@ -653,6 +653,23 @@ pub struct SettingsHandle {
     inner: Weak<Mutex<Inner>>,
 }
 
+impl PluginRegistry {
+    /// A handle on plugin `plugin_id`'s settings, when it registered a
+    /// section (the Oracle provider reads its configuration through it).
+    pub fn settings_handle(&self, plugin_id: &str) -> Option<SettingsHandle> {
+        let inner = self.lock();
+        inner
+            .settings
+            .slots
+            .iter()
+            .any(|s| s.plugin_id == plugin_id)
+            .then(|| SettingsHandle {
+                plugin_id: plugin_id.to_owned(),
+                inner: self.downgrade_inner(),
+            })
+    }
+}
+
 impl SettingsHandle {
     fn read<T>(&self, f: impl FnOnce(&SettingsSlot) -> T) -> Option<T> {
         let inner = self.inner.upgrade()?;

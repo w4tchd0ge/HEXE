@@ -8,11 +8,11 @@ expression: app.styled()
  Jobs ▾ tools  scans                                                      1 job
     · 0-1 @accent | 1-6 accent_fg@accent b | 6-7 text_muted@surface | 7-8 @selection | 8-14 selection_fg@selection b | 14-15 @surface | 15-74 text_muted@surface | 74-76 text@surface b | 76-80 text_muted@surface
 ─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
-    · 0-1 border | 2-6 text | 7-65 border | 66-78 accent | 79-80 border
+    · 0-1 border | 2-6 text_muted | 7-65 border | 66-78 accent | 79-80 border
    Status        #   Action           Target            UTC      Duration Exit
     · 3-78 text_muted b
  ▸ ✓ done        #9  ffuf             https://app.test… 22:22:22 1m 03s   0
-    · 1-3 selection_fg@selection | 3-5 ok@selection | 5-80 selection_fg@selection
+    · 1-3 text_muted@selection | 3-5 ok@selection | 5-80 text_muted@selection
 
 
 
@@ -39,5 +39,5 @@ expression: app.styled()
 
 
 
- 1/1 │ Intercept off   ^R recast · F8 mode · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-5 text@surface | 5-23 text_muted@surface | 23-26 key@surface b | 26-33 text@surface | 33-35 border@surface | 35-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 1/1 │ Intercept off           ^R recast · M-I ritual · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-31 text_muted@surface | 31-34 key@surface b | 34-41 text@surface | 41-43 border@surface | 43-47 key@surface b | 47-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

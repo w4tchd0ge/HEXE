@@ -69,6 +69,36 @@ impl ToolTarget {
     pub fn hosts(&self) -> &[String] {
         &self.hosts
     }
+
+    /// The `:port` each target value names (`10.0.0.5:8443`,
+    /// `[::1]:443`, `https://h:8443/`), in value order; `None` for a value
+    /// without one (an empty `:` included). Digits only, not range-checked.
+    pub fn ports(&self) -> Vec<Option<&str>> {
+        self.values.iter().map(|v| port_of(v)).collect()
+    }
+}
+
+/// The explicit port of a validated target value (see [`ToolTarget::ports`]).
+fn port_of(value: &str) -> Option<&str> {
+    let authority = match value.find("://") {
+        Some(i) => {
+            let rest = value.get(i + 3..)?;
+            let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+            let auth = rest.get(..end)?;
+            auth.rsplit_once('@').map_or(auth, |(_, h)| h)
+        }
+        // A CIDR block names no port.
+        None if value.contains('/') => return None,
+        None => value,
+    };
+    let port = if let Some(stripped) = authority.strip_prefix('[') {
+        stripped.split_once(']')?.1.strip_prefix(':')?
+    } else if authority.parse::<Ipv6Addr>().is_ok() {
+        return None;
+    } else {
+        authority.rsplit_once(':')?.1
+    };
+    (!port.is_empty() && port.bytes().all(|b| b.is_ascii_digit())).then_some(port)
 }
 
 /// What a CIDR target covers (CQ-2): how many addresses, and the block the

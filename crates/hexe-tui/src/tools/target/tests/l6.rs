@@ -15,10 +15,9 @@ use hexe_core::jobs::JobId;
 use super::*;
 use crate::menu::Entry;
 use crate::tools::findings::source::SourceExchange;
-use crate::tools::tab::TabId;
 use crate::tools::target::actions::{UrlChip, UrlSort};
 use crate::tools::target::services::urls::UrlRow;
-use crate::tools::target::services::{fixture, url_render, Group, Key, Results};
+use crate::tools::target::services::{fixture, url_render, Key, Results};
 
 const SVC: ServiceId = ServiceId(12);
 
@@ -87,7 +86,7 @@ fn results(urls: Vec<DiscoveredUrl>) -> Results {
     }
 }
 
-/// Services with 443/tcp expanded, its URLs row selected and loaded.
+/// The Map with 443/tcp's row selected and its URLs loaded.
 fn on_urls_row(urls: Vec<DiscoveredUrl>) -> Target {
     let mut t = Target {
         view: View::Services,
@@ -97,28 +96,23 @@ fn on_urls_row(urls: Vec<DiscoveredUrl>) -> Target {
     t.services.set_data(hosts, svcs);
     t.services.set_imports(fixture::imports());
     select_key(&mut t, Key::Service(SVC));
-    t.services.expand();
-    select_key(&mut t, Key::Group(SVC, Group::Urls));
     t.services.set_results(SVC, results(urls));
     t
 }
 
 fn select_key(t: &mut Target, key: Key) {
-    let i = t
-        .services
-        .rows()
-        .iter()
-        .position(|r| r.key == key)
-        .unwrap_or_else(|| panic!("{key:?} not shown"));
-    t.services.select(i);
+    super::s3::select_svc_key(t, key);
 }
 
-/// The table open (Enter on the URLs row).
+/// The table open (the service row's `Show discovered URLs`).
 fn table() -> (Target, Fake) {
     let api = Fake::default();
     let mut t = on_urls_row(hits());
-    act(&mut t, &api, Action::Confirm);
-    assert!(t.services.urls.is_some(), "Enter opens the table");
+    cmd(&mut t, &api, TargetCmd::UrlsOpen);
+    assert!(
+        t.services.urls.is_some(),
+        "Show discovered URLs opens the table"
+    );
     (t, api)
 }
 
@@ -171,8 +165,8 @@ fn select_path(t: &mut Target, path: &str) {
 fn enter_on_the_urls_row_opens_the_table_and_esc_or_left_goes_back() {
     let (mut t, api) = table();
     assert_eq!(
-        url_render::breadcrumb_in(&t.services, false),
-        "Services › 192.0.2.10:443 › URLs"
+        url_render::breadcrumb_in(&t.services),
+        "Map › 192.0.2.10:443 › URLs"
     );
     // Narrow (no frame yet): in the tree's place, focused, keys of its own.
     assert!(t.tree_focused() && t.urls_focused());
@@ -189,11 +183,9 @@ fn enter_on_the_urls_row_opens_the_table_and_esc_or_left_goes_back() {
     assert_eq!(selected_path(&t), "/.git/config");
     act(&mut t, &api, Action::Cancel);
     assert!(t.services.urls.is_none());
-    assert_eq!(
-        t.services.selected_key(),
-        Some(Key::Group(SVC, Group::Urls)),
-        "back on the URLs row"
-    );
+    // Back on the Map's tree, on the service's row.
+    assert!(t.surface_on() && t.tree_focused());
+    assert_eq!(t.services.selected_key(), Some(Key::Service(SVC)));
     // Left goes back too; the palette command opens it.
     act(&mut t, &api, Action::Target(TargetCmd::UrlsOpen));
     assert!(t.services.urls.is_some());
@@ -407,7 +399,7 @@ fn n_and_p_jump_between_new_urls() {
             u.first_seen = at(1);
         }
         let mut t = on_urls_row(old);
-        act(&mut t, &api, Action::Confirm);
+        cmd(&mut t, &api, TargetCmd::UrlsOpen);
         (t, api)
     };
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::UrlsNextNew));
@@ -666,8 +658,15 @@ fn show_in_site_map_adds_a_not_requested_node() {
     let (mut t, api) = table();
     select_path(&mut t, "/.git/config");
     act(&mut t, &api, Action::Target(TargetCmd::UrlsShowInSiteMap));
-    assert_eq!(t.view, View::SiteMap);
-    let id = t.tree.selected_id().expect("selected");
+    // The Map, on the URL's path row: a `◌` node, not requested.
+    assert!(t.services.urls.is_none() && t.surface_on());
+    let row = t.surface.selected_row().expect("selected");
+    assert_eq!(
+        row.at.as_ref().map(|a| a.path.as_str()),
+        Some("/.git/config")
+    );
+    assert!(row.unseen);
+    let id = t.tree.selected_id().expect("pinned");
     assert_eq!(t.tree.map().url(id), "https://www.example/.git/config");
     assert!(!t.tree.map().node(id).unwrap().is_requested());
     // A results reply files every URL as a `◌` node, kept across rebuilds.
@@ -698,106 +697,6 @@ fn show_in_site_map_adds_a_not_requested_node() {
 // ---- the real app: keys, mouse, snapshots ------------------------------------------
 
 #[test]
-fn keys_and_mouse_in_the_app() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(on_urls_row(hits()), 120, 40);
-    app.keys("enter");
-    assert!(
-        app.screen().contains("Services › 192.0.2.10:443 › URLs"),
-        "{}",
-        app.screen()
-    );
-    // g groups, s sorts (the table's keys win over the list's and the
-    // tree's).
-    app.keys("g");
-    assert!(app.screen().contains("▶ 3 URLs"), "{}", app.screen());
-    assert!(app.screen().contains("· grouped"), "{}", app.screen());
-    app.keys("g s");
-    assert!(app.screen().contains("· sort newest"), "{}", app.screen());
-    // Space marks.
-    app.keys("space");
-    assert!(app.screen().contains("1 marked"), "{}", app.screen());
-    // A chip click narrows, a header click sorts.
-    let (x, y) = app.find(|h| {
-        *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::UrlsChip(
-            UrlChip::Denied,
-        ))))
-    });
-    app.click(x, y);
-    assert!(!app.screen().contains("/robots.txt"), "{}", app.screen());
-    let (x, y) = app.find(|h| {
-        *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::UrlsSortBy(
-            UrlSort::Size,
-        ))))
-    });
-    app.click(x, y);
-    assert!(app.screen().contains("Size▾"), "{}", app.screen());
-    app.keys("x");
-    assert!(app.screen().contains("/robots.txt"), "{}", app.screen());
-    // A click selects, a double click sends to Recast.
-    let (x, y) = app.find_text("/robots.txt");
-    app.click(x, y);
-    let line = app
-        .screen()
-        .lines()
-        .nth(usize::from(y))
-        .unwrap_or_default()
-        .to_owned();
-    assert!(line.contains('▸'), "{line}");
-    app.dbl(x, y);
-    // L7: it reaches Recast, which asks the engine (absent here).
-    assert!(
-        app.toast().contains("engine is still starting"),
-        "{}",
-        app.toast()
-    );
-    // Right click opens the row menu.
-    app.act(Action::SelectTab(TabId(4)));
-    let (x, y) = app.find_text("/boom");
-    app.right_click(x, y);
-    assert!(
-        app.screen().contains("Create finding from this"),
-        "{}",
-        app.screen()
-    );
-    app.keys("esc esc");
-    assert!(
-        app.screen().contains("URLs · 12"),
-        "Esc closed the menu, then the table: {}",
-        app.screen()
-    );
-}
-
-#[test]
-fn snapshots_l6() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    for (w, h) in [(80, 24), (120, 40), (200, 60)] {
-        let mut app = classic_app_with(on_urls_row(hits()), w, h);
-        app.keys("enter");
-        app.settle();
-        assert!(!app.screen().contains('\u{1b}'));
-        assert!(!app.screen().contains('\u{202e}'));
-        assert_screen!(app, "target_l6_urls");
-        app.keys("g");
-        app.settle();
-        assert_screen!(app, "target_l6_urls_grouped");
-        app.keys("/").type_text("status:302");
-        app.settle();
-        assert_screen!(app, "target_l6_urls_no_match");
-    }
-    for (w, h) in [(80, 24), (200, 60)] {
-        let mut t = on_urls_row(Vec::new());
-        let mut r = results(Vec::new());
-        r.tally = None;
-        t.services.set_results(SVC, r);
-        let mut app = classic_app_with(t, w, h);
-        app.keys("enter");
-        app.settle();
-        assert_screen!(app, "target_l6_urls_empty");
-    }
-}
-
-#[test]
 fn not_requested_nodes_show_in_the_site_map() {
     let (mut t, api) = table();
     select_path(&mut t, "/admin");
@@ -805,7 +704,8 @@ fn not_requested_nodes_show_in_the_site_map() {
     let mut app = app_with(t, 80, 24);
     app.settle();
     assert!(app.screen().contains("admin"), "{}", app.screen());
-    assert!(app.screen().contains('◌'), "{}", app.screen());
+    // The Map says `unseen` where the old tree drew `◌` (`map.md` §3.7).
+    assert!(app.screen().contains("/admin  unseen"), "{}", app.screen());
     assert_screen!(app, "target_l6_site_map_discovered");
 }
 
@@ -831,40 +731,4 @@ fn hidden_tree_keys_do_nothing_in_the_narrow_form() {
     assert!(toasts(&reqs)
         .iter()
         .all(|s| s != "Esc back to Services first"));
-}
-
-/// L6 QA: `◌`-only origins are not counted as hosts, and a `◌` node's
-/// Contents say it was never requested.
-#[test]
-fn not_requested_origins_are_not_hosts_and_say_why() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let (mut t, api) = table();
-    select_path(&mut t, "/admin");
-    act(&mut t, &api, Action::Target(TargetCmd::UrlsShowInSiteMap));
-    let app = classic_app_with(t, 120, 40);
-    let screen = app.screen();
-    assert!(screen.contains("┏ ▸ Site map ━"), "{screen}");
-    assert!(!screen.contains("1 host"), "{screen}");
-    assert!(
-        screen.contains("Not requested yet · found by ffuf"),
-        "{screen}"
-    );
-}
-
-/// UX §15.24 #2: from 160 columns the selected URL's details sit under
-/// the table, with their buttons.
-#[test]
-fn the_wide_form_stacks_the_detail_under_the_table() {
-    // ST0.b: classic-only, delete with the classic shell (Services view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(on_urls_row(hits()), 200, 60);
-    app.keys("enter");
-    app.settle();
-    let screen = app.screen();
-    assert!(
-        screen.contains("URL         https://www.example/.git/config"),
-        "{screen}"
-    );
-    let (x, y) = app.find_text(url_render::MAP_BUTTON);
-    app.click(x + 2, y);
-    assert!(app.screen().contains("┏ ▸ Site map"), "{}", app.screen());
 }

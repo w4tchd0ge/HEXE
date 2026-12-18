@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
  > waiting for an MCP client · listening on 127.0.0.1:8072                      
- Apprentice │ Intercept off     Sh-F9 halt · ^G go to · ^P palette · M-; menu
+ Apprentice │ Intercept off     Sh-F9 halt · Esc hide · ^P palette · M-; menu

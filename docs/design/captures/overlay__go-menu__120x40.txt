@@ -13,16 +13,16 @@
 ▸● 11 POST   /api/v1/cart       ┃  Map                  0     Transmuter              ┃
    10 GET    /api/v1/orders     ┃  Findings             –     Scry                    ┃
     9 GET    /api/v1/users/9001 ┃  Signals              0     v HEXE's browser        ┃
-    8 GET    /api/v1/users/1    ┃  Jobs                 0     Settings                ┃
-    7 GET    /api/v1/users/42   ┃  Apprentice           0     Extensions              ┃
-    6 GET    /search?q=hexe&sort┃                                                     ┃
-    5 GET    /account           ┃  Learn                      Bench                   ┃
-    4 POST   /login             ┃  k Start the tutorial       1 Recast               0┃
-    2 GET    /static/app.js     ┃  b Practice tasks           2 Ritual               0┃────────────── raw  hex  render ─
-    1 GET    /                  ┃  w Open example project     3 Scanner              0┃
-                                ┃                                                     ┃
-                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛:46:10 GMT
-                                                         │  4 Content-Type: application/json
+    8 GET    /api/v1/users/1    ┃  Jobs                 0     Dashboard               ┃
+    7 GET    /api/v1/users/42   ┃  Apprentice           0     Settings                ┃
+    6 GET    /search?q=hexe&sort┃                             Extensions              ┃
+    5 GET    /account           ┃  Learn                                              ┃
+    4 POST   /login             ┃  k Start the tutorial       Bench                   ┃
+    2 GET    /static/app.js     ┃  b Practice tasks           1 Recast               0┃───── raw  decoded  hex  render ─
+    1 GET    /                  ┃  w Open example project     2 Ritual               0┃
+                                ┃                             3 Scanner              0┃
+                                ┃                                                     ┃:46:10 GMT
+                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛/json
                                                          │  5 Content-Length: 24
                                                          │  6
                                                          │  7 {"ok": true, "items": 3}

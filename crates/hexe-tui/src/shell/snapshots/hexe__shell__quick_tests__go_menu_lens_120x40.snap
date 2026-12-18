@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 93
+assertion_line: 91
 expression: a.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
@@ -18,16 +18,16 @@ expression: a.screen()
    11 GET    www.example.com  /l┃  Map                  0     Transmuter              ┃                                 
    10 GET    www.example.com  / ┃  Findings             –     Scry                    ┃                                 
     9 POST   api.example.com  /s┃  Signals              0     v HEXE's browser        ┃                                 
-    8 GET    www.example.com  /s┃  Jobs                 0     Settings                ┃                                 
-    7 GET    www.example.com  /a┃  Apprentice           0     Extensions              ┃                                 
-    6 GET    api.example.com  /l┃                                                     ┃                                 
-    5 POST   www.example.com  / ┃  Learn                      Bench                   ┃                                 
- *  4 GET    www.example.com  /s┃  k Start the tutorial       1 Recast               0┃                                 
- ●  3 GET    api.example.com  /s┃  b Practice tasks           2 Ritual               0┃────────────── raw  hex  render ─
-    2 GET    www.example.com  /a┃  w Open example project     3 Scanner              0┃                                 
-    1 POST   www.example.com  /l┃                                                     ┃                                 
+    8 GET    www.example.com  /s┃  Jobs                 0     Dashboard               ┃                                 
+    7 GET    www.example.com  /a┃  Apprentice           0     Settings                ┃                                 
+    6 GET    api.example.com  /l┃                             Extensions              ┃                                 
+    5 POST   www.example.com  / ┃  Learn                                              ┃                                 
+ *  4 GET    www.example.com  /s┃  k Start the tutorial       Bench                   ┃                                 
+ ●  3 GET    api.example.com  /s┃  b Practice tasks           1 Recast               0┃───── raw  decoded  hex  render ─
+    2 GET    www.example.com  /a┃  w Open example project     2 Ritual               0┃                                 
+    1 POST   www.example.com  /l┃                             3 Scanner              0┃                                 
+                                ┃                                                     ┃                                 
                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                 
-                                                         │  4                                                           
                                                          │  5 <html><title>Hello</title>hi</html>                       
                                                          │  6                                                           
                                                          │                                                              

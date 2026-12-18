@@ -13,25 +13,18 @@
 //! short; the chip first sheds its mode, then its position, then its name;
 //! `[ Cast ]` never drops (§A.3).
 //!
-//! The layout is a pure function of the width and the buttons ([`layout`]);
-//! each button carries a give-way rank and, the chip, shorter forms.
-
-use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
-use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Paragraph};
-use ratatui::Frame;
+//! ST2: [`buttons`] are what Recast's tree builder (`tree.rs`) turns into
+//! the `Toolbar` node's children, each button's give-way rank and shorter
+//! forms into its layout hint; the `Toolbar` role renderer
+//! (`ui::roles::toolbar`) lays them out and draws them. ST3: each button
+//! is a node region whose press is its gesture (`crate::dispatch::gesture`;
+//! a cast spot swallows double and middle presses).
 
 use super::group::{Chip, ChipTone};
 use super::Recast;
 use crate::action::{Action, CastSettingsCmd, GroupCmd};
-use crate::hit::{HitMap, HitTarget};
-use crate::theme::Theme;
-use crate::tools::RenderCx;
-use crate::ui::width;
-
-/// Cells between two buttons (mock 3).
-const GAP: u16 = 2;
+#[cfg(test)]
+use crate::hit::HitTarget;
 
 /// How a button is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +61,7 @@ pub(crate) struct Button {
     /// Right-aligned.
     pub right: bool,
     /// A cast spot (QA-1843): `[ Cast ]`/`[ Cancel ]` or `[ Cast group ]`/
-    /// `[ Cancel ]`, which flip under the pointer ([`spot_hit`]).
+    /// `[ Cancel ]`, which flip under the pointer (`dispatch::gesture`).
     pub spot: bool,
 }
 
@@ -82,6 +75,17 @@ impl Button {
             shorter: Vec::new(),
             right,
             spot: false,
+        }
+    }
+
+    /// What the `Toolbar` role's layout places for it.
+    #[cfg(test)]
+    fn item(&self) -> crate::ui::roles::toolbar::Item {
+        crate::ui::roles::toolbar::Item {
+            label: self.label.clone(),
+            drop: self.drop,
+            shorter: self.shorter.clone(),
+            right: self.right,
         }
     }
 
@@ -116,6 +120,8 @@ mod rank {
     pub(super) const CHIP_MODE: u8 = 10;
     /// The chip's `· 3 of 3`.
     pub(super) const CHIP_POSITION: u8 = 20;
+    /// The method button (K1): the first whole button to go.
+    pub(super) const METHOD: u8 = 25;
     /// `[ + New ]`.
     pub(super) const NEW: u8 = 30;
     /// `[ Cast Settings ]`.
@@ -198,6 +204,16 @@ pub(crate) fn buttons(r: &Recast, enforced: bool) -> Vec<Button> {
             ));
         }
     }
+    // K1: the request's method, a click opens the picker.
+    if let Some(label) = r.method_button() {
+        out.push(Button::new(
+            &label,
+            Action::RecastMethodMenu,
+            Look::Plain,
+            Some(rank::METHOD),
+            false,
+        ));
+    }
     if !enforced {
         out.push(Button {
             label: crate::scope_gate::NOT_ENFORCED.to_owned(),
@@ -246,161 +262,15 @@ pub(crate) fn buttons(r: &Recast, enforced: bool) -> Vec<Button> {
 
 /// One kept button: where it starts (cells from the bar's left edge), its
 /// index in the buttons and the label drawn (a chip's may be shorter).
-pub(crate) type Placed = (u16, usize, String);
+#[cfg(test)]
+pub(crate) type Placed = crate::ui::roles::toolbar::Placed;
 
-/// Where each kept button starts in a bar `width_cells` wide: by rank, a
-/// button sheds a shorter form or drops until the row fits (left ones from
-/// one cell in, right ones ending one cell from the right edge, at least
-/// [`GAP`] between the two groups). Pure; never cuts a button.
+/// Where each kept button starts in a bar `width_cells` wide (the
+/// `Toolbar` role's layout, `ui::roles::toolbar::layout`).
+#[cfg(test)]
 pub(crate) fn layout(width_cells: u16, buttons: &[Button]) -> Vec<Placed> {
-    // Per button: its current label (None = dropped) and the next shorter
-    // form it can take.
-    let mut labels: Vec<Option<String>> = buttons.iter().map(|b| Some(b.label.clone())).collect();
-    let mut step: Vec<usize> = vec![0; buttons.len()];
-    let need = |labels: &[Option<String>]| -> u32 {
-        let (mut left, mut right) = (0u32, 0u32);
-        let (mut nl, mut nr) = (0u32, 0u32);
-        for (b, l) in buttons.iter().zip(labels) {
-            let Some(l) = l else { continue };
-            let w = u32::from(width(l));
-            if b.right {
-                right += w;
-                nr += 1;
-            } else {
-                left += w;
-                nl += 1;
-            }
-        }
-        let gaps = u32::from(GAP) * (nl.saturating_sub(1) + nr.saturating_sub(1));
-        let between = if nl > 0 && nr > 0 { u32::from(GAP) } else { 0 };
-        // One cell in from each edge.
-        left + right + gaps + between + 2
-    };
-    while need(&labels) > u32::from(width_cells) {
-        // The cheapest next step: a shorter form, else a drop.
-        let victim = buttons
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| labels.get(*i).is_some_and(Option::is_some))
-            .filter_map(|(i, b)| {
-                let k = step.get(i).copied().unwrap_or(0);
-                match b.shorter.get(k) {
-                    Some((r, _)) if b.drop.is_none_or(|d| *r < d) => Some((*r, i, true)),
-                    _ => b.drop.map(|d| (d, i, false)),
-                }
-            })
-            .min();
-        let Some((_, i, shorten)) = victim else {
-            break;
-        };
-        if shorten {
-            let k = step.get(i).copied().unwrap_or(0);
-            if let (Some(slot), Some((_, l))) = (labels.get_mut(i), buttons[i].shorter.get(k)) {
-                *slot = Some(l.clone());
-            }
-            if let Some(s) = step.get_mut(i) {
-                *s += 1;
-            }
-        } else if let Some(slot) = labels.get_mut(i) {
-            *slot = None;
-        }
-    }
-    let mut out = Vec::with_capacity(buttons.len());
-    let mut x = 1u16;
-    for (i, b) in buttons.iter().enumerate() {
-        let Some(Some(l)) = labels.get(i).filter(|_| !b.right) else {
-            continue;
-        };
-        out.push((x, i, l.clone()));
-        x = x.saturating_add(width(l)).saturating_add(GAP);
-    }
-    let mut rx = width_cells.saturating_sub(1);
-    let mut right: Vec<Placed> = Vec::new();
-    for (i, b) in buttons.iter().enumerate().rev() {
-        let Some(Some(l)) = labels.get(i).filter(|_| b.right) else {
-            continue;
-        };
-        rx = rx.saturating_sub(width(l));
-        right.push((rx, i, l.clone()));
-        rx = rx.saturating_sub(GAP);
-    }
-    right.reverse();
-    out.extend(right);
-    out
-}
-
-/// The chip's spans: `group` and punctuation muted, values `text`, the
-/// state in its tone, `▾` muted (brief §7).
-fn chip_spans(label: &str, tone: ChipTone, theme: &Theme) -> Line<'static> {
-    let muted = theme.muted();
-    let text = Style::default().fg(theme.text);
-    let state = match tone {
-        ChipTone::Normal => text,
-        ChipTone::Casting => Style::default().fg(theme.accent),
-        ChipTone::Danger => Style::default().fg(theme.danger),
-        ChipTone::Warn => Style::default().fg(theme.warn),
-    };
-    let body = label.strip_suffix(" ▾").unwrap_or(label);
-    let mut spans = Vec::new();
-    for (k, part) in body.split(" · ").enumerate() {
-        if k > 0 {
-            spans.push(Span::styled(" · ", muted));
-        }
-        match k {
-            0 => match part.strip_prefix("group ") {
-                Some(name) => {
-                    spans.push(Span::styled("group ", muted));
-                    spans.push(Span::styled(name.to_owned(), text));
-                }
-                None => spans.push(Span::styled(part.to_owned(), text)),
-            },
-            1 => spans.push(Span::styled(part.to_owned(), text)),
-            _ => spans.push(Span::styled(part.to_owned(), state)),
-        }
-    }
-    spans.push(Span::styled(" ▾", muted));
-    Line::from(spans)
-}
-
-/// Draws the bar into the one-row `area` and records its hit regions.
-pub(crate) fn render(r: &Recast, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    if area.height == 0 || area.width == 0 {
-        return;
-    }
-    let theme = cx.theme;
-    let row = Rect { height: 1, ..area };
-    frame.render_widget(Block::default().style(theme.base()), row);
-    let buttons = buttons(r, cx.scope_enforced);
-    for (x, i, label) in layout(row.width, &buttons) {
-        let Some(b) = buttons.get(i) else { continue };
-        let w = width(&label).min(row.width.saturating_sub(x));
-        if w == 0 {
-            continue;
-        }
-        let rect = Rect::new(row.x.saturating_add(x), row.y, w, 1);
-        let line = match b.look {
-            Look::Chip(tone) => chip_spans(&label, tone, theme),
-            look => {
-                let style = match look {
-                    Look::Default => theme.button(false, true),
-                    Look::On => theme
-                        .button(false, false)
-                        .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
-                    Look::Disabled => Style::default().fg(theme.text_disabled),
-                    Look::Note => theme.muted(),
-                    _ => theme.button(false, false),
-                };
-                Line::from(Span::styled(label.clone(), style))
-            }
-        };
-        frame.render_widget(Paragraph::new(line), rect);
-        let target = if b.spot {
-            spot_hit(&b.action)
-        } else {
-            HitTarget::Button(Box::new(b.action.clone()))
-        };
-        hits.push(rect, target);
-    }
+    let items: Vec<_> = buttons.iter().map(Button::item).collect();
+    crate::ui::roles::toolbar::layout(width_cells, &items)
 }
 
 /// The hit region of a cast spot. `[ Cast ]` turns into `[ Cancel ]` in the
@@ -409,7 +279,9 @@ pub(crate) fn render(r: &Recast, area: Rect, frame: &mut Frame, hits: &mut HitMa
 /// middle presses are swallowed: the pointer counts a press on the flipped
 /// label as the second of the same double click (`hit::same_spot`), so the
 /// first press runs the key's action and the second does nothing; a later,
-/// separate press acts as usual. The keys are unchanged.
+/// separate press acts as usual. The keys are unchanged. Tests compare
+/// with it: the dispatcher builds the same target (`dispatch::gesture`).
+#[cfg(test)]
 pub(crate) fn spot_hit(action: &Action) -> HitTarget {
     let swallow = Box::new(Action::RecastGroup(GroupCmd::Press(
         crate::action::DialogPress::Swallow,
@@ -424,6 +296,7 @@ pub(crate) fn spot_hit(action: &Action) -> HitTarget {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::width;
 
     fn bar() -> Vec<Button> {
         vec![

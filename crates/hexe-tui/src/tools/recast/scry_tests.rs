@@ -25,8 +25,8 @@ async fn the_attempt_that_is_a_is_badged_in_the_strip_and_the_rule() {
     if let Some(id) = first {
         r.set.activate(id);
     }
-    let strip = render::attempts_marked(active(&r), r.anchor_attempt(TabId(1)))
-        .map(|a| a.items.iter().map(|i| i.anchor).collect::<Vec<_>>());
+    let strip =
+        super::model::attempts(&r).map(|a| a.items.iter().map(|i| i.anchor).collect::<Vec<_>>());
     assert_eq!(strip, Some(vec![false, true]));
     let app = lens_at(r, 120, 40);
     let screen = app.screen();
@@ -64,11 +64,4 @@ async fn a_group_names_the_member_that_holds_a() {
     let app = lens_at(r, 120, 40);
     let screen = app.screen();
     assert!(screen.contains("· A in 1"), "{screen}");
-}
-
-fn active(r: &Recast) -> &RecastTab {
-    match r.set.active() {
-        Some(t) => t,
-        None => panic!("no tab"),
-    }
 }

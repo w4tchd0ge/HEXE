@@ -28,7 +28,7 @@
                  │                                                     ┃                                                        ┃
                  │                                                     ┃                  #11 POST /api/v1/cart                 ┃
                  │                                                     ┃         It is removed from the project for good        ┃
-                 │                                                     ┃             Del or Y deletes · Esc keeps it            ┃──────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                     ┃             Del or Y deletes · Esc keeps it            ┃─────────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                     ┃                                                        ┃
                  │                                                     ┃                [ Delete ]   [ Cancel ]                 ┃
                  │                                                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -18,11 +18,10 @@ use super::*;
 use crate::dialog::Dialog;
 use crate::engine::actions::{ActionsReply, RunContext, SavedArgs};
 use crate::testkit::assert_screen;
-use crate::tools::target::args::ArgsFocus;
 use crate::tools::target::run;
 
 /// ffuf prepared on the selected service with `options`.
-fn ffuf(t: &Target, policy: &dyn TargetPolicy, options: &RunOptions) -> PreparedAction {
+pub(super) fn ffuf(t: &Target, policy: &dyn TargetPolicy, options: &RunOptions) -> PreparedAction {
     let (h, s) = selected(t);
     let mut tools = BTreeMap::new();
     tools.insert(
@@ -53,7 +52,7 @@ fn ffuf(t: &Target, policy: &dyn TargetPolicy, options: &RunOptions) -> Prepared
 }
 
 /// The rows (built-ins, ffuf installed) with a job root, answered.
-fn rows_with_root(t: &mut Target, api: &Fake) {
+pub(super) fn rows_with_root(t: &mut Target, api: &Fake) {
     let (h, s) = selected(t);
     let request = last_id(api, |c| matches!(c, Call::ActionsFor(_)));
     let mut tools = BTreeMap::new();
@@ -97,8 +96,8 @@ fn rows_with_root(t: &mut Target, api: &Fake) {
 }
 
 /// Runs ffuf's row and answers the prepare with `p`: the confirm.
-fn confirm_for(t: &mut Target, api: &Fake, p: PreparedAction) -> Dialog {
-    let rows: Vec<crate::menu::Entry> = run_menu(t)
+pub(super) fn confirm_for(t: &mut Target, api: &Fake, p: PreparedAction) -> Dialog {
+    let rows: Vec<crate::menu::Entry> = run_menu(t, api)
         .into_iter()
         .filter(|e| !matches!(e, crate::menu::Entry::Separator))
         .collect();
@@ -164,24 +163,33 @@ fn edit_command_applies_through_prepare_and_is_remembered() {
     let d = confirm_for(&mut t, &api, p.clone());
     let mut cx = cx_at(Instant::now());
     t.on_dialog_extra_with(d.id, 0, Some(&api), &mut cx);
-    let Some(Modal::Args(e)) = &t.modal else {
+    // G2: ffuf declares options, so the typed dialog opens.
+    let Some(Modal::Edit(e)) = &t.modal else {
         panic!("no editor: {:?}", t.modal);
     };
     assert_eq!(e.args(), p.args_text());
-    assert_eq!(e.program, "/usr/bin/ffuf");
-    // Add `-fc 404` at the end.
-    let n = e.fields.len() - 1;
-    if let Some(Modal::Args(e)) = t.modal.as_mut() {
-        e.focus_field(n);
-    }
-    type_in(&mut t, &api, "-fc");
-    act(&mut t, &api, Action::FocusNext);
+    // Add `-fc 404` in Hide codes (Raw arguments: `-H 'X: 1'`).
+    let k = e
+        .options()
+        .options
+        .iter()
+        .position(|o| o.id == "hide-codes")
+        .unwrap();
+    act(
+        &mut t,
+        &api,
+        Action::Target(TargetCmd::EditClick(u16::try_from(k).unwrap())),
+    );
     type_in(&mut t, &api, "404");
+    act(&mut t, &api, Action::Target(TargetCmd::EditFocusRaw));
+    type_in(&mut t, &api, "-H 'X: 1'");
     api.clear();
-    act(&mut t, &api, Action::Confirm);
+    act(&mut t, &api, Action::Target(TargetCmd::EditApply));
     assert!(t.modal.is_none(), "applied");
     let mut want = p.args_text().to_vec();
-    want.extend(["-fc".to_owned(), "404".to_owned()]);
+    want.splice(5..5, ["-fc".to_owned(), "404".to_owned()]);
+    let tail = want.len() - 5;
+    want.splice(tail..tail, ["-H".to_owned(), "X: 1".to_owned()]);
     assert_eq!(
         api.calls(),
         [Call::ActionsPrepareSaved(
@@ -224,14 +232,17 @@ fn edit_command_applies_through_prepare_and_is_remembered() {
     );
     assert!(d.check.is_none(), "never don't ask again for an edit");
     assert!(d.command().unwrap().contains(" -fc 404"));
-    // Reset: the action's own command, the remembered edit forgotten.
+    // The saved edit reads back into the fields.
     let mut cx = cx_at(Instant::now());
     t.on_dialog_extra_with(d.id, 0, Some(&api), &mut cx);
+    let Some(Modal::Edit(e)) = &t.modal else {
+        panic!("no editor: {:?}", t.modal);
+    };
+    assert_eq!(e.shown_value(k), "404");
+    assert_eq!(e.raw.text(), "-H 'X: 1'");
+    // Reset: the action's own command, the remembered edit forgotten.
     api.clear();
-    if let Some(Modal::Args(e)) = t.modal.as_mut() {
-        e.focus = ArgsFocus::Reset;
-    }
-    act(&mut t, &api, Action::Confirm);
+    act(&mut t, &api, Action::Target(TargetCmd::EditResetAll));
     assert!(t.modal.is_none());
     assert!(
         matches!(api.calls().as_slice(), [Call::ActionsPrepareSaved(_, o, SavedArgs::Forget)] if o.args.is_none()),
@@ -249,49 +260,47 @@ fn a_bad_edit_stays_in_the_editor_and_a_click_resets() {
     let d = confirm_for(&mut t, &api, p);
     let mut cx = cx_at(Instant::now());
     t.on_dialog_extra_with(d.id, 0, Some(&api), &mut cx);
-    // Clear the {origin}/FUZZ field: the target is no longer named.
-    if let Some(Modal::Args(e)) = t.modal.as_mut() {
-        e.focus_field(1);
-        e.fields[1] = crate::tools::recast::input::LineInput::default();
-    }
+    // Threads: `4x` is not a number; Save and Once stay in the dialog.
+    let k = match &t.modal {
+        Some(Modal::Edit(e)) => e
+            .options()
+            .options
+            .iter()
+            .position(|o| o.id == "threads")
+            .unwrap(),
+        other => panic!("{other:?}"),
+    };
+    act(
+        &mut t,
+        &api,
+        Action::Target(TargetCmd::EditClick(u16::try_from(k).unwrap())),
+    );
+    type_in(&mut t, &api, "x");
     api.clear();
-    act(&mut t, &api, Action::Confirm);
-    let Some(Modal::Args(e)) = &t.modal else {
+    act(&mut t, &api, Action::Target(TargetCmd::EditApply));
+    act(&mut t, &api, Action::Target(TargetCmd::EditOnce));
+    let Some(Modal::Edit(e)) = &t.modal else {
         panic!("closed on a bad edit");
     };
     assert!(
-        e.error.as_ref().unwrap().1.contains("name the target"),
+        e.problems[0]
+            .message
+            .starts_with("Threads: \"40x\" is not a whole number"),
         "{:?}",
-        e.error
+        e.problems
     );
     assert!(api.calls().is_empty(), "nothing prepared");
-    // The Reset row by the mouse.
-    act(&mut t, &api, Action::Target(TargetCmd::ArgsReset));
-    assert!(t.modal.is_none());
-    assert!(matches!(
-        api.calls().as_slice(),
-        [Call::ActionsPrepareSaved(_, _, SavedArgs::Forget)]
-    ));
-    // Esc cancels without a call.
-    let p = ffuf(&t, &AlwaysAllow, &RunOptions::default());
-    let request = last_id(&api, |c| matches!(c, Call::ActionsPrepareSaved(..)));
-    let reqs = notice(
+    // The field's ↺ by the mouse puts 40 back.
+    act(
         &mut t,
         &api,
-        EngineNotice::Actions {
-            request,
-            result: Ok(ActionsReply::Prepared {
-                result: Box::new(Ok(p)),
-                edit_refused: None,
-            }),
-        },
+        Action::Target(TargetCmd::EditResetAt(u16::try_from(k).unwrap())),
     );
-    let [AppRequest::Confirm(d)] = reqs.as_slice() else {
-        panic!("{reqs:?}");
+    let Some(Modal::Edit(e)) = &t.modal else {
+        panic!("closed");
     };
-    let mut cx = cx_at(Instant::now());
-    t.on_dialog_extra_with(d.id, 0, Some(&api), &mut cx);
-    api.clear();
+    assert!(e.problems.is_empty(), "{:?}", e.problems);
+    // Esc cancels without a call.
     act(&mut t, &api, Action::Cancel);
     assert!(t.modal.is_none());
     assert!(api.calls().is_empty());

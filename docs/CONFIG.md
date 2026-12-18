@@ -714,9 +714,16 @@ write, and the file stays the source of truth:
 | `accent` | `"default"` | The accent ("primary colour": focus, the active tool, palette matches; `docs/ux/theme.md` §6.7). `"default"` is the palette's own: ember orange on the dark palettes, plum on the light ones. `"ember"`, `"plum"`, `"berry"`, `"indigo"`, `"teal"` and `"moss"` are presets with a value for dark and one for light palettes, each readable in every built-in palette. A `"#rrggbb"` colour keeps its hue; HEXE adjusts its lightness per palette until it reads (≥ 4.5:1 on the background and surfaces, ≥ 3:1 on the selection) and the colours card shows the adjusted value. In 256 colours the nearest index that still reads is used; in 16 colours and `"none"` the terminal's own colours are used (the palette's mapping is kept). A colour close to a status colour (danger, warn, ok, info) is used with a warning. An explicit `accent` / `border_focus` in `theme.toml` (or its `[palette] orange`) wins over this key. Any other value is a warning and means `"default"`. Applies at once on reload and from Settings › Display, the first start's *Your colours* card and the palette's *Choose your colours* (`theme.choose`). |
 | `shell` | `"lens"` | Which shell (screen chrome) hexe draws (`docs/ux/shell.md`). `"lens"` (the default): no tool tab bar or sub-tab strips; a context line per column (lens, views, filter, chips, count), frameless panes (each pane is a header rule plus its content, the focused pane's rule is `━` with `▸ Title`), side-by-side panes split by one `│` that is also the drag handle for resizing (a stacked split is resized by dragging the lower pane's rule), a rail of lenses and a bench from 150 columns, the peek, the Space menu, and the focused editor's line, column and caveat in the status line (an unfocused pane with a caveat shows `!` after its title). `"classic"`: framed panes, the tool tab bar and sub-tab strips (the earlier default); still fully supported, with the same tools, keys and menus. Any other value is a warning and means `"lens"`. Applies at once on reload and from Settings › Display › Shell. **Upgrading:** a config without this key now gets the lens shell; on the first start under the new default hexe says so once (a dialog with `[ Keep lens ]` and `[ Use classic ]`, which writes `shell = "classic"` here). That it was shown is remembered in the machine-local `<state dir>/tutorial.toml` (`shell_default_noted`), not here; a new user, a config that sets the key, `--temp` and the example project never see it. |
 | `glyphs` | `"auto"` | Which glyphs the lens shell draws (`docs/ux/shell.md` L15). `"unicode"`: the Traffic list's size bars in eighths (`▏▎▍▌▋▊▉█`, 4 cells = 32 steps) and the minimap's `▀` cells. `"plain"`: ASCII fallbacks — a bar is one `#` per started cell, the dashed rule `┄` is `-`, and the minimap is not drawn (its path cells go back to the Path column). `"auto"`: plain on the Linux console (`TERM=linux`) or when the locale (`LC_ALL`, then `LC_CTYPE`, then `LANG`, the first one set) is not UTF-8; Unicode otherwise (also when no locale is set). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. The classic shell draws none of these glyphs. |
+| `dim_unfocused` | `true` | Lens shell: draws the panes that do not have focus **one step muted** (playtest K5, `docs/ux/shell.md` L6): their body text is drawn in `text_muted` instead of `text`, and the text of their selected row in `text_muted` where that keeps 4.5:1 on the band, else in `selection_fg` (batch 3 fix round); the selected row keeps its band and its `▸`, and status, severity, syntax and scope colours are left as they are. The focused pane keeps full contrast, its `━` rule and its accent title. Only in truecolor and 256 colours: in 16 colours and with `color = "none"` nothing is dimmed and the cue is the rule's weight, the `▸` and the bold title, as before. `false` draws every pane at full contrast. Applies at once on reload and from Settings › Display ("Dim unfocused panes"). |
+| `menu_icons` | `true` | Draws a small icon before the common rows of context menus (playtest K6, `docs/ux/interaction.md` §8.1): copy `□`, paste `▣`, send to another tool `↦`, save or export `↓`, delete or clear `−`, filter or search `≡`, open `↗`, add to scope `●`, exclude from scope `×`, run or scan `↻`. One cell each, in one column, so labels stay aligned; rows without an icon leave the column blank, and a menu with no icon at all has no column. With `[ui] glyphs = "plain"` the icons are ASCII (`=` `"` `>` `v` `-` `%` `^` `*` `x` `~`). `false` draws menus without the column (two cells narrower). Applies at once on reload and from Settings › Display. |
+| `shell` | `"lens"` | Which shell (screen chrome) hexe draws (`docs/ux/shell.md`). `"lens"` (the only shell): no tool tab bar or sub-tab strips; a context line per column (lens, views, filter, chips, count), frameless panes (each pane is a header rule plus its content, the focused pane's rule is `━` with `▸ Title`), side-by-side panes split by one `│` that is also the drag handle for resizing (a stacked split is resized by dragging the lower pane's rule), a rail of lenses and a bench from 150 columns, the peek, the Space menu, and the focused editor's line, column and caveat in the status line (an unfocused pane with a caveat shows `!` after its title). `"classic"` names the classic shell, removed in ST0: an old config with it still loads, without a warning, hexe draws lens and says `classic shell removed · using lens` once at start (a toast, never an error). Any other value is a warning and means `"lens"`. The key is not in `config.default.toml` or Settings any more. |
+| `shell` | `"lens"` | Which shell (screen chrome) hexe draws (`docs/ux/shell.md`). `"lens"` (the only shell): no tool tab bar or sub-tab strips; a context line per column (lens, views, filter, chips, count), frameless panes (each pane is a header rule plus its content, the focused pane's rule is `━` with `▸ Title`), side-by-side panes split by one `│` that is also the drag handle for resizing (a stacked split is resized by dragging the lower pane's rule), a rail of lenses and a bench from 150 columns, the peek, the Space menu, and the focused editor's line, column and caveat in the status line (an unfocused pane with a caveat shows `!` after its title). `"classic"` names the classic shell, removed in ST0: an old config with it still loads, without a warning, hexe draws lens and says `classic shell removed · using lens` once at start (a toast, never an error). Any other value is a warning and means `"lens"`. The key is not in `config.default.toml` or Settings any more; Settings › Display never lists it as an unknown key (either value; QA-2770). |
+| `glyphs` | `"auto"` | Which glyphs the lens shell draws (`docs/ux/shell.md` L15). `"unicode"`: the Traffic list's size bars in eighths (`▏▎▍▌▋▊▉█`, 4 cells = 32 steps) and the minimap's `▀` cells. `"plain"`: ASCII fallbacks — a bar is one `#` per started cell, the dashed rule `┄` is `-`, and the minimap is not drawn (its path cells go back to the Path column). `"auto"`: plain on the Linux console (`TERM=linux`) or when the locale (`LC_ALL`, then `LC_CTYPE`, then `LANG`, the first one set) is not UTF-8; Unicode otherwise (also when no locale is set). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. |
 | `terminal` | `"auto"` | The terminal hexe runs in (Q9, `docs/ux/onboarding.md` §6): `"auto"`, `"kitty"`, `"wezterm"`, `"ghostty"`, `"alacritty"`, `"foot"`, `"iterm2"`, `"terminal-app"`, `"windows-terminal"`, `"gnome"`, `"konsole"`, `"xterm"`, `"linux-console"` or `"other"`. `"auto"` detects it from plain environment reads only (`TERM`, `TERM_PROGRAM`, `LC_TERMINAL`, `KITTY_WINDOW_ID`, `WT_SESSION`, `VTE_VERSION`, `KONSOLE_VERSION`, `XTERM_VERSION`; no terminal query). The terminal's profile sets **defaults and hints only**: which of an action's keys is shown first (help, palette, hints), and what `"auto"` means for `color`, `glyphs` and `[render] protocol` (a chosen terminal's colour depth and glyphs replace detection; a detected one's depth only fills in where `COLORTERM`/`TERM` say nothing, and never inside a multiplexer; WezTerm and iTerm2 suggest iTerm2 pictures). It never changes the keymap, what hexe sends or scope. Precedence: an explicit `color`/`glyphs`/`protocol` (or a keymap chord) beats the profile, a chosen terminal beats detection, and the kitty keyboard protocol and kitty/Sixel pictures are still only used when the terminal confirms them at startup (choosing kitty on a terminal that did not answer keeps the alternate keys first, and says so once). Set by the first start's *Your terminal* step or the palette's *Choose your terminal* (`terminal.choose`). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. |
 | `multiplexer` | `"auto"` | The multiplexer hexe runs under: `"auto"` (detected from `TMUX`, `ZELLIJ`, `STY` and a `TERM` starting with `tmux` or `screen`), `"none"`, `"tmux"`, `"zellij"` or `"screen"`. The keys it takes before hexe sees them are shown after an action's other keys and marked with its name: zellij's default `Ctrl+G P T N H S O Q` (also `Ctrl+Shift+` those letters without the kitty protocol), tmux's `Ctrl+B` and screen's `Ctrl+A` prefix. Help notes it. Any other value is a warning and means `"auto"`. Applies at once. |
-| `brief_fold_headers` | `"Host, User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"` | The headers the lens shell's **brief view** (`docs/ux/shell.md` L8: the Traffic peek, and `brief` in an opened exchange or Recast's request) folds into its one `+N name · name · …` line. A comma-separated string or an array of strings; header names are matched without regard to case and a `*` at the end matches by prefix (`Accept*` folds `Accept`, `Accept-Encoding`, `Accept-Language`). An empty string folds nothing. An entry that is not a header name (a space, a colon, a `*` that is not at the end), more than 256 entries or one over 128 characters is a warning and the whole default is used. The brief view is read-only and never changes a byte: `raw` shows every header, and a copy of the brief takes the raw bytes it shows. Applies at once on reload and from Settings › Display (written as a comma-separated string). The classic shell has no brief view. |
+| `brief_fold_headers` | `"Host, User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"` | The headers the lens shell's **brief view** (`docs/ux/shell.md` L8: the Traffic peek, and `brief` in an opened exchange or Recast's request) folds into its one `+N name · name · …` line. A comma-separated string or an array of strings; header names are matched without regard to case and a `*` at the end matches by prefix (`Accept*` folds `Accept`, `Accept-Encoding`, `Accept-Language`). An empty string folds nothing. An entry that is not a header name (a space, a colon, a `*` that is not at the end), more than 256 entries or one over 128 characters is a warning and the whole default is used. The brief view is read-only and never changes a byte: `raw` shows every header, and a copy of the brief takes the raw bytes it shows. Applies at once on reload and from Settings › Display (written as a comma-separated string). |
+| `traffic_layout` | `"auto"` | Where Traffic (Traffic › proxy and Traffic › all) shows the selected exchange beside its list (playtest E3, `docs/ux/proxy-history.md` §14). `"auto"`: list │ exchange from 100 columns; under 100 the list alone, and the peek (`v`) opens under it (the behaviour before this key). `"side"`: list │ exchange at every width (under 100 the two get about half each). `"bottom"`: the list on top and the request │ response pair under it (stacked under 80 columns), focusable like the exchange column. An opened exchange (`Enter`) is the same in every layout. Drag the divider between list and exchange (the `│`, or the pair's or the peek's top rule) or use Resize panes to size it; the size is kept in `[layout.proxy]` / `[layout.logger]` `ratio` (third number: the side-by-side list share, fourth: the stacked list share). Set from the palette (*Traffic layout: …*, no default key), which writes this key, or Settings › Display. Any other value is a warning and means `"auto"`. Applies at once. |
+| `recast_layout` | `"auto"` | How Recast shows the request and the response (playtest E3, `docs/ux/recast.md` §2.1). `"auto"`: request │ response from 80 columns of Recast area, the request above the response under 80 (the behaviour before this key). `"side"`: request │ response at every width. `"stacked"`: the request above the response at every width. Drag the divider (the `│` side by side, the response's rule stacked) or use Resize panes to size it; the share is the first number of `[layout.recast] ratio` in every layout. Set from the palette (*Recast layout: …*, no default key), by turning Recast's split (*Toggle split orientation*, or *Resize: turn the split* in Resize panes: the other fixed layout), or Settings › Display; each writes this key. Replaces `[layout.recast] orientation`, which is no longer read. Any other value is a warning and means `"auto"`. Applies at once. |
 | `set_title` | `true` | Shows the open project in the terminal's window title (OSC 2): `acme · hexe`, or `hexe` without a project, hidden characters drawn as `·`. The previous title is saved on start (`CSI 22;2t`) and restored on exit, before a restart into another project, while the external editor runs, and after a crash (`CSI 23;2t`). Terminals without a title stack ignore both. `false` leaves the title alone. |
 
 ### `[mouse]`
@@ -761,7 +768,7 @@ stays), never a load error.
 | `scanner` | `main` | `tree` (`tasks`, `issues`, `detail`) |
 | `canary` | `main` | `tree` (`canaries`, `forms`, `hits`, `detail`) |
 | `extensions`, `dashboard`, `tools` | `main` | `tree` (pane ids from the titles) |
-| `target` | `services`, `map` | `services`: `tree`; `map` (the lens Map's tree │ card): `ratio = [tree %, card %]` |
+| `target` | `map` | `map` (the Map's tree │ card): `ratio = [tree %, card %]`. The classic Services split is gone (ST0.c): an old `[layout.target.services]` tree or a Services pair in `[layout.target]` loads without an error, is ignored (a log line) and is cleared by the next save; a `[layout.target]` ratio ending in `0` (an earlier Map save) is still read as the Map's |
 | `oast` | `interactions` | `tree` |
 | `ritual` | `positions`, `results` | `positions`: `tree`; `results`: `ratio = [table %, request %]` (an old four-number `[layout.ritual]` loads into both) |
 | `recast`, `proxy`, `logger`, `findings`, `scry` | `main` | the pair in `[layout.<tool>]`, as before |
@@ -792,12 +799,11 @@ for every tab, plus Results), whichever view is shown at startup.
 
 | Key | Meaning |
 |---|---|
-| `orientation` | `"cols"` (side by side) or `"rows"` (stacked). Columns still auto-stack below 80 columns. An unknown value is ignored (the tool's default is kept). Used where a single-axis flip is meaningful (the flat tools, and Proxy/Logger request↔response). |
-| `ratio` | The split percentage(s) for the tool. For a flat tool it is one entry per pane (e.g. `[70, 30]`). For a tool with its own layout it is the boundary percentage(s): Proxy and Logger `[history/log %, request %]`; Canary/Scry a single `[top-or-list %]`; Scanner `[top %, scan tasks %]` and Findings `[list %, detail %]` (a single number, as older files have, still loads); Ritual `[template %, positions %, results table %, request %]` (an older two-number ratio is the Positions split's). Clamped so no pane drops below ~6 columns / ~3 rows; a wrong-length ratio (an old file, a changed tool) is ignored, never an error. |
+| `orientation` | `"cols"` (side by side) or `"rows"` (stacked). Columns still auto-stack below 80 columns. An unknown value is ignored (the tool's default is kept). Used where a single-axis flip is meaningful (the flat tools, and Proxy/Logger request↔response). Not Recast: its arrangement is `[ui] recast_layout` (playtest E3), and an `orientation` in `[layout.recast]` is ignored. |
+| `ratio` | The split percentage(s) for the tool. For a flat tool it is one entry per pane (e.g. `[70, 30]`). For a tool with its own layout it is the boundary percentage(s): Proxy and Logger `[history/log %, request %, list column %, list rows %]` (the last two are the lens Traffic list's share beside the exchange column and over the pair or peek, `[ui] traffic_layout`; `0` = the default; a shorter list leaves the rest at their defaults); Canary/Scry a single `[top-or-list %]`; Scanner `[top %, scan tasks %]` and Findings `[list %, detail %]` (a single number, as older files have, still loads); Ritual `[template %, positions %, results table %, request %]` (an older two-number ratio is the Positions split's). Clamped so no pane drops below ~6 columns / ~3 rows; a wrong-length ratio (an old file, a changed tool) is ignored, never an error. |
 
 ```toml
-[layout.recast]
-orientation = "cols"
+[layout.recast]          # request %, response % (then Cast Settings' share)
 ratio = [70, 30]
 
 [layout.proxy]           # history-list height %, then request-pane %
@@ -813,7 +819,9 @@ rail_hidden = true
 
 Every multi-pane tool is resizable. The resized boundary per tool:
 
-- **Recast / Extensions / Target › Services / Oracle** — the whole flat pane set.
+- **Recast** — request │ response (side by side or stacked by `[ui]
+  recast_layout`; a turn picks the other layout) and response │ Cast Settings.
+- **Extensions / Target › Services / Oracle** — the whole flat pane set.
 - **Proxy history / Logger** — the history(log)/detail divider *and* the
   request↔response divider (plus `orientation` to force the detail side by side
   or stacked).
@@ -929,7 +937,7 @@ nothing uses, so check spelling if a setting seems ignored.
 | `listen` | `"127.0.0.1:8080"` | Address and port of the intercepting proxy. Must be `ip:port`; host names are rejected. Only use `0.0.0.0` on networks you trust. |
 | `intercept_on_start` | `false` | Start with interception on. |
 | `upstream_tls_verify` | `false` | Verify upstream server certificates. Off by default, so hosts with self-signed or private-CA certificates work out of the box; while it is off HEXE accepts any certificate from the servers you test, which hides attacks on your own connection (HEXE's browser strip and launch dialog say so). Set it to `true` to verify against the public roots. Applies at the next start. |
-| `history_hide` | `["image", "media", "css", "font", "sourcemap"]` | What **Proxy history** (Traffic › `proxy`) hides when it opens — a default filter, not a rule: the `assets` chip in the filter line (`hide:assets` in the classic shell) turns the list off and on for the session by click, the palette row **Toggle history filter: hide page assets (the hide list)** does it by key (`history.filter.hide_list`, unbound by default), and **Clear history filters** turns it off with the rest. While rows are hidden the count reads `N of M`. Hidden rows are only filtered from the view: they stay in the project, the Logger shows them, and text search and every other filter compose with the list. Classes: `image` (images, SVG included: any `image/*` type), `media` (audio and video), `css`, `font`, `sourcemap` (a request path ending in `.map`, such as `app.js.map`; the query string is ignored), `script` (JavaScript — not in the default, so scripts stay visible; add it to hide them too). A class is read from the stored response kind, its media type and the request path, never from a body, and a request without a response is never hidden. `[]` hides nothing and removes the chip. An unknown name is an error. This is separate from the `static` chip, which is unchanged and hides images, fonts, CSS, **scripts** and media while it is on. Settings › Proxy › History hides (comma-separated; empty writes `[]`). Applies at once: a changed list starts applied. |
+| `history_hide` | `["image", "media", "css", "font", "sourcemap"]` | What **Proxy history** (Traffic › `proxy`) hides when it opens — a default filter, not a rule: the `assets` chip in the filter line turns the list off and on for the session by click, the palette row **Toggle history filter: hide page assets (the hide list)** does it by key (`history.filter.hide_list`, unbound by default), and **Clear history filters** turns it off with the rest. While rows are hidden the count reads `N of M`. Hidden rows are only filtered from the view: they stay in the project, the Logger shows them, and text search and every other filter compose with the list. Classes: `image` (images, SVG included: any `image/*` type), `media` (audio and video), `css`, `font`, `sourcemap` (a request path ending in `.map`, such as `app.js.map`; the query string is ignored), `script` (JavaScript — not in the default, so scripts stay visible; add it to hide them too). A class is read from the stored response kind, its media type and the request path, never from a body, and a request without a response is never hidden. `[]` hides nothing and removes the chip. An unknown name is an error. This is separate from the `static` chip, which is unchanged and hides images, fonts, CSS, **scripts** and media while it is on. Settings › Proxy › History hides (comma-separated; empty writes `[]`). Applies at once: a changed list starts applied. |
 
 The proxy starts in the background when hexe starts. If it cannot listen
 (the port is in use, say), hexe still runs: the status bar reads
@@ -963,6 +971,7 @@ usually `~/.local/state/hexe`), or under `--data-dir <PATH>`:
 <data>/projects/<name>/                one directory per named project (0700)
 <data>/tutorial.toml                   what the tutorial remembers (tours seen, tips)
 <data>/plugins/grants.toml             plugin access and autoload, pinned to a hash (0600)
+<data>/trust/actions.toml              tool actions confirmed with "don't ask again", per project id, path and folder (0600)
 ```
 
 `plugins/grants.toml` (PC6) is written only by Extensions when you answer a
@@ -1039,7 +1048,7 @@ key and writes nothing to `config.toml`; there is no key for it.
 `hexe --list-projects` lists them (the last one marked `*`, open ones with
 their pid). In the app, the command palette has **New project…**, **Open
 project…** and **Recent projects** (also a click on the project name: the rail's
-`◆ project` row in the lens shell, the right end of the tab bar in classic). Switching restarts hexe in the other project
+`◆ project` row). Switching restarts hexe in the other project
 after a confirmation: the history is flushed, Recast tabs are saved,
 running attacks stop and intercepted requests are dropped, as on quit.
 
@@ -1373,7 +1382,8 @@ blind. Every launch shows the exact command in a confirm dialog first.
 | `binary` | unset | A name on `PATH` or an absolute path. Unset searches `PATH` for `chromium`, `chromium-browser`, `ungoogled-chromium`, `brave-browser`, `google-chrome`, `google-chrome-stable`, `chrome`, `microsoft-edge`, open-source builds first. Branded builds are supported with a warning (more background services; HEXE refuses their traffic; a vendor's separate updater is not covered). Snap and Flatpak builds are refused: their confinement cannot use HEXE's profile. A distribution launcher script with a known real binary (Debian's `/usr/bin/chromium` → `/usr/lib/chromium/chromium`) is bypassed so its own flags do not apply. |
 | `profile` | `"project"` | `"project"`: `<project>/browser/profile` (0700), kept with the project; its cookies and saved logins (plain SQLite) are **engagement data** — protected like the rest of the project, never committed. `browser.reset_profile` deletes it. `"throwaway"`: a fresh profile per launch, removed when the browser closes. |
 | `block_out_of_scope` | `false` | **Off (the default): sites outside the project scope load** and are recorded, not held; the launch dialog and the landing page say so. **A host that a scope exclude rule names is refused whatever this key says** (`X-Hexe-Refused: excluded`; the block page names the rule and where to change it, Map › Scope). `true` (Settings › Browser › Refuse out of scope, an opt-in since 2026-12-12) refuses sites outside the project scope (navigations get HEXE's block page, sub-resources a plain `403`; nothing is dialled). That takes effect once the scope has an include rule; until then (no scope) everything the browser asks for loads and is recorded, this machine and the local network included — exclude rules still refuse their hosts. Add a scope rule to narrow it. Refused whatever the scope and this key say: the browser's own background traffic (update, sign-in, Safe Browsing, … — a host list shipped with HEXE; a listed host is refused even in scope, since the browser's own requests to it cannot be told from yours), HEXE's own listeners, and link-local / cloud-metadata addresses (also when a name resolves to one). |
-| `extra_flags` | `[]` | Flags appended to the command line (`--flag` or `--flag=value`). Refused, blocking the launch with the flag named: sandbox switches (`--no-sandbox` is never used), debugging ports and pipes, `--ignore-certificate-errors`, extensions, host rules, every way around the proxy, `--headless`, `--test-type`, and every flag HEXE sets itself (`--user-data-dir`, `--proxy-*`, the pin, `--disable-features`, `--enable-features`). |
+| `extension` | `true` | **Hexglass**, HEXE's own extension (`docs/design/hexglass.md`). On: every launch writes it into `<profile>/hexglass/` (0700, files 0600) with `bridge.json` (the control channel's port and a fresh per-launch secret), loads exactly that one directory (`--disable-extensions-except` + `--load-extension`, nothing else) and opens a control channel on `127.0.0.1:<ephemeral port>` that only this extension can use (Origin check plus a mutual HMAC handshake). That one port bypasses the proxy; the browser's listener still refuses it like HEXE's other ports. The channel never makes HEXE send a request to a target. The launch dialog shows an `Extension` line (`Hexglass 0.1 · channel 127.0.0.1:<port>`). The channel closes when the browser does. `false`: no extension and no channel; the command line has the same flags as before Hexglass (`--disable-extensions`, bypass `<-loopback>`), in a slightly different order. With `true`, `--disable-extensions` in `extra_flags` is refused and the error names `extension = false`. On Google Chrome the browser starts without it (Chrome ignores `--load-extension`) and the dialog says so; use Chromium. Config file only (no Settings row yet). |
+| `extra_flags` | `[]` | Flags appended to the command line (`--flag` or `--flag=value`). Refused, blocking the launch with the flag named: sandbox switches (`--no-sandbox` is never used), debugging ports and pipes, `--ignore-certificate-errors`, extensions (also Hexglass's own path: only `extension` loads it), host rules, every way around the proxy, `--headless`, `--test-type`, and every flag HEXE sets itself (`--user-data-dir`, `--proxy-*`, the pin, `--disable-features`, `--enable-features`). |
 | `extra_disable_features` | `[]` | Feature names merged into the one `--disable-features`. |
 
 Read at each launch; `block_out_of_scope` also changes a running browser at
@@ -1412,8 +1422,7 @@ keeps it until checks are loaded again.
 | `mode` | unset (read as `"tips"`) | How much help appears by itself: `"full"` (the tutorial is offered at first start, then live tips and first-visit tours), `"tips"` (live tips and first-visit tours only) or `"off"` (nothing appears by itself). Any other value warns and is read as `"tips"`. |
 
 Hot-reloaded: switching to `"off"` while the tutorial runs pauses it.
-`tutorial.start` (palette, menus) starts the tutorial in every mode; under
-`[ui] shell = "classic"` it says the tutorial teaches the lens shell.
+`tutorial.start` (palette, menus) starts the tutorial in every mode.
 
 **First start.** After the authorized-use statement and "Your terminal",
 HEXE asks once: *Full tutorial* (`"full"`: restarts into the example
@@ -1451,9 +1460,8 @@ the machine-local state directory's `tutorial.toml` (beside the logs),
 written atomically off the UI thread and flushed on quit; an unreadable file
 is set aside as `tutorial.toml.bad` and the tutorial starts afresh.
 `tutorial.reset` (palette and Settings: *Reset tutorial progress*) forgets
-it, after asking. The same file remembers that the "the lens shell is now the
-default" note was settled (`shell_default_noted`, see `[ui] shell`); a
-reset keeps that.
+it, after asking. (A `shell_default_noted` key left by an older hexe is
+ignored.)
 
 ### `[launch]`
 
@@ -1543,7 +1551,7 @@ re-renders what is shown.
 | `protocol` | `"auto"` | How pictures reach the terminal. `"auto"`: asked at startup together with the other terminal probes (kitty graphics query, Sixel in the device attributes, cell size with `CSI 16 t` / `CSI 14 t`; iTerm2 from `TERM_PROGRAM` / `LC_TERMINAL`), in the order kitty → iTerm2 → Sixel → half blocks. **Inside tmux** (`$TMUX` set, or `TERM` / `TERM_PROGRAM` naming tmux) tmux answers those queries itself and knows no kitty graphics, so the terminal around it is asked too, through tmux passthrough, and tmux is asked which terminal that is (`tmux display-message -p '#{client_termname}|#{client_termtype}'`, read once at startup, off the UI thread, at most 250 ms). A kitty picture can only be placed through tmux as placeholder cells (see `kitty_placeholders`), and not every terminal that answers the kitty query draws those, so the answer alone is not enough: **kitty ≥ 0.28 and Ghostty** get kitty (placeholders); **WezTerm and iTerm2** get iTerm2 pictures through passthrough (WezTerm 20240203 answers the kitty query but draws a placeholder picture at the window's top-left, over the UI); for **any other terminal, or when tmux cannot say** (no `tmux` to run on this host, no client attached, a kitty older than 0.28), `auto` sends no kitty picture: Sixel if there is, else half blocks, and the Render footer reads `halfblocks · kitty placeholders unconfirmed`. If your terminal does draw kitty placeholders, set `kitty_placeholders = true` or `protocol = "kitty"`: both are taken at your word. The terminal is read once: after re-attaching the tmux session from another terminal, restart hexe. **Sixel inside tmux** is tmux's own business (tmux ≥ 3.4 built with Sixel parses the picture and draws it again for the terminal; no passthrough needed), and `auto` picks it when both ends can: tmux's own device attributes list Sixel (`ESC[?1;2;4c`; tmux says that in every terminal, so it is not enough) **and** tmux's terminal features for its client list `sixel` (the third field of the same `tmux display-message`, `#{client_termfeatures}`; tmux sets it when the terminal's own device attributes list Sixel: foot, WezTerm, mlterm, contour, Konsole, xterm started as a VT340 (`xterm -ti vt340`), …; a plain xterm does not, and gets half blocks). If tmux has the feature wrong, fix it there (`set -as terminal-features ',xterm*:sixel'`) or set `protocol = "sixel"`. With tmux's `allow-passthrough` **off** nothing can get through: hexe reads the option once at startup (`tmux show-options -Apv allow-passthrough`, off the UI thread, at most 250 ms; it never changes tmux) and, when it is off or nothing answers through tmux, draws half blocks instead, also under `protocol = "kitty"` or `"iterm2"`, and says once `Pictures need tmux: set -g allow-passthrough on` (turn it on in tmux, then restart hexe); the Render footer reads `halfblocks · tmux passthrough off` for as long as that holds. `"kitty"`, `"iterm2"`, `"sixel"` force a protocol (tmux, SSH); `"halfblocks"` uses Unicode half blocks only, which work everywhere (colours follow `[ui] color`: truecolor, 256, 16; without colour each cell is a shade). Anything else is a warning and means `"auto"`. `graphics` is the old name of this key and is still read: it applies while `protocol` is `"auto"`; when both choose a protocol, `protocol` wins with a warning. |
 | `chromium_on_halfblocks` | `true` | Render HTML with Chromium (builds with `render-chromium`) also when pictures can only be drawn as Unicode half blocks: terminals without kitty graphics, iTerm2 images or Sixel, `protocol = "halfblocks"`, and tmux when no protocol was detected through it. The page is then a low-resolution half-block picture (one half block is about 8 × 8 CSS px) that still shows the layout and colours; its width is the pane's columns × the measured cell width, or 8 px a column when nothing was measured. `false`: Chromium is unavailable there (`no terminal graphics`), `auto` shows HTML text, and a pinned `html = "html.chromium"` says so in a muted row. Not in Settings; edit `config.toml`. |
 | `cell_px` | unset (`"auto"`) | One terminal cell in pixels, `[width, height]`, each 1..=64, e.g. `cell_px = [20, 40]`. It is the **fallback when the terminal measures nothing**. The cell is measured at startup with the other probes and again after every resize (`CSI 16 t`, else window pixels from `CSI 14 t` ÷ columns and rows, else the tty's own pixel size from `TIOCGWINSZ` ÷ columns and rows). **A measured cell wins over `cell_px`**: a picture sized from a wrong cell is squeezed or, with Sixel, overflows its pane. When both exist and differ by more than 15 %, the log has a warning and one toast names the measured cell (`cell_px 64×64 ignored · terminal says 8×16`). With nothing measured and `cell_px` unset, 10 × 20 is assumed. Exception: inside tmux with kitty or iTerm2 pictures the answer is tmux's own guess, not the outer terminal that draws the picture, so a set `cell_px` still wins there (`cell_px 8×16 kept · tmux says 16×32`); Sixel inside tmux always uses tmux's answer, because tmux lays the Sixel out itself. Use `cell_px` when tmux or SSH gives no or a wrong answer and pictures or Chromium screenshots look blurry (they are encoded for 10 × 20 cells and stretched over bigger real cells). To measure it, run `printf '\033[16t'` in the terminal **outside tmux** (inside tmux, tmux answers with its own idea of the size): the reply `ESC[6;<h>;<w>t` lands on the prompt as typed text (`^[[6;40;20t` = height 40, width 20); or divide the window's size in pixels by its columns and rows. To check what hexe used, look for the `render graphics` line in the log file: `cell_source="[render] cell_px"` means this value took effect (`reported`, `window`, `tty`, `default` otherwise; `measured=` is what the terminal said). After a resize the line is `render graphics measured again`. Any other value (wrong type or length, 0, over 64, negative) is a warning naming the value and means `"auto"`. Not in Settings; edit `config.toml`. |
-| `allow_tmux_passthrough` | `false` | Inside tmux, `ratatui-image` is only used when this is `true`, because it runs **`tmux set -p allow-passthrough on`**, which changes the current pane's tmux option (hexe runs it off the UI thread, once per protocol). Otherwise builtin draws, with the notice `ratatui-image needs allow_tmux_passthrough = true under tmux · using builtin`. Builtin never changes tmux: its kitty and iTerm2 pictures are wrapped for passthrough and only show if you enabled `allow-passthrough` yourself (Sixel goes to tmux ≥ 3.4 directly, see `protocol`); the half blocks under them show otherwise. |
+| `allow_tmux_passthrough` | `false` | Inside tmux, `ratatui-image` is only used when this is `true`, because it runs **`tmux set -p allow-passthrough on`**, which changes the current pane's tmux option (hexe runs it off the UI thread, once per protocol). Otherwise builtin draws, with the notice `ratatui-image needs allow_tmux_passthrough = true under tmux · using builtin`. Builtin never changes tmux: its kitty and iTerm2 pictures are wrapped for passthrough and only show if you enabled `allow-passthrough` yourself (Sixel goes to tmux ≥ 3.4 directly, see `protocol`); the half blocks under them show otherwise. **Global config only**: a project's `[settings.render] allow_tmux_passthrough` is ignored with a warning (QA-2962). |
 | `kitty_placeholders` | `false` | Draw kitty pictures through **Unicode placeholders** outside tmux too. **Inside tmux they always are**, whatever this says: a kitty picture placed "at the cursor" lands at the outer terminal's cursor there (top-left, over the UI), so hexe sends the image with a virtual placement (`a=T,U=1`, wrapped for passthrough) and writes the picture's cells as text (U+10EEEE with row and column marks; the image id is the cell's foreground colour, a 256-colour index, so tmux need not know true colour). tmux then moves, clips and clears the picture like any other text. Needs kitty ≥ 0.28 (or another terminal with kitty placeholders, e.g. Ghostty) and, inside tmux, `allow-passthrough on`. `true` is for other multiplexers or wrappers that only pass text through, **and it is your word that the terminal draws placeholders**: inside tmux, `protocol = "auto"` then picks kitty for any terminal that answers the kitty query through passthrough, not only for the ones hexe knows (kitty ≥ 0.28, Ghostty; see `protocol`). Do not set it for WezTerm (20240203 draws the picture over the UI instead). A picture is at most 297 × 297 cells this way (the rest shows half blocks). Not in Settings; edit `config.toml`. |
 | `cache_mb` | `128` | Memory for rendered results, MiB, least recently used dropped first. 1..=1024 (clamped). |
 
@@ -1705,7 +1713,7 @@ well, not only when `html.chromium` is pinned.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `binary` | `""` | The browser; empty searches `PATH` for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`, `chrome`. A name is searched on `PATH`; a path must be absolute. Not found: `Chromium unavailable (chromium not found)`. Changing it restarts the browser and retries an unavailable one. |
+| `binary` | `""` | The browser; empty searches `PATH` for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`, `chrome`. A name is searched on `PATH`; a path must be absolute. Not found: `Chromium unavailable (chromium not found)`. Changing it restarts the browser and retries an unavailable one. **Global config only**: a project's `[settings.render.chromium] binary` is ignored with a warning (see below). |
 | `timeout_secs` | `10` | Seconds before a render is abandoned. Also bounds every other renderer. 1..=30. |
 | `viewport` | `"auto"` | Layout width of the page: `"auto"` (the pane: its width in cells × the cell width the terminal reported, or `[render] cell_px`, divided by `scale`, kept within 320..=2560 CSS px; 1024 before the pane was drawn) or CSS pixels, 320..=2560 (then a resize does not render again). Under `"auto"` the picture is exactly the pane's pixels wide, so it is shown without being resized. |
 | `scale` | `"auto"` | Device pixels per CSS pixel of the screenshot (the browser's device scale factor): `"auto"`, `1`, `2` or `3`. `"auto"` is `clamp(round(cell height in px / 20), 1, 3)`: a page's default 16 px text sits on a line about 20 CSS px tall, so page text comes out about as tall as the terminal's own and is drawn at the screen's resolution instead of being scaled up (1 on 10×20 px cells, 2 on 20×40, 3 from 50 px cells; 1 when the cell size is unknown). `"auto"` goes above 1 only where the picture is shown pixel for pixel, that is under `viewport = "auto"`: with a fixed `viewport` (a picture that wide is shown as it is or shrunk to the pane, never enlarged) and before the pane was drawn, `"auto"` is 1; in a pane narrower than `320 × scale` px it is the highest scale at which the picture is still the pane's pixels (`pane px / 320`, rounded down, at least 1). A number is used as you set it, also with a fixed `viewport`. The picture caps are in device pixels (16 Mpx, 16 384 px a side, and 16 000 CSS px), so a higher scale captures less of a very long page (`Page cut at …` is shown): at scale 2 at most 8192 CSS px, at scale 3 at most 5461, less on a wide pane. Set `scale = 1` to capture the most. Out of range is clamped with a warning. Hot-reloaded; not in the Settings tool yet. |
@@ -1816,6 +1824,29 @@ images = "history+live-in-scope"   # per-project opt-in; see below
 
 Edits made in-app go through the same atomic, comment-preserving writer the
 Settings tool uses (J5).
+
+**A project never names a program.** `[settings.render.chromium] binary` is
+not taken from a project: a project folder may come from someone else, and
+this key decides which program the Render view starts. The key is dropped,
+whatever its value, the browser stays the one from `config.toml` (or the
+`PATH` search), and hexe warns once at start: `Project:
+[settings.render.chromium] binary ignored; set [render.chromium] binary in
+config.toml`. The project's other render keys apply as before. `binary` is
+the only `[render]` key that names a program, a path to execute or
+command-line arguments (the section has no key for arguments at all); the
+same rule keeps `[browser]`, `[tools.*]`, `[[actions]]` and `[editors]` out
+of `project.toml` altogether.
+
+`[settings.render] allow_tmux_passthrough` is refused the same way
+(QA-2962): it makes hexe run `tmux set -p allow-passthrough on` on your
+pane, a change outside hexe that a received project must not switch on.
+Set it in `config.toml`'s `[render]`; a project value, `true` or `false`,
+is ignored with `Project: [settings.render] allow_tmux_passthrough
+ignored; set [render] allow_tmux_passthrough in config.toml`.
+
+The warning comes at every start while the key is in the file; the next
+time hexe saves the project's manifest (a rename, a settings change) it
+drops the refused keys, and the warning stops.
 
 **Live in-scope image loading is a per-project opt-in (OFF by default).**
 Only a project's own `[settings.render.chromium] images =
@@ -2102,13 +2133,16 @@ wordlist = "smb-users"             # a [wordlists] name
 | `secret_in_argv` | `false` | S6: allows `{creds.password}` (the secret itself as an argument) for tools with no other way. Other local users can read it in the process list: every run asks, warns, and never offers "don't ask again". A secret starting with `-` is refused at run time when `{creds.password}` is a whole argument (the tool could read it as an option); write `--password={creds.password}` as one element where the tool takes that form. |
 | `cred_kinds` | any | S7: the credential kinds the action takes (`password`, `ntlm-hash`, `token`, `key-file`): only those are offered in its `Run ▸` row, and another kind is refused. The built-in nxc share enumeration has one action per kind, so a hash goes to `-H` and a password to `-p`. Needs a credential placeholder or `secret_env`. |
 
-**Built-in ffuf defaults** (L5): `ffuf -u {origin}/FUZZ -w {wordlist} -ac
+**Built-in ffuf defaults** (L5): `ffuf -u {origin}{path}FUZZ -w {wordlist} -ac
 -t 40 -rate 100 -of json -o {output_file} -noninteractive`: `-ac`
 calibrates ffuf's filter against the site's catch-all answer, `-t 40` is
 ffuf's own thread count (written out so it can be edited), `-rate 100`
 caps the run at 100 requests a second. Change them for a run, or for the
 project, with *Edit command…*; for every project, add your own
-`[[actions]]` entry.
+`[[actions]]` entry. `{path}` is `/` (the URL is `{origin}/FUZZ`) unless
+the run is started from a folder (playtest F3, below). The built-in ffuf
+command changed from `{origin}/FUZZ` to `{origin}{path}FUZZ` (PT-G2.3), so
+a project's saved edit of it is dropped once, as for any changed built-in.
 
 **ffuf with your session** (L11): when the Proxy or Recast history has a
 same-origin, in-scope request carrying a `Cookie` or `Authorization` for
@@ -2133,6 +2167,79 @@ its command, never offers "don't ask again", is never kept for re-runs,
 and batch runs refuse it. It needs exactly one `-u {origin}/…` in the
 command (an edited command without one hides the option); an edit that
 adds `-request` itself stays refused. Nothing to configure.
+
+**Run a tool's typed fields** (PT-G2.3, `docs/ux/jobs.md` §4.1): the Run
+a tool form's `Edit command…` (Jobs) and Target's `Scan with nmap…`
+confirm use the same dialog with built-in field sets for nmap, ffuf,
+subfinder and sslscan (`crates/hexe-core/assets/forms.default.toml`, the
+`[[actions.options]]` format below with the tool's own arguments as
+`args`). They are not configurable yet; `[tools.<name>] args` still
+replaces a tool's default arguments as before. subfinder's raw arguments
+refuse `-dL`, `-o`, `-oD`, `-config`, `-pc`, `-rL` and `-up` (files and
+self-update: the job reads subfinder's output from stdout).
+
+**`[[actions.options]]`** (playtest G2, `docs/ux/map.md` §26): the fields
+of the typed *Edit command…* dialog. An action with options gets fields;
+one without keeps the list editor. Options sit inside their action, in the
+order the dialog shows them; the group of the first option of a group
+fixes where that group appears.
+
+```toml
+[[actions.options]]
+id = "threads"            # a-z 0-9 . _ -, unique in the action
+label = "Threads"         # ≤ 32 characters
+kind = "int"              # bool | int | enum | list | path | text
+flag = "-t"               # the value follows it: -t 40
+min = 1
+max = 200
+default = 40              # must be what `args` already says
+group = "Speed"           # ≤ 24 characters; "Options" when left out
+width = 5                 # input cells, 2-60
+help = "ffuf's worker count." # ≤ 120 characters, shown with the focus
+```
+
+| Key | Kinds | Meaning |
+|---|---|---|
+| `flag` | all | `bool`: present when ticked (`off_flag` instead: present when *not* ticked). Others: the flag, then the value as its own argument. |
+| `args` | int, list, text | Instead of `flag`: the words, one of them containing `{value}` (`["--min-rate={value}"]`). Exactly one of `flag`, `off_flag`, `args` (none for `enum` and `path`). |
+| `default` | all | `bool`: `true`/`false`; `int`: a number; `enum`: a value's label; `list`/`text`: a string. Left out: off or empty, and the option is not in `args`. |
+| `min`, `max` | int | Bounds checked as typed. |
+| `values` | enum | `[{ label = "T4 aggressive", args = ["-T4"] }, …]`, 1-24 values; `args = []` is "leave it out". |
+| `sep`, `item` | list | Separator (`,` by default) and what each item is: `int`, `range` (`100-200`), `status` (100-599, `all`), `ext` (`.php`), `word`, `seconds` (`0.1`, `0.1-2`), `time` (`30s`, `5m`, `1h`). |
+| `item` | text | Same item kinds, for a single value. |
+| `source` | path | `"wordlists"`: a choice of the `[wordlists]` lists for `{wordlist}`, with their sizes. The only source so far; it picks the run's list and is not written into `args`. |
+| `placeholder` | int, list, text | Grey text in an empty field. |
+
+**`options_before`** (action key, PT-G2.2): the one element of `args` that
+the options and the raw arguments go before, for a tool that reads its target
+only as its last argument (sslscan). Without it they go where the options'
+defaults stand, or at the end when every default is off or empty. With it the
+defaults must stand right before that element. It must name exactly one
+element and needs `[[actions.options]]`. The built-in sslscan actions set
+`options_before = "{host}:{port}"`, so an edit reads `sslscan --no-colour
+--xml=- --tlsall --sni-name=vhost.example {host}:{port}`.
+
+Built-in options (`assets/actions.default.toml`): ffuf (both lists), the
+per-service nmap NSE actions, every sslscan action (protocols, certificate,
+skipped checks, SNI name, IP version, timeouts, pause) and every nxc action
+(timeouts, jitter, no SMBv1). subfinder is not a service action: its `-all`
+is the Run a tool form's `All sources (slower)` checkbox.
+
+The loader checks each option against its action and refuses the file with
+the line on any problem: the defaults must be exactly what `args` says,
+those options' words must stand together in `args` in the options' order,
+an option's flag must not also be in the fixed part of `args`, and every
+value an option can produce must pass the tool's edit rules (`-config`,
+`-input-cmd` and the like are refused here, not at run time). At most 32
+options an action. Typed values are literal: a `{` typed in a field is
+doubled in the stored template, so it never becomes a placeholder.
+
+The dialog's *Raw arguments* field holds the words no option claims,
+split as a shell would split them but with no shell run (quotes and `\`
+only; `$`, `;`, `*` are plain characters). *Save* stores the resulting
+argument list exactly as *Edit command…* always has (`[settings.actions.
+edited."<id>"]`); reopening reads it back into the fields, and words an
+option does not know stay in Raw arguments verbatim.
 
 **`output`** parsers (the raw output and the exact command are always kept
 in the job record, parsed or not):
@@ -2238,7 +2345,13 @@ connected to), `{port}`, `{scheme}` (`https` on TLS services),
 scheme's default, 80 for http and 443 for https, so a URL and the `Host`
 header a tool derives from it never carry `:443`; an IPv6 address is
 bracketed; validated like `{host}`, and it names the target as `{host}`
-and `{ip}` do), `{wordlist}`, `{output_file}` (a file in the job's
+and `{ip}` do), `{path}` (playtest F3: the folder the run starts in,
+`/` unless `Run again from here…` on a found URL in Jobs › Results set
+one; it starts and ends with `/`, holds only URL path characters with no
+empty, `.` or `..` folder and no `?`, `#` or braces, at most 512
+characters, so `{origin}{path}` stays on the service's origin and the scope
+check is the service's; a run from a folder always shows its confirm),
+`{wordlist}`, `{output_file}` (a file in the job's
 private 0700 directory; the confirm shows it as
 `<[jobs] temp_dir or $TMPDIR>/hexe-job-XXXXXX/output`, the real path but
 for the directory's random part, which is only made when the job starts;
@@ -2280,7 +2393,8 @@ element with other text is bracketed (`[2001:db8::1]:443`).
 
 - No shell, ever. Each `args` element becomes exactly one argument; values
   never split or add arguments. Two placeholders need literal text between
-  them (`{host}{port}` is an error).
+  them (`{host}{port}` is an error), but for `{origin}{path}` (`{path}`
+  starts with `/`).
 - An invalid entry (unknown placeholder or key, bad class, port 0, an id
   that clashes) **rejects the file** with file, line and column, e.g.
   `config.toml:12:26: [[actions]] args element "{scheme}://{hostname}/": unknown placeholder {hostname} …`.
@@ -2300,13 +2414,32 @@ element with other text is bracketed (`[2001:db8::1]:443`).
   The scope is checked once more when the confirmed run is queued, so a
   scope change while the dialog was open refuses it (`Not queued`).
 - The first run of each action in a project shows the exact command. "Don't
-  ask again for this action in this project" is stored in the project
-  (`project.toml`, `[settings.actions.trusted]`) for that exact command
-  shape: editing the action, or pointing its `[tools.<id>]` binary (or
-  `PATH`) or its `[wordlists]` entry elsewhere, asks again. It never
-  applies to `intrusive` actions, to scope overrides or to the scope check
-  itself: a project file that trusts every action still cannot run one
-  against an excluded or out-of-scope target without the override dialog.
+  ask again for this action in this project" is stored **on this machine,
+  outside the project folder** (`<data>/trust/actions.toml`, 0600), for
+  this project (its id, the folder's real path **and the folder itself**:
+  device and inode, and its creation time where the system gives it) and
+  for that exact command shape: editing the action, or pointing its
+  `[tools.<id>]` binary (or `PATH`) or its `[wordlists]` entry elsewhere,
+  asks again. So does a project folder that was copied, received from
+  someone else, moved or renamed: it starts with no remembered answer. A
+  project deleted and put back at the same path, even with the same id
+  (a re-sent copy unpacked where the old one was), is another folder and
+  asks again; when hexe deletes a project itself (a temporary one) its
+  answers are removed from the store at once. It never applies to
+  `intrusive` actions, to scope overrides or to the scope check itself.
+  - Earlier versions kept the answers in `project.toml`
+    (`[settings.actions.trusted]`), where a shared project could carry
+    them. That table is **no longer read and is not taken over**: the first
+    time such a project is opened hexe says once `"Don't ask again" answers
+    in project.toml are no longer used · tool actions ask again`, and the
+    table is removed the next time hexe saves the manifest.
+  - A store file hexe cannot read (damaged, another format, over 8 MiB)
+    counts as empty: every action asks, a warning says so, and the next
+    answer you give replaces the file. Deleting the file makes every
+    project ask again. It keeps at most 256 projects (the one changed
+    longest ago goes first) and 1024 actions per project.
+  - Without a data directory (`--project <path>` only) the answers last for
+    the session.
 - A missing tool shows the row disabled (`not installed`); activating it
   opens a dialog with the install command and Copy. Missing tools are
   looked for again whenever the rows are asked for (opening the menu,

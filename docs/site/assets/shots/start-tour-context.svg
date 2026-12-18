@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 684" width="1080" height="684" role="img" aria-label="start-tour-context">
+<title>start-tour-context</title>
+<rect width="1080" height="684" fill="#16181d"/>
+<g shape-rendering="crispEdges">
+<path fill="#22252c" d="M0 0h1080v19h-1080zM81 19h9v19h-9zM153 19h144v19h-144zM369 19h144v19h-144zM522 19h558v19h-558zM0 665h1080v19h-1080z"/>
+<path fill="#33415a" d="M90 19h63v19h-63zM981 38h45v19h-45zM0 57h504v19h-504zM909 342h45v19h-45z"/>
+<path fill="#d8dce3" d="M297 19h72v19h-72z"/>
+<path fill="#ff8c42" d="M0 19h81v19h-81z"/>
+<path fill="#4a505c" d="M139 0h1v19h-1zM220 0h1v19h-1zM508 0h1v19h-1zM625 0h1v19h-1zM1012 0h1v19h-1zM517 19h1v646h-1zM522 47h9v1h-9zM684 47h234v1h-234zM1071 47h9v1h-9zM522 351h9v1h-9zM756 351h153v1h-153zM1071 351h9v1h-9z"/>
+<path fill="#8f96a3" d="M486 9.5h9v9.5h-9zM315 16.625h171v2.375h-171zM400 665h1v19h-1z"/>
+</g>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="14" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">intercept off</text>
+<text x="153" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">held</text>
+<text x="198" y="14" textLength="9" lengthAdjust="spacingAndGlyphs">0</text>
+<text x="234" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">0.0</text>
+<text x="270" y="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Mb/s</text>
+<text x="522" y="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">ram</text>
+<text x="558" y="14" textLength="27" lengthAdjust="spacingAndGlyphs">181</text>
+<text x="594" y="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">MB</text>
+<text x="639" y="14" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">findings 4 · 4 new</text>
+<text x="864" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">◆</text>
+<text x="882" y="14" textLength="117" lengthAdjust="spacingAndGlyphs">example :9000</text>
+<text x="1026" y="14" textLength="45" lengthAdjust="spacingAndGlyphs">18:57</text>
+<text x="9" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#16181d" font-weight="bold">Traffic</text>
+<text x="81" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="99" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">proxy</text>
+<text x="153" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">▾</text>
+<text x="189" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">/</text>
+<text x="207" y="33" textLength="45" lengthAdjust="spacingAndGlyphs">users</text>
+<text x="297" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">●</text>
+<text x="315" y="33" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#22252c" font-weight="bold">assets</text>
+<text x="378" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">clear</text>
+<text x="441" y="33" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">5 of 20</text>
+<text x="531" y="33" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">#16</text>
+<text x="567" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="585" y="33" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">proxy</text>
+<text x="639" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="657" y="33" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">17:57:45 UTC</text>
+<text x="27" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">#</text>
+<text x="36" y="52" textLength="9" lengthAdjust="spacingAndGlyphs" font-weight="bold">▼</text>
+<text x="54" y="52" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-weight="bold">Method Path</text>
+<text x="396" y="52" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-weight="bold">Status</text>
+<text x="468" y="52" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8f96a3" font-weight="bold">Size</text>
+<text x="540" y="52" textLength="63" lengthAdjust="spacingAndGlyphs">Request</text>
+<text x="612" y="52" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 215 B</text>
+<text x="927" y="52" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">brief</text>
+<text x="990" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">raw</text>
+<text x="1035" y="52" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">hex</text>
+<text x="0" y="71" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42" font-weight="bold">▸</text>
+<text x="27" y="71" textLength="18" lengthAdjust="spacingAndGlyphs">16</text>
+<text x="54" y="71" textLength="54" lengthAdjust="spacingAndGlyphs" font-weight="bold">DELETE</text>
+<text x="117" y="71" textLength="144" lengthAdjust="spacingAndGlyphs">/api/v1/users/42</text>
+<text x="423" y="71" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">200</text>
+<text x="477" y="71" textLength="27" lengthAdjust="spacingAndGlyphs">363</text>
+<text x="522" y="71" textLength="378" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">derived · this host also has 9000 tcp open</text>
+<text x="27" y="90" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">15</text>
+<text x="54" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">PUT</text>
+<text x="117" y="90" textLength="144" lengthAdjust="spacingAndGlyphs">/api/v1/users/42</text>
+<text x="423" y="90" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">200</text>
+<text x="477" y="90" textLength="27" lengthAdjust="spacingAndGlyphs">418</text>
+<text x="540" y="90" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">1</text>
+<text x="558" y="90" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#dcbdfb" font-weight="bold">DELETE</text>
+<text x="621" y="90" textLength="144" lengthAdjust="spacingAndGlyphs">/api/v1/users/42</text>
+<text x="774" y="90" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">HTTP/1.1</text>
+<text x="36" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">9</text>
+<text x="54" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">GET</text>
+<text x="117" y="109" textLength="162" lengthAdjust="spacingAndGlyphs">/api/v1/users/9001</text>
+<text x="423" y="109" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#e8b339" font-weight="bold">404</text>
+<text x="477" y="109" textLength="27" lengthAdjust="spacingAndGlyphs">342</text>
+<text x="540" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2</text>
+<text x="558" y="109" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Host</text>
+<text x="594" y="109" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="612" y="109" textLength="126" lengthAdjust="spacingAndGlyphs">127.0.0.1:9000</text>
+<text x="36" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">8</text>
+<text x="54" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">GET</text>
+<text x="117" y="128" textLength="135" lengthAdjust="spacingAndGlyphs">/api/v1/users/1</text>
+<text x="423" y="128" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#e8b339" font-weight="bold">403</text>
+<text x="477" y="128" textLength="27" lengthAdjust="spacingAndGlyphs">339</text>
+<text x="540" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">3</text>
+<text x="558" y="128" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">User-Agent</text>
+<text x="648" y="128" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="666" y="128" textLength="405" lengthAdjust="spacingAndGlyphs">Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0</text>
+<text x="36" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">7</text>
+<text x="54" y="147" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">GET</text>
+<text x="117" y="147" textLength="144" lengthAdjust="spacingAndGlyphs">/api/v1/users/42</text>
+<text x="423" y="147" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">200</text>
+<text x="477" y="147" textLength="27" lengthAdjust="spacingAndGlyphs">418</text>
+<text x="540" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">4</text>
+<text x="558" y="147" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Accept</text>
+<text x="612" y="147" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="630" y="147" textLength="27" lengthAdjust="spacingAndGlyphs">*/*</text>
+<text x="540" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">5</text>
+<text x="558" y="166" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Proxy-Connection</text>
+<text x="702" y="166" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="720" y="166" textLength="90" lengthAdjust="spacingAndGlyphs">Keep-Alive</text>
+<text x="540" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">6</text>
+<text x="558" y="185" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Cookie</text>
+<text x="612" y="185" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="630" y="185" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">sid</text>
+<text x="657" y="185" textLength="9" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="666" y="185" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">demo-0001</text>
+<text x="747" y="185" textLength="9" lengthAdjust="spacingAndGlyphs">;</text>
+<text x="765" y="185" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">prefs</text>
+<text x="810" y="185" textLength="9" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="819" y="185" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">eyJ0aGVtZSI6ImxpZ2h0In0=</text>
+<text x="540" y="204" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">7</text>
+<text x="540" y="223" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">8</text>
+<text x="540" y="356" textLength="72" lengthAdjust="spacingAndGlyphs">Response</text>
+<text x="621" y="356" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">· 363 B · 0 ms</text>
+<text x="918" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" font-weight="bold">raw</text>
+<text x="963" y="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">hex</text>
+<text x="1008" y="356" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">render</text>
+<text x="540" y="375" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">1 HTTP/1.1</text>
+<text x="639" y="375" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5fb86c" font-weight="bold">200</text>
+<text x="675" y="375" textLength="18" lengthAdjust="spacingAndGlyphs">OK</text>
+<text x="540" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">2</text>
+<text x="558" y="394" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Server</text>
+<text x="612" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="630" y="394" textLength="81" lengthAdjust="spacingAndGlyphs">shopd/2.4</text>
+<text x="540" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">3</text>
+<text x="558" y="413" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Date</text>
+<text x="594" y="413" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="612" y="413" textLength="261" lengthAdjust="spacingAndGlyphs">Wed, 18 Nov 2026 13:46:10 GMT</text>
+<text x="540" y="432" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">4</text>
+<text x="558" y="432" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Type</text>
+<text x="666" y="432" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="684" y="432" textLength="144" lengthAdjust="spacingAndGlyphs">application/json</text>
+<text x="540" y="451" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">5</text>
+<text x="558" y="451" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Length</text>
+<text x="684" y="451" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="702" y="451" textLength="18" lengthAdjust="spacingAndGlyphs">63</text>
+<text x="540" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">6</text>
+<text x="558" y="470" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">X-Content-Type-Options</text>
+<text x="756" y="470" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="774" y="470" textLength="63" lengthAdjust="spacingAndGlyphs">nosniff</text>
+<text x="540" y="489" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">7</text>
+<text x="558" y="489" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">Content-Security-Policy</text>
+<text x="765" y="489" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="783" y="489" textLength="297" lengthAdjust="spacingAndGlyphs">default-src 'none'; style-src 'se</text>
+<text x="558" y="508" textLength="513" lengthAdjust="spacingAndGlyphs">lf'; img-src 'self'; base-uri 'none'; form-action 'self';</text>
+<text x="558" y="527" textLength="198" lengthAdjust="spacingAndGlyphs">frame-ancestors 'none'</text>
+<text x="540" y="546" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">8</text>
+<text x="540" y="565" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">9 {</text>
+<text x="567" y="565" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">&quot;deleted&quot;</text>
+<text x="648" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="666" y="565" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#56d4dd" font-weight="bold">false</text>
+<text x="711" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">,</text>
+<text x="729" y="565" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#6cb6ff">&quot;reason&quot;</text>
+<text x="801" y="565" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">:</text>
+<text x="819" y="565" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">&quot;demo accounts cannot be dele</text>
+<text x="558" y="584" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8ddb8c">ted&quot;</text>
+<text x="594" y="584" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">}</text>
+<text x="9" y="660" textLength="459" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">assets hides images, media, CSS, fonts, source maps</text>
+<text x="9" y="679" textLength="27" lengthAdjust="spacingAndGlyphs">1/5</text>
+<text x="45" y="679" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Example project · changes are not kept</text>
+<text x="414" y="679" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#8f96a3">Intercept off</text>
+<text x="621" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Enter</text>
+<text x="675" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">open</text>
+<text x="720" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="738" y="679" textLength="18" lengthAdjust="spacingAndGlyphs" font-weight="bold">^G</text>
+<text x="765" y="679" textLength="45" lengthAdjust="spacingAndGlyphs">go to</text>
+<text x="819" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="837" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">^Sh-P</text>
+<text x="891" y="679" textLength="63" lengthAdjust="spacingAndGlyphs">palette</text>
+<text x="963" y="679" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4a505c">·</text>
+<text x="981" y="679" textLength="45" lengthAdjust="spacingAndGlyphs" font-weight="bold">Space</text>
+<text x="1035" y="679" textLength="36" lengthAdjust="spacingAndGlyphs">menu</text>
+</g>
+</svg>

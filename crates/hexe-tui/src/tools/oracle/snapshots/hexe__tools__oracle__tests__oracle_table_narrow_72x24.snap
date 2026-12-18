@@ -4,7 +4,7 @@ assertion_line: 1353
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0    
- Signals ▾ oracle ▾  │ Interactions 4  Payloads 2                       
+ Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ [ Poll now ]       
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun [ Copy new ] 
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 dns http smtp  payload:all                                              
@@ -21,9 +21,9 @@ dns http smtp  payload:all
  from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC                 
  payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun               
   Request   Response                                                    
- GET /x HTTP/1.1                                                        
- Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                 
- User-Agent: curl/8.5.0                                                 
- Accept: */*                                                            
-                                                                        
- Interactions │ Intercept off      · ^G go to · ^P palette · Space menu
+ GET /x HTTP/1.1                                                       █
+ Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                █
+ User-Agent: curl/8.5.0                                                █
+ Accept: */*                                                           █
+                                                                       │
+ Signals │ Intercept off     M-C copy payload · ^P palette · Space menu

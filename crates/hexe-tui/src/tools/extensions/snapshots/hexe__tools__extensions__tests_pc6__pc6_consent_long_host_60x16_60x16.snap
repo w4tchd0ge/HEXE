@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
+assertion_line: 862
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
  E┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
-─ ┃  Acme OAST 0.3.0 · api 1.6                           ┃──
-▸ ┃  Oracle provider for Acme's interaction server       ┃s 
-  ┃  It asks to:                                         ┃  
-  ┃   • read past exchanges from your history, beyond    ┃  
-  ┃     what its hooks saw                               ┃  
-  ┃   • have HEXE send requests to                       ┃  
-─ ┃     interactions.collaborator.acme-security-resea    ┃──
-Ac┃                                            ↓ 4 more  ┃  
-id┃  [ Cancel ]                                          ┃  
-ve┃  [ Enable without these ]                            ┃  
-so┃  [ Grant and enable ]                                ┃  
-st┃  Tab move · Enter pick · Esc cancels                 ┃ts
-  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+─ ┃  Acme OAST 0.3.0 · api 1.6                           █──
+▸ ┃  Oracle provider for Acme's interaction server       █s 
+  ┃  It asks to:                                         █  
+  ┃   • read past exchanges from your history, beyond    █  
+  ┃     what its hooks saw                               │  
+  ┃   • have HEXE send requests to                       │  
+─ ┃     interactions.collaborator.acme-security-resea    │──
+Ac┃                                            ↓ 4 more  ┃ █
+id┃  [ Cancel ]                                          ┃ █
+ve┃  [ Enable without these ]                            ┃ │
+so┃  [ Grant and enable ]                                ┃ │
+st┃  Tab move · Enter pick · Esc cancels                 ┃ │
+re┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
  Extensions › Enable b.asks? │ Intercept off

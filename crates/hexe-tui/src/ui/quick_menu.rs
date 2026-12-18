@@ -99,6 +99,86 @@ fn columns(kind: QuickKind, menu: &Menu) -> Vec<Vec<Cell>> {
     cols
 }
 
+/// The Space menu's lines of each column: its rows, and before a row that
+/// starts a group (TV5: a plugin view's actions) a blank line and the
+/// group's muted heading.
+fn space_lines(menu: &Menu) -> Vec<Vec<Cell>> {
+    let lines_of = |c: u8| -> Vec<Cell> {
+        let mut lines = Vec::new();
+        for (i, _) in menu.column(c) {
+            for (_, _, title) in menu
+                .group_headings
+                .iter()
+                .filter(|(col, at, _)| *col == c && *at == i)
+            {
+                lines.push(Cell::Blank);
+                lines.push(Cell::Heading(title.clone()));
+            }
+            lines.push(Cell::Row(i));
+        }
+        lines
+    };
+    (0..menu.columns().max(1)).map(lines_of).collect()
+}
+
+/// The row a scroll bar selects in `kind`'s menu (playtest A3). The menu
+/// shows the lines that end at its selection, so the bar moves the
+/// selection (as the palette's does): to show lines from `offset`, `view`
+/// of them, the selection's column selects its last enabled row at or
+/// above the view's last line; a selection already in view at the top
+/// stays.
+pub fn select_for_view(
+    kind: QuickKind,
+    menu: &Menu,
+    sel: Option<usize>,
+    offset: usize,
+    view: usize,
+) -> Option<usize> {
+    let cols = if kind == QuickKind::Space {
+        space_lines(menu)
+    } else {
+        columns(kind, menu)
+    };
+    let col = sel
+        .and_then(|s| menu.rows.get(s))
+        .map_or(0, |r| usize::from(r.column));
+    let view = view.max(1);
+    let line_of = |i: usize| {
+        cols.get(col)
+            .and_then(|lines| lines.iter().position(|l| *l == Cell::Row(i)))
+    };
+    if offset == 0 && sel.and_then(line_of).is_some_and(|l| l < view) {
+        return sel;
+    }
+    let last = offset.saturating_add(view - 1);
+    // The last enabled row of a column at or above `last`, and its line.
+    let pick = |lines: &Vec<Cell>| {
+        lines
+            .iter()
+            .enumerate()
+            .take(last.saturating_add(1))
+            .rev()
+            .find_map(|(n, c)| match c {
+                Cell::Row(i) if menu.rows.get(*i).is_some_and(Row::enabled) => Some((n, *i)),
+                _ => None,
+            })
+    };
+    // The selection's column when its row there brings the view to
+    // `offset` (the view ends at the selected line); else the column that
+    // comes nearest (a short column cannot scroll the menu).
+    let own = cols.get(col).and_then(pick);
+    if own.is_some_and(|(n, _)| (n + 1).saturating_sub(view) >= offset) {
+        return own.map(|(_, i)| i);
+    }
+    cols.iter()
+        .filter_map(pick)
+        .max_by_key(|(n, _)| *n)
+        .filter(|(n, _)| own.is_none_or(|(o, _)| *n > o))
+        .or(own)
+        .map(|(_, i)| i)
+        .or(sel)
+}
+
 /// The key label a row shows before its name, when its key is not a letter
 /// of the name (a digit, a symbol, a rebound letter); `None` when the key
 /// is highlighted inside the name, or there is no key.
@@ -321,6 +401,18 @@ pub fn render(state: &AppState, q: &QuickMenu, area: Rect, frame: &mut Frame, hi
             }
         }
     }
+    // A3: the menu's scroll bar, on its right border, when it is taller
+    // than the screen; it moves the selection (`select_for_view`).
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        inner,
+        0,
+        lines,
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// The style of a row's key: `accent`, bold, underlined; plain-underlined
@@ -514,25 +606,7 @@ fn render_space(state: &AppState, q: &QuickMenu, area: Rect, frame: &mut Frame, 
     let menu = state.quick_rows(q.kind);
     let selected = menu.clamp(q.selected);
     let cols = menu.columns().max(1);
-    // Each column's lines: its rows, and before a row that starts a group
-    // (TV5: a plugin view's actions) a blank line and the group's muted
-    // heading.
-    let lines_of = |c: u8| -> Vec<Cell> {
-        let mut lines = Vec::new();
-        for (i, _) in menu.column(c) {
-            for (_, _, title) in menu
-                .group_headings
-                .iter()
-                .filter(|(col, at, _)| *col == c && *at == i)
-            {
-                lines.push(Cell::Blank);
-                lines.push(Cell::Heading(title.clone()));
-            }
-            lines.push(Cell::Row(i));
-        }
-        lines
-    };
-    let columns: Vec<Vec<Cell>> = (0..cols).map(lines_of).collect();
+    let columns = space_lines(&menu);
     let depth = columns.iter().map(Vec::len).max().unwrap_or(0);
     let rows = u16::try_from(depth).unwrap_or(u16::MAX).saturating_add(1);
     let rect = above_status(area, rows);
@@ -600,6 +674,24 @@ fn render_space(state: &AppState, q: &QuickMenu, area: Rect, frame: &mut Frame, 
             }
         }
     }
+    // A3: the menu's scroll bar, over the last cell of its rows (a row
+    // ends two cells before its column's edge), when it is taller than
+    // the screen; it moves the selection (`select_for_view`).
+    crate::ui::kit::scrollbar::overlay(
+        rect,
+        Rect::new(
+            rect.x,
+            titles_y + 1,
+            rect.width,
+            rect.height.saturating_sub(2),
+        ),
+        0,
+        depth,
+        offset,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
 /// One Space-menu row in `cw` cells: cue, the name with its key (inside
@@ -726,6 +818,71 @@ fn space_row_line(row: &Row, sel: bool, cw: u16, state: &AppState) -> Line<'stat
     Line::from(spans)
 }
 
+/// The save prompt's two lines (E7): the path with its caret, scrolled so
+/// the caret (the file name's end) is on screen, then the note.
+fn render_path_prompt(
+    state: &AppState,
+    p: &crate::shell::quick_menu::GoToPrompt,
+    rect: Rect,
+    frame: &mut Frame,
+) {
+    let theme = &state.theme;
+    let bg = Style::default().bg(theme.surface);
+    let text = Style::default().fg(theme.text).bg(theme.surface);
+    let sigil = p.kind.sigil();
+    let room = usize::from(rect.width.saturating_sub(width(sigil) + 1));
+    let chars: Vec<char> = p.input.text().chars().collect();
+    let caret = p.input.caret().min(chars.len());
+    // One cell for the caret past the end; `…` marks a cut start.
+    let start = (caret + 1).saturating_sub(room);
+    let mut spans = vec![Span::styled(sigil, theme.key_label().bg(theme.surface))];
+    let caret_style = text.add_modifier(Modifier::REVERSED);
+    if chars.is_empty() {
+        spans.push(Span::styled(" ", caret_style));
+        spans.push(Span::styled(
+            p.kind.placeholder(),
+            Style::default().fg(theme.text_disabled).bg(theme.surface),
+        ));
+    } else {
+        let shown: Vec<char> = chars.iter().skip(start).take(room).copied().collect();
+        let at = caret - start;
+        let mut before: String = shown.iter().take(at).collect();
+        if start > 0 {
+            before = std::iter::once('…').chain(before.chars().skip(1)).collect();
+        }
+        let cur: String = shown.get(at).map_or(" ".to_owned(), char::to_string);
+        let after: String = shown.iter().skip(at + 1).collect();
+        spans.push(Span::styled(before, text));
+        spans.push(Span::styled(cur, caret_style));
+        spans.push(Span::styled(after, text));
+    }
+    frame.render_widget(
+        Paragraph::new(clip(Line::from(spans), rect.width)).style(bg),
+        Rect::new(rect.x, rect.y + 1, rect.width, 1),
+    );
+    if rect.height < 3 {
+        return;
+    }
+    if let Some(e) = &p.error {
+        let style = if p.quiet {
+            Style::default().fg(theme.text_muted).bg(theme.surface)
+        } else {
+            Style::default()
+                .fg(theme.warn)
+                .bg(theme.surface)
+                .add_modifier(Modifier::BOLD)
+        };
+        let line = Line::from(vec![
+            Span::styled(" ".repeat(usize::from(width(sigil))), bg),
+            Span::styled(e.clone(), style),
+        ]);
+        frame.render_widget(
+            Paragraph::new(clip(line, rect.width)).style(bg),
+            Rect::new(rect.x, rect.y + 2, rect.width, 1),
+        );
+    }
+}
+
 /// Draws the `go to id…` prompt (U6): `━ Go to id ━━━` above the status
 /// line, then `#` and the field with its caret, and the last `Enter`'s
 /// reason (`warn`) when it did not go.
@@ -737,7 +894,9 @@ pub fn render_go_to_id(
     hits: &mut HitMap,
 ) {
     let theme = &state.theme;
-    let rect = above_status(area, 1);
+    // E7: a path fills the line, so its note has the line under it.
+    let two = p.kind == crate::shell::quick_menu::PromptKind::SaveFile;
+    let rect = above_status(area, if two { 2 } else { 1 });
     frame.render_widget(Clear, rect);
     frame.render_widget(
         Paragraph::new("").style(Style::default().bg(theme.surface).fg(theme.text)),
@@ -746,6 +905,10 @@ pub fn render_go_to_id(
     hits.push(rect, HitTarget::Overlay);
     top_edge(state, p.kind.title(), rect, frame);
     if rect.height < 2 {
+        return;
+    }
+    if two {
+        render_path_prompt(state, p, rect, frame);
         return;
     }
     let bg = Style::default().bg(theme.surface);

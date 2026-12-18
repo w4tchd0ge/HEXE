@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
-assertion_line: 539
+assertion_line: 543
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
@@ -26,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu
+ Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu

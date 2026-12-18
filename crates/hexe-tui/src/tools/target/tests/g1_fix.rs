@@ -22,6 +22,17 @@ fn expanded() -> Target {
     t
 }
 
+/// [`expanded`] with a second file under `/static`, so the Map shows the
+/// folder as a row of its own (a single-child chain folds, `map.md` §3.2).
+pub(super) fn unfolded() -> Target {
+    let mut rows = fixture();
+    rows.push(shop(8, "/static/b.css", 200, MimeKind::Css));
+    let mut t = Target::default();
+    t.tree.set_map(map_of(&rows, &everything()));
+    t.surface_open_all();
+    t
+}
+
 // ---- T1 -----------------------------------------------------------------------
 
 /// T1 regression: intercept, the history's `in_scope_only`, the site map
@@ -112,25 +123,16 @@ async fn every_consumer_reads_the_scope_the_same_way() {
     )));
 }
 
-/// T1 in the site map: an exclude alone marks its items out and shows the
-/// legend; with no rule enabled, no marks and `No rules · all in scope`
-/// (T6).
+/// T1: an exclude alone marks its items out, and the Scope view states
+/// the rule (T6).
 #[test]
 fn an_exclude_alone_marks_items_out_and_shows_the_legend() {
-    // The Site map half: ST0.b: classic-only, delete with the classic
-    // shell (the lens draws Map › surface, map.md §1).
     let screen_of = |t: Target| {
         let mut app = App::sized(120, 40);
-        if t.view != View::Scope {
-            app.classic();
-        }
         app.install(Box::new(t));
         app.act(Action::SelectTab(TabId(4)));
         app.screen()
     };
-    let screen = screen_of(expanded());
-    assert!(screen.contains("No rules · all in scope"), "{screen}");
-    assert!(!screen.contains("●"), "{screen}");
     let excluded = || {
         let api = Fake::default();
         let mut t = expanded();
@@ -140,21 +142,8 @@ fn an_exclude_alone_marks_items_out_and_shows_the_legend() {
         t
     };
     let t = excluded();
-    let mark = |t: &Target, l: &str| {
-        let row = t
-            .tree
-            .rows()
-            .iter()
-            .find(|r| t.tree.map().node(r.id).unwrap().label() == l)
-            .unwrap()
-            .id;
-        t.tree.map().node(row).unwrap().scope
-    };
     assert_eq!(mark(&t, "missing"), ScopeMark::Out);
     assert_eq!(mark(&t, "api"), ScopeMark::In);
-    let screen = screen_of(t);
-    assert!(screen.contains("● in scope · ○ partly"), "{screen}");
-    assert!(!screen.contains("No rules"), "{screen}");
     // The Scope view states the rule; the old warning is gone.
     let mut t = excluded();
     t.view = View::Scope;
@@ -330,7 +319,7 @@ fn undo_is_on_u_in_both_views_and_in_the_menus() {
 #[test]
 fn items_covered_by_a_broader_rule_add_nothing() {
     let api = Fake::default();
-    let mut t = expanded();
+    let mut t = unfolded();
     select(&mut t, "api");
     cmd(&mut t, &api, TargetCmd::Include);
     let before = api.last_scope();
@@ -404,12 +393,13 @@ fn the_scope_view_selects_the_first_rule_and_boxes_toggle() {
 fn hints_follow_the_spec_table() {
     let api = Fake::default();
     let mut t = expanded();
-    assert_eq!(t.hints(), TREE_HINTS);
     let verbs = |h: &[Hint]| h.iter().map(|h| h.verb).collect::<Vec<_>>();
-    assert_eq!(verbs(TREE_HINTS), ["filter", "include", "exclude"]);
+    // The Map's tree hints (`map.md` §5) on a path; undo is a menu row.
     select(&mut t, "api");
+    let before = verbs(t.hints());
+    assert_eq!(t.hints(), t.surface_hints());
     cmd(&mut t, &api, TargetCmd::Include);
-    assert_eq!(verbs(t.hints()), ["filter", "include", "undo", "exclude"]);
+    assert_eq!(verbs(t.hints()), before, "undo is a menu row");
     t.view = View::Scope;
     t.rules.selected = None;
     assert_eq!(verbs(t.hints()), ["include", "exclude", "undo"]);
@@ -442,60 +432,4 @@ fn the_scope_chips_answer_when_they_change_nothing() {
     p.handle_with(&toggle, Some(&api), &mut cx);
     p.handle_with(&toggle, Some(&api), &mut cx);
     assert!(toasts(&cx.take_requests()).is_empty());
-}
-
-// ---- T5 -----------------------------------------------------------------------
-
-#[test]
-fn decks_hold_the_panes_that_would_be_too_short() {
-    let body = |w, h| Rect::new(0, 2, w, h);
-    // 80×24 (body 21): every pane apart.
-    assert!(render::map_slots(body(80, 21)).iter().all(|s| !s.is_deck()));
-    // 80×16 (body 13): Request and Response share a slot.
-    let s = render::map_slots(body(80, 13));
-    assert_eq!(s.last().unwrap().members, [REQUEST, RESPONSE]);
-    // Below 80 columns: the tree and the detail deck.
-    for (w, h) in [(79, 21), (60, 13)] {
-        let s = render::map_slots(body(w, h));
-        assert_eq!(s.len(), 2);
-        assert_eq!(s[1].members, [CONTENTS, REQUEST, RESPONSE]);
-    }
-    // At 60×16 the shown pane keeps at least 4 content rows.
-    let mut t = browsing();
-    let area = Rect::new(0, 1, 60, 14);
-    for pane in [CONTENTS, REQUEST, RESPONSE] {
-        t.map_panes.set_focus(pane);
-        let r = t.pane_rects(area);
-        assert!(r[pane].height >= 6, "{pane}: {r:?}");
-        let hidden = [CONTENTS, REQUEST, RESPONSE]
-            .into_iter()
-            .filter(|p| *p != pane);
-        for h in hidden {
-            assert_eq!(r[h].area(), 0, "{h} hidden");
-        }
-    }
-    // Focus on the tree: the deck keeps the last shown member.
-    t.map_panes.set_focus(TREE);
-    assert!(t.pane_rects(area)[RESPONSE].height >= 6);
-}
-
-#[test]
-fn deck_titles_show_and_focus_their_pane() {
-    // ST0.b: classic-only, delete with the classic shell (Site map view; the lens draws Map › surface, map.md §1)
-    let mut app = classic_app_with(browsing(), 80, 16);
-    let screen = app.screen();
-    assert!(screen.contains("│ Response"), "{screen}");
-    let (x, y) = app.find(|h| {
-        *h == HitTarget::Button(Box::new(Action::Target(TargetCmd::ShowPane(
-            u8::try_from(RESPONSE).unwrap(),
-        ))))
-    });
-    app.click(x, y);
-    // Shown and focused: the marker sits on its title.
-    assert!(app.screen().contains("HTTP/1.1 200 OK"), "{}", app.screen());
-    assert!(app.screen().contains("│ ▸ Response"), "{}", app.screen());
-    // Shift+Tab goes back to Request, in the same slot.
-    app.keys("shift+tab");
-    assert!(app.screen().contains("▸ Request"), "{}", app.screen());
-    assert!(app.screen().contains("GET /api/users"), "{}", app.screen());
 }

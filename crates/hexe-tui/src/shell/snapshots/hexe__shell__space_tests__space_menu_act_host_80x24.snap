@@ -1,24 +1,23 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 822
 expression: a.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path                                          Req Status Sev. 
+   Host, service, path   No rules · all in scope                Req Status Sev. 
+   ▼ Open Ports Identified  2 hosts                                             
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
    ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
-   ▶ internal.example                                                           
-                                                                                
+   ▶ No Open Ports Identified  1 host                                           
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on www.example  Find                App               
   Traffic       20  ▸ include             / filter            modes…            
   Held           0    exclude             ; search bodies     bench          0  
-  Map            3    o run ▸             . pivot             event log         
+  Map            3    o run ▸             . pivot             l dashboard       
   Findings            w in Traffic        go to id…           extensions        
   Signals        0                        palette             , settings        
-  Jobs           0                                            variables…        
-  Apprentice     0                                            hooks…            
+  Jobs           0                        last 5 minutes      variables…        
+  Apprentice     0                        newest 500          hooks…            
   views…                                                      projects…         
                                                               ? keys            
                                                               quit              

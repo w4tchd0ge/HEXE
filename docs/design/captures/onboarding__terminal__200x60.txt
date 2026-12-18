@@ -14,7 +14,7 @@
   Ritual       0 │                                                              │
   Scanner      0 │                                                              │
                  │                                                              │                                                  No request selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
                  │                                                              │
                  │                                          ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -43,7 +43,7 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │                                                 No response selected
-                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                                 Select one in Traffic
                  │                                                              │
                  │                                                              │
                  │                                                              │

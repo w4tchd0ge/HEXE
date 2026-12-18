@@ -315,7 +315,6 @@ fn a_compact_folder_keeps_its_method_rows() {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     select(&mut t, "/a/b");
     assert!(t.surface.selected_row().unwrap().has_children);
@@ -350,7 +349,6 @@ fn hostile_target() -> Target {
     add("GET");
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     select(&mut t, "/api");
     t.command_for_test(TargetCmd::Expand);
@@ -413,7 +411,6 @@ fn the_root_row_opens_on_its_methods() {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     let root = row(&t, "/");
     assert!(
@@ -444,7 +441,6 @@ fn small_target(rows: &[(i64, &str, &str, u16, MimeKind)]) -> Target {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    t.lens = true;
     t.surface_refresh();
     t
 }

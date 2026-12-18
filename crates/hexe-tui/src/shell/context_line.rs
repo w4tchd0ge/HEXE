@@ -619,6 +619,9 @@ pub struct ContextLine<'a> {
     pub inner: Vec<Item>,
     /// Constants of the shown view.
     pub crumbs: Vec<Crumb>,
+    /// Shorter forms of the last crumb, widest first: tried before it drops
+    /// (QA-2758: the Oracle server line keeps its health and markers).
+    pub crumb_forms: Vec<String>,
     /// The filter prompt, text or field.
     pub filter: Option<FilterSlot<'a>>,
     /// Quick-filter chips, right-aligned.
@@ -626,6 +629,10 @@ pub struct ContextLine<'a> {
     /// A muted label before the first chips (Logger's `from` before its
     /// source chips), dropped with the last of them.
     pub chip_label: Option<ChipLabel>,
+    /// The `on` filter chips that give way for room are counted in one
+    /// `● +N` chip that opens the view menu, where they are listed (QA-2754:
+    /// an active filter never hides rows silently).
+    pub chip_fold: bool,
     /// State badges before the count.
     pub badges: Vec<Badge>,
     /// The count at the right edge.
@@ -655,9 +662,11 @@ impl<'a> ContextLine<'a> {
             switcher: None,
             inner: Vec::new(),
             crumbs: Vec::new(),
+            crumb_forms: Vec::new(),
             filter: None,
             chips: Vec::new(),
             chip_label: None,
+            chip_fold: false,
             badges: Vec::new(),
             count: None,
             target: None,
@@ -712,6 +721,9 @@ pub struct Plan {
     pub prompt_short: bool,
     /// Crumbs kept (from the left).
     pub crumbs: usize,
+    /// The last crumb's shorter form in use (0: its own text; `n`: the
+    /// `n`th of [`ContextLine::crumb_forms`]).
+    pub crumb_form: usize,
     /// The switcher.
     pub switch: Mode,
     /// The inner group.
@@ -754,6 +766,7 @@ impl Plan {
             prompt: true,
             prompt_short: false,
             crumbs: line.crumbs.len(),
+            crumb_form: 0,
             switch: Mode::Full,
             inner: Mode::Full,
             filter_max: None,
@@ -1168,6 +1181,7 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
     let switched = line.switcher.is_some() && plan.switch != Mode::Gone;
     let mut tail: Vec<Part> = Vec::new();
     let kept: Vec<&Crumb> = line.crumbs.iter().take(plan.crumbs).collect();
+    let last_crumb = line.crumbs.len().checked_sub(1);
     let sep = |s: &'static str| {
         Part::new(
             vec![Span::styled(s, Style::default().fg(theme.border))],
@@ -1188,11 +1202,13 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         } else {
             2
         };
+        // QA-2758: the last crumb in its shorter form, as the plan says.
+        let text = match plan.crumb_form.checked_sub(1) {
+            Some(n) if Some(i) == last_crumb => line.crumb_forms.get(n).unwrap_or(&c.text).clone(),
+            _ => c.text.clone(),
+        };
         let mut p = Part::new(
-            vec![Span::styled(
-                c.text.clone(),
-                Style::default().fg(theme.text),
-            )],
+            vec![Span::styled(text, Style::default().fg(theme.text))],
             gap,
             c.action.clone().map(|a| HitTarget::Button(Box::new(a))),
         );
@@ -1300,6 +1316,26 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
             vec![Span::styled(label, style)],
             gap,
             Some(HitTarget::Button(Box::new(c.action.clone()))),
+        ));
+    }
+    // QA-2754: the active filters that gave way, counted, one click from
+    // the view menu that lists them.
+    let folded = dropped
+        .iter()
+        .filter(|i| line.chips.get(**i).is_some_and(|c| c.on && !c.command))
+        .count();
+    if line.chip_fold && folded > 0 {
+        let gap = if right.is_empty() { 0 } else { 2 };
+        padded = false;
+        right.push(Part::new(
+            vec![Span::styled(
+                format!("{ON_GLYPH}+{folded}"),
+                Style::default()
+                    .fg(theme.key)
+                    .add_modifier(Modifier::BOLD | Modifier::REVERSED),
+            )],
+            gap,
+            Some(HitTarget::Button(Box::new(Action::ViewMenu))),
         ));
     }
     if let Some(c) = &line.count {
@@ -1472,6 +1508,7 @@ fn attempt_spans(it: &Attempt, theme: &Theme) -> Vec<Span<'static>> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
     Noun,
+    CrumbForm,
     Tighten,
     Chip,
     PromptShort,
@@ -1514,7 +1551,13 @@ fn steps(line: &ContextLine) -> Vec<Step> {
     // view menus), the idle prompt down to its key, the idle `static`
     // `scope`, the idle prompt, and only then the quick filters (an active
     // chip last of all).
-    v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
+    // A crumb with shorter forms is state (QA-2758: Oracle's server and
+    // health): it shortens and drops only once the inner group has
+    // collapsed (below).
+    let forms = !line.crumbs.is_empty() && !line.crumb_forms.is_empty();
+    if !forms {
+        v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
+    }
     let idle = matches!(line.filter, Some(FilterSlot::Idle { .. }));
     if idle {
         v.push(Step::PromptShort);
@@ -1537,6 +1580,14 @@ fn steps(line: &ContextLine) -> Vec<Step> {
     }
     if !line.inner.is_empty() {
         v.push(Step::InnerCollapse);
+    }
+    if forms {
+        v.extend(std::iter::repeat_n(Step::CrumbForm, line.crumb_forms.len()));
+        // The view tab (also in the pane's own strip) goes before the state.
+        if !line.inner.is_empty() {
+            v.push(Step::InnerGone);
+        }
+        v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
     }
     if line.target.is_some() {
         // Recast's line: the target never drops.
@@ -1626,6 +1677,7 @@ fn fit_steps(line: &ContextLine, avail: u16, theme: &Theme) -> Plan {
             Step::Chip => plan.chips_dropped = chip_step(&line.chips, plan.chips_dropped),
             Step::PromptShort => plan.prompt_short = true,
             Step::Prompt => plan.prompt = false,
+            Step::CrumbForm => plan.crumb_form += 1,
             Step::Crumb => plan.crumbs = plan.crumbs.saturating_sub(1),
             Step::Window => plan.switch = Mode::Window,
             Step::Collapse => plan.switch = Mode::Active,

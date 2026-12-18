@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 1306
+assertion_line: 1312
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
@@ -11,7 +11,7 @@ expression: app.screen()
                                                         │                                           
                                                         │                                           
                                                         │            No request selected            
-                                                        │        Select one in HTTP history         
+                                                        │           Select one in Traffic           
                      ┏ Attack a host out of scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Alt+I Ritual        
                      ┃                                                        ┃                     
                      ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                     
@@ -25,7 +25,7 @@ expression: app.screen()
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
                                                         │                                           
                                                         │           No response selected            
-                                                        │        Select one in HTTP history         
+                                                        │           Select one in Traffic           
                                                         │                                           
                                                         │                                           
                                                         │                                           

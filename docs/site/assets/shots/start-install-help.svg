@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 1026" width="756" height="1026" role="img" aria-label="start-install-help">
+<title>start-install-help</title>
+<rect width="756" height="1026" fill="#16181d"/>
+<g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
+<text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
+<text x="27" y="33" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --help</text>
+<text x="9" y="52" textLength="414" lengthAdjust="spacingAndGlyphs">hexe 0.3.1: HEXE, the HTTP EXploitation Engine</text>
+<text x="9" y="71" textLength="522" lengthAdjust="spacingAndGlyphs">A terminal workbench for web application security testing.</text>
+<text x="9" y="109" textLength="189" lengthAdjust="spacingAndGlyphs">Usage: hexe [OPTIONS]</text>
+<text x="72" y="128" textLength="657" lengthAdjust="spacingAndGlyphs">hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]</text>
+<text x="9" y="166" textLength="81" lengthAdjust="spacingAndGlyphs">Commands:</text>
+<text x="27" y="185" textLength="54" lengthAdjust="spacingAndGlyphs">launch</text>
+<text x="198" y="185" textLength="486" lengthAdjust="spacingAndGlyphs">Open HEXE in its own terminal window with a HEXE-owned</text>
+<text x="198" y="204" textLength="504" lengthAdjust="spacingAndGlyphs">terminal config, so the terminal's shortcuts do not take</text>
+<text x="198" y="223" textLength="495" lengthAdjust="spacingAndGlyphs">Ctrl/Alt keys. Terminal: --term, else [launch] terminal</text>
+<text x="198" y="242" textLength="441" lengthAdjust="spacingAndGlyphs">in config.toml, else the first of kitty, ghostty,</text>
+<text x="198" y="261" textLength="468" lengthAdjust="spacingAndGlyphs">wezterm on PATH (ghostty on Linux only); none found:</text>
+<text x="198" y="280" textLength="504" lengthAdjust="spacingAndGlyphs">HEXE runs here. OPTIONS after -- go to the launched hexe</text>
+<text x="45" y="299" textLength="153" lengthAdjust="spacingAndGlyphs">--term &lt;TERMINAL&gt;</text>
+<text x="198" y="318" textLength="432" lengthAdjust="spacingAndGlyphs">The terminal to open (kitty, wezterm or ghostty)</text>
+<text x="45" y="337" textLength="135" lengthAdjust="spacingAndGlyphs">--no-user-style</text>
+<text x="198" y="337" textLength="450" lengthAdjust="spacingAndGlyphs">Leave your own terminal config (colours, font) out</text>
+<text x="9" y="375" textLength="72" lengthAdjust="spacingAndGlyphs">Options:</text>
+<text x="27" y="394" textLength="63" lengthAdjust="spacingAndGlyphs">--debug</text>
+<text x="198" y="394" textLength="477" lengthAdjust="spacingAndGlyphs">Log hexe's own modules at debug level (default: info)</text>
+<text x="27" y="413" textLength="144" lengthAdjust="spacingAndGlyphs">--log-dir &lt;PATH&gt;</text>
+<text x="198" y="413" textLength="396" lengthAdjust="spacingAndGlyphs">Write log files and crash reports under PATH</text>
+<text x="27" y="432" textLength="171" lengthAdjust="spacingAndGlyphs">--config-dir &lt;PATH&gt;</text>
+<text x="198" y="451" textLength="486" lengthAdjust="spacingAndGlyphs">Read config.toml, keymap.toml and theme.toml from PATH</text>
+<text x="198" y="470" textLength="297" lengthAdjust="spacingAndGlyphs">(default: /home/you/.config/hexe)</text>
+<text x="27" y="489" textLength="153" lengthAdjust="spacingAndGlyphs">--data-dir &lt;PATH&gt;</text>
+<text x="198" y="489" textLength="414" lengthAdjust="spacingAndGlyphs">Keep the CA (ca/), history (projects/) and the</text>
+<text x="198" y="508" textLength="414" lengthAdjust="spacingAndGlyphs">tutorial's progress (tutorial.toml) under PATH</text>
+<text x="198" y="527" textLength="342" lengthAdjust="spacingAndGlyphs">(default: /home/you/.local/state/hexe)</text>
+<text x="27" y="546" textLength="189" lengthAdjust="spacingAndGlyphs">--project &lt;NAME|PATH&gt;</text>
+<text x="198" y="565" textLength="486" lengthAdjust="spacingAndGlyphs">Open this project: a NAME lives under projects/ in the</text>
+<text x="198" y="584" textLength="495" lengthAdjust="spacingAndGlyphs">data directory, a PATH (containing '/' or starting with</text>
+<text x="198" y="603" textLength="441" lengthAdjust="spacingAndGlyphs">'.' or '~') is any directory. Created if missing.</text>
+<text x="198" y="622" textLength="414" lengthAdjust="spacingAndGlyphs">Default: the startup prompt ([startup] mode in</text>
+<text x="198" y="641" textLength="108" lengthAdjust="spacingAndGlyphs">config.toml)</text>
+<text x="27" y="660" textLength="54" lengthAdjust="spacingAndGlyphs">--temp</text>
+<text x="198" y="660" textLength="441" lengthAdjust="spacingAndGlyphs">Start in a new temporary project, deleted on quit</text>
+<text x="198" y="679" textLength="360" lengthAdjust="spacingAndGlyphs">unless saved (palette: Save project as…)</text>
+<text x="27" y="698" textLength="81" lengthAdjust="spacingAndGlyphs">--example</text>
+<text x="198" y="698" textLength="441" lengthAdjust="spacingAndGlyphs">Start in a new example project with the demo shop</text>
+<text x="198" y="717" textLength="405" lengthAdjust="spacingAndGlyphs">(loopback only; nothing leaves this machine),</text>
+<text x="198" y="736" textLength="135" lengthAdjust="spacingAndGlyphs">deleted on quit</text>
+<text x="27" y="755" textLength="135" lengthAdjust="spacingAndGlyphs">--list-projects</text>
+<text x="198" y="755" textLength="234" lengthAdjust="spacingAndGlyphs">List the projects and exit</text>
+<text x="27" y="774" textLength="198" lengthAdjust="spacingAndGlyphs">--print-default-config</text>
+<text x="198" y="793" textLength="468" lengthAdjust="spacingAndGlyphs">Print the built-in config.toml (commented reference)</text>
+<text x="198" y="812" textLength="432" lengthAdjust="spacingAndGlyphs">and exit; redirect it into your config directory</text>
+<text x="27" y="831" textLength="90" lengthAdjust="spacingAndGlyphs">-h, --help</text>
+<text x="198" y="831" textLength="216" lengthAdjust="spacingAndGlyphs">Print this help and exit</text>
+<text x="27" y="850" textLength="117" lengthAdjust="spacingAndGlyphs">-V, --version</text>
+<text x="198" y="850" textLength="234" lengthAdjust="spacingAndGlyphs">Print the version and exit</text>
+<text x="9" y="888" textLength="108" lengthAdjust="spacingAndGlyphs">Environment:</text>
+<text x="27" y="907" textLength="72" lengthAdjust="spacingAndGlyphs">HEXE_LOG</text>
+<text x="198" y="907" textLength="450" lengthAdjust="spacingAndGlyphs">tracing filter directive (e.g. 'hexe=trace,info');</text>
+<text x="198" y="926" textLength="153" lengthAdjust="spacingAndGlyphs">overrides --debug</text>
+<text x="27" y="945" textLength="117" lengthAdjust="spacingAndGlyphs">HEXE_LAUNCHED</text>
+<text x="198" y="945" textLength="495" lengthAdjust="spacingAndGlyphs">Set to 1 in a window opened by hexe launch; hexe launch</text>
+<text x="198" y="964" textLength="513" lengthAdjust="spacingAndGlyphs">there runs HEXE in that window instead of opening another</text>
+<text x="9" y="1002" textLength="468" lengthAdjust="spacingAndGlyphs">Only test systems you own or are authorised to test.</text>
+</g>
+</svg>

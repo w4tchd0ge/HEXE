@@ -16,7 +16,7 @@ use hexe_core::scanner::{TaskBook, TaskState as CoreState};
 
 use super::form::Field;
 use super::q5_tests::{get_request, lens_app_with, spec};
-use super::tests::{draw_tool, draw_tool_classic, issue_view};
+use super::tests::{draw_tool, issue_view};
 use super::*;
 use crate::action::{Action, ScannerCmd};
 use crate::engine::{ScanIssueView, ScanUpdate};
@@ -257,7 +257,7 @@ fn at_80_columns_the_chip_is_one_letter_never_absent() {
         "chip: no `P` on the passive row at 80×24: {passive:?}\n{screen}"
     );
     // The lens names the legend word on the context line's chip.
-    let screen = lens_app_with(mixed(), 80, 24, true).screen();
+    let screen = lens_app_with(mixed(), 80, 24).screen();
     assert!(
         screen.contains("source: all"),
         "chip: the context line does not name the legend word `source: all`:\n{screen}"
@@ -319,7 +319,7 @@ fn opening_an_occurrence_opens_that_one() {
 #[test]
 fn source_next_cycles_all_active_passive() {
     // The lens says the filter on the context line's chip (UX should-fix 1).
-    let mut app = lens_app_with(mixed(), 140, 30, true);
+    let mut app = lens_app_with(mixed(), 140, 30);
     for want in ["source: active", "source: passive", "source: all"] {
         app.act(Action::Scanner(ScannerCmd::SourceNext));
         let screen = app.screen();
@@ -352,7 +352,7 @@ fn the_filter_hides_rows_and_the_title_counts_them() {
     );
     cmd(&mut tool, ScannerCmd::SourceAll);
     // The lens says the filter on the context line's chip.
-    let screen = lens_app_with(tool, 140, 30, true).screen();
+    let screen = lens_app_with(tool, 140, 30).screen();
     assert!(
         screen.contains("source: all") && screen.contains("Reflected input"),
         "filter: `all` does not show every row again:\n{screen}"
@@ -595,7 +595,7 @@ fn every_sc2_action_is_in_the_palette() {
 
 #[test]
 fn a_click_on_the_source_word_cycles_the_filter() {
-    let mut app = lens_app_with(mixed(), 140, 40, false);
+    let mut app = lens_app_with(mixed(), 140, 40);
     app.settle();
     let (x, y) = app.find_text("source: all");
     app.click(x, y).settle();
@@ -608,7 +608,7 @@ fn a_click_on_the_source_word_cycles_the_filter() {
 
 #[test]
 fn a_click_on_the_row_glyph_expands_it() {
-    let mut app = lens_app_with(two_runs(), 140, 40, false);
+    let mut app = lens_app_with(two_runs(), 140, 40);
     app.settle();
     let (x, y) = app.find(
         |t| matches!(t, HitTarget::Button(a) if **a == Action::Scanner(ScannerCmd::IssueExpand)),
@@ -625,7 +625,7 @@ fn a_click_on_the_row_glyph_expands_it() {
 fn a_click_on_stop_cancels_the_sweep() {
     let mut tool = mixed();
     tool.apply_sweep_progress("version-banner", 4_210, 10_000);
-    let mut app = lens_app_with(tool, 140, 40, false);
+    let mut app = lens_app_with(tool, 140, 40);
     app.settle();
     assert!(
         app.screen().contains("Checking existing traffic"),
@@ -661,7 +661,7 @@ fn a_click_on_stop_cancels_the_sweep() {
 
 #[test]
 fn the_row_menu_lists_the_issue_actions_in_order() {
-    let mut app = lens_app_with(two_runs(), 140, 40, false);
+    let mut app = lens_app_with(two_runs(), 140, 40);
     app.settle();
     let (x, y) = app.find_text("Reflected input");
     app.right_click(x, y).settle();
@@ -693,7 +693,7 @@ fn the_row_menu_lists_the_issue_actions_in_order() {
 
 #[test]
 fn under_the_lens_the_filter_is_a_context_line_chip() {
-    let mut app = lens_app_with(mixed(), 120, 40, true);
+    let mut app = lens_app_with(mixed(), 120, 40);
     app.settle();
     assert!(
         app.screen().contains(" source: all "),
@@ -706,7 +706,7 @@ fn under_the_lens_the_filter_is_a_context_line_chip() {
 fn the_sweep_has_a_status_line_chip() {
     let mut tool = mixed();
     tool.apply_sweep_progress("version-banner", 4_210, 10_000);
-    let mut app = lens_app_with(tool, 120, 40, true);
+    let mut app = lens_app_with(tool, 120, 40);
     app.settle();
     assert!(
         app.screen().contains("passive sweep 4,210/10,000"),
@@ -717,7 +717,7 @@ fn the_sweep_has_a_status_line_chip() {
 
 #[test]
 fn the_wide_rail_counts_passive_and_active() {
-    let mut app = lens_app_with(mixed(), 160, 40, true);
+    let mut app = lens_app_with(mixed(), 160, 40);
     app.settle();
     assert!(
         app.screen().contains("passive 1 · active 1"),
@@ -738,7 +738,7 @@ fn the_empty_list_says_passive_reads_in_scope_traffic() {
     let mut tool = Scanner::default();
     tool.apply_sweep_progress("version-banner", 0, 10);
     tool.scope_empty = Some(true);
-    let mut app = lens_app_with(tool, 140, 40, false);
+    let mut app = lens_app_with(tool, 140, 40);
     app.settle();
     assert!(
         app.screen()
@@ -797,7 +797,7 @@ fn practice_has_a_passive_task_and_the_check_reads_the_open_row() {
     );
     let check = crate::tutorial::check::CheckExpr::parse("issue source is passive")
         .unwrap_or_else(|e| panic!("practice: unknown state check: {e}"));
-    let mut app = lens_app_with(passive_selected(), 140, 40, false);
+    let mut app = lens_app_with(passive_selected(), 140, 40);
     app.act(Action::Scanner(ScannerCmd::Open)).settle();
     let probe = app.state.tutorial_probe();
     assert!(
@@ -820,10 +820,10 @@ fn snapshot_issues_classic_80x24() {
 
 #[test]
 fn snapshot_issues_lens_120x40_and_200x60() {
-    let mut app = lens_app_with(mixed(), 120, 40, true);
+    let mut app = lens_app_with(mixed(), 120, 40);
     app.settle();
     insta::assert_snapshot!("sc2_issues_lens_120x40", app.screen());
-    let mut wide = lens_app_with(mixed(), 200, 60, true);
+    let mut wide = lens_app_with(mixed(), 200, 60);
     wide.settle();
     insta::assert_snapshot!("sc2_issues_lens_200x60", wide.screen());
 }
@@ -851,7 +851,7 @@ fn snapshot_issues_200x60() {
 /// reverse-bar focus cue). Pending until UX accepts.
 #[test]
 fn snapshot_issues_c16_and_none() {
-    let mut app = lens_app_with(mixed(), 120, 40, true);
+    let mut app = lens_app_with(mixed(), 120, 40);
     app.settle();
     insta::assert_snapshot!(
         "sc2_issues_lens_120x40_c16",
@@ -868,7 +868,7 @@ fn snapshot_issues_c16_and_none() {
 #[test]
 fn under_the_lens_the_source_filter_is_shown_once() {
     for (w, h) in [(120, 40), (160, 45), (200, 60)] {
-        let mut app = lens_app_with(mixed(), w, h, true);
+        let mut app = lens_app_with(mixed(), w, h);
         app.settle();
         let screen = app.screen();
         let n = screen.matches("source: all").count();
@@ -897,7 +897,7 @@ fn under_the_lens_the_filter_is_said_once_with_any_rows() {
         for (w, h) in [(80, 24), (120, 40), (200, 60)] {
             let mut tool = make();
             cmd(&mut tool, ScannerCmd::SourceActive);
-            let mut app = lens_app_with(tool, w, h, true);
+            let mut app = lens_app_with(tool, w, h);
             app.settle();
             let n = app.screen().matches("source: active").count();
             if n != 1 {
@@ -909,20 +909,6 @@ fn under_the_lens_the_filter_is_said_once_with_any_rows() {
         bad.is_empty(),
         "chip: the `active` filter is not shown exactly once under the lens: {bad:?}"
     );
-}
-
-/// UX should-fix 3: in classic the title keeps `source:` however narrow.
-#[test]
-fn the_classic_title_keeps_the_source_word_at_every_width() {
-    // ST0.b: classic-only, delete with the classic shell
-    for w in 80..=140u16 {
-        let screen = draw_tool_classic(&mixed(), w, 24);
-        let title = lines_with(&screen, "Issues (");
-        assert!(
-            title.iter().any(|l| l.contains("source:")),
-            "chip: the title lost `source:` at {w} columns:\n{screen}"
-        );
-    }
 }
 
 /// UX should-fix 2 (`shell.md`: items drop whole): the selected check's name
@@ -942,12 +928,8 @@ fn the_issues_rule_never_cuts_the_check_name() {
             );
         }
     };
-    // ST0.b: classic-only, delete with the classic shell (this half).
-    for w in 80..=160u16 {
-        check_rule(&draw_tool_classic(&mixed(), w, 24), &format!("classic {w}"));
-    }
     for w in [80u16, 100, 110, 120, 130, 140, 150, 160] {
-        let mut app = lens_app_with(mixed(), w, 40, true);
+        let mut app = lens_app_with(mixed(), w, 40);
         app.settle();
         check_rule(&app.screen(), &format!("lens {w}"));
     }
@@ -1138,7 +1120,7 @@ fn a_busy_passive_row_keeps_twenty_occurrences_and_counts_all() {
 #[test]
 fn c16_and_none_unfocused_list_keeps_only_the_marker() {
     for depth in [crate::theme::Depth::C16, crate::theme::Depth::None] {
-        let mut app = lens_app_with(mixed(), 120, 40, true);
+        let mut app = lens_app_with(mixed(), 120, 40);
         app.settle();
         let styled = app.styled_at(depth);
         let lines: Vec<&str> = styled.lines().collect();
@@ -1203,7 +1185,7 @@ fn the_passive_keep_trim_runs_while_the_tutorial_is_quiet() {
 /// (`active`/`passive`), as the classic table does from 90 cells.
 #[test]
 fn the_lens_list_at_200_columns_spells_the_source() {
-    let mut app = lens_app_with(mixed(), 200, 60, true);
+    let mut app = lens_app_with(mixed(), 200, 60);
     app.settle();
     let screen = app.screen();
     let passive = lines_with(&screen, "HSTS missing").join("\n");

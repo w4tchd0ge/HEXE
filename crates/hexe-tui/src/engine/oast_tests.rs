@@ -785,3 +785,228 @@ async fn consent_is_per_server_and_ignores_url_spelling() {
         rig.stop().await;
     }
 }
+
+// ---- PC7: a plugin's Oracle provider ----------------------------------------
+
+/// A loopback line-protocol OAST server: `/register` answers 200, `/poll`
+/// one HTTP hit on a payload of the polling client.
+async fn line_server() -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    tokio::spawn(async move {
+        while let Ok((mut sock, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match sock.read(&mut chunk).await {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                    }
+                }
+                let head = String::from_utf8_lossy(&buf).into_owned();
+                let line = head.lines().next().unwrap_or_default();
+                let body = match line.strip_prefix("GET /poll?id=") {
+                    Some(rest) => {
+                        let id = rest.split(' ').next().unwrap_or_default();
+                        format!("{id}aaaaaaaaaaaaa.oast.test|http|203.0.113.7:5555|1700000000|GET /hit HTTP/1.1")
+                    }
+                    None => "ok".to_owned(),
+                };
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = sock.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    url
+}
+
+fn line_provider(url: &str) -> Arc<dyn hexe_core::plugin::Plugin> {
+    let src = format!(
+        r#"
+fn oracle_providers() {{ [#{{ name: "line", title: "Line OAST" }}] }}
+fn oracle_register(name, cfg, session) {{ #{{ method: "POST", url: "{url}/register", body: session.public_id }} }}
+fn oracle_payload(name, cfg, session, id) {{ id + ".oast.test" }}
+fn oracle_poll(name, cfg, session) {{ #{{ url: "{url}/poll?id=" + session.public_id }} }}
+fn oracle_parse(name, cfg, session, response) {{
+    let f = response.body.split("|");
+    [#{{ id: f[0], protocol: f[1], remote: f[2], at: parse_int(f[3]), raw: f[4] }}]
+}}
+"#
+    );
+    let meta = hexe_core::plugin::PluginMeta {
+        id: "example.line-oast".to_owned(),
+        name: "Line OAST".to_owned(),
+        version: "1".to_owned(),
+        api_version: hexe_core::plugin::ApiVersion::new(1, 7),
+        description: String::new(),
+    };
+    hexe_core::plugin::rhai_bridge::load_rhai_with(
+        meta,
+        &src,
+        hexe_core::plugin::rhai_bridge::Budget::default(),
+        None,
+    )
+    .unwrap()
+}
+
+/// §19: the provider not loaded leaves Oracle off with the reason (no
+/// other backend); once it loads with its grants, the privacy notice names
+/// the plugin and its host, and after yes it polls the provider.
+#[tokio::test]
+async fn a_plugin_provider_is_off_until_it_loads_then_asks_and_polls() {
+    use hexe_core::plugin::{Capability, PluginAccess};
+    let dir = tempfile::tempdir().unwrap();
+    let mut rig = start(
+        dir.path(),
+        Some(OastBackendChoice::Plugin {
+            plugin: "example.line-oast".into(),
+            name: "line".into(),
+        }),
+    )
+    .await;
+    rig.health(OastHealth::Stopped {
+        reason: "◇ example.line-oast is not loaded".into(),
+        new_client: false,
+    })
+    .await;
+    let url = line_server().await;
+    let caps = vec![
+        Capability::OracleProvider,
+        Capability::Net("127.0.0.1".into()),
+    ];
+    let handle = rig.handle();
+    handle.plugin_registry().set_access(
+        "example.line-oast",
+        PluginAccess::manifest(caps.clone(), caps, None, vec!["line".into()]),
+    );
+    handle.plugins().load_plugin(line_provider(&url));
+    let consent = rig
+        .wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
+        .await;
+    let EngineNotice::OastConsent { server } = consent else {
+        unreachable!()
+    };
+    assert_eq!(server, "◇ example.line-oast (127.0.0.1)");
+    handle.oast_consent(true);
+    // The first poll runs as the client registers; the hit may arrive
+    // before or after the health turns Ok.
+    let hit = rig.interaction().await;
+    assert_eq!(hit.kind, InteractionKind::Http);
+    rig.stop().await;
+}
+
+/// Loads the line provider with its grants (`net:127.0.0.1`).
+fn load_line_provider(handle: &EngineHandle, url: &str) {
+    use hexe_core::plugin::{Capability, PluginAccess};
+    let caps = vec![
+        Capability::OracleProvider,
+        Capability::Net("127.0.0.1".into()),
+    ];
+    handle.plugin_registry().set_access(
+        "example.line-oast",
+        PluginAccess::manifest(caps.clone(), caps, None, vec!["line".into()]),
+    );
+    handle.plugins().load_plugin(line_provider(url));
+}
+
+fn line_choice() -> Option<OastBackendChoice> {
+    Some(OastBackendChoice::Plugin {
+        plugin: "example.line-oast".into(),
+        name: "line".into(),
+    })
+}
+
+/// QA-3013: a saved, consented interactsh client does not stand for the
+/// plugin provider's privacy notice: switching to the provider asks for
+/// it, and after a no "Start a new Oracle client" asks again instead of
+/// registering with the provider's hosts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_backends_saved_client_never_skips_a_providers_notice() {
+    use hexe_core::oast::{BackendState, SecretBytes};
+    let dir = tempfile::tempdir().unwrap();
+    let oast = DataPaths::under(dir.path()).oast_dir;
+    {
+        let store = hexe_core::oast::OastStore::open(&oast).await.unwrap();
+        let mut saved = ClientState::new(SecretKey::from_bytes(&[7; 32]).unwrap());
+        saved.backend = BackendState::Interactsh {
+            server_url: "https://oast.example".into(),
+            secret_uuid: "00000000-0000-4000-8000-000000000000".into(),
+            rsa_private_key_pkcs8: SecretBytes::new(vec![1; 16]),
+        };
+        store.save_client(&saved).await.unwrap();
+        store.save_consent("https://oast.example").await.unwrap();
+    }
+    let mut rig = start(dir.path(), line_choice()).await;
+    rig.health(OastHealth::Stopped {
+        reason: "◇ example.line-oast is not loaded".into(),
+        new_client: false,
+    })
+    .await;
+    let url = line_server().await;
+    let handle = rig.handle();
+    load_line_provider(&handle, &url);
+    let asked = rig
+        .wait_for("the provider's notice", |n| {
+            matches!(n, EngineNotice::OastConsent { .. })
+                || matches!(n, EngineNotice::OastStatus(OastHealth::Stopped { .. }))
+        })
+        .await;
+    assert!(
+        matches!(&asked, EngineNotice::OastConsent { server } if server.starts_with("◇ example.line-oast")),
+        "{asked:?}"
+    );
+    handle.oast_consent(false);
+    rig.health(OastHealth::Off).await;
+
+    handle.oast_reset_client();
+    let again = rig
+        .wait_for("asked again", |n| {
+            matches!(
+                n,
+                EngineNotice::OastConsent { .. } | EngineNotice::Message(_)
+            )
+        })
+        .await;
+    assert!(
+        matches!(&again, EngineNotice::OastConsent { server } if server.starts_with("◇ example.line-oast")),
+        "{again:?}"
+    );
+    assert!(handle.oast_generate_payload(None).is_err(), "no client");
+    rig.stop().await;
+}
+
+/// QA-3016: unloading the provider drops the backend built from it, so
+/// nothing of the plugin outlives its unload (rule 8).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unloading_the_provider_drops_its_backend() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut rig = start(dir.path(), line_choice()).await;
+    rig.health(OastHealth::Stopped {
+        reason: "◇ example.line-oast is not loaded".into(),
+        new_client: false,
+    })
+    .await;
+    let url = line_server().await;
+    let handle = rig.handle();
+    load_line_provider(&handle, &url);
+    rig.wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
+        .await;
+    handle.oast_consent(true);
+    rig.interaction().await;
+    assert!(handle.inner.oast.backend.lock().unwrap().is_some());
+    handle.plugins().unload("example.line-oast".into());
+    rig.wait_for("stopped", |n| {
+        matches!(n, EngineNotice::OastStatus(OastHealth::Stopped { .. }))
+    })
+    .await;
+    assert!(
+        handle.inner.oast.backend.lock().unwrap().is_none(),
+        "the unloaded provider's backend outlived it"
+    );
+    rig.stop().await;
+}

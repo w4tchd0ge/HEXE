@@ -187,6 +187,12 @@ impl LineInput {
         self.cursor
     }
 
+    /// Moves the caret to char `at` (clamped to the text), dropping the
+    /// selection (the filter's field-name completion, E9).
+    pub fn set_caret(&mut self, at: usize) {
+        self.move_to(at, false);
+    }
+
     /// Inserts `s` at the caret, replacing the selection (see
     /// [`Self::insert`]).
     pub fn insert_str(&mut self, s: &str) {

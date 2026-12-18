@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
@@ -11,10 +12,10 @@ expression: app.screen()
                        No traffic yet                       
 ━ Apprentice · main ━[ Halt ]━━━━ Tier 1 read-only · local ━
  about  #23                                                 
-   HEXE has base64-encode, base32-encode, base58-encode,    
-   base85-encode, url-encode, hex-encode, charcode-encode,  
-   decimal-encode, +138 more                                
-   Nothing was changed.                                     
-   [ Dismiss ]                                              
+   HEXE has base64-encode, base32-encode, base58-encode,   │
+   base85-encode, url-encode, hex-encode, charcode-encode, │
+   decimal-encode, +138 more                               │
+   Nothing was changed.                                    █
+   [ Dismiss ]                                             █
  > ask the Apprentice · main…                               
  Apprentice │ Intercept off         Enter send · Sh-F9 halt

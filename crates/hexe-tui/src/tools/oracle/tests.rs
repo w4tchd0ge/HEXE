@@ -200,6 +200,7 @@ fn stored(s: &InteractionSummary, f: impl FnOnce(&mut Interaction)) -> StoredInt
         payload_id: s.payload_id.clone(),
         custom_data: s.custom_data.clone(),
         server: s.server.clone(),
+        provider: None,
     };
     f(&mut i);
     StoredInteraction {
@@ -778,6 +779,19 @@ fn the_privacy_notice_gates_registration() {
     assert!(!own.message[1].contains("Self-host"), "already self-hosted");
 }
 
+/// A plugin provider's notice names the plugin and every granted host in
+/// full, never cut (QA-3010).
+#[test]
+fn a_provider_notice_names_the_plugin_and_its_hosts_whole() {
+    let d = Oracle::consent_dialog("◇ example.line-oast (127.0.0.1, oast.example.org)");
+    assert_eq!(
+        d.message[0],
+        "Server: ◇ example.line-oast (127.0.0.1, oast.example.org)"
+    );
+    assert!(d.message[1].starts_with("The server's operator sees every hit"));
+    assert!(!d.message[1].contains("Self-host"));
+}
+
 /// The one `ConfirmWhenFree` dialog `c` holds (and nothing else).
 fn when_free(c: &mut ToolCx) -> crate::dialog::Dialog {
     match c.take_requests().as_slice() {
@@ -1194,7 +1208,7 @@ fn startup_warnings_name_each_insecure_setting() {
     s.plain_http = false;
     assert_eq!(s.warning().map(|w| w.0), Some(text::INSECURE_TLS));
     let cfg = OracleConfig {
-        backend: OracleBackend::Interactsh,
+        backend: crate::config::OracleSel::Builtin(crate::config::OracleBackend::Interactsh),
         server_url: Some("http://oracle.example:8080".into()),
         accept_invalid_certs: true,
         ..OracleConfig::default()
@@ -1219,12 +1233,8 @@ fn snapshot_off() {
     let mut t = Oracle::with_setup(setup());
     t.declined = true;
     t.health = OastHealth::Off;
-    let mut a = app(t, 80, 24);
+    let a = app(t, 80, 24);
     assert!(a.screen().contains("Turned off for this session"));
-    // ST0.b: classic-only, delete with the classic shell (the classic
-    // status bar's `Tool › pane` crumb; the lens names the lens).
-    a.classic();
-    assert!(a.screen().contains("Oracle › Off"));
 }
 
 #[test]
@@ -1232,16 +1242,15 @@ fn snapshot_starting_and_stopped() {
     let t = Oracle::with_setup(setup());
     let a = app(t, 80, 24);
     assert_screen!(a, "oracle_starting");
-    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let mut t = Oracle::with_setup(setup());
     t.health = OastHealth::Stopped {
         reason: "saved client mismatch".into(),
         new_client: true,
     };
-    let mut a = app(t, 80, 24);
-    a.classic();
+    let a = app(t, 80, 24);
     assert_screen!(a, "oracle_stopped_new_client");
-    let (x, y) = a.find_text("[ Start new client ]");
+    // The crumb's short form at 80 columns (QA-2758).
+    let (x, y) = a.find_text("[ New client ]");
     assert!(matches!(
         a.hits().hit(x + 2, y),
         Some(HitTarget::Button(b)) if b.as_ref() == &Action::OastNewClient
@@ -1439,7 +1448,6 @@ fn snapshot_chips_and_no_match() {
 
 #[test]
 fn snapshot_unreachable_with_and_without_rows() {
-    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let fake = Fake::default();
     let down = OastHealth::Unreachable {
         since: at(22, 10, 5),
@@ -1448,14 +1456,12 @@ fn snapshot_unreachable_with_and_without_rows() {
     };
     let mut t = loaded(&fake);
     t.health = down.clone();
-    let mut a = app(t, 80, 24);
-    a.classic();
+    let a = app(t, 80, 24);
     assert_screen!(a, "oracle_unreachable_rows");
     let mut t = ready();
     t.health = down;
     t.payloads.loaded = true;
-    let mut a = app(t, 80, 24);
-    a.classic();
+    let a = app(t, 80, 24);
     assert_screen!(a, "oracle_unreachable_empty");
     assert!(a.screen().contains("[ Retry now ]"));
 }
@@ -1590,9 +1596,8 @@ fn snapshot_privacy_dialogs_and_plain_http_marker() {
     let mut t = ready();
     t.setup = own;
     let mut a = app(t, 80, 24);
-    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
-    a.classic();
-    assert!(a.screen().contains("! plain http"), "{}", a.screen());
+    // The lens context line keeps the marker in its short form (QA-2758).
+    assert!(a.screen().contains("! http"), "{}", a.screen());
     assert_screen!(a, "oracle_plain_http");
     a.notice(EngineNotice::OastConsent {
         server: "http://oracle.example:8080".into(),
@@ -1652,7 +1657,6 @@ fn assert_dialog_uncut(a: &App, tail: &str) {
 /// below, after the server name is gone.
 #[test]
 fn qa_insecure_markers_survive_narrow_headers() {
-    // ST0.a: lens differs — the context line drops the Oracle header's server, health, insecure markers and buttons, QA-2758
     let mut t = ready();
     t.setup.server_url = "http://oast.invalid:9".into();
     t.setup.server = "oast.invalid:9".into();
@@ -1664,7 +1668,6 @@ fn qa_insecure_markers_survive_narrow_headers() {
         client: true,
     };
     let mut a = app(t, 200, 60);
-    a.classic();
     assert!(
         a.screen().contains("! plain http ! no cert check"),
         "{}",
@@ -1679,10 +1682,12 @@ fn qa_insecure_markers_survive_narrow_headers() {
             .find(|l| l.contains("unreachable"))
             .map(str::to_owned)
             .unwrap_or_default();
-        let both = header.contains("! http") && header.contains("! no cert");
+        // ST0 (U4): tightened (`!http !no cert`) before the button goes.
+        let both = (header.contains("! http") || header.contains("!http"))
+            && (header.contains("! no cert") || header.contains("!no cert"));
         // At 60 columns only the combined word fits next to the state.
         assert!(
-            both || (w < 80 && header.contains("! insecure")),
+            both || (w < 80 && (header.contains("! insecure") || header.contains("!insecure"))),
             "{w}x{h}: {header:?}\n{}",
             a.screen()
         );
@@ -1699,13 +1704,95 @@ fn qa_insecure_markers_survive_narrow_headers() {
         error: "refused".into(),
         client: true,
     };
-    let mut one = app(t, 60, 16);
-    one.classic();
+    let one = app(t, 60, 16);
     assert!(
         one.screen().contains("! http ✗ unreachable"),
         "{}",
         one.screen()
     );
+}
+
+/// ST0 (U4): the context line's server status at 80 and 60 columns,
+/// healthy, insecure (both markers) and unreachable. The markers tighten
+/// (`!http !no cert`) before the server name or the button goes where
+/// that keeps them.
+#[test]
+fn the_oracle_header_at_80_and_60_columns() {
+    fn down() -> OastHealth {
+        OastHealth::Unreachable {
+            since: at(15, 31, 18),
+            error: "refused".into(),
+            client: true,
+        }
+    }
+    fn insecure() -> Oracle {
+        let mut t = ready();
+        t.setup.server_url = "http://oast.invalid:9".into();
+        t.setup.server = "oast.invalid:9".into();
+        t.setup.plain_http = true;
+        t.setup.no_cert_check = true;
+        t
+    }
+    fn unreachable() -> Oracle {
+        let mut t = ready();
+        t.health = down();
+        t
+    }
+    fn insecure_down() -> Oracle {
+        let mut t = insecure();
+        t.health = down();
+        t
+    }
+    type Make = fn() -> Oracle;
+    let cases: [(&str, Make); 4] = [
+        ("healthy", ready),
+        ("insecure", insecure),
+        ("unreachable", unreachable),
+        ("insecure unreachable", insecure_down),
+    ];
+    let mut table = String::new();
+    for (w, h) in [(80u16, 24u16), (60, 16)] {
+        for (name, make) in cases {
+            let a = app(make(), w, h);
+            let line = a.screen().lines().nth(1).unwrap_or_default().to_owned();
+            table.push_str(&format!("{name:>20} {w:>3} │{}\n", line.trim_end()));
+            if name.contains("unreachable") {
+                assert!(line.contains("✗ unreachable"), "{name} {w}: {line}");
+            }
+            if name.starts_with("insecure") {
+                // The markers are never dropped (§12.1).
+                assert!(
+                    line.contains("http") || line.contains("insecure"),
+                    "{name} {w}: {line}"
+                );
+            }
+        }
+    }
+    let at80 = |name: &str| {
+        table
+            .lines()
+            .find(|l| l.trim_start().starts_with(&format!("{name}  80")))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    // Both markers named outrank the button (§12.1): at 80 `[ Retry ]`
+    // does not fit beside them even tightened (38 cells, 37 free; the
+    // crumb's click still retries).
+    let line = at80("insecure unreachable");
+    assert!(line.contains("! http ! no cert ✗ unreachable"), "{line}");
+    // Where the tightened markers buy the room (96 columns) the server
+    // name and `[ Retry ]` stay beside both markers.
+    let wide = app(insecure_down(), 96, 30);
+    let line = wide.screen().lines().nth(1).unwrap_or_default().to_owned();
+    assert!(
+        line.contains("oast.invalid:9 !http !no cert ✗ unreachable [ Retry ]"),
+        "{line}"
+    );
+    // Without markers the server and `[ Retry ]` both stay at 80.
+    let line = at80("unreachable");
+    assert!(line.contains("oast.fun ✗ unreachable"), "{line}");
+    assert!(line.contains("[ Retry"), "{line}");
+    insta::assert_snapshot!("oracle_header_80_and_60", table);
 }
 
 impl App {
@@ -2332,4 +2419,39 @@ fn e8_the_field_has_the_word_keys_and_select_all() {
         t.field.as_ref().map(|f| f.text.chars().count()),
         Some(MAX_CUSTOM * 4)
     );
+}
+
+/// PC7 (§19): a plugin provider that cannot run leaves Oracle off with the
+/// reason; the header names the provider's plugin, never a server, and no
+/// server-URL warning shows.
+#[test]
+fn snapshot_provider_off_with_the_reason() {
+    let cfg = OracleConfig {
+        backend: crate::config::OracleSel::Plugin {
+            plugin: "example.line-oast".into(),
+            name: "line".into(),
+        },
+        server_url: Some("http://oracle.example:8080".into()),
+        accept_invalid_certs: true,
+        ..OracleConfig::default()
+    };
+    let setup = Setup::from_config(&cfg);
+    assert_eq!(setup.server, "◇ example.line-oast");
+    assert!(
+        setup.warning().is_none(),
+        "URL and cert settings are the built-ins'"
+    );
+    let mut t = Oracle::with_setup(setup);
+    t.health = OastHealth::Stopped {
+        reason: "◇ example.line-oast is not loaded".into(),
+        new_client: false,
+    };
+    let a = app(t, 80, 24);
+    let screen = a.screen();
+    assert!(screen.contains("Oracle stopped"), "{screen}");
+    assert!(
+        screen.contains("◇ example.line-oast is not loaded"),
+        "{screen}"
+    );
+    assert_screen!(a, "oracle_provider_off");
 }

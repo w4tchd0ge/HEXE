@@ -22,6 +22,8 @@ struct Fake {
     probes: Mutex<Vec<(RequestId, crate::engine::apprentice::DriverConfig)>>,
     /// The keychain stand-in (PC2): account to secret.
     secrets: Mutex<std::collections::BTreeMap<String, String>>,
+    /// The Oracle providers plugins registered (PC7).
+    providers: Mutex<Vec<hexe_core::plugin::OracleProviderInfo>>,
 }
 
 enum Call {
@@ -176,6 +178,10 @@ impl Fake {
 }
 
 impl SettingsApi for Fake {
+    fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
+        self.providers.lock().unwrap().clone()
+    }
+
     fn save(&self, dir: PathBuf, edit: SettingsEdit) -> RequestId {
         let id = self.id();
         self.calls.lock().unwrap().push(Call::Save(id, dir, edit));
@@ -254,8 +260,6 @@ fn app_on(dir: &Path, w: u16, h: u16) -> (App, Arc<Fake>) {
         *slot = Box::new(tool);
     }
     let mut app = App::with_state(state, w, h);
-    // These snapshots are of the classic chrome: pinned explicitly (U7).
-    app.classic();
     app.act(Action::Settings(SettingsCmd::Show));
     app.settle();
     // Path stats asked on the way in.
@@ -495,9 +499,6 @@ fn a_conflict_under_an_open_input_and_an_explicit_overwrite() {
         .state
         .handle_config_event(crate::config::ConfigEvent::Reloaded(Arc::new(c)));
     app.settle();
-    // The reload applies the file's (default, lens) shell; the snapshot
-    // is of the classic chrome (U7 pin).
-    app.classic();
     assert!(app
         .screen()
         .contains("Changed in config.toml to 9 meanwhile"));
@@ -1040,44 +1041,48 @@ fn no_colour_markers_carry_every_state() {
     assert_screen!(app, "settings_no_color");
 }
 
-/// U1/U7: `[ui] shell` is a Display enum that applies at once. With no file
-/// the row reads the default, lens, and the chrome is frameless; a click on
-/// `classic` writes the key and the reload switches the chrome (Settings
-/// itself redraws framed, the live preview); `lens` switches back.
+/// ST0: the classic shell is gone, and so is Settings' Shell row: the
+/// schema has no `[ui] shell` setting and Display shows no shell choice.
 #[test]
-fn the_shell_switch_writes_and_previews_live() {
+fn display_has_no_shell_row() {
+    use crate::config::schema::SETTINGS;
+    assert!(
+        !SETTINGS
+            .iter()
+            .any(|s| s.path == ["ui"] && s.key == "shell"),
+        "no [ui] shell row"
+    );
     let dir = dir_with(None);
-    let (mut app, fake) = app_on(dir.path(), 80, 24);
-    // `app_on` pins classic for the snapshots; the default is what the
-    // config says.
-    let default = app.state.config.as_ref().map(|c| c.settings.ui.shell());
-    assert_eq!(default, Some(crate::shell::Shell::Lens));
-    app.lens();
+    let (mut app, _fake) = app_on(dir.path(), 120, 40);
     open(&mut app, SectionId::Display);
     let screen = app.screen();
-    assert!(
-        !screen.contains('┌') && !screen.contains('┏'),
-        "frameless by default:\n{screen}"
-    );
-    let (x, y) = app.find_text("classic  [lens]");
-    app.click(x + 1, y);
-    fake.run(&mut app);
-    app.settle();
-    assert!(
-        file(dir.path()).contains("shell = \"classic\""),
-        "{}",
-        file(dir.path())
-    );
-    assert_eq!(app.state.theme.shell, crate::shell::Shell::Classic);
+    assert!(screen.contains("Glyphs"), "the Display section:\n{screen}");
+    assert!(!screen.contains("Shell"), "{screen}");
+    assert!(!screen.contains("classic"), "{screen}");
+}
+
+/// ST0 review: an old config naming the removed classic shell loads with
+/// no problem row, and a Settings change writes only its own key: the
+/// user's `shell = "classic"`, comments and other keys stay as written
+/// (never rewritten unasked, never dropped).
+#[test]
+fn a_settings_change_keeps_an_old_classic_shell_key_as_written() {
+    let text = "# mine\n[ui]\nshell = \"classic\" # old\ntheme = \"dark\"\n";
+    let dir = dir_with(Some(text));
+    let (mut app, fake) = app_on(dir.path(), 120, 40);
+    open(&mut app, SectionId::Display);
     let screen = app.screen();
-    assert!(screen.contains('┌'), "classic frames now:\n{screen}");
-    assert!(screen.contains("[classic]  lens"), "{screen}");
-    let (x, y) = app.find_text("[classic]  lens");
-    app.click(x + 12, y);
+    assert!(!screen.contains("classic"), "{screen}");
+    let (x, y) = app.find_text("[auto]  unicode  plain");
+    app.click(x + 17, y);
     fake.run(&mut app);
     app.settle();
-    assert_eq!(app.state.theme.shell, crate::shell::Shell::Lens);
-    assert!(!app.screen().contains('┌'), "{}", app.screen());
+    let after = file(dir.path());
+    assert!(after.contains("glyphs = \"plain\""), "{after}");
+    assert!(after.contains("shell = \"classic\" # old"), "{after}");
+    assert!(after.contains("# mine"), "{after}");
+    assert!(after.contains("theme = \"dark\""), "{after}");
+    assert!(!after.contains("shell = \"lens\""), "{after}");
 }
 
 /// U3: `[ui] glyphs` is a Display enum that applies at once: a click on
@@ -1432,4 +1437,55 @@ fn refuse_out_of_scope_is_an_opt_in_by_key_and_mouse() {
         file(dir.path())
     );
     assert!(row(&app).contains("[ ] off"), "{}", app.screen());
+}
+
+// ---- PC7: plugin Oracle providers ------------------------------------------
+
+fn line_oast() -> hexe_core::plugin::OracleProviderInfo {
+    hexe_core::plugin::OracleProviderInfo {
+        plugin_id: "example.line-oast".to_owned(),
+        name: "line".to_owned(),
+        title: "Line OAST".to_owned(),
+    }
+}
+
+/// §19: the Backend menu lists registered providers after the built-ins;
+/// picking one writes `plugin:<id>/<name>` and the row shows its title.
+#[test]
+fn the_backend_menu_lists_plugin_providers_after_the_built_ins() {
+    let dir = dir_with(Some(""));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    *fake.providers.lock().unwrap() = vec![line_oast()];
+    open(&mut app, SectionId::Oracle);
+    select(&mut app, "Backend");
+    app.keys("enter");
+    assert_screen!(app, "settings_oracle_provider_menu");
+    app.keys("down down down enter");
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("backend = \"plugin:example.line-oast/line\""),
+        "{}",
+        file(dir.path())
+    );
+    open(&mut app, SectionId::Oracle);
+    fake.run(&mut app);
+    assert!(app.screen().contains("◇ Line OAST ›"), "{}", app.screen());
+    assert_screen!(app, "settings_oracle_provider_picked");
+}
+
+/// §19: a configured provider that is not there says so, marked.
+#[test]
+fn a_provider_that_is_not_loaded_is_marked() {
+    let dir = dir_with(Some(
+        "[oracle]\nbackend = \"plugin:example.line-oast/line\"\n",
+    ));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Oracle);
+    fake.run(&mut app);
+    let screen = app.screen();
+    assert!(
+        screen.contains("◇ example.line-oast · unavailable"),
+        "{screen}"
+    );
+    assert_screen!(app, "settings_oracle_provider_missing");
 }
